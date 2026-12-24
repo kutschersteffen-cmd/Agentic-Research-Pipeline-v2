@@ -113,6 +113,25 @@ describe("BlackHole", () => {
     expect(container.querySelector(".black-hole")!.getAttribute("data-draw")).toBe("live");
   });
 
+  it("gives the picture up after three counted frames over 200 ms, without stepping down first", async () => {
+    const { container } = await mount();
+    const box = container.querySelector(".black-hole")!;
+    run(1, 16); // the first frame does not count
+    run(2, 500);
+    expect(box.getAttribute("data-draw")).toBe("live");
+    run(1, 500);
+    expect(box.getAttribute("data-draw")).toBe("still");
+    expect(box.querySelector("canvas")).toBeNull();
+    expect(hole.sizes).toEqual([]);
+  });
+
+  it("keeps the picture when one or two slow frames come between smooth ones", async () => {
+    const { container } = await mount();
+    for (let i = 0; i < 20; i++) { run(5, 16); run(2, 500); }
+    run(5, 16);
+    expect(container.querySelector(".black-hole")!.getAttribute("data-draw")).toBe("live");
+  });
+
   it("keeps a machine at 40 ms per frame live, at half resolution (never gives up below a mean of 50 ms)", async () => {
     const { container } = await mount();
     run(200, 40);

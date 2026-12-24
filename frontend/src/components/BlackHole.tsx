@@ -10,6 +10,8 @@ const SPIKE_MS = 40; // one frame counts at most this much, so a single hitch (a
 const WEIGHT = 0.05; // of each frame in the smoothed frame time
 const SMOOTH_START = 1000 / 60;
 const FLOOR_FRAMES = 60;
+const HOPELESS_MS = 200; // three counted frames in a row above this, at any resolution, give the picture up: the page would not answer
+const HOPELESS_FRAMES = 3;
 
 // Once the picture has given up on this machine it stays a drawing until the page is loaded again.
 let tooSlow = false;
@@ -45,6 +47,7 @@ export function BlackHole({ state }: { state: HoleState }) {
     let settled = 0;
     let floorSum = 0;
     let floorN = 0;
+    let hopeless = 0;
     const cleanups: (() => void)[] = [];
 
     const shown = () => alive && seen && document.visibilityState === "visible";
@@ -58,8 +61,11 @@ export function BlackHole({ state }: { state: HoleState }) {
       drawing.current = null;
       setDraw("still");
     };
-    // A frame time over `SLOW_MS` lowers the resolution; at the floor a mean over `FLOOR_MEAN_MS` gives the picture up.
+    // A frame time over `SLOW_MS` lowers the resolution; at the floor a mean over `FLOOR_MEAN_MS` gives the picture up, and so do
+    // `HOPELESS_FRAMES` frames in a row over `HOPELESS_MS`.
     const count = (ms: number) => {
+      hopeless = ms > HOPELESS_MS ? hopeless + 1 : 0;
+      if (hopeless >= HOPELESS_FRAMES) return stop(true);
       if (scale > FLOOR) {
         smooth += (Math.min(ms, SPIKE_MS) - smooth) * WEIGHT;
         if (++settled >= SETTLE && smooth > SLOW_MS) {
