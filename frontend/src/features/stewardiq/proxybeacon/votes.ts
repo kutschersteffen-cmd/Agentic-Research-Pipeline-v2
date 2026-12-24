@@ -38,8 +38,8 @@ export const voteKeys = {
 const POLICY = { params: { path: { policy_id: "voting_guidelines" } } };
 
 /** One position of the guidelines, as the policy routes store it. */
-export type Position = { issue_id: string; action: string; vote_target: string; parameters: Record<string, unknown>; rationale: string };
-export type Guidelines = { name?: string; positions: Position[]; rules?: Rule[]; tests?: RuleTest[] };
+export type Position = { issue_id: string; action: string; vote_target: string; parameters: Record<string, unknown>; rationale: string; required?: boolean; group?: string };
+export type Guidelines = { name?: string; description?: string; positions: Position[]; rules?: Rule[]; tests?: RuleTest[]; criteria?: unknown[] };
 export type Leaf = { fact: string; op: string; value?: unknown };
 export type Condition = Leaf | { all: Condition[] } | { any: Condition[] };
 /** One rule of a version's `rules`; the engine's rule format (arp/stewardship/voting_rules_check.py). */
@@ -47,7 +47,10 @@ export type Rule = {
   rule_id: string; issue_id: string; level: string; kinds: string[]; roles?: string[]; markets?: string[]; sectors?: string[];
   valid_from?: string | null; valid_to?: string | null; when?: Condition | null; fires_if?: Condition | null;
   result?: string | null; on_missing?: string; overrides?: string[]; rationale?: string;
+  unless?: Condition | null; enabled?: boolean; name?: string; responsible?: Responsible;
 };
+/** The person a rule holds accountable: the chair or all members of the committee a proxy statement names for a topic. */
+export type Responsible = { topic: string; members?: "chair" | "all"; if_unknown?: string; if_not_up?: string };
 export type RuleTest = { rule_id: string; name: string; facts: Record<string, unknown>; market?: string; sector?: string; roles?: string[]; expect: string };
 export type RulesCheck = S["RulesCheck"];
 export type Backtest = S["Backtest"];

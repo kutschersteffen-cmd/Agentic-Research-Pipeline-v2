@@ -96,7 +96,7 @@ export const WORKSPACES: Workspace[] = [
         steps: [
           { tab: "proxybeacon", label: "Verify research", does: "Check the facts against the filing, then confirm or correct the recommendation of the house policy.", handsOn: "Ratings", carried: true },
           { tab: "proxybeacon", sub: "corrections", label: "Corrections", does: "What was wrong, and how many other recommendations it changes.", handsOn: "Corrections", carried: true },
-          { tab: "proxybeacon", sub: "policy", label: "Policies", does: "Define policies, compare them with the provider and test them on past votes." },
+          { tab: "proxybeacon", sub: "policy", label: "Voting Policy Engine", does: "Define policies, compare them with the provider and test them on past votes." },
         ],
       },
     ],
