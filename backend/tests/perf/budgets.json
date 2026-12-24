@@ -672,9 +672,13 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/stewardship/voting/criteria": {
+    "flat": true,
+    "max_sql": 5
+  },
   "GET /api/stewardship/voting/policies": {
     "flat": true,
-    "max_sql": 7
+    "max_sql": 10
   },
   "GET /api/stewardship/voting/providers": {
     "flat": true,

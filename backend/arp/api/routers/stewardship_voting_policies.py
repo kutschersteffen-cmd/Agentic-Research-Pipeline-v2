@@ -162,13 +162,13 @@ def get_policies(settings: Settings = Depends(settings_dep), _: Principal = Depe
     active, activated = store.active_version(POLICY), {a["version"] for a in store.activations(POLICY)}
     house, sent = store.active(POLICY), voting_policies.released(dsn)
     done = [d for d in vote_compare.listed(dsn) if d["status"] == "done"]
-    meta = next(v for v in store.versions(POLICY) if v["version"] == active)
-    rows = [{**meta, "name": voting_policies.HOUSE, "status": "active", "content": house}]
-    own = voting_policies.shown(dsn, store.named(POLICY), activated)
+    meta, away = {v["version"]: v for v in store.versions(POLICY)}, voting_policies.hidden(dsn)
+    rows = [{**meta[active], "name": voting_policies.HOUSE, "status": "active", "content": house}]
+    own = voting_policies.shown(dsn, store.named(POLICY), activated, away)
     rows += [{**p, "status": "waiting" if p["version"] in sent else "own"} for p in own]
-    names, meta = store.names(POLICY), {v["version"]: v for v in store.versions(POLICY)}
+    names = store.names(POLICY)
     rows += [{**meta[v], "name": names[v], "status": "waiting", "content": store.content(POLICY, v)}
-             for v in voting_policies.waiting_versions(dsn, names, activated, {p["version"] for p in own})]  # fmt: skip
+             for v in voting_policies.waiting_versions(sent, names, activated, {p["version"] for p in own}, away)]  # fmt: skip
     made = voting_policies.examples(dsn)
     return {"policies": [
         {**row, "author": row["created_by"], "changed_limits": voting_policies.changed_limits(row["content"], house),

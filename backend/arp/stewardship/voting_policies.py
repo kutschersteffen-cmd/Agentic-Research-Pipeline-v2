@@ -222,17 +222,17 @@ def mark_example(dsn: str, name: str, version: int) -> None:
     JsonDocumentRepo(dsn, EXAMPLES).put(name.casefold(), {"version": version})
 
 
-def shown(dsn: str, named: list[dict], activated: set[int]) -> list[dict]:
-    """The own policies a person sees: the newest version of every name that is not hidden and was not activated."""
-    away = hidden(dsn)
+def shown(dsn: str, named: list[dict], activated: set[int], away: set[str] | None = None) -> list[dict]:
+    """The own policies a person sees: the newest version of every name that is not hidden and was not activated.
+    `away` is `hidden(dsn)` when the caller has read it already."""
+    away = hidden(dsn) if away is None else away
     return [p for p in named if p["version"] not in activated and p["name"].casefold() not in away]
 
 
-def waiting_versions(dsn: str, names: dict[int, str], activated: set[int], listed: set[int]) -> list[int]:
-    """The versions sent for release that are not listed: a newer one of their name was saved while they waited. A waiting policy is
-    always listed, whatever came after it. `names` is `PolicyStore.names`."""
-    away = hidden(dsn)
-    return [v for v in sorted(released(dsn)) if v in names and v not in activated and v not in listed and names[v].casefold() not in away]
+def waiting_versions(sent: set[int], names: dict[int, str], activated: set[int], listed: set[int], away: set[str]) -> list[int]:
+    """The versions sent for release (`released(dsn)`) that are not listed: a newer one of their name was saved while they waited. A
+    waiting policy is always listed, whatever came after it. `names` is `PolicyStore.names`, `away` is `hidden(dsn)`."""
+    return [v for v in sorted(sent) if v in names and v not in activated and v not in listed and names[v].casefold() not in away]
 
 
 def rule_count(content: dict) -> tuple[int, int]:
