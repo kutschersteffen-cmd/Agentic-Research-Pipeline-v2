@@ -37,12 +37,12 @@ const PAGE_SIZE = 50;
 const REVIEW_MARK: Record<string, string> = { approve: "approved", correct: "corrected", edit: "corrected", reject: "rejected" };
 const SUMMARY_MS = 20_000;
 
-/** Where a company without a stored result stands: the stage it is in (with its field count), failed, or queued. */
-function stageText(c: CompanyProgress): string {
+/** Where a company without a stored result stands: the stage it is in (with its field count), failed, queued, or not read once the run was stopped. */
+function stageText(c: CompanyProgress, stopped: boolean): string {
   const failed = STAGES.find((s) => c.stages[s]?.status === "failed");
   if (failed) return `Failed in ${STAGE_LABEL[failed]}`;
   const now = STAGES.filter((s) => c.stages[s]?.status === "running").pop();
-  if (!now) return companyStatus(c) === "completed" ? "Saving" : "Queued";
+  if (!now) return companyStatus(c) === "completed" ? "Saving" : stopped ? "Not read" : "Queued";
   const { done_fields: done, total_fields: total } = c.stages[now];
   return total ? `${STAGE_LABEL[now]} · ${done} of ${total} fields` : STAGE_LABEL[now];
 }
@@ -214,7 +214,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
         <>
           <h2 className="run-progress">
             {fields.length ? <>{done.toLocaleString("en-US")} of {total.toLocaleString("en-US")} values <span className="mono">{percent}%</span></>
-              : `${pending.length} ${pending.length === 1 ? "company" : "companies"} in progress`}
+              : `${pending.length} ${pending.length === 1 ? "company" : "companies"} ${manifest?.status === "cancelled" ? "not read" : "in progress"}`}
           </h2>
           <div className="run-tools">
             <div role="group" aria-label="Show" className="show-chips">
@@ -256,8 +256,8 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                 ))}
                 {lastPage && (filters.size === 0 || filters.has("running")) && pending.filter((c) => filters.size === 0 || running.includes(c.company_id)).map((c) => (
                   <tr key={c.company_id} className="run-pending">
-                    <th scope="row">{c.name} <small className="muted">{stageText(c)}</small></th>
-                    {columns.map(([id]) => <td key={id} className="muted">…</td>)}
+                    <th scope="row">{c.name} <small className="muted">{stageText(c, manifest?.status === "cancelled")}</small></th>
+                    {columns.map(([id]) => <td key={id} className="muted">{manifest?.status === "cancelled" ? "—" : "…"}</td>)}
                   </tr>
                 ))}
               </tbody>

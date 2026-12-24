@@ -23,6 +23,7 @@ ItemT = TypeVar("ItemT")
 ResultT = TypeVar("ResultT")
 
 _KEY_FIELD = "_key"
+STOP_POLL_S = 2.0  # how soon a stop reaches a company that is being read
 
 
 class ReviewRequired(Exception):
@@ -66,6 +67,31 @@ def _keep_cost(job_manager: JobManager, run_id: str, usage, cost: float) -> None
         retrying(job_manager.record_progress, run_id, usage=usage, cost_delta_usd=cost)
 
 
+async def until_stopped(work: Awaitable[ResultT], run_store: RunStore, run_id: str) -> ResultT:
+    """`work`'s result, unless a person stops the run first: then `work` is cancelled, so it sends no further model
+    call, and the item ends like a batch request a stop took back (no result, no error row). A run that reached its
+    cost limit stops softly instead: the items it is reading still finish."""
+
+    def stopped() -> bool:
+        try:
+            manifest = run_store.load_manifest(run_id)
+        except Exception:  # noqa: BLE001 - a database that is away for a moment must not end the company
+            logger.warning("could not ask whether run %s was stopped", run_id, exc_info=True)
+            return False
+        return manifest is not None and manifest.cancel_requested and "stop_reason" not in manifest.params
+
+    task = asyncio.ensure_future(work)
+    try:
+        while not (await asyncio.wait({task}, timeout=STOP_POLL_S))[0]:
+            if await asyncio.to_thread(stopped):
+                raise BatchRequestFailed("canceled", "the run was stopped")
+        return task.result()
+    finally:
+        if not task.done():
+            task.cancel()
+            await asyncio.wait({task})
+
+
 async def run_batch(
     items: list[ItemT],
     *,
@@ -95,8 +121,7 @@ async def run_batch(
     - **Cooperative cancellation**: `cancel_check`, if supplied, is polled
       before each item that hasn't started yet; once it returns True, no
       further items are launched. Items already in flight still finish and
-      checkpoint normally -- this is a soft stop (no work is lost or left
-      half-written), not a hard kill.
+      checkpoint normally, unless their worker is wrapped in `until_stopped`.
 
     `write_result`, if supplied, writes each success's row instead of
     `sinks.append_result` (run_company_batch: one transaction per company).
@@ -231,7 +256,7 @@ async def run_company_batch(
 
     async def _worker(company: CompanyRef) -> ResultT:
         with on_company(company.company_id):
-            return await worker(company)
+            return await until_stopped(worker(company), run_store, run_id)
 
     def _cancel_check() -> bool:
         current = run_store.load_manifest(run_id)

@@ -203,6 +203,15 @@ class BatchingLLMClient(LangChainAnthropicClient):
         await self._watch(batch.id, set(chunk), row["submitted_at"], batch)
 
     async def _watch(self, batch_id: str, cids: set[str], submitted_at: str, batch: MessageBatch | None = None) -> None:
+        """Follow a batch to its end; when the run was stopped and the process ends before the next poll (the CLI), cancel it."""
+        try:
+            await self._follow(batch_id, cids, submitted_at, batch)
+        except asyncio.CancelledError:
+            if cancel_requested():
+                await self._client.messages.batches.cancel(batch_id)
+            raise
+
+    async def _follow(self, batch_id: str, cids: set[str], submitted_at: str, batch: MessageBatch | None) -> None:
         """Poll a batch until it ends, then settle the waiters on `cids` from its results."""
         batches = self._client.messages.batches
         self._watching.add(batch_id)

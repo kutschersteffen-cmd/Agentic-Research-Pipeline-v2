@@ -398,3 +398,17 @@ async def test_cancelled_batch_run_ends_cancelled_not_partial(tmp_path, pg):
     assert fake.cancels == ["msgbatch_1"]
     assert m.failed_count == 0
     assert m.status == JobStatus.CANCELLED
+
+
+async def test_a_stop_that_ends_the_process_before_the_next_poll_cancels_the_batch(tmp_path, pg):
+    store, jm, run_id = _run(tmp_path)
+    client, fake = _client(tmp_path)
+    fake.hold, client._poll_every_s = True, 60
+    with tally_run(store, run_id):
+        call = asyncio.create_task(_call(client, "a"))
+        await _wait_for(lambda: fake.creates and client._watching)
+        jm.request_cancel(run_id)
+        (watch,) = client._tasks
+        watch.cancel()  # what `asyncio.run` does to a task left over when the command ends
+        await asyncio.gather(watch, call, return_exceptions=True)
+    assert fake.cancels == ["msgbatch_1"]

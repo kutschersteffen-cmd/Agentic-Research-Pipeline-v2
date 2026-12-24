@@ -27,7 +27,7 @@ const rank = (r: Row) => ORDER.findIndex((group) => group.includes(r.status));
 
 function introOf(run: RunView, finished: number, unclear: number) {
   if (run.state === "running") return "ARP reads the filings now. You can leave this page, ARP goes on.";
-  if (run.state === "stopping") return "The run stops as soon as the filing it reads now is finished.";
+  if (run.state === "stopping") return "The run is stopping. Companies that are finished keep their results.";
   if (run.state === "stopped") return "The run was stopped. What was finished is kept.";
   if (run.state === "failed") return "The run ended before every filing was read. What was finished is kept.";
   if (finished === 0) return `The run ended, but no company was read.${run.has_results ? "" : " There are no results yet."}`;

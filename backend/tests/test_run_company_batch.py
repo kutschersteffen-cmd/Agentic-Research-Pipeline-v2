@@ -2,6 +2,7 @@ import asyncio
 from dataclasses import dataclass
 
 from arp.db.runs import RunStore
+from arp.job_runtime import batch_runner
 from arp.job_runtime.batch_runner import run_company_batch
 from arp.job_runtime.job_manager import JobManager
 from arp.platform.llm.base import LLMUsage
@@ -105,3 +106,72 @@ async def test_no_cost_limit_runs_every_item(tmp_path, pg):
 
     m = run_store.load_manifest(run_id)
     assert (m.status, "stop_reason" in m.params) == (JobStatus.COMPLETED, False)
+
+
+async def test_a_stop_ends_a_company_that_is_being_read(tmp_path, pg, monkeypatch):
+    # no further model call for it, no result and no error row; the finished company keeps its result
+    monkeypatch.setattr(batch_runner, "STOP_POLL_S", 0.05)
+    run_store = RunStore(pg, tmp_path)
+    companies = _companies("done", "long")
+    job_manager = JobManager(run_store)
+    run_id = job_manager.create_run("test", {}, len(companies)).run_id
+    calls: list[int] = []
+
+    async def worker(c: CompanyRef) -> _Result:
+        if c.company_id == "long":
+            for n in range(200):
+                if n == 5:
+                    await asyncio.to_thread(job_manager.request_cancel, run_id)
+                calls.append(n)
+                await asyncio.sleep(0.05)
+        return _Result(c.company_id, False, LLMUsage())
+
+    await _run(run_store, run_id, companies, worker)
+
+    made = len(calls)
+    await asyncio.sleep(0.2)
+    assert made < 200 and len(calls) == made  # it was ended, not left running
+    assert [r["company_id"] for r in run_store.read_results(run_id)] == ["done"] and run_store.read_errors(run_id) == []
+    m = run_store.load_manifest(run_id)
+    assert (m.status, m.completed_count, m.failed_count) == (JobStatus.CANCELLED, 1, 0)
+
+
+async def test_the_cost_limit_lets_the_company_that_is_being_read_finish(tmp_path, pg, monkeypatch):
+    monkeypatch.setattr(batch_runner, "STOP_POLL_S", 0.05)
+    run_store = RunStore(pg, tmp_path)
+    companies = _companies("a", "b")
+    job_manager = JobManager(run_store)
+    run_id = job_manager.create_run("test", {}, len(companies)).run_id
+
+    async def worker(c: CompanyRef) -> _Result:
+        await asyncio.to_thread(job_manager.stop_for_cost, run_id)
+        await asyncio.sleep(0.3)
+        return _Result(c.company_id, False, LLMUsage())
+
+    await _run(run_store, run_id, companies, worker)
+
+    assert {r["company_id"] for r in run_store.read_results(run_id)} >= {"a"}
+    job_manager.mark_running(run_id)  # a resume starts without the last attempt's reason, so a stop then works at once
+    assert "stop_reason" not in run_store.load_manifest(run_id).params
+
+
+async def test_a_database_that_is_away_for_a_moment_ends_no_company(tmp_path, pg, monkeypatch):
+    monkeypatch.setattr(batch_runner, "STOP_POLL_S", 0.05)
+    run_store = RunStore(pg, tmp_path)
+    companies = _companies("a", "b")
+    run_id = JobManager(run_store).create_run("test", {}, len(companies)).run_id
+    load, away = run_store.load_manifest, []
+
+    async def worker(c: CompanyRef) -> _Result:
+        def refuse(_run_id: str):
+            away.append(c.company_id)
+            raise OSError("connection refused")
+
+        monkeypatch.setattr(run_store, "load_manifest", refuse)
+        await asyncio.sleep(0.3)
+        monkeypatch.setattr(run_store, "load_manifest", load)
+        return _Result(c.company_id, False, LLMUsage())
+
+    await _run(run_store, run_id, companies, worker)
+
+    assert away and len(run_store.read_results(run_id)) == 2 and run_store.read_errors(run_id) == []

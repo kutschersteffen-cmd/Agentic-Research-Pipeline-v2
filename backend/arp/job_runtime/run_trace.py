@@ -136,6 +136,9 @@ async def field_scope(
     started, error = now(), None
     try:
         yield
+    except asyncio.CancelledError:
+        seen = None  # stopped half way: the field ran no stage to its end, so it reports none
+        raise
     except Exception as exc:
         error = exc
         raise
@@ -183,12 +186,16 @@ async def company_stage(stage: str) -> AsyncIterator[None]:
     status, error = "done", None
     try:
         yield
+    except asyncio.CancelledError:
+        status = None  # stopped half way: not done, not failed
+        raise
     except Exception as exc:
         status, error = "failed", str(exc)[:_MAX_ERROR_CHARS]
         raise
     finally:
-        await _write(run.recorder.record_stage, StageRecord(
-            run.run_id, run.attempt_no, company, stage, status, started, now(), error=error))
+        if status is not None:
+            await _write(run.recorder.record_stage, StageRecord(
+                run.run_id, run.attempt_no, company, stage, status, started, now(), error=error))
 
 
 async def company_stage_done(stage: str, started: datetime) -> None:

@@ -143,6 +143,8 @@ def answers_of(trial: dict, schema: DataPointSchema, run_store: RunStore) -> Tri
     errors = {e.get("key") for e in run_store.read_errors(run_id)}
     with transaction(run_store.dsn) as s:
         events = newest_by_company(s, run_id)
+        if manifest.status == JobStatus.CANCELLED:
+            events = {key: rows for key, rows in events.items() if key in records or key in errors}
         done = {key: run_company_progress(key, "", rows, len(schema.fields)).stages["check"].done_fields for key, rows in events.items()}
     companies = [
         CompanyRows(c, records.get(c.company_id), failed=c.company_id in errors and c.company_id not in records, fields_done=done.get(c.company_id))

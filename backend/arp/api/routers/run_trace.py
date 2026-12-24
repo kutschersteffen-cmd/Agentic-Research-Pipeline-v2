@@ -104,6 +104,9 @@ def read_progress(run_id: str, run_store: RunStore = Depends(get_run_store)) -> 
         by_company = trace_store.newest_by_company(s, run_id)
         no_events = not by_company  # a completed run that stored none shows its companies as done (audit F4-05)
         run_completed = no_events and manifest.status == JobStatus.COMPLETED
+        if manifest.status == JobStatus.CANCELLED:
+            ended = run_store.done_keys(run_id, include_errors=True)  # a company the stop dropped half read shows as not read
+            by_company = {key: rows for key, rows in by_company.items() if key in ended}
         return RunProgress(companies=[
             run_company_progress(c.company_id, c.name, by_company.get(c.company_id, []), total, run_completed=run_completed)
             for c in companies])
