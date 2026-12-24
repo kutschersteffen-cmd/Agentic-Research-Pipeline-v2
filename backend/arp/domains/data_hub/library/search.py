@@ -122,7 +122,9 @@ def field_names(session: Session, field_ids: Iterable[str]) -> dict[str, str]:
     """The name of each field, for a theme verdict the name of the activity it is about."""
     ids, d, node = set(field_ids), m.FieldDefinition, ThemeGraphNodeModel
     names = dict(session.execute(select(d.field_id, d.name).where(d.field_id.in_(ids)).order_by(d.version)).all())  # the newest wins
-    activities = session.execute(select(THEME_FIELD, node.name).where(THEME_FIELD.in_(ids)).order_by(node.taxonomy_version)).all()
+    if not (themes := [i for i in ids if i.startswith("theme:")]):
+        return names
+    activities = session.execute(select(THEME_FIELD, node.name).where(THEME_FIELD.in_(themes)).order_by(node.taxonomy_version)).all()
     return names | {field_id: name[:1].upper() + name[1:] for field_id, name in activities}
 
 
