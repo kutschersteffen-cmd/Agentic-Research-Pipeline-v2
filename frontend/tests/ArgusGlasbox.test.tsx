@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ArgusGlasbox, classifyCompanies } from "../src/pages/ArgusGlasbox";
 import { api } from "../src/api/client";
@@ -126,6 +126,21 @@ describe("ArgusGlasbox", () => {
     await waitFor(() => expect(stop.getAttribute("aria-busy")).toBe("true"));
     expect(stop.disabled).toBe(true);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not read a running run again by itself after its first read failed; Try again does", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [{ run_id: "run-1", run_type: "extraction", status: "running", created_at: "2026-12-16T10:00:00Z", updated_at: "2026-12-16T10:05:00Z" }] } as never);
+    const read = vi.spyOn(api, "getRunProgress").mockRejectedValueOnce(new Error("500: The store is down")).mockResolvedValue({ companies: SAMPLE_COMPANIES } as never);
+    wrap(<ArgusGlasbox runId="run-1" />);
+    const again = await screen.findByRole("button", { name: "Try again" });
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(read).toHaveBeenCalledOnce();
+    fireEvent.click(again);
+    expect(await screen.findByText("· 1 done")).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(read.mock.calls.length).toBeGreaterThan(2); // it reads on its interval again
+    vi.useRealTimers();
   });
 
   it("keeps Restart run working until the worker has taken the run, then offers Stop run", async () => {

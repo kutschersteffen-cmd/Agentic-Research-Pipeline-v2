@@ -142,7 +142,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
     queryKey: currentRunId ? queryKeys.runProgress(currentRunId) : ["runProgress", "none"],
     queryFn: () => api.getRunProgress(currentRunId!) as Promise<RunProgress>,
     enabled: Boolean(currentRunId),
-    refetchInterval: running ? POLL_MS : false,
+    refetchInterval: (q) => (running && (q.state.data || q.state.status !== "error") ? POLL_MS : false), // a first read that failed waits for Try again
   });
 
   const companies = useMemo(() => progressQuery.data?.companies ?? [], [progressQuery.data]);
