@@ -817,6 +817,10 @@ def cached_parse(content_store: DocumentContentStore, path: Path, parse, setting
             path, parser_version=parser_version(settings), parse=lambda _path, result=plain.result: result)
 
 
+def _reason(exc: Exception) -> str:
+    return f"{type(exc).__name__}: {exc}"[:200]
+
+
 class LocalFileDocumentSource(DocumentSource):
     """Reads documents from `documents_dir/<company_id>/<doc_type>/*`.
 
@@ -846,6 +850,7 @@ class LocalFileDocumentSource(DocumentSource):
         # (content_key, suffix) of files intake already accepted: unchanged bytes aren't re-checked every fetch.
         self._accepted: set[tuple[str, str]] = set()
         self.parse_errors: dict[str, str] = {}  # file name -> why its last parse failed, for the error that names it
+        self.unread: dict[str, dict[str, str]] = {}  # company id -> file name -> why its last fetch got no text from the file
 
     @functools.cached_property
     def _blob_store(self):
@@ -958,9 +963,9 @@ class LocalFileDocumentSource(DocumentSource):
             if self._content_store is not None:
                 self._content_store.set_storage_uri(doc_id, storage_uri)
 
-    def _intake_all(self, entries: list[tuple[Path, DocType]]) -> list[tuple[Path, DocType]]:
+    def _intake_all(self, entries: list[tuple[Path, DocType]], unread: dict[str, str]) -> list[tuple[Path, DocType]]:
         """Blocking, sorted-order intake over one company's files. Non-accepted
-        files stay on disk; the verdict is only recorded in _intake.jsonl."""
+        files stay on disk; the verdict goes to _intake.jsonl and, except for a duplicate, to `unread`."""
         seen: dict[str, str] = {}
         accepted = []
         for file_path, doc_type in entries:
@@ -978,6 +983,7 @@ class LocalFileDocumentSource(DocumentSource):
                     result = check_intake(file_path, key, seen=seen)
             except Exception as exc:  # noqa: BLE001 - one unreadable file must not abort the fetch
                 logger.warning("Intake failed for %s: %s", file_path, exc)
+                unread[file_path.name] = _reason(exc)
                 try:
                     append_intake(
                         self.documents_dir, file_path, key,
@@ -991,6 +997,8 @@ class LocalFileDocumentSource(DocumentSource):
                 accepted.append((file_path, doc_type))
             else:
                 append_intake(self.documents_dir, file_path, key, result)
+                if result.state != IntakeState.DUPLICATE:
+                    unread[file_path.name] = result.reason
         return accepted
 
     def _folders(self, company_id: str) -> list[Path]:
@@ -1009,6 +1017,7 @@ class LocalFileDocumentSource(DocumentSource):
             # abort the whole batch over one bad universe row.
             logger.warning("Rejected unsafe company_id in local document fetch: %r", company.company_id)
             return []
+        unread = self.unread[company.company_id] = {}
         wanted = set(doc_types) if doc_types else None
         file_entries: list[tuple[Path, DocType]] = []
         for doc_type_dir in sorted(d for company_dir in company_dirs for d in company_dir.iterdir()):
@@ -1033,10 +1042,11 @@ class LocalFileDocumentSource(DocumentSource):
                     )
                 except Exception as exc:  # noqa: BLE001 - isolate one bad file from the whole fetch
                     logger.warning("Failed to parse %s: %s", file_path, exc)
-                    self.parse_errors[file_path.name] = f"{type(exc).__name__}: {exc}"[:200]
+                    self.parse_errors[file_path.name] = unread[file_path.name] = _reason(exc)
                     return None
             self.parse_errors.pop(file_path.name, None)  # parsed this time: an earlier failure's reason is stale
             if not extra["full_text"].strip():
+                unread[file_path.name] = "no text found"
                 return None
             language = detect_language(extra["full_text"])
             doc = SourceDocument(
@@ -1050,7 +1060,7 @@ class LocalFileDocumentSource(DocumentSource):
             )
             return file_path, doc_type, doc
 
-        accepted = await asyncio.to_thread(self._intake_all, file_entries)
+        accepted = await asyncio.to_thread(self._intake_all, file_entries, unread)
         results = await asyncio.gather(*(_fetch_one(fp, dt) for fp, dt in accepted))
         items = [r for r in results if r is not None]
         if self._content_store is None:

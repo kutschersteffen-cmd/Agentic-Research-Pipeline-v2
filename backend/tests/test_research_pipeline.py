@@ -671,3 +671,31 @@ async def test_evidence_selection_runs_off_the_event_loop(tmp_path, fake_llm, mo
     await _match_company(CompanyRef(company_id="c1", name="Shoe Co"), theme, registry=DocumentSourceRegistry([_FixedDocSource([doc])]),
                          llm=fake_llm({}), settings=_settings(tmp_path))
     assert ran_on and threading.get_ident() not in ran_on
+
+
+async def test_a_company_whose_only_report_cannot_be_read_fails_with_the_reason(tmp_path, fake_llm, monkeypatch):
+    """It used to end as "no report found", with the reason only in the worker's log."""
+    from arp.ingestion import local_files
+    from arp.ingestion.registry import UnreadableDocument
+    from tests.pdf_fixtures import make_pdf
+
+    def broken(path):
+        raise RuntimeError("layout model missing")
+
+    monkeypatch.setattr(local_files, "_extract_pdf_text", broken)
+    folder = tmp_path / "docs" / "c1" / DocType.ANNUAL_REPORT_10K.value
+    folder.mkdir(parents=True)
+    make_pdf(folder / "report.pdf", ["Acme annual report 2025 with a text layer the intake accepts"], n_pages=1)
+    theme, _activity = _theme()
+    registry = DocumentSourceRegistry([local_files.LocalFileDocumentSource(tmp_path / "docs")])
+
+    async def match(company_id):
+        return await _match_company(
+            CompanyRef(company_id=company_id, name="Acme"), theme, registry=registry, llm=fake_llm({}), settings=_settings(tmp_path))
+
+    with pytest.raises(UnreadableDocument, match=r"^No text could be read from report\.pdf \(RuntimeError: layout model missing\)\.$"):
+        await match("c1")
+    (folder / "empty.pdf").write_bytes(b"")  # refused before the parser
+    with pytest.raises(UnreadableDocument, match=r"^No text could be read from empty\.pdf \(empty\)\. The same goes for 1 more of its files\.$"):
+        await match("c1")
+    assert (await match("c2")).matches[0].evidence_status == "no_documents"  # no file at all: still "no report"
