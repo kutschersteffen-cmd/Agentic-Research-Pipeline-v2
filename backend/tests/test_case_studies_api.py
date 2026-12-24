@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event, func, select, update
+from sqlalchemy import event, func, select, text, update
 
 from arp.api.auth import Principal, current_user
 from arp.api.main import app
@@ -319,6 +319,9 @@ def test_a_stored_assessment_alone_shows_no_influence_level_ac16(client, pg):
         n: as_(client, VIEWER).get(path(f"voice_demo_{n}", f"voice_demo_{n}")).json()["named"]["content"]["result"]
         for n in (1, 3, 4, 5)
     }
+    with transaction(pg) as s:
+        stored = dict(s.execute(text("SELECT case_id, reportable_influence_level FROM v_voice_layer_a_external")).all())
+    assert (stored["voice_demo_1"], stored["voice_demo_3"]) == (4, 2)
     assert not [n for n, words in result.items() if "Influence level" in words]
 
 
