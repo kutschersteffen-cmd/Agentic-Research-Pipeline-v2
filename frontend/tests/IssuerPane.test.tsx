@@ -58,6 +58,19 @@ describe("the issuers in the pane of the Stewardship tab (company-360 AC-76 to A
     await waitFor(() => expect(names()).toEqual(["Company Z"]));
   });
 
+  it("keeps the list when the tab changes, until the person picks the other one", async () => {
+    const client = createQueryClient();
+    const pane = (hash: string) => <QueryClientProvider client={client}><CompaniesListPane hash={hash} onPick={() => undefined} /></QueryClientProvider>;
+    const { rerender } = render(pane("#/companies/id-Company X/overview"));
+    await screen.findByRole("heading", { name: "My coverage" });
+    rerender(pane("#/companies/id-Company X/stewardship"));
+    expect(screen.getByRole("heading", { name: "My coverage" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Issuers" }));
+    await screen.findByRole("heading", { name: "Issuers (3)" });
+    rerender(pane("#/companies/id-Company X/ledger"));
+    expect(screen.getByRole("heading", { name: "Issuers (3)" })).toBeTruthy();
+  });
+
   it("the other tabs keep the pane of coverage and saved groups", async () => {
     renderPane("#/companies/id-Company X/overview");
     expect(await screen.findByText("My coverage")).toBeTruthy();

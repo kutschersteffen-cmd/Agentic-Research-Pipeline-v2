@@ -14,7 +14,7 @@ import statistics
 import uuid
 from datetime import UTC, date, datetime
 
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.orm import Session
 
 import arp.domains.stewardiq.vote_context as vote_context
@@ -408,9 +408,11 @@ def verify_audit(s: Session) -> dict:
     return {"valid": not broken, "events": len(events), "broken_event_ids": broken}
 
 
-def ballots_waiting(s: Session) -> int:
-    """Recommendations that wait on a person: a requested override, or one nobody has rated in Proxy Desk yet."""
+def ballots_waiting(s: Session, *, without_direction: bool = False) -> int:
+    """Recommendations that wait on a person: a requested override, or one nobody has rated in Proxy Desk yet.
+    `without_direction`: only the unrated ones the policy gives no direction, so a person decides instead of confirming."""
     unrated = text("item_id NOT IN (SELECT doc_key FROM app_documents WHERE namespace = 'vote_reviews' AND payload ->> 'current' IS NOT NULL)")
     status = VoteRecommendationModel.status
-    q = select(func.count()).where(status.in_(wf.OPEN_STATUSES), or_(status == "override_requested", unrated))
+    waits = and_(unrated, status != "override_requested", VoteRecommendationModel.policy_direction == "refer") if without_direction else or_(status == "override_requested", unrated)
+    q = select(func.count()).where(status.in_(wf.OPEN_STATUSES), waits)
     return s.scalar(q) or 0

@@ -20,7 +20,7 @@
 .pb-positions { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; }
 .pb-positions th { padding: 4px 8px; text-align: left; font-weight: 400; color: var(--arp-ink3); border-bottom: 1px solid var(--arp-line); background: none; }
 .pb-positions td { padding: 8px; vertical-align: baseline; border-bottom: 1px solid var(--arp-line); background: none; overflow-wrap: break-word; }
-.pb-positions .pb-key { overflow-wrap: anywhere; }
+.scr-page.st-meridian table.pb-positions td { font-size: 14px; }
 .pb-positions td.muted:nth-child(2) { text-transform: capitalize; }
 .pb-positions tr[data-row] { cursor: pointer; }
 .pb-positions tr[aria-selected="true"] td { font-weight: 500; }

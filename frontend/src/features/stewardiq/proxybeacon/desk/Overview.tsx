@@ -23,13 +23,15 @@ export function Overview() {
   const total = (pick: (c: Counts) => number) => counts.reduce((n, c) => n + pick(c), 0);
   const open = total((c) => c.open);
   const ratings = rows.reduce((n, m) => n + m.rated, 0);
+  // Only the house policy is confirmed: items with a direction that nobody has rated yet.
+  const toConfirm = judged ? 0 : rows.reduce((n, m) => n + m.for_items + m.against_items + m.abstain_items - m.rated, 0);
   return (
     <div className="dk-page">
       <div className="dk-metrics">
         <Metric label="SEC filing sets" value={String(rows.length)} note="DEF 14A + 10-K + 10-Q" icon="Document" />
         <Metric label="Ballot items evaluated" value={String(total((c) => c.items))} note={`Policy: ${viewed.name}`} icon="Rule" />
-        <Metric label="Against management" value={String(total((c) => c.against))} note="Recommendations against management" icon="Alert" warn={total((c) => c.against) > 0} />
-        <Metric label="Open for analysts" value={String(open)} note={`${ratings} rating${ratings === 1 ? "" : "s"} by people`} icon="Edit" warn={open > 0} />
+        <Metric label="Against management" value={String(total((c) => c.against))} note="Recommendations against management" icon="Alert" />
+        <Metric label="Open for analysts" value={String(open)} note={toConfirm > 0 ? `${toConfirm} more to confirm` : `${ratings} rating${ratings === 1 ? "" : "s"} by people`} icon="Edit" warn={open > 0} />
       </div>
       <LoadFilings />
       <MeetingTable meetings={rows} counts={counts} pending={meetings.isPending} error={meetings.isError ? errorDetail(meetings.error) : null} onRetry={() => void meetings.refetch()} />

@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 
 import pytest
 
+from arp.api.inbox.model import OpenTask, Place
 from arp.db.runs import RunStore
 from arp.extraction.run_outputs import _fields
 from arp.review.analytics import monthly_totals
@@ -68,11 +69,20 @@ def _high_risk(env):  # noqa: F811
 def test_a_value_is_one_task_with_its_part(env):  # noqa: F811
     task = next(t for t in _get(ALICE, "")["you"] if t["id"] == TASK)
     assert (task["workspace"], task["open"], task["unit"], task["href"]) == ("Argus View", 1, ["value", "values"], "#/argus/review/ext1")
+    assert task["about"] == "Acme"
     detail = _get(ALICE, "/task", id=TASK)
     assert (detail["columns"], [p["status"] for p in detail["parts"]]) == (["Company", "Field", "Value"], ["open"])
     part = _part(ALICE)
     assert [b["verb"] for b in part["buttons"]] == ["approve", "change", "reject"]
     assert _facts(part)["Company"] == "Acme"
+
+
+def test_a_task_names_the_company_with_the_most_open_parts_and_counts_the_others():
+    here, waiting = Place(), Place(waiting=True)
+    task = OpenTask(id="values:r", title="T", why="W", workspace="Argus View", href="#", places=[here, here, here, waiting, here], names=["Beta", "Acme", "Acme", "Gamma", ""])
+    assert task.task(waiting=False).about == "Acme and 1 more"
+    assert task.task(waiting=True).about == "Gamma"
+    assert OpenTask(id="run:r", title="T", why="W", workspace="Argus View", href="#", places=[here]).task(waiting=False).about == ""
 
 
 def test_a_value_is_read_without_the_rest_of_its_run(env, monkeypatch):  # noqa: F811

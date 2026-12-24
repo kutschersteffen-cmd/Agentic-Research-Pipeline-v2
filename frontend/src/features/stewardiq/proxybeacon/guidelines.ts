@@ -27,6 +27,37 @@ export function withParameters(content: Guidelines, changes: Record<string, Reco
 
 export const actionText = (action: string): string => action.replaceAll("_", " ");
 
+const VOTE_TARGET: Record<string, string> = {
+  overboarded_director: "the director", low_attendance_director: "the director", director_election: "the director", responsible_director: "the responsible director",
+  nomination_committee_chair: "the nomination committee chair", committee_chair_responsible: "the chair of the responsible committee", board_chair: "the board chair",
+  non_independent_nominees: "non-independent nominees", non_independent_committee_members: "non-independent committee members",
+  combined_chair_ceo: "the combined chair and CEO", auditor_ratification: "the auditor", merger_acquisition: "mergers and acquisitions", other: "other items",
+  shareholder_proposal_environmental: "environmental shareholder proposals", shareholder_proposal_social: "social shareholder proposals",
+  shareholder_proposal_governance: "governance shareholder proposals", articles_amendment: "changes to the articles",
+};
+
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** How the house votes on a position: `Against the nomination committee chair`, `Case by case: mergers and acquisitions`. */
+export function voteText(action: string, target: string | null | undefined): string {
+  const how = sentence(actionText(action));
+  if (!target) return how;
+  return `${how}${action === "for" || action === "against" ? "" : ":"} ${VOTE_TARGET[target] ?? target.replaceAll("_", " ")}`;
+}
+
+export type ParameterWords = { description: string; unit?: string | null };
+
+/** One parameter in words, from the catalogue: `Minimum attendance: 75%`. One the catalogue does not know shows its name without underscores. */
+export function parameterText(name: string, value: unknown, known?: ParameterWords): string {
+  const label = known ? known.description.replace(/, e\.g\. .*$/, "") : sentence(name.replace(/_pct$/, "").replaceAll("_", " "));
+  const unit = known?.unit ?? (name.endsWith("_pct") ? "%" : "");
+  const amount = (v: unknown) => (v === null ? "not set" : typeof v === "number" ? `${v}${unit.startsWith("%") || !unit ? "" : " "}${unit}` : String(v).replaceAll("_", " "));
+  if (value === true) return label;
+  if (value === false) return `${label}: no`;
+  if (value !== null && typeof value === "object") return `${label}: ${Object.entries(value).map(([k, v]) => `${k.replaceAll("_", " ")} ${amount(v)}`).join(", ")}`;
+  return `${label}: ${amount(value)}`;
+}
+
 /** Kinds, roles, levels and operators a rule may name (arp/stewardship/voting_kinds.py, voting_rules_check.py). */
 export const KINDS = [
   "director_election", "say_on_pay", "say_on_pay_frequency", "auditor_ratification", "shareholder_proposal_environmental",

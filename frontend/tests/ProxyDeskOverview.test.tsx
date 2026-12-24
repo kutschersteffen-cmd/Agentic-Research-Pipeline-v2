@@ -79,7 +79,7 @@ describe("Overview & Ingestion", () => {
     expect(screen.getByText("SEC filing sets").nextElementSibling?.textContent).toBe("2");
     expect(screen.getByText("Ballot items evaluated").nextElementSibling?.textContent).toBe("5");
     expect(screen.getByText("Open for analysts").nextElementSibling?.textContent).toBe("1");
-    expect(screen.getByText("1 rating by people")).toBeTruthy();
+    expect(screen.getByText("3 more to confirm")).toBeTruthy();
   });
 
   it("opens the research of a row, and searches the list", async () => {

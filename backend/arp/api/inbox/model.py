@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections import Counter
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Literal
 
@@ -33,6 +34,7 @@ class Task(BaseModel):
     id: str
     title: str
     why: str
+    about: str = ""  # the companies of the open parts: `Engie SA and 8 more`
     workspace: Workspace
     open: int
     unit: tuple[str, str] | None = None
@@ -199,16 +201,23 @@ class OpenTask:
     due: date | None = None
     since: datetime | None = None
     withdraw: bool = False
+    names: list[str] = field(default_factory=list)  # the company of each place, in the same order, "" where unknown
 
     def task(self, *, waiting: bool) -> Task | None:
         places = [p for p in self.places if p.waiting == waiting]
         if not places:
             return None
         return Task(
-            id=self.id, title=self.title, why=self.why, workspace=self.workspace, open=len(places), unit=self.unit, due=self.due,
+            id=self.id, title=self.title, why=self.why, about=_about(n for p, n in zip(self.places, self.names, strict=False) if p.waiting == waiting), workspace=self.workspace, open=len(places), unit=self.unit, due=self.due,
             since=self.since, can_decide=any(p.note is None for p in places), waits_for="A second person" if waiting else None,
             withdraw=waiting and self.withdraw, href=self.href,
         )
+
+
+def _about(names: Iterable[str]) -> str:
+    """The company with the most open parts, and how many others there are."""
+    ranked = [n for n, _ in Counter(n for n in names if n).most_common()]
+    return ranked[0] + (f" and {len(ranked) - 1} more" if len(ranked) > 1 else "") if ranked else ""
 
 
 def single(task: OpenTask, title: str) -> TaskDetail:
