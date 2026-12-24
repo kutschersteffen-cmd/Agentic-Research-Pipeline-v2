@@ -296,28 +296,43 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(await screen.findByText(/51–100 of 120 companies/)).toBeTruthy();
   });
 
-  it("the action buttons keep their room until the open values are counted, then the review comes first", async () => {
-    stub([run("rA")]);
-    const answer = vi.mocked(fetch).getMockImplementation()!;
-    let count = (_: Response) => {};
-    const items = new Promise<Response>((done) => { count = done; });
-    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => (String(input instanceof Request ? input.url : input).includes("/api/review/items") ? items : answer(input, init))));
-    mount(<ArgusRunPage runId="rA" />);
-    const inspector = await screen.findByText("Continue to inspector");
-    expect(inspector.className).toContain("run-count-room");
-    count(json({ items: [{ key: "k", run_id: "rA", item: {} }] }));
-    const review = await screen.findByRole("link", { name: "Review 1 value" });
-    expect(review.nextElementSibling).toBe(screen.getByText("Continue to inspector"));
-    expect(document.querySelector(".run-count-room")).toBeNull();
-  });
+  describe("the action buttons while the open values are counted", () => {
+    const hidden = () => [...document.querySelectorAll(".run-count-room")].map((e) => e.textContent);
+    const open = (summary: unknown, items: Promise<Response>) => {
+      stub([run("rA")], { "GET /api/review/items/summary": summary });
+      const answer = vi.mocked(fetch).getMockImplementation()!;
+      vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => (/\/api\/review\/items\?/.test(String(input instanceof Request ? input.url : input)) ? items : answer(input, init))));
+      mount(<ArgusRunPage runId="rA" />);
+    };
+    const summary = (value_runs: string[]) => ({ total: value_runs.length, by_kind: { value: value_runs.length }, value_runs });
 
-  it("the way to the inspector shows when the open values cannot be read", async () => {
-    stub([run("rA")]);
-    const answer = vi.mocked(fetch).getMockImplementation()!;
-    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => (String(input instanceof Request ? input.url : input).includes("/api/review/items") ? Promise.resolve(json({ detail: "no" }, 500)) : answer(input, init))));
-    mount(<ArgusRunPage runId="rA" />);
-    await waitFor(() => expect(screen.getByText("Continue to inspector").className).toBe("button-link"));
-    expect(screen.queryByText(/^Review /)).toBeNull();
+    it("a run with open values keeps the room of the review button; the inspector is there at once", async () => {
+      let count = (_: Response) => {};
+      open(summary(["rA"]), new Promise((done) => { count = done; }));
+      await waitFor(() => expect(hidden()).toEqual(["Review 000 values"]));
+      expect(screen.getByRole("link", { name: "Continue to inspector" }).className).toBe("button-link secondary");
+      count(json({ items: [{ key: "k", run_id: "rA", item: {} }] }));
+      const review = await screen.findByRole("link", { name: "Review 1 value" });
+      expect(review.nextElementSibling).toBe(screen.getByRole("link", { name: "Continue to inspector" }));
+      expect(hidden()).toEqual([]);
+    });
+
+    it("a run without open values shows the inspector as its first button, before and after the count", async () => {
+      let count = (_: Response) => {};
+      open(summary(["rB"]), new Promise((done) => { count = done; }));
+      await waitFor(() => expect(hidden()).toEqual([]));
+      const inspector = screen.getByRole("link", { name: "Continue to inspector" });
+      expect(inspector.className).toBe("button-link");
+      count(json({ items: [] }));
+      await waitFor(() => expect(inspector.className).toBe("button-link"));
+      expect(screen.queryByText(/^Review /)).toBeNull();
+    });
+
+    it("the way to the inspector shows when the open values cannot be read", async () => {
+      open(summary(["rA"]), Promise.resolve(json({ detail: "no" }, 500)));
+      await waitFor(() => expect(screen.getByText("Continue to inspector").className).toBe("button-link"));
+      expect(screen.queryByText(/^Review /)).toBeNull();
+    });
   });
 
   it("AC-42: the Log tab lists the run's model calls", async () => {
