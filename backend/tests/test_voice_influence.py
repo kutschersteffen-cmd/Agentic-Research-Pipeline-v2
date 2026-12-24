@@ -10,6 +10,8 @@ import pytest
 from sqlalchemy import event
 
 from arp.db.engine import get_engine
+from arp.domains.stewardiq.reporting import layer_a, layer_b
+from arp.domains.stewardiq.semantic import PostgresStewardshipSource
 from tests.test_company_stewardship import _insert
 from tests.test_engagement_list import MONITOR, VIEWER, desk, x, y  # noqa: F401
 from tests.test_stewardiq_war_room import _sql, client, db, needs_pg  # noqa: F401
@@ -318,3 +320,86 @@ def test_a_long_list_takes_few_statements(db, goal, api):  # noqa: F811  # AC-42
     finally:
         event.remove(engine, "before_cursor_execute", listener)
     assert 0 < len(seen) <= 15
+
+
+@pytest.fixture
+def ledger(desk, client):  # noqa: F811
+    def row(objective_id: str) -> dict:
+        rows = client.get("/api/stewardship/reporting/layer-a", headers=MONITOR).json()["rows"]
+        return next(r for r in rows if r["objective_id"] == objective_id)
+
+    return row
+
+
+def _end(dsn: str, goal: OneGoal, result: str | None = None) -> None:
+    _sql(dsn, "UPDATE stw_objectives SET status = 'closed', closed_at = now(), result = :r WHERE objective_id = :o", r=result, o=goal.id)
+
+
+def _score(dsn: str, goal: OneGoal, level: int, goal_type: str, role: str = "N/A (Individual)") -> None:
+    """A stored assessment, validated by a second person from level 3 on."""
+    mode = "Individual" if role == "N/A (Individual)" else "Collaborative"
+    _sql(dsn, "UPDATE stw_engagements SET collaboration_mode = :m, coalition_role = :r", m=mode, r=role)
+    _sql(dsn, "UPDATE stw_objectives SET ambition_level = :t", t=goal_type)
+    status, validator = ("Approved", "B") if level >= 3 else ("Not Required", None)
+    _sql(dsn, "INSERT INTO stw_evidence_assessments (assessment_id, engagement_id, objective_id, assessment_date, influence_level, influence_rationale, "
+              "assessed_by, validation_status, validator_name, investor_described_outputs, verifiable_outcomes, external_confounders, "
+              "supporting_artifact_ref) VALUES ('as1', :e, :o, :d, :l, 'Stored', 'A', :s, :v, 'O', 'V', 'C', 'R')",
+         e=goal.engagement, o=goal.id, d=day(70), l=level, s=status, v=validator)
+
+
+@pytest.mark.parametrize(("level", "goal_type", "role", "voice_class"), [
+    (1, "Strategic", "N/A (Individual)", "N/A (No influence)"), (2, "Strategic", "N/A (Individual)", "Signal"),
+    (2, "Strategic", "Passive Signatory", "Signal"), (3, "Transparency", "N/A (Individual)", "Signal"),
+    (3, "Operational", "N/A (Individual)", "Contributory"), (4, "Transparency", "N/A (Individual)", "Contributory"),
+    (4, "Strategic", "Active Participant", "Contributory"), (4, "Strategic", "N/A (Individual)", "Transformation")])
+def test_a_stored_level_reads_by_the_fir_grid(db, goal, ledger, level, goal_type, role, voice_class):  # noqa: F811  # AC-51, AC-52
+    _score(db, goal, level, goal_type, role)
+    row = ledger(goal.id)
+    assert (row["derived_voice_category"], row["reportable_influence_level"]) == (voice_class, level)
+    assert row["voice_derivation_formula"].endswith(f"-> {voice_class}")
+
+
+@pytest.mark.parametrize(("result", "status"), [
+    ("achieved", "Closed - Achieved"), ("partially_achieved", "Closed - Partially Achieved"), ("not_achieved", "Closed - Unachieved"),
+    (None, "Closed - Achieved")])
+def test_a_closed_goal_reads_by_its_result(db, goal, ledger, result, status):  # noqa: F811  # AC-53
+    _end(db, goal, result)
+    assert ledger(goal.id)["objective_status"] == status
+
+
+def test_the_export_takes_an_ended_goal_from_the_rule(db, g3, ledger):  # noqa: F811  # AC-54, AC-55, AC-72
+    seen = ledger(g3.id)
+    assert (seen["reporting_gate_status"], seen["reportable_influence_level"]) == ("IN PROGRESS - UNSCORED", None)
+    _end(db, g3, "achieved")
+    row = ledger(g3.id)
+    expected = {
+        "reportable_influence_level": 3, "derived_voice_category": "Contributory", "ambition_level": "Strategic", "reporting_gate_status": "REPORTABLE",
+        "validation_status": "Not Required", "max_allowed_influence_cap": 5, "role_cap_check_pass": True,
+        "influence_rationale": "Worked out by the VOICE rule: level 3 Probable.", "voice_derivation_formula": "VOICE rule: 3 Probable, Strategic, Bilateral"}
+    assert {k: row[k] for k in expected} == expected
+    semantic = PostgresStewardshipSource(db).voice_ledger(None)["rows"]
+    assert [(r["reportable_influence_level"], r["derived_voice_category"]) for r in semantic] == [(3, "Contributory")]
+
+
+def test_the_draft_gives_the_reason_of_the_rule(db, g3):  # noqa: F811  # AC-54
+    def draft() -> str:
+        return layer_b.build_markdown(layer_a.ledger(db)["rows"], "fir_voice", layer_b.DEFAULT_TOGGLES)
+
+    assert "outputs: Not yet assessed;" in draft()
+    _end(db, g3, "achieved")
+    assert ("outputs: Not recorded; outcomes: Not recorded; confounders: Not recorded; "
+            "rationale: Worked out by the VOICE rule: level 3 Probable.") in draft()
+
+
+def test_the_export_waits_for_the_goal_type(db, g3, ledger):  # noqa: F811  # AC-71
+    request = next(r["id"] for r in g3.see()["records"] if r["kind"] == "request")
+    g3.act("POST", f"/records/{request}/exclude", reason="W")
+    _end(db, g3)
+    row = ledger(g3.id)
+    assert (row["reportable_influence_level"], row["derived_voice_category"], row["ambition_level"]) == (3, "Pending Assessment", None)
+
+
+def test_a_stored_level_stays_as_it_is(db, g3, ledger):  # noqa: F811
+    _score(db, g3, 2, "Strategic")
+    _end(db, g3, "achieved")
+    assert (ledger(g3.id)["reportable_influence_level"], ledger(g3.id)["influence_rationale"]) == (2, "Stored")

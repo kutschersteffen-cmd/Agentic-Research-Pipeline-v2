@@ -63,17 +63,23 @@ def _voice_views(voice: ModuleType) -> tuple[str, str]:
     return voice.VIEW_VOICE_LAYER_A_EXTERNAL_SQL, voice.VIEW_VOICE_LAYER_A_INTERNAL_AUDIT_SQL
 
 
+def current_voice_views() -> list[str]:
+    """The views as this revision leaves them; revision 0049 builds on them."""
+    voice = _voice_revision()
+    same_person = f"lower({voice._bt('e.validator_name')}) = lower({voice._bt('e.assessed_by')})"
+    views = _voice_views(voice)
+    assert all(same_person in view for view in views)
+    return [view.replace(same_person, f"(NOT e.self_approved AND {same_person})") for view in views]
+
+
 def upgrade() -> None:
     for table, name, rule in _RULES:
         op.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS self_approved boolean NOT NULL DEFAULT false")
         op.execute(f"ALTER TABLE {table} DROP CONSTRAINT IF EXISTS {name}")
         op.execute(f"UPDATE {table} SET self_approved = true WHERE NOT self_approved AND NOT ({rule})")
         op.execute(f"ALTER TABLE {table} ADD CONSTRAINT {name} CHECK (self_approved OR {rule})")
-    voice = _voice_revision()
-    same_person = f"lower({voice._bt('e.validator_name')}) = lower({voice._bt('e.assessed_by')})"
-    for view in _voice_views(voice):
-        assert same_person in view
-        op.execute(sa.text(view.replace(same_person, f"(NOT e.self_approved AND {same_person})")))
+    for view in current_voice_views():
+        op.execute(sa.text(view))
 
 
 def downgrade() -> None:

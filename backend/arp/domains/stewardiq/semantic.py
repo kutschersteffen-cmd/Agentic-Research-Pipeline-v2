@@ -37,7 +37,7 @@ from arp.db.postgres_models import (
 )
 from arp.db.session import transaction
 from arp.domains.data_hub.public import stw_company_uuid
-from arp.domains.stewardiq.reporting.layer_a import VIEWS, _cell, is_held
+from arp.domains.stewardiq.reporting.layer_a import VIEWS, _cell, complete_from_rule, is_held
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
 from arp.stewardship.npx_load import SOURCE as FILING_SOURCE
 
@@ -314,6 +314,7 @@ class PostgresStewardshipSource:
             result = s.execute(text(f"SELECT * FROM {view} ORDER BY case_id, objective_id"))  # view from VIEWS allowlist
             cols = list(result.keys())
             raw_rows = [{c: _cell(v) for c, v in zip(cols, r, strict=True)} for r in result.fetchall()]
+            complete_from_rule(s, raw_rows)
             dialogues = int(s.execute(text("SELECT count(*) FROM stw_engagements WHERE NOT voice_eligible")).scalar() or 0)
 
             filtered = []
