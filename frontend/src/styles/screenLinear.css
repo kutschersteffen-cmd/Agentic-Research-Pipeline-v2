@@ -62,6 +62,9 @@
    A paper or node box keeps the look of its own rule. Whichever screen shows more frames than that is a bug. */
 [data-box] { box-shadow: none; }
 :where([data-box="card"]) { border: 1px solid var(--arp-cardEdge); border-radius: 10px; padding: 14px 16px; } /* DESIGN.md, the Card Rule */
+[data-box="card"] > h2:first-child { margin-top: 0; }
+[data-box="card"] > p:last-child { margin-bottom: 0; }
+.scr-page [data-box="card"] + .card { margin-top: 24px; padding-top: 0; border-top: 0; } /* the card already ends the part above */
 [data-box]:where([data-box="decision"], [data-box="agent"], [data-box="chat"]) { border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); padding: 14px 16px; }
 .ds-page .proposed { border: 0; background: none; }
 .ds-page :is(.ti-cap-row, .ti-gates, .ti-final) { border: 0; padding-left: 0; padding-right: 0; }

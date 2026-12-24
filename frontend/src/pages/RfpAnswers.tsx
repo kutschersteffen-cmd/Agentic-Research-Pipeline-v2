@@ -16,6 +16,7 @@ import { useFocusAfter } from "../lib/useFocusAfter";
 import type { RfpProject, RfpProjectSummary, RfpQuestion } from "../types";
 import { RfpLibrary } from "./RfpLibrary";
 import { WorkButton } from "../components/WorkButton";
+import { Icon } from "../components/Icon";
 
 const rank = { viewer: 0, analyst: 1, approver: 2 } as const;
 /** What the tick box of each flag says. */
@@ -172,7 +173,7 @@ function ProjectList({ onOpen, dropped, onTaken }: { onOpen: (id: number) => voi
           <input ref={input} type="file" accept=".docx,.xlsx" hidden aria-label="Investor's questionnaire" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           {file === null ? (
             <>
-              <button type="button" className="ag-btn" onClick={() => input.current?.click()}>Upload a questionnaire</button>
+              <button type="button" className="ag-btn" onClick={() => input.current?.click()}><Icon name="Upload" />Upload a questionnaire</button>
               <p>Excel or Word. ARP finds the questions and drafts the answers.</p>
             </>
           ) : (
@@ -373,7 +374,7 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
           <button type="button" aria-pressed={filter === "open"} onClick={() => setFilter("open")}>Open</button>
         </span>
         <WorkButton className="secondary ag-btn" onClick={() => downloadFile(api.rfpExportUrl(id), project.filename).catch((e: Error) => setError(e.message))}>
-          Download {excel ? "Excel" : "Word"}
+          <Icon name="Download" />Download {excel ? "Excel" : "Word"}
         </WorkButton>
       </div>
       {project.not_located > 0 && <p className="ag-lead">{plural(project.not_located, "question")} could not be placed in the file.</p>}
@@ -459,7 +460,7 @@ function ChangeResult({ refine, canEdit, questions }: { refine: Refine; canEdit:
         : <p>{withNumbers(turn.reply ?? "", questions)}</p>}
       {(turn.status === "done" || turn.status === "failed") && refineResultLines("rfp", turn).map((l, i) => <p key={i} className="ag-lead">{withNumbers(l, questions)}</p>)}
       {turn.status === "done" && canEdit && turn.changed.length > 0 && (
-        <button type="button" className="secondary ag-btn" disabled={refine.undoing || refine.running !== null} aria-busy={refine.undoing || refine.running !== null} onClick={() => void refine.undo()}>Undo this change</button>
+        <button type="button" className="secondary ag-btn" disabled={refine.undoing || refine.running !== null} aria-busy={refine.undoing || refine.running !== null} onClick={() => void refine.undo()}><Icon name="Undo" />Undo this change</button>
       )}
       {refine.undoError && <p className="error-text" role="alert">{refine.undoError}</p>}
     </div>
@@ -521,6 +522,7 @@ function ApproveUnchanged({ questions, busy, ticked, onTick, onApprove }: {
         )}
       </p>
       <button type="button" className="secondary ag-btn" disabled={busy || (figures.length > 0 && !checked)} aria-busy={busy} onClick={() => onApprove(checked)}>
+        <Icon name="Approve" />
         Approve {questions.length} unchanged {questions.length === 1 ? "answer" : "answers"}
       </button>
     </div>
@@ -597,13 +599,13 @@ function QuestionView({ q, busy, text, newer, run, onText, onSave, onReopen, onB
         <div className="ag-next">
           {newer && <p className="ag-newer" role="status">The answer changed while you typed. “Discard” shows the new one, “Save answer” replaces it.</p>}
           <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => onText(q.answer)}>Discard</button>
-          <button type="button" className="ag-btn" disabled={busy || !text.trim()} aria-busy={busy} onClick={onSave}>Save answer</button>
+          <button type="button" className="ag-btn" disabled={busy || !text.trim()} aria-busy={busy} onClick={onSave}><Icon name="Save" />Save answer</button>
         </div>
       ) : empty ? canEdit && (
         <div className="ag-next">
-          <button type="button" className="secondary ag-btn" onClick={onLibrary}>Add a document</button>
+          <button type="button" className="secondary ag-btn" onClick={onLibrary}><Icon name="Add" />Add a document</button>
           {blank}
-          <button type="button" className="ag-btn" disabled>Save answer</button>
+          <button type="button" className="ag-btn" disabled><Icon name="Save" />Save answer</button>
         </div>
       ) : (
         <div className="rfp-decision">
@@ -621,7 +623,7 @@ function QuestionView({ q, busy, text, newer, run, onText, onSave, onReopen, onB
             ))}
           </p>
           {canEdit && blank}
-          {canApprove && <button type="button" className="ag-btn" disabled={busy || q.flags.some((f) => !confirmed.includes(f))} aria-busy={busy} onClick={() => onApprove(confirmed)}>Approve</button>}
+          {canApprove && <button type="button" className="ag-btn" disabled={busy || q.flags.some((f) => !confirmed.includes(f))} aria-busy={busy} onClick={() => onApprove(confirmed)}><Icon name="Approve" />Approve</button>}
         </div>
       )}
     </div>

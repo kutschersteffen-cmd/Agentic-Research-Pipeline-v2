@@ -669,6 +669,12 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 .status-dot::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: var(--s-1_5); background: var(--neutral); }
 .status-dot[data-state="ratified"]::before { background: var(--high); }
 
+/* What is missing on an empty page and the next step: a small card in the middle (EmptyCard). */
+.empty-card { display: grid; justify-items: center; gap: 8px; box-sizing: border-box; width: min(380px, 100%); margin: 40px auto; padding: 24px; color: var(--arp-ink2); font-size: 14px; line-height: 1.5; text-align: center; text-wrap: balance; }
+.empty-card strong { color: var(--arp-ink); font-weight: 600; }
+.empty-card p { margin: 0; }
+.empty-card :is(button, .button-link) { margin-top: 8px; }
+
 /* An icon in front of its word (DESIGN.md, "Icons"): the colour of the word, in the middle of its line. */
 .icon { flex: none; margin-right: 6px; vertical-align: -3px; }
 .status-pill > .icon { margin-right: 0; }

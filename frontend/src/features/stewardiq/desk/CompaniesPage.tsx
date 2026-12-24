@@ -19,6 +19,7 @@ import { LoadList } from "./LoadList";
 import { useThemeNames } from "./standardsApi";
 import { TakeOff } from "./TakeOff";
 import { Icon } from "../../../components/Icon";
+import { EmptyCard } from "../../../components/EmptyCard";
 
 /** Loaded with its charts only when they are asked for. */
 const FigureBoard = lazy(() => import("./figures/FigureBoard").then((x) => ({ default: x.FigureBoard })));
@@ -103,7 +104,7 @@ function YearList({ list, years, mayChange, notice, onNotice, onYear, onAdd, onL
       {companies.length > 0 && <CompanyTable year={year} companies={shown} total={companies.length} openId={open ? open.company_uuid : null} mayChange={mayChange} seesHoldings={list.held_companies !== null} onOpen={(id) => setPanel({ id, show: "profile" })} />}
       {companies.length > 0 && shown.length === 0 && <p className="muted">No company matches the filters.</p>}
       {scope === "held" && held.isPending && <p className="muted loading" role="status">Loading…</p>}
-      {none && <p>There is no engagement list for {year} yet.{mayChange && !past && <> <button type="button" className="link-button" onClick={onLoad}>Load list</button></>}</p>}
+      {none && <EmptyCard title={`There is no engagement list for ${year} yet.`}>{mayChange && !past && <button type="button" onClick={onLoad}><Icon name="Upload" />Load list</button>}</EmptyCard>}
       {companies.some((c) => c.simulated) && <p className="muted">Some entries are example data.</p>}
       {open && panel.show === "profile" && (
         <CompanyProfile key={open.company_uuid} company={open} list={list} mayChange={mayChange} onClose={close}

@@ -26,7 +26,7 @@ function Passage({ citation, source }: { citation: DeskCitation; source?: DeskSo
   }, []);
   const at = source ? source.text.indexOf(citation.quote) : -1;
   return (
-    <figure>
+    <figure data-box="card">
       <figcaption>
         {source?.filename ?? KIND[source?.kind ?? ""] ?? "Source"}{citation.page !== null && `, page ${citation.page}`}
         {source?.kind === "risk_factor" && source.source_url && <> · <a href={source.source_url} target="_blank" rel="noreferrer">Open the 10-K</a></>}

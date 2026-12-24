@@ -2,6 +2,7 @@
 
 import json
 import os
+import random
 import re
 import shutil
 import socket
@@ -169,9 +170,13 @@ http.server.HTTPServer(("127.0.0.1", int(os.environ["ARP_SANDBOX_PORT"])), H).se
 
 
 def _free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+    """Below 32768, where Linux takes the ports of outgoing connections: a port from bind(0) can go to a database
+    connection of a parallel worker before the launcher binds it."""
+    while True:
+        port = random.randint(20000, 32000)
+        with socket.socket() as s:
+            if s.connect_ex(("127.0.0.1", port)):
+                return port
 
 
 @pytest.fixture
