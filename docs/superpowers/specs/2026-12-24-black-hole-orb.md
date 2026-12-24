@@ -1,6 +1,6 @@
 # The Orb becomes a black hole: landing page and small mark
 
-Status: Draft, waits for the owner's approval.
+Status: Approved. The owner approved it on a decision card (24 Dec 2026, 18:46 UTC); the acceptance table was checked twice with the spec-critic (24 findings, worked in).
 Slug: `black-hole-orb`
 Risk: `risk:normal` (frontend and docs only; no API, no database).
 Size: `M`, two slices, one PR each, in this order. Each PR says `Spec: black-hole-orb` and a `Rows:` line with single ids.
