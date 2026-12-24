@@ -49,7 +49,7 @@
 }
 
 :root {
-  /* Base tokens: graphite (final layouts, 2026-11-30); the Marine and Schneeweiß palettes further down (`--arp-*`) now carry the look. Ink text and petrol controls on a blue-black
+  /* Base tokens: graphite (final layouts, 2026-11-30); the Marine and Schneeweiß palettes further down (`--arp-*`) now carry the look. Ink text and mid blue controls on a blue-black
      graphite ground. The one signal colour, amber (--hi / --await-edge / --warn), is reserved
      for things a person must look at: the "needs you" counts, proposed-not-ratified output, the
      tiles that link to a decision, and warnings. Once someone decides, the amber goes. Nothing
@@ -62,13 +62,13 @@
   /* Form-field edge: >=3:1 on the field and page (WCAG 1.4.11); --panel-border stays faint for cards and rules. */
   --field-border: var(--arp-segLine);
   --well: var(--arp-band);
-  /* Hover fill for rows, tabs, chips and menu items: petrol on black, so red text keeps 4.5:1. */
+  /* Hover fill for rows, tabs, chips and menu items: the accent on black, so red text keeps 4.5:1. */
   --hover-fill: color-mix(in srgb, var(--accent) 16%, var(--bg));
   --text: var(--arp-ink);
   --muted: var(--arp-ink2);
   --accent: var(--arp-teal);
   --accent-ink: var(--arp-teal);
-  --accent-tint: rgb(86 174 177 / 0.14);
+  --accent-tint: rgb(92 155 245 / 0.14);
   --sidebar-bg: var(--arp-rail);
   --on-accent: var(--arp-ground); /* text on accent and status fills */
   /* Awaiting a person: an amber wash with the signal amber as its edge and its text. */
@@ -174,14 +174,14 @@
   --arp-ink2: #A8B0BD;
   --arp-ink3: #8B94A7;
   --arp-scroll: #5F6C85; /* the thumb of every scrollbar */
-  --arp-btn: #A9D8E2;
-  --arp-onBtn: #071426;
+  --arp-btn: #2B6CD9;
+  --arp-onBtn: #FFFFFF;
   --arp-ghost: #131824;
   --arp-ghostEdge: #323C50;
   --arp-card: #131824;
   --arp-cardEdge: #2A3345;
-  --arp-teal: #73C4CA;
-  --arp-fill: #73C4CA;
+  --arp-teal: #5C9BF5; /* links and accents: mid blue since 2026-12-24, the name is older */
+  --arp-fill: #73C4CA; /* petrol, for data only: rising themes on the radar, next to the agent blue of new ones */
   --arp-amber: #F0A06E;
   --arp-amberDot: #EC844A;
   --arp-red: #F06A7D;
@@ -217,8 +217,8 @@
   --text-2: #3A4255;
   --accent: var(--arp-teal);
   --accent-ink: var(--arp-teal);
-  --accent-tint: rgb(28 94 99 / 0.08); /* teal, like --accent */
-  --hover-fill: rgb(28 94 99 / 0.08);
+  --accent-tint: rgb(31 102 209 / 0.08); /* mid blue, like --accent */
+  --hover-fill: rgb(31 102 209 / 0.08);
   --sidebar-bg: var(--arp-rail);
   --on-accent: var(--arp-ground);
   --hi: var(--arp-amber); /* amber fill, edge and dot */
@@ -255,13 +255,13 @@
   --arp-ink2: #455B6E;
   --arp-ink3: #526577;
   --arp-scroll: #8292A3;
-  --arp-btn: #071426;
+  --arp-btn: #2B6CD9;
   --arp-onBtn: #FFFFFF;
   --arp-ghost: #FFFFFF;
   --arp-ghostEdge: #D3D7DC;
   --arp-card: #F8F9FA;
   --arp-cardEdge: #D3D7DC;
-  --arp-teal: #1C5E63;
+  --arp-teal: #1F66D1;
   --arp-fill: #226B70;
   --arp-amber: #9A5218;
   --arp-amberDot: #D2731F;
@@ -466,7 +466,7 @@ button {
   cursor: pointer;
   margin-top: var(--s-3);
 }
-button:hover:not(:disabled) { background: color-mix(in srgb, var(--arp-btn) 92%, var(--arp-ink)); }
+button:hover:not(:disabled) { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
 /* A press answers at once: the control dips a little. `scale`, not `transform`, so a button that positions itself with a transform keeps it. */
 button, a.button-link { transition-property: background, border-color, color, scale; transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-fast), 160ms; transition-timing-function: var(--ease), var(--ease), var(--ease), var(--ease-out); }
 button:active:not(:disabled), a.button-link:active { scale: 0.97; }
@@ -475,9 +475,9 @@ button:active:not(:disabled), a.button-link:active { scale: 0.97; }
    text stays at the muted contrast (>=4.5:1) so the label is still legible. */
 button:disabled { background: var(--well); color: var(--muted); cursor: not-allowed; }
 button:is(.link-button, .nav-tab, .secondary, .danger-outline):disabled { background: transparent; color: var(--muted); border-color: var(--panel-border); border-style: dashed; }
-button.danger { background: var(--low); }
+button.danger { background: var(--low); color: var(--arp-ground); }
 a.button-link, .toolbar a.button-link { display: inline-block; background: var(--arp-btn); color: var(--arp-onBtn); border-radius: var(--r-md); padding: 9px var(--s-4); font-weight: 500; text-decoration: none; }
-a.button-link:hover, .toolbar a.button-link:hover { background: color-mix(in srgb, var(--arp-btn) 92%, var(--arp-ink)); }
+a.button-link:hover, .toolbar a.button-link:hover { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
 /* Reject in a decision bar: clearly dangerous, but not a second solid button
    competing with Approve. */
 button.danger-outline { background: transparent; color: color-mix(in oklch, var(--low) 80%, var(--text)); border: 1px solid var(--low); }
