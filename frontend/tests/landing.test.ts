@@ -48,11 +48,11 @@ test("ac6_no_signal_in_landing_tsx", async () => assert.doesNotMatch(await landi
 
 const ARP_TOKENS: Record<string, [string, string]> = {
   ground: ["#08090A", "#FFFFFF"], rail: ["#0F1011", "#FBFBFB"], wash: ["#050606", "#F6F6F6"], band: ["#0F1011", "#F8F8F8"],
-  hover: ["#141516", "#F4F4F4"], sel: ["#23252A", "#F2F2F2"], line: ["#202122", "#E9E8EA"], ink: ["#EAF1F7", "#071426"],
+  hover: ["#141516", "#F4F4F4"], sel: ["#23252A", "#EDEDEF"], line: ["#202122", "#E9E8EA"], ink: ["#EAF1F7", "#071426"],
   ink2: ["#A8B0BD", "#455B6E"], ink3: ["#8B94A7", "#526577"], btn: ["#2B6CD9", "#2B6CD9"], onBtn: ["#FFFFFF", "#FFFFFF"],
   ghost: ["#0F1011", "#FFFFFF"], ghostEdge: ["#34343A", "#D7D6D9"], card: ["#0F1011", "#F8F8F8"], cardEdge: ["#23252A", "#D7D6D9"],
   teal: ["#5C9BF5", "#1F66D1"], fill: ["#73C4CA", "#226B70"], amber: ["#F0A06E", "#9A5218"], amberDot: ["#EC844A", "#D2731F"],
-  red: ["#F06A7D", "#C8281E"], green: ["#6FD08C", "#1B7F31"], run: ["#8FB4F0", "#2A4FB0"], navy: ["#A9C3EE", "#1F3A8A"],
+  red: ["#F06A7D", "#C8281E"], green: ["#6FD08C", "#1A7A2F"], run: ["#8FB4F0", "#2A4FB0"], navy: ["#A9C3EE", "#1F3A8A"],
   segEdge: ["#4A4B52", "#C4C3C8"], segLine: ["#6A6B73", "#8B8A91"], chip: ["#23252A", "#F0F0F0"],
   shadow: ["0 1px 2px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.28)", "0 1px 2px rgba(7,20,38,.05), 0 4px 14px rgba(7,20,38,.06)"],
 };

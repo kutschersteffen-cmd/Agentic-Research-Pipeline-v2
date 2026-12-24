@@ -135,7 +135,7 @@
 .va-cards section > p { margin: 0 0 4px; color: var(--arp-ink2); font-size: 14px; }
 :root:root .va-cards section > .va-link { justify-self: start; padding: 0; color: var(--arp-ink); font-weight: 500; }
 .va-cards-list { display: grid; grid-auto-rows: max-content; gap: 8px; max-height: 440px; overflow: auto; }
-:root:root .va-card { display: grid; justify-content: stretch; gap: 4px; height: auto; margin: 0; padding: 10px 12px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); background: transparent; color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); text-align: left; }
+:root:root .va-card { display: grid; justify-content: stretch; gap: 4px; height: auto; margin: 0; padding: 10px 12px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); background: var(--arp-card); color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); text-align: left; }
 :root:root .va-card:hover { background: var(--arp-hover); }
 .va-card b { font-weight: 500; }
 .va-card :is(small, span) { color: var(--arp-ink2); font-size: 13px; }

@@ -42,7 +42,7 @@ a.button-link.secondary:hover { background: var(--arp-hover); }
 .ag-page button.secondary, .ag-pane button.secondary { border-color: var(--arp-ghostEdge); background: var(--arp-ghost); color: var(--arp-ink); }
 .ag-page button.secondary:hover:not(:disabled), .ag-pane button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
 .ag-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ag-dec { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; padding: 12px 14px; border: 1px solid var(--arp-amber); border-radius: var(--r-lg); background: none; }
+.ag-dec { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; padding: 12px 14px; border: 1px solid var(--arp-amber); border-radius: var(--r-lg); background: var(--arp-card); }
 .ag-dec > p { flex: 1 1 190px; margin: 0; }
 button.ag-cite { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; min-height: 20px; margin: 0 0 0 3px; padding: 0 5px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-teal); font: 500 12px var(--font-mono); vertical-align: 1px; }
 button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
@@ -168,7 +168,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .rfp-track i[data-settled] { background: var(--arp-ink3); }
 .rfp-page > .ag-dec, .rfp-page > .ag-filter, .rfp-page > .ag-change, .rfp-page > :is(p, label) { margin: 10px 0 0; }
 .rfp-page > .ag-filter { margin-bottom: 8px; } /* the list starts below the label even when it wraps */
-.rfp-page .ag-dec { padding: 0; border: 0; justify-content: flex-start; }
+.rfp-page .ag-dec { padding: 0; border: 0; background: none; justify-content: flex-start; }
 .rfp-list { flex: 1 1 auto; min-height: 0; padding-right: 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .rfp-list > h3 { margin: 16px 0 4px; font-size: 16px; }
 .rfp-q { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 0 8px; padding: 16px 0; border-bottom: 1px solid var(--arp-line); scroll-margin-block: 8px; }
