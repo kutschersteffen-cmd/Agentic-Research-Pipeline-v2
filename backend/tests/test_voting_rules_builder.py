@@ -261,6 +261,15 @@ def test_a_calculated_criterion_is_missing_when_a_part_is_missing_or_the_divisor
     assert [outcome(content, f) for f in ([fact("auditor_tenure_years", 10), fact("controversy_severity", 2)], [fact("auditor_tenure_years", 10), fact("controversy_severity", 0)], [fact("auditor_tenure_years", 10)])] == ["fired", "missing", "missing"]
 
 
+def test_a_rule_on_a_calculated_criterion_gets_all_its_tests():  # review of PR 1121: a test value must stand in for the calculation
+    calc = {"key": "own_ratio", "name": "Ratio", "type": "number", "unit": None, "level": "company", "source": "calculated", "a": "auditor_tenure_years", "op": "/", "b": "controversy_severity"}
+    content = {**small([{"rule_id": "r1", "fires_if": {"fact": "own_ratio", "op": ">", "value": 4}}]), "criteria": [calc]}
+    content["tests"] = vrt.generated_tests(content, "r1")
+    assert {t["expect"] for t in content["tests"]} == {"fired", "passed", "missing"}
+    assert vr.check(content).errors == [] and vrt.untested(content, vrt.counted(content)) == []
+    assert all(t["ok"] for t in vrt.run_tests(content))
+
+
 def test_new_criteria_are_in_the_catalogue():
     from arp.stewardship import voting
 

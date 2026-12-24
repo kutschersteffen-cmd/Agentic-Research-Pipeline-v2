@@ -113,7 +113,7 @@ class _Values:
 
     def get(self, key: str) -> Got:
         entry = self.entries[key]
-        if entry.get("source") == "calculated":
+        if entry.get("source") == "calculated" and self.facts.fact(key) is None:  # only a test stores one: it stands in for the calculation
             return self._calculated(entry)
         if key == "item_text":
             return Got(self.item.description or "")
