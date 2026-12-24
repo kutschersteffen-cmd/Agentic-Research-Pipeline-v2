@@ -421,3 +421,5 @@ def test_a_case_study_shows_the_level_of_the_rule(db, g3, client):  # noqa: F811
     record = next(r for r in g3.see()["records"] if r["kind"] == "reason")
     g3.act("POST", f"/records/{record['id']}/exclude", reason="Wrong")
     assert g3.see()["level"] is None and "Influence level" not in result()
+    kept = client.get(f"/api/engagement/desk/case-studies/{g3.engagement}/versions", headers=MONITOR).json()
+    assert kept[-1]["cause"] == "Influence level changed" != kept[-2]["cause"]

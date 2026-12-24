@@ -29,6 +29,7 @@ logger = logging.getLogger(__name__)
 NAMESPACE = "case_studies"
 VERSIONS = "engagement_case_versions"
 TEXT_CHANGED = "Text changed"
+LEVEL_CHANGED = "Influence level changed"
 SCHEMES = (m.IdScheme.ISIN, m.IdScheme.LEI, m.IdScheme.TICKER)
 SIMULATED_SLUG = "simulated"
 
@@ -238,7 +239,8 @@ class CaseStudies:
 
     def keep_version(self, issue_id: str, cause: str | None = None) -> list[dict]:
         """Every version, the oldest first, after storing one if the content changed since the newest. Call it when the
-        change is committed. Without a `cause` it is the title of the newest event."""
+        change is committed. Without a `cause` it is the title of the newest event; when only the
+        influence level changed, it says so."""
         target = self._find(issue_id)
         doc = self._stored(issue_id)
         return self._keep_version(target, versions.both_slots(self._inputs(target, doc), doc), cause)
@@ -261,7 +263,9 @@ class CaseStudies:
             """Reads the record again: another version may have been stored while this one waited."""
             doc = self._stored(issue.issue_id)
             now = versions.both_slots(self._inputs(self._target(record.company_id, issue.issue_id), doc), doc)
-            return versions.add(current or versions.NONE, now, at=now_iso(), cause=cause or newest_event(self.dsn, issue.issue_id))
+            stored = current or versions.NONE
+            level_only = versions.only_the_level_changed(stored["versions"], now)
+            return versions.add(stored, now, at=now_iso(), cause=LEVEL_CHANGED if level_only else cause or newest_event(self.dsn, issue.issue_id))
 
         return self.version_repo.update(issue.issue_id, step)["versions"]
 
