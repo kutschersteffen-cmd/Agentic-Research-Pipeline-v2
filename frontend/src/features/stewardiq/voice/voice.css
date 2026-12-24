@@ -97,6 +97,7 @@ dialog.modal-panel:has(.vo-dialog) .modal-header .link-button, .vo-open { font-s
   .vo-pair { grid-template-columns: minmax(0, 1fr); gap: 28px; }
 }
 @media (max-width: 800px) {
+  #main .vo-grid > thead > tr > th { padding-right: 0; letter-spacing: 0; font-size: 10px; }
   .vo-grid > thead > tr > th:first-child { width: 48px; }
   #main .vo-grid td > button { padding: 0 1px; font-size: 11px; }
   .vo-grid td > button > b { display: none; }
@@ -108,7 +109,6 @@ dialog.modal-panel:has(.vo-dialog) .modal-header .link-button, .vo-open { font-s
   .vo-table:not(.vo-grid, .vo-list) tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
   .vo-table:not(.vo-grid) tr > :is(th, td) { display: block; width: auto; padding: 0; border: 0; }
   .vo-rule td[data-head]::before { content: attr(data-head) ": "; color: var(--arp-ink2); }
-  .vo-grid > thead > tr > th { letter-spacing: 0; font-size: 10px; }
   .vo-list tbody tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px 0; padding: 12px 0; border-bottom: 1px solid var(--arp-line); }
   .vo-list tr > td:not(.vo-state) { grid-column: 1 / -1; }
   .vo-list tr > td.vo-state { display: grid; justify-items: center; gap: 2px; padding: 4px 0; }

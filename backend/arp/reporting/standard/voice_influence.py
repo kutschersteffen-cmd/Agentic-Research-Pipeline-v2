@@ -61,7 +61,7 @@ def _summary(voice, year: int) -> Section:
              Label("3"), " or higher."),
         said(_count(still_open), _were(still_open, " goal is", " goals are"), " still open. A goal gets its level in this report once it is closed.")]
     if voice.unnamed:
-        lines.append(said(_count(voice.unnamed), _were(voice.unnamed, " company is shown without its name, because it has", " companies are shown without their names, because they have"),
+        lines.append(said(_count(voice.unnamed), _were(voice.unnamed, " company is shown without its name for at least one goal, because that goal has", " companies are shown without their names for at least one goal, because these goals have"),
                           " not been cleared for naming."))
     return Section("Summary", (*lines, said(FIR)))
 

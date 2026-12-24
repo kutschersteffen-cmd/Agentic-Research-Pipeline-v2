@@ -33,7 +33,7 @@ export function VoiceContent({ voice, year }: { voice: S["VoiceReport"]; year: n
       <section>
         <h3>Summary</h3>
         <p>{plural(goals.length, "goal")} closed in {year}, {proven} of them at level 3 or higher. {plural(open.length, "goal")} still open.</p>
-        {unnamed > 0 && <p>{unnamed === 1 ? "1 company is" : `${unnamed} companies are`} shown without a name, because the case study does not clear it.</p>}
+        {unnamed > 0 && <p>{unnamed === 1 ? "1 company is" : `${unnamed} companies are`} shown without a name for at least one goal, because its case study does not clear it.</p>}
         <p className="muted">{FIR}</p>
       </section>
       <Listing title={`Classes in ${year}`} {...classCounts(goals)} empty={none} />
