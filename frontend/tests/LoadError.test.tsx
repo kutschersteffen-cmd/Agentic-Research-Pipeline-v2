@@ -34,6 +34,7 @@ it("uses the page's own way to load, also outside a query client, and locks the 
   fireEvent.click(button);
   expect(load).toHaveBeenCalledOnce();
   expect(button.disabled).toBe(true);
+  button.blur(); // what a browser does with a locked button
   done();
   await waitFor(() => expect(button.disabled).toBe(false));
   expect(document.activeElement).toBe(button); // it failed again: the next Enter tries once more
