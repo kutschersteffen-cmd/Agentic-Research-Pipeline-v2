@@ -158,6 +158,7 @@ def test_gemini_prices():
     assert estimate_cost_usd("gemini-3.8-flash", one_m, on=date(2026, 12, 31)) == pytest.approx(4.5)
     assert estimate_cost_usd("gemini-3.8-flash", one_m, on=date(2027, 1, 1)) == pytest.approx(9.0)
     assert estimate_cost_usd("gemini-3.8-flash-eu", one_m, on=date(2027, 1, 1)) == pytest.approx(9.0)
+    assert estimate_cost_usd("gemini-helium", one_m.model_copy(update={"cache_read_tokens": 500_000})) == pytest.approx(8.2875)
     assert estimate_cost_usd("gemini-4-carbon", one_m.model_copy(update={"cache_read_tokens": 500_000})) == pytest.approx(22.1)
     assert estimate_cost_usd("gemini-4-argon-eu", one_m) == pytest.approx(24.0)  # answered by Carbon at its price
     assert estimate_cost_usd("gemini-4-neon", one_m) == pytest.approx(18.0)

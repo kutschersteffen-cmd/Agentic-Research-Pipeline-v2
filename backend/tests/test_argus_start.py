@@ -339,7 +339,7 @@ def test_a_deleted_profile_stops_the_start(client, fid, calls, settings):
 def test_an_override_the_extractor_equals_the_verifier_stops_the_start(client, fid, calls, settings):
     from arp.argus.profiles import ProfileSettings, ProfileStore
 
-    s = {"mode": "max", "passages_per_field": 20, "batch_size": 0, "send_below_score": 0.8, "model": "gemini-4-carbon", "ocr": "auto",
+    s = {"mode": "max", "passages_per_field": 20, "batch_size": 0, "send_below_score": 0.8, "model": "gemini-helium", "ocr": "auto",
          "cost_limit_usd": 25}
     ProfileStore(settings.postgres_dsn).create("Opus", ProfileSettings(**s))
     _choose(client, fid, _schema(settings, released=True), profile="Opus", overrides={"mode": "normal"})

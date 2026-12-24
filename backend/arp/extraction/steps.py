@@ -105,7 +105,7 @@ MODES: dict[str, StepSettings] = {
         evidence_max_chunks=8, rerank_enabled=False, vision_fallback_enabled=False, confidence_review_threshold=0.5,
     ),
     "normal": StepSettings(
-        llm_model="gemini-3.8-flash", llm_verifier_model="gemini-4-carbon", extraction_group_size=0,
+        llm_model="gemini-3.8-flash", llm_verifier_model="gemini-helium", extraction_group_size=0,
         evidence_max_chunks=12, vision_fallback_enabled=False, confidence_review_threshold=0.6,
     ),
     "max": StepSettings(

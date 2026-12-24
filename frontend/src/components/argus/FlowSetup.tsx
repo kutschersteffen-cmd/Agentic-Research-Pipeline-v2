@@ -17,6 +17,7 @@ const COSTS = [1, 5, 10, 25, 50, 100, 250, 1000];
 
 const LLM_MODEL_OPTIONS = [
   "gemini-3.8-flash",
+  "gemini-helium",
   "gemini-4-carbon",
   "gemini-2.5-pro",
   "gemini-2.5-flash",

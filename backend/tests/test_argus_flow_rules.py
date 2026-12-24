@@ -130,6 +130,6 @@ def test_a_flow_without_own_rules_sends_none(schema):
 def test_app_settings_name_the_real_values_per_mode(client, settings):
     got = client.get("/api/argus/profiles/app-settings").json()
     assert got["normal"] == {"parser": "docling", "search": "words_and_meaning", "reranker": "off", "rerank_candidates": 30,
-                             "model": "gemini-3.8-flash", "verifier_model": "gemini-4-carbon", "adjudicator_model": "gemini-4-carbon",
+                             "model": "gemini-3.8-flash", "verifier_model": "gemini-helium", "adjudicator_model": "gemini-helium",
                              "reading": "passages", "pages_per_field": 6}
     assert got["max"]["reranker"] == "cross-encoder"
