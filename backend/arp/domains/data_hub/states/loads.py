@@ -240,7 +240,7 @@ def _recorded_before(session: Session, replaced: set[tuple[str, str]]) -> list[v
     for kind, holder_id, as_of, count in session.execute(_HELD):
         held.setdefault(("index" if kind == "index" else "holdings", holder_id), []).append((as_of, count))
     events = [e for e in store.list_governance_events() if e.get("event_type") == "load_recorded" and not e.get("load_id")]
-    esg_there = bool(session.scalar(_ANY_ESG_VALUE, {"fields": FIELD_IDS, "simulated": SIMULATED}))
+    esg_there = any(e["kind"] == "esg" for e in events) and bool(session.scalar(_ANY_ESG_VALUE, {"fields": FIELD_IDS, "simulated": SIMULATED}))
     newer, found = set(replaced), []
     for number, event in reversed(list(enumerate(events))):
         source_id, holder = event["source_id"], holders.get(event["source_id"])
