@@ -238,6 +238,8 @@ def line_point(p: ChartPrim, i: int, v: float) -> tuple[float, float]:
 
 
 def decimals(values: list[float]) -> int:
-    """Decimal places the values carry; chart labels and number formats keep them."""
+    """Decimal places of chart labels and number formats: those the values carry, at most 2 once a value reaches 1
+    (33.73%, not 33.72620%)."""
     # Decimal, because :g writes 53242042 as 5.3242e+07 and the exponent is not decimal places
-    return max((max(0, -Decimal(f"{v:g}").as_tuple().exponent) for v in values), default=0)
+    places = max((max(0, -Decimal(f"{v:g}").as_tuple().exponent) for v in values), default=0)
+    return min(places, 2) if any(abs(v) >= 1 for v in values) else places

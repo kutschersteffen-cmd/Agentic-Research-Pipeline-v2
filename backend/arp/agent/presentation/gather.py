@@ -6,6 +6,7 @@ Every figure brought in lands in `datasets` or `qualitative_notes` with its sour
 from __future__ import annotations
 
 import json
+import logging
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
@@ -27,6 +28,8 @@ from arp.schemas.reporting import (
     ReportRequest,
     RunRef,
 )
+
+logger = logging.getLogger(__name__)
 
 READS = ("aggregate_holdings", "query_facts", "query_operations")  # the semantic layer's reads (spec D3, after #68 slice 4)
 MAX_READS = 4
@@ -80,8 +83,6 @@ def brief_title(prompt: str) -> str:
 
 
 def _cell(v: Any) -> Any:
-    if isinstance(v, float) and abs(v) >= 1:
-        return round(v, 2)  # a chart labels a value as it stands: 33.73%, not 33.72620%
     return v if isinstance(v, _SCALAR) else json.dumps(v, ensure_ascii=False)
 
 
@@ -189,7 +190,7 @@ async def _read(capability_id: str, args: dict, principal: Principal) -> Any:
     except ReadArgError as exc:
         return f"(read not run: {exc})"
     except sandbox.CapabilityRefused as exc:
-        raise _ReadRefused(exc.message + similar_metrics_suffix(exc.message)) from exc
+        raise _ReadRefused(exc.message) from exc
     except ValidationError as exc:
         return f"(read not run: {exc.errors(include_input=False)[0]['msg']})"
     except Exception as exc:  # noqa: BLE001 -- the deck names the failed read instead of losing the whole brief
@@ -203,24 +204,32 @@ async def _plan_reads(body: PresentationIn, g: _Gathered, llm: LLMClient, princi
               + (f"\n{portfolios}" if portfolios else ""))
     plan, usage = await llm.complete_structured(system=_SYSTEM, prompt=prompt, output_model=GatherPlan)
     counts: dict[str, int] = {}
-    refused = await _run_reads(plan, g, principal, counts)
-    if refused:  # once more with the reasons, e.g. the names of similar metrics
-        reasons = "\n".join(f"- {read.model_dump_json()}: {why}" for read, why in refused)
-        again = f"{prompt}\n\nThese reads did not run. Name them again with corrected arguments, or leave them out:\n{reasons}"
-        plan, second = await llm.complete_structured(system=_SYSTEM, prompt=again, output_model=GatherPlan)
-        plan.reads = plan.reads[:len(refused)]
-        still_refused = await _run_reads(plan, g, principal, counts)
-        usage = combine_usage(usage, second)
-        for read, why in (still_refused if plan.reads else refused):  # the deck names a read it had to do without
-            counts[read.capability_id] = n = counts.get(read.capability_id, 0) + 1
-            g.notes.append(f"Source: {read.capability_id} {n}\n(read not run: {why})")
+    refused = await _run_reads(plan.reads, g, principal, counts)
+    if not refused:
+        return usage
+    again: list[GatherRead] = []
+    try:  # once more with the reasons; a deck without these reads is better than none
+        reasons = "\n".join([f"- {read.model_dump_json()}: {why}{await run_in_threadpool(similar_metrics_suffix, why)}" for read, why in refused])
+        plan_2, usage_2 = await llm.complete_structured(
+            system=_SYSTEM, output_model=GatherPlan,
+            prompt=f"{prompt}\n\nThese reads did not run. Name only them again, with corrected arguments, or leave them out:\n{reasons}")
+        usage = combine_usage(usage, usage_2)
+        again = [r for r in plan_2.reads if r not in plan.reads][:len(refused)]
+    except Exception:  # noqa: BLE001 -- the first reads stay, and the notes name the refused ones
+        logger.warning("the corrected reads of a deck brief could not be planned", exc_info=True)
+    left = await _run_reads(again, g, principal, counts)
+    if len(again) < len(refused):
+        left = refused + left
+    for read, why in left:
+        counts[read.capability_id] = n = counts.get(read.capability_id, 0) + 1
+        g.notes.append(f"Source: {read.capability_id} {n}\n(read not run: {why})")
     return usage
 
 
-async def _run_reads(plan: GatherPlan, g: _Gathered, principal: Principal, counts: dict[str, int]) -> list[tuple[GatherRead, str]]:
-    """Run the plan's allowed reads into `g`, numbered by `counts` per capability; returns the refused ones and why."""
+async def _run_reads(reads: list[GatherRead], g: _Gathered, principal: Principal, counts: dict[str, int]) -> list[tuple[GatherRead, str]]:
+    """Run the allowed reads into `g`, numbered by `counts` per capability; returns the refused ones and why."""
     refused = []
-    for read in [r for r in plan.reads if r.capability_id in READS][:MAX_READS]:
+    for read in [r for r in reads if r.capability_id in READS][:MAX_READS]:
         try:
             value = await _read(read.capability_id, read.args, principal)
         except _ReadRefused as exc:
@@ -234,7 +243,7 @@ async def _run_reads(plan: GatherPlan, g: _Gathered, principal: Principal, count
 
 async def gather(body: PresentationIn, source: Source | None, llm: LLMClient, principal: Principal) -> tuple[ReportRequest, LLMUsage]:
     """The house-deck request for `body`: its own datasets and run refs, then the source's, its Board blocks', and the
-    answers of the read calls the model names (one `GatherPlan` call)."""
+    answers of the read calls the model names (one `GatherPlan` call, a second when ARP refused a read)."""
     g = _Gathered(body)
     if source is not None:
         g.add_source(source)

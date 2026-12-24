@@ -144,7 +144,7 @@ def test_ac19_vl_convert_dependency():
 
 
 @pytest.mark.parametrize(("values", "places"), [
-    ([85740000.0, 53242042.0, 51891063.0], 0), ([1.5, 2.25], 2), ([94.0], 0), ([0.00012], 5), ([], 0),
+    ([85740000.0, 53242042.0, 51891063.0], 0), ([1.5, 2.25], 2), ([94.0], 0), ([0.00012], 5), ([], 0), ([33.7262, 0.653263], 2),
 ])
 def test_decimals_ignore_the_exponent_of_large_and_small_numbers(values, places):
     assert decimals(values) == places
