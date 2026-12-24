@@ -19,8 +19,9 @@
 .pe-policy-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--arp-ink2); font-size: 13px; }
 .pe-policy-text { color: var(--arp-ink2); font-size: 13px; line-height: 1.4; }
 .pe-viewing { color: var(--arp-ink); font-weight: 600; }
-.pe-policy-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; font-size: 13px; }
+.pe-policy-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; font-size: 13px; }
 .pe-policy-foot > .pd-quiet { white-space: nowrap; }
+:root:root .pe-policy-foot button.pe-icon { width: 28px; }
 
 /* Round icon buttons and the switch */
 .pe-rule-actions { display: inline-flex; flex: none; align-items: center; gap: 2px; margin-left: auto; }
