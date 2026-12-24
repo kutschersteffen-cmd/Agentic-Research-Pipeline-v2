@@ -28,7 +28,7 @@ export function RunHistory({ search }: { search: string }) {
   const showPanel = useOpenPanel(!!chosen, "run"); // below 1101 px the panel opens once with a run in the address and on a click on a row
   const resumable = resumableFailedRuns(runs);
   const totalCost = runs.reduce((sum, r) => sum + (r.estimated_cost_usd ?? 0), 0);
-  
+
   return (
     <section className="scr">
       <ScreenHead title="Run history" />

@@ -22,9 +22,29 @@ import { CompaniesPage } from "../src/features/data_hub/companies/CompaniesPage"
 import { Engagements } from "../src/features/stewardiq/engagements/Engagements";
 import { Issuer360 } from "../src/features/stewardiq/Issuer360";
 import { StewardReporting } from "../src/features/stewardiq/reporting/StewardReporting";
+import { StewardReviewQueue } from "../src/features/stewardiq/review/StewardReviewQueue";
+import { Analysis } from "../src/features/stewardiq/proxybeacon/Analysis";
+import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
+import { BenchmarkList } from "../src/features/data_hub/definitions/benchmarks/BenchmarkList";
+import { ProxyCorrections } from "../src/features/argus/projects/proxy/ProxyCorrections";
+import { ProxyResults } from "../src/features/argus/projects/proxy/ProxyResults";
+import { ProjectRuns } from "../src/features/argus/projects/ProjectRuns";
+import { ArgusProject } from "../src/pages/ArgusProject";
+import { ArgusProjectCalibration } from "../src/pages/ArgusProjectCalibration";
+import { ArgusProjectResults } from "../src/pages/ArgusProjectResults";
+import { DriverPage } from "../src/pages/DriverPage";
+import { GraphStep } from "../src/pages/theme-builder/GraphStep";
+import { ThemesRadar } from "../src/pages/theme-builder/ThemesRadar";
+import { PlanAnalysis } from "../src/pages/transition/PlanAnalysis";
+import { ReferenceLibrary } from "../src/pages/transition/ReferenceLibrary";
+import type { Project } from "../src/types";
 import { WhatIfBody } from "../src/features/stewardiq/proxybeacon/WhatIf";
 
 const nothing = () => undefined;
+const PROJECT = {
+  project_id: "esg", name: "ESG", universe: ["A"], document_kinds: [], settings: {}, schema_ref: { schema_id: "s", version: "v1" }, addons: [], review: {},
+  setup: { sources: [], schemas: [], companies: [] },
+} as unknown as Project;
 const PAGES: [string, () => ReactElement][] = [
   ["Overview", () => <ArgusView search="" />],
   ["Progress", () => <ArgusGlasbox runId={null} />],
@@ -42,6 +62,21 @@ const PAGES: [string, () => ReactElement][] = [
   ["What-If", () => <WhatIfBody />],
   ["Drivers", () => <Drivers />],
   ["Emerging themes", () => <EmergingThemesDetector />],
+  ["Driver", () => <DriverPage driverId="d1" />],
+  ["Review Queue", () => <StewardReviewQueue />],
+  ["Proposal analysis", () => <Analysis itemId="i1" canWrite />],
+  ["Schema Workbench", () => <WorkbenchScreen params={[]} />],
+  ["Benchmarks", () => <BenchmarkList canEdit />],
+  ["Proxy corrections", () => <ProxyCorrections />],
+  ["Proxy results", () => <ProxyResults project={PROJECT} page={undefined} search="" />],
+  ["Project runs", () => <ProjectRuns project={PROJECT} search="" />],
+  ["Project", () => <ArgusProject params={["esg"]} search="" />],
+  ["Project calibration", () => <ArgusProjectCalibration project={PROJECT} />],
+  ["Project results", () => <ArgusProjectResults project={PROJECT} />],
+  ["Theme graph", () => <GraphStep address={{} as never} theme={null} />],
+  ["Theme radar", () => <ThemesRadar />],
+  ["Plan assessments", () => <PlanAnalysis />],
+  ["Reference Library", () => <ReferenceLibrary />],
 ];
 const EMPTY = /\bNo [a-z ]+ (yet|found|match)|\(0\)|\b0 (parsed|companies|runs|of)|\b0\/0\b|Nothing (waits|to)/;
 

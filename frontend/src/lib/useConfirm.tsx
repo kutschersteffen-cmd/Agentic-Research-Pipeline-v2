@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { Modal } from "../components/Modal";
 
 type Question = { title: string; text: string; yes: string; no: string };
@@ -10,12 +10,14 @@ export const DISCARD: Question = { title: "Discard your changes?", text: "What y
 export function useConfirm() {
   const [asked, setAsked] = useState<{ question: Question; then: () => void } | null>(null);
   const close = () => setAsked(null);
+  /** Closes the <dialog> itself first: that is what returns the focus to the button that asked. */
+  const shut = (e: MouseEvent) => { e.currentTarget.closest("dialog")?.close?.(); close(); };
   const dialog = asked && (
     <Modal title={asked.question.title} compact noClose onClose={close}>
       <p className="muted">{asked.question.text}</p>
       <div className="toolbar">
-        <button type="button" onClick={() => { close(); asked.then(); }}>{asked.question.yes}</button>
-        <button type="button" className="secondary" onClick={close}>{asked.question.no}</button>
+        <button type="button" onClick={(e) => { shut(e); asked.then(); }}>{asked.question.yes}</button>
+        <button type="button" className="secondary" onClick={shut}>{asked.question.no}</button>
       </div>
     </Modal>
   );

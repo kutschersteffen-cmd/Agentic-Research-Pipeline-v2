@@ -504,6 +504,7 @@ button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
   button.link-button, #main td > a:only-of-type { position: relative; }
   button.link-button::after { content: ""; position: absolute; inset: -12px -6px; }
   #main td > a:only-of-type::after { content: ""; position: absolute; inset: -13px -6px; }
+  #main tr:first-child > td > a:only-of-type::after { top: -4px; } /* the first row must not reach over a button above the table */
   #main :is(.wb-tabs, .dk-tabs, .aprj-tabs) a, #main :is(a.st-ghost, a.wg-button), .home-head a { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; }
   #main a.ti-cell { min-height: 44px; }
   #main :is(.help-text, .sm-aside) > summary { padding-block: 13px; }

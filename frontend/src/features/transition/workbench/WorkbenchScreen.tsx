@@ -53,7 +53,6 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
         empty={overview.isPending ? <span className="loading">Loading…</span> : overview.isError ? "Not loaded" : search.trim() ? "No match" : "No schemas yet"}
       />
       <div className="swb-below">
-        
         {noMatch && (
           <WideSplit next="The search looks at schema names, field names and technical ids.">
             <h2>No schema named “{search.trim()}”</h2>

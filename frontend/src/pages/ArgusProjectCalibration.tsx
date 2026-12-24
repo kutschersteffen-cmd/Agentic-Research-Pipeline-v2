@@ -74,7 +74,7 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
   const enough = !!stats.data && stats.data.reviewed >= stats.data.needed;
   return (
     <div className="aprj-body">
-      {stats.isError && <p className="error-text" role="alert">The reviewed values could not be counted: {stats.error.message}.</p>}
+      {stats.isError && <LoadError what="The number of reviewed values" error={stats.error} />}
       {stats.data && !enough && latest.isSuccess && !shown && <NotEnough project={project} status={stats.data} />}
       {(enough || shown) && <p className="muted">The analysis reads the corrections and check results of this project's reviewed runs and proposes rule changes. It changes nothing by itself.</p>}
       {enough && canEdit && (
@@ -85,7 +85,7 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
       )}
       {status === "running" && <p className="muted" role="status">The analysis is reading the project's reviewed runs.</p>}
       {status === "failed" && <p className="error-text" role="alert">The analysis failed. Run it again.</p>}
-      {running.isError && <p className="error-text" role="alert">The analysis could not be read: {running.error.message}.</p>}
+      {running.isError && <LoadError what="The analysis" error={running.error} />}
       {latest.isError && <LoadError what="The last analysis" error={latest.error} />}
 
       {enough && latest.isSuccess && !shown && status !== "running" && <p className="scr-empty">No analysis yet.</p>}
