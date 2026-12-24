@@ -1,9 +1,11 @@
-# pip constraints for the corporate install: the exact versions CI ran green on Python 3.12 and 3.14.
+# pip constraints for the corporate install: the exact versions CI installs and tests on Python 3.12 and 3.14.
 #
 #   pip install -c backend/constraints.txt -e "backend[all,postgres,models]"
 #
 # Source: the "Successfully installed" line of the "Backend tests" jobs of CI run 51466980912 (PR 1116,
-# 2026-12-24, both jobs green). Python 3.12 and 3.14 resolved to the same versions, so one flat file serves both.
+# 2026-12-24; its first try failed only in tests that crossed midnight UTC). Python 3.12 and 3.14 resolved to the same
+# versions, so one flat file serves both.
+# meteorjson replaces orjson: langsmith 0.18.3 and langgraph-sdk 0.4.16 and later need it. On PyPI since 2026-12-09 only.
 # gliner and sentencepiece (the `models` extra, not in that install) are added by hand: gliner 0.2.24 is the newest
 # release that allows transformers 5.25 and later, and both have cp312 and cp314 wheels.
 # The install there was `pip install -e ".[all,dev,postgres,emerging_themes]"`.
@@ -128,6 +130,7 @@ marko==2.2.6
 markupsafe==3.0.4
 marshmallow==3.26.2
 mdurl==0.1.2
+meteorjson==3.13.0
 ml_dtypes==0.7.0
 mmh3==5.3.2
 mpire==2.10.2
@@ -164,7 +167,6 @@ onnxruntime==1.32.0
 opencv-python-headless==5.1.0.95
 openpyxl==3.1.5
 opentelemetry-api==1.46.2
-orjson==3.13.0
 ormsgpack==1.13.1
 packaging==26.4
 pandas==3.1.2
