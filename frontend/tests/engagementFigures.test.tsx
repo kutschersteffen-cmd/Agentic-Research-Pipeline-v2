@@ -6,9 +6,11 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
+import { SettingsPage } from "../src/features/stewardiq/desk/SettingsPage";
 import { CompaniesPage } from "../src/features/stewardiq/desk/CompaniesPage";
 import { EmissionsBands } from "../src/features/stewardiq/desk/figures/EmissionsBands";
 import { bandsOf, contentOf, coveredFrom, keyFigures, tableOf, targetOfMonths, type Shown } from "../src/features/stewardiq/desk/figures/content";
+import { WidgetChart } from "../src/components/charts/widget/WidgetChart";
 import { FiguresPage, figureYears } from "../src/features/stewardiq/desk/figures/FiguresPage";
 import { engagement, figuresOf } from "./engagementFigures.fixture";
 import { PanelHost } from "./PanelHost";
@@ -82,6 +84,31 @@ describe("the figures", () => {
     expect(keyFigures(figuresOf(2025, { emissions: null })).map((k) => k.name)).toEqual(["Engagements", "Engagement list", "Goals reached"]);
   });
 
+  // spec engagement-votes-targets, AC-31 to 34
+  it("says how far the engagements are from the target of the year", () => {
+    const first = (year: number, total: number) => { const [k] = keyFigures(figuresOf(year, { targets: { version: 1, total, themes: {} } }), NOW); return [k.value, k.hint]; };
+    expect(first(2026, 7)).toEqual(["3 of 7", "with 3 companies, 4 to go until the end of the year"]);
+    expect(first(2026, 3)).toEqual(["3 of 3", "with 3 companies, target reached"]);
+    expect(first(2025, 7)).toEqual(["3 of 7", "with 3 companies, 4 below the target"]);
+  });
+
+  it("draws the targets of the engagements, but none for the list and none while years are compared", () => {
+    const aimed = { ...shownOf(2026), years: [figuresOf(2026, { targets: { version: 1, total: 15, themes: { transition: 8, nature: 2 } } })] };
+    const trend = contentOf("trend", aimed, NOW).figure;
+    expect(trend.series.at(-1)).toMatchObject({ name: "Target", dashed: true });
+    expect([trend.max, trend.rows.at(-1)!.values]).toEqual([15, [null, 15]]);
+    expect(tableOf(contentOf("trend", aimed, NOW)).rows).toHaveLength(5);
+    const byTheme = contentOf("by_theme", aimed, NOW);
+    expect(tableOf(byTheme).rows.map((r) => r.cells)).toEqual([["Transition", "2 of 8"], ["AI", "1"], ["Nature", "0 of 2"]]);
+    const { container } = render(<WidgetChart type="ranking" figure={byTheme.figure} />);
+    expect(Array.from(container.querySelectorAll("text")).map((t) => t.textContent)).toEqual(expect.arrayContaining(["2 of 8", "0 of 2"]));
+    cleanup();
+    for (const other of [{ ...aimed, counts: "list" as const }, { ...aimed, years: [...aimed.years, figuresOf(2025)] }]) {
+      expect(contentOf("by_theme", other, NOW).figure.rows.every((r) => r.target === undefined)).toBe(true);
+    }
+    expect(contentOf("trend", { ...aimed, years: [...aimed.years, figuresOf(2025)] }, NOW).figure.series.some((x) => x.dashed)).toBe(false);
+  });
+
   it("offers every year since the first one", () => {
     expect(figureYears([], 2024).at(-1)).toBe(2024);
     expect(figureYears([2023], 2025)).toContain(2023);
@@ -125,6 +152,7 @@ const open = (path: string) => render(
     <MemoryRouter initialEntries={[path]}>
       <PanelHost><Routes>
         <Route path="/stewardiq/reports/figures/:view?" element={<Figures />} />
+        <Route path="/stewardiq/settings/targets" element={<SettingsPage tab="targets" />} />
         <Route path="/stewardiq/companies" element={<CompaniesPage />} />
       </Routes></PanelHost>
     </MemoryRouter>
@@ -211,6 +239,36 @@ describe("the board", () => {
     expect(screen.getByRole("link", { name: `Charts ${YEAR}` })).toBeTruthy();
     expect(screen.getByText(/1 held company has no emission value and is left out/)).toBeTruthy();
     expect(screen.getAllByRole("row")).toHaveLength(4);
+  });
+
+  // spec engagement-votes-targets, AC-36 and 37
+  it("filters the companies without a Transition engagement and starts one", async () => {
+    open(`${REPORT}/companies?year=${YEAR}`);
+    fireEvent.click(await screen.findByRole("button", { name: "Not yet, 1" }));
+    expect(screen.getAllByRole("row")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Start engagement with Company z" }).getAttribute("href")).toBe("#/engagements/new?company=c-z&theme=transition");
+    cleanup();
+    setMe({ user_id: "v", name: "v", role: "viewer", roles: ["holdings_reader"], entitled_sources: null, wall_id: null, approves_own: false } as Parameters<typeof setMe>[0]);
+    open(`${REPORT}/companies?year=${YEAR}`);
+    expect(await screen.findByText("Not yet")).toBeTruthy();
+    expect(screen.queryByText("Start engagement")).toBeNull();
+  });
+
+  // AC-35
+  it("stores the targets of a year from the settings", async () => {
+    open("/stewardiq/settings/targets");
+    const total = await screen.findByLabelText("Target, All engagements");
+    const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    expect([save.disabled, total.closest("tr")!.textContent]).toEqual([true, "All engagements3"]);
+    choose("Target, All engagements", "15");
+    choose("Target, Transition", "8");
+    press("Save");
+    await waitFor(() => expect(sent).toHaveLength(1));
+    const [method, path, body] = sent[0];
+    expect([method, path, body!.version, body!.total]).toEqual(["PUT", `/figures/${YEAR}/targets`, 0, 15]);
+    expect(body!.themes).toMatchObject({ transition: 8, ai: null });
+    choose("Year", String(YEAR - 1));
+    expect(await screen.findByText(`Target ${YEAR - 1}`)).toBeTruthy();
   });
 
   it("shows the list of Companies as charts, and goes back to the list", async () => {

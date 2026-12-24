@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import importlib
 import json
 import os
+import sys
+from datetime import UTC, datetime
 
 import pytest
 
@@ -91,6 +94,23 @@ def pytest_runtest_logreport(report):
     if (out := os.environ.get("ARP_TEST_IDS_DIR")) and not os.environ.get("PYTEST_XDIST_WORKER"):
         with open(os.path.join(out, "seconds.txt"), "a") as f:
             f.write(f"{report.nodeid.split('::', 1)[0]}\t{report.duration:.3f}\n")
+
+
+_loaded_on = datetime.now(UTC).date()  # the day the test files were loaded
+
+
+@pytest.fixture(autouse=True)
+def _todays_constants():
+    """A run that crosses midnight UTC: a test file that keeps the day in a module constant `TODAY` is loaded again, or its
+    tests would call yesterday today. A reload keeps the module's namespace, so the tests already collected see the new day."""
+    global _loaded_on
+    today = datetime.now(UTC).date()
+    if today == _loaded_on:
+        return
+    stale = [m for name, m in list(sys.modules.items()) if name.startswith("tests.") and vars(m).get("TODAY") == _loaded_on]
+    _loaded_on = today
+    for module in [*stale, *stale]:  # twice, because one file may import the constant from another that comes later
+        importlib.reload(module)
 
 
 @pytest.fixture(autouse=True)

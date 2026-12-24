@@ -13,7 +13,7 @@ const emitter = (id: string, share: number, since: string | null, sector = "Mate
 
 /** Three engagements with companies a, b and c; a and b cover 40 % of the financed emissions. */
 export const figuresOf = (year: number, over: Partial<Figures> = {}): Figures => ({
-  year, version: 1, target: [5, 20, 45, 50], simulated: false,
+  year, version: 1, target: [5, 20, 45, 50], targets: { version: 0, total: null, themes: {} }, simulated: false,
   list: [listed("a"), listed("b", { themes: ["transition", "ai"], sector: "Energy" }), listed("d", { state: "none", engaged_on: null })],
   engagements: [
     engagement("a", { answered_on: `${year}-02-10` }), engagement("b", { answered_on: `${year}-05-02`, sector: "Energy", step: "Delivered", result: "reached" }),

@@ -14,9 +14,10 @@ import { ESCALATIONS, type EscalationStep } from "./engagements";
 import { RemindersTab } from "./RemindersTab";
 import { teamOf } from "./standards";
 import { standards, useDeskSettings, useStandardsChange } from "./standardsApi";
+import { TargetsTab } from "./TargetsTab";
 
 const PAGE = "#/stewardiq/settings";
-const TABS = [["checks", PAGE, "Escalation and checks"], ["team", `${PAGE}/team`, "Team"], ["reminders", `${PAGE}/reminders`, "Reminders"], ["data", `${PAGE}/data`, "Data"]];
+const TABS = [["checks", PAGE, "Escalation and checks"], ["team", `${PAGE}/team`, "Team"], ["reminders", `${PAGE}/reminders`, "Reminders"], ["targets", `${PAGE}/targets`, "Targets"], ["data", `${PAGE}/data`, "Data"]];
 
 const WHO: Partial<Record<EscalationStep, string>> = {
   private_engagement: "Lead", written_escalation_to_board: "Lead", escalation_to_chair: "Lead", vote_against_management: "Head of stewardship",
@@ -28,20 +29,13 @@ function ChecksForm({ settings }: { settings: S["DeskSettings"] }) {
   const [days, setDays] = useState(String(settings.no_reply_days));
   const [stalled, setStalled] = useState(String(settings.stalled_days));
   const [second, setSecond] = useState(settings.second_reader_reports);
-  const year = String(new Date().getFullYear());
-  const [planned, setPlanned] = useState(String(settings.engagement_targets?.[year] ?? ""));
   const save = useStandardsChange();
-  const changed = Number(days) !== settings.no_reply_days || Number(stalled) !== settings.stalled_days || second !== settings.second_reader_reports
-    || planned !== String(settings.engagement_targets?.[year] ?? "");
-  // the targets of the other years go back as they are stored; an empty field means no target for this year
-  const targets = { ...settings.engagement_targets, [year]: Number(planned) };
-  if (!planned) delete targets[year];
+  const changed = Number(days) !== settings.no_reply_days || Number(stalled) !== settings.stalled_days || second !== settings.second_reader_reports;
   const mayApprove = role === "approver";
   return (
-    <form className="dk-add" onSubmit={(e) => { e.preventDefault(); save.mutate(() => standards.settings({ version: settings.version, no_reply_days: Number(days), stalled_days: Number(stalled), second_reader_reports: second, engagement_targets: targets })); }}>
+    <form className="dk-add" onSubmit={(e) => { e.preventDefault(); save.mutate(() => standards.settings({ version: settings.version, no_reply_days: Number(days), stalled_days: Number(stalled), second_reader_reports: second })); }}>
       <Field label="No reply after, days" note="An unanswered letter or e-mail then asks for a decision."><input type="number" className="dk-days" required min={7} max={365} disabled={role === "viewer"} value={days} onChange={(e) => setDays(e.target.value)} /></Field>
       <Field label="Stalled after, days" note="An engagement without a contact, a new step or a next date then stands under Stalled on Today."><input type="number" className="dk-days" required min={30} max={730} disabled={role === "viewer"} value={stalled} onChange={(e) => setStalled(e.target.value)} /></Field>
-      <Field label={`Engagements planned in ${year}`} note="The target shown beside the number of engagements, for example in an answer to an investor."><input type="number" className="dk-days" min={1} max={100000} disabled={role === "viewer"} value={planned} onChange={(e) => setPlanned(e.target.value)} /></Field>
       <div className="dk-row"><span>Counts as engaged in a year</span><p>A meeting, a call or a shareholder meeting. A letter or an e-mail only with a reply.</p></div>
       <div className="dk-row"><span>Read by a second person</span>
         <div className="dk-choice">
@@ -114,14 +108,14 @@ function Data() {
   );
 }
 
-/** `#/stewardiq/settings[/team|/reminders|/data]` (spec engagement-desk, slice 4). */
+/** `#/stewardiq/settings[/team|/reminders|/targets|/data]` (spec engagement-desk, slice 4). */
 export function SettingsPage({ tab = "checks" }: { tab?: string }) {
   return (
     <Frame title="Settings">
       <nav className="dk-tabs" aria-label="Settings">
         {TABS.map(([name, href, label]) => <a key={name} href={href} aria-current={name === tab ? "page" : undefined}>{label}</a>)}
       </nav>
-      {tab === "team" ? <Team /> : tab === "reminders" ? <RemindersTab /> : tab === "data" ? <Data /> : <Checks />}
+      {tab === "team" ? <Team /> : tab === "reminders" ? <RemindersTab /> : tab === "targets" ? <TargetsTab /> : tab === "data" ? <Data /> : <Checks />}
     </Frame>
   );
 }

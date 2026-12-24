@@ -10,10 +10,13 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
 from arp.api.deps import get_engagement_store
+from arp.api.inbox.records import end_send_back
 from arp.api.routers.engagement_desk import DeskUser
 from arp.api.routers.standard_reports import MEDIA, released_file
+from arp.db.session import transaction
 from arp.domains.stewardiq.desk import engagement_actions as act
 from arp.domains.stewardiq.desk import engagement_results as results
+from arp.domains.stewardiq.desk import goal_votes
 from arp.domains.stewardiq.desk.engagements import EngagementPage, EngagementsOut, engagement_list, engagement_page, today
 from arp.reporting.standard.content import prepare
 from arp.reporting.standard.engagement_brief import brief_content
@@ -21,6 +24,7 @@ from arp.storage.postgres_engagement_store import PostgresEngagementStore
 
 router = APIRouter(prefix="/api/engagement/desk/engagements", tags=["engagement"])
 ONE = "/{engagement_id}"
+VOTES = f"{ONE}/votes"
 
 
 class Started(BaseModel):
@@ -125,6 +129,36 @@ def close(engagement_id: str, body: results.CloseIn, desk: Engagements = Depends
 def reopen(engagement_id: str, body: results.OpenAgainIn, desk: Engagements = Depends()) -> EngagementPage:
     results.reopen(desk, engagement_id, body)
     return desk.page(engagement_id)
+
+
+def _votes(engagement_id: str, desk: Engagements) -> goal_votes.GoalVotes:
+    with transaction(desk.user.dsn) as session:
+        return goal_votes.goal_votes(session, engagement_id)
+
+
+@router.get(VOTES)
+def get_votes(engagement_id: str, desk: Engagements = Depends()) -> goal_votes.GoalVotes:
+    return _votes(engagement_id, desk)
+
+
+@router.put(f"{VOTES}/{{meeting_id}}/note")
+def keep_vote_note(engagement_id: str, meeting_id: str, body: goal_votes.GoalVoteNoteIn, desk: Engagements = Depends()) -> goal_votes.GoalVotes:
+    goal_votes.keep_note(desk, engagement_id, meeting_id, body)
+    return _votes(engagement_id, desk)
+
+
+@router.delete(f"{VOTES}/{{meeting_id}}/note")
+def take_vote_note_back(engagement_id: str, meeting_id: str, desk: Engagements = Depends()) -> goal_votes.GoalVotes:
+    goal_votes.take_note_back(desk, engagement_id, meeting_id)
+    return _votes(engagement_id, desk)
+
+
+@router.post(f"{VOTES}/{{meeting_id}}/against-board")
+def vote_against_board(engagement_id: str, meeting_id: str, body: goal_votes.AgainstBoardIn, desk: Engagements = Depends()) -> goal_votes.GoalVotes:
+    actor = desk.user.actor
+    for rec_id in goal_votes.ask_against_board(desk, engagement_id, meeting_id, body, actor.user_id, actor.role):
+        end_send_back(desk.user.dsn, f"steward:vote_override:{rec_id}")
+    return _votes(engagement_id, desk)
 
 
 @router.get(f"{ONE}/brief", response_class=Response, responses={200: {"content": {MEDIA[f]: {} for f in ("docx", "pdf")}}})

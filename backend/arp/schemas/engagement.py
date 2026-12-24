@@ -279,6 +279,24 @@ class EscalationTransition(BaseModel):
     _old_stage = field_validator("stage", mode="before")(_map_stage)
 
 
+class EscalationMeeting(BaseModel):
+    meeting_id: str
+    date: str | None
+    meeting_type: str | None
+
+
+class Escalation(BaseModel):
+    """One stage of the escalation log of an engagement (spec `company-360`, decision 2); what is not stored is null."""
+
+    step: EscalationStage
+    reason: str | None
+    agreed_with: str | None
+    owner: str | None
+    meeting: EscalationMeeting | None
+    at: str | None
+    by: str | None
+
+
 class EngagementIssue(BaseModel):
     """One engagement thread on a company -- a company can have several
     concurrent issues (e.g. 'executive_compensation' and 'board_governance'

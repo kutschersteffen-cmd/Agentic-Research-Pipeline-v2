@@ -68,10 +68,8 @@ def test_ac_20_21_the_groups_of_a_year(pg):
 
 @needs_pg
 def test_a_target_is_the_of_of_the_headline(pg):
-    from arp.domains.stewardiq.desk.desk_settings import DeskSettings, change_settings
-
     _seed(pg)
-    change_settings(pg, DeskSettings(engagement_targets={str(Y): 400}), True)
+    _target(pg)
     eng = _groups("engagement")["engagements", Y]
     assert (eng.value, eng.of) == ("3", "400")
     assert ("target", "400") in [(p.name, p.text) for p in eng.placeholders]
@@ -130,7 +128,7 @@ def test_ac_33_34_votes_are_our_own_to_the_day(pg):
 # --- drafting, through the API ---------------------------------------------------------------------------------------
 
 from arp.db.session import transaction  # noqa: E402
-from arp.domains.stewardiq.desk.desk_settings import DeskSettings, change_settings  # noqa: E402
+from arp.domains.stewardiq.desk.target_path import set_engagement_targets  # noqa: E402
 from arp.rfp.draft import Cited, DraftOut, FactCheck  # noqa: E402
 from tests.test_rfp_api import FIRM, Standin, _entries, _import, env  # noqa: E402, F401  (env is a fixture)
 from tests.test_rfp_chain import one_question, put_answer  # noqa: E402
@@ -141,7 +139,8 @@ DAY = "Figures as of 21 October 2026."
 
 
 def _target(pg, target=400):
-    change_settings(pg, DeskSettings(engagement_targets={str(Y): target}), True)
+    """The total of the year as the Targets tab stores it."""
+    set_engagement_targets(pg, Y, 0, target, {})
 
 
 def _approve(env, who, q, flags=None):  # noqa: F811
@@ -346,22 +345,3 @@ def test_ac_79_simulated_engagements_do_not_make_the_share_simulated(pg):
     _sql(pg, "UPDATE stw_engagements SET theme = 'governance'")  # no longer a Transition engagement: the share is of real holdings alone
     by = _groups(f"engagement and financed emissions in {Y}", holdings=True)
     assert (by["engagements", Y].simulated, by["emissions", Y].simulated) == (True, False)
-
-
-@needs_pg
-def test_ac_37_38_75_the_targets_of_the_settings(pg):
-    from fastapi.testclient import TestClient
-
-    from arp.api.main import app
-
-    client = TestClient(app, client=("127.0.0.1", 5000))
-    url = "/api/engagement/desk/settings"
-    put = lambda body: client.put(url, json=body)  # noqa: E731
-    first = put({"version": 0, "engagement_targets": {str(Y): 400, str(Y - 1): 300}})
-    assert (first.status_code, first.json()["engagement_targets"]) == (200, {str(Y): 400, str(Y - 1): 300})
-    again = put({"version": first.json()["version"], "no_reply_days": 70})  # without the key: the stored map stays
-    assert (again.status_code, again.json()["engagement_targets"]) == (200, {str(Y): 400, str(Y - 1): 300})
-    version = again.json()["version"]
-    assert put({"version": version, "engagement_targets": {str(Y): 0}}).status_code == 422
-    assert put({"version": version, "engagement_targets": {"26": 400}}).status_code == 422
-    assert put({"version": version, "engagement_targets": {str(Y - 1): 300}}).json()["engagement_targets"] == {str(Y - 1): 300}  # AC-74

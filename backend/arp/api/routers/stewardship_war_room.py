@@ -8,16 +8,21 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
+from arp.api.auth import Principal, current_user
 from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
-from arp.domains.stewardiq import company_stewardship, war_room
+from arp.domains.stewardiq import company_360, company_stewardship, war_room
+from arp.domains.stewardiq.desk.list_view import held_today
 from arp.domains.transition.public import barrier_scores, barrier_sectors
+from arp.schemas.company_360 import Company360
 from arp.schemas.war_room import CompanyStewardship, IssuerMeetings, WarRoom, WarRoomIssuerHistory, WarRoomIssuerList
+from arp.stewardship.config_store import PolicyStore
 from arp.stewardship.programmes import ProgrammeLog
 
 router = APIRouter(prefix="/api/stewardship", tags=["stewardship"])
 # The orchestration that needs both domains lives here, not in either (CLAUDE.md "Keep features decoupled").
+POLICY = "voting_guidelines"
 _BARRIERS = war_room.Barriers(sectors=barrier_sectors, scores=barrier_scores)
 
 
@@ -64,6 +69,15 @@ def get_company_stewardship(company_uuid: str, settings: Settings = Depends(sett
     cuuid = _uuid(company_uuid)
     memberships = ProgrammeLog(require_dsn(settings)).memberships()
     return _run(settings, company_stewardship.company_stewardship, cuuid, memberships)
+
+
+@router.get("/issuers/{company_uuid}/company-360", response_model=Company360)
+def get_company_360(company_uuid: str, settings: Settings = Depends(settings_dep), user: Principal = Depends(current_user)) -> dict:
+    """The next shareholder meeting with the vote we expect, our own votes against the open topics, what is planned."""
+    cuuid, dsn = _uuid(company_uuid), require_dsn(settings)
+    held = held_today(dsn) if "holdings_reader" in user.roles else None
+    policies = PolicyStore(dsn)
+    return _run(settings, company_360.company_360, dsn, cuuid, held, policies.active_version(POLICY))
 
 
 @router.get("/issuers/{company_uuid}/brief", response_class=Response,
