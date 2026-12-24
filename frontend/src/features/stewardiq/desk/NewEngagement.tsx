@@ -10,7 +10,7 @@ import { useEngagementList } from "./api";
 import { Choice } from "./Choice";
 import { DeskForm, Field } from "./DeskForm";
 import { useStart } from "./engagementApi";
-import { themesText, yearOf, type ThemeId } from "./engagementList";
+import { THEMES, themesText, yearOf, type ThemeId } from "./engagementList";
 import { AlreadyOpen, engagementPath } from "./engagements";
 import type { Expectation } from "./standards";
 import { useGuidelines, useThemeNames } from "./standardsApi";
@@ -19,6 +19,7 @@ import { useFields } from "./useFields";
 type Purpose = S["StartIn"]["purpose"];
 const PURPOSES: Record<Purpose, string> = { change: "Ask for a change", information: "Ask for information" };
 type Company = { id: string; name: string };
+const asThemeId = (id: string | null) => (id && id in THEMES ? (id as ThemeId) : null);
 
 type ObjectivesProps = { theme: ThemeId; sector: string | undefined; onPick: (expectation: Expectation) => void };
 
@@ -35,13 +36,13 @@ function Objectives({ theme, sector, onPick }: ObjectivesProps) {
 }
 
 /** The fields once the company is known. Its themes on this year's list come first; another one is allowed. */
-function StartForm({ company, onChooseAnother }: { company: Company; onChooseAnother: () => void }) {
+function StartForm({ company, theme: asked, onChooseAnother }: { company: Company; theme: ThemeId | null; onChooseAnother: () => void }) {
   const year = yearOf(null);
   const listed = useEngagementList(year).data?.companies.find((c) => c.company_uuid === company.id);
   const me = useMe();
   const navigate = useNavigate();
   const [purpose, setPurpose] = useState<Purpose>("change");
-  const [picked, setTheme] = useState<ThemeId | null>(null);
+  const [picked, setTheme] = useState(asked);
   const names = useThemeNames();
   const { form, bind, fill } = useFields({ goal: "", measured_by: "", until: "", question: "" });
   const [typedLead, setLead] = useState<string | null>(null);
@@ -73,15 +74,15 @@ function StartForm({ company, onChooseAnother }: { company: Company; onChooseAno
   );
 }
 
-/** `#/engagements/new[?company=<uuid>]`. */
-export function NewEngagement({ companyUuid }: { companyUuid: string | null }) {
+/** `#/engagements/new[?company=<uuid>[&theme=<id>]]`. */
+export function NewEngagement({ companyUuid, theme }: { companyUuid: string | null; theme: string | null }) {
   const [company, setCompany] = useState<Company | null>(null);
   const [givenId, setGivenId] = useState(companyUuid);
   const given = useQuery({ queryKey: ["company", givenId], queryFn: () => api.getCompany(givenId!), staleTime: Infinity, enabled: !!givenId });
   const known = company ?? (givenId && given.data ? { id: given.data.id, name: given.data.name } : null);
   if (givenId && given.isError) return <p className="error-text" role="alert">{detailOf(given.error)}</p>;
   if (givenId && !known) return <p className="muted loading" role="status">Loading…</p>;
-  if (known) return <StartForm key={known.id} company={known} onChooseAnother={() => { setCompany(null); setGivenId(null); }} />;
+  if (known) return <StartForm key={known.id} company={known} theme={company ? null : asThemeId(theme)} onChooseAnother={() => { setCompany(null); setGivenId(null); }} />;
   return (
     <div className="dk-add">
       <h2>New engagement</h2>

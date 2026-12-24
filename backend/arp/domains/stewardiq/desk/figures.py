@@ -35,7 +35,7 @@ from arp.domains.stewardiq.desk.record import (
     result_in,
     state_in,
 )
-from arp.domains.stewardiq.desk.target_path import target_on, target_path
+from arp.domains.stewardiq.desk.target_path import EngagementTargets, engagement_targets, target_on, target_path
 from arp.domains.stewardiq.desk.theme_texts import current_names
 from arp.domains.stewardiq.war_room import _rows
 
@@ -114,6 +114,7 @@ class EngagementFigures(BaseModel):
     contacts: ContactCounts
     emissions: Emissions | None  # null for a user who may not see holdings
     target: list[float] | None  # at the end of March, June, September and December
+    targets: EngagementTargets  # how many engagements to hold, with their own version
     simulated: bool
     contacts_simulated: bool = False  # a counted contact is simulated
 
@@ -143,7 +144,7 @@ def figures(dsn: str, year: int, sees_holdings: bool) -> EngagementFigures:
         registry = registry_rows(session, sorted({*listed, *last.companies, *(a.row["company_uuid"] for a in answered)} - {None}))
     listed_rows = [r for u in listed for r in (*records.get(u, NO_RECORD).engagements, *records.get(u, NO_RECORD).contacts)]
     return EngagementFigures(
-        year=year, version=path.version, target=path.target,
+        year=year, version=path.version, target=path.target, targets=engagement_targets(dsn, year),
         list=[_company(e, registry[e.company_uuid], records.get(e.company_uuid, NO_RECORD), year) for e in entries if e.company_uuid in registry],
         engagements=[_engagement(a, registry, year) for a in answered],
         contacts=_counts([c for of_one in contacts.values() for c in of_one], year),

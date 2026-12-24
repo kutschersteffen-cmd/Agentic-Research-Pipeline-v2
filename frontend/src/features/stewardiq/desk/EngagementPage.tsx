@@ -7,7 +7,7 @@ import { useListSearch } from "../../../lib/useListSearch";
 import { useNarrow } from "../../../lib/useNarrow";
 import type { S } from "../../../types";
 import { LogContact } from "../../data_hub/companies/LogContact";
-import { Steps } from "../../data_hub/companies/StewardshipObjectives";
+import { Steps } from "../../data_hub/companies/EngagementSteps";
 import { contactPath, dueText, isLate } from "../../data_hub/companies/stewardshipPage";
 import { CheckForm } from "./CheckForm";
 import { CloseForm } from "./CloseForm";
@@ -16,12 +16,15 @@ import { EngagementPanel } from "./EngagementPanel";
 import { engagementPath, eventText, lastContact, metaText, OUR_PARTS, RESULTS, type Happened, type OnePage } from "./engagements";
 import { EscalateForm } from "./EscalateForm";
 import { GoalForm } from "./GoalForm";
+import { GoalVotes } from "./GoalVotes";
+import type { Line } from "./voteWords";
 import { Joint } from "./Joint";
 import { JointForm } from "./JointForm";
 import { ReopenForm } from "./ReopenForm";
+import { VoteForm } from "./VoteForm";
 
 type Promise_ = S["Promise"];
-type Form = "goal" | "escalate" | "joint" | "close" | "reopen" | { check: Promise_ };
+type Form = "goal" | "escalate" | "joint" | "close" | "reopen" | { check: Promise_ } | { vote: Line };
 
 const PROMISE_STATES: Record<Promise_["status"], string> = { open: "Not checked yet", verified: "Kept", missed: "Not kept" };
 const HAPPENED_SHOWN = 300;
@@ -126,6 +129,7 @@ function Record({ page, mayChange, onReopen, onForm, onLog, onCompany }: RecordP
         </div>
       )}
       {page.promises.length > 0 && <Promises promises={page.promises} onCheck={mayChange ? (check) => onForm({ check }) : undefined} />}
+      {!talk && <GoalVotes engagementId={page.engagement_id} onDecide={mayChange ? (vote) => onForm({ vote }) : undefined} />}
       {page.joint && <Joint page={page} joint={page.joint} mayChange={mayChange} onChange={() => onForm("joint")} />}
       <WhatHappened page={page} />
       {page.simulated && <p className="muted">Some entries are example data.</p>}
@@ -140,6 +144,7 @@ function FormOf({ form, page, onForm }: { form: Form; page: OnePage; onForm: (fo
   if (form === "joint") return <JointForm page={page} onDone={onDone} />;
   if (form === "close") return <CloseForm page={page} onDone={onDone} />;
   if (form === "reopen") return <ReopenForm id={page.engagement_id} onDone={onDone} />;
+  if ("vote" in form) return <VoteForm page={page} line={form.vote} onDone={onDone} />;
   return <CheckForm engagementId={page.engagement_id} promise={form.check} onDone={onDone} />;
 }
 

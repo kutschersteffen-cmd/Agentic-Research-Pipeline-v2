@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from sqlalchemy.orm import Session
 
 from arp.domains.stewardiq.case_studies.content import SIMULATED_SOURCES
+from arp.domains.stewardiq.desk.escalation import logs_of, top_stage
 from arp.domains.stewardiq.desk.lists import Entry, entry_of, this_year
 from arp.domains.stewardiq.desk.theme_texts import current_names
 from arp.domains.stewardiq.desk.themes import INDIVIDUAL, theme_of
@@ -23,6 +24,7 @@ STEP_OF_STAGE = {
 EXAMPLE_SOURCES = SIMULATED_SOURCES | {"war_room_demo"}
 OPEN_ENGAGEMENT = ("open", "stalled")
 OPEN_COMMITMENT = ("open", "Monitoring")
+VERIFIED_COMMITMENT = ("verified", "Fulfilled")
 ANSWERED_KINDS = ("call", "meeting")  # the company took part, so it answered
 _KINDS = ("call", "meeting", "letter", "email")
 _ENDED = ("closed", "achieved", "unachieved", "abandoned")
@@ -89,13 +91,20 @@ def _of(rows: list[dict], engagement_id: str) -> list[dict]:
     return [r for r in rows if r["engagement_id"] == engagement_id]
 
 
-def _engagement(e: dict, names: dict[str, str], objectives: list[dict], commitments: list[dict], transitions: list[dict]) -> dict:
+def commitment_status(status: str) -> str:
+    return "open" if status in OPEN_COMMITMENT else "verified" if status in VERIFIED_COMMITMENT else "missed"
+
+
+def _engagement(
+    e: dict, names: dict[str, str], objectives: list[dict], commitments: list[dict], transitions: list[dict], log: list[dict],
+) -> dict:
     is_open = e["status"] in OPEN_ENGAGEMENT
     next_step, step = e["next_step"], STEP_OF_STAGE.get(e["milestone_stage"], STEPS[0])
     return {
         "engagement_id": e["engagement_id"], "company_id": e["company_id"],
         "theme": theme_name(e["theme"], e["fir_theme"]), "desk_theme": desk_theme(e, names),
-        "open": is_open, "simulated": e["source"] in EXAMPLE_SOURCES,
+        "open": is_open, "simulated": e["source"] in EXAMPLE_SOURCES, "purpose": e["purpose"] or "change",
+        "escalation_stage": top_stage(e["escalation_stage"], *(x["step"] for x in log)), "escalation": log,
         "lead": e["lead_engager"], "reason": e["source_detail"], "started_at": _day(e["started_at"]),
         "step": step,
         "steps": step_dates(step, transitions, objectives, commitments),
@@ -108,6 +117,10 @@ def _engagement(e: dict, names: dict[str, str], objectives: list[dict], commitme
             {"commitment_id": c["commitment_id"], "text": c["text"], "made_at": _day(c["made_at"]),
              "due": _day(c["target_date"]), "contact_id": c["source_activity_id"]}
             for c in commitments if c["status"] in OPEN_COMMITMENT],
+        "commitments": [
+            {"commitment_id": c["commitment_id"], "text": c["text"], "made_at": _day(c["made_at"]), "due": _day(c["target_date"]),
+             "status": commitment_status(c["status"]), "contact_id": c["source_activity_id"]}
+            for c in commitments],
     }
 
 
@@ -171,7 +184,8 @@ def company_stewardship(session: Session, cuuid: uuid.UUID, memberships: dict[st
     ids = _Issuer(session, cuuid).eng_ids
     engagements = _by_engagement(session, """
         SELECT engagement_id, company_id, source, theme, fir_theme, status, lead_engager, source_detail, started_at,
-               milestone_stage, extension_metadata -> 'next_step' AS next_step, extension_metadata ->> 'theme_id' AS theme_id
+               milestone_stage, escalation_stage, extension_metadata -> 'next_step' AS next_step, extension_metadata ->> 'theme_id' AS theme_id,
+               extension_metadata ->> 'purpose' AS purpose, extension_metadata AS more
         FROM stw_engagements WHERE engagement_id IN :e ORDER BY started_at DESC NULLS LAST, engagement_id""", ids)
     objectives = _by_engagement(session, """
         SELECT objective_id, engagement_id, description, target_date, proof_statement, status, objective_status, result,
@@ -188,7 +202,7 @@ def company_stewardship(session: Session, cuuid: uuid.UUID, memberships: dict[st
                logged_by, doc_ref, extension_metadata -> 'contact' AS contact
         FROM stw_activities WHERE engagement_id IN :e ORDER BY occurred_at DESC NULLS LAST, activity_id""", ids)
     themes = {e["engagement_id"]: theme_name(e["theme"], e["fir_theme"]) for e in engagements}
-    names = current_names(session)
+    names, logs = current_names(session), logs_of(session, engagements)
     if entry := entry_of(session, this_year(), str(cuuid)):
         programmes = _listed_programmes(entry, engagements, names)
     else:
@@ -196,7 +210,7 @@ def company_stewardship(session: Session, cuuid: uuid.UUID, memberships: dict[st
     return {
         "programmes": programmes,
         "engagements": [
-            _engagement(e, names, *(_of(rows, e["engagement_id"]) for rows in (objectives, commitments, transitions)))
+            _engagement(e, names, *(_of(rows, e["engagement_id"]) for rows in (objectives, commitments, transitions)), logs[e["engagement_id"]])
             for e in engagements],
         "contacts": [_contact(a, themes[a["engagement_id"]]) for a in activities],
     }
