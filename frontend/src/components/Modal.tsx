@@ -17,6 +17,7 @@ export function Modal({ title, onClose, children, compact = false, noClose = fal
   onAskClose?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const pressedInside = useRef(false); // text selected in the dialog may end beside it: no click on the backdrop
   // Every close goes through dialog.close() so the browser returns focus to
   // the opener; the resulting close event is what calls onClose.
   const close = () => (onAskClose ? onAskClose() : ref.current?.close());
@@ -33,7 +34,9 @@ export function Modal({ title, onClose, children, compact = false, noClose = fal
   }, []);
 
   return (
-    <dialog ref={ref} className={compact ? "modal-panel modal-compact" : "modal-panel"} aria-label={title} onClose={onClose} onCancel={askOnEsc} onKeyDown={(e) => { if (e.key === "Escape") askOnEsc(e); }} onClick={(e) => e.target === e.currentTarget && close()}>
+    <dialog ref={ref} className={compact ? "modal-panel modal-compact" : "modal-panel"} aria-label={title} onClose={onClose} onCancel={askOnEsc} onKeyDown={(e) => { if (e.key === "Escape") askOnEsc(e); }}
+      onPointerDown={(e) => { pressedInside.current = e.target !== e.currentTarget; }} onClick={(e) => e.target === e.currentTarget && !pressedInside.current && close()}
+    >
       <div className="modal-body">
         <div className="modal-header">
           <h3>{title}</h3>

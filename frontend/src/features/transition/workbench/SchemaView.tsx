@@ -78,8 +78,11 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   const show = (next: Shows | null, content = EMPTY_FORM) => { setSide(next); setForm(content); setMissing(null); setProblem(null); setError(null); };
   const dropWork = () => { drop(); show(null); };
   const { ask, question } = useLeaveQuestion(unsaved, dropWork);
-  /** Runs `then`, after the question when the open form holds input that is not saved. */
-  const leaveForm = (then: () => void) => (formChanged ? ask(then) : then());
+  /** Runs `then`, after the question when the open form holds input that is not saved. Not during a save: that closes the window itself. */
+  const leaveForm = (then: () => void) => {
+    if (busy) return;
+    if (formChanged) ask(then); else then();
+  };
   const closeWindow = () => leaveForm(() => show(null));
 
   /** Opens a field in the window; in a next version its form at once. */
@@ -157,7 +160,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
         <FieldTable fields={shown.fields} chosen={field?.field_id} tags={tags} asks onChoose={open} />
       </section>
       {side === "delete" && field && (
-        <Modal title="Delete this field?" compact noClose onAskClose={() => show("edit", form)} onClose={() => show("edit", form)}>
+        <Modal title="Delete this field?" compact noClose onAskClose={() => { if (!busy) show("edit", form); }} onClose={() => show("edit", form)}>
           <p>{field.name}</p>
           <p className="muted">Released versions keep their fields.</p>
           {error && <p className="error-text" role="alert">{error}</p>}

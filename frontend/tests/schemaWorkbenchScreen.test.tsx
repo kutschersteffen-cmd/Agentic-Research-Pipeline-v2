@@ -241,6 +241,9 @@ describe("Schema Workbench: edit a draft", () => {
     type("Extraction instructions", "Mine");
     click("Save");
     expect(screen.getByLabelText("Extraction instructions").matches(":disabled")).toBe(true);
+    click("Close"); // the save decides, so neither of these asks or leaves
+    click("Next field");
+    expect(screen.getAllByRole("dialog").map((d) => d.getAttribute("aria-label"))).toEqual(["Total capex"]);
     await screen.findByText("Saved.");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement?.textContent).toContain("Total capex");
@@ -275,6 +278,28 @@ describe("Schema Workbench: edit a draft", () => {
     expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
     click("Keep editing");
     expect((screen.getByLabelText("Unit") as HTMLInputElement).value).toBe("USD");
+  });
+
+  it("stays open when text is selected to beyond its edge", async () => {
+    await open();
+    await screen.findByText("v1 · draft · 2 fields");
+    pick("Total capex");
+    const dialog = screen.getByRole("dialog");
+    fireEvent.pointerDown(screen.getByText("About Total capex", { selector: "dd" }));
+    fireEvent.click(dialog); // the browser sends the click to what holds both ends
+    expect(screen.getByRole("dialog")).toBe(dialog);
+    fireEvent.pointerDown(dialog);
+    fireEvent.click(dialog);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps the keyboard in the window at the last field", async () => {
+    await open();
+    await screen.findByText("v1 · draft · 2 fields");
+    pick("Total capex");
+    screen.getByRole("button", { name: "Next field" }).focus();
+    click("Next field");
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Field" }));
   });
 
   it("Esc in a keyword input closes only that input", async () => {
