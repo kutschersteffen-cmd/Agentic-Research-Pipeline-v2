@@ -80,6 +80,7 @@ def validate_voting_guidelines(content: dict, _sample: dict | None = None) -> No
         raise ValueError("A voting_guidelines version lists positions: [{issue_id, action, vote_target, parameters, rationale}]")
     if "name" in content:
         voting_policies.check_name(content["name"])
+    voting_policies.check_description(content)
     seen: set[str] = set()
     for p in positions:
         issue_id = p.get("issue_id")

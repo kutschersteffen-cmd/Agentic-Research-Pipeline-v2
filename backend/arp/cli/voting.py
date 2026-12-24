@@ -26,6 +26,13 @@ def load_demo_cmd(directory: Path = typer.Argument(..., help="Folder with docume
         typer.echo(f"A fact or document entry has no {exc}", err=True)
         raise typer.Exit(1) from exc
     typer.echo(f"documents {counts['documents']}, facts {counts['facts']} created")
+    from arp.domains.stewardiq import vote_builder
+
+    try:
+        added = vote_builder.add_examples(require_dsn(get_settings()), "load-demo")
+        typer.echo(f"Example policies added: {', '.join(added) if added else 'none (they exist)'}")
+    except vote_builder.NoRules:
+        typer.echo("Example policies skipped: the active guidelines have no rules")
 
 
 @voting_app.command("facts")

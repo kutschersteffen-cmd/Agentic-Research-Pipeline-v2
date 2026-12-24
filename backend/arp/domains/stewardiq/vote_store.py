@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 import arp.domains.stewardiq.vote_context as vote_context
 import arp.domains.stewardiq.vote_season as vote_season
 import arp.domains.stewardiq.vote_workflow as wf
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.models import Company
 from arp.db.postgres_models import (
     StwCompanyModel,
@@ -232,16 +233,17 @@ def get_document(s: Session, document_id: str) -> dict:
     return {k: row[k] for k in ("document_id", "title", "form", "filed_at", "source_url", "text")}
 
 
-def validate_fact(fact: dict) -> None:
-    """Raises BadFact unless the key is known and the value field fits it."""
-    key = fact["fact_key"]
-    if key not in voting.FACT_KEYS:
+def validate_fact(fact: dict, own: dict[str, dict] | None = None) -> None:
+    """Raises BadFact unless the key is known and the value field fits it. `own`: the own criteria a fact may carry too."""
+    key, own = fact["fact_key"], own or {}
+    if key not in voting.FACT_KEYS and key not in own:
         raise BadFact(f"Unknown fact key '{key}'; allowed: {', '.join(voting.FACT_KEYS)}")
     vote_season.check_fiscal_period(key, fact.get("fiscal_period"), required=key in voting.PERIOD_FACT_KEYS)
-    field = "value_bool" if key in voting.BOOL_FACT_KEYS else "value_text" if key in voting.TEXT_FACT_KEYS else "value_num"
+    kind = own[key]["type"] if key in own else "bool" if key in voting.BOOL_FACT_KEYS else "text" if key in voting.TEXT_FACT_KEYS else "number"
+    field = {"bool": "value_bool", "text": "value_text"}.get(kind, "value_num")
     if fact.get(field) is None:
         raise BadFact(f"Fact '{key}' needs {field}")
-    if key in voting.DIRECTOR_FACT_KEYS and not (fact.get("director_name") or "").strip():
+    if (own[key]["level"] == "director" if key in own else key in voting.DIRECTOR_FACT_KEYS) and not (fact.get("director_name") or "").strip():
         raise BadFact(f"Fact '{key}' needs director_name")
 
 
@@ -251,15 +253,15 @@ def fact_id(meeting_id: str, fact: dict) -> str:
     return f"vfact_{hashlib.sha256(key.encode()).hexdigest()[:12]}"
 
 
-def new_fact(s: Session, meeting_id: str, fact: dict, source: str, created_by: str) -> dict:
-    """Validate and store one fact. `grounded` is true only when the quote is found in the cited document."""
+def new_fact(s: Session, meeting_id: str, fact: dict, source: str, created_by: str, own: dict[str, dict] | None = None) -> dict:
+    """Validate and store one fact. `grounded` is true only when the quote is found in the cited document. `own`: own criteria."""
     _meeting(s, meeting_id)
-    validate_fact(fact)
+    validate_fact(fact, own)
     doc = s.get(VoteDocumentModel, fact["document_id"]) if fact.get("document_id") else None
     if fact.get("document_id") and doc is None:
         raise BadFact(f"Unknown document {fact['document_id']}")
     key = fact["fact_key"]
-    is_director = key in voting.DIRECTOR_FACT_KEYS
+    is_director = own[key]["level"] == "director" if own and key in own else key in voting.DIRECTOR_FACT_KEYS
     row = {
         "fact_id": fact.get("fact_id") or new_id("vfact"), "meeting_id": meeting_id,
         "director_name": fact["director_name"].strip() if is_director else None, "fact_key": key,
@@ -318,7 +320,7 @@ def meeting_context(s: Session, meeting: VoteMeetingModel) -> voting_rules.Meeti
         contested=_contested(s, meeting.meeting_id), peer_pay=vote_context.peer_pay(s, meeting, sector),
         nominees=vote_context.nominees(s, meeting.meeting_id), missed_commitments=missed, months_without_progress=months,
         esg=vote_context.esg(meeting.company_uuid, day), not_found=vote_context.not_found(s, meeting.meeting_id),
-        years_against=vote_context.repeat_years_against(s, meeting),
+        years_against=vote_context.repeat_years_against(s, meeting), committees=tuple(vote_context.committees(s, meeting.meeting_id)),
     )  # fmt: skip
 
 
@@ -337,6 +339,7 @@ def evaluate_meeting(s: Session, meeting_id: str, content: dict, policy_version:
     existing = {r.item_id: _row(r) for r in s.scalars(select(VoteRecommendationModel).where(VoteRecommendationModel.meeting_id == meeting_id))}
     now = datetime.now(UTC)
     counts = {"evaluated": 0, "unchanged": 0, "skipped_approved": 0, "skipped_override": 0}
+    store_unplaced(s, meeting_id, voting_rules.unplaced(content, facts, context) if "rules" in content else [])
     for item in s.scalars(select(VoteItemModel).where(VoteItemModel.meeting_id == meeting_id).order_by(VoteItemModel.item_id)):
         result = voting_rules.evaluate_item(content, item_text(item), facts, context)
         before = existing.get(item.item_id)
@@ -348,6 +351,11 @@ def evaluate_meeting(s: Session, meeting_id: str, content: dict, policy_version:
             _save(s, row)
             _write_event(s, row["rec_id"], "evaluate", actor, role, now, before, row)
     return {**counts, "policy_version": policy_version}
+
+
+def store_unplaced(s: Session, meeting_id: str, findings: list[dict]) -> None:
+    """Keep the findings of the last evaluation that no item carries; an earlier list is replaced."""
+    JsonDocumentRepo(s.connection(), vote_context.UNPLACED).update(meeting_id, lambda _doc: {"findings": findings, "at": datetime.now(UTC).isoformat()}, session=s)
 
 
 def _save(s: Session, row: dict) -> None:

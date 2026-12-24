@@ -26,6 +26,19 @@ from arp.domains.stewardiq.vote_labels import label
 from arp.stewardship import voting, voting_gaps
 
 OPEN_ENGAGEMENT = ("open", "stalled")
+COMMITTEES, UNPLACED = "vote_committees", "vote_unplaced"  # namespaces of `app_documents`, key = meeting id
+
+
+def committees(s: Session, meeting_id: str) -> list[dict]:
+    """The committees an analyst entered for the meeting, each with the quote of the proxy statement."""
+    doc = s.get(AppDocument, (COMMITTEES, meeting_id))
+    return list(doc.payload["committees"]) if doc else []
+
+
+def unplaced(s: Session, meeting_id: str) -> list[dict]:
+    """The findings of the last evaluation that stand on no item."""
+    doc = s.get(AppDocument, (UNPLACED, meeting_id))
+    return list(doc.payload["findings"]) if doc else []
 
 
 def _months_between(start: date, end: date) -> int:

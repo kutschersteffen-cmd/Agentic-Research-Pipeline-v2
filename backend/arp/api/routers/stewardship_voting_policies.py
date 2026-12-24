@@ -8,7 +8,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from arp.api.auth import Principal, current_user, require_role
@@ -19,7 +19,7 @@ from arp.api.routers.stewardship_voting_reviews import PastVoteRating
 from arp.config import Settings
 from arp.core.errors import ClientInputError
 from arp.db.session import require_dsn
-from arp.domains.stewardiq import vote_compare, vote_effects, vote_provider, vote_reviews
+from arp.domains.stewardiq import vote_builder, vote_compare, vote_effects, vote_provider, vote_reviews
 from arp.domains.stewardiq.vote_workflow import VoteRefused
 from arp.job_runtime.jobs import enqueue, settings_patch
 from arp.stewardship import voting_policies
@@ -37,6 +37,19 @@ class OwnPolicyIn(BaseModel):
     from_version: int
     limits: dict[str, dict[str, bool | int | float | str | None]] = {}
     content: dict | None = None
+    description: str | None = Field(default=None, max_length=voting_policies.MAX_DESCRIPTION)
+    generate_tests: bool | None = None  # make the tests of the rules that differ from the source version
+    empty: bool | None = None  # no rules, no required position: every item waits for an analyst
+
+
+class RenameIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Name
+    description: str | None = Field(default=None, max_length=voting_policies.MAX_DESCRIPTION)
+
+
+class ExamplesAdded(BaseModel):
+    added: list[str]
 
 
 class SavedVersion(BaseModel):
@@ -70,6 +83,10 @@ class ChangedLimit(BaseModel):
 class VotingPolicy(BaseModel):
     version: int
     name: str
+    description: str | None
+    rules_on: int
+    rules_total: int
+    example: bool  # the newest version of the name is the one `POST /policies/examples` saved
     status: Literal["active", "own", "waiting"]
     author: str
     created_at: datetime | None  # None: the bundled draft
@@ -147,10 +164,13 @@ def get_policies(settings: Settings = Depends(settings_dep), _: Principal = Depe
     done = [d for d in vote_compare.listed(dsn) if d["status"] == "done"]
     meta = next(v for v in store.versions(POLICY) if v["version"] == active)
     rows = [{**meta, "name": voting_policies.HOUSE, "status": "active", "content": house}]
-    rows += [{**p, "status": "waiting" if p["version"] in sent else "own"} for p in store.named(POLICY) if p["version"] not in activated]
+    rows += [{**p, "status": "waiting" if p["version"] in sent else "own"} for p in voting_policies.shown(dsn, store.named(POLICY), activated)]
+    made = voting_policies.examples(dsn)
     return {"policies": [
         {**row, "author": row["created_by"], "changed_limits": voting_policies.changed_limits(row["content"], house),
-         "numbers": vote_compare.newest_numbers(done, row["version"])}
+         "numbers": vote_compare.newest_numbers(done, row["version"]), "description": row["content"].get("description"),
+         "rules_on": voting_policies.rule_count(row["content"])[0], "rules_total": voting_policies.rule_count(row["content"])[1],
+         "example": made.get(row["name"].casefold()) == row["version"]}
         for row in rows
     ]}  # fmt: skip
 
@@ -162,24 +182,35 @@ def post_policy(body: OwnPolicyIn, settings: Settings = Depends(settings_dep), p
 
     def save(s) -> int:
         voting_policies.lock_saving(s)
-        if refusal := voting_policies.outdated(store.named(POLICY), body.name, body.from_version, store.names(POLICY)):
+        named = store.named(POLICY)
+        refusal = voting_policies.outdated(named, body.name, body.from_version, store.names(POLICY)) or voting_policies.newer_draft(named, body.name, body.from_version, store.active_version(POLICY))
+        if refusal:
             raise HTTPException(409, refusal)
-        return _save(settings, principal, body.name, body.from_version, body.limits, body.content)
+        return _save(settings, principal, body.name, body.from_version, body.limits, body.content, body)
 
     return {"version": _run(settings, save)}
 
 
-def _save(settings: Settings, principal: Principal, name: str, source: int, limits: dict, content: dict | None = None) -> int:
-    store = PolicyStore(require_dsn(settings))
+def _save(settings: Settings, principal: Principal, name: str, source: int, limits: dict, content: dict | None = None, options: OwnPolicyIn | None = None) -> int:
+    dsn = require_dsn(settings)
+    store = PolicyStore(dsn)
     try:
         base = store.content(POLICY, source)
     except KeyError:
         raise HTTPException(404, f"Unknown version {source}") from None
     try:
-        changed = voting_policies.with_limits(content or base, limits)
-        version = store.save(POLICY, {**changed, "name": name}, f"{name}, from version {source}", principal.user_id, load_sample())
+        if options and options.empty:
+            changed = voting_policies.empty(base, name, options.description)
+        else:
+            changed = voting_policies.with_limits(content or base, limits)
+        described = options.description if options and options.description else changed.get("description")
+        changed = voting_policies.with_criteria({**changed, "name": name, **({"description": described} if described else {})}, vote_builder.all_definitions(dsn))
+        if options and options.generate_tests and not options.empty:
+            changed = voting_policies.with_generated_tests(changed, base)
+        version = store.save(POLICY, changed, f"{name}, from version {source}", principal.user_id, load_sample())
     except (ValueError, KeyError, TypeError) as e:
         raise HTTPException(422, str(e)) from None
+    voting_policies.show(dsn, name, principal.user_id)
     _compare(settings, principal, {"versions": [store.active_version(POLICY), version], "against": "own", "provider": None, "with_corrections": False})
     return version
 
@@ -191,6 +222,8 @@ def post_release(version: int, settings: Settings = Depends(settings_dep), princ
     store = PolicyStore(dsn)
     if version not in store.names(POLICY):
         raise HTTPException(404, f"Unknown own policy {version}")
+    if store.names(POLICY)[version].casefold() in voting_policies.hidden(dsn):
+        raise HTTPException(409, voting_policies.RESTORE_FIRST)
     seasons = _run(settings, vote_reviews.researched_years)
     if not seasons:
         raise HTTPException(422, "No meeting has finished research, so there is nothing to test the policy on")
@@ -205,6 +238,66 @@ def post_release(version: int, settings: Settings = Depends(settings_dep), princ
         raise
     end_send_back(dsn, f"steward:guideline_version:{version}")
     return backtest
+
+
+def _own(dsn: str, store: PolicyStore, version: int) -> str:
+    """The name of an own policy that may be renamed or hidden: not the active version, not one that waits for release."""
+    names = store.names(POLICY)
+    if version == store.active_version(POLICY):
+        raise HTTPException(409, voting_policies.HOUSE_FIXED)
+    if version not in names:
+        raise HTTPException(404, f"Unknown own policy {version}")
+    if voting_policies.waiting(dsn, names[version], names, {a["version"] for a in store.activations(POLICY)}):
+        raise HTTPException(409, voting_policies.WAITS)
+    return names[version]
+
+
+@router.post("/policies/{version}/rename", status_code=201, response_model=SavedVersion)
+def post_rename(version: int, body: RenameIn, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> dict:
+    """Save the policy again under another name; the old name is hidden. A name of a policy that is shown is refused."""
+    dsn = require_dsn(settings)
+    store = PolicyStore(dsn)
+
+    def rename(s) -> int:
+        voting_policies.lock_saving(s)
+        old = _own(dsn, store, version)
+        taken = {p["name"].casefold() for p in voting_policies.shown(dsn, store.named(POLICY), {a["version"] for a in store.activations(POLICY)})} | {voting_policies.HOUSE.casefold()}
+        if body.name.casefold() in taken - {old.casefold()}:
+            raise HTTPException(422, voting_policies.DUPLICATE)
+        content = {**store.content(POLICY, version), "name": body.name}
+        if body.description is not None:
+            content["description"] = body.description
+        saved = store.save(POLICY, content, f"{body.name}, renamed from {old}", principal.user_id, load_sample())
+        if old.casefold() != body.name.casefold():
+            voting_policies.hide(dsn, old, principal.user_id)
+        voting_policies.show(dsn, body.name, principal.user_id)
+        return saved
+
+    return {"version": _run(settings, rename)}
+
+
+@router.delete("/policies/{version}", status_code=204)
+def delete_policy(version: int, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> Response:
+    """Hide an own policy: no version is deleted."""
+    dsn = require_dsn(settings)
+    voting_policies.hide(dsn, _own(dsn, PolicyStore(dsn), version), principal.user_id)
+    return Response(status_code=204)
+
+
+@router.post("/policies/{version}/restore", status_code=204)
+def post_restore(version: int, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> Response:
+    dsn = require_dsn(settings)
+    voting_policies.show(dsn, _own(dsn, PolicyStore(dsn), version), principal.user_id)
+    return Response(status_code=204)
+
+
+@router.post("/policies/examples", status_code=201, response_model=ExamplesAdded)
+def post_examples(settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> dict:
+    """Add the example policies that do not exist yet, each starting from the active version."""
+    try:
+        return {"added": vote_builder.add_examples(require_dsn(settings), principal.user_id)}
+    except vote_builder.NoRules:
+        raise HTTPException(409, voting_policies.NO_RULES) from None
 
 
 @router.post("/corrections/{item_id}/draft", response_model=PastVoteRating)

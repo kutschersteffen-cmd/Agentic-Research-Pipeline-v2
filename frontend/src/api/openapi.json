@@ -18657,6 +18657,942 @@
     "title": "ReopenIn",
     "type": "object"
    },
+   "Assume": {
+    "additionalProperties": false,
+    "properties": {
+     "committee": {
+      "default": "as_filed",
+      "enum": [
+       "as_filed",
+       "unknown",
+       "not_up"
+      ],
+      "title": "Committee",
+      "type": "string"
+     },
+     "values": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "integer"
+        },
+        {
+         "type": "number"
+        }
+       ]
+      },
+      "default": {},
+      "title": "Values",
+      "type": "object"
+     }
+    },
+    "title": "Assume",
+    "type": "object"
+   },
+   "Committee": {
+    "additionalProperties": false,
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "chair": {
+      "title": "Chair",
+      "type": "string"
+     },
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "members": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Members",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "topics": {
+      "items": {
+       "enum": [
+        "environment",
+        "social",
+        "audit"
+       ],
+       "type": "string"
+      },
+      "title": "Topics",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name",
+     "topics",
+     "chair",
+     "quote",
+     "document_id",
+     "by",
+     "at"
+    ],
+    "title": "Committee",
+    "type": "object"
+   },
+   "CommitteeIn": {
+    "additionalProperties": false,
+    "properties": {
+     "chair": {
+      "title": "Chair",
+      "type": "string"
+     },
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "members": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Members",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "topics": {
+      "items": {
+       "enum": [
+        "environment",
+        "social",
+        "audit"
+       ],
+       "type": "string"
+      },
+      "title": "Topics",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name",
+     "topics",
+     "chair",
+     "quote",
+     "document_id"
+    ],
+    "title": "CommitteeIn",
+    "type": "object"
+   },
+   "Committees": {
+    "properties": {
+     "committees": {
+      "items": {
+       "$ref": "#/components/schemas/Committee"
+      },
+      "title": "Committees",
+      "type": "array"
+     }
+    },
+    "required": [
+     "committees"
+    ],
+    "title": "Committees",
+    "type": "object"
+   },
+   "CommitteesIn": {
+    "additionalProperties": false,
+    "properties": {
+     "committees": {
+      "items": {
+       "$ref": "#/components/schemas/CommitteeIn"
+      },
+      "title": "Committees",
+      "type": "array"
+     }
+    },
+    "required": [
+     "committees"
+    ],
+    "title": "CommitteesIn",
+    "type": "object"
+   },
+   "Criteria": {
+    "properties": {
+     "criteria": {
+      "items": {
+       "$ref": "#/components/schemas/CriterionRow"
+      },
+      "title": "Criteria",
+      "type": "array"
+     }
+    },
+    "required": [
+     "criteria"
+    ],
+    "title": "Criteria",
+    "type": "object"
+   },
+   "CriterionDefinition": {
+    "properties": {
+     "a": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "A"
+     },
+     "b": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "B"
+     },
+     "form": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Form"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "level": {
+      "enum": [
+       "company",
+       "director"
+      ],
+      "title": "Level",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "op": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Op"
+     },
+     "question": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question"
+     },
+     "source": {
+      "enum": [
+       "analyst",
+       "filing",
+       "calculated"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "number",
+       "bool"
+      ],
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "type",
+     "unit",
+     "level",
+     "source"
+    ],
+    "title": "CriterionDefinition",
+    "type": "object"
+   },
+   "CriterionIn": {
+    "additionalProperties": false,
+    "properties": {
+     "a": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "A"
+     },
+     "b": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "B"
+     },
+     "form": {
+      "anyOf": [
+       {
+        "enum": [
+         "DEF 14A",
+         "10-K"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Form"
+     },
+     "level": {
+      "enum": [
+       "company",
+       "director"
+      ],
+      "title": "Level",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "op": {
+      "anyOf": [
+       {
+        "enum": [
+         "+",
+         "-",
+         "*",
+         "/"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Op"
+     },
+     "question": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question"
+     },
+     "source": {
+      "enum": [
+       "analyst",
+       "filing",
+       "calculated"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "number",
+       "bool"
+      ],
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "name",
+     "type",
+     "level",
+     "source"
+    ],
+    "title": "CriterionIn",
+    "type": "object"
+   },
+   "CriterionRow": {
+    "properties": {
+     "definition": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CriterionDefinition"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "group": {
+      "title": "Group",
+      "type": "string"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "level": {
+      "title": "Level",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "own": {
+      "title": "Own",
+      "type": "boolean"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "source_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Label"
+     },
+     "type": {
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "used_by": {
+      "title": "Used By",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "group",
+     "type",
+     "unit",
+     "level",
+     "source",
+     "source_label",
+     "own",
+     "definition",
+     "used_by"
+    ],
+    "title": "CriterionRow",
+    "type": "object"
+   },
+   "EvaluatedItem": {
+    "properties": {
+     "baseline_direction": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Baseline Direction"
+     },
+     "direction": {
+      "title": "Direction",
+      "type": "string"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "trace": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trace"
+     }
+    },
+    "required": [
+     "item_id",
+     "direction",
+     "baseline_direction"
+    ],
+    "title": "EvaluatedItem",
+    "type": "object"
+   },
+   "EvaluatedMeeting": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/EvaluatedItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "unplaced": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unplaced"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "items"
+    ],
+    "title": "EvaluatedMeeting",
+    "type": "object"
+   },
+   "Evaluations": {
+    "properties": {
+     "changed": {
+      "title": "Changed",
+      "type": "integer"
+     },
+     "meetings": {
+      "items": {
+       "$ref": "#/components/schemas/EvaluatedMeeting"
+      },
+      "title": "Meetings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "meetings",
+     "changed"
+    ],
+    "title": "Evaluations",
+    "type": "object"
+   },
+   "EvaluationsIn": {
+    "additionalProperties": false,
+    "properties": {
+     "baseline_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Baseline Version"
+     },
+     "content": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Content"
+     },
+     "meeting_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 200,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Ids"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "title": "EvaluationsIn",
+    "type": "object"
+   },
+   "RuleTrial": {
+    "properties": {
+     "meetings": {
+      "items": {
+       "$ref": "#/components/schemas/RuleTrialMeeting"
+      },
+      "title": "Meetings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "meetings"
+    ],
+    "title": "RuleTrial",
+    "type": "object"
+   },
+   "RuleTrialIn": {
+    "additionalProperties": false,
+    "properties": {
+     "assume": {
+      "$ref": "#/components/schemas/Assume",
+      "default": {
+       "committee": "as_filed",
+       "values": {}
+      }
+     },
+     "criteria": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Criteria",
+      "type": "array"
+     },
+     "meeting_ids": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Meeting Ids",
+      "type": "array"
+     },
+     "positions": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Positions",
+      "type": "array"
+     },
+     "rule": {
+      "additionalProperties": true,
+      "title": "Rule",
+      "type": "object"
+     }
+    },
+    "required": [
+     "rule",
+     "positions",
+     "meeting_ids"
+    ],
+    "title": "RuleTrialIn",
+    "type": "object"
+   },
+   "RuleTrialItem": {
+    "properties": {
+     "direction": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Direction"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id",
+     "direction"
+    ],
+    "title": "RuleTrialItem",
+    "type": "object"
+   },
+   "RuleTrialMeeting": {
+    "properties": {
+     "excepted": {
+      "title": "Excepted",
+      "type": "boolean"
+     },
+     "finding": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "const": "missing",
+        "type": "string"
+       }
+      ],
+      "title": "Finding"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/RuleTrialItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "missing": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
+     },
+     "responsible": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Responsible"
+     },
+     "unplaced": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Unplaced",
+      "type": "array"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "finding",
+     "missing",
+     "excepted",
+     "responsible",
+     "items",
+     "unplaced"
+    ],
+    "title": "RuleTrialMeeting",
+    "type": "object"
+   },
+   "ValueIn": {
+    "additionalProperties": false,
+    "properties": {
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value"
+    ],
+    "title": "ValueIn",
+    "type": "object"
+   },
+   "ValueSaved": {
+    "properties": {
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key",
+     "value",
+     "director_name"
+    ],
+    "title": "ValueSaved",
+    "type": "object"
+   },
    "ChangedLimit": {
     "properties": {
      "house": {
@@ -18873,6 +19809,22 @@
     "title": "ComparisonStarted",
     "type": "object"
    },
+   "ExamplesAdded": {
+    "properties": {
+     "added": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Added",
+      "type": "array"
+     }
+    },
+    "required": [
+     "added"
+    ],
+    "title": "ExamplesAdded",
+    "type": "object"
+   },
    "LastPolicyNumbers": {
     "properties": {
      "abstain": {
@@ -18963,9 +19915,43 @@
       ],
       "title": "Content"
      },
+     "description": {
+      "anyOf": [
+       {
+        "maxLength": 300,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "empty": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Empty"
+     },
      "from_version": {
       "title": "From Version",
       "type": "integer"
+     },
+     "generate_tests": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generate Tests"
      },
      "limits": {
       "additionalProperties": {
@@ -19201,6 +20187,34 @@
     "title": "ProviderFileLoaded",
     "type": "object"
    },
+   "RenameIn": {
+    "additionalProperties": false,
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "maxLength": 300,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "name": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "RenameIn",
+    "type": "object"
+   },
    "SavedVersion": {
     "properties": {
      "version": {
@@ -19255,6 +20269,21 @@
       ],
       "title": "Created At"
      },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "example": {
+      "title": "Example",
+      "type": "boolean"
+     },
      "name": {
       "title": "Name",
       "type": "string"
@@ -19268,6 +20297,14 @@
         "type": "null"
        }
       ]
+     },
+     "rules_on": {
+      "title": "Rules On",
+      "type": "integer"
+     },
+     "rules_total": {
+      "title": "Rules Total",
+      "type": "integer"
      },
      "status": {
       "enum": [
@@ -19286,6 +20323,10 @@
     "required": [
      "version",
      "name",
+     "description",
+     "rules_on",
+     "rules_total",
+     "example",
      "status",
      "author",
      "created_at",
@@ -109867,6 +110908,101 @@
     ]
    }
   },
+  "/api/stewardship/voting/criteria": {
+   "get": {
+    "operationId": "get_criteria_api_stewardship_voting_criteria_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Criteria"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Criteria",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "post": {
+    "operationId": "post_criterion_api_stewardship_voting_criteria_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CriterionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CriterionDefinition"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Criterion",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/criteria/{key}": {
+   "delete": {
+    "operationId": "delete_criterion_api_stewardship_voting_criteria__key__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Criterion",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/disagreements": {
    "post": {
     "operationId": "post_disagreement_api_stewardship_voting_disagreements_post",
@@ -110056,6 +111192,47 @@
      }
     },
     "summary": "Get Original",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/evaluations": {
+   "post": {
+    "operationId": "post_evaluations_api_stewardship_voting_evaluations_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EvaluationsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Evaluations"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Evaluations",
     "tags": [
      "stewardship"
     ]
@@ -110597,6 +111774,98 @@
     ]
    }
   },
+  "/api/stewardship/voting/meetings/{meeting_id}/committees": {
+   "get": {
+    "operationId": "get_committees_api_stewardship_voting_meetings__meeting_id__committees_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Committees"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Committees",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "put": {
+    "operationId": "put_committees_api_stewardship_voting_meetings__meeting_id__committees_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommitteesIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Committees"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Committees",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/meetings/{meeting_id}/dates": {
    "put": {
     "operationId": "put_dates_api_stewardship_voting_meetings__meeting_id__dates_put",
@@ -111090,6 +112359,67 @@
     ]
    }
   },
+  "/api/stewardship/voting/meetings/{meeting_id}/values/{key}": {
+   "put": {
+    "operationId": "put_value_api_stewardship_voting_meetings__meeting_id__values__key__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ValueIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValueSaved"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Value",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/npx-coverage": {
    "get": {
     "operationId": "get_npx_coverage_api_stewardship_voting_npx_coverage_get",
@@ -111173,6 +112503,64 @@
     ]
    }
   },
+  "/api/stewardship/voting/policies/examples": {
+   "post": {
+    "description": "Add the example policies that do not exist yet, each starting from the active version.",
+    "operationId": "post_examples_api_stewardship_voting_policies_examples_post",
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExamplesAdded"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Post Examples",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/policies/{version}": {
+   "delete": {
+    "description": "Hide an own policy: no version is deleted.",
+    "operationId": "delete_policy_api_stewardship_voting_policies__version__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Policy",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/policies/{version}/release": {
    "post": {
     "description": "Send an own policy for release: it waits for a second person, and its backtest against the active version starts.",
@@ -111213,6 +112601,94 @@
      }
     },
     "summary": "Post Release",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/policies/{version}/rename": {
+   "post": {
+    "description": "Save the policy again under another name; the old name is hidden. A name of a policy that is shown is refused.",
+    "operationId": "post_rename_api_stewardship_voting_policies__version__rename_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RenameIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedVersion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Rename",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/policies/{version}/restore": {
+   "post": {
+    "operationId": "post_restore_api_stewardship_voting_policies__version__restore_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Restore",
     "tags": [
      "stewardship"
     ]
@@ -111640,6 +113116,47 @@
      }
     },
     "summary": "Get Rules Starter",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/rules/try": {
+   "post": {
+    "operationId": "post_try_api_stewardship_voting_rules_try_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RuleTrialIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RuleTrial"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Try",
     "tags": [
      "stewardship"
     ]
