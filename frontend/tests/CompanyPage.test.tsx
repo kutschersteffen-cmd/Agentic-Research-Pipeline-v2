@@ -561,6 +561,20 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     expect(posts[0][1]).toMatchObject({ sent_text: "Pay must follow results.", answered: true });
   });
 
+  it("says who started a letter, at which level, and whether it asks for an answer (spec voice-influence, AC-49)", async () => {
+    signIn("analyst");
+    stewardship = { ...stewardship, engagements: [engagement("E1", "Pay")] };
+    renderPage("stewardship");
+    await press("Log engagement");
+    await screen.findByLabelText("Title");
+    type("Title", "Letter"); type("Summary", "We asked for a target.");
+    expect(screen.queryByLabelText("We asked for an answer")).toBeNull(); // a call is an exchange by itself
+    type("Kind", "letter"); type("Level of the contact person", "Investor Relations"); type("Started by", "us");
+    fireEvent.click(field("We asked for an answer"));
+    await press("Save");
+    await waitFor(() => expect(posts[0][1]).toMatchObject({ kind: "letter", level: "Investor Relations", started_by: "us", answer_requested: true }));
+  });
+
   it("keeps an unsaved contact while the panel or the page shows something else, and drops it on Cancel", async () => {
     signIn("analyst");
     stewardship = { ...stewardship, engagements: [engagement("E1", "Pay")] };

@@ -48,6 +48,7 @@ import {
   ProxyBeacon,
   WhatIf,
   EngagementCompanies,
+  EngagementVoice,
   EngagementCaseStudies,
   DeskReports,
   EngagementFigures,
@@ -430,7 +431,7 @@ function App() {
         {active === "rdLab" && <ThemeLab shown={shown} />}
         {active === "transitionIntel" && <WorkbenchOverview />}
         {active === "dataHub" && <DataHubOverview />}
-        {active === "stewardiq" && (route.params[0] === "companies" ? <EngagementCompanies view={route.params[1]} /> : route.params[0] === "standards" ? <DeskStandards params={route.params.slice(1)} />
+        {active === "stewardiq" && (route.params[0] === "companies" ? <EngagementCompanies view={route.params[1]} /> : route.params[0] === "voice" ? <EngagementVoice tab={route.params[1]} /> : route.params[0] === "standards" ? <DeskStandards params={route.params.slice(1)} />
           : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? (route.params[1] === "reports" ? <DeskReports id={route.params[2]} /> : route.params[1] === "case-studies" ? <EngagementCaseStudies companyId={route.params[2]} issueId={route.params[3]} /> : <EngagementFigures view={route.params[2]} />) : route.params[0] === "log" ? <DeskLogContact /> : route.params[0] === "tracker" ? <DeskTracker /> : <DeskToday />)}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds params={route.params} />}

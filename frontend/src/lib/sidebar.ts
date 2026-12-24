@@ -96,6 +96,7 @@ const STEWARDIQ_GROUPS: SidebarGroup[] = [
       ["#/stewardiq", "Today"],
       ["#/stewardiq/companies", "Companies"],
       ["#/engagements", "Engagements"],
+      ["#/stewardiq/voice", "VOICE influence"],
       ["#/stewardiq/tracker", "Outlook & Tracker"],
       ["#/stewardiq/reports/figures", "Reports"],
       ["#/stewardiq/standards", "Standards"],
