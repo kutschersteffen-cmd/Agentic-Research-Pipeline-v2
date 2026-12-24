@@ -327,3 +327,36 @@ def test_every_rule_of_the_starter_gets_tests_that_pass_or_none():
     for rule in STARTER["rules"]:
         for case in vrt.generated_tests(STARTER, rule["rule_id"]):
             assert vrt._got(STARTER, rule, case) == case["expect"]
+
+
+def template(name, fires_if, **scope):
+    rule_id = "own." + name
+    return {"rule_id": rule_id, "issue_id": rule_id, "level": "house", "kinds": ["director_election"], "fires_if": fires_if, "result": "against", **scope}
+
+
+def resp(topic="environment", members="chair"):
+    return {"responsible": {"topic": topic, "members": members, "if_unknown": "refer", "if_not_up": "nomination_committee_chair"}}
+
+
+TEMPLATES = [  # the eight templates of the spec, as the editor writes them
+    template("env", {"fact": "environmental_severity", "op": ">=", "value": 4}, **resp()),
+    template("social", {"fact": "social_severity", "op": ">=", "value": 4}, **resp("social")),
+    template("missed", {"fact": "missed_commitments", "op": ">=", "value": 1}, **resp()),
+    template("escalating", {"fact": "engagement_escalating", "op": "==", "value": True}, **resp()),
+    template("repeat", {"fact": "repeat_years_against", "op": ">=", "value": 2}, roles=["nomination_committee_chair"]),
+    template("weak_controls", {"fact": "material_weakness", "op": "==", "value": True}, **resp("audit")),
+    template("no_target", {"all": [{"fact": "high_emitter", "op": "==", "value": True}, {"fact": "net_zero_target", "op": "==", "value": False}]}, **resp()),
+    template("pay", {"all": [{"fact": "prior_say_on_pay_dissent_pct", "op": ">", "value": 20}, {"fact": "dissent_addressed", "op": "==", "value": False}]}, roles=["compensation_committee_chair"]),
+]
+
+
+def test_every_template_gets_a_test_for_each_outcome_it_needs():  # AC-19a
+    positions = [{"issue_id": r["issue_id"], "vote_target": "director_election", "action": "against", "parameters": {}, "required": False} for r in TEMPLATES]
+    content = {"positions": positions, "rules": TEMPLATES}
+    extra = {**small([{"rule_id": "u", "fires_if": {"fact": "mandates", "op": ">", "value": {"fact": "auditor_tenure_years"}}, "unless": {"fact": "attendance_pct", "op": ">=", "value": 90}, "kinds": ["director_election"]}])}
+    content["positions"] += extra["positions"]
+    content["rules"] = [*TEMPLATES, *extra["rules"]]
+    content["tests"] = [case for r in content["rules"] for case in vrt.generated_tests(content, r["rule_id"])]
+    assert vr.check(content).errors == []
+    assert vrt.untested(content, vrt.counted(content)) == []
+    assert all(t["ok"] for t in vrt.run_tests(content))
