@@ -41,22 +41,22 @@ export function MissingInTracker({ tracker }: { tracker: Tracker }) {
   );
 }
 
-const timeText = (iso: string): string => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const timeText = (iso: string): string => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 /** The coming engagement: the earliest meeting of the tracker when it is on or before the first stored plan, else that plan. */
 function comingOf(planned: Data360["planned"], upcoming: Tracker["upcoming"]) {
   const plan = planned[0];
   if (upcoming && (!plan || upcoming.date <= plan.date)) {
-    return { date: upcoming.date, text: upcoming.title, with_whom: upcoming.people.join(", ") || null, time: timeText(upcoming.time), link: upcoming.web_link, agenda: upcoming.topics };
+    return { date: upcoming.date, text: upcoming.title, with_whom: upcoming.people.join(", ") || null, time: timeText(upcoming.time), link: upcoming.web_link };
   }
-  return plan && { date: plan.date, text: plan.text, with_whom: plan.with_whom, time: null, link: null, agenda: null };
+  return plan && { date: plan.date, text: plan.text, with_whom: plan.with_whom, time: null, link: null };
 }
 
 export function PlannedEngagement({ page, topics, planned, tracker }: { page: Page; topics: Topics; planned: Data360["planned"]; tracker: Tracker }) {
   const next = comingOf(planned, tracker.upcoming);
   const listed = missingTopics(page);
   const overdue = new Set(topics.filter((e) => overdueCount(e) > 0).map(goalOf));
-  const agenda = next?.agenda ?? topics.map(goalOf);
+  const agenda = topics.map(goalOf);
   return (
     <section className="c3-block" aria-labelledby="c3-planned">
       <h2 id="c3-planned">Planned engagement</h2>

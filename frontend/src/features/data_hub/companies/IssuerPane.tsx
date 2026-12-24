@@ -12,8 +12,8 @@ const FILTERS: [id: string, label: string, test: (i: Issuer) => boolean][] = [
   ["unengaged", "Unengaged", (i) => !i.engaged],
 ];
 
-/** `1.2 Mt`; below 0.1 Mt in kt. */
-const emissions = (t: number): string => (t >= 100_000 ? `${(t / 1e6).toFixed(1)} Mt` : `${Math.round(t / 1e3)} kt`);
+/** `1.2 Mt`; below 0.1 Mt in kt, below 1 kt in t. */
+const emissions = (t: number): string => (t >= 100_000 ? `${(t / 1e6).toFixed(1)} Mt` : t >= 1_000 ? `${Math.round(t / 1e3)} kt` : `${Math.round(t)} t`);
 
 /** The issuers of the Stewardship pane (spec company-360, slice 4): the companies of this year's engagement list and those with a topic,
  * with the number of needs in amber and the financed emissions. A click opens the company's Stewardship tab. */

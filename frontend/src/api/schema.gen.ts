@@ -35935,8 +35935,6 @@ export interface components {
             time: string;
             /** Title */
             title: string;
-            /** Topics */
-            topics: string[];
             /** Web Link */
             web_link: string | null;
         };

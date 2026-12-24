@@ -35,7 +35,7 @@ def company_360(session: Session, dsn: str, cuuid: uuid.UUID, held: HeldOn | Non
         "next_meeting": coming and _next(session, coming, topics, facts),
         "votes": votes.vote_lines(votes.own_votes(session, cuuid, now.isoformat()), facts),
         "planned": _planned(topics, now),
-        "tracker": tracker_view(list(meetings), list(dict.fromkeys(t.shown.goal or t.shown.theme for t in topics))),
+        "tracker": tracker_view(list(meetings)),
     }
 
 

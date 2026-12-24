@@ -884,11 +884,11 @@ describe("the four tabs (AC-27)", () => {
     expect(screen.queryByText("Log now")).toBeNull();
   });
 
-  it("the earliest coming meeting of the tracker is the planned engagement, with its people, topics and link", async () => {
+  it("the earliest coming meeting of the tracker is the planned engagement, with its people, time and link", async () => {
     stewardship = { programmes: [], engagements: [engagement({})], contacts: [] };
     company360 = {
       ...company360, planned: [{ engagement_id: "E1", date: daysAhead(5), text: "Set a target", with_whom: null }],
-      tracker: { missing: [], upcoming: { date: daysAhead(1), time: `${daysAhead(1)}T13:00:00Z`, title: "Strategy call", people: ["Jane Roe"], topics: ["Water use"], web_link: "https://outlook.example/item" } },
+      tracker: { missing: [], upcoming: { date: daysAhead(1), time: `${daysAhead(1)}T13:00:00Z`, title: "Strategy call", people: ["Jane Roe"], web_link: "https://outlook.example/item" } },
     };
     renderPage("stewardship");
     await screen.findByText("Planned engagement");
@@ -896,7 +896,8 @@ describe("the four tabs (AC-27)", () => {
     expect(planned.textContent).toContain("tomorrow");
     expect(planned.textContent).toContain("Strategy call");
     expect(planned.textContent).toContain("With Jane Roe");
-    expect(planned.textContent).toContain("Water use");
+    expect(planned.textContent).toContain(new Date(`${daysAhead(1)}T13:00:00Z`).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
+    expect(within(planned).getByText("Agenda from open topics").nextElementSibling?.textContent).toBe("Set a target");
     expect(within(planned).getByText("Open in Outlook").getAttribute("href")).toBe("https://outlook.example/item");
   });
 

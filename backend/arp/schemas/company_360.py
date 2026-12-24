@@ -74,7 +74,6 @@ class TrackerUpcoming(BaseModel):
     time: str  # the start of the meeting, UTC, ISO 8601
     title: str
     people: list[str]
-    topics: list[str]
     web_link: str | None
 
 

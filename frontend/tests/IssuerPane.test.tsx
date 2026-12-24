@@ -12,7 +12,7 @@ let issuers: unknown[] = [];
 beforeEach(() => {
   issuers = [
     issuer("Company X", { overdue: 2, needs: 2, financed_t: 1_200_000 }),
-    issuer("Company Z", { stage: 3 }),
+    issuer("Company Z", { stage: 3, financed_t: 196 }),
     issuer("Company Y", { engaged: false }),
   ];
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
@@ -36,6 +36,7 @@ describe("the issuers in the pane of the Stewardship tab (company-360 AC-76 to A
     expect(first.textContent).toBe("Company X21.2 Mt");
     expect(first.querySelector(".st-late")!.textContent).toBe("2");
     expect(first.getAttribute("href")).toBe("#/companies/id-Company%20X/stewardship");
+    expect(within(screen.getByRole("region", { name: "Issuers" })).getAllByRole("link")[1].textContent).toBe("Company Z196 t");
     expect(screen.queryByText("My coverage")).toBeNull();
   });
 

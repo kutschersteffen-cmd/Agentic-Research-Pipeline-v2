@@ -72,7 +72,6 @@ def test_the_earliest_coming_meeting_is_planned_with_its_people(db, client, desk
     _held(db, x, name="Strategy call", day=1, who=("Jane Roe",))
     upcoming = get(client, x)["tracker"]["upcoming"]
     assert (upcoming["title"], upcoming["people"], upcoming["date"], upcoming["web_link"]) == ("Strategy call", ["Jane Roe"], (ON + timedelta(days=1)).isoformat(), "https://outlook.example/item")
-    assert upcoming["topics"] == [one()["goal"]]
 
 
 @needs_pg

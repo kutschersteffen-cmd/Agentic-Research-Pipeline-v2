@@ -22,12 +22,12 @@ def meetings_by_company(store: TrackerStore) -> dict[str, list[Judged]]:
     return by_company
 
 
-def tracker_view(found: list[Judged], topics: list[str]) -> dict:
-    """`missing` newest first, `upcoming` the earliest; `topics` are the open goals of the company."""
+def tracker_view(found: list[Judged]) -> dict:
+    """`missing` newest first, `upcoming` the earliest."""
     missing = sorted((j.meeting.event for j in found if j.state == "missing"), key=lambda e: e.start, reverse=True)
     coming = min((j.meeting.event for j in found if j.state == "upcoming"), key=lambda e: e.start, default=None)
     return {
         "missing": [{"date": e.day, "title": e.title} for e in missing],
         "upcoming": coming and {"date": coming.day, "time": coming.start, "title": coming.title, "people": [p.name for p in coming.people],
-                                "topics": topics, "web_link": coming.web_link},
+                                "web_link": coming.web_link},
     }

@@ -60036,13 +60036,6 @@
       "title": "Title",
       "type": "string"
      },
-     "topics": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Topics",
-      "type": "array"
-     },
      "web_link": {
       "anyOf": [
        {
@@ -60060,7 +60053,6 @@
      "time",
      "title",
      "people",
-     "topics",
      "web_link"
     ],
     "title": "TrackerUpcoming",
