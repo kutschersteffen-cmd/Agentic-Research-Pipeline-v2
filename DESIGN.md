@@ -248,7 +248,7 @@ components:
 
 ARP is a calm workbench for teams that run long agent pipelines and ratify what the agents propose. It reads like a well-kept research report: ink on a quiet ground, one engineered sans, and every number traceable to the page it came from. The sidebar and a workspace pane on the left carry the navigation, a context panel stands on the right; there is no top bar. One colour, amber, is reserved for what a person must look at: a decision waiting on them, or a warning. When nothing waits and nothing warns, no amber appears.
 
-There are two palettes for the whole app: Marine (dark, the default) and Schneeweiß (light), switched by the Theme button at the foot of the sidebar. Since 2026-12-24 the surfaces and lines of both are near-neutral greys, taken from Linear; the name Marine is older. Blue marks actions, links and running work, not the ground. Both are the same `--arp-*` tokens in `frontend/src/index.css` with different values; the front matter lists Marine at the top level and Schneeweiß under `colors.light`. Older screens read the legacy variables (`--bg`, `--panel`, `--accent`, `--hi`, …), which map onto the `--arp-*` tokens, so every screen follows the switch. What a screen holds and how it is laid out comes from its newest spec or agreed canvas. Colours, type, shapes, buttons and cards come from this file: the token tables and pixel values in older specs (`2026-12-06-landing-linear.md`, `2026-12-06-app-layout-linear.md`, `2026-12-14-research-workbench.md`) record what was decided then, and no longer hold.
+There are two palettes for the whole app: Marine (dark, the default) and Schneeweiß (light), switched by the Theme button at the foot of the sidebar. Since 2026-12-24 the surfaces and lines of both are near-neutral greys, taken from Linear; the name Marine is older. Blue marks actions, links and running work, not the ground. Both are the same `--arp-*` tokens in `frontend/src/index.css` with different values; the front matter lists Marine at the top level and Schneeweiß under `colors.light`. Older screens read the legacy variables (`--bg`, `--panel`, `--accent`, `--hi`, …), which map onto the `--arp-*` tokens, so every screen follows the switch. What a screen holds and how it is laid out comes from its newest spec or agreed canvas. Colours, type sizes, corners, buttons and cards come from this file: where a spec from before 2026-12-24 gives another value for one of these (`2026-12-06-landing-linear.md`, `2026-12-06-app-layout-linear.md`, `2026-12-14-research-workbench.md`), this file wins. Its layout sizes still hold where this file says nothing.
 
 **Key Characteristics:**
 - Marine and Schneeweiß app-wide, one sidebar with a pane per workspace, amber reserved for 'a person must act' and warnings.
@@ -338,7 +338,7 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 - **Content** (Geist 400, 14px): table cells, cards, intros and running text on the workbench pages.
 - **Body** (Geist 400, 15px, 1.45, `--track-body`): the base size of the page, for reading text that sets no size of its own. Help text stays at about 70ch.
 - **Sidebar** rows Geist 14px. It has no group titles: a hairline parts the objects from the workspaces.
-- **Workspace pane** (the left column, `.wb-list`), one form in every workspace: the name in the 44px bar, group titles Geist 500 13px in `--arp-ink3`, one 30px row per screen in Geist 13px, the open screen on `--arp-sel`. No lines between rows, no second line under a name, no dot unless it carries a state (a flow's steps); a count stands at the right end, 12px mono in `--arp-ink3`.
+- **Workspace pane** (the left column, `.wb-list`), one form in every workspace: the name in the 44px bar, group titles Geist 500 13px in `--arp-ink3`, one 30px row per screen in Geist 13px, the open screen on `--arp-sel`. No lines between rows, no second line under a name, no dot unless it carries a state (a flow's steps); a count stands at the right end, 12px mono in `--arp-ink3`, or in amber when it counts what waits on a person (Argus: Open reviews).
 - **Label** (mono 500, 13px): run IDs, step labels, table meta. 13px is the floor for text people must read; column heads (11px mono), the pane name (10.5px), the count on a badge (11px) and meta notes (12px) are the only exceptions.
 - Numbers in tables and tiles use `font-variant-numeric: tabular-nums`.
 - Company amounts read in billions from one billion up and in millions below, always with the unit (`716.9 USD bn`, `512 USD m`); amounts side by side in a row share one unit, the company list always uses billions, and the tooltip holds the stored amount. Use `valueText()` in `features/data_hub/companies/ledgerFormat.ts`.
@@ -366,10 +366,10 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 
 ## Elevation & Depth
 
-Depth comes from the ground, rail and card steps and from 1px hairlines. Nothing on the page takes a shadow; only floating layers (popovers, menus, the command palette, toasts, dialogs, a context panel over the page) do, with `--shadow-lg`.
+Depth comes from the ground, rail and card steps and from 1px hairlines. Nothing on the page takes a shadow; only floating layers (popovers, menus, the command palette, toasts, dialogs, a context panel over the page) do, with `--shadow-lg`, small menus with `--shadow-md`.
 
 ### Named Rules
-**The Hairline Rule.** Panes and sections are divided by 1px `--arp-line`; never a filled band or a shadow. A fill with a frame marks one of the six `data-box` kinds and nothing else.
+**The Hairline Rule.** Panes and sections are divided by 1px `--arp-line`; never a filled band or a shadow. A fill with a frame marks one of the six `data-box` kinds, or a small card that carries the same look by its own class (`.va-card`, `.rs-card`, `.argus-ask`, `.rv-ask`, `.pe-card`); in new work use `data-box`.
 
 **The Card Rule.** Small cards are good for single things that stand side by side or that the reader picks out: a fact, a document, an item, a form, a set of choices. Never one large card around a whole page section, never a card around other cards, and none around a table or its rows. If the page reads the same without the frame, leave it out. Portfolio Analytics and Voting Analytics have no cards: their charts stand free (owner, 2026-12-24). An empty page shows one card (`EmptyCard`): what is missing and the button for the next step.
 
@@ -410,7 +410,7 @@ One meaning, one icon, on every page. The list is `frontend/src/lib/icons.ts`: a
 - **Form:** 16px, 1.5px lines, in the colour of its word and always beside it. Colour comes only from a status; amber still means that a person must act. On a phone, tab bars and the row of buttons over a page show words only. An icon is hidden from screen readers; a button without a word needs `aria-label` and `title`.
 
 ### Status markers
-Status markers may be circles or icons. A progress track is one thin bar (6 to 8px) in the run colour or the accent on the well, with its figure beside it.
+Status markers may be circles or icons. A progress track is one thin bar (4 to 8px) in the run colour or the accent on the well, with its figure beside it.
 
 ### The Needs-You Shape
 Anything that waits on a person has a shape as well as a colour, so it reads in grayscale.
@@ -430,7 +430,7 @@ The visual for ARP's agents: a flat SVG Orb of concentric broken rings and a tic
 The same drawing as the logo mark: two broken rings and a core, in three sizes (56, 24 and 16 px). It appears in the brand lockup, the favicon, the Ask ARP button and next to an agent that acts, so that its colour keeps one meaning: while the agent works, the core and the agent dot take the run colour and the inner ring turns; amber stays for a person who must act. It never appears in toasts, tabs, empty states or as decoration, and never on rows done by a person or already settled.
 
 ### Step squares
-Steps are shown by `DotStepper`: an 8px square before each step's name, one below the other in a pane or in a row on the page. Solid ink = done, blue = now, amber = waiting on you, red = failed, outlined = not started, dashed = unknown or planned. Nothing in it moves.
+Steps are shown by `DotStepper`: an 8px square before each step's name, one below the other in a pane or in a row on the page. Solid ink = done, blue = now, amber = waiting on you, outlined = not started. Nothing in it moves.
 
 ## Components
 
@@ -454,7 +454,7 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - **Section:** a heading plus its content: no fill, no side borders, no radius. Sections sit 24px apart with a 1px `--arp-line` top border; the first one in a pane has none (`.card` without `data-box` is this).
 - **Table:** no outer frame; a hairline under the header row and between rows.
 - **Key figures:** one row of label/value pairs between two hairlines (`.key-figures`), not one tile per number.
-- **Boxes:** an element marked `data-box` has the card fill (`--arp-card`), a 1px `--arp-cardEdge` and 12px corners, takes no shadow, and is one of six kinds: `decision` (waits on a person; in the context panel its edge is amber and it has no fill), `agent` (an agent working), `chat` (a conversation with an agent), `paper` (a quoted page of a source document, set on `--arp-paper`, keeps its serif and padding), `node` (a node of a flow or graph diagram) and `card` (what belongs together or stands side by side: a fact, a document, a form, a set of choices, a drop area). The stages of a finished Argus run are the one kind of node without an edge: they stand in one line between two hairlines. Anything else with a frame, a fill or a shadow is a bug. In the context panel a decision on what the tabs show stands with them: tabs on top, the content scrolling, the decision pinned at the foot under a hairline (`actionsAtFoot`).
+- **Boxes:** an element marked `data-box` has the card fill (`--arp-card`), a 1px `--arp-cardEdge` and 12px corners, takes no shadow, and is one of six kinds: `decision` (waits on a person; in Agent ARP, the Data Hub release and the context panel its edge is amber, in the panel without a fill), `agent` (an agent working), `chat` (a conversation with an agent; the field one types in has the field edge), `paper` (a quoted page of a source document, set on `--arp-paper`, keeps its serif and padding), `node` (a node of a flow or graph diagram) and `card` (what belongs together or stands side by side: a fact, a document, a form, a set of choices, a drop area). The stages of a finished Argus run are the one kind of node without an edge: they stand in one line between two hairlines. Beyond these and the classes named in the Hairline Rule, a frame, a fill or a shadow is a bug. In the context panel a decision on what the tabs show stands with them: tabs on top, the content scrolling, the decision pinned at the foot under a hairline (`actionsAtFoot`).
 
 ### Inputs / Fields
 - **Style:** card fill, field edge, `--r-sm`, 8px × 10px padding.
@@ -469,7 +469,7 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - **Sidebar:** top to bottom: the ARP lockup (the flat mark and Geist `ARP`, a link to Home) and the collapse button; Home, Inbox (with the amber count), Companies, Portfolios and Agent ARP; a hairline; the workspaces Argus View, Theme Lab, StewardIQ, Design Studio and Data Hub; at the foot Search (`Ctrl K`, the command palette), Theme, Account, Workspace pane, Ask ARP (`/`) and Panel. Rows 30px, 14px Geist, 8px corners, a 16px icon; the current row sits on `--arp-sel`.
 - **Workspace pane:** the screens of the open workspace in groups (see Hierarchy). Each workspace's groups are listed once, in `lib/sidebar.ts`.
 - **Compact sidebar:** 56px wide, icons only, a tooltip with the name; the count sits on the icon's corner.
-- **Phone bar:** 759px and less, a 56px bar at the bottom with 44 × 44px buttons: Home, Inbox, Menu (every other area, and the theme), then Search, Account and Ask ARP. On an area's page a Back link over the page bar leads to its pane.
+- **Phone bar:** 759px and less, a 56px bar at the bottom with 44 × 44px buttons: Home, Inbox, Menu (every other area, and the theme), then Search, Account, Workspace pane (where the area has one) and Ask ARP. On an area's page a Back link over the page bar leads to its pane.
 - **Workspace overview header:** the page bar with the workspace name, then the row under the line with a purpose line at the left and the buttons at the right.
 
 ## Do's and Don'ts

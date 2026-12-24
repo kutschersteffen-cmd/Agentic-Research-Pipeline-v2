@@ -21,6 +21,8 @@ stands for ARP's agents. It replaced the Pixel A with its orange apex.
 - The mark is ink: `--arp-ink` for the outer ring and the core, `--arp-ink2` for the inner ring. No brand colour.
 - While an agent works, the core and the agent dot take the run colour and the inner ring turns. The mark is never amber.
 - No glow, shadow or gradient. Where it may and may not appear: `DESIGN.md`, "The agent mark".
+- Never below 16 px high; keep a clear space of a sixth of its height on all sides.
+- On a photo or a coloured ground draw it in one colour, all ink or all white.
 
 ## Voice
 
