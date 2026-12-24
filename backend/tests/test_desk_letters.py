@@ -219,6 +219,18 @@ def test_today_shows_the_letters_that_wait(db, client, desk, letter, letters, us
     assert ("Read letter", campaign) in _waiting(client, MONITOR) and ("Read letter", campaign) not in _waiting(client, APPROVER)
 
 
+@needs_pg
+def test_today_shows_a_letter_that_was_sent_back_in_the_inbox_to_its_author(client, letter, x):  # noqa: F811
+    one = letter(x)
+    task = f"steward:outreach_draft:{one.id}"
+    part = client.get("/api/inbox/part", headers=APPROVER, params={"task": task}).json()
+    r = client.post("/api/inbox/decisions", headers=APPROVER, json={"task": task, "key": "-", "verb": "send_back", "etag": part["etag"], "reason": "Shorter"})
+    assert r.status_code == 200, r.text
+    assert _waiting(client, APPROVER) == [] and _waiting(client, MONITOR) == [("Read letter", one.engagement)]
+    one("PUT", text="We welcome a short call.")
+    assert _waiting(client, APPROVER) == [("Read letter", one.engagement)] and _waiting(client, MONITOR) == []
+
+
 def _vote(dsn: str, item: str, company: str, year: int, reason: str, source="test", against=True) -> None:
     _sql(dsn, """INSERT INTO vote_meetings (source, meeting_id, company_uuid, meeting_date) VALUES (:s, :m, :c, :d)
                  ON CONFLICT DO NOTHING""", s=source, m=f"m_{company}_{source}", c=company, d=f"{year}-05-12T00:00:00+00:00")
@@ -372,6 +384,16 @@ def test_every_text_is_read_before_the_approval(db, desk, letters, x, y):  # noq
     page = run("PUT", passages=[{"key": "ai", "text": "Other words"}])
     assert (page["state"], page["common_read_by"]) == ("draft", "approver1")
     assert {p["key"]: p["read_by"] for p in page["passages"]} == {"transition": "approver1", "ai": None}
+
+
+@needs_pg
+def test_letters_about_votes_open_when_their_company_is_gone(db, letters, x):  # noqa: F811
+    _vote(db, "i1", x, Y0 - 1, "Board")
+    run, gone = letters("votes", Y0 - 1), "00000000-0000-0000-0000-0000000000aa"
+    _sql(db, f"UPDATE app_documents SET payload = replace(payload::text, '{x}', '{gone}')::jsonb WHERE namespace LIKE '%campaign%'")
+    assert run()["letters"] == []
+    run("GET", f"/letters/{gone}", 404)
+    run("PUT", status=422, letters=[{"company_uuid": gone, "recipient": "C"}])
 
 
 @needs_pg

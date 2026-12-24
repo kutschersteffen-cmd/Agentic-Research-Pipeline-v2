@@ -79,6 +79,8 @@ class PassageText(BaseModel):
 
 def votes_against(session: Session, year: int, companies: list[str] | None = None) -> dict[str, list[Finding]]:
     """Per registry company our own votes against management at the meetings of the year, in agenda order. None: of every company."""
+    if companies == []:  # Postgres cannot tell the type of an empty list
+        return {}
     only = "" if companies is None else "AND COALESCE(m.company_uuid, s.company_uuid, named.company_id) IN :companies"
     rows = _rows(session, f"""
         WITH latest AS (

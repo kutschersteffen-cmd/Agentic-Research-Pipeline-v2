@@ -20,6 +20,7 @@ from arp.domains.stewardiq.desk.list_view import list_view, registry_rows
 from arp.domains.stewardiq.desk.lists import EngagementLists, this_year
 from arp.domains.stewardiq.desk.record import records_of
 from arp.domains.stewardiq.desk.today_approvals import letter_lines, report_lines
+from arp.domains.stewardiq.desk.today_letters import SentBack
 from arp.domains.stewardiq.desk.today_lines import WaitingLine, in_order, lines_of
 from arp.domains.stewardiq.desk.today_meetings import shareholder_lines, talk_lines, talks_of
 from arp.domains.stewardiq.war_room import _rows
@@ -62,6 +63,7 @@ class Viewer(NamedTuple):
     actor: Actor
     mine: bool  # only the engagements this person leads and their own calendar
     held: Callable[[], HeldOn | None]  # reads all holdings, so it is asked only when needed
+    sent_back: SentBack
 
     @property
     def name(self) -> str:
@@ -96,7 +98,7 @@ def _waiting(dsn: str, viewer: Viewer, calendars: list[Calendar]) -> list[Waitin
     return in_order([
         *(line for e in engagements for line in lines_of(e, on, stalled_days, talk_days[e.company_uuid])), *shareholder,
         *talk_lines(talks, {company: {c.day for c in r.contacts} for company, r in records.items()}, on),
-        *report_lines(dsn, viewer.actor, viewer.mine, on), *letter_lines(dsn, everyones, own, viewer.actor)])
+        *report_lines(dsn, viewer.actor, viewer.mine, on), *letter_lines(dsn, everyones, own, viewer.actor, viewer.sent_back)])
 
 
 def load_calendar(dsn: str, person: str, file_name: str, data: bytes) -> LoadedCalendar:
