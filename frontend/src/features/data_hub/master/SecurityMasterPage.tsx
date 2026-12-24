@@ -1,7 +1,8 @@
 import "../../../styles/widgets.css";
 import "../../../styles/portfolios.css";
 import "./master.css";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useState } from "react";
+import { useOpenTabInSight } from "../../../lib/useOpenTabInSight";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { PanelHideContext } from "../../../lib/contextPanel";
@@ -23,11 +24,7 @@ export function SecurityMasterPage() {
   const company = params.get("company");
   const tab = TABS.find(([id]) => id === params.get("tab"))?.[0] ?? "match";
   const numbers = { match: useQuery(toMatchQuery).data?.rows.length, twice: useQuery(twiceQuery).data?.groups.length } as Partial<Record<string, number>>;
-  const tabs = useRef<HTMLDivElement>(null);
-  useEffect(() => { // on a phone the tab may lie beyond the edge
-    const chosen = tabs.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (tabs.current && chosen) tabs.current.scrollLeft = chosen.offsetLeft - tabs.current.offsetLeft;
-  }, [tab, company, numbers.match, numbers.twice]);
+  const tabs = useOpenTabInSight<HTMLDivElement>(tab, company, numbers.match, numbers.twice);
   const [done, setDone] = useState<{ text: string; changes: Change[] } | null>(null);
   const undo = useUndo(() => setDone(null));
   const hidePanel = useContext(PanelHideContext);

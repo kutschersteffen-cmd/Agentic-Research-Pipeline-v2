@@ -157,6 +157,8 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .rfp-drop-hint { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; margin: 0; background: var(--arp-hover); color: var(--arp-ink); font-weight: 500; pointer-events: none; }
 .rfp-page { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 .rfp-page > :not(.rfp-list) { flex: none; }
+.rfp-bar .chips { margin: 0; }
+.rfp-q .chips { margin: 10px 0 0; }
 .rfp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; }
 .rfp-file { flex: 1 1 0; min-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rfp-due, .rfp-count { white-space: nowrap; }

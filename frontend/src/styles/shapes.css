@@ -27,6 +27,8 @@
 :root:root:root .tabs > :is([aria-selected="true"], [aria-current="page"], .active) { border-bottom-color: var(--arp-ink); color: var(--arp-ink); }
 :root:root:root .tabs > :is(button, a):focus-visible { outline: 2px solid var(--arp-navy); outline-offset: -2px; border-radius: 0; }
 
+:is(.seg, .chips, .tabs) > * > .icon { margin-right: 0; } /* the gap of the control stands between icon and word */
+
 @media (pointer: coarse) {
   :root:root:root .seg > :is(button, a, label) { position: relative; min-width: 44px; height: 38px; min-height: 38px; }
   .seg > :is(button, a)::after { position: absolute; inset: -3px 0; content: ""; } /* with the track, 44px for a finger */

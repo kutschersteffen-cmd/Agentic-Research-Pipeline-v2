@@ -5,7 +5,6 @@
 .pe-page h2 { font-size: 18px; font-weight: 600; }
 .pe-page h3 { display: flex; align-items: baseline; gap: 8px; font-size: 14px; font-weight: 600; }
 .pe-page p { margin: 0; }
-.pe-page .icon { margin-right: 6px; }
 
 /* Policies */
 .pe-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
@@ -160,6 +159,8 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
 
 /* New criterion: wide enough for the three sources on one line */
 dialog.modal-panel.modal-compact:has(.pe-sources) { width: min(660px, 100% - 32px); }
+.pe-sources { min-width: 0; }
+@media (max-width: 700px) { .pe-sources .seg { flex-direction: column; width: 100%; border-radius: 22px; } } /* three long names: one under the other */
 
 /* New rule: the dialog ends below its last row */
 dialog.modal-panel:has(.pe-templates) { height: fit-content; max-height: calc(100% - 48px); }

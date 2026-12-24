@@ -1,3 +1,5 @@
+import { useOpenTabInSight } from "../../../lib/useOpenTabInSight";
+
 export const DESK_TABS = [
   { id: "overview", label: "Overview & Ingestion", path: "" },
   { id: "research", label: "Research & Ballot", path: "/research" },
@@ -7,8 +9,9 @@ export const DESK_TABS = [
 ] as const;
 /** The tabs of the Proxy Desk; the What-If Simulator has its own address and shows them too. */
 export function DeskTabs({ tab }: { tab: string }) {
+  const row = useOpenTabInSight<HTMLElement>(tab);
   return (
-    <nav className="tabs pd-tabs" aria-label="Proxy Desk">
+    <nav className="tabs pd-tabs" aria-label="Proxy Desk" ref={row}>
       {DESK_TABS.map((t) => (
         <a key={t.id} href={`#/proxybeacon${t.path}`} aria-current={t.id === tab ? "page" : undefined}>{t.label}</a>
       ))}
