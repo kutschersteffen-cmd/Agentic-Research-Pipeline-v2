@@ -899,6 +899,10 @@
     "flat": true,
     "max_sql": 15
   },
+  "GET /api/engagement/desk/votes-to-check": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/engagement/tracker": {
     "flat": true,
     "max_sql": 10

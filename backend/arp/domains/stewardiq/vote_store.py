@@ -382,6 +382,10 @@ def act(s: Session, rec_id: str, action: str, actor: str, role: str, approves_ow
     return after
 
 
+def recommendation_id(s: Session, item_id: str) -> str | None:
+    return s.scalar(select(VoteRecommendationModel.rec_id).where(VoteRecommendationModel.item_id == item_id))
+
+
 def _last_event(s: Session, rec_id: str) -> dict | None:
     event = s.scalar(select(VoteRecommendationEventModel).where(VoteRecommendationEventModel.rec_id == rec_id)
                      .order_by(VoteRecommendationEventModel.event_id.desc()).limit(1))  # fmt: skip

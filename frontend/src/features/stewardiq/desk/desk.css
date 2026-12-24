@@ -251,6 +251,15 @@
 .dk-saved div { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 4px 16px; padding: 10px 0; border-top: 1px solid var(--arp-line); }
 .dk-saved dt { color: var(--arp-ink2); }
 .dk-saved dd { margin: 0; overflow-wrap: anywhere; }
+/* Votes on a goal, marks in the list of engagements */
+.dk-goal-cell small { display: block; color: var(--arp-ink2); font-size: 13px; }
+.dk-votes td { vertical-align: top; }
+.dk-votes small { display: block; color: var(--arp-ink2); font-size: 13px; }
+.dk-votes .dk-act { width: 120px; text-align: right; }
+.dk-votes ul { margin: 6px 0 0; padding-left: 18px; }
+.dk-votes summary { cursor: pointer; }
+.dk-vote-items { max-height: 260px; overflow-y: auto; }
+.dk-vote-items > small { margin-left: 0; }
 @media (max-width: 720px) {
   .dk-search { flex: 1 1 100%; }
   .dk-add > :is(p, .dk-actions), .dk-given { margin-left: 0; }
@@ -258,6 +267,7 @@
   .dk-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dk-tracker .dk-led { display: none; }
   .dk-tracker .dk-act { width: auto; }
+  .dk-votes .dk-act { width: auto; text-align: left; }
   .dk-today :is(.dk-company, .dk-day, .dk-act) { width: auto; }
   .dk-today td:not(.dk-day, .dk-act) { grid-column: 1 / -1; }
 }
