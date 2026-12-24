@@ -48,12 +48,14 @@
 .c3-views + section .st-filter, .c3-counts + .st-filter { margin: 4px 0 10px; }
 .c3-window { --scroll-h: 620px; margin-top: 8px; }
 .c3-window h3 { margin: 18px 0 4px; color: var(--arp-ink3); font: 500 13px/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; }
-.c3-events { margin: 0; padding: 0; list-style: none; }
+.c3-events { position: relative; margin: 0; padding: 0; list-style: none; }
+/* The line the icons sit on: 4 px padding, the date column, the gap, half the icon */
+.c3-events::before { content: ""; position: absolute; top: 0; bottom: 0; left: 95px; border-left: 1px solid var(--arp-line); }
 .c3-event { border-bottom: 1px solid var(--arp-line); }
-.wb-page .cs-page .c3-event > button { display: grid; height: auto; white-space: normal; line-height: 1.4; grid-template-columns: 64px 18px minmax(0, 1fr); align-items: baseline; gap: 4px 14px; width: 100%; margin: 0; padding: 8px 4px; border: 0; border-radius: 0; background: none; color: var(--arp-ink2); font: inherit; text-align: left; cursor: pointer; }
+.wb-page .cs-page .c3-event > button { display: grid; height: auto; white-space: normal; line-height: 1.4; grid-template-columns: 64px 28px minmax(0, 1fr); align-items: baseline; gap: 4px 14px; width: 100%; margin: 0; padding: 8px 4px; border: 0; border-radius: 0; background: none; color: var(--arp-ink2); font: inherit; text-align: left; cursor: pointer; }
 .wb-page .cs-page .c3-event > button:hover { background: var(--arp-hover); }
 .c3-date { color: var(--arp-ink2); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.c3-icon { align-self: start; margin-top: 3px; color: var(--arp-ink3); }
+.c3-icon { box-sizing: content-box; align-self: start; margin-top: -1px; padding: 4px; border: 1px solid var(--arp-line); border-radius: 50%; background: var(--arp-ground); color: var(--arp-ink3); }
 .c3-body { display: grid; gap: 2px; min-width: 0; }
 .c3-headline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .c3-headline b { color: var(--arp-ink); font-weight: 400; }
@@ -67,7 +69,7 @@
 .c3-event:not([data-large]) .c3-body { grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: baseline; gap: 12px; }
 .c3-event:not([data-large]) .c3-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c3-event:not([data-large]) .c3-headline b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.c3-detail { padding: 0 4px 16px 96px; }
+.c3-detail { padding: 0 4px 16px 112px; }
 .c3-detail .st-details > div { grid-template-columns: 120px minmax(0, 1fr); }
 .c3-detail .st-details { font-size: 15px; }
 
@@ -82,10 +84,15 @@
   .c3-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .c3-entry { grid-template-columns: 88px minmax(0, 1fr); }
   .c3-eside { grid-column: 2; text-align: left; }
-  .wb-page .cs-page .c3-event > button { grid-template-columns: 52px 18px minmax(0, 1fr); gap: 4px 10px; }
+  .wb-page .cs-page .c3-event > button { grid-template-columns: 52px 28px minmax(0, 1fr); gap: 4px 10px; }
+  .c3-events::before { left: 79px; }
   .c3-detail { padding-left: 4px; }
   .c3-event:not([data-large]) .c3-body { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+
+/* The one button a view leads with; the workbench gives every button the same outline, so it needs the page in front */
+.wb-page button.co-primary { border-color: var(--arp-btn); background: var(--arp-btn); color: var(--arp-onBtn); }
+.wb-page button.co-primary:hover:not(:disabled) { background: var(--arp-btn); opacity: 0.92; }
 
 /* The filters of the timeline wrap on a narrow screen instead of running out of it */
 .cs-page .st-filter { flex-wrap: wrap; gap: 6px; }
