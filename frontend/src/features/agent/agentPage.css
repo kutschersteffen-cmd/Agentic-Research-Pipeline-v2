@@ -194,6 +194,10 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .rfp-decision { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; margin-top: 4px; }
 .rfp-decision > p { flex: 1 1 190px; margin: 0; }
 .rfp-decision label { margin-top: 6px; }
+.rfp-figure { width: 100%; margin: 8px 0 10px; border-collapse: collapse; font-size: 14px; }
+.rfp-figure :is(th, td) { padding: 6px 0; border-bottom: 1px solid var(--arp-line); text-align: left; }
+.rfp-figure th { color: var(--arp-ink2); font-weight: 400; }
+.rfp-figure td { text-align: right; font-variant-numeric: tabular-nums; }
 .ag-answer { margin-top: 0; }
 @container ag (max-width: 820px) { .rfp-track { display: none; } }
 .rfp-drop > .error-text { position: absolute; inset: 0 0 auto; z-index: 3; margin: 0; padding: 8px 12px; background: var(--arp-band); } /* over the bar, so nothing below it moves */
@@ -257,6 +261,8 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
   .ag-bars { grid-template-columns: fit-content(120px) minmax(0, 1fr) auto; gap: 0 8px; font-size: 13px; }
   .ag-dec > p { flex-basis: 100%; }
   .ag-dec > .ag-btn { flex: 1 1 0; }
+  .rfp-decision > p { flex-basis: 100%; }
+  .rfp-decision > .ag-btn { flex: 1 1 0; }
   /* the menu hangs on the row, not on a button that may stand at its right end */
   .ag-next { position: relative; }
   .ag-next .ag-export { position: static; }
