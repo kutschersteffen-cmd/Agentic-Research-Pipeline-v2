@@ -1,34 +1,74 @@
+import { useId } from "react";
+import { BLACK_HOLE_MARK } from "../lib/blackHoleMark";
+
 export type MarkSize = 16 | 24 | 56;
 
-const C = 12;
-const point = (r: number, deg: number) => {
-  const a = (deg * Math.PI) / 180;
-  return `${(C + r * Math.cos(a)).toFixed(2)} ${(C + r * Math.sin(a)).toFixed(2)}`;
-};
-const arc = (r: number, from: number, to: number) => `M${point(r, from)}A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${point(r, to)}`;
-
-// Geometry from docs/superpowers/specs/assets/linear-a-brand/marks.json, smallMark.
-const OUTER_R = 10.25;
-const OUTER = [arc(OUTER_R, 15, 165), arc(OUTER_R, 195, 345)];
-const INNER = [arc(6.4, -70, 110), arc(6.4, 150, 250)];
-const DOT = point(OUTER_R, -50).split(" ").map(Number);
+const MATTER_STOPS = ["--hole-1", "--hole-2", "--hole-3", "--hole-4", "--hole-5"];
 
 /**
- * The Orb as a small flat mark (DESIGN.md, The agent mark): two broken rings and a core. Idle it is ink; while an
- * agent works the inner ring turns and the core and the agent dot take the run colour. Never amber.
+ * The Orb as a small black hole (spec black-hole-orb, DESIGN.md "The agent mark"): a black core, a ring of light, the
+ * disk in front and its light bent over the top. Idle the matter is red on the left and blue on the right and nothing
+ * moves; while an agent works all of it takes the run colour and one soft light sweeps round the core. Never amber.
  * With a `label` the drawing is an image; without one it is decoration for screen readers.
  */
 export function OrbMark({ size, working = false, label, className }: { size: MarkSize; working?: boolean; label?: string; className?: string }) {
-  const strokeWidth = Math.max((1.5 * 24) / size, 0.75);
-  const line = (d: string, stroke: string) => <path key={d} d={d} fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" />;
-  const fill = working ? "var(--arp-run)" : "var(--arp-ink)";
+  const { x, y, r, ring, gap, front, under } = BLACK_HOLE_MARK[size];
+  const uid = useId().replace(/:/g, "");
+  const id = (name: string) => `${uid}-${name}`;
+  const ref = (name: string) => `url(#${id(name)})`;
+  const matter = working ? "var(--arp-run)" : ref("matter");
   const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true as const };
+  const cut = { fill: "#000", stroke: "#000", strokeWidth: 2 * gap, fillRule: "evenodd" as const };
+  const area = { maskUnits: "userSpaceOnUse" as const, x: 0, y: 0, width: 24, height: 24 };
+  // The matter's three shapes; in the sweep's mask the same shapes are painted white.
+  const sweepShapes = (paint: string) => (
+    <>
+      <path className="under" d={under} fill={paint} fillRule="evenodd" mask={ref("under")} />
+      <circle className="ring" cx={x} cy={y} r={r} fill="none" stroke={paint} strokeWidth={ring} mask={ref("ring")} />
+      <path d={front} fill={paint} fillRule="evenodd" />
+    </>
+  );
   return (
     <svg className={[className, working && "work"].filter(Boolean).join(" ") || undefined} viewBox="0 0 24 24" width={size} height={size} {...a11y}>
-      {OUTER.map((d) => line(d, "var(--arp-ink)"))}
-      <g className="turn">{INNER.map((d) => line(d, "var(--arp-ink2)"))}</g>
-      <circle cx={C} cy={C} r={2.5} fill={fill} />
-      {working && <circle cx={DOT[0]} cy={DOT[1]} r={1.9} fill="var(--arp-run)" />}
+      <defs>
+        {!working && (
+          <linearGradient id={id("matter")} gradientUnits="userSpaceOnUse" x1={2} y1={0} x2={22} y2={0}>
+            {MATTER_STOPS.map((v, i) => <stop key={v} offset={i / 4} stopColor={`var(${v})`} />)}
+          </linearGradient>
+        )}
+        <mask id={id("under")} {...area}>
+          <rect width={24} height={24} fill="#fff" />
+          <circle cx={x} cy={y} r={r + ring / 2 + gap} fill="#000" />
+          <path d={front} {...cut} />
+        </mask>
+        <mask id={id("ring")} {...area}>
+          <rect width={24} height={24} fill="#fff" />
+          <path d={front} {...cut} />
+        </mask>
+        {working && (
+          <>
+            <radialGradient id={id("sweep")}>
+              <stop offset={0} stopColor="var(--hole-sweep)" />
+              <stop offset={0.3} stopColor="var(--hole-sweep)" />
+              <stop offset={1} stopColor="var(--hole-sweep)" stopOpacity={0} />
+            </radialGradient>
+            <mask id={id("sweepmask")} {...area}>
+              {sweepShapes("#fff")}
+            </mask>
+          </>
+        )}
+      </defs>
+      <path className="under" d={under} fill={matter} fillRule="evenodd" mask={ref("under")} />
+      <circle className="core" cx={x} cy={y} r={r} fill="var(--hole-core)" />
+      <circle className="ring" cx={x} cy={y} r={r} fill="none" stroke={matter} strokeWidth={ring} mask={ref("ring")} />
+      <path className="front" d={front} fill={matter} fillRule="evenodd" />
+      {working && (
+        <g mask={ref("sweepmask")}>
+          <g className="sweep">
+            <circle cx={x + 11} cy={y} r={13} fill={ref("sweep")} />
+          </g>
+        </g>
+      )}
     </svg>
   );
 }

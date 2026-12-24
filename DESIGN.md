@@ -256,7 +256,7 @@ There are two palettes for the whole app: Marine (dark, the default) and Schneew
 - Depth from ground, rail and card steps plus hairlines; nothing on the page takes a shadow, only floating layers.
 - Geist for titles, figures and reading; Geist Mono for IDs, counts, column heads and state; a serif only for quoted source text. All fonts are self-hosted.
 - Home leads with what needs a decision, then the five workspaces and today's runs; everything else is reached from the sidebar.
-- The Orb, drawn in flat ink lines, stands for the agents.
+- The Orb, a black hole, stands for the agents.
 
 ## Users and principles
 
@@ -308,7 +308,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 ### Named Rules
 **The One Signal Rule.** Amber means one thing only: a person must look, to decide or to read a warning. Never use it for branding, decoration, hover, focus of a normal control, or "running". When nothing waits and nothing warns, no amber appears anywhere on the screen. The Orb never takes amber (see The Orb Colour Rule). A proposed item's box is neutral; only its "Proposed" tag and the needs-you shape carry the signal, so a queue never turns into a wall of amber.
 
-**The Orb Colour Rule.** The Orb and its mark are flat lines in the inks (`--arp-ink`, `--arp-ink2`, `--arp-ink3`). The run colour appears only while an agent works: the landing Orb's agent dots and `x` arcs, the small mark's core and agent dot. It is never amber and never a glow.
+**The Orb Colour Rule.** The Orb is a black hole and its mark is drawn from it. At rest the matter takes the natural colours: white and blue on the side that comes towards us, dimmer and redder on the other (`--hole-1` to `--hole-5`, with a black core `--hole-core`). The whole matter takes the run colour only while an agent works; on the landing picture that is blue with bright clumps falling in, in the small mark a soft light that sweeps round the core. It is never amber: the left side is red so that it cannot be taken for the signal. The words beside the Orb, not the Orb, say that something waits for a person.
 
 **Provenance Is Not Status.** Where a number came from (live, synthetic sample, portfolio holdings, not built) is shown with neutral marks: filled, half, ring, dashed ring. Metric numbers are ink. Green, yellow and red stay for status.
 
@@ -377,7 +377,7 @@ Depth comes from the ground, rail and card steps and from 1px hairlines. Nothing
 
 **The Card Rule.** Small cards are good for single things that stand side by side or that the reader picks out: a fact, a document, an item, a form, a set of choices. Never one large card around a whole page section, never a card around other cards, and none around a table or its rows. If the page reads the same without the frame, leave it out. Portfolio Analytics and Voting Analytics have no cards: their charts stand free (owner, 2026-12-24). An empty page shows one card (`EmptyCard`): what is missing and the button for the next step.
 
-Glows are status light, not elevation: only the node that is working on Argus Progress glows, in the run colour. Nothing else glows.
+Glows are status light, not elevation: only the node that is working on Argus Progress glows, in the run colour, and the soft light round the black hole on the landing page. Nothing else glows.
 
 ## Shapes
 
@@ -431,10 +431,10 @@ Source excerpts are shown as a sheet of paper.
 - Older source views (`SourcePanel`, `DocViewer`) still read `--paper` and `--paper-mark`; use the `--arp-` names in new work.
 
 ### The Orb
-The visual for ARP's agents: a flat SVG Orb of concentric broken rings and a tick ring in the inks, assembling from the centre when the page opens. It appears on the landing page only. Under reduced motion it is still. Never draw streams into or out of it.
+The visual for ARP's agents: a black hole, with a black core, a ring of light, a disk of hot matter in front and its light bent over the top, drawn live in WebGL. It appears on the landing page only. At rest the matter circles slowly; while an agent works it is 2.6 times faster, blue, and three bright clumps spiral in; while something waits for a person it slows to a stop and one white spot stands in front of the core. Under reduced motion, without WebGL or on a machine too slow for it, it is a still drawing of the small mark.
 
 ### The agent mark
-The same drawing as the logo mark: two broken rings and a core, in three sizes (56, 24 and 16 px). It appears in the brand lockup, the favicon, the Ask ARP button and next to an agent that acts, so that its colour keeps one meaning: while the agent works, the core and the agent dot take the run colour and the inner ring turns; amber stays for a person who must act. It never appears in toasts, tabs, empty states or as decoration, and never on rows done by a person or already settled.
+The same black hole as a small still drawing, in three sizes (56, 24 and 16 px): a black core, a ring of light, the disk in front, its light over the top. It appears in the brand lockup, the favicon, the Ask ARP button and next to an agent that acts, so that its colour keeps one meaning: while the agent works, the whole matter takes the run colour and a soft light sweeps round the core; amber stays for a person who must act. The light theme leaves out the ring of light. It never appears in toasts, tabs, empty states or as decoration, and never on rows done by a person or already settled.
 
 ### Step squares
 Steps are shown by `DotStepper`: an 8px square before each step's name, one below the other in a pane or in a row on the page. Solid ink = done, blue = now, amber = waiting on you, outlined = not started. Nothing in it moves.
@@ -506,7 +506,7 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - **Don't** use amber for anything that doesn't wait on a person: not branding, not "running", not hover.
 - **Don't** use the run colour on the Orb or its mark except while an agent works.
 - **Don't** put a thick line on one side of a box, card, chip, quote or selected row, neither as a border nor as an inset shadow. Mark a state with a square, a fill or a thin line all round.
-- **Don't** animate a drawing while its status is unchanged.
+- **Don't** animate a drawing while its status is unchanged, except the black hole on the landing page.
 - **Don't** put a shadow or a filled band on the page, or a large card around a section, a table or other cards (the Card Rule).
 - **Don't** load fonts or images from another host.
 - **Don't** use emoji as icons or status markers; draw icons in the shared stroke family. (The ✎ on "Proposed" is a text glyph, not an icon.)

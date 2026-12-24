@@ -188,6 +188,14 @@
   --arp-green: #6FD08C;
   --arp-run: #8FB4F0;
   --arp-run-wash: rgb(143 180 240 / 0.10);
+  /* The black-hole mark (spec black-hole-orb): its matter runs from red on the left to blue on the right. Never amber. */
+  --hole-1: #D9583A;
+  --hole-2: #F0AE93;
+  --hole-3: #FFF3EA;
+  --hole-4: #CBDAFF;
+  --hole-5: #9DBDFF;
+  --hole-core: #000000;
+  --hole-sweep: #D6E6FF;
   --arp-navy: #A9C3EE;
   --arp-segEdge: #4A4B52;
   --arp-segLine: #6A6B73;
@@ -269,6 +277,13 @@
   --arp-green: #1A7A2F;
   --arp-run: #2A4FB0;
   --arp-run-wash: rgb(42 79 176 / 0.07);
+  --hole-1: #A83C2A;
+  --hole-2: #CC8468;
+  --hole-3: #8C9BB4;
+  --hole-4: #4F80DC;
+  --hole-5: #2458C8;
+  --hole-core: #050A12;
+  --hole-sweep: #0B2A80;
   --arp-navy: #1F3A8A;
   --arp-segEdge: #C4C3C8;
   --arp-segLine: #8B8A91;
@@ -1191,10 +1206,12 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
    ("Intelligence", 12 glyphs) fits, so a long name wraps between words only. */
 /* The Orb stage of the Research Desk's chat (components/argus/OrbChat.tsx) */
 /* Argus's start page keeps its own head; its title takes the workspace title's pixel type. */
-/* The flat Orb mark (DESIGN.md, The agent mark): the inner ring turns once per 2.4 s while an agent works. */
-.arp-mark.work .turn, .agent-mark.work .turn { transform-origin: 12px 12px; animation: arp-mark-turn 2.4s linear infinite; }
+/* The black-hole mark (DESIGN.md, The agent mark): while an agent works one soft light sweeps round the core once per 2.4 s.
+   The light theme has no ring of light: it would vanish on the white ground. */
+.arp-mark.work .sweep, .agent-mark.work .sweep { transform-origin: 12px 12px; animation: arp-mark-turn 2.4s linear infinite; }
 @keyframes arp-mark-turn { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .arp-mark.work .turn, .agent-mark.work .turn { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .arp-mark.work .sweep, .agent-mark.work .sweep { animation: none; } }
+:root[data-theme="light"] :is(.arp-mark, .agent-mark) circle.ring { display: none; }
 .arp-lockup { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 590; letter-spacing: -0.01em; }
 .arp-lockup[data-size="16"] { font-size: 15px; }
 .arp-lockup[data-size="24"] { font-size: 17px; }
