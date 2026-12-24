@@ -6,7 +6,8 @@ description: Make a web app feel native on a phone — the small CSS and meta-ta
 # Feeling Native On Mobile
 
 > **ARPv2 override (local).** `DESIGN.md` wins on looks. Apply only what the task asks for, not the whole Baseline block;
-> the tap highlight goes only where a control has its own `:active` state. Say what still needs a real phone.
+> the tap highlight goes only where a control has its own `:active` state. Never start the dev server
+> on `0.0.0.0` (the development sign-in would be open to the local network). Say what still needs a real phone.
 
 ## Initial Response
 
