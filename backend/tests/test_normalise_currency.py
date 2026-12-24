@@ -2,7 +2,7 @@
 
 import pytest
 
-from arp.normalise.currency import printed_currency, report_dollar
+from arp.normalise.currency import printed_currency, report_currency
 from arp.normalise.value import typed_value
 from arp.schemas.common import Citation, DocType, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import FieldDataType, FieldDefinition, PeriodValue
@@ -20,21 +20,30 @@ def _typed(text: str, *, raw="39,968", unit="In millions", quote="Net sales $ 39
     return typed_value(field, pv, fiscal_year_end=None, decimal=".", currency=printed_currency(pv, {"d1": doc}))
 
 
-@pytest.mark.parametrize(("text", "dollar"), [
+@pytest.mark.parametrize(("text", "currency"), [
     (COVER_10K, "USD"),
-    (COVER_10K + "The notes are payable in U.S. dollars. A court awarded $1.62 billion Canadian dollars.", "USD"),
-    ("Balances of our foreign operations are translated into U.S. dollars for financial reporting.", "USD"),
+    (COVER_10K + "The notes are payable in U.S. dollars.", "USD"),
+    (COVER_10K + "A court awarded $1.62 billion Canadian dollars.", None),  # a 10-K that names another dollar must say which it uses
+    (COVER_10K + "A court awarded $1.62 billion Canadian dollars. Cash flows in currencies other than the U.S. dollar are hedged.", "USD"),
     ("currencies other than its reporting currency, the U.S. dollar, change", "USD"),
     ("(US$ in millions)", "USD"),
     ("Millions of\nAustralian dollars", "AUD"),
     (COVER_10K + CANADIAN, "CAD"),  # a Canadian company that files a 10-K
-    (CANADIAN + "Table 7 is presented in U.S. dollars.", None),
+    (COVER_10K + "All dollar amounts in this report are in Canadian dollars.", "CAD"),
+    (COVER_10K + "References to $ are to Canadian dollars.", "CAD"),
+    (COVER_10K + "(Cdn$ in millions)", "CAD"),
+    (COVER_10K + "(in C$ millions)", "CAD"),
+    (COVER_10K + "(C$ million)", "CAD"),
+    (COVER_10K + "All figures are in Australian dollars.", "AUD"),
+    (CANADIAN + "Foreign operations are translated into U.S. dollars.", "CAD"),
+    ("The statements are presented in euros. For convenience they are translated into U.S. dollars.", "EUR"),
+    (CANADIAN + "Senior notes (US$ in millions)", None),
     ("Our bonds are denominated in U.S. dollars.", None),  # says nothing about the report's own amounts
     ("x" * 6000 + "see our Form 10-K", None),
     ("", None),
 ])
-def test_report_dollar(text, dollar):
-    assert report_dollar(text) == dollar
+def test_report_currency(text, currency):
+    assert report_currency(text) == currency
 
 
 @pytest.mark.parametrize("unit", ["In millions", "$ in millions", "Dollars in millions", "$ million"])
@@ -70,16 +79,26 @@ def test_a_stated_currency_and_other_kinds_of_field_keep_their_unit():
 
 @pytest.mark.parametrize("passage_id", ["p1", None])  # a model may leave the passage out: the quote finds it
 def test_a_row_without_a_sign_takes_the_only_one_of_its_passage(passage_id):
-    doc = SourceDocument(doc_id="d1", company_id="c", doc_type=DocType.OTHER, title="t", full_text=COVER_10K)
     quote = "Capital expenditures (14,024)"
     cited = Citation(doc_id="d1", doc_type=DocType.OTHER, quote=quote, passage_id=passage_id)
     pv = PeriodValue(value=14024.0, raw_value_text="(14,024)", unit_text="in millions", citations=[cited])
 
-    def currency(text):
+    def currency(text, report=COVER_10K):
+        doc = SourceDocument(doc_id="d1", company_id="c", doc_type=DocType.OTHER, title="t", full_text=report)
         chunk = DocumentChunk(chunk_id="p1", doc_id="d1", company_id="c", doc_type=DocType.OTHER, text=text, char_start=0, char_end=len(text))
         return printed_currency(pv, {"d1": doc}, {"p1": chunk})
 
+    euro = "The statements are presented in euros."
     assert currency(f"(in millions)\nNet income $ 4,968\n{quote}\n") == "USD"
-    assert currency(f"Umsatz € 5, 7 EUR\n{quote}") == "EUR"
+    assert currency(f"Net income $ 4,968\n{quote}", CANADIAN) == "CAD"
+    assert currency(f"Net income $ 4,968\n{quote}", "Annual report") == "$"  # which dollar? goes to review
+    assert currency(f"Umsatz € 5, 7 EUR\n{quote}", euro) == "EUR"
+    assert currency(f"We issued a € 500 bond\n{quote}") is None  # the sign of another amount
+    assert currency(f"Hedges in GBP\n{quote}") is None
+    assert currency(f"We issued a $ 500 bond\n{quote}", euro) is None
     assert currency(f"Net income $ 4,968 (€ 4,100)\n{quote}") is None
     assert currency(f"(in millions)\n{quote}") is None
+
+
+def test_a_dollar_named_in_the_unit_wins():
+    assert _typed(CANADIAN, unit="U.S. dollars in millions").canonical_unit == "USD"
