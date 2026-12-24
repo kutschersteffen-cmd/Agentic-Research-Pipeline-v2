@@ -41,6 +41,8 @@ from arp.domains.stewardiq import vote_analysis as vote_analysis_job
 from arp.domains.stewardiq import vote_backtest as vote_backtest_job
 from arp.domains.stewardiq import vote_compare
 from arp.domains.stewardiq import vote_gaps as vote_gaps_job
+from arp.domains.stewardiq.tracker.control import run_check
+from arp.domains.stewardiq.tracker.store import TrackerStore
 from arp.emerging_themes.pipeline import execute_emerging_themes_run
 from arp.emerging_themes.scheduler import default_sources
 from arp.extraction.schema_drafts import fail_if_running, run_draft
@@ -623,6 +625,11 @@ def project_calibration_gave_up(params: dict, error: str) -> None:
 
 def sweep_project_calibrations(dsn: str) -> int:
     return calibration.sweep(dsn)
+
+
+async def tracker_check(params: dict) -> None:
+    settings = get_settings()
+    await asyncio.to_thread(run_check, settings, TrackerStore(require_dsn(settings)))
 
 
 def sweep_run_reviews(dsn: str) -> int:
