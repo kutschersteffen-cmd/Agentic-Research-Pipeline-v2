@@ -26,26 +26,23 @@ sources:
     resource: repo://backend/arp/orchestration/resume.py
   - id: openwiki-source-e0e292b4a39818ec11b2f2ff
     resource: repo://backend/arp/review/decide.py
-  - id: openwiki-source-9abf1b6c9198947f90e756df
-    resource: repo://backend/arp/storage/run_store.py
-  - id: openwiki-source-9b3ec3ea0ae72f1d91326648
-    resource: repo://docs/adr/0001-importer-keeps-own-rules-until-cutover.md
-generated: { by: "claude-code", at: "2026-12-20T17:32:31.802Z" }
+generated: { by: "claude-code", at: "2026-12-24T21:43:41.614Z" }
 verified:
   - by: openwiki/0.7.2
-    at: 2026-12-20T17:32:31.802Z
+    at: 2026-12-24T21:43:41.614Z
 ---
 
 # Runs, persistence and review
 
-Every batch pipeline (extraction, financials, TNFD, themes, identity, ...) shares the same run machinery: a manifest,
+Every batch pipeline (extraction, themes, identity, discovery, ...) shares the same run machinery: a manifest,
 the batch runner, the Postgres `RunStore`, the fact ledger and the review queue. This page covers that machinery. For
 where it sits in the overall flow, see [Data flow: documents to UI](../architecture/data-flow.md).
 
 ## Run lifecycle
 
 `JobManager` (`backend/arp/job_runtime/job_manager.py`) owns the manifest: `create_run`, `mark_running`,
-`record_progress` (completed, review and failed deltas, tokens, cost), `finish_run` and `request_cancel`. Each change
+`record_progress` (tokens and cost, and the completed, review and failed counts, which company batches recount from the
+stored rows), `finish_run` and `request_cancel`. Each change
 is a read-modify-write under `RunStore.lock(run_id)`.
 
 An API endpoint creates the run and enqueues it as a row in the `jobs` table (`enqueue_new_run`, `enqueue_run` in
@@ -64,34 +61,35 @@ pipeline relies on:
 - **Failure isolation.** One item's exception becomes an error row and affects no other item. A `ReviewRequired`
   exception goes to the run's review queue instead of counting as a failure.
 - **Bounded concurrency.** An `asyncio.Semaphore` caps in-flight work.
-- **Cooperative cancellation.** `cancel_check` reads the manifest's `cancel_requested` before each new item. Items
-  already in flight finish and checkpoint normally.
+- **Cancellation.** `cancel_check` reads the manifest's `cancel_requested` before each new item. In company batches a
+  person's stop also ends the companies being read within a few seconds (`until_stopped`): they get no result and no error
+  row, and a resume reads them. A run that reached its cost limit (`cost_limit_usd`) stops softly, so companies in flight
+  still finish.
 
 For company batches, `run_company_batch` uses the run's stored, resolved companies, so a fresh run and a resume see the
 same set. It commits each company with `RunStore.record_company_result` in **one transaction**: the result row,
 observations, fact updates, held documents and review items. Database writes are retried while Postgres is unreachable
-(`retrying` in `backend/arp/db/session.py`), and progress is recorded after the commit. When the batch is done, an
-attached Decision Studio framework scores the run (`score_run`). Any failure there is logged, the run still finishes,
-and its extracted results stand.
+(`retrying` in `backend/arp/db/session.py`), and progress is recorded after the commit. A job that lost its lease
+(`still_mine`) stores no result, only the cost of calls it already paid for, because another attempt runs the company.
 
 ### Cancel and resume
 
 - `POST /api/runs/{run_id}/cancel` (`backend/arp/api/routers/runs.py`) sets `cancel_requested` for a running or
   pending run and answers 400 for any other status. If no worker has taken the job yet (`cancel_queued`), nothing
   would ever see the request, so the run is finished at once. The CLI equivalent is `arp runs cancel`.
-- `POST /api/runs/{run_id}/resume` needs the analyst role. It returns 409 if the run lease is busy or a job is already
-  queued, and 400 if `check_resumable` (`backend/arp/orchestration/resume.py`) says the run cannot continue. Otherwise
-  it enqueues a job in resume mode, which skips every stored key.
+- `POST /api/runs/{run_id}/resume` needs the analyst role. It returns 409 if the run already has a queued or running job,
+  and 400 if `check_resumable` (`backend/arp/orchestration/resume.py`) says the run cannot continue. Otherwise
+  it enqueues a job in resume mode, which skips every stored key. The run keeps the settings and models it started with
+  (its `step_settings` input); an extraction run that stored none is refused unless `use_current_settings` is given.
 
 ## What the RunStore keeps
 
-`RunStore` (`backend/arp/db/runs.py`) is the Postgres store. `backend/arp/storage/run_store.py` is now a 12-line shim:
-it re-exports `done_keys_from_rows` and resolves `RunStore` lazily to the Postgres class, so older imports keep
-working. The file-era `LegacyRunStore` is gone.
+`RunStore` (`backend/arp/db/runs.py`) is the Postgres store, and the only one; the file-era store and its import shim are
+gone.
 
 | In tables | As side files under `runs_dir/<run_id>/` |
 |---|---|
-| `runs` (manifest), `run_companies`, `run_results` (unique `_key` per run), `run_errors`, `run_held_documents`, `review_items`, `review_decisions`, `review_cosigns`, run snapshots, trace and the run log, plus the ledger tables below | `schema.json` (the registered schema snapshot), `step_settings.json`, `start_request.json`, restatement candidates, `regrounds.jsonl` |
+| `runs` (manifest), `run_companies`, `run_results` (unique `_key` per run), `run_errors`, `run_held_documents`, `review_items`, `review_decisions`, `review_cosigns`, run snapshots, trace and the run log, `run_inputs` (schema snapshot, step settings, start request and the other names in `RUN_INPUT_NAMES`), plus the ledger tables below | restatement candidates, `regrounds.jsonl`, downloaded documents |
 
 The side files need a disk that every API and worker process can reach, because the job worker may run on another
 machine than the request that started the run; the Postgres tables do not have that limit.
@@ -119,11 +117,11 @@ lock forever, so callers must use one instance.
   Trial-run observations are recorded but never make facts.
 - `apply_decision` applies a final review decision to the item's linked observations. Approve, edit or correct set
   the fact to approved or edited, and hold sets it to held. Reject retires a pending fact that the rejected observation
-  had made current. Escalate does nothing.
+  had made current. Escalate does nothing. A corrected number gets its canonical value and unit like an extracted one, and a
+  final reject or correction retires facts computed from the changed value.
 
-`docs/adr/0001-importer-keeps-own-rules-until-cutover.md` records that the one-time file-era importer
-(`backend/arp/db/importer.py`) keeps its own copy of these rules until every deployment has cut over, and that
-`RunStore._apply_review` is a delegate to be deleted with it.
+The one-time file-era importer that `docs/adr/0001-importer-keeps-own-rules-until-cutover.md` describes has been deleted; its
+delegate `RunStore._apply_review` is still in `backend/arp/db/runs.py`.
 
 ## Review workflow
 
@@ -136,11 +134,19 @@ become `review_items`. The UI lists them with `GET /api/review/items` and posts 
   first, by `item_state` (`backend/arp/core/review_state.py`, re-exported by `backend/arp/job_runtime/review_queue.py`). The states are `pending`, `first_done`,
   `disagreed`, `second_done` and `final`. Only `second_done` and `final` count as final (`FINAL_STATES`), and
   `effective_decisions` returns the effective row of each final item.
+- **Undo.** The person who made the last decision can take it back (`reopen`): a `reopen` row is appended, `live_rows` ignores
+  the decision before it, and the facts go back to where they were (`_undo_decision`). A few item kinds whose decision was
+  used at once cannot be reopened.
+- **Undo.** The person who made the last decision can take it back (`reopen`): a `reopen` row is appended, `live_rows` ignores
+  the decision before it, and the facts go back to where they were (`_undo_decision`). A few item kinds whose decision was
+  used at once cannot be reopened.
 - **Second review.** A first decision needs a second reviewer when any of these reasons applies
   (`second_review_reasons`): it is a correction, the field is high-risk, it would change a published or prior value
   (or the item is a restatement candidate), the field's first audit has not passed, or it is an approval picked by a
   deterministic hash sample. The second reviewer must be a different person. If the two disagree, only an approver who
-  reviewed neither side may resolve it (`_step` in `backend/arp/review/decide.py`). Escalated items and items an approver resolved are decided again only by an
+  reviewed neither side may resolve it (`_step` in `backend/arp/review/decide.py`). In dev auth the one signed-in person has
+  `approves_own` and may decide alone; with real sign-in the second person stays. In dev auth the one signed-in person has
+  `approves_own` and may decide alone; with real sign-in the second person stays. Escalated items and items an approver resolved are decided again only by an
   approver.
 - **Corrections must be grounded.** A `correct` on a value needs a correction citation. The server grounds it against
   the stored text of one of the item's documents with `backend/arp/grounding.py` and discards any offsets the client

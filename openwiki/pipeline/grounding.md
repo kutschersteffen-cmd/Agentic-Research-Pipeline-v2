@@ -14,10 +14,10 @@ sources:
     resource: repo://backend/arp/orchestration/reground.py
   - id: openwiki-source-953fdbd214da2cf081497d9b
     resource: repo://backend/arp/publish/gate.py
-generated: { by: "claude-code", at: "2026-12-20T17:32:31.802Z" }
+generated: { by: "claude-code", at: "2026-12-24T21:43:41.614Z" }
 verified:
   - by: openwiki/0.7.2
-    at: 2026-12-20T17:32:31.802Z
+    at: 2026-12-24T21:43:41.614Z
 ---
 
 # Citation grounding
@@ -34,7 +34,7 @@ retrieval code.
 |---|---|
 | `is_grounded(quote, source_text, fuzzy_threshold=0.92)` | Yes/no check for one quote. |
 | `ground_citations(citations, documents_by_id, fuzzy_threshold, *, passages=None)` | Returns *new* citations with `grounded` set and, for grounded ones only, location and span fields resolved from the real match. |
-| `ground_claim(citations, documents_by_id, ..., claim_is_empty, passages=None)` | `ground_citations` plus the per-claim roll-up used by the segment, spend and other aggregators. |
+| `ground_claim(citations, documents_by_id, ..., claim_is_empty, passages=None)` | `ground_citations` plus the per-claim roll-up, used by RFP drafting. |
 
 The threshold comes from `grounding_fuzzy_threshold` in `backend/arp/config.py` (default 0.92) and is part of every
 extraction field's input hash, so changing it re-extracts instead of reusing old rows.
@@ -46,7 +46,8 @@ always index the **original** text:
 
 1. **exact**: a raw substring search.
 2. **normalised**: both sides are normalised, then searched. Normalisation maps the various Unicode dashes and the minus
-   sign to `-`, curly quotes to straight ones, and ligatures through NFKC. It drops soft hyphens and zero-width
+   sign to `-`, curly quotes to straight ones, ligatures through NFKC, and signs an older parser wrote escaped (`&amp;`,
+   `\_`) to the printed sign. It drops soft hyphens and zero-width
    characters, joins PDF line-break hyphenation (`<alnum>-` newline `<alnum>`), collapses runs of whitespace,
    lowercases, and trims. `_normalize_with_offsets` also records, for every output character, the offset of its source
    character, so a match in normalised text maps back to a real span. This holds even when lowercasing expands one
@@ -93,13 +94,15 @@ the schema the LLM fills in, so nothing it reported is trusted. An ungrounded ci
 - `sheet`, from the nearest `## Sheet: <name>` header for spreadsheets;
 - `table_ref`, which names the table the match starts in and the first data cell it overlaps. A quote like
   "Revenue | 1,234.5" therefore points at the number cell, not the row label;
-- `span_text`, `char_start`, `char_end`, `match_method` and `match_score`.
+- `span_text`, `char_start`, `char_end`, `match_method` and `match_score`. A span that would cut a number is widened to the
+  whole number (`widen_to_whole_numbers` in `backend/arp/core/whole_numbers.py`), so a quote ending in "59" shows "592" when
+  the document says so.
 
 These offsets, together with `content_key` and `parser_version`, are what later stages use to find the quote again.
 
 ## The claim roll-up
 
-`ground_claim` states the rule once for every aggregator. A claim is grounded when **every** citation grounds. A claim
+`ground_claim` states the rule for a whole claim. A claim is grounded when **every** citation grounds. A claim
 with **no** citations is grounded only if the claim itself is empty, which the caller signals with `claim_is_empty`,
 for example `value is None`. A real value with zero citations is exactly the unsourced assertion this module exists to
 catch, so it is ungrounded and needs review. The main extraction aggregator applies the same rule inline: `grounded`
@@ -110,9 +113,8 @@ is true when all final citations ground, or when there is no value.
 - **Extraction**: `backend/arp/extraction/aggregator.py` grounds extractor, verifier and adjudicator citations and only
   lets a correction or adjudicated value through with a grounded citation. Routing then sends any found value that is
   not grounded to review (`backend/arp/extraction/routing.py`). See
-  [Data-point extraction engine](extraction.md). The financials, TNFD, segment and spend
-  aggregators and other pipelines (transition plan, voting, research, emerging themes, replication) import the same
-  functions.
+  [Data-point extraction engine](extraction.md). Segment and object rows, the transition plan, voting, research and
+  emerging-themes code import the same functions.
 - **Review**: a reviewer's correction citation is grounded server-side against the stored text, and any offsets the
   client sent are discarded (`ground_correction` in `backend/arp/review/decide.py`).
 - **Publishing**: `reground_match` in `backend/arp/publish/gate.py` grounds a published citation again against the
@@ -130,5 +132,4 @@ and grounding is always checked against the document text.
 `backend/tests/test_grounding.py` covers exact, whitespace, hyphenation, typographic and ligature variants, the
 digit-outside-block rejection, every short-quote rule, offset alignment, passage restriction and `passage_id`
 correction, and the guarantee that an ungrounded citation drops the location fields the LLM reported.
-`backend/tests/test_table_grounding.py` and `backend/tests/test_segment_grounding.py` cover table cells and
-segment claims.
+`backend/tests/test_table_grounding.py` covers table cells.

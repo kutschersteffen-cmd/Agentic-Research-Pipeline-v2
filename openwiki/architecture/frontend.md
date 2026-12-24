@@ -22,14 +22,16 @@ sources:
     resource: repo://frontend/src/lib/poll.ts
   - id: openwiki-source-c2d23bc6c2ea0df1a1314fb6
     resource: repo://frontend/src/lib/queryClient.ts
+  - id: openwiki-source-36fdf49531b7ff2af9f7fb9f
+    resource: repo://frontend/src/lib/sidebar.ts
   - id: openwiki-source-4b6b17b893bb22d3b91267cf
     resource: repo://frontend/src/lib/theme.ts
   - id: openwiki-source-4622f09188c7b2fdc738352b
     resource: repo://frontend/src/main.tsx
-generated: { by: "claude-code", at: "2026-12-20T17:32:31.802Z" }
+generated: { by: "claude-code", at: "2026-12-24T21:43:41.614Z" }
 verified:
   - by: openwiki/0.7.2
-    at: 2026-12-20T17:32:31.802Z
+    at: 2026-12-24T21:43:41.614Z
 ---
 
 # Frontend application
@@ -41,11 +43,11 @@ uses TanStack Query, and almost all page state lives in component state and a fe
 ## Entry and shell
 
 - `frontend/src/main.tsx` mounts `<App/>` in `StrictMode`. It also listens for `vite:preloadError`: a tab left open
-  across a deploy points at old hashed chunks, so the app reloads once (at most every 10 s) instead of going blank. The
-  Orb's optional 3D scene is exempt and falls back to its still picture.
-- `frontend/src/App.tsx` (about 500 lines) is the shell. It owns the route, the rail and workspace pane, the command
-  palette (Ctrl/Cmd+K), the "Needs you" counts, the Ask chat and the context panel, and it renders the active page
-  inline.
+  across a deploy points at old hashed chunks, so the app reloads once (at most every 10 s) instead of going blank. An
+  outer `ErrorBoundary` wraps the whole app.
+- `frontend/src/App.tsx` (about 490 lines) is the shell. It owns the route, the rail with the Inbox count, the workspace
+  pane on the left, the command palette (Ctrl/Cmd+K), the Ask chat and the context panel on the right, and it renders the
+  active page inline.
 
 ### Routing
 
@@ -53,15 +55,19 @@ The URL hash is the source of truth: `#/<tab>/<param>...`. `parsePath` maps it t
 tabs fall back to `home`, and old ids (`themeMachine`, `designStudio`, `processes`) are redirected. Refresh, Back and
 pasted links therefore land on the same view, for example `#/argus/run/<id>` or `#/companies/<ref>`. When the address
 changes, the app asks the open screen whether it may be left (`canLeave`, `frontend/src/lib/leaveGuard.ts`); if the
-screen refuses, the old address is put back with a replace navigation. Workspace tabs are `home`, `stewardiq`, `argus`,
+screen refuses, the old address is put back with a replace navigation. Proxy Desk (`proxybeacon`) keeps its views in the
+query, so there a changed query asks as well. Workspace tabs are `home`, `stewardiq`, `argus`,
 `transitionIntel` (Design Studio), `rdLab` (Theme Lab) and `dataHub`, plus many screens reached from them.
 
 ### Features and lazy pages
 
 The architecture rule is one barrel per domain: `frontend/src/features/<domain>/index.ts` (`argus`, `data_hub`,
 `rd_lab`, `stewardiq`, `transition`, and `agent`). A barrel re-exports its pages as `React.lazy` imports, and `App.tsx`
-imports pages from the barrels. In practice most page and component files still sit outside `features/`, in
-`frontend/src/pages` and `frontend/src/components`; the barrels point at them.
+imports pages from the barrels. Newer screens live inside `features/<domain>/`; older ones still sit in
+`frontend/src/pages`, and shared parts in `frontend/src/components`.
+
+`frontend/src/lib/sidebar.ts` holds the links of the left pane per workspace: hand-written groups for Argus, Theme Lab,
+Design Studio and Data Hub, otherwise groups derived from the workspace's processes.
 
 ### Shell state and the context panel
 
@@ -72,27 +78,29 @@ the whole app in a loop; the audit of 2026-12-20 found three crash screens of th
 `ErrorBoundary` (`frontend/src/components/ErrorBoundary.tsx`) catches render errors per screen.
 
 On every route change and after every decision (`arp:decided` events, `frontend/src/lib/announce.ts`) the shell
-invalidates the `waiting`, `allRuns`, `reviewItems` and `ratings` queries (`frontend/src/lib/queryClient.ts`), so the
-"Needs you" counters follow; the review-items refetch on each navigation is a known cost.
+invalidates the `waiting`, `inbox`, `allRuns`, `reviewSummary` and `reviewItems` queries
+(`frontend/src/lib/queryClient.ts`), so the counters follow. On a route change the large review-items list is only marked
+stale and read again when a screen that lists it mounts. A decision also invalidates the Argus project queries.
 
 ### Themes
 
 Two palettes cover the whole app: Marine (dark, the default) and Schneeweiß (light), the same `--arp-*` tokens in
 `frontend/src/index.css` with different values. The choice lives in `data-theme` on `<html>` and in `localStorage`
 (`frontend/src/lib/theme.ts`, `arp.theme`); `public/theme-init.js` sets it before first paint. `DESIGN.md` describes the
-look.
+look. The animated black hole mark (`frontend/src/components/BlackHole.tsx`) loads its WebGL drawing code
+(`frontend/src/lib/blackHole.ts`) on demand.
 
 ## API access
 
 Two clients coexist:
 
-- `frontend/src/api/client.ts` exports one `api` object with a method per endpoint (about 300 hand-written
+- `frontend/src/api/client.ts` exports one `api` object with a method per endpoint (about 200 hand-written
   `request<T>()` calls). `request<T>()` prefixes `API_BASE` (`VITE_API_BASE`, default `http://localhost:8000`; the
   one-port build uses `.`), goes through `authFetch` (adds `Authorization: Bearer <token>`, clears the token on 401 and
   throws `Error("<status>: <detail>")` on any non-2xx response) and sets the JSON content type unless the body is
   `FormData`. `fetchFile`, `downloadFile` and `openFile` cover authenticated downloads.
 - `frontend/src/api/typedClient.ts` wraps `openapi-fetch` over the generated `paths` type, with the same bearer
-  middleware. New calls should use it with TanStack Query.
+  middleware. New calls use it with TanStack Query.
 
 `frontend/src/lib/auth.ts` keeps the token in `localStorage` under `arp.token`, with an in-memory fallback.
 

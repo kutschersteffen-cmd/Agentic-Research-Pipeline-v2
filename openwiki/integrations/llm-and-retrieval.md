@@ -8,6 +8,10 @@ sources:
     resource: repo://backend/arp/config.py
   - id: openwiki-source-81b18e1c7ad40a56b094e1ee
     resource: repo://backend/arp/extraction/field_graph.py
+  - id: openwiki-source-302a686ac8375c4020b07303
+    resource: repo://backend/arp/extraction/model_roles.py
+  - id: openwiki-source-6b74f752172a2ed83724ba43
+    resource: repo://backend/arp/extraction/page_evidence.py
   - id: openwiki-source-5fbdedabbedd53f2d251a2ae
     resource: repo://backend/arp/ingestion/parsing.py
   - id: openwiki-source-1644e91bb747ad171b51d51f
@@ -38,10 +42,10 @@ sources:
     resource: repo://backend/arp/retrieval/select_evidence.py
   - id: openwiki-source-67326e4c01cb5f7c327da2f7
     resource: repo://backend/arp/standins.py
-generated: { by: "claude-code", at: "2026-12-20T17:32:31.802Z" }
+generated: { by: "claude-code", at: "2026-12-24T21:43:41.614Z" }
 verified:
   - by: openwiki/0.7.2
-    at: 2026-12-20T17:32:31.802Z
+    at: 2026-12-24T21:43:41.614Z
 ---
 
 # LLM clients and evidence retrieval
@@ -107,14 +111,20 @@ its name, it calls the `anthropic` SDK's `AsyncAnthropic` directly. A call works
 - When `llm_batch` is set it returns `BatchingLLMClient` instead of the plain Anthropic client.
 
 `build_verifier_llm_client` builds a second client on `llm_verifier_model`. The defaults in `backend/arp/config.py` are
-now Gemini models (`llm_model` `gemini-3.8-flash`, `llm_verifier_model` `gemini-4-argon`), and the two are kept
+Gemini models (`llm_model` `gemini-3.8-flash`, `llm_verifier_model` `gemini-helium`), and the two are kept
 different on purpose: an extractor and a verifier on identical weights tend to miss the same mistakes. Both clients
 share one cache directory, which is safe because the cache key includes the model id. `build_router_llm_client` builds
-the fast client the agent turn router uses.
+the fast client the agent turn router uses (`agent_router_model`).
+
+An extraction run has six model roles (`backend/arp/extraction/model_roles.py`): extractor, verifier, adjudicator, vision,
+evidence gate and summary. Adjudicator and vision use the verifier's model unless `adjudicator_model` or `vision_model`
+names another. Only entrypoints, the runtime layer and the modules frozen in `.github/arch_frozen.json` may build a client;
+any other module takes it as an argument.
 
 `BatchingLLMClient` (`backend/arp/llm/batching_client.py`) sends Claude requests through the Message Batches API at
 half the price. It queues concurrent calls and flushes them as one batch, matches results back by a deterministic
-`custom_id`, and logs each submitted batch first, so a restarted client reattaches to its own run's batch instead of
+`custom_id`, splits requests that would exceed the API's size limit for one batch (page images fill it quickly), and logs
+each submitted batch first, so a restarted client reattaches to its own run's batch instead of
 paying twice. `llm_batch` can only be set per run (`batch_settings`). There is no Gemini batch client, so a batch run
 sends Gemini calls one by one.
 
@@ -125,7 +135,7 @@ rebuilds them from the stored settings (see [System architecture](../architectur
 ## Cost accounting
 
 `estimate_cost_usd` (`backend/arp/platform/cost_tracker.py`) prices each call against the model that actually produced
-it, after stripping a `-eu` suffix. A cached call costs 0. Cache reads and writes use their own multipliers, and batch
+it, after stripping a `-eu` suffix, at the list price of the day of the call. A cached call costs 0. Cache reads and writes use their own multipliers, and batch
 calls are halved. `combine_usage` sums only the calls that hit the API. The extraction pipeline prices extractor and
 verifier calls separately for this reason (`_extract_company` in `backend/arp/extraction/pipeline.py`), and the batch
 runner adds the cost to run progress.
@@ -138,7 +148,8 @@ workspace asks one service for passages.
 1. **Indexing.** `index_documents` (`backend/arp/retrieval/index.py`) cuts each parsed document into sections and
    chunks (`backend/arp/retrieval/sections.py`, chunker version 2: heading-aware sections, chunks limited to a token
    budget, footnotes carried with the chunk) and stores them in `document_sections`, `document_chunks` and MiniLM
-   vectors in `chunk_embeddings`. A document that is already indexed under the same parser version is skipped. Chat-only
+   vectors in `chunk_embeddings`. A document that is already indexed under the same parser version is skipped, and that
+   version is marked as the current one. Chat-only
    Research Desk uploads are never searched across companies.
 2. **Routing.** `route_documents` (`backend/arp/planning/doc_routing.py`) narrows the documents a field reads before
    the service is called.
@@ -148,9 +159,13 @@ workspace asks one service for passages.
    weights, then, unless the profile is `fulltext`, a MiniLM vector ranking fused with it by reciprocal rank fusion
    (statutory ESRS tags add a small boost), and with the `rerank` profile a cross-encoder reorders the top passages.
    `evidence_profile` defaults to `lean` (full-text plus vectors, no PyTorch). A failing vector or rerank stage is
-   recorded in `fallbacks` and the earlier order is kept.
+   recorded in `fallbacks` and the earlier order is kept. A passage that contains one of the field's `exclusion_keywords`
+   is no candidate at any stage.
 4. **Selection.** The best `evidence_max_chunks` passages (default 12) go to the extractor, each with a context window
-   around it. `spread` skips a passage whose window mostly repeats a better one.
+   around it. `spread` skips a passage whose window mostly repeats a better one. For a numeric field, up to a quarter of the
+   places go to the best-matching tables.
+   With `evidence_reading` set to `pages` (default `passages`) the same ranking picks whole pages instead, at most
+   `evidence_max_pages` (default 6), and the model reads each as text and image (`backend/arp/extraction/page_evidence.py`).
 5. **Fallback.** When nothing matched and the field is high-risk, `first_passages` hands the documents' first chunks to
    the extractor instead of nothing, and the extraction graph then flags a "not found" on such evidence for review,
    because agreement between extractor and verifier that nothing is there proves nothing when the evidence was unranked.
@@ -158,7 +173,8 @@ workspace asks one service for passages.
    help before extraction.
 
 The older BM25 selector `select_relevant_chunks` (`backend/arp/retrieval/select_evidence.py`) is still used by a few
-callers such as RFP drafting and the research taxonomy extractors. It ranks chunks in memory by BM25 and can fuse a
+callers such as RFP drafting and the research taxonomy extractors. The Data Library and the agent search the same stored
+chunks through `backend/arp/retrieval/section_search.py`, without a model call. It ranks chunks in memory by BM25 and can fuse a
 local embedding ranking when `hybrid_retrieval_enabled` is on (default true). OpenSearch is gone in v2; full-text search
 is Postgres. `chunk_document` (`backend/arp/ingestion/parsing.py`) is the older sentence-aware cutter with deterministic
 chunk ids that those callers still use, and it also adds each table as a whole passage.

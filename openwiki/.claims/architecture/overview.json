@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:282c370fa6f16eefd48bc45a2f1b570418dd6c3be05c62eb8e62cb51322a69ca",
+  "pageVersion": "sha256:58828cfeaac497b0a2e408df740685c30fc369fe6bdb90c23115cf5425ae4e41",
   "claims": [
     {
       "id": "claim_72b4d867e3db452b85810bdf6eb8575d",
-      "statement": "API startup refuses to run without a reachable Postgres or on a database that is not cut over, validates the rule book and benchmarks, and loads the users file in local auth mode; it does not start schedulers.",
+      "statement": "API startup refuses to run without a reachable Postgres or on a database that is not cut over, validates the rule book and benchmarks, loads the users file and refuses weak tokens in local auth mode, warns in dev auth mode, and does not start schedulers.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/api/main.py#L129-L149",
-          "version": "repo-lines-v1:sha256:ebca8c33e14ccd7483dba19f4df97e8362b059b09c5f8e8a1e78ca884aef5a7f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiZTcwNTgxNDU3MTZmNmM5YjY4ZTMwYWQzMjZjZjkxZjk5MzA4NWRiZmU5NWNhMTkyYzQyYWY2ZTg5OTBkZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmMDkzZDA5N2U4YTRkNTMyNTM0NjMwNTQ1OWJmY2FlYmZiODVlZTliMjc1ZjA1OWU0ZGY3ODFjYjMxODMwMGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxNDJhMTBkZGU0YWEzMzFlNzY1MGM2MGNhY2VjMTljNzkyYmQyM2EzZWZkOTA0MTBmZmM5YzZkOThjZWQzMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzMDcyZTI2MTlmMWRiNDI1ODBmOGY4NzU0MDgyNWI5MDNiMjM2NmJhOWMwMjMzMjg1ZmNkMjY5ZTQ2OGJlY2QifQ"
+          "resource": "repo://backend/arp/api/main.py#L163-L185",
+          "version": "repo-lines-v1:sha256:d1bd9344726ed3f8ed449e3a29b31190869794a62c87e25ac025301cbdab87da:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiZTcwNTgxNDU3MTZmNmM5YjY4ZTMwYWQzMjZjZjkxZjk5MzA4NWRiZmU5NWNhMTkyYzQyYWY2ZTg5OTBkZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmMDkzZDA5N2U4YTRkNTMyNTM0NjMwNTQ1OWJmY2FlYmZiODVlZTliMjc1ZjA1OWU0ZGY3ODFjYjMxODMwMGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxNDJhMTBkZGU0YWEzMzFlNzY1MGM2MGNhY2VjMTljNzkyYmQyM2EzZWZkOTA0MTBmZmM5YzZkOThjZWQzMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzMDcyZTI2MTlmMWRiNDI1ODBmOGY4NzU0MDgyNWI5MDNiMjM2NmJhOWMwMjMzMjg1ZmNkMjY5ZTQ2OGJlY2QifQ"
         }
       ]
     },
@@ -17,7 +17,7 @@
       "statement": "The FastAPI app adds TrustedHostMiddleware to stop DNS rebinding into the loopback dev caller, a whole-request size limit, and CORS restricted to allowed_origins.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/api/main.py#L155-L171",
+          "resource": "repo://backend/arp/api/main.py#L191-L207",
           "version": "repo-lines-v1:sha256:f98ca521945ee186df74edc5e1a7a6f69dd30dde3b88876dee6b65a7da1093cb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDAzMjFhZjcyNTE5Y2Y5ZGUzMjdmYjE5MjBlZTA1ZTgyNDk4MThhM2Y5YmE3YzMyYzA2YmYxYzBmYTdlNTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiOWY3NjBjMGFjNmYzMjUyNmVkYzBhMjJjN2E3YTI0MDQ3NmQ3NDg2OTVkNjcxNDNlYmM3YzMyMTMwODg5YTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxNDM5MDdlNzc2ZjQ5M2VlMWQ0ZmJlNmY0NmJiYzAwZDllMWMwYzQxNGM2M2Q1N2I2ZGU0OTE4Y2Q0YTAwYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1YWZiYWY4YWY3MDg2ZTUzYjZkYzMwMjQ5ZjI1ODUzNGQ2M2Q3MDQ3NzBhY2U3ZGJmODUzM2ZjNDIxNDM3MWYifQ"
         }
       ]
@@ -27,22 +27,22 @@
       "statement": "Most routers are mounted with the authorize dependency, under which viewers may use safe HTTP methods and any other method requires the analyst role.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/api/auth.py#L146-L148",
+          "resource": "repo://backend/arp/api/auth.py#L167-L169",
           "version": "repo-lines-v1:sha256:42f1eb8c3bed199843ef295770a3eb0381e63d52837dddc7c28a0e3470076014:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjNjNWYwYjgyYzlhMTNhMjY2YmZjNGYwNWUzM2E2ZjY5OWU2ZTk0YjZkZTdmODg4NTQ5YWE2ZmViYjZhODZkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTFhMDU1YTA0ODEwMDQ0MDdlYjQ3NzA0NWM5NTJjODVhYWVjNTEwYmQzM2YwY2VjZTk2MmVmNzUxNGYxMTg3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmQyYmIyNTQ0MTdkNTNlYTBiYWE3MjBlM2IzMWYyNTlkMjlmNDY3ZGY4NzI0OWUzNjg5NGZjY2I3ZjY2MjEwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         },
         {
-          "resource": "repo://backend/arp/api/main.py#L173-L200",
-          "version": "repo-lines-v1:sha256:a6225698ce3184c30ff55687b4a745071f7418a796eb7d88540b5c5dc49616cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYWJjMmY5MjU1ZWVhMmQ2NzMxYTUzMDZjMjYyZDIzOTlhNzdhOTU5Y2ZkODk2Yzk2OWNiMDc3ZGQ2ZmZhNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkNzVkMjBjOGExMDNkNTk4OTQyYzMxODU5YTM3ZmI0OWU0ZGY3OTQzYTU3NTM5MzE0NzMxYmUwZTAzNTVjMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlZGE4N2E0Y2Q3Y2I3ZWVmMjAxOGJiOTFiZTgyZjFiZWVjN2JjYmI1NzZmZDMzY2RiMmEzM2E2N2U5ZWIxMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmYmY2MTRmNTZkNGY0MGNiMTExODI3OTYwODhkMDVjYTVjNmU4MWQ4NWU0NmEwOTYyNmI0YTAzNDQ2MWE0ZDcifQ"
+          "resource": "repo://backend/arp/api/main.py#L209-L238",
+          "version": "repo-lines-v1:sha256:92bea8296a83a573f8a3b879c1028908b81b63b3454781eb3962fe86c2a46659:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYWJjMmY5MjU1ZWVhMmQ2NzMxYTUzMDZjMjYyZDIzOTlhNzdhOTU5Y2ZkODk2Yzk2OWNiMDc3ZGQ2ZmZhNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5OTg4NGY3ZGFjMzVkYzJiNmM4MTJjYTQ4ODIyMDNjYTY0Y2NhMjgwZDQ2YTIwZjIyNjRkNDI3ODI0NTgwZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlZGE4N2E0Y2Q3Y2I3ZWVmMjAxOGJiOTFiZTgyZjFiZWVjN2JjYmI1NzZmZDMzY2RiMmEzM2E2N2U5ZWIxMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmYmY2MTRmNTZkNGY0MGNiMTExODI3OTYwODhkMDVjYTVjNmU4MWQ4NWU0NmEwOTYyNmI0YTAzNDQ2MWE0ZDcifQ"
         }
       ]
     },
     {
       "id": "claim_86a6bae7b9534b8282605115340311c4",
-      "statement": "current_user authenticates by bearer token against the users file, except that in dev auth mode same-site requests from loopback or dev_trusted_networks are signed in as dev_user with the approver role unless they carry a known token.",
+      "statement": "current_user authenticates by bearer token against the users file, except that in dev auth mode same-site requests from loopback or dev_trusted_networks are signed in as dev_user with the approver role, all grants and approves_own unless they carry a known token.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/api/auth.py#L83-L121",
-          "version": "repo-lines-v1:sha256:6dcea52a2542b05853d0cd709cbc9b8ff8bcf079ecb7da2b7461207ab939defa:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkOGY4NGQxYmRkNjc1YWI0ZmZlYjM0ZDhmNjQ1MjkxNWViODI5YzZjNDMxMGFmN2YwZGI3Zjc2NzdhNjgyYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwYzg4OTE4MzVlNDJmZmJjMWZkOGRkNWU4ZDY4N2FmMWEzZDk3OTZhZTkwY2JlNDMzYjU4NTYyOTRhYThiOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjMWEzNDA2YjAxYzA3ZGE5NDQ1NjVhZjYxZDU1YWEzMDQ5ZmQ4OTUxMzUyOTU3NzM1MjIzYjE2ZDk4ZDI2YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzZTBiMDczNTVmN2U0OTIyYjg0ODE3MDY5MWIzMDcyOGUwOTQ3YmU1ODgzNjUzZWJkYTU1ZTEyMjgxMTNiNTIifQ"
+          "resource": "repo://backend/arp/api/auth.py#L98-L138",
+          "version": "repo-lines-v1:sha256:2d9270dee8c9fd818b85f1d7cca4f9b06b224baf0c6f840cc911e81761c6b533:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkOGY4NGQxYmRkNjc1YWI0ZmZlYjM0ZDhmNjQ1MjkxNWViODI5YzZjNDMxMGFmN2YwZGI3Zjc2NzdhNjgyYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwYzg4OTE4MzVlNDJmZmJjMWZkOGRkNWU4ZDY4N2FmMWEzZDk3OTZhZTkwY2JlNDMzYjU4NTYyOTRhYThiOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjMWEzNDA2YjAxYzA3ZGE5NDQ1NjVhZjYxZDU1YWEzMDQ5ZmQ4OTUxMzUyOTU3NzM1MjIzYjE2ZDk4ZDI2YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzZTBiMDczNTVmN2U0OTIyYjg0ODE3MDY5MWIzMDcyOGUwOTQ3YmU1ODgzNjUzZWJkYTU1ZTEyMjgxMTNiNTIifQ"
         }
       ]
     },
@@ -51,7 +51,7 @@
       "statement": "The arp CLI is a Typer app whose callback requires a reachable Postgres for every command and a cut-over database for every command except arp db.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/cli/__init__.py#L66-L110",
+          "resource": "repo://backend/arp/cli/__init__.py#L65-L109",
           "version": "repo-lines-v1:sha256:6c7ffa556fcd8aa60eb11d741c5eaabcece8448becac9fd32bfc0fccf459db0f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1NjM2YWVlNjYyNWExYjljZWE3Njc5NmZmOGYyZWI3Mzk4MmM3OGZmNjMyNzE4MDQwODM4OWY1YmFlMzY2ZjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjMGRhNzg4NDVjNjU2NTdjOWMxMzMzOGVjZjc0NmI2MmZmZGU2YjdmYTEwYzVlYjg3ZTI5Y2U2MzRiOWQxZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiNmQyMWNlMmVkMTFiNjM2MjY5NTVhMDgzNTc1NDIyZmIzNWRhNzk3OWU5ZTcxNWZmMjZlMGVhMzgxOTBiZjcifQ"
         }
       ]
@@ -61,12 +61,12 @@
       "statement": "Settings are read from ARP_-prefixed environment variables and .env, with a separate llm_verifier_model alongside llm_model.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/config.py#L12-L26",
+          "resource": "repo://backend/arp/config.py#L14-L28",
           "version": "repo-lines-v1:sha256:4474b67d818bcbce6459af7732203bedf671f603dc072c2e3771c3b17addb1b0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjODYzMzFjOTBiNzhjZGI5MTdmZDViZDY5ZmMwNzE0ZDVhNWZlODQ2MGQ4NzYyNzllMTVmZjQyZmZjNzIzNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzODE3ZTNmOGYwYmE4M2RiN2ZiMDEwNDM3MmNhYTkwZTRmNGQwYjJkZTA5MmViYmYxMzAxYmM5ZjNkYTY0ZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwNzgxMzU5NDE4ZjZhZjQ5ZjAyMjJhMWQ0ZTUzMTQwZjEyN2Q4YjBkODNkMDZjMDY0MWFjNGIzZWYwMDBjZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0YTRiMTI3YzkyMTZjOWYwOWFiOTM1NDNhZTk4ZTE4NDRkN2NkMTZjMWYzNWYyZmY2ZjQ5NTM0MDY2MDM2ZTEifQ"
         },
         {
-          "resource": "repo://backend/arp/config.py#L73-L81",
-          "version": "repo-lines-v1:sha256:0cef7aa65ab6d9c26b64aed43e2b9ba447cc7f159bd969f9026de51db40010b0:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E1OTRmN2RmNDBkMDEwNjhmNTA5ZGRiZDNlOWNlYmNlNTE3MTgxZmJiMDFjOTQzYTlmYWMyZmFkMjdhYTY3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzY1N2U5ZTFjNDgzNDYwMWE2NTQxY2QwMjUxNWFkYmFjOWQ5NTM5YzQ2MDQ4ZTJmMzAwNjUxY2RiOWJkZWEyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDIxNTQ3ZjJhMzgwZWQwZWIyMmNmYTZhZGU3YTNmOTU3ZGQ3YWQ5NTNmNWQwNzc0NzIxYjYxZGM0ZmJmYTI2MiJ9"
+          "resource": "repo://backend/arp/config.py#L75-L83",
+          "version": "repo-lines-v1:sha256:189897652a1e61919ebc49bae9fe3fd0a861cbc0156e6267898f5bd18bd86273:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E1OTRmN2RmNDBkMDEwNjhmNTA5ZGRiZDNlOWNlYmNlNTE3MTgxZmJiMDFjOTQzYTlmYWMyZmFkMjdhYTY3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzY1N2U5ZTFjNDgzNDYwMWE2NTQxY2QwMjUxNWFkYmFjOWQ5NTM5YzQ2MDQ4ZTJmMzAwNjUxY2RiOWJkZWEyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDIxNTQ3ZjJhMzgwZWQwZWIyMmNmYTZhZGU3YTNmOTU3ZGQ3YWQ5NTNmNWQwNzc0NzIxYjYxZGM0ZmJmYTI2MiJ9"
         }
       ]
     },
@@ -75,18 +75,18 @@
       "statement": "Every agent talks to models through LLMClient.complete_structured, which returns schema-validated output rather than free text.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/platform/llm/base.py#L30-L70",
+          "resource": "repo://backend/arp/platform/llm/base.py#L35-L75",
           "version": "repo-lines-v1:sha256:d7b49d52309f9bfb09dfc3ca18b6b26d0928a3b6a6bf9f82f77b33927dade65c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZjUyNzJlYzkyNDIxZjc4NDI2NTAzZjI4ZmUwYWQ1YmVjNGVkMzU1MTc2OTFjMjFkNTdhNWU2NDNhZWEzYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMGY4YmQ2ZDU4ZWE5ODNlZTY0MzFmMTY3YmIwMTA5Y2U3NTlkYTlmYWE5MjU1MDk1ZmM1YzNhNjcxZTk4ODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNjZlYzJkZGZjNDg0OTVkNTIyZjQ4MjUzMGZlN2VkM2FjMWJkZTE4OWRiZWQwZDlhYzQ2MDgzYmU3N2M0NzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_e2e20ddab1af40e09eaf2b9dcf873bdd",
-      "statement": "Layer rules are enforced by arch_guard: entrypoints may import anything except worker to api, runtime may not import entrypoints, domains and legacy packages may import only platform, core and legacy, platform only platform and core, core only core; domain A reaches domain B only through arp.domains.<B>.public, with accepted cross-domain edges kept in a shrinking baseline.",
+      "statement": "arch_guard enforces the layer rules (entrypoints may import anything except worker to api, runtime no entrypoints, domains and legacy packages only platform, core and legacy, platform only platform and core, core only core), lets domain A reach domain B only through arp.domains.<B>.public, freezes the list of top-level packages and of modules that build an LLM client, and keeps the accepted cross-domain edges in a shrinking baseline.",
       "evidence": [
         {
-          "resource": "repo://.github/scripts/arch_guard.py#L1-L40",
-          "version": "repo-lines-v1:sha256:71318808c0f369fe1c37452fea511eb48dce81cd836812f9bf6f4991457a70dc:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmOTZiMjc5MDQyZjNlN2E1ODE2MDNhOTgzYzc2MjcyYWNkMzAwNjM2ZWY3NTA2NzczNjQ5ZTdkOGRiMjc0OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViZWI3Y2RlMGEwZDg4NjU5MzA3OTM2ODVlMWNmOGRiYjNlZmE5NjdmNTM3MTFhZWZkZmVkYjdmZjkzYzNiMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4OGU5YzhiOTA3NjEwYmUyNDUwYzAzMjgzZDhkNTAyYjI3Y2Q4MDhjYTIxZTUzNzc0ZWVkMTA0MTBjNGRkMGEifQ"
+          "resource": "repo://.github/scripts/arch_guard.py#L1-L50",
+          "version": "repo-lines-v1:sha256:cd64b935e261849a829eab2a9f2cf6fcac0adafbdf87ba229bee14fee2a3e0df:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmOTZiMjc5MDQyZjNlN2E1ODE2MDNhOTgzYzc2MjcyYWNkMzAwNjM2ZWY3NTA2NzczNjQ5ZTdkOGRiMjc0OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViZWI3Y2RlMGEwZDg4NjU5MzA3OTM2ODVlMWNmOGRiYjNlZmE5NjdmNTM3MTFhZWZkZmVkYjdmZjkzYzNiMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4OGU5YzhiOTA3NjEwYmUyNDUwYzAzMjgzZDhkNTAyYjI3Y2Q4MDhjYTIxZTUzNzc0ZWVkMTA0MTBjNGRkMGEifQ"
         },
         {
           "resource": "repo://backend/arp/domains/__init__.py#L1-L9",
@@ -96,21 +96,21 @@
     },
     {
       "id": "claim_97af7aadb7d3443b8abf7c9402812a48",
-      "statement": "wire() in the runtime composition root is called by every entrypoint and registers the extraction runner, job kinds, trace recorder, cross-domain providers, semantic-layer adapters and agent capabilities through the domain public facades and platform hooks.",
+      "statement": "wire() in the runtime composition root is called by every entrypoint and registers the extraction runner, job kinds, RFP figures and case studies, trace recorder, cross-domain providers, semantic-layer adapters, action executors, agent capabilities and skills through the domain public facades and platform hooks.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/platform/hooks.py#L1-L40",
-          "version": "repo-lines-v1:sha256:30ae8cd4eb28f245c2a292e3874fc98fba85258f5d8a398675137bf8c1c9047b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwOTVhODIyNjhiNmZkZDgyYTQwZDgzNjE2ODUzM2EwM2RlOTkyYWU4MTI5YzgxOTBiMmRlODMxMzI2ZDcwMWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyYmFiNDZiZjBlMTM5YjM4YTJjZjdhNDNlYzFhNzkxN2ZkM2Y0NTU1OWZhNDRiNDNjNTlhY2U3MzIyY2JkOGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzNWFjZmE2MWFhODQwMjQ3YTQ4NWU2MGFjNmZjODg5MDFlZDAyNzEyMTNmYzE5MDdmZWNiYmRjZGFjM2VlNjgifQ"
+          "resource": "repo://backend/arp/platform/hooks.py#L1-L30",
+          "version": "repo-lines-v1:sha256:cb0af3c6ed363cdfa1288f6cf5797229db034308d9371cb8014f00d67d01f3e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwOTVhODIyNjhiNmZkZDgyYTQwZDgzNjE2ODUzM2EwM2RlOTkyYWU4MTI5YzgxOTBiMmRlODMxMzI2ZDcwMWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiYTE1M2U0NjA4YTExOTg2MWZjOTViODc2YTE4OGRlOTY2M2VhMzkwMDkyMzNhMDk3MjA3YWFlOWIyODRjNjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjNWRjMGI3MjE1ZGJhNzM4YTFlZmFjOTE4YTRlZDFjN2NiZDJiMDM0MDBjMjBjNmE2YTc4MWUxNGQ0OWNiOGYifQ"
         },
         {
-          "resource": "repo://backend/arp/runtime/container.py#L60-L91",
-          "version": "repo-lines-v1:sha256:f24e2e77fd929b78ae36384fd4be969fc17c2ed461ad95bd27570486b445abe6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkNmU5NzRlMWY2MmU1ZTViY2E5MTQ2NGEzOWMzZDIzZDIzMzY5ZWU1ZDJhNzI4MTBiNmZmMjNjMWMwYzcxNzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxZWYwMDg1YTY2NDJlNGU4YjY4NzAwN2ZmMGY5ODZiZjYzZmUyNzc2Mzg3YWVhYzkxZmUxNTU5ZDNhNDY1ODIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhMTE3NGM0NTM1NGU2ZTZjZGNmNWU0OTJmNTUzOGQzMmJmZWMwZTc0ZWJhNDhhYWM2ZWQxYTFkYzc2MDQxNjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://backend/arp/runtime/container.py#L49-L80",
+          "version": "repo-lines-v1:sha256:3511971a6d1a5cdab881b7e03e49c30448ad2f89974cb5aa95764cf9a7f52dcb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkNmU5NzRlMWY2MmU1ZTViY2E5MTQ2NGEzOWMzZDIzZDIzMzY5ZWU1ZDJhNzI4MTBiNmZmMjNjMWMwYzcxNzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxZWYwMDg1YTY2NDJlNGU4YjY4NzAwN2ZmMGY5ODZiZjYzZmUyNzc2Mzg3YWVhYzkxZmUxNTU5ZDNhNDY1ODIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3MGE2M2ZlMjUzNzVkYjllMzE4ZTcyNWNjY2NjMGNmOTk4NTU1ZGU2MDMyZTc2YTllNGQxOTAzZDNiMzMzODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-12-20T17:32:31.802Z"
+    "at": "2026-12-24T21:43:41.614Z"
   }
 }

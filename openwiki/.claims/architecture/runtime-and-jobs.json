@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a36c3a09f92928dabe6ea11d4834627d3c62effb43c272033d53f72cb96c7ef8",
+  "pageVersion": "sha256:2b6746d8e8431786e0c1498c514a7dd995e1e049d60197404cc5a3c6215ac507",
   "claims": [
     {
       "id": "claim_33200c9b574243468250be2ebf974a11",
-      "statement": "The API never runs a background job inline: enqueue inserts a queued row in the jobs table, a unique partial index allows one queued or running job per run (RunBusy otherwise), and enqueue_new_run and enqueue_other finish the just-created run as failed when no job can be queued.",
+      "statement": "The API never runs a background job inline: enqueue inserts a queued row in the jobs table, unique partial indexes allow one queued or running job per run and one plan_run per plan (RunBusy otherwise), and enqueue_new_run and enqueue_other finish the just-created run as failed when no job can be queued.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/job_runtime/jobs.py#L124-L185",
-          "version": "repo-lines-v1:sha256:067bb88a0a8d2c31616f0fe1d2b0179092915a7463be706a371f083b28c4a243:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlZDNlNWUwNjRmZmMxNjZhODAyYWZkMjZiNWJiMzBhMTgyZDJhM2Q2MTA0YzkxYmVmM2ViY2Y4NjQyZjM0NDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExYWZhYjlkNjIxMTk3OWU5Zjg0ZWY0MmZjMGUxMzJjNDU5NTU1NmVmZjg3MjI5ZTYzZDc4ODUxMDMwNmYxYmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4MDgwMTM2OTJmMDI3NzNhMjdhMGQ5NmY5OGIzMjY1NWRmOTQ2MDAwNWVlOTNiMmRmMWUyMmRjZTI3NzljZjUifQ"
+          "resource": "repo://backend/arp/job_runtime/jobs.py#L104-L166",
+          "version": "repo-lines-v1:sha256:61e9382c6e077ee52bf749ad102cc4dd83a6cc2b9a2121b25f72a0b75262ae65:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlZDNlNWUwNjRmZmMxNjZhODAyYWZkMjZiNWJiMzBhMTgyZDJhM2Q2MTA0YzkxYmVmM2ViY2Y4NjQyZjM0NDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMWU2ZGFiM2VhNTk1NGU0NjRlM2M5MjlmNzAyZjM4N2Q2YmIyMGY4MGJhZWFhMDJiZjEyNjQzNGVhMmZiYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4MDgwMTM2OTJmMDI3NzNhMjdhMGQ5NmY5OGIzMjY1NWRmOTQ2MDAwNWVlOTNiMmRmMWUyMmRjZTI3NzljZjUifQ"
         }
       ]
     },
@@ -17,11 +17,11 @@
       "statement": "A worker claims a job with one UPDATE using FOR UPDATE SKIP LOCKED, oldest first, only registered kinds and batch jobs in batch order; the claim sets the lease owner, increments attempts and sets lease_expires_at, and the finish only applies while the lease owner still matches.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/job_runtime/jobs.py#L266-L283",
+          "resource": "repo://backend/arp/job_runtime/jobs.py#L273-L290",
           "version": "repo-lines-v1:sha256:dc49126c19f515a29c2eebafed880ca47caab7f8c7d34d737de876bb76cc10a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjMzQ3MDY1YjBjNTA0NzE2NWExZDVmNDVkYWRiZmYzMWRmOGM4ZTAzYTY0M2Y3NjU5MGUzMzgxZTIwMTFhNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwZjVkM2JhNDg2NWUzYzkwMmFiOTg3MDI1NmU3NGU5MTUwYzA4YjBjOWM2YmQ4MWY5OWM2ZDk0ZTQ3MWFhZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyZWNhYjkzYWU3ZWJkM2U5M2U1NmY4N2UxY2YwY2ViYjZlZWRhMmM3MTU4NjU1M2QyZDhkMWVmYzA3MGU5NTIifQ"
         },
         {
-          "resource": "repo://backend/arp/job_runtime/jobs.py#L460-L475",
+          "resource": "repo://backend/arp/job_runtime/jobs.py#L532-L547",
           "version": "repo-lines-v1:sha256:db267f66cf050882963d96151d60c59e94ca2784abc1d6b73e6647dd4befa2aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0MTI5MmY1ZTE2ZGJiZmYwYjM5NTNlMGI1NjE5NzY0MjYwNmM0NWQ0ZWEwMzg4OTRjZWY3YjBmOWM2ZDM5NDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0MDE5ZWIzM2RkNzg3ZTg1MGZhZDBlODM5MDFlNzc0MjM3ZDE2YjQ1NGQ5ZjMzZWYzYjU3NWY4OWU3MDJlYmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4NTE0ZTJmYjIxM2YxOTZkYzE1ZjI5ZmFmOTFhZmI5NjA5M2E4OWQzYzIxOTkwOWZhN2M3YjdkZDk0MzEwNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmMGRmNzA0YTcyNTIyZmU2OWU4ZTY3ZDg2MGU4Mzg5ODM0NjMxMDJhZjk0NjE3YjVhODIxMWVkZmEzMjE4MmEifQ"
         }
       ]
@@ -31,72 +31,90 @@
       "statement": "A heartbeat thread renews the leases of all jobs a worker holds; a job whose lease is lost, or whose renewals keep failing near expiry, is cancelled so no second worker runs it alongside.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/job_runtime/jobs.py#L358-L420",
+          "resource": "repo://backend/arp/job_runtime/jobs.py#L430-L492",
           "version": "repo-lines-v1:sha256:437acb6727b5d301c840f7104349edf7982612a2fa88defbd313d389a7f21fd1:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmOTFkNjg4MmY1MjZlNWVkZDQ2Yzk3NTA1MjRiYmQxZDI5ZmEwNzljNWM0MDM0NWI3YWQwYWE2YWZlMTM0ZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyMGYyYTdhNzlkMTQ4NGM1NGRiMjdlYWE3M2VhMjM0ZmMwNGFiYmMxZjI4MjA4M2M3Nzk3MWU3ZDU0M2EzOTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0N2VmM2M5OWM5Nzc1OGU2NTllZTJkODFhOWE4OGM3MDJlMmY1M2I5M2I2Y2I5NTE2NWRlZTdhMWRiNTVjMzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3YTBmNzhmZDVhOWJlMzM4MDI1MjBhODcxYzhlNjVhNmViMTAxNDJhNTM1OWM0OGViYTA5YWU4MjFjOTUyNzIifQ"
         }
       ]
     },
     {
       "id": "claim_51acdd71c1684cb5acfa4ded1f32170e",
-      "statement": "recover requeues a running job whose lease expired while attempts remain and otherwise fails it as interrupted and calls the kind's on_fail; at startup sweep_orphans calls each kind's sweep to end rows that say running with no job behind them.",
+      "statement": "recover requeues a running job whose lease expired while attempts remain and otherwise fails it as interrupted and calls the kind's on_fail; at startup and every 12 heartbeats sweep_orphans calls each kind's sweep and sweep_runs to end rows that say running with no job behind them.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/job_runtime/jobs.py#L284-L322",
-          "version": "repo-lines-v1:sha256:bb522103ee277b282ecc278edaf30771f8392b8c5e0210dbf6dd3950167b4c0f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2Y2VlOTZkMTk4YzhiZTNiYmM5ZGM1ZDgwOTM4OWUxNDJkNTllOTBhMmY3Yzc1NWMwMDllMzM5NTFmNjY1ZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhNTQ3NTJmNTEyMGNhMmUxNGI4NzJlZjFjOTQ1ZDVjYjA1YTg0ZGU4YjNmZGRjNGU3NTA4OWQwMDY0MWZlNTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1M2U4NTBiMGYyM2IzYTI3OWU2NGRjOTYzYTc2NGFkOTVmMTBkM2U3MTU4OTkyZTgzMTBlMzQxOGU2OWRkYzUifQ"
+          "resource": "repo://backend/arp/job_runtime/jobs.py#L291-L336",
+          "version": "repo-lines-v1:sha256:8cefae87e4013b53aabf4fb162dca67a544e8d244a8d76155b45f8f2c46516e9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2Y2VlOTZkMTk4YzhiZTNiYmM5ZGM1ZDgwOTM4OWUxNDJkNTllOTBhMmY3Yzc1NWMwMDllMzM5NTFmNjY1ZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzYTg4ODI4NGUxMDc2NDI5MjkyMDAyOGIwZDAwMTFhOTYyMzk5NDE5YTUxOGY5NWU0MGRiNzQyYWYzNDViNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhNTQ3NTJmNTEyMGNhMmUxNGI4NzJlZjFjOTQ1ZDVjYjA1YTg0ZGU4YjNmZGRjNGU3NTA4OWQwMDY0MWZlNTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzNGE1ZDhkMDk5NTk1ZDU0MTMyODZhNmQwMDBiMDgwMjQ3ZDkzYjBlZjY2NWIxNjNkZDJhMWE5ODJmNDU5ZWYifQ"
+        },
+        {
+          "resource": "repo://backend/arp/job_runtime/jobs.py#L613-L635",
+          "version": "repo-lines-v1:sha256:eba0d9106f3dcb9b2165f668f6668ebded6e63d04c00ba41915c12bc0b6aa9fc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyYTZiZGFhMzZkZDVlYTc3NGQ2ZDZhM2NkM2I2NjZkMjU4NmU3YzFhMTE3MjBhMGI0ZjU2MDUxOTIwMGUxZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNGFmMmJlMjFlMzI5NDY1NWM2NDMwODAxYjVhN2VlNmYwNDU2YjcxNTgxOTYzYjA4ZjA3ODMwZDM1MjY3N2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5NDkzMDhmZDNhZDI0MGMzYTdiOWFkOWIxNTc2MjE3MmY2YmQ0MzY4ZmQxNjRhNjY1ZWNkOTM0ZTA5NzhmMDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllNTY5N2ZlOTQ2ZDk2ZWVjOGU4YmJmNDM5MGQ5NDQ5ZGQ2MjU0YjhlMjMzZDA3NmVlM2IzNDdmN2FiYmQ3Y2YifQ"
         }
       ]
     },
     {
       "id": "claim_f66bb086e85e449c95e21ef304f7d181",
-      "statement": "Job kinds are registered at wire() time in the runtime layer: run and other run-shaped kinds with up to three attempts and an on_fail that ends the run, and request-shaped kinds such as desk turns, refine turns and schema drafts with timeouts.",
+      "statement": "Job kinds are registered at wire() time in the runtime layer: run, theme_run and identity_run may be retried and resume, other run-shaped kinds have one attempt and an on_fail that ends the run, and kinds that own a row outside runs (turns, plans, uploads, drafts, calibrations, data state releases, voting jobs) end that row themselves.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/runtime/job_kinds.py#L120-L164",
-          "version": "repo-lines-v1:sha256:ed260cea4fd933c4cd39be6e55ea6648149cfe6e01839a9c4db1b69ad57bc4cc:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzN2MwMzAzMjNiODIwY2ZhM2RkYzdjYzkxNDhiNjVkYzZiMzU3ZWMwMzRhNGYzNjI3NzQ3MWZiZGU4ZTlhNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1M2VkZWJiNThmYzY3NGVhMWYzOWMzMmFjZjNhYWRjMTA1YWFhZDFlMjU5ZGIyNzQyNDU1ODVhMDI1YTFmM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxMDcyYTk2NzM4NjAzMjQzMmI4MjRlM2Q3YTFjNWJkMTllNDdhNDA4N2E3NDQ1NTU2YWY1ODA3ZWE5NjFiODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://backend/arp/runtime/job_kinds.py#L116-L169",
+          "version": "repo-lines-v1:sha256:ffea2e193d5c3f0edb73a9120f7748bf12a2c5f8c88fe8775b026b9e6d775ce4:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmM2E2NDA0Yjg0YzgxZjYxZGJjOWMyNGUzYWE4YzQ3ZmY0N2M4NzdhNTBjYjAzODE5MWFmZjllMDQ1ZjQwM2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1M2VkZWJiNThmYzY3NGVhMWYzOWMzMmFjZjNhYWRjMTA1YWFhZDFlMjU5ZGIyNzQyNDU1ODVhMDI1YTFmM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1ODliOTQ0NzgyMDk3NzAzNzI1ZTcwNjlhNWZjZjYxMDdhMzkwMzA5ZmM2ZTI0ZDcwY2I2NGRhOWY1N2EzOGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_714020ae30f3437ca2829aded36a028c",
-      "statement": "Every arp worker instance runs the job loop, but only the instance holding the Postgres advisory leader lock starts the schedulers, the plan worker, trace retention and scheduled Argus runs; the API does not start schedulers.",
+      "statement": "Every arp worker instance runs the job loop, but only the instance holding the Postgres advisory leader lock starts the schedulers, the plan worker and the loops for trace retention, scheduled Argus runs, project runs, data state releases, tracker control and voting file loads; it gives up leadership when its lock connection stops answering.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/worker/main.py#L100-L156",
-          "version": "repo-lines-v1:sha256:4f0c0869ff9f73fe20c30ca1af012cee728264a1d2a616579d391b5d90fe584f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3ODM4ODcxMDA2YjU4MGFhNzk1ZThlYjljZWIwNzFiY2IyM2Y4OTI1MjkyZDI3ZWQ0ZTgyMjNiMGRjNmJjYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkYjBmNDAxZTk1NzdkOGY5YmQ1ZThiZTk5ZmVkOTFhOTQ1ZDg1NWRiNmY2MTI2ZDEzZWQ0NmU4MWJjNjk1NWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxNTg4NmQxNzE2MTBhOTcxZWExYzMyNzBkYTk4OTc5NjY1NWY4ZTA2YzJiMTBjZTQ3ODExNzJkNGFhNjFhYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://backend/arp/worker/main.py#L72-L82",
+          "version": "repo-lines-v1:sha256:55f6c906940368cd3685b92c9d73e6457629eff2abc5c6b49417b4ea8f10a9e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjMDk1NGRlZWYxNjdmYjM0ODlhOTMwNDZlZjg1ZmU2Y2RjZmJiYjVhNTcxY2EzZDdiNmYzZTBiZWM4MGUyM2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkZDI0NDU4MmI2ZmIwM2QyM2I4NDE1YWJlY2QzNDZiMGM5ZjQ2NmI2Zjc1MmIwNjgxODljZTdlOWEyZGMzNTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2NTUyMjRjMTMxZmNlNjJhMDQ0MTFkYmM1MjJhYzhlYzZmMGQ0MjAwYzBiYTg0ZTUzMDk5NzE3NTU3NGJmM2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlMzZjODA4NzdiMjQ3ZmYyODA1NjA1MTM1NzNjYWE5MWM5MWEyYjEyZThlOTJjZTVhOGUwMGYwNGU0MjllMTAifQ"
         },
         {
-          "resource": "repo://backend/arp/worker/main.py#L67-L77",
-          "version": "repo-lines-v1:sha256:55f6c906940368cd3685b92c9d73e6457629eff2abc5c6b49417b4ea8f10a9e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjMDk1NGRlZWYxNjdmYjM0ODlhOTMwNDZlZjg1ZmU2Y2RjZmJiYjVhNTcxY2EzZDdiNmYzZTBiZWM4MGUyM2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkZDI0NDU4MmI2ZmIwM2QyM2I4NDE1YWJlY2QzNDZiMGM5ZjQ2NmI2Zjc1MmIwNjgxODljZTdlOWEyZGMzNTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2NTUyMjRjMTMxZmNlNjJhMDQ0MTFkYmM1MjJhYzhlYzZmMGQ0MjAwYzBiYTg0ZTUzMDk5NzE3NTU3NGJmM2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlMzZjODA4NzdiMjQ3ZmYyODA1NjA1MTM1NzNjYWE5MWM5MWEyYjEyZThlOTJjZTVhOGUwMGYwNGU0MjllMTAifQ"
+          "resource": "repo://backend/arp/worker/main.py#L92-L193",
+          "version": "repo-lines-v1:sha256:975f7303c572f65009c9f2327b382fe41a418e48b43cce7872be58cf807e1e84:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5MmY4NTlkMzQ3NzRhZjk3MjIxYzM1YWRiOTM5ZTA1YzNhN2RmMmFkODAxZThlOWJjNzM4YmJhMTdlYjFmMWViIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1ODAwY2E2YTUwNzg2Yjk5ZWM0YmZjZTQ1NzIyYjJmM2U0YTBlNTkwNjI1NmI2ODdlMzQ5MzU4ZmVkMzhhYmU3IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIzMGUyYmZhNWQ2MDNhZmI5MmMzOTY2MmM0MmNlNDBlMTMwMmI3Mjg1MDYxYWFiZjUwOGQ2OWY1MjQ2NWJiYzU5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MSwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjZGIwZjQwMWU5NTc3ZDhmOWJkNWU4YmU5OWZlZDkxYTk0NWQ4NTVkYjZmNjEyNmQxM2VkNDZlODFiYzY5NTVlIn0"
         }
       ]
     },
     {
       "id": "claim_b092588cd1c648d6a9e223fcedd39dce",
-      "statement": "The plan worker scans for plans every plan_worker_seconds and runs each picked-up plan in its own daemon thread, with a plan lease keeping two threads off one plan.",
+      "statement": "The plan worker scans every plan_worker_seconds and only queues plan_run jobs: for running plans without an active job and for plans at a review gate whose review is done.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/orchestration/plan_worker.py#L60-L97",
-          "version": "repo-lines-v1:sha256:b3a54e98d703734e48277c8bc98981509e54c9aa45335dd8a6b83193b379b579:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1MzUxYWJhYzMzMTdlMjYyNzcxYjg5NDk4ZmZhMDkyY2Q2NGQxZDFkZDc0MTJmY2EzY2ZlMTgyODZmZWEyNDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxZDJiMmQ4MGJiODg5YjAyMDBlZmY4NThiODg4YjkyNWRkNTZhNDQ4ZjUzOTAxNThjZWFmM2M5M2E4NWJjZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://backend/arp/orchestration/plan_worker.py#L41-L60",
+          "version": "repo-lines-v1:sha256:6db72c9790fbbf63ed08086b8c8d2a176c11f5bdc270bbde0069cd7b14644f22:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0NTIxYjMzODFjODU5MDlmZDcyMzY3MGFiNjg3MjRmNjhjMjBhZjU5MDAzZjQ3ODBiYzY1ZGQzOGNmZDRhN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2ODE4ZDM5MTVmMjM5ZWJlZTM1YzUwYjljOGZlYzFmOTk1MjRiZjEwNTE1Y2QzMWMzZmQwMWFhMjlhNTNkM2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmM2ZiODI0MmUxNTZiODE3MTgxZmNjZjcyMmRhN2VlZDI3NDIwNzRjZWEwMTFmOGJhZGY1NTM4NDA2ZGI4NzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjMGZhNmE1YjMxYWRkNjY3YzQyMmMzMWY3MTQ3MTVmNTI4OTVjYzI4MTc3MjVjNzk2ZWRjNGVhYWZjMzBhNTAifQ"
+        },
+        {
+          "resource": "repo://backend/arp/orchestration/plan_worker.py#L85-L97",
+          "version": "repo-lines-v1:sha256:075894f1aebde22519754a9c375ba7a40d281c3313f7c4d7b5fb8c0fd2ba3799:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxYzUzOTVmZjEzMTg4NjAxNzJmOTcwMDJjMmI4OTM1NTNkMDJmZTYzYzI2ZTc0NmY2MTFmY2M4MTcxNzNkMjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1NTFhOTU3YzA1YTY3OGMwY2ZmNDk5ZDQzYWY4M2Y5ODFlYzc1YjdkZjY2ZDRjNWJjY2NmZTg2ZjU0Yzc4YWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjYjc0MzEwZDUyMjQzMTBlNzc3NGFiZjY1YjliNDdlMjdlZGIyODIyODk2MTFhMmM2MTUwNzJiZGM2N2ViNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2ZWJiMzY4MzgxODNjM2ZjZWIzZmZkM2IzNWQ4MTkxNTNkMjYxOWE4MWQyMWQ4MWViODZlOTA1NjliMDNlMGYifQ"
         }
       ]
     },
     {
       "id": "claim_853bf9225bb54d3c92dc9aa3a8612f9c",
-      "statement": "run_lease is an advisory lock on the run id that plan execution and resume endpoints still take, but job workers do not take it for claimed jobs, so scheduled_runs._still_going, which probes it, cannot see a running job.",
+      "statement": "Whether a run is still going is answered by job_alive (a queued job, or a running one with a live lease), which the scheduled Argus runs use, so a run left running by a crashed worker does not count.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/argus/scheduled_runs.py#L62-L73",
-          "version": "repo-lines-v1:sha256:b2bf7841983fa97e5c6ac3b4a585d44524ca7fd36376bb4ba8f7592ad0a619fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNDQ2NDgyZTcyYzIwYzI0Yzk0MDVkNDVmMGMyYjZiYzQ3OGVmMjU5MjA3OWI0N2EwNjI0NzlkODE1NjJmNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiMmI3N2Q5OTU1MjFhZGYzZmU5ZjFkMjZmOTUxNjYyNzRlNGE0MTdkMjUwMjU1OGQxMzY0ZTk0Mzg4NTYxMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1OWYzM2YwMTQyMjBlMjczYTJhZTg0NTRjMTMyZjczM2YzYmExMzRhYzUzMmIyMGFiNjZlZDUyNzEyOGFlNDcifQ"
+          "resource": "repo://backend/arp/argus/scheduled_runs.py#L63-L67",
+          "version": "repo-lines-v1:sha256:6ad2483bdb472a80a1f4a2f024c656456eca2998e24087c32e275f5be5f24244:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzI0NDY0ODJlNzJjMjBjMjRjOTQwNWQ0NWYwYzJiNmJjNDc4ZWYyNTkyMDc5YjQ3YTA2MjQ3OWQ4MTU2MmY2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWIyYjc3ZDk5NTUyMWFkZjNmZTlmMWQyNmY5NTE2NjI3NGU0YTQxN2QyNTAyNTU4ZDEzNjRlOTQzODg1NjEwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzU5ZjMzZjAxNDIyMGUyNzNhMmFlODQ1NGMxMzJmNzMzZjNiYTEzNGFjNTMyYjIwYWI2NmVkNTI3MTI4YWU0NyJ9"
         },
         {
-          "resource": "repo://backend/arp/job_runtime/jobs.py#L38-L66",
-          "version": "repo-lines-v1:sha256:87aaa08528411a9f416b2f1700ed46157240c1d37bfc67194ed7acc6b2c118ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmZDI5MDlhNmExZDJhYmMxMjQyYTMzNmE5MTBiYmY3NjE0NTMwZGM1NzkxYzg5NTkxZjU0YjYzNzYwNDU1ZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0MTc1MjBiNzcwYzkyMjQ4NDRlZjRjNTJjNTc1ZTg0YjFmMWE5YTM0OGYyOWNjNGYzMWMyODNiYTg0OGI1Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxMGRjNDQ4YWVmYTRkNWI2ZjkyZTg0Y2ViNmI5MjY0YmZkOGZlNGY3ODcyOWU0OTdjMDZlMzgwNzAxMmQ1NTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhYmE5YmNkZmIzZThjMWRjNzNiMTUwMTJmYTc2YjI2NDFkMWM2NDllNzAzNDA3MGI0NjZjOTQ5YTk2YjBjY2IifQ"
+          "resource": "repo://backend/arp/job_runtime/jobs.py#L212-L220",
+          "version": "repo-lines-v1:sha256:e0a49acdcff4d17e0e8524330553cc18804a35ce643e701684d17748844cd97e:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWExMDJhYWE4MzVmMzAyYjhkZWM2ODBkZmZlODQxY2FhYzQyZjE0Nzc1ZjM2ZmY1YWI0NDI3NTRjYzI4YzZhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNThiN2IyOWI4NDVjYjEyYzZhYTg5ZTE1NDY5YTMxMGYwOTNhYTkwMTM5YWFmNDVkNTEyNWI1YTNjZWE4Y2RjZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2Q1YjQ0OWFmNGUxOGQ5MmRjZTU0YjI0NWE0OWU2YTQyNjRjOWNiZTI0MzU1ZWMyYTA4NDBkNWY5NDZlYmNjYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e11e3f75287f496690874a99b13cf43d",
+      "statement": "The leader's project_runs loop goes over every Argus project once an hour, brings its companies up to date and starts automatic runs; a project that fails does not stop the others.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/worker/project_runs.py#L19-L41",
+          "version": "repo-lines-v1:sha256:69ab93d1b02e1a00d27888ca87b3f982c5f348f640af502abacc50ca137fda82:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczN2IwZDk1MmI5Mzg3NDI4MDljMDY0MjMzMTk0ZDVkZGFjNjRiMmYyNGJmOWY5OTY4MDA0NzMyMjJmNDdjODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmNGRkZjFhMGMyYWRjNDBmZWY4NGIzZDQzZTdlM2IzZGY0ZGEzZDI3ODNmOGQ5MDJiM2ZlNWM0NTlhYTY4MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-12-20T17:32:31.802Z"
+    "at": "2026-12-24T21:43:41.614Z"
   }
 }

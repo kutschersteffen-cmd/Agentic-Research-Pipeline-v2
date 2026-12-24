@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4eef8835fd783a6aaee91d145300da8438b10dc01f7a4dd0d5cf7df092143695",
+  "pageVersion": "sha256:7b85d7b8d9a115c1d3818b2f3c0c64568c1d3bf8501a0e713d4ae76bf690cd32",
   "claims": [
     {
       "id": "claim_f0495042a6c54c05b28f046a341c4400",
@@ -11,7 +11,7 @@
           "version": "repo-lines-v1:sha256:1715a0e4f77c553683912ac2d5abd3b352b177adbe650fb2a66ef154591d805c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5Zjg3OGZlMDhmNmVhYjY0NDFjZGE4YWE4NTExZjBhYjg5MTI5MTc4ZmVjYmZjOGMzZTk1OWIyYzQ5ZjZkNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3OGQyYjVkZmY4ODhhMzRkZjVhZmViYTZiYjRhNzgyN2JjYTY3MDMzNzdiNGVlNDNjOGJiZTQyNzZlY2U3ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjYTFjZWEzMjg1NmJlMDliYTQxZjA1OWY2MDMxZmNlMzZhNmZlYzRjMmQ4MjFlMWY1NjZkY2NkNDNiYWRiZDYifQ"
         },
         {
-          "resource": "repo://backend/arp/grounding.py#L191-L200",
+          "resource": "repo://backend/arp/grounding.py#L204-L213",
           "version": "repo-lines-v1:sha256:26e41677ea3bcad0721667e9e2a2624f8487f9d466907e609acc9f92bee1f173:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4NWQxMDVmN2VmN2Q5NjlkMTVlNjExZDFiMTkzZTZhZDA1ZTI1OGJlNzc5OGUyYmQyZTYyMmZhODgyOGRhMTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhZTMyZWRjN2JiNWQxN2I3ZmJkODEzMDc4MDI2YzBhZmQ3YjllMWE1NmM5MjVkMzM3YjZmNzYxNTc4NDdlYWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MDE0OWUwNjlhZDY3ZWNjZjQ3MzY0NmZmMWM3NTAwNTBkMzI5ZDExMDAxOGRjNTc2Njg3OGVhZmExZDYwN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiNzdhMDVkZjVlODE2NTEyY2QzOTczYmQxYTVmZjM3MDRiMzQ0OWMxZmNlMjlhMjAwMGM0OWQ1ZDkyYmYyMTQifQ"
         }
       ]
@@ -25,8 +25,8 @@
           "version": "repo-lines-v1:sha256:c913626047aed07707839f91cf5cdabe23fac3fd3ebcbe435afcfb25fda065b4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkZTJmNTMyOGVlNmU4MDUwZThhYWZkOGRjODY5YTA2OWNkOTU4NGVkYWFmNTRmZTU4OWQ3M2MzYjdkY2Q3OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkYmQ1MWNiYWQ5MWU0ZjFlMGRkNzQ1YWI2NTdlZTM0M2E5MGUyZTVlYWQzOGM2YzJiZDQzOGQ3ZDdkMjA4Y2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRhYTNmZDNkM2RlMDhiOTJkNjhjNzU4Y2YyMTM2Y2IyMzU3YWYyNWEyMGFiNDhiNWFkYzBlNzZmZDQzZWQ4NDgifQ"
         },
         {
-          "resource": "repo://backend/arp/cli/db.py#L17-L30",
-          "version": "repo-lines-v1:sha256:0482f4dbbb47ff372af36189ad0a7d46c342280081f66e1cacd826de999f5b7a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlZDg4YmJiYjMxMjUyYjczYmM5Y2RhZWFkYzM2N2Y3NjEyMjkzZDVhYjkxOGE0OGE3MjBiNjhlMDYxYzQyYmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlODk2ZjIyZWQzNjc3MDBhNzcwNzZiNjNlNzg3MTUxMjdiOGU4NTdkMDZjN2E5MzQ2YTQzZjY2MDAyZjhiNjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmMmNmY2MxYjUzNzQ0ZjA1ZDg3YWE2Zjc3NzM2ZjJjN2Q3MWYxMzI3ZTBmMWY4M2IxZjMyMDJlMzNmNTcyY2UifQ"
+          "resource": "repo://backend/arp/cli/db.py#L18-L58",
+          "version": "repo-lines-v1:sha256:7ef0ab7316c437970a52a768a99cde6e12e950a25b9a1d06e21881a6392a50b1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlZDg4YmJiYjMxMjUyYjczYmM5Y2RhZWFkYzM2N2Y3NjEyMjkzZDVhYjkxOGE0OGE3MjBiNjhlMDYxYzQyYmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2YTNmOGRiM2Y4MTcxZDkzYmM5NTE3MDM5YmUwM2ZlYTI2MjgxZWNkYTg0ODE3MGRkNWYzNTRlYTllZTIwNDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmMmNmY2MxYjUzNzQ0ZjA1ZDg3YWE2Zjc3NzM2ZjJjN2Q3MWYxMzI3ZTBmMWY4M2IxZjMyMDJlMzNmNTcyY2UifQ"
         }
       ]
     },
@@ -35,11 +35,11 @@
       "statement": "The arp console script maps to the Typer app in arp.cli, which requires a reachable Postgres for every command and a cut-over database for every command except arp db.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/cli/__init__.py#L72-L100",
+          "resource": "repo://backend/arp/cli/__init__.py#L71-L99",
           "version": "repo-lines-v1:sha256:c5e8ac20d947df2f510feeb3669d263962e93d6b5746bec940b75903e363efcf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwODFhNDg2ZjMzOTU0OGQwZDAzNTcyNjgyNzZjOTJlZTFhYzQxODY5OTliMGE5YzI5NDFlZWM3ZTE2YmE1OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkYTVjNjZlMTdiMTQ1Mzk3ODM0YjhjODU0ZGM0MTkzZTIxMjUxODBhODk5NmExNGMzMTg4MzMyNmIyZWZiY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjMTNlMzBlOTQ0NDZiN2VmM2ZiMWI3Yzk4ZWQxYmQ3OWZjMTExM2ZiOGI3NWI5NWU4M2Y4OGExNThkZTcwNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2Nzk2NWYwMmMyYmQ3M2MwOTljN2UyMzZmZTU1OWFlODJjYjgxZTE1MGNmMTg5ZGVmZWQyOTc1MjAyNDkwMDYifQ"
         },
         {
-          "resource": "repo://backend/pyproject.toml#L125-L126",
+          "resource": "repo://backend/pyproject.toml#L129-L130",
           "version": "repo-lines-v1:sha256:79d4e6ea2979ff70aee42d6eeb392dbe80a57957f26f9f15f2889194e94b8534:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGVhYjRlYzYzZGU1MTdkYTRjZDhlNWM4MzA3ZmIyYzc3MzdkMzkxOTBhYjY5ZjMyYTVlOWVmODFlYTQ0MTZkZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ2OGIyNzIwZDFkZWViNzc0Y2QwNDAxMDZhNDhjYzY4NWQ1NjVhZmM5Y2YzZTYyMWUxMWM4Y2Y4MGY1MTgyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzhjYjdmNTRkNDAyMzIwMjcxZjZjY2M1MDI1NGYwOTg0OTAzMTIyMmQ0YzIwYmY3NmQ2M2RlMDQxNWViY2QzMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDY1MjljZWY0MTJmMzUzNjNiZWVhODIyYTExOWQ4YTc4NGMwNjc2ZGUzNWZmNGYwMDg1MjkzYzA2MzQxZWUwNSJ9"
         }
       ]
@@ -49,21 +49,21 @@
       "statement": "Settings are read from ARP_-prefixed environment variables and the .env file.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/config.py#L15-L15",
+          "resource": "repo://backend/arp/config.py#L17-L17",
           "version": "repo-lines-v1:sha256:a9db23c46dcb1875d7cd8dc7c08724c5fba73f0d0a8f8fd0ad13d5987e54a87f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlkYjIzYzQ2ZGNiMTg3NWQ3Y2Q4ZGM3YzA4NzI0YzVmYmE3M2YwZDBhOGY4ZmQwYWQxM2Q1OTg3ZTU0YTg3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlkYjIzYzQ2ZGNiMTg3NWQ3Y2Q4ZGM3YzA4NzI0YzVmYmE3M2YwZDBhOGY4ZmQwYWQxM2Q1OTg3ZTU0YTg3ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjg0NWFhMjQ4NzNjM2U0YjVhZWJmZWU1YmUyOTZkMmFiMGE2YWUzMjE1YmRmMTI2NDYyYzg2ZTY1YjgyNjU0OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGFmYTU4YWYwMzIxZDY5MjBiYTAzMTA0NjgxNzBhYTE3N2I4NjY1MmUzNThhOWExNjRiMzM0NThjNDkwZTRlNSJ9"
         }
       ]
     },
     {
       "id": "claim_35d15575f7a243358a7e05467b4f3eae",
-      "statement": "The default auth mode is dev, which signs in same-site loopback or trusted-network requests as an approver; local mode uses per-person bearer tokens from a users file with viewer, analyst or approver roles.",
+      "statement": "The default auth mode is dev, which signs in same-site loopback or trusted-network requests as an approver; local mode uses per-person bearer tokens from a users file with viewer, analyst or approver roles and refuses to start with a token under 24 characters.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/api/auth.py#L1-L80",
-          "version": "repo-lines-v1:sha256:0dd9f3167e6197c9212028688801cd360dda6e3268db9521e198b12473abacc9:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzODRiZmRiMmRmMzgwYjY1NTdjYzdhNzFkMTY4OTE0MTViY2NhYTg3Njk5NDA2ZTIzNmY3NTJjNjQxNTM4OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiYWJmYzNmNzVhZDI1ZWE2YzIxNWJlNzkwZmMyNzExYTQ4YmI4OWExYzZkYzU2YjIxNGM3YjFhYWE5ZTI3NTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3NTE5ZTIxYmE1N2Q3OWJiNWFkZjlhM2FmMzU5ZGI0MmFjM2I5YjA0MGNhZDc0ZDljMWQ2NGMwZGNhOWVjOTMifQ"
+          "resource": "repo://backend/arp/api/auth.py#L1-L95",
+          "version": "repo-lines-v1:sha256:f91ea0df785360f9c1d7ff3a56a193f41fd8c6860692521cee56e32a4fdf494b:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzODRiZmRiMmRmMzgwYjY1NTdjYzdhNzFkMTY4OTE0MTViY2NhYTg3Njk5NDA2ZTIzNmY3NTJjNjQxNTM4OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiYWJmYzNmNzVhZDI1ZWE2YzIxNWJlNzkwZmMyNzExYTQ4YmI4OWExYzZkYzU2YjIxNGM3YjFhYWE5ZTI3NTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3NTE5ZTIxYmE1N2Q3OWJiNWFkZjlhM2FmMzU5ZGI0MmFjM2I5YjA0MGNhZDc0ZDljMWQ2NGMwZGNhOWVjOTMifQ"
         },
         {
-          "resource": "repo://backend/arp/config.py#L136-L139",
+          "resource": "repo://backend/arp/config.py#L138-L141",
           "version": "repo-lines-v1:sha256:67715c06dd85c3b767f071cc2130ca16046dd5f881f8705b1a84e887c89cd299:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGQzMDkxM2Q5MzEyZDk0ZTEzMDExOWZkYzUxOTBjMDFmZDZiMDcxNGQ1N2Y1ZmM1NWJiNGVjODM1ODA3NjkzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTI2ZDNhMWEzZjEyYzNlZWQzM2I5Yjg2NTEzZTkyMDZjMmMzMTUxNzQ3YzcxYjA2ZWM2ZTZiNDc0YzQ1ZGY0NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWYzNTM5ZjIyMDIzZTBiOTgxNzlhNGY2YjUxODBkZGFiOTIxODRmN2YzMTJhYWRjZmQ4OTIwYjczZGJlNDdkZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjBmYWFmMDJlMWI5ZjU0MjcwN2E0NTdkNTQxOGU0M2Q3ZTUwZmM3OTY2YjA0OTA0NjYzNzhjMmZiZGE5ZGQ5OCJ9"
         }
       ]
@@ -71,6 +71,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-12-20T17:32:31.802Z"
+    "at": "2026-12-24T21:43:41.614Z"
   }
 }

@@ -18,10 +18,10 @@ sources:
     resource: repo://backend/pyproject.toml
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
-generated: { by: "claude-code", at: "2026-12-20T17:32:31.802Z" }
+generated: { by: "claude-code", at: "2026-12-24T21:43:41.614Z" }
 verified:
   - by: openwiki/0.7.2
-    at: 2026-12-20T17:32:31.802Z
+    at: 2026-12-24T21:43:41.614Z
 ---
 
 # Quickstart
@@ -47,7 +47,7 @@ Two rules hold throughout the code:
 | `frontend/src/` | React + TypeScript (Vite) UI |
 | `docs/` | Design and methodology documents, ADRs in `docs/adr/`, install guides (`docs/INSTALLATION.md`, `docs/AGENT_SETUP.md`) |
 | `notes/` | Decisions written by people. Where a note disagrees with the wiki, the note wins |
-| `runs/`, `data/` | Run side files and documents (not part of the wiki) |
+| `runs/`, `data/` | Local files: documents and files of older runs (not part of the wiki). The state of a run is in Postgres |
 
 ## Run it locally
 
@@ -77,7 +77,8 @@ start the worker too, or runs stay queued (see [Runtime, worker and the job engi
 **Sign-in.** The default `ARP_AUTH_MODE=dev` signs in same-site requests from loopback, or from
 `ARP_DEV_TRUSTED_NETWORKS`, as an approver named `ARP_DEV_USER`. For real per-person sign-in, set
 `ARP_AUTH_MODE=local` and create `config/users.json` from `config/users.example.json` with a token, `user_id` and role
-(`viewer`, `analyst` or `approver`) for each person. See `backend/arp/api/auth.py`, the principal and roles in `backend/arp/core/auth.py`, and
+(`viewer`, `analyst` or `approver`) for each person. The API refuses to start in this mode with an example token or one
+under 24 characters. See `backend/arp/api/auth.py`, the principal and roles in `backend/arp/core/auth.py`, and
 [System architecture](architecture/overview.md).
 
 **CLI.** `arp --help` lists the sub-apps (`extract`, `runs`, `publish`, `golden-set`, `db`, ...). The CLI is the
@@ -85,7 +86,7 @@ headless path for large batch runs and calls the same pipeline functions as the 
 
 ## Checks
 
-From `.claude/CLAUDE.md`:
+From `AGENTS.md`:
 
 - Backend: `cd backend && ruff check . && python3 -m pytest tests/<file>`
 - Frontend: `cd frontend && npm run lint && npx tsc -b && npm test`
@@ -107,10 +108,13 @@ From `.claude/CLAUDE.md`:
 | Work on run checkpointing, resume or cancel, the fact ledger, or reviewer rules | [Runs, persistence and review](operations/runs-and-review.md) |
 | Change model clients, caching, cost, or evidence retrieval | [LLM clients and evidence retrieval](integrations/llm-and-retrieval.md) |
 | Work on screens, routing, the API client or typed contract | [Frontend application](architecture/frontend.md) |
+| Change an Argus project: companies, runs, datasets, calibration | [Argus projects](workspaces/argus-projects.md) |
+| Change how data files are loaded, checked and released, or who is who | [Data Hub](workspaces/data-hub.md) |
+| Change vote recommendations, guidelines, VOICE or the tracker control | [Stewardship voting and engagement](workspaces/stewardship-voting.md) |
 | Change how a background job is queued, claimed, resumed or scheduled | [Runtime, worker and the job engine](architecture/runtime-and-jobs.md) |
 
-The wiki focuses on the extraction, grounding and publish path and on the runtime that executes it. For the other
-functions, start from their sections in `README.md` and their documents in `docs/`. Index construction, strategy
-replication, Decision Studio and Superset BI were removed in v2 and are not to be brought back (`.claude/CLAUDE.md`
+The wiki focuses on the extraction, grounding and publish path, the runtime that executes it, and three workspaces built on
+it: Argus projects, the Data Hub and stewardship voting. For the other functions, start from their sections in `README.md` and their documents in `docs/`. Index construction, strategy
+replication, Decision Studio and Superset BI were removed in v2 and are not to be brought back (`AGENTS.md`
 lists what is removed). When a page and the source disagree, the source wins; the wiki was last regenerated on
-2026-12-20 and changes after that are not in it.
+2026-12-24 and changes after that are not in it.

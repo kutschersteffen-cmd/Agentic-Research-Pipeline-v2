@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:94907836f536dd1c97eaeb32d6de39db947a0e219aff1f90c3086c3855d4031c",
+  "claims": [
+    {
+      "id": "claim_7bb6c51ce9b847a99af3c0b47c9b00cc",
+      "statement": "The rules engine is made of pure functions; \"For\" is never a fallback, and a missing fact sends the item to an analyst.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/stewardship/voting_rules.py#L1-L11",
+          "version": "repo-lines-v1:sha256:2d2cbc4f2c86a3455ac4966382c9f99043834d43e6b44cbf925442df5e1d97e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3OWJjOGQwZGE5NmIzYWYwNzFjYTJmY2JlNTNhNDgxNGIwMmNmYjBkMjU0ZTc3MDE5OTVmOTk0NTlkMTE5MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzODRiZmRiMmRmMzgwYjY1NTdjYzdhNzFkMTY4OTE0MTViY2NhYTg3Njk5NDA2ZTIzNmY3NTJjNjQxNTM4OWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzNDRjMWQ2ODE3YjhlMDE2MzI5YWVlYzYxNzFlMDEwNzllNTMwMDM5OGY3MjM3YzhlNjNmZmMyZjkyYzM2NmQifQ"
+        },
+        {
+          "resource": "repo://backend/arp/stewardship/voting_rules.py#L610-L630",
+          "version": "repo-lines-v1:sha256:e7348eca1d0e4af0df877716a0b15af777f900082dba344e9950e48b9b7cf5e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNTVhNDgxYjhmOTJhMDJmNDZkNzQ5N2M2MDUwNDdkNzQ4ZDk3MTY2YTIyOWYxN2RkN2M1MDUwMDE2M2JkNzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4YWI3ZjQzZGQ0MzkzOTgzMmMwODhmZTJmNDgxZDM1MjI3NjkwODczNWE0Y2Q2NzY0Y2Q0NWU3NDYwNDFhM2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjODUzM2NjYzdhMmQyMTdiMzc2ZDRlYWZlNGE3NTk0YzZmZmU4NGE1NWE5Nzg1MGE0MTdlYzQ3MGE1NDkwYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkOThhMmUwOWIxYzY5ODMyMGNlMmY2NjdmYmM2ZWY0OTJkM2ExZTAwMDZlMGYwZTdhZjM5M2VjNmI0MTQ4NTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_689510670b7a4be0828ade957835ce4a",
+      "statement": "Evaluating a meeting stores a recommendation per item, skips approved ones and items with an open override request, and writes an audit event for each change.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/vote_store.py#L332-L354",
+          "version": "repo-lines-v1:sha256:c644dd4f1ac83159959698dbf600587eaac22e0d7a12b5ce601bc1cf77192274:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwZmE1Y2Q3NGM4M2JiZDZkYWQxMGQ0NWY2YzliNmZlZjYwNGQzYzQyY2E1YzY3Yjg2MmQ4NGRjZjZhMzc1ZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzYzhlMjQ0MzQ0YjBkZGE0MjM5YjFkZTJiNDhmZGRhNzg0NDNlZThmMTZhNGMwOTExMmY1MWJmMTc0ZTI1ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmNGVkMmMwODVkMmM3ZWYzNWYxOTFiNTg3Y2NiMzIwN2Q1MDk4YWUzNDRkYmQ2MGNjNTc0MjI0YTBjNzI0NzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwOGU3MDllYjkyZDdjZDA0ZTAwODg4YTgxOGZmYjJjYjRhOGM0YmM4MmIwMGI3ZTViYzg5Njg0NzMyZjEzZDMifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/vote_workflow.py#L37-L56",
+          "version": "repo-lines-v1:sha256:2dba8b4cbd6b2e6b039613be67c37d32c3989703be5b2734458d719ab6ef97b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0OGUwOGZhNmY5MWE0MjY3NmM0NDRhOTBlNzkzYzE0N2IyMTlkMTY3ODc5MTcyMjFlZjA5M2YzOGZlMGJmNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4NjQ0OGM4ZDkzNjVjNzVlMjI3MmE5OGIzOTdlYTNmOTc1N2U2ZTQyOTA3NDkwNTE4ZmJhZjFmZmViMTQ3ZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjZWViYTVhMmUxNzZiY2FkYWJjOTk3MjBlM2RmNDYxODI2Yzc0MGYzMzZlNjdiNmU5NDIzNTY1NmU4ZTdhODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2YTA4ODhkNDEyYTg0ZTI2YTdiZDZiYmE0MGY0MDUyOGY4ZGQ3NDYxZGUyNDhmN2I2MGI4NDM5OGFhZTA0NjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_59d99de0c9cf49ca8697f9e82e805a7a",
+      "statement": "A refer recommendation needs an override before it can be approved, approved recommendations are final, and audit events form a hash chain.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/vote_workflow.py#L121-L145",
+          "version": "repo-lines-v1:sha256:c5a29a0ed7a517e51e99ca2b1dac32323a86798dbb6b1f9f28eef604094a6a28:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjOTk4YzBmMDFlNzBlOTlmNDI0YjU2MTRiZjA2YTc2NDQxYzdmYjBlZTFjY2IyNDIzZDVmNmY2NzQ4ZmY2MjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlOWU5N2Q4MGExMDRkNGFhMDdkYmJjNjIwMjU5ZDlhODQwODgxY2Q1NTc5NmI2Mzk3OTU3OWQyOGE4OGM1MTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkMTcxNWUxODlhNzgxYjY3ZjIxNjljZmI4Yzg5OTAzNmM2NTlkMzI3NTVlZjA3NjM5YjYyMTJjNWU3ZGYzYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/vote_workflow.py#L99-L106",
+          "version": "repo-lines-v1:sha256:3ef759ce97766fb43a7b219b26bc493800e1b33313c94583ec5a431400043d2b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDZhN2U0MzEzYTA2OTZiZTY5Yzk3ZDNhYmNmNjYwZmI1OGQzYjIzYjM0NTkyMzEwYmY3NTE5ODkxNzcwNzBlYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk2ZTFjNjIyNGVkM2EzYjE3N2Q2NTBlMmJiNGYwY2Q4NWNkMmZlOTc4NTYxZmViYTY0ZmNmMWVlOTcxYjVmNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmYzZGE3MWQ3YWE2ZDlmODllMWZhNzRiOGFmYzlhN2E5NWNmOTY3ODIwNjU5NWE3N2RlZTZhYjkyMTQ1OTg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzhkYTk0YTU3MmVmY2QwNDU2MDRjMGZmZmNiOGFmNTk5ODEyZmI1ZGI5ZjYzZDExZDFlYTNmYzRhMWRiMjVkZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d0338fa5b8504497a5d40fdc3340127c",
+      "statement": "A version of the voting rules needs a finished backtest of exactly that version without conflicts.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/stewardship/voting_backtest.py#L72-L79",
+          "version": "repo-lines-v1:sha256:803a78e8664e3eaaafdeda57a1cae66a4b2ff34a887ec4fc49209371066ef935:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGZkY2EwMjQ5MTcwNTY3NzFmZmQyMDU5MzA2YWFiYzNiYTkzYTdiOGNlYzk4ZDU1Zjk1NGU5YWNjZDYwNGZlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDBkMDRlOTUyYTkyMWEzMWZiZDE2MmVhODFkNTBiMzg1ZTJkYTQwNjI0YWU2ZTE0YjcwN2ViNGVmYTFjZmQzYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWNlNGQ4MjU5ZjQ2OTE5MGY3MDBiZDllNzk3N2YzMDliYmYzOWI4ZGNjN2MzNTc3MjBiMWZkMGFmMzg2ODdhYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_67e697f321304297a325f973862c6557",
+      "statement": "The vote_filings job loads the proxy statement and the 10-K, lists later filings, reads the facts and evaluates the meeting, with one status per step.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/vote_filings.py#L1-L6",
+          "version": "repo-lines-v1:sha256:0783590d4f58f6132a56344400eac2c60b4862648ed5b83a3411e9e8b5c3fb0e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjYxNGQ5MGNjMTZhN2YwN2VkYTMxNGI0MWVkOWY0YTZmYzRlYzZlZjA5ZDVmZmM0MDg0ZTRhN2QwNGRhN2I1ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTM4NGJmZGIyZGYzODBiNjU1N2NjN2E3MWQxNjg5MTQxNWJjY2FhODc2OTk0MDZlMjM2Zjc1MmM2NDE1Mzg5ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWYwOTA2MGVhNzExZjBiN2RiNjEyMDM5YmQ4NGMxOTljOWRjMTMwOTY1ZGE3OThhM2ZhNjBlNWJiZWYyZDljOCJ9"
+        },
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/vote_filings.py#L118-L141",
+          "version": "repo-lines-v1:sha256:9c7ff00c9fc1613fbd77e395e612c108befe54cefc258a99a5d9e5cbc5d7f17c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3ZGRiY2Y4ZTgyMzM0M2QwYjJkYWRkYjkwMjJmNjI2ZWE5YTUwZjkwMTM2YTE5OTM5ZGM1MzkzMGU1ZTdlNzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxOTc4MDZjZDZhMDQ0OGU4MmQ2OGM4YTVhNTA1YzRjYTYyZWUxZjU5MGYxZGIwMDQzM2MzYjM0NDU0YjhkMDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4NWY2NTM0OTVlYTRhNDM0MWJlNzBhMjk4M2VmNWQzM2ZjZDRmYTg5MzgxYzYzNmU1YjQ0ZmNjMTRiMDI5ZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkN2U3MGNjODUyOWFhZTA4MjgwZGQyNmE1NDFhNTEwM2FlOTQ3OTBkODg1OTZiMDRkZDJkNzBmMzc5OTRiMDMifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/vote_filings.py#L27-L32",
+          "version": "repo-lines-v1:sha256:e6a4d65182db506233f634b5907d4663d55aaf605d295605bcb23b92d36306cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDIwNmE1MmJmODNkMDg1NGNmM2JlNTQ3MDllZGQzZmEzOWJjOTFlYzQ1ZDI3MDk0YTE1ZWQxMmQ1ODU2NzQzNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ3MTIzMTBkNDczOWRjYjllNjk3YzA4NmUxM2ZjODI2ZGU1NDA5OWQyYjczZjVhZGRkMzIzYzQ0M2QxNjFjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTVjMWM0NjJlMmEzOWQ3NDc1OWY1ZTFiMTI2Zjc2ODNhMmI3MzAxMThlMThmNTEyMmIwOGNlZGVlYjY1MGUyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTBiNTVjZWI2NmQ5Y2MwMGVlMWM5NGQ3OTAyM2U2Y2NlMWJiNTFmOTRkN2QyMGE1Zjk0NGE4ZWNhNjk1YWY3ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5700cdf8557643488ce8a35f518107e5",
+      "statement": "A missing fact is not_found only when every filing it lists was loaded and read without an error.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/vote_gaps.py#L1-L6",
+          "version": "repo-lines-v1:sha256:4224d331f3141290d1f7eb464faf69580e66df399fd1c45c22f9cd5a1dcb7765:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTBiYzcyODhiNGMxODk0Y2RkYjNkMDU0Yzg1Y2QxNjljMDM5YmNjMWYwY2Y1NTQ4ZTNjNjA4YmYwNmJkZjhiMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGRmODU4N2RkYWJjNGRmODM5NzgzYWM0YjE4MmIyMmY0MzEyMTg2ODkzNGMyMzRlZTY5NTk5YTAyODA4NWZjNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_227b179c6e81404ebb52391fb68a32d5",
+      "statement": "A Proxy USA meeting goes through the steps filing, facts, recommendation, compared and released, and a release is refused while an item is open or a deviation has no reason.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/project_meetings.py#L35-L39",
+          "version": "repo-lines-v1:sha256:e9cfbce1ee3e54cad93d1b623a7bb32d75c7dddc86673f05d7efa247b5cd569b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODk3MmFhMjRkYTQ5NDZkMmU1MDRjYmI2NmI1ODE5MmIxNzA2NTI3OTJhZTczZDc1MmEyNWYyMzQ1ZmM4OTM4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTAzZDE5YjM2YjZjMzIyYWJiMzNhNTEyMjhiYWQwMjk0ODEwN2RjYWM2NjYzM2E2MjcyN2NlZGI0MTM3NjQ5OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2E2OWY1YmQ0YzZiNzYxYWJmMjAwYzExY2QxNTUwM2E1YWEyMDQ4OTdmZjczYmZlOThmNTk1OGNkNGY5NjA2NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTdlYTA4YzA5YjZhZTc1N2FjN2Y4ODNiNjQ0OTcxNjk5NTUxNGFmZGFjMTA1ZmYzYWY1Njg2OGI5YjVkZTBlMCJ9"
+        },
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/project_meetings.py#L95-L120",
+          "version": "repo-lines-v1:sha256:ab8bdcf3fe8c24e803c73e2840c81b0cb8f386e766f623ac724fdf3ca06cd4c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwMWFmZmY1YzQ1OTE1ZWRjOGU0ODMwMjdmZTcxOGZlMTQ5MmRhYjc2Y2MxMTdjNTA5NTU5ZmYxODBjMDkzM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMDY2ODFhY2EyZDdjNTVkMDBjZDRjNDM3YTkwMGNjMzJiODYyOGRjOGU3M2M0MzE4MGE5YzUzZmE4ZDU3ZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2ODlhMDVmNmQ5MDliMzg5ZjNjMjEwMTMyMDVlOTkzY2U2MThjYzU4YmJjOGJlMzg5NWUwMDc5MzEyNjllMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkNWQ1YjIwOTZiZWZiM2ZmMTA4Yjc2ZTBmM2U5OThmOTgzMThkYWJmZDUwZTkyNjhhNjg2MTM4MjlmNDY5ZTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d3deb087fc22464cbaa8658f960b7f31",
+      "statement": "The daily voting-file load is off unless vds_auto_load is set and refuses a load that would change an item already stored.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/worker/vds_autoload.py#L1-L13",
+          "version": "repo-lines-v1:sha256:6ebd8d9125832334d5199751e07464cfe653457580e8bb2fd56f3043b6acc7f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkZjdkNjM3NDgyOWUyN2JiMjQyZWYyOGRmOTg2ODUwYTYxNmMyZmUzMWRlYzVhMTU3YTk1NzU0MTI1OTMwZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzODRiZmRiMmRmMzgwYjY1NTdjYzdhNzFkMTY4OTE0MTViY2NhYTg3Njk5NDA2ZTIzNmY3NTJjNjQxNTM4OWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmMDkwNjBlYTcxMWYwYjdkYjYxMjAzOWJkODRjMTk5YzlkYzEzMDk2NWRhNzk4YTNmYTYwZTViYmVmMmQ5YzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b296192beff1472b8453031ba3a25805",
+      "statement": "The VOICE rule runs 17 tests over the record of one goal; a test without data never counts as met.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/voice/rule.py#L1-L4",
+          "version": "repo-lines-v1:sha256:eee7aa147c660da995a213df419ca5ec5f92bd39819a07ee6c4822ddfc0ed6be:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWI5YThjOWUwZTE5YWU4OWRlMmI5YTljODNkNjFhYzJlN2NmYTdhNDA5MDNlNjA5MDU0NDgyNjY0ZDg0YTAzNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTZlYmNhN2Q3Mjc4MzM5ZjU5MGFiOWM3NDBjNjQ3YWU4NWJmODQ4MzkzZjIxNTY2MzE3OTI2Y2YxMWZhZTFiMyJ9"
+        },
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/voice/rule.py#L334-L346",
+          "version": "repo-lines-v1:sha256:8eecfa7eebaaeea10eab6dfacb3769142c1808defca9479a7d32c09aa4012dd4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlODZlNjM0OWJjMzEyYjFlMTU2ZTNmZjllYWFhYTAzZjI2ZTBmMWVlMDlhZjA5YzE5NzQyZmRkMzdiM2ZhMjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2MTI0MDEzMjU0MTA1MmZmMTMzNjE0ODFlMWU2ZjNmZWQ4ZTBlMjQxZTdjYjQzYTc5MzRjZTNmY2Q0NGI4NDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0MmUyNGQxNDRlNWIzNjU4OGRiNzQ3MjFjNDg3NzYxYzk4ODQ1YTJiNDQ2YzdkNzYyNDUyZDY5ZTNjMDI2NDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2ZjcwNjFiOGEzOTM5NzU4Y2JhOGQwODk5OTg3OGIwNTU1ZmRjY2YzMjI4OTk0MTY2OGUxZDc1NTI5ZTcyZTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_920118b198d74d16b9106117f039e9bd",
+      "statement": "The tracker control reminds the engagement lead 7, 14 and 21 days after a meeting without an entry, then the line manager, and sends only when Outlook and Aladdin were both read in the same check.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/tracker/control.py#L1-L4",
+          "version": "repo-lines-v1:sha256:6a6d210c1813a3f81123246e75a67605e62ec40f9b0eb9c524678cdad4c8962b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDY2MjAzY2M4ZjJjNGYyZDIwMDNkZTA1ZDFhNjA2YWQ0OWNlNmNmYzQ3OTE2N2MyZTc2MjQ0ZmUwZjU5OWQ0MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDA1MGJjOGE5NzEzYjc2ZmQyY2NjMmVkNTU0NWJkNTRiMDYyZjU1Y2Q3YWQzMzA4ZTNjM2JhZWM1MWQ1YmY2ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTViNmU4NzA2YjQzMDQ3ZjJhNmRiNjdmMTMyNjM4NTk1NjA0ZTY3ZjM2OTY2ODc2Y2UwMTU4ZjAwNTNlNmJkMSJ9"
+        },
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/tracker/meetings.py#L17-L20",
+          "version": "repo-lines-v1:sha256:1388af5828664880e7c4289d1e12c31fc28dffa7c21fa1df0dbf7cc7a4bdc592:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDI5OWRkOWY2NjJmOTNiNzI0ZmQ2MDhiZDUxNDQwNmQxOGVjNWJiODUyZWJkMGU2MjA5MDQ2OTc3M2M0NDdjNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjA1ZDFmNjM5MDEwYjUxNWZmYTZmOTA5ZThiMzllNDMyNDdjMjQ5ODAyNDFiZjM5Y2EyYjNjZDdhMzk5ZjZiNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGNhODE1NmM0ZDM1NzhkNWMwZWJmZWI3OGExMzQyZDdlOWNmNzA0OTA1YTJiMzE4NzA5NmVjNDgyMzJhMTUzYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmU3ZGZiNDc2MTlmNGUwN2Y3MDEyN2U0ZWNmODExMDVlOGRiYzM5YTFiOWZjNTY4NTY4NTM2M2Y2NzY1ZmIwNCJ9"
+        },
+        {
+          "resource": "repo://backend/arp/domains/stewardiq/tracker/meetings.py#L196-L207",
+          "version": "repo-lines-v1:sha256:331d990ea5b31281a0f209fae50c5c44a309bd8c494d48170de8aaaed0c339b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MzZmOGFmMmRkZTU2MWY0OTU4YzMyZDVhOTE1ZDQyMDk0OTc5MTc5MDA4ZWEyOTI0ZGMzMTM3N2ViNmMzMzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5ZjA1NmJjZmMwODY0MjZmMWU2ZTAxMmZjODNiZWQ5ZTY0ZTY4N2JmNjBhNDlkYWZmZjUyN2M4ZjdkZGIyNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3OTZkOWIwMmNlZjg1YjllNWE4MWFiYTIwMDc4YzNkYzMzNjMyZDFkYTc2ZTIzODg0ZmQxYjlhNWI4MzQ0OTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://backend/arp/worker/tracker_control.py#L14-L24",
+          "version": "repo-lines-v1:sha256:7c867452c3f5e5446fc57d57518f2361aabb0729351ac8b28bfd88736c401776:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiNDNmZDkzMzRjZGQ4YTkwNGIzMDA5MzQ4NDAxOTVhZmY0YjUxYmExOWY5YzJlNTQxNDI0OTk0OThiMmY0YTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczN2IwZDk1MmI5Mzg3NDI4MDljMDY0MjMzMTk0ZDVkZGFjNjRiMmYyNGJmOWY5OTY4MDA0NzMyMjJmNDdjODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkZjAxNjhhMjJiNzQyMmViOTRmZDNiMGQ3Y2FlNzBiMjdkMGU5NTI1ZTgzNWRmODIzYzIwMjhjYTc0NjRiNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-12-24T21:43:41.614Z"
+  }
+}

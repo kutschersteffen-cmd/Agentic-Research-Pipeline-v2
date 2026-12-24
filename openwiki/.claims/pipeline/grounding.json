@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:864793b95dfa289384bc477d18491c038acb8b583a32dc923bc837d36edfe17c",
+  "pageVersion": "sha256:6c75c5253b0054a77ab71e67a2b71a6fcf9a9b7f080c04e6701b28616970c538",
   "claims": [
     {
       "id": "claim_715090cc3ec24980a21c1d60d4cb5526",
       "statement": "A citation is grounded only if its quote is found in the cited document's text by code, never by trusting the model's self-report.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/grounding.py#L191-L200",
+          "resource": "repo://backend/arp/grounding.py#L204-L213",
           "version": "repo-lines-v1:sha256:26e41677ea3bcad0721667e9e2a2624f8487f9d466907e609acc9f92bee1f173:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4NWQxMDVmN2VmN2Q5NjlkMTVlNjExZDFiMTkzZTZhZDA1ZTI1OGJlNzc5OGUyYmQyZTYyMmZhODgyOGRhMTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhZTMyZWRjN2JiNWQxN2I3ZmJkODEzMDc4MDI2YzBhZmQ3YjllMWE1NmM5MjVkMzM3YjZmNzYxNTc4NDdlYWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MDE0OWUwNjlhZDY3ZWNjZjQ3MzY0NmZmMWM3NTAwNTBkMzI5ZDExMDAxOGRjNTc2Njg3OGVhZmExZDYwN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiNzdhMDVkZjVlODE2NTEyY2QzOTczYmQxYTVmZjM3MDRiMzQ0OWMxZmNlMjlhMjAwMGM0OWQ1ZDkyYmYyMTQifQ"
         }
       ]
@@ -17,18 +17,18 @@
       "statement": "Matching tries an exact substring, then a normalised match, then a fuzzy SequenceMatcher match, and all match offsets index the original text.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/grounding.py#L126-L152",
+          "resource": "repo://backend/arp/grounding.py#L139-L165",
           "version": "repo-lines-v1:sha256:bb85b4fde54e294fe0f81cdbb0e6183e2eca5f3307a40f2e54ddf18b28e382fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlYzhhOGMxNmZlYTE3YjI0MTBiZmVmMjAyMmZjN2JmMjgzMjdiM2I0YjVjMDc4MTNkOWEzMWRiYzE1ZjgzNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTYwMGE3M2QyZTAyZjM1MmI5MGZlZjFkOGQ2MzgxMWJhNGE4ZWUwYzFiZWFhN2FlNDY1OGYzNmFhMmUxOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYjMwZjk4ZmU0N2I5MmEwY2RmOGI4M2VjMTJlY2M4OTM0YmY2YzhjODU3MGE4ZTgyYmQ2NjIyMjRjYzk4NGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3MDBiNTgxYzY2NDY3OWE0N2Y0YzM5Yzg2MDg4YjU2MGM2Y2E3Y2JkYzcyZGJiNjI4ZGUyMzUwNjEyNWY5MjgifQ"
         }
       ]
     },
     {
       "id": "claim_3dd4f7231b114976ae3fd0630930feae",
-      "statement": "Normalisation maps dashes, curly quotes and ligatures, drops soft hyphens and zero-width characters, joins PDF line-break hyphenation, collapses whitespace and lowercases while keeping a per-character offset map to the source.",
+      "statement": "Normalisation maps dashes, curly quotes, ligatures and escaped signs, drops soft hyphens and zero-width characters, joins PDF line-break hyphenation, collapses whitespace and lowercases while keeping a per-character offset map to the source.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/grounding.py#L29-L111",
-          "version": "repo-lines-v1:sha256:18c33c991cb8b5793017888423d37937fbcfd710b4b477ba7c56d084713516d4:eyJzZWxlY3RlZExpbmVDb3VudCI6ODMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzZTlmOTA1ZmQ1Y2Q5MWNlNWVkN2FlMWZjMjFjYzI0Y2U1ZGY5ZjczZmJjMjY3YjY2YTk0N2VmZGQyY2QzOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4YTZmY2I0M2NhZjAzZWY1MWY1NDMxMDE4NjljOGZlMTU4N2YzYWFhODE0MjIzYjQ1ZjA1NTcyN2YwYjA0MWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzNWM1Y2Y1M2EzMzdlYzcwZjZkZDM2YmFkMjQ1NzhjNTExOTQyMTc4ZDU0NTJlMWQyYWM0Y2ZhMWNiMzk2NmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2UzZjI0YWI0N2MyZjVhOWQzMzdmMzc3ZWQ4NTczZmE1NjU4NDA3NjQwMmYxYWYwNTRhM2RlZDYxOTQ2MmYifQ"
+          "resource": "repo://backend/arp/grounding.py#L31-L124",
+          "version": "repo-lines-v1:sha256:a9ad3b564bcc2eba1806f7ccf38d8ddc3ecae41c778704f570e4940e24400241:eyJzZWxlY3RlZExpbmVDb3VudCI6OTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzZTlmOTA1ZmQ1Y2Q5MWNlNWVkN2FlMWZjMjFjYzI0Y2U1ZGY5ZjczZmJjMjY3YjY2YTk0N2VmZGQyY2QzOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4YTZmY2I0M2NhZjAzZWY1MWY1NDMxMDE4NjljOGZlMTU4N2YzYWFhODE0MjIzYjQ1ZjA1NTcyN2YwYjA0MWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzNWM1Y2Y1M2EzMzdlYzcwZjZkZDM2YmFkMjQ1NzhjNTExOTQyMTc4ZDU0NTJlMWQyYWM0Y2ZhMWNiMzk2NmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2UzZjI0YWI0N2MyZjVhOWQzMzdmMzc3ZWQ4NTczZmE1NjU4NDA3NjQwMmYxYWYwNTRhM2RlZDYxOTQ2MmYifQ"
         }
       ]
     },
@@ -37,7 +37,7 @@
       "statement": "A fuzzy match grounds only if the longest common block covers at least the fuzzy threshold of the normalised quote and no digit lies outside that block.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/grounding.py#L141-L152",
+          "resource": "repo://backend/arp/grounding.py#L154-L165",
           "version": "repo-lines-v1:sha256:cf477ba4c0c59e1b98c94bb8f2ef0d5b3d516a468dfe1c95566f8e6e1903d162:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3Njg0YThiMTVkODhiOTMzNzVjMDdmOTQ5N2JmYmNkN2UxYjE2NTEyZjQzNjNlYmQ4ZWU1YmUyNDM0YWIxNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTYwMGE3M2QyZTAyZjM1MmI5MGZlZjFkOGQ2MzgxMWJhNGE4ZWUwYzFiZWFhN2FlNDY1OGYzNmFhMmUxOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmZjg2ZmRkOTE1NjI0NWVhZWU0YTRkYjFjZDFhZjY4ZDEyNTM1YWI4NTQ3MWNhNjQ1MDYyOWY5ODM4ODIyOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3MDBiNTgxYzY2NDY3OWE0N2Y0YzM5Yzg2MDg4YjU2MGM2Y2E3Y2JkYzcyZGJiNjI4ZGUyMzUwNjEyNWY5MjgifQ"
         }
       ]
@@ -47,11 +47,11 @@
       "statement": "Quotes under 20 normalised characters never take the fuzzy path; a short numeric quote needs a word of three or more letters, and a short non-numeric quote needs a word of two or more letters.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/grounding.py#L155-L190",
+          "resource": "repo://backend/arp/grounding.py#L168-L203",
           "version": "repo-lines-v1:sha256:bed51bf94ad2598c6faf6fa2a3c42d8f4a07fbb8f9ce95ef11261ca8312bdaa5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNTY0MjE1ZmNlYmNhN2RkODE1OTRhODAxMGE3ODI5OWMwNzU0MTQ0N2FkZWM3ZDdjYTVkM2JlODg4OTVjZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MDE0OWUwNjlhZDY3ZWNjZjQ3MzY0NmZmMWM3NTAwNTBkMzI5ZDExMDAxOGRjNTc2Njg3OGVhZmExZDYwN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhYjA4ZmI0MzFiNGVhMmNjZGI3Y2YyZmUzNzJhMjlkYjA5Y2JkZWIyMjgyZDJhZjNjZmRmMzJlNDgyNTBjYzQifQ"
         },
         {
-          "resource": "repo://backend/arp/grounding.py#L25-L26",
+          "resource": "repo://backend/arp/grounding.py#L27-L28",
           "version": "repo-lines-v1:sha256:8a6e1c0c280d1e7d87146b162a6d959bea463dab032e8f75f2f59edf2103b64f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDIzMDM0ODY4NGE0NmI0OTlkZDQ5YzQzMDZmZGNmYjgyNWZiZWY2ZDU1NjRmYzU3ZTljMWJmYWZhZTJiMDM5ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDgyNjU1MzIyNzgyMmU4ZGNiZDI4NTdkYTY5Yzk5ZGQ5YmQyYTVlZWExOGQ2NWFjNmEzYWU4ZTBlYzMwNzdhZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGFhMzUwYjhmMzgwM2MzMzUzODUxNmQ2MmU2OTZjMTdlYjM4NWUzOWFhNjkyNTJlODFlZTE0YjU4Njk5M2ViYiJ9"
         }
       ]
@@ -61,12 +61,12 @@
       "statement": "The normalised form of a document is cached in an LRU cache of 16 entries keyed on the source text, while quotes are normalised uncached.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/grounding.py#L16-L40",
-          "version": "repo-lines-v1:sha256:caf900eea68523bbbe1d53ba4473c94096d7a75799df9a6adbd603f2645d7378:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5YTQwYTQ3ZGY0NDIwNDE4Mzc3ZDViNTc1MzdhNjFiYzFjZTU3OWRhYjQzMDUyYjk0MDRlZmUzYzA2Y2FkYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjMGQwZmZiODM5NWMwNTAxNTAyMjI4ZmM3YTY5MWNkMDhiZWVkNWJhNzczNjQyYjJhNTFmOTA4NWIzODA3OWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhZTU4YmUxNjg0YmE2ZTA3YzBkMjc3N2EzZThhNWIwNjY4MzdkZGUyZWE2NTcxODkxYWNlYzdlOTYwMjBkYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM2Nzc3YTk3NmI3YWM1YjAyOTBjOThlOTRiZDA2ZWUzMjk1ODNiNzAyZGJkMTQ5YTc3ZmQwZDY0MDI3YmQwYmMifQ"
+          "resource": "repo://backend/arp/grounding.py#L18-L48",
+          "version": "repo-lines-v1:sha256:fd18ae8466585d743d232346313e87b35d3ec9dba88c8a17c4f15e7dfd8e62ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5YTQwYTQ3ZGY0NDIwNDE4Mzc3ZDViNTc1MzdhNjFiYzFjZTU3OWRhYjQzMDUyYjk0MDRlZmUzYzA2Y2FkYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjMGQwZmZiODM5NWMwNTAxNTAyMjI4ZmM3YTY5MWNkMDhiZWVkNWJhNzczNjQyYjJhNTFmOTA4NWIzODA3OWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhZTU4YmUxNjg0YmE2ZTA3YzBkMjc3N2EzZThhNWIwNjY4MzdkZGUyZWE2NTcxODkxYWNlYzdlOTYwMjBkYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM2Nzc3YTk3NmI3YWM1YjAyOTBjOThlOTRiZDA2ZWUzMjk1ODNiNzAyZGJkMTQ5YTc3ZmQwZDY0MDI3YmQwYmMifQ"
         },
         {
-          "resource": "repo://backend/arp/grounding.py#L57-L76",
-          "version": "repo-lines-v1:sha256:bea23c1cabc4e4b5ef78f40cd9ee3717beaad14bf817552b3b27a692e7e3d429:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzOGM4ZjdjNjFkYzhlMmQ2NjY2OGMyYjdkMDBmNmEzNDdlYzcwY2RmNjg1ZTVmYTg3OWQ4YTk0Y2ZiMWRhMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2YTcxNTI1NzJlZTg0ZjEwOTA2Yzc0YjlmMmE5MjQzNGRkYWIwZTNjNDI4MTNiMDRlNTk3ZWZjZWM5NTFiMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MDE0OWUwNjlhZDY3ZWNjZjQ3MzY0NmZmMWM3NTAwNTBkMzI5ZDExMDAxOGRjNTc2Njg3OGVhZmExZDYwN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwYmFiZGU5OWYxMDlkZDI0ZjE2YjE4YWZmNGRmN2EzOGJiMmI0OGRlN2ExZmE4OWJlOWYxMmFjMDNmMWIwNWYifQ"
+          "resource": "repo://backend/arp/grounding.py#L65-L84",
+          "version": "repo-lines-v1:sha256:ff123155eda6dd70266a32dd680711eecd5e2893e7a7c5d161c2a78508e51269:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzOGM4ZjdjNjFkYzhlMmQ2NjY2OGMyYjdkMDBmNmEzNDdlYzcwY2RmNjg1ZTVmYTg3OWQ4YTk0Y2ZiMWRhMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2YTcxNTI1NzJlZTg0ZjEwOTA2Yzc0YjlmMmE5MjQzNGRkYWIwZTNjNDI4MTNiMDRlNTk3ZWZjZWM5NTFiMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MDE0OWUwNjlhZDY3ZWNjZjQ3MzY0NmZmMWM3NTAwNTBkMzI5ZDExMDAxOGRjNTc2Njg3OGVhZmExZDYwN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwYmFiZGU5OWYxMDlkZDI0ZjE2YjE4YWZmNGRmN2EzOGJiMmI0OGRlN2ExZmE4OWJlOWYxMmFjMDNmMWIwNWYifQ"
         }
       ]
     },
@@ -75,18 +75,18 @@
       "statement": "With passages supplied, a quote grounds only inside a shown passage of its own document, the reported passage is searched first, and passage_id is rewritten to the passage containing the match.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/grounding.py#L262-L321",
-          "version": "repo-lines-v1:sha256:e56d33ee7f0bf6a26dc9e598d9a02e9cf2fce517bd9a82d3040fffffec0f9223:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNDhjYjdkYjQyMzc2YTcxODkwMzFlYzU1ZGMzNGQzZTYyNGRjZTNkNTkxYmUzZmI0ZTIzYTg4NjQ5MmYxNjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYjE3NDdiNjZjY2MyMmE2ODgyNWQ4MzZhNWY5YTlhYWUwZTUzYzJjNjNmMWRiYWI0Y2I2NWFmODY0NjczNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjZDU2YjQ5ZTM4NTkwMTkxZjA3OGIyNTdkZDRkM2VjM2Q2MmYyZmM5ODk3NWFjNzBlOTVjMTg4MWVjODQ0OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://backend/arp/grounding.py#L275-L335",
+          "version": "repo-lines-v1:sha256:39fc31486c1730bb170189db278acc20514fa07542c5ac2dafd277036e20608c:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNDhjYjdkYjQyMzc2YTcxODkwMzFlYzU1ZGMzNGQzZTYyNGRjZTNkNTkxYmUzZmI0ZTIzYTg4NjQ5MmYxNjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYjE3NDdiNjZjY2MyMmE2ODgyNWQ4MzZhNWY5YTlhYWUwZTUzYzJjNjNmMWRiYWI0Y2I2NWFmODY0NjczNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjZDU2YjQ5ZTM4NTkwMTkxZjA3OGIyNTdkZDRkM2VjM2Q2MmYyZmM5ODk3NWFjNzBlOTVjMTg4MWVjODQ0OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_f428a8b45c9d4a25a44f1c86e4154179",
-      "statement": "ground_citations clears all location fields and fills page, sheet, table_ref, span text, offsets, match method and score, content_key and parser_version only from a verified match.",
+      "statement": "ground_citations clears all location fields and fills page, sheet, table_ref, span text, offsets, match method and score, content_key and parser_version only from a verified match, whose span is widened when it would cut a number.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/grounding.py#L262-L321",
-          "version": "repo-lines-v1:sha256:e56d33ee7f0bf6a26dc9e598d9a02e9cf2fce517bd9a82d3040fffffec0f9223:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNDhjYjdkYjQyMzc2YTcxODkwMzFlYzU1ZGMzNGQzZTYyNGRjZTNkNTkxYmUzZmI0ZTIzYTg4NjQ5MmYxNjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYjE3NDdiNjZjY2MyMmE2ODgyNWQ4MzZhNWY5YTlhYWUwZTUzYzJjNjNmMWRiYWI0Y2I2NWFmODY0NjczNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjZDU2YjQ5ZTM4NTkwMTkxZjA3OGIyNTdkZDRkM2VjM2Q2MmYyZmM5ODk3NWFjNzBlOTVjMTg4MWVjODQ0OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://backend/arp/grounding.py#L275-L335",
+          "version": "repo-lines-v1:sha256:39fc31486c1730bb170189db278acc20514fa07542c5ac2dafd277036e20608c:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNDhjYjdkYjQyMzc2YTcxODkwMzFlYzU1ZGMzNGQzZTYyNGRjZTNkNTkxYmUzZmI0ZTIzYTg4NjQ5MmYxNjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYjE3NDdiNjZjY2MyMmE2ODgyNWQ4MzZhNWY5YTlhYWUwZTUzYzJjNjNmMWRiYWI0Y2I2NWFmODY0NjczNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjZDU2YjQ5ZTM4NTkwMTkxZjA3OGIyNTdkZDRkM2VjM2Q2MmYyZmM5ODk3NWFjNzBlOTVjMTg4MWVjODQ0OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -95,7 +95,7 @@
       "statement": "table_ref names the table the match starts in and the first data cell the match overlaps.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/grounding.py#L218-L230",
+          "resource": "repo://backend/arp/grounding.py#L231-L243",
           "version": "repo-lines-v1:sha256:d094515e90f168d7fb0a26544fe23a805d502062550966f0d61968c5dec71632:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjOGQxZTI2ZjdiYWI3MDgzMGQ3YzY1ODIyYzE2NTc2NTUzNzI0ODM4Mzc4MjE1ZWE4ZmMxYzE1NDE5MDYwMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTYwMGE3M2QyZTAyZjM1MmI5MGZlZjFkOGQ2MzgxMWJhNGE4ZWUwYzFiZWFhN2FlNDY1OGYzNmFhMmUxOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0ZmYxODQ1YmQ2ZmY2MzljMzVmZDNiNTE3N2RkYzNjZWQwY2QyNmRjNjc1OWIwMzlhZjlhN2FjZDE2ZTc1MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNzkwM2YyMjQyNDdjMTJiNjAwZjMyOGIwNmQwMWY5ODFhZDAzZmZkODU3MWQwYWU1ODkyNzk2Y2U3ZjczOWYifQ"
         }
       ]
@@ -105,7 +105,7 @@
       "statement": "A claim is grounded when every citation grounds; a claim with no citations is grounded only if the claim itself is empty.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/grounding.py#L233-L259",
+          "resource": "repo://backend/arp/grounding.py#L246-L272",
           "version": "repo-lines-v1:sha256:5dbbe545e50cdc8d435740d9f48a2274bf8a51804eb15dbfba5994f01d325d29:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyYjU0NWEzZmNjMTRjOTE4OGM0ZWFiZThmODJlNzVlODdhOGEwMDY2OWFjZDhhYzVhYzlkNDk1ZjQ1MjZhZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyMGUxZTJhOTY4YTg0MzIxZDI1NzhkY2ViOTBmNmJjZTdmNTg3Mjc1YzU0NWMyNjYxZTQ1ZGY5ZDhmYTJlMzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MDE0OWUwNjlhZDY3ZWNjZjQ3MzY0NmZmMWM3NTAwNTBkMzI5ZDExMDAxOGRjNTc2Njg3OGVhZmExZDYwN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwMmJhZjFhNTg5OTBkMmZiOGE4MzMxMzlhZDllZWZlNjU1YmFiNTNiNDM0MzI2NzA3NDY1YzcwZDVkNjRhZDEifQ"
         }
       ]
@@ -115,12 +115,12 @@
       "statement": "The default grounding fuzzy threshold is 0.92 and is part of each extraction field's input hash.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/config.py#L400-L402",
+          "resource": "repo://backend/arp/config.py#L432-L434",
           "version": "repo-lines-v1:sha256:cc50b25c422aa05efcabe3eed9ba5fe8174026cf0f1ec2cdfb82b594fae41c86:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ0YWY3MjUyOTQxYzczODliNGYxMjFlZWZjZTYwNWViMTFlYmY4ZWYzMDljYWY5MTY3OGM3NDMzNGVjMTI1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGIyZDU3MzI1ZDFkNmQ2NzBhYzU5YTdhZTRhZWMzZTNhYWI0NjAwMzFkOWJkMDllZjJkODVkZWNhOWIxMjg3NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmU5NGMwYWI0OGNjNjM0ZDMyODEyNWRjYzYwMmI0YmQ5MjkwZTBlMGFkOWFiNmYzMTViM2MxM2NhN2U3ZDJlMyJ9"
         },
         {
-          "resource": "repo://backend/arp/extraction/pipeline.py#L135-L147",
-          "version": "repo-lines-v1:sha256:db608372ac82ad923f45c2d60abce5e99d86c7b698ba0f2c46f77b088f23aa15:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1ZjJjNTQ0ZjNiMTgwZjMyZWY1ZjMxY2I4NDZjMTM2ZTdhZGFmODhmZjEyOGJhNmMwMjFiYzE0YmUyY2UxMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkNzBhZDVlNTMyZjIzZWRkZGRmOGIyM2ZlMGI4NGNlNWM1MTdjMDI4MzUwYTM5MGI2OGMwMGE4ZjRiZDAzMDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZTg3YTkwY2Y5MDBmMDZmZjdkOGYwNGEwOTVlNzNkYzEyMzlkYjVjZjc4NjQ2M2Q1NGQ5N2E2MzQ5YTQ4NzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkOGNlMTRhYzQyOGFhN2VlNWFhMDdhZGY0NmVhZTIzYTA2ZGE1NTlkZjVjMDg1YTY2YzUxNWRkNTY4YmRjYTUifQ"
+          "resource": "repo://backend/arp/extraction/pipeline.py#L157-L170",
+          "version": "repo-lines-v1:sha256:a6d23954865a543abd579ebf93b4a2230975e8897cee9016c6691facca78a925:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1ZjJjNTQ0ZjNiMTgwZjMyZWY1ZjMxY2I4NDZjMTM2ZTdhZGFmODhmZjEyOGJhNmMwMjFiYzE0YmUyY2UxMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkNzBhZDVlNTMyZjIzZWRkZGRmOGIyM2ZlMGI4NGNlNWM1MTdjMDI4MzUwYTM5MGI2OGMwMGE4ZjRiZDAzMDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzYmY1NDBiNGRiMzgyN2FkZjE2NDI5ZGJhOGIxZTBjNDI4OWM5YzJmOTUyNTUxZWFiYWUxZTM0OGFhNmUyNGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkOGNlMTRhYzQyOGFhN2VlNWFhMDdhZGY0NmVhZTIzYTA2ZGE1NTlkZjVjMDg1YTY2YzUxNWRkNTY4YmRjYTUifQ"
         }
       ]
     },
@@ -129,8 +129,8 @@
       "statement": "Publish re-grounding matches a stored citation again against the stored text for its parser version, first within 200 characters of the stored span, and reports ok, offset_moved, not_grounded or text_unavailable.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/publish/gate.py#L60-L94",
-          "version": "repo-lines-v1:sha256:27662609f83c656cf1fb6b853d04cc5ef9a15ece2fc0951ef5eaa652671d43e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzYjkyNjA2YTQxOWUyZTA1YTk2MTUxZWUzYTI5MjcyNDNiOGJkOGQwMWE0NmUwZDU2Zjk3ZWJjMzNkZTFkMDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhMDBhOWNkNDY0MWVhMWI2NmY2OTgwODg4YTEyMWM1MzdiNDlmZTY2NWE1MGI1NzFjM2IzODU4YzY2MjVhODQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0YzAyNmMxMDRjYzUyODE5NDYwNzM2NTA3ODBlODE3Yjc4NDI5OTUyNDk3ZDBhZmYzZjI0NWU0OTI3OTFiYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4Zjg0MDU5NTIzZDNiY2Q0MTUwMjQ1YWQ0NzNkYWVjNzBiMTA1YTA2YTQ4N2JiOTk5MzM0NDQ4NzM1OTMxNjgifQ"
+          "resource": "repo://backend/arp/publish/gate.py#L60-L96",
+          "version": "repo-lines-v1:sha256:f6456c8072d479903030a89c0ada979a092de77f9fd537754529fb5d4d4b1e38:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzYjkyNjA2YTQxOWUyZTA1YTk2MTUxZWUzYTI5MjcyNDNiOGJkOGQwMWE0NmUwZDU2Zjk3ZWJjMzNkZTFkMDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhMDBhOWNkNDY0MWVhMWI2NmY2OTgwODg4YTEyMWM1MzdiNDlmZTY2NWE1MGI1NzFjM2IzODU4YzY2MjVhODQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0YzAyNmMxMDRjYzUyODE5NDYwNzM2NTA3ODBlODE3Yjc4NDI5OTUyNDk3ZDBhZmYzZjI0NWU0OTI3OTFiYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4Zjg0MDU5NTIzZDNiY2Q0MTUwMjQ1YWQ0NzNkYWVjNzBiMTA1YTA2YTQ4N2JiOTk5MzM0NDQ4NzM1OTMxNjgifQ"
         }
       ]
     },
@@ -140,13 +140,13 @@
       "evidence": [
         {
           "resource": "repo://backend/arp/orchestration/reground.py#L1-L30",
-          "version": "repo-lines-v1:sha256:a3d173da29bd110706bae5628e380878251b9e614705b58f73d57ed0ff7b049f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiNzdjN2U0YTlmMDk4Y2RhOWMwYjNlZTQ5MDVjNmM1MmY4Y2M4Mjg0ZDc0MjNjOTBjNzAwNjRiZmM4NjBlNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMWU4YjNhNjZjNjI2NTkzNDcyOTNmZTVkMWM2YTI5ZjFiMDYwNDUwNzMyZDNiYWRjOGNmMGUxZTUyZGYxZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjNGY0ZDhhZTJjODFlMjk2M2YwNTA5NTM4NWVjOWJhNzFmNDc3MzdlZTE1ODkzZjE2NWZiZDQ4NTVmOGM5MjQifQ"
+          "version": "repo-lines-v1:sha256:e99876a705f2a4653ea16df0fd5f9b40db4aa765bd9538ff81d8715ad1a8d685:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiNzdjN2U0YTlmMDk4Y2RhOWMwYjNlZTQ5MDVjNmM1MmY4Y2M4Mjg0ZDc0MjNjOTBjNzAwNjRiZmM4NjBlNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMWU4YjNhNjZjNjI2NTkzNDcyOTNmZTVkMWM2YTI5ZjFiMDYwNDUwNzMyZDNiYWRjOGNmMGUxZTUyZGYxZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjNGY0ZDhhZTJjODFlMjk2M2YwNTA5NTM4NWVjOWJhNzFmNDc3MzdlZTE1ODkzZjE2NWZiZDQ4NTVmOGM5MjQifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-12-20T17:32:31.802Z"
+    "at": "2026-12-24T21:43:41.614Z"
   }
 }
