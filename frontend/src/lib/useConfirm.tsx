@@ -3,7 +3,7 @@ import { Modal } from "../components/Modal";
 
 type Question = { title: string; text: string; yes: string; no: string };
 
-export const DISCARD: Question = { title: "Discard your changes?", text: "What you changed since the last save is lost.", yes: "Discard", no: "Keep editing" };
+export const DISCARD: Question = { title: "Discard your changes?", text: "What you changed here is lost.", yes: "Discard", no: "Keep editing" };
 
 /** A question before a step that loses something, in the app's own dialog (never `window.confirm`). `ask(question, then)` opens it and
  * runs `then` on yes. Returns the dialog to render. */

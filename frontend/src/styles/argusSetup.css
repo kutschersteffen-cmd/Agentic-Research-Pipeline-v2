@@ -61,7 +61,7 @@
 .stp-rail .argus-held { grid-column: 1 / -1; grid-row: 3; min-width: 0; padding: 0 0 8px; border: 0; }
 .argus-held legend { float: left; margin: 0 16px 0 0; padding: 8px 0 0; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
 .argus-held-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
-.argus-held-bar input[type="search"] { flex: 1 1 200px; width: auto; max-width: 320px; margin: 0; }
+.argus-held-bar input[type="search"] { flex: 1 1 200px; width: auto; min-width: 0; max-width: 320px; margin: 0; }
 .argus-held-bar button { min-width: 136px; margin: 0 0 0 auto; } /* the count in it does not move the row */
 .argus-held label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
 .argus-held input[type="checkbox"] { flex: none; margin: 0; }

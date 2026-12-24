@@ -11,6 +11,7 @@ import { ownMeetings, contactPath, dueText, kindText, SENT_TEXT, summaryOf, titl
 import type { Meeting } from "./companyStewardship";
 import "./companyStewardship.css";
 import { Icon } from "../../../components/Icon";
+import { apiMessage } from "../../../lib/apiError";
 
 function Points({ points }: { points: Contact["points"] }) {
   if (!points.length) return null;
@@ -154,7 +155,7 @@ export function ContactPage({ companyRef, contactId }: { companyRef: string; con
   return (
     <div className="page wb-page">
       <header className="page-bar"><h1>{head?.name ?? "Company"}</h1></header>
-      {error ? <p className="error-text" role="alert">{error.message}</p>
+      {error ? <p className="error-text" role="alert">{apiMessage(error)}</p>
         : !head || !page.data || !meetings.data ? <p className="muted loading" role="status">Loading…</p>
         : <Loaded companyRef={companyRef} companyId={head.id} name={head.name} page={page.data} meetings={meetings.data} contactId={contactId} />}
     </div>

@@ -14,6 +14,7 @@ import { ShareholderMeetings } from "./ShareholderMeetings";
 import { people, type Contact, type Engagement, type Page, type ThemeWithoutObjective } from "./stewardshipPage";
 import { TimelineView } from "./TimelineView";
 import { TopicsView } from "./TopicsView";
+import { apiMessage } from "../../../lib/apiError";
 import "./companyStewardship.css";
 import "./company360.css";
 
@@ -67,7 +68,7 @@ export function CompanyStewardship({ companyRef, companyId, mayAct, openSource }
   const holding = useHolders(companyRef);
   const [params, setParams] = useSearchParams();
   const error = page.error ?? meetings.error ?? data.error;
-  if (error) return <p className="error-text" role="alert">{error.message}</p>;
+  if (error) return <p className="error-text" role="alert">{apiMessage(error)}</p>;
   if (!page.data || !meetings.data || !data.data || holding.isPending) return <p className="muted loading" role="status">Loading…</p>;
 
   const { contacts, engagements, programmes } = page.data;

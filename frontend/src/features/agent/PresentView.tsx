@@ -12,6 +12,7 @@ import { Fold } from "./PlanRecord";
 import { StepList } from "./StepList";
 import { WorkButton } from "../../components/WorkButton";
 import { Icon } from "../../components/Icon";
+import { apiMessage } from "../../lib/apiError";
 
 const slideCount = (n: number): string => (n === 1 ? "1 slide" : `${n} slides`);
 
@@ -137,7 +138,7 @@ function Slides({ p, canEdit, onFix }: { p: Present; canEdit: boolean; onFix: (t
       {error && (
         <div className="ag-dec">
           <p role="alert"><b>{review === null ? "The file could not be downloaded." : `Slide ${review} needs your review.`}</b><br />
-            {review === null ? error.message : `${remarks.map((r) => `${r.replace(/\.$/, "")}. `).join("")}Look at the slide, then accept it or ask ARP for a change.`}</p>
+            {review === null ? apiMessage(error.message) : `${remarks.map((r) => `${r.replace(/\.$/, "")}. `).join("")}Look at the slide, then accept it or ask ARP for a change.`}</p>
           {review !== null && canEdit && (
             <WorkButton className="secondary ag-btn" onClick={() => api.approveSlide(m.report_id, review).then(() => download(error.file),
               (e: Error) => setError({ file: error.file, message: e.message }))}>Accept slide {review}</WorkButton>

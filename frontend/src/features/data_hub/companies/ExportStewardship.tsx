@@ -4,6 +4,7 @@ import type { S } from "../../../types";
 import { exportStewardship } from "./api";
 import "./companyPanel.css";
 import { Icon } from "../../../components/Icon";
+import { apiMessage } from "../../../lib/apiError";
 
 type Part = S["ExportRequest"]["parts"][number];
 type Format = S["ExportRequest"]["format"];
@@ -40,7 +41,7 @@ export function ExportStewardship({ companyId, name, contact, onCancel }: Props)
         <legend>Format</legend>
         {formats.map(([id, label]) => <label key={id}><input type="radio" name="format" checked={format === id} onChange={() => setFormat(id)} />{label}</label>)}
       </fieldset>
-      {download.isError && <p className="error-text" role="alert">{download.error.message}</p>}
+      {download.isError && <p className="error-text" role="alert">{apiMessage(download.error)}</p>}
       <div className="row-actions">
         <button type="submit" disabled={download.isPending || !chosen.some((p) => p !== "names")} aria-busy={download.isPending}><Icon name="Download" />Download</button>
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>

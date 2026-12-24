@@ -6,6 +6,7 @@ import { useStewardship, useStewardshipChanged } from "./companyQueries";
 import { againstReason } from "./companyStewardship";
 import "./companyPanel.css";
 import { Icon } from "../../../components/Icon";
+import { apiMessage } from "../../../lib/apiError";
 
 type Severity = S["IssueSeverity"];
 const PRIORITIES: [Severity, string][] = [["low", "Low"], ["medium", "Medium"], ["high", "High"]];
@@ -34,7 +35,7 @@ function EngagementForm({ companyId, suggested, onStarted, onCancel }: Props & {
         {PRIORITIES.map(([id, label]) => <label key={id}><input type="radio" name="priority" checked={severity === id} onChange={() => setSeverity(id)} />{label}</label>)}
       </fieldset>
       <p className="muted">Opens in StewardIQ at the stage Identified. Nothing is sent to the company.</p>
-      {start.isError && <p className="error-text" role="alert">{start.error.message}</p>}
+      {start.isError && <p className="error-text" role="alert">{apiMessage(start.error)}</p>}
       <div className="row-actions">
         <button type="submit" disabled={start.isPending} aria-busy={start.isPending}><Icon name="Start" />Start engagement</button>
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>

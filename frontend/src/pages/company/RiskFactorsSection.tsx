@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import type { CompanyRiskFactors } from "../../types";
 import { riskMeta, themeLabel, themeOptions } from "./riskFactors";
+import { apiMessage } from "../../lib/apiError";
 
 const LIMIT = 10;
 
@@ -13,7 +14,7 @@ export function RiskFactorsSection({ companyRef, onOpenTrail }: { companyRef: st
   const [all, setAll] = useState(false);
 
   useEffect(() => {
-    api.getCompanyRiskFactors(companyRef).then(setData, (err: Error) => setError(err.message));
+    api.getCompanyRiskFactors(companyRef).then(setData, (err: Error) => setError(apiMessage(err)));
   }, [companyRef]);
 
   if (data && !data.risks?.length) return null;  // also when an older or mocked response lacks `risks`

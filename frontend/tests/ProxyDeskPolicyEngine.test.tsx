@@ -215,6 +215,17 @@ describe("Rules", () => {
     expect((screen.getByRole("switch", { name: "Severance: on" })).getAttribute("aria-checked")).toBe("true");
   });
 
+  it("asks before leaving while another card still has changes", async () => {
+    mount();
+    fireEvent.click(await screen.findByRole("switch", { name: "Climate targets: on" }));
+    await screen.findByText("1 rule changed");
+    fireEvent.click(card("Strict board"));
+    await waitFor(() => expect(screen.queryByText("1 rule changed")).toBeNull());
+    const leave = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leave);
+    expect(leave.defaultPrevented).toBe(true);
+  });
+
   it("moves a limit with the slider and saves the house policy as a draft", async () => {
     mount();
     fireEvent.change(await screen.findByLabelText("Attendance: limit"), { target: { value: "80" } });

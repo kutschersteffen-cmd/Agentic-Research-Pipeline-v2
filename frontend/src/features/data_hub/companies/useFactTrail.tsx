@@ -4,6 +4,7 @@ import { InspectorModal } from "../../../components/InspectorModal";
 import { useFactTrailSource } from "../../../pages/company/useFactTrailSource";
 import type { FactCitation, FactTrail } from "../../../types";
 import { webUrl } from "./ledgerFormat";
+import { apiMessage } from "../../../lib/apiError";
 
 /** Opens a value's fact trail in the right panel, and a cited document of it in `viewer`, which the page renders. */
 export function useFactTrail() {
@@ -18,7 +19,7 @@ export function useFactTrail() {
     let live = true;
     setTrail(null);
     setTrailError("");
-    api.getFactTrail(selected).then((t) => live && setTrail(t), (err: Error) => live && setTrailError(err.message));
+    api.getFactTrail(selected).then((t) => live && setTrail(t), (err: Error) => live && setTrailError(apiMessage(err)));
     return () => {
       live = false;
     };

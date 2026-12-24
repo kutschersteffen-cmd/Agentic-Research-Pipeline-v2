@@ -15,6 +15,7 @@ import { DetailsButton, DocumentPane } from "./panes";
 import { PageReader } from "./PageReader";
 import "./library.css";
 import { Icon } from "../../../components/Icon";
+import { apiMessage } from "../../../lib/apiError";
 
 type Doc = S["LibraryDocumentPage"];
 
@@ -64,7 +65,7 @@ function Actions({ doc }: { doc: Doc }) {
       await setHidden(doc.doc_id, hidden);
       await Promise.all([client.invalidateQueries({ queryKey: ["library-document", doc.doc_id] }), client.invalidateQueries({ queryKey: ["library"] })]);
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     }
   };
   const source = doc.source_url && /^https?:\/\//i.test(doc.source_url) ? doc.source_url : null;

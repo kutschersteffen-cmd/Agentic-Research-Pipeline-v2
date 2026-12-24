@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../../api/client";
 import { insertCaseStudy, rfpCaseStudies } from "./api";
+import { apiMessage } from "../../../lib/apiError";
 import "./companyPanel.css";
 
 const RFPS = "#/agent?mode=rfp";
@@ -15,7 +16,7 @@ export function UseInRfp({ companyId, onCancel }: Props) {
   const studies = useQuery({ queryKey: ["rfp", "case-studies", companyId], queryFn: () => rfpCaseStudies(companyId), staleTime: 0 });
   const projects = useQuery({ queryKey: ["rfp", "projects"], queryFn: api.listRfpProjects, staleTime: 0 });
   const error = studies.error ?? projects.error;
-  if (error) return <p className="error-text" role="alert">{error.message}</p>;
+  if (error) return <p className="error-text" role="alert">{apiMessage(error)}</p>;
   if (!studies.data || !projects.data) return <p className="muted loading" role="status">Loading…</p>;
   const { released, engagements } = studies.data;
   if (released.length === 0) {
@@ -99,7 +100,7 @@ function Choose({ released, projects, onCancel }: { released: Study[]; projects:
         <h3>Preview</h3>
         <p className="co-preview co-pick">{study.text}</p>
       </div>
-      {insert.isError && <p className="error-text" role="alert">{insert.error.message}</p>}
+      {insert.isError && <p className="error-text" role="alert">{apiMessage(insert.error)}</p>}
       <div className="row-actions">
         <button type="submit" disabled={!chosen || insert.isPending} aria-busy={insert.isPending}>Insert as draft</button>
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>

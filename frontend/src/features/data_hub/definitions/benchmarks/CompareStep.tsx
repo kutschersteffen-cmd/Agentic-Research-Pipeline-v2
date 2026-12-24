@@ -58,7 +58,7 @@ export function CompareStep({ bm, canEdit, schemaName }: { bm: View; canEdit: bo
             </select>
           )}
         </Labeled>
-        <WorkButton className="secondary" onClick={() => downloadComparison(bm.benchmark_id, data.run.run_id as string, data.period_end).catch((e: Error) => setError(e.message))}><Icon name="Download" />
+        <WorkButton className="secondary" onClick={() => downloadComparison(bm.benchmark_id, data.run.run_id as string, data.period_end).catch((e: Error) => setError(apiMessage(e)))}><Icon name="Download" />
           Export CSV
         </WorkButton>
       </div>

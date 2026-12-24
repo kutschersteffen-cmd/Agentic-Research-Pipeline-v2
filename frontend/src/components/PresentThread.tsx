@@ -12,6 +12,7 @@ import type {
   Finding, PresentationIn, PresentationRow, PresentationSources, QuantitativeDataset, RefineTurn, ReportManifest, RunManifest, Storyline,
   TemplateStyleProfile,
 } from "../types";
+import { apiMessage } from "../lib/apiError";
 
 const RUNNING_MS = 1000; // while a turn runs or the report is gathering or building
 const IDLE_MS = 3000;
@@ -24,7 +25,7 @@ export function usePresentations(): { rows: PresentationRow[]; error: string | n
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(() => api.listPresentations().then(
     (r) => { setRows(r); setError(null); },
-    (e: Error) => setError(`Present threads could not be loaded: ${e.message}.`),
+    (e: Error) => setError(`Present threads could not be loaded: ${apiMessage(e)}.`),
   ), []);
   usePoll(reload, IDLE_MS);
   return { rows, error, reload };
@@ -85,7 +86,7 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
       }
       setLoadError(null);
     } catch (e) {
-      if (shown.current === asked) setLoadError((e as Error).message);
+      if (shown.current === asked) setLoadError(apiMessage(e));
     }
   }, [reportId]);
 
@@ -133,10 +134,10 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
         return null;
       } catch (e) {
         if (shown.current === asked) {
-          setActionError((e as Error).message);
+          setActionError(apiMessage(e));
           savedLines.current = ""; // leaving a line tries again
         }
-        return (e as Error).message;
+        return apiMessage(e);
       }
     });
   }
@@ -170,7 +171,7 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
       await fn();
       await reload();
     } catch (e) {
-      if (shown.current === asked) setActionError((e as Error).message);
+      if (shown.current === asked) setActionError(apiMessage(e));
     } finally {
       setWorking(null);
     }
@@ -287,7 +288,7 @@ function PresentControls({ draft, onChange, disabled }: { draft: PresentDraft; o
         }
       }
     } catch (e) {
-      setError((e as Error).message);
+      setError(apiMessage(e));
     } finally {
       onChange(next);
       setAttaching(false);

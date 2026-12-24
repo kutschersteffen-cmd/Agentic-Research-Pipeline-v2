@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PROJECT, workbench, type Citation } from "../../lib/transitionWorkbench";
 import { Icon } from "../../components/Icon";
+import { apiMessage } from "../../lib/apiError";
 
 type Result = { source_id: string; title: string; url: string; snippet: string; authority_score: number };
 export type Approved = { source_id: string; title: string; isDoc: boolean };
@@ -41,7 +42,7 @@ export function ResearchPane({ agent, onDraft, onOpen }: {
       session.current ??= (await r.newSession(PROJECT)).session_id;
       return await f(session.current);
     } catch (e) {
-      setError((e as Error).message);
+      setError(apiMessage(e));
       return undefined;
     } finally {
       setBusy("");

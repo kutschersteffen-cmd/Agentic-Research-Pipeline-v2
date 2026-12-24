@@ -8,6 +8,7 @@ import { fieldItemKey } from "../../lib/reviewKeys";
 import { useListSearch } from "../../lib/useListSearch";
 import type { ExtractedField, ExtractionRecord, ObjectFields } from "../../types";
 import { Icon } from "../Icon";
+import { apiMessage } from "../../lib/apiError";
 
 interface Props {
   record: ExtractionRecord;
@@ -40,7 +41,7 @@ export function FactsByObject({ record, objectFields, onSource, onDecided }: Pro
       announce(`Approved: ${fieldTitle(fact.field_name)}, ${fact.object_name}`);
       await onDecided();
     } catch (e) {
-      setError(`${fieldTitle(fact.field_name)} could not be approved: ${(e as Error).message}`);
+      setError(`${fieldTitle(fact.field_name)} could not be approved: ${apiMessage(e)}`);
     } finally {
       setBusy(null);
     }

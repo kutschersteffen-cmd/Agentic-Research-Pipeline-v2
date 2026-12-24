@@ -253,7 +253,7 @@
 .plain-table tr[aria-selected="true"], .plain-table tr[aria-current="true"] { font-weight: 600; }
 .plain-table tbody tr[tabindex] { cursor: pointer; }
 .plain-table tbody tr[tabindex]:focus-visible { outline: 2px solid var(--arp-navy); outline-offset: -2px; }
-.run-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-bottom: 12px; }
+.run-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 12px; }
 .run-tools .chips { margin: 0; }
 .run-tools .list-search { flex: 1 1 320px; margin: 0; }
 .wb-plain { margin: 0; padding: 0; list-style: none; }

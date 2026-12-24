@@ -29,6 +29,7 @@ import { rowWalkthroughHref } from "../lib/walkthrough";
 import { passageLabel, passageSummary } from "../lib/passages";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
+import { apiMessage } from "../lib/apiError";
 
 /** What read the file, out of the list of tools a parser version names: "docling 2.140.0". The whole list is the cell's tooltip. */
 const parserName = (version: string) => (/\b(docling|esef|trafilatura)=([\d.]+)/.exec(version)?.slice(1, 3).join(" ")) ?? version;
@@ -95,7 +96,7 @@ function RunResultsView() {
       setExtractionReviewDecisions(decisionsRes.decisions);
       setExtractionStates(decisionsRes.states);
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     }
   }
 
@@ -183,7 +184,7 @@ function CompanyResultsView() {
       const docsRes = (await api.listDocuments(id)) as { documents: CompanyDocumentRow[] };
       setDocuments(docsRes.documents);
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     }
   }
 

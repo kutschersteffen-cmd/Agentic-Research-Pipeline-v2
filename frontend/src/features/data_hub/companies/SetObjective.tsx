@@ -5,6 +5,7 @@ import { useStewardshipChanged } from "./companyQueries";
 import type { ThemeWithoutObjective } from "./stewardshipPage";
 import "./companyPanel.css";
 import { Icon } from "../../../components/Icon";
+import { apiMessage } from "../../../lib/apiError";
 
 type Props = { companyId: string; line: ThemeWithoutObjective; onClose: () => void };
 
@@ -32,7 +33,7 @@ export function SetObjective({ companyId, line, onClose }: Props) {
       <label className="field-label">Measured by<input value={measuredBy} onChange={(e) => setMeasuredBy(e.target.value)} /></label>
       <label className="field-label">Next step<input required={!!due} value={nextStep} onChange={(e) => setNextStep(e.target.value)} /></label>
       <label className="field-label">Due<input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
-      {save.isError && <p className="error-text" role="alert">{save.error.message}</p>}
+      {save.isError && <p className="error-text" role="alert">{apiMessage(save.error)}</p>}
       <div className="row-actions">
         <button type="submit" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
         <button type="button" className="secondary" onClick={onClose}>Cancel</button>

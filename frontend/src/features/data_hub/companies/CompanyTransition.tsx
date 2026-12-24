@@ -9,6 +9,7 @@ import type { S } from "../../../types";
 import type { OpenSource } from "./CompanyPage";
 import { issuerRefOf } from "./companyQueries";
 import { PlanAlignment } from "./PlanAlignment";
+import { apiMessage } from "../../../lib/apiError";
 
 type Indicator = CompanyDetail["walk_talk_indicators"][number];
 const PILLARS = ["target", "governance", "strategy", "tracking"];
@@ -79,7 +80,7 @@ function Indicators({ rows, evidence, openSource }: { rows: Indicator[]; evidenc
 function Barriers({ project, sector }: { project: string; sector: string | null }) {
   const matrix = useQuery({ queryKey: ["transition", "matrix", project], queryFn: () => workbench.matrix(project), staleTime: 60_000 });
   const rows = (matrix.data?.criteria ?? []).filter((c) => c.sector === sector);
-  if (matrix.isError) return <p className="error-text" role="alert">{matrix.error.message}</p>;
+  if (matrix.isError) return <p className="error-text" role="alert">{apiMessage(matrix.error)}</p>;
   if (!matrix.data || rows.length === 0) return <p className={matrix.isPending ? "muted loading" : "muted"}>{matrix.isPending ? "Loading…" : "No sector barriers for this sector."}</p>;
   const regions = matrix.data.regions;
   return (
@@ -117,7 +118,7 @@ export function CompanyTransition({ head, openSource }: { head: S["LedgerHead"];
     <>
       <section className="wb-section">
         <h2>Indicators</h2>
-        {found.isError && <p className="error-text" role="alert">{found.error.message}</p>}
+        {found.isError && <p className="error-text" role="alert">{apiMessage(found.error)}</p>}
         {found.isPending && <p className="muted loading" role="status">Loading…</p>}
         {none && <p className="muted">No transition assessment yet.</p>}
         {detail && <Indicators rows={detail.walk_talk_indicators} evidence={evidence} openSource={openSource} />}

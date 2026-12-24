@@ -8,6 +8,7 @@ import { useStewardshipChanged, useStewardshipPage } from "./companyQueries";
 import { byNewestContact, contactPath, dated, KIND_WORDS, SENT_TEXT, today, wasDue, type Engagement } from "./stewardshipPage";
 import "./companyPanel.css";
 import { Icon } from "../../../components/Icon";
+import { apiMessage } from "../../../lib/apiError";
 
 type Kind = S["ContactIn"]["kind"];
 type Point = S["PointIn"];
@@ -115,7 +116,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
           {field("Our side", <input {...bind("ourSide")} />)}
         </div>
       </details>
-      {save.isError && <p className="error-text" role="alert">{save.error.message}</p>}
+      {save.isError && <p className="error-text" role="alert">{apiMessage(save.error)}</p>}
       <div className="row-actions">
         <button type="submit" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
         <button type="button" className="secondary" onClick={close}>Cancel</button>
@@ -127,7 +128,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
 /** The form behind `Log contact` and `Log questions and statement` (spec company-stewardship-page, slice 2). */
 export function LogContact(props: Props) {
   const { page } = useStewardshipPage(props.companyId);
-  if (page.error) return <p className="error-text" role="alert">{page.error.message}</p>;
+  if (page.error) return <p className="error-text" role="alert">{apiMessage(page.error)}</p>;
   if (!page.data) return <p className="muted loading" role="status">Loading…</p>;
   return <ContactForm {...props} engagements={byNewestContact(page.data).filter((e) => e.open)} />;
 }

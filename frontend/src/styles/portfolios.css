@@ -1,11 +1,11 @@
 /* The Portfolios workspace (spec portfolios-workspace). Sizes of controls come from `.pf-page` in workbench.css. */
 .pf-field { display: grid; gap: 4px; min-width: 0; color: var(--arp-ink2); font-size: 13px; }
-.pf-field > :is(input, select) { width: 100%; }
+.pf-field > :is(input, select) { width: 100%; min-width: 0; }
 .page.pf-page a.button-link { display: inline-flex; align-items: center; margin: 0; }
 
 .pf-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 12px 0 16px; }
 .pf-filters .pf-field { flex: 1 1 88px; max-width: 160px; }
-@media (max-width: 720px) { .pf-filters .pf-field { flex-basis: 108px; } }
+@media (max-width: 720px) { .pf-filters .pf-field { flex-basis: 108px; } .pf-filters .pf-field:has(> :is([type="date"], [type="month"])) { flex-basis: 180px; max-width: 220px; } } /* a full date fits at 16 px */
 
 /* On a phone the buttons of a widget stand together below its title. */
 @container (max-width: 480px) { .pf-page .wg-head > div { flex-basis: calc(100% - 60px); } }

@@ -16,6 +16,7 @@ import {
 import "../../styles/referenceLibrary.css";
 import { Icon } from "../../components/Icon";
 import { LoadError } from "../../components/LoadError";
+import { apiMessage } from "../../lib/apiError";
 
 type TabId = "standards" | "indicators" | "activities" | "crosswalk";
 type Guide = Omit<StandardGuide, "concepts"> & { concepts: string[][] };
@@ -118,7 +119,7 @@ function ActivityInspector({ activity }: { activity: EuTaxonomyActivity }) {
           {add.data ? "Saved as a draft in the Schema Workbench." : "Turns the criteria below into questions Argus can answer from company reports."}
         </span>
       </div>
-      {add.isError && <p className="error-text" role="alert">{(add.error as Error).message}</p>}
+      {add.isError && <p className="error-text" role="alert">{apiMessage(add.error)}</p>}
       <Facts rows={[
         ["What counts", activity.desc],
         ["Substantial contribution", activity.tsc],

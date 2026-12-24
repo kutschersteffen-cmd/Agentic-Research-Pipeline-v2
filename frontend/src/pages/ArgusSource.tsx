@@ -5,6 +5,7 @@ import { PdfPageView } from "../components/PdfPageView";
 import { reviewHref } from "../lib/argusFlow";
 import { ZOOM } from "../lib/pageZoom";
 import type { ArgusFlow as Flow, ItemContext, ItemPassages, ItemSource } from "../types";
+import { apiMessage } from "../lib/apiError";
 
 /** The passage as the list shows it: "p. 102 · score 0.91 · used". */
 export const passageLabel = (p: { page: number; score: number | null; used: boolean }) =>
@@ -48,12 +49,12 @@ export function ArgusSource({ flow, itemKey, run }: { flow: Flow; itemKey: strin
 
   useEffect(() => {
     let live = true;
-    api.getItemContext(runId, itemKey).then((c) => live && setCtx(c), (e: Error) => live && setError(e.message));
+    api.getItemContext(runId, itemKey).then((c) => live && setCtx(c), (e: Error) => live && setError(apiMessage(e)));
     api.getItemPassages(runId, itemKey).then((p) => {
       if (!live) return;
       setFound(p);
       setPage(p.used_page ?? p.passages[0]?.page ?? 1);
-    }, (e: Error) => live && setError(e.message));
+    }, (e: Error) => live && setError(apiMessage(e)));
     return () => {
       live = false;
     };
@@ -62,7 +63,7 @@ export function ArgusSource({ flow, itemKey, run }: { flow: Flow; itemKey: strin
   useEffect(() => {
     if (!docId || showPage) return;
     let live = true;
-    api.getItemSource(runId, itemKey, docId, page).then((t) => live && setText(t), (e: Error) => live && setError(e.message));
+    api.getItemSource(runId, itemKey, docId, page).then((t) => live && setText(t), (e: Error) => live && setError(apiMessage(e)));
     return () => {
       live = false;
     };

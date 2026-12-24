@@ -4,6 +4,7 @@ import { copyTurnToClipboard, downloadTurnFile, plainRows, tableColumns } from "
 import type { TurnFileFormat } from "../lib/turnExport";
 import type { AgentTurn, EarlierRead } from "../types";
 import { Icon } from "./Icon";
+import { apiMessage } from "../lib/apiError";
 
 type Row = Record<string, unknown>;
 const ROWS_SHOWN = 10;
@@ -362,7 +363,7 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
     try {
       await downloadTurnFile(turn, fmt);
     } catch (e) {
-      setExportErr((e as Error).message);
+      setExportErr(apiMessage(e));
     } finally {
       setExporting(null);
     }

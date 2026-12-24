@@ -4,6 +4,7 @@ import { addAnswers } from "./api";
 import { useStewardshipChanged } from "./companyQueries";
 import type { Contact } from "./stewardshipPage";
 import { Icon } from "../../../components/Icon";
+import { apiMessage } from "../../../lib/apiError";
 
 /** `Add answers later` (spec engagement-desk, slice 5): only the questions of a contact that have no answer yet. */
 export function AddAnswers({ companyId, contact, onDone }: { companyId: string; contact: Contact; onDone: () => void }) {
@@ -16,7 +17,7 @@ export function AddAnswers({ companyId, contact, onDone }: { companyId: string; 
       {contact.points.map((p, index) => !p.answer && (
         <label key={index} className="field-label">{p.question}<textarea rows={3} value={answers[index] ?? ""} onChange={(e) => setAnswers({ ...answers, [index]: e.target.value })} /></label>
       ))}
-      {save.isError && <p className="error-text" role="alert">{save.error.message}</p>}
+      {save.isError && <p className="error-text" role="alert">{apiMessage(save.error)}</p>}
       <div className="row-actions">
         <button type="submit" disabled={given.length === 0 || save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
         <button type="button" className="secondary" onClick={onDone}>Cancel</button>

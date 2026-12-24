@@ -11,6 +11,7 @@ import { CompanyStatus } from "./CompanyStatus";
 import { ThemeCompanyPage } from "./ThemeCompanyPage";
 import { companyHref, revenueShares, themeHref, valueText, width, type Cell } from "./themeData";
 import { Icon } from "../../../../components/Icon";
+import { apiMessage } from "../../../../lib/apiError";
 
 const ALL = "all"; // the shared table: every company of the project by every field
 
@@ -108,7 +109,7 @@ export function ThemesResults({ project, page, search }: { project: Project; pag
           <button type="button" className="btn-ghost" disabled={exportCsv.isPending} aria-busy={exportCsv.isPending} onClick={() => exportCsv.mutate()}><Icon name="Download" />Export CSV</button>
         </div>
       </div>
-      {exportCsv.isError && <p className="error-text" role="alert">The file could not be downloaded: {exportCsv.error.message}.</p>}
+      {exportCsv.isError && <p className="error-text" role="alert">The file could not be downloaded: {apiMessage(exportCsv.error)}.</p>}
       {!theme.revenue_share && canEdit && <p className="muted">Results has no revenue share for this theme yet. <a href={projectHref(project.project_id, "setup")}>Choose its field in Setup</a>.</p>}
       <ThemeResults project={project} theme={theme} />
     </div>

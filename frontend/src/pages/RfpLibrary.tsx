@@ -7,6 +7,7 @@ import { useMe } from "../lib/reviewer";
 import { errorDetail } from "../lib/themeLayers";
 import type { RfpDocument, RfpLibraryEntry } from "../types";
 import { Icon } from "../components/Icon";
+import { apiMessage } from "../lib/apiError";
 
 /** The Library tab of RFP answers: the answer library and the reference documents, which every draft is written from. */
 export function RfpLibrary() {
@@ -17,7 +18,7 @@ export function RfpLibrary() {
   /** The number of files of a running library import; its result line stays until the next import starts. */
   const [importing, setImporting] = useState<number | null>(null);
   const [importResult, setImportResult] = useState<string | null>(null);
-  const load = () => void api.listRfpLibrary().then(setLibrary, (e: Error) => setError(e.message));
+  const load = () => void api.listRfpLibrary().then(setLibrary, (e: Error) => setError(apiMessage(e)));
   useEffect(load, []);
 
   async function act(fn: () => Promise<unknown>) {
@@ -26,7 +27,7 @@ export function RfpLibrary() {
     try {
       await fn();
     } catch (e) {
-      setError((e as Error).message);
+      setError(apiMessage(e));
     } finally {
       setBusy(false);
       load();

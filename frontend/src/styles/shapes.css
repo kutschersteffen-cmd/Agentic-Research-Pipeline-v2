@@ -2,7 +2,7 @@
    .seg: a toggle bar, one view of a few. One round track, the chosen view lifted.
    .chips: filters of a list. Separate round chips, the chosen ones tinted.
    .tabs: the pages of a thing. Text, and a straight line under the open one.
-   The doubled :root keeps them ahead of the page styles for plain buttons. */
+   The tripled :root keeps them ahead of the page styles for plain buttons. */
 :root { --seg-track: #EEF1F5; --seg-on: #FFFFFF; --seg-lift: 0 0 0 1px rgb(7 20 38 / 0.1), 0 1px 2px rgb(7 20 38 / 0.1); }
 :root[data-theme="dark"] { --seg-track: #171D2A; --seg-on: #2C3A55; --seg-lift: 0 0 0 1px rgb(255 255 255 / 0.07); }
 

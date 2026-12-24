@@ -146,6 +146,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
   });
 
   const companies = useMemo(() => progressQuery.data?.companies ?? [], [progressQuery.data]);
+  const read = currentRunId ? !progressQuery.isPending : Boolean(runsQuery.data); // steps and log come together once they are known, so nothing below them jumps
   const buckets = useMemo(() => classifyCompanies(companies), [companies]);
   const failedCompanies = useMemo(
     () => companies.filter((c) => STAGES.some((s) => c.stages[s]?.status === "failed")),
@@ -370,7 +371,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
           <button type="button" aria-pressed={mode === "matrix"} onClick={() => setMode("matrix")}>Matrix</button>
         </div>
 
-        {currentRunId && <div className="gb-summary mono muted">
+        {currentRunId && read && <div className="gb-summary mono muted">
           <span>{companies.length} {companies.length === 1 ? "company" : "companies"}</span>
           <span>· {buckets.done.length} done</span>
           {activeCompanies.length > 0 && <span className="gb-st-running">· {activeCompanies.length} running</span>}
@@ -394,12 +395,12 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
       {runsQuery.isError && <LoadError what="Runs" error={runsQuery.error} />}
       {progressQuery.isError && <p className="error-text" role="alert">Could not load run progress.</p>}
 
-      {!currentRunId && runsQuery.isPending && <p className="muted loading" role="status">Loading the runs…</p>}
+      {!read && !runsQuery.isError && <p className="muted loading" role="status">{currentRunId ? "Loading the progress…" : "Loading the runs…"}</p>}
       {!currentRunId && runsQuery.data && (
         <p className="scr-empty">No extraction runs yet. <a href="#/argus/new">Start extraction</a> to watch live companies flow through the 5 stages below.</p>
       )}
 
-      {mode === "flow" && (currentRunId || runsQuery.data) && (
+      {mode === "flow" && read && (
         <div className="gb-flow-wrap" data-testid="glasbox-flow">
           <div className="gb-chain" data-finished={!running && companies.length > 0 && buckets.done.length === companies.length ? "" : undefined}>
             {STAGES.map((stage, idx) => {
@@ -466,7 +467,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </div>
       )}
 
-      {mode === "matrix" && (
+      {mode === "matrix" && read && (
         <div className="gb-matrix-wrap" data-testid="glasbox-matrix" role="region" aria-label="Extraction matrix">
           <div className="chips" role="group" aria-label="Filter companies">
             {([
@@ -522,7 +523,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </div>
       )}
 
-      <section className="gb-stream" aria-label="Engine stream" data-testid="glasbox-engine-drawer">
+      {read && <section className="gb-stream" aria-label="Engine stream" data-testid="glasbox-engine-drawer">
         <button type="button" className="gb-stream-toggle" aria-label="Engine stream" aria-expanded={streamOpen} onClick={() => setStreamOpen((v) => !v)}>
           <span>Log</span>
           <span>{streamEntries.length} events · {streamOpen ? "Hide ▾" : "Show ▸"}</span>
@@ -546,7 +547,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
             )}
           </ul>
         )}
-      </section>
+      </section>}
     </section>
   );
 }

@@ -60,7 +60,7 @@ export function SourceStep({ bm, canEdit, onChange }: { bm: View; canEdit: boole
           )}
         </Labeled>
         {canEdit && <button type="submit" disabled={busy || !file} aria-busy={busy}><Icon name="Upload" />Upload</button>}
-        <a href={TEMPLATE_URL} onClick={(e) => { e.preventDefault(); void downloadTemplate().catch((err: Error) => setError(err.message)); }}>
+        <a href={TEMPLATE_URL} onClick={(e) => { e.preventDefault(); void downloadTemplate().catch((err: Error) => setError(apiMessage(err))); }}>
           Download the template
         </a>
       </form>

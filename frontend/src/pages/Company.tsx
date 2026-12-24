@@ -10,6 +10,7 @@ import { STATUS_TEXT, primaryCitation, type FactFilters } from "./company/compan
 import { SimulatedEsg } from "./company/SimulatedEsg";
 import { RiskFactorsSection } from "./company/RiskFactorsSection";
 import { TransitionSection } from "./company/TransitionSection";
+import { apiMessage } from "../lib/apiError";
 
 // ponytail: one page of 500 facts (the API maximum); add paging when a company carries more.
 const LIMIT = 500;
@@ -40,12 +41,12 @@ function CompanyView({ companyRef }: { companyRef: string }) {
         setCompany(c);
         document.title = `${c.name} · ARP`;
       },
-      (err: Error) => setError(err.message.startsWith("404") ? "notfound" : err.message),
+      (err: Error) => setError(err.message.startsWith("404") ? "notfound" : apiMessage(err)),
     );
   }, [companyRef]);
 
   useEffect(() => {
-    api.getCompanyTransition(companyRef).then(setTransition, (err: Error) => setTransitionError(err.message));
+    api.getCompanyTransition(companyRef).then(setTransition, (err: Error) => setTransitionError(apiMessage(err)));
   }, [companyRef]);
 
   useEffect(() => {
@@ -59,7 +60,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
         // Fields seen so far stay pickable after narrowing to one.
         setFieldIds((known) => [...new Set([...known, ...r.map((x) => x.field_id)])].sort());
       },
-      (err: Error) => live && setRowsError(err.message),
+      (err: Error) => live && setRowsError(apiMessage(err)),
     );
     return () => {
       live = false;
@@ -73,7 +74,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
     setTrailError("");
     api.getFactTrail(selected).then(
       (t) => live && setTrail(t),
-      (err: Error) => live && setTrailError(err.message),
+      (err: Error) => live && setTrailError(apiMessage(err)),
     );
     return () => {
       live = false;

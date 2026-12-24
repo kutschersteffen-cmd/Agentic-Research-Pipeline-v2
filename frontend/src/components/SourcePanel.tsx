@@ -5,6 +5,7 @@ import { safeDecode } from "../lib/nav";
 import { excerptView, highlightParts } from "../lib/sourceText";
 import type { PageBox } from "../types";
 import { FileFrame, FileImg, FileLink } from "./FileLink";
+import { apiMessage } from "../lib/apiError";
 
 const isPdfUrl = (src: string) => !!src && safeDecode(src.split("#")[0]).toLowerCase().endsWith(".pdf/raw");
 
@@ -180,7 +181,7 @@ function TextView({ source, initial }: { source: ActiveSource; initial: SourceTe
     api
       .getItemSource(text.run_id, text.item_key, text.doc_id, page)
       .then((s) => setText((t) => ({ ...t, page: s.page, pages: s.pages, page_start: s.page_start, page_text: s.page_text })))
-      .catch((err: Error) => setError(err.message));
+      .catch((err: Error) => setError(apiMessage(err)));
   }
 
   function onSelect() {

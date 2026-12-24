@@ -12,6 +12,7 @@ import { one, percent } from "../lib/radar";
 import type { EmergingThemeCandidate, RadarTheme } from "../types";
 import { Icon } from "./Icon";
 import { LoadError } from "./LoadError";
+import { apiMessage } from "../lib/apiError";
 
 type Decision = "promote" | "reject" | "disconfirm";
 
@@ -50,7 +51,7 @@ export function ThemePanel({
       await qc.invalidateQueries({ queryKey: key });
       onDecided();
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(false);
     }

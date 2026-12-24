@@ -8,6 +8,7 @@ import { EXPECTED_WORDS, type ExpectedItem, type NextMeeting } from "./company36
 import { useStewardshipChanged } from "./companyQueries";
 import { dateText, meetingTypeName } from "./companyStewardship";
 import type { Engagement } from "./stewardshipPage";
+import { apiMessage } from "../../../lib/apiError";
 import "./companyPanel.css";
 
 type Step = keyof typeof ESCALATIONS;
@@ -79,7 +80,7 @@ export function DocumentEscalation({ companyId, engagement, meeting, onClose }: 
         <h3>Changes in the forecast</h3>
         {changing.length === 0 ? <p className="muted">No change.</p> : <ul className="c3-plain">{changing.map((i) => <li key={i.item_id}>{forecast(i)}</li>)}</ul>}
       </div>
-      {save.isError && <p className="error-text" role="alert">{save.error.message}</p>}
+      {save.isError && <p className="error-text" role="alert">{apiMessage(save.error)}</p>}
       <div className="row-actions">
         <button type="submit" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Escalation" />Record escalation</button>
         <button type="button" className="secondary" onClick={onClose}>Cancel</button>

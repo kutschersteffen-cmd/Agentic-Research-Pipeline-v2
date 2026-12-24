@@ -20,6 +20,7 @@ import { docTypeLabel } from "../lib/argusFlow";
 import { decodeEntities } from "../lib/entities";
 import { WorkButton } from "./WorkButton";
 import { Icon } from "./Icon";
+import { apiMessage } from "../lib/apiError";
 
 function decisionBadgeClass(decision: string): string {
   if (decision === "approve") return "badge badge-high";
@@ -124,7 +125,7 @@ export function ReviewControls({
       announce(`${decision === "approve" ? "Approved" : decision === "edit" ? "Overridden" : "Rejected"}; recorded against ${signedIn}.`);
       onDone({ ...recorded, reviewer: signedIn, role: me?.role, mine: true, decided_at: new Date().toISOString() });
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(false);
     }
@@ -140,7 +141,7 @@ export function ReviewControls({
       const res = (await historyFn(runId, itemKey)) as { history: ReviewDecision[] };
       setHistory(res.history);
     } catch (err) {
-      setError(`Could not load history: ${(err as Error).message}`);
+      setError(`Could not load history: ${apiMessage(err)}`);
     }
   }
 
@@ -314,7 +315,7 @@ function ItemDecision({
       setCtx(c);
       return c;
     } catch (err) {
-      setError(`Could not load the item: ${(err as Error).message}`);
+      setError(`Could not load the item: ${apiMessage(err)}`);
       return null;
     }
   }
@@ -370,7 +371,7 @@ function ItemDecision({
         onSelectQuote: setQuote,
       });
     } catch (err) {
-      setError(`Could not open the document: ${(err as Error).message}`);
+      setError(`Could not open the document: ${apiMessage(err)}`);
     }
   }
 
