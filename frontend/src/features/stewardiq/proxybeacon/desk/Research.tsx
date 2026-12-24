@@ -97,7 +97,8 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
 
   const decide = (item: MeetingItem, j: Judgement, hidden: boolean) => {
     const was = ratings[item.item_id]?.direction ?? j.direction;
-    setDeciding({ item, draft: { ...newDraft(hidden), ...(hidden ? {} : { direction: was === "against" ? "for" : "against" }) } });
+    const other = was === "against" ? "for" : was === "for" ? "against" : ""; // an open item starts without a proposal
+    setDeciding({ item, draft: { ...newDraft(hidden), ...(hidden ? {} : { direction: other }) } });
   };
   const correct = (item: MeetingItem, from: Partial<Draft>) => {
     if (ratings[item.item_id] || !viewed.isHouse) return;

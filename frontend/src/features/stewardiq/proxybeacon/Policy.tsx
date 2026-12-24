@@ -128,7 +128,7 @@ export function Policy({ meetingParam, initialView, rulesVersion }: { meetingPar
                 <td><button type="button" className="pb-item" aria-expanded={picked === x.issue_id}>{titles.get(x.issue_id)?.title ?? x.issue_id}</button> <span className="muted pb-key">{x.issue_id}</span></td>
                 <td className="muted">{category}</td>
                 <td>{actionText(x.action)}</td>
-                <td className="muted">{x.vote_target}</td>
+                <td className="muted">{x.vote_target?.replaceAll("_", " ")}</td>
                 <td className="muted pb-key">{Object.entries(x.parameters).map(([k, v]) => `${k} ${v === null ? "not set" : typeof v === "object" ? JSON.stringify(v) : String(v)}${used && !isUsed(used, x.issue_id, k) ? " (Not used by a rule)" : ""}`).join(" · ")}</td>
                 <td>{checkedIds.has(x.issue_id) && <span className="pb-checked">Checked</span>}</td>
               </tr>

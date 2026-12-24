@@ -1,4 +1,5 @@
 import "../../styles/stewardMeridian.css";
+import "../../styles/deskpages.css";
 import { useQuery } from "@tanstack/react-query";
 import { Icon, PageIcon } from "../Icon";
 import { useState } from "react";

@@ -7,6 +7,7 @@ import "../../../styles/deskpages.css";
 import { useNavigate } from "react-router-dom";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
 import { Audit } from "./desk/Audit";
+import { DESK_TABS, DeskTabs } from "./DeskTabs";
 import { Overview } from "./desk/Overview";
 import { Research } from "./desk/Research";
 import { POLICY_VIEWS } from "./guidelines";
@@ -15,14 +16,7 @@ import { policyPath } from "./policies";
 import { Policy } from "./Policy";
 import { VotingAnalytics } from "../voting/VotingAnalytics";
 
-const TABS = [
-  { id: "overview", label: "Overview & Ingestion", path: "" },
-  { id: "research", label: "Research & Ballot", path: "/research" },
-  { id: "policy", label: "Voting Policy Engine", path: "/policy" },
-  { id: "audit", label: "Audit Trail & Export", path: "/audit" },
-  { id: "analytics", label: "Voting Analytics", path: "/analytics" },
-] as const;
-type TabId = (typeof TABS)[number]["id"];
+type TabId = (typeof DESK_TABS)[number]["id"];
 
 /** The view an address opens: `?meeting=` opens Research & Ballot, `/corrections` the corrections of Audit Trail & Export, and the older
  * `/ballots`, `/lab` and `/shadow` the Overview (or Research with their meeting). */
@@ -38,7 +32,7 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
   const params = new URLSearchParams(search);
   const meeting = params.get("meeting");
   const tab = viewOf(sub, meeting);
-  const active = TABS.find((t) => t.id === tab)!;
+  const active = DESK_TABS.find((t) => t.id === tab)!;
 
   return (
     <section className="page scr scr-page pb-page st-meridian pb-argus">
@@ -64,16 +58,5 @@ function PolicyTab({ params, meeting }: { params: URLSearchParams; meeting: stri
       <div className="pd-page"><div className="pd-bar"><button type="button" className="secondary" onClick={() => navigate(version === null ? "/proxybeacon/policy" : policyPath(version))}>{version === null ? "All policies" : "Back to the policy"}</button></div></div>
       <Policy key={`${details} ${version}`} meetingParam={meeting} initialView={details} rulesVersion={version} />
     </>
-  );
-}
-
-function DeskTabs({ tab }: { tab: string }) {
-  return (
-    <nav className="pd-tabs" aria-label="Proxy Desk">
-      {TABS.map((t) => (
-        <a key={t.id} href={`#/proxybeacon${t.path}`} aria-current={t.id === tab ? "page" : undefined}>{t.label}</a>
-      ))}
-      <a className="pd-whatif" href="#/whatif">What-If Simulator</a>
-    </nav>
   );
 }

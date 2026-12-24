@@ -274,6 +274,10 @@
 /* The run page: progress, fields, the results grid. */
 .run-progress { margin: 16px 0 4px; font: 500 20px/1.2 var(--font-display); }
 .run-grid td { white-space: nowrap; }
+/* The company stays while the fields scroll. */
+.ag-pd-main table.plain-table.run-grid :is(thead, tbody) tr > th:first-child { position: sticky; left: 0; z-index: 1; min-width: 120px; max-width: 240px; background: var(--arp-ground); white-space: normal; }
+#main .ag-pd-main table.run-grid thead th:first-child { z-index: 2; }
+@media (max-width: 760px) { .ag-pd-main table.plain-table.run-grid :is(thead, tbody) tr > th:first-child { max-width: 140px; } }
 .run-cell { height: auto; margin: 0; padding: 0; color: var(--arp-ink); line-height: inherit; text-align: left; vertical-align: top; }
 .run-value-facts { display: grid; gap: 0; margin: 8px 0 16px; font-size: 13px; }
 .run-value-facts > div { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--arp-line); }
