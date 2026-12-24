@@ -11,7 +11,7 @@ import type { OnePage, Row } from "../src/features/stewardiq/desk/engagements";
 import { voteText, type Line } from "../src/features/stewardiq/desk/voteWords";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
-const item = (n: number, more: object = {}) => ({ item_id: `i${n}`, number: `${n}`, text: `Item ${n}`, board: "for", vote: "for", status: "evaluated", ...more });
+const item = (n: number, more: object = {}) => ({ item_id: `i${n}`, number: `${n}`, text: `Item ${n}`, board: "for", vote: "for", status: "evaluated", against_board: false, ...more });
 const line = (more: object = {}) => ({ meeting_id: "m1", day: "2027-03-04", ahead: true, items: [item(1)], state: "to_check", note: null, ...more }) as Line;
 const PAGE = { engagement_id: "e1", goal: "Link pay to targets", result: null } as OnePage;
 let votes: { topics: string[]; lines: Line[] };

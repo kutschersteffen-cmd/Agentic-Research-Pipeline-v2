@@ -11,7 +11,7 @@ function VoteRow({ engagementId, line, onDecide }: RowProps) {
   return (
     <tr>
       <td className="dk-day">{dayMonth(line.day)}{line.ahead && <small>Next meeting</small>}</td>
-      <td className="dk-of">{items.length === 1 ? items[0].text : <details><summary>{items.length} items</summary><ul>{items.map((i) => <li key={i.item_id}>{itemText(i)}</li>)}</ul></details>}</td>
+      <td className="dk-of">{items.length === 1 ? items[0].text : <details><summary>{items.length} items</summary><ul>{items.map((i) => <li key={`${i.item_id} ${i.vote}`}>{itemText(i)}</li>)}</ul></details>}</td>
       <td>{voteText(line)}</td>
       <td className="dk-of">
         <span className={state === "to_check" ? "dk-amber" : undefined}>{SAYS[state]}</span>

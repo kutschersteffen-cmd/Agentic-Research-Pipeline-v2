@@ -51,6 +51,7 @@ class GoalVoteItem(BaseModel):
     board: str
     vote: str | None  # ours; before a meeting the one recommended so far
     status: str | None  # of the recommendation
+    against_board: bool
 
 
 class GoalVoteNote(BaseModel):
@@ -119,13 +120,19 @@ def topics_of(theme_id: str, goal: str) -> list[Topic]:
     return [t for t in _ORDER if t in found]
 
 
+def _goes_against(vote: str | None, board: str | None) -> bool:
+    """Without a stored recommendation the board is for its item; an `abstain` then does not count, as our sources store it
+    for many elections of directors without calling it a vote against management."""
+    return vote is not None and vote != (board or "for") and not (board is None and vote == "abstain")
+
+
 def state_of(items: list[GoalVoteItem], day: str, ahead: bool, goal: _Goal, note: dict | None) -> State:
     counted = [i for i in items if i.vote]
     if ahead and not counted:
         return "not_recommended"
     if day < goal.since:
         return "before_goal"
-    if any(i.vote != i.board for i in counted):
+    if any(i.against_board for i in counted):
         return "fits"
     if note:
         return "explained" if note["answer"] == "reason" else "other_topic"
@@ -155,7 +162,7 @@ def _goals(session: Session, engagements: list[dict]) -> list[_Goal]:
 
 _ITEMS = """
     SELECT m.company_uuid::text AS company_uuid, m.meeting_id, (m.meeting_date AT TIME ZONE 'UTC')::date AS day, i.item_id, i.item_number,
-           i.description, i.categories, i.proponent, COALESCE(lower(i.management_recommendation), 'for') AS board, {vote}
+           i.description, i.categories, i.proponent, lower(i.management_recommendation) AS board, {vote}
     FROM vote_meetings m JOIN vote_items i USING (meeting_id) {join}
     WHERE m.company_uuid::text IN :companies AND m.source <> :filing AND {when}
     ORDER BY m.meeting_date, m.meeting_id, i.item_id"""
@@ -193,7 +200,8 @@ def _of_goal(rows: dict[str, list[tuple[Topic, dict]]], goal: _Goal, ahead: bool
         if topic in goal.topics:
             days[r["meeting_id"]] = r["day"]
             meetings.setdefault(r["meeting_id"], {})[r["item_id"], r["vote"]] = GoalVoteItem(
-                item_id=r["item_id"], number=r["item_number"], text=(r["description"] or "").strip(), board=r["board"], vote=r["vote"], status=r["status"])
+                item_id=r["item_id"], number=r["item_number"], text=(r["description"] or "").strip(), board=r["board"] or "for", vote=r["vote"], status=r["status"],
+                against_board=_goes_against(r["vote"], r["board"]))
     out = []
     for meeting_id, by_item in meetings.items():
         items, note = sorted(by_item.values(), key=lambda i: vote_store._item_sort({"item_number": i.number})), goal.notes.get(meeting_id)
@@ -231,6 +239,8 @@ def _line(e: Editing, meeting_id: str) -> GoalVoteLine:
 def keep_note(desk: Desk, engagement_id: str, meeting_id: str, body: GoalVoteNoteIn) -> None:
     with desk.editing(engagement_id) as e:
         line = _line(e, meeting_id)
+        if line.state in ("fits", "before_goal", "not_recommended"):
+            raise DeskError(409, "This vote needs no reason. Reload the page.")
         note = GoalVoteNote(answer=body.answer, text=body.text, by=desk.by, at=now_iso())
         e.set_details(**{NOTES: {**(e.details.get(NOTES) or {}), meeting_id: note.model_dump()}})
         title = "Reason for a vote with the board" if body.answer == "reason" else "Vote is not about this goal"

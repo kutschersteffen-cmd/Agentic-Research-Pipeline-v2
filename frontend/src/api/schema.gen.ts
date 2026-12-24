@@ -30987,6 +30987,8 @@ export interface components {
         };
         /** GoalVoteItem */
         GoalVoteItem: {
+            /** Against Board */
+            against_board: boolean;
             /** Board */
             board: string;
             /** Item Id */

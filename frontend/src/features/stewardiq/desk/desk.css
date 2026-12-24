@@ -256,7 +256,7 @@
 .dk-votes td { vertical-align: top; }
 .dk-votes small { display: block; color: var(--arp-ink2); font-size: 13px; }
 .dk-votes .dk-act { width: 120px; text-align: right; }
-.dk-votes ul { margin: 6px 0 0; padding-left: 18px; }
+.dk-votes ul { max-height: 260px; margin: 6px 0 0; padding-left: 18px; overflow-y: auto; }
 .dk-votes summary { cursor: pointer; }
 .dk-vote-items { max-height: 260px; overflow-y: auto; }
 .dk-vote-items > small { margin-left: 0; }

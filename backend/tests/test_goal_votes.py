@@ -81,7 +81,8 @@ def test_a_vote_with_the_board_on_the_topic_of_an_open_goal_is_to_check(db, api,
 @pytest.mark.parametrize("days, items, states", [
     (-30, [(PAY, "against", "for")], ["fits"]), (-30, [(PAY, "abstain", "for")], ["fits"]), (-30, [(PAY, "do_not_vote", "for")], []),  # AC-2, AC-40
     (-90, [(PAY, "for", "for")], ["before_goal"]), (-90, [(PAY, "against", "for")], ["before_goal"]),  # AC-4, AC-41
-    (-365, [(PAY, "for", "for")], ["before_goal"]), (-366, [(PAY, "for", "for")], []), (-1, [(PAY, "for", None)], ["to_check"])])  # AC-9
+    (-365, [(PAY, "for", "for")], ["before_goal"]), (-366, [(PAY, "for", "for")], []), (-1, [(PAY, "for", None)], ["to_check"]),  # AC-9
+    (-1, [(PAY, "abstain", None)], ["to_check"]), (-1, [(PAY, "against", None)], ["fits"])])  # AC-49
 def test_past_meetings(db, api, start, x, days, items, states):  # noqa: F811
     one = start(x)
     _meeting(db, x, days, *items)
@@ -166,6 +167,13 @@ def test_a_person_gives_a_reason_and_takes_it_back(db, api, start, x):  # noqa: 
     assert (line["state"], line["note"]) == ("to_check", None)
     assert [e["title"] for e in api("GET", one)["events"][:2]] == ["Note on a vote taken back", "Reason for a vote with the board"]
     assert api("PUT", note, json={"answer": "other_topic"})["lines"][0]["state"] == "other_topic"
+
+
+@needs_pg
+def test_a_vote_that_fits_the_goal_takes_no_reason(db, api, start, x):  # noqa: F811  # AC-50
+    one = start(x)
+    api("PUT", f"{one}/votes/{_meeting(db, x, -30, (PAY, 'against', 'for'))}/note", 409, json={"answer": "other_topic"})
+    assert api("GET", f"{one}/votes")["lines"][0]["note"] is None
 
 
 @needs_pg

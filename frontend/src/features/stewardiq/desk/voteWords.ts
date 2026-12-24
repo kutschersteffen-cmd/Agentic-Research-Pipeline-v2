@@ -27,4 +27,4 @@ export const SAYS: Record<Line["state"], string> = {
 };
 
 /** The items of a coming meeting that a person can still ask to turn against the board. */
-export const changeable = (line: Line): Item[] => line.items.filter((i) => i.vote && i.vote === i.board && i.status !== "approved");
+export const changeable = (line: Line): Item[] => line.items.filter((i) => i.vote && !i.against_board && i.status !== "approved");

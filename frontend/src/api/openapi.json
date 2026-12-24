@@ -46416,6 +46416,10 @@
    },
    "GoalVoteItem": {
     "properties": {
+     "against_board": {
+      "title": "Against Board",
+      "type": "boolean"
+     },
      "board": {
       "title": "Board",
       "type": "string"
@@ -46468,7 +46472,8 @@
      "text",
      "board",
      "vote",
-     "status"
+     "status",
+     "against_board"
     ],
     "title": "GoalVoteItem",
     "type": "object"
