@@ -182,3 +182,28 @@ async def test_gather_prompt_has_no_portfolios_line_without_portfolios(fake_llm,
     llm = fake_llm({"GatherPlan": [GatherPlan()]})
     await gather(PresentationIn(prompt="x"), None, llm, ALICE)
     assert "Portfolios:" not in llm.prompts[0]
+
+
+async def test_a_refused_read_is_asked_for_again_with_the_reason(fake_llm, monkeypatch):
+    async def call(capability_id, args, principal):
+        if args.metric_id != "green_capex":
+            raise sandbox.CapabilityRefused(400, "unknown field or metric: capex_green")
+        return {"rows": [{"company": "RWE", "value": 33.7262, "share": 0.00417}]}
+
+    monkeypatch.setattr(sandbox, "call_capability", call)
+    monkeypatch.setattr(gather_mod, "similar_metrics_suffix", lambda error: ". Metrics with a similar name: green_capex (Green CapEx)")
+    llm = fake_llm({"GatherPlan": [_plan(("aggregate_holdings", {"metric_id": "capex_green"})),
+                                   _plan(("aggregate_holdings", {"metric_id": "green_capex"}))]})
+    request, _ = await gather(PresentationIn(prompt="x"), None, llm, ALICE)
+    assert request.datasets[0].rows == [{"company": "RWE", "value": 33.73, "share": 0.00417}]  # labels as a slide shows them
+    assert "not run" not in request.qualitative_notes
+
+
+async def test_a_read_refused_twice_is_named_in_the_notes(fake_llm, monkeypatch):
+    async def call(capability_id, args, principal):
+        raise sandbox.CapabilityRefused(400, "no such metric")
+
+    monkeypatch.setattr(sandbox, "call_capability", call)
+    plan = _plan(("aggregate_holdings", {"metric_id": "m"}))
+    request, _ = await gather(PresentationIn(prompt="x"), None, fake_llm({"GatherPlan": [plan, plan]}), ALICE)
+    assert request.qualitative_notes == "Source: aggregate_holdings 1\n(read not run: no such metric)"

@@ -203,8 +203,10 @@ def waterfall_bars(p: ChartPrim) -> list[tuple[float, float]]:
 
 
 def bar_label_width(p: ChartPrim) -> float:
-    """Width left of a bar chart's bars for its right-aligned category labels."""
-    return min(0.3 * p.w, 240)
+    """Width left of a bar chart's bars for its right-aligned category labels: 240 px, more for a longer label (a sector
+    such as "Information Technology"), at most 30% of the chart."""
+    longest = max((len(cat) for cat in p.categories), default=0) * CHART_LABEL * 0.5  # the width estimate of `lines()`
+    return min(0.3 * p.w, max(240, longest))
 
 
 def bar_plot_x(p: ChartPrim) -> tuple[float, float]:

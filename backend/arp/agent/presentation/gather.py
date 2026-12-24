@@ -13,8 +13,9 @@ from starlette.concurrency import run_in_threadpool
 
 from arp.agent import sandbox
 from arp.agent.presentation.sources import Source, SourceKind
-from arp.agent.read_args import ReadArgError, portfolios_line, resolve_read_args
+from arp.agent.read_args import ReadArgError, portfolios_line, resolve_read_args, similar_metrics_suffix
 from arp.core.auth import Principal
+from arp.platform.cost_tracker import combine_usage
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.reporting.datasets import _build_dataset
 from arp.schemas.reporting import (
@@ -79,6 +80,8 @@ def brief_title(prompt: str) -> str:
 
 
 def _cell(v: Any) -> Any:
+    if isinstance(v, float) and abs(v) >= 1:
+        return round(v, 2)  # a chart labels a value as it stands: 33.73%, not 33.72620%
     return v if isinstance(v, _SCALAR) else json.dumps(v, ensure_ascii=False)
 
 
@@ -172,6 +175,10 @@ def _names_for_ids(value: Any) -> Any:
     return {**found[1], "rows": rows}
 
 
+class _ReadRefused(Exception):
+    """A read that ARP refused, e.g. for an unknown metric; the text says why, so that the model can correct it."""
+
+
 async def _read(capability_id: str, args: dict, principal: Principal) -> Any:
     try:
         input_model = sandbox.sandbox_capabilities()[capability_id].input_model
@@ -181,6 +188,8 @@ async def _read(capability_id: str, args: dict, principal: Principal) -> Any:
         return _names_for_ids(await sandbox.call_capability(capability_id, input_model.model_validate(named), principal))
     except ReadArgError as exc:
         return f"(read not run: {exc})"
+    except sandbox.CapabilityRefused as exc:
+        raise _ReadRefused(exc.message + similar_metrics_suffix(exc.message)) from exc
     except ValidationError as exc:
         return f"(read not run: {exc.errors(include_input=False)[0]['msg']})"
     except Exception as exc:  # noqa: BLE001 -- the deck names the failed read instead of losing the whole brief
@@ -194,12 +203,33 @@ async def _plan_reads(body: PresentationIn, g: _Gathered, llm: LLMClient, princi
               + (f"\n{portfolios}" if portfolios else ""))
     plan, usage = await llm.complete_structured(system=_SYSTEM, prompt=prompt, output_model=GatherPlan)
     counts: dict[str, int] = {}
+    refused = await _run_reads(plan, g, principal, counts)
+    if refused:  # once more with the reasons, e.g. the names of similar metrics
+        reasons = "\n".join(f"- {read.model_dump_json()}: {why}" for read, why in refused)
+        again = f"{prompt}\n\nThese reads did not run. Name them again with corrected arguments, or leave them out:\n{reasons}"
+        plan, second = await llm.complete_structured(system=_SYSTEM, prompt=again, output_model=GatherPlan)
+        plan.reads = plan.reads[:len(refused)]
+        still_refused = await _run_reads(plan, g, principal, counts)
+        usage = combine_usage(usage, second)
+        for read, why in (still_refused if plan.reads else refused):  # the deck names a read it had to do without
+            counts[read.capability_id] = n = counts.get(read.capability_id, 0) + 1
+            g.notes.append(f"Source: {read.capability_id} {n}\n(read not run: {why})")
+    return usage
+
+
+async def _run_reads(plan: GatherPlan, g: _Gathered, principal: Principal, counts: dict[str, int]) -> list[tuple[GatherRead, str]]:
+    """Run the plan's allowed reads into `g`, numbered by `counts` per capability; returns the refused ones and why."""
+    refused = []
     for read in [r for r in plan.reads if r.capability_id in READS][:MAX_READS]:
+        try:
+            value = await _read(read.capability_id, read.args, principal)
+        except _ReadRefused as exc:
+            refused.append((read, str(exc)))
+            continue
         n = counts[read.capability_id] = counts.get(read.capability_id, 0) + 1
-        value = await _read(read.capability_id, read.args, principal)
         g.add_value(f"{read.capability_id}_{n}", f"Source: {read.capability_id} {n}", value,
                     _READ_NAME[read.capability_id] + (f" {n}" if n > 1 else ""))
-    return usage
+    return refused
 
 
 async def gather(body: PresentationIn, source: Source | None, llm: LLMClient, principal: Principal) -> tuple[ReportRequest, LLMUsage]:
