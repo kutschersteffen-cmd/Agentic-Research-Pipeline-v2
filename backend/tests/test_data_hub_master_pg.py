@@ -22,7 +22,7 @@ from arp.domains.data_hub.states.store import BEING_WRITTEN, start_writing
 from tests.data_hub_helpers import APPROVER, data_hub, holdings_file
 from tests.data_hub_helpers import SIEMENS as HUB_SIEMENS
 from tests.test_change_journal_pg import _rows
-from tests.test_company_merge_fixes import db  # noqa: F401
+from tests.test_company_merge_fixes import _fact, db  # noqa: F401
 
 ANA = Principal(user_id="ana", name="Ana", role="analyst", roles=["holdings_reader"])
 KR_SHARE, KR_RIGHT = "KR7005930003", "KR7000660001"
@@ -213,6 +213,13 @@ def test_the_entry_with_the_most_data_is_first(db, client, twins):  # noqa: F811
         _hold(s, "ms", "Gamma", MICROSOFT, twins["gamma_2"], 10)
     first = _groups(client)["Gamma"]["entries"][0]
     assert first["company_id"] == twins["gamma_2"] and first["held_in"] == [{"portfolio": "World Fund", "value_eur": 10}]
+
+
+def test_without_holdings_the_entry_with_the_values_is_first(db, client, twins):  # noqa: F811
+    last = _groups(client)["Gamma"]["entries"][-1]["company_id"]
+    with transaction(db) as s:
+        _fact(s, UUID(last), 1, m.Route.AUTO_ACCEPT)
+    assert _groups(client)["Gamma"]["entries"][0]["company_id"] == last
 
 
 def test_kept_apart_gets_names_and_is_not_asked_again(db, client, twins):  # AC-54  # noqa: F811

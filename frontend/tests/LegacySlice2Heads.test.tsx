@@ -67,7 +67,7 @@ describe("RFP detail head", () => {
     vi.spyOn(api, "getRfpProject").mockResolvedValue(project as never);
     const { container } = render(<RfpAnswers projectId={1} onOpen={() => undefined} onSelection={() => undefined} />);
     expect(screen.getByText("Loading the questionnaire…")).toBeTruthy();
-    await waitFor(() => expect(container.querySelector("p.ag-lead")?.textContent).toContain("rfp_in.xlsx"));
+    await waitFor(() => expect(container.querySelector(".rfp-bar")?.textContent).toContain("rfp_in.xlsx"));
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(container.querySelector("p.scr-lead")).toBeNull();
   });

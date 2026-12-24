@@ -17,11 +17,11 @@ AHEAD_DAYS = 90  # how far `Approaching timelines` and `Shareholder meetings` lo
 Category = Literal["missed", "approaching", "no_reply", "stalled", "shareholder_meetings", "meetings", "approvals"]  # most urgent first
 CATEGORIES: tuple[str, ...] = get_args(Category)
 WaitingKind = Literal["next_step", "promise", "goal", "no_reply", "stalled", "joint_check", "shareholder_meeting", "meeting", "unlogged",
-                      "report", "letter", "legal_check"]
+                      "report", "letter", "legal_check", "not_in_tracker"]
 ACTIONS: dict[WaitingKind, str] = {
     "next_step": "Log contact", "promise": "Check", "goal": "Open", "no_reply": "Decide", "stalled": "Open", "joint_check": "Record check",
     "shareholder_meeting": "Open vote", "meeting": "Prepare", "unlogged": "Log contact", "report": "Finish",
-    "letter": "Read letter", "legal_check": "Record check",
+    "letter": "Read letter", "legal_check": "Record check", "not_in_tracker": "Open",
 }
 
 
