@@ -101,7 +101,7 @@ def test_ac6_dark_hairline(page):
     except Exception:
         page.keyboard.press("Control+Alt+b")
         panel.wait_for()
-    assert _style(page.locator(".ctx-panel"), "borderLeftColor") == "rgb(34, 42, 56)"  # Marine line #222A38 (--arp-line)
+    assert _style(page.locator(".ctx-panel"), "borderLeftColor") == "rgb(32, 33, 34)"  # Marine line #202122 (--arp-line)
     page.keyboard.press("Control+k")
     field = page.locator(".palette-input")
     field.wait_for()

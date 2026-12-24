@@ -5,20 +5,20 @@ description: "A Linear-style research workbench in two palettes, Marine (dark, d
 colors:
   primary: "#2B6CD9"
   on-primary: "#FFFFFF"
-  ground: "#0B0E14"
-  rail: "#11151D"
-  wash: "#07090D"
-  band: "#131824"
-  hover: "#171D2A"
-  selection: "#1C2A46"
-  line: "#222A38"
+  ground: "#08090A"
+  rail: "#0F1011"
+  wash: "#050606"
+  band: "#0F1011"
+  hover: "#141516"
+  selection: "#23252A"
+  line: "#202122"
   ink: "#EAF1F7"
   ink-2: "#A8B0BD"
   ink-3: "#8B94A7"
-  ghost: "#131824"
-  ghost-edge: "#323C50"
-  card: "#131824"
-  card-edge: "#2A3345"
+  ghost: "#0F1011"
+  ghost-edge: "#34343A"
+  card: "#0F1011"
+  card-edge: "#23252A"
   teal: "#5C9BF5"
   amber: "#F0A06E"
   amber-dot: "#EC844A"
@@ -26,10 +26,10 @@ colors:
   green: "#6FD08C"
   run: "#8FB4F0"
   focus: "#A9C3EE"
-  segment-edge: "#465266"
-  segment-line: "#606E87"
-  chip: "#1C2A46"
-  tint: "#131824"
+  segment-edge: "#4A4B52"
+  segment-line: "#6A6B73"
+  chip: "#23252A"
+  tint: "#0F1011"
   paper: "#f5f2ea"
   paper-ink: "#1b1a17"
   paper-mark: "#f6ecd6"
@@ -37,30 +37,30 @@ colors:
     primary: "#2B6CD9"
     on-primary: "#FFFFFF"
     ground: "#FFFFFF"
-    rail: "#F2F2F4"
-    wash: "#F6F6F8"
-    band: "#F7FAFC"
-    hover: "#F1F6FA"
-    selection: "#E4EEFB"
-    line: "#D5DFE6"
+    rail: "#FBFBFB"
+    wash: "#F6F6F6"
+    band: "#F8F8F8"
+    hover: "#F4F4F4"
+    selection: "#EDEDEF"
+    line: "#E9E8EA"
     ink: "#071426"
     ink-2: "#455B6E"
     ink-3: "#526577"
     ghost: "#FFFFFF"
-    ghost-edge: "#C1D1DE"
-    card: "#F7FAFC"
-    card-edge: "#C1D1DE"
+    ghost-edge: "#D7D6D9"
+    card: "#F8F8F8"
+    card-edge: "#D7D6D9"
     teal: "#1F66D1"
     amber: "#9A5218"
     amber-dot: "#D2731F"
     red: "#C8281E"
-    green: "#1B7F31"
+    green: "#1A7A2F"
     run: "#2A4FB0"
     focus: "#1F3A8A"
-    segment-edge: "#B5C6D4"
-    segment-line: "#7D8FA1"
-    chip: "#EDF4F9"
-    tint: "#F3F6F9"
+    segment-edge: "#C4C3C8"
+    segment-line: "#8B8A91"
+    chip: "#F0F0F0"
+    tint: "#F4F4F4"
     paper: "#FFFFFF"
 typography:
   page-title:
@@ -117,7 +117,7 @@ rounded:
   xs: 2px
   sm: 8px
   md: 8px
-  lg: 14px
+  lg: 12px
   pill: 999px
 spacing:
   s-0_5: 2px
@@ -247,7 +247,7 @@ components:
 
 ARP is a calm workbench for teams that run long agent pipelines and ratify what the agents propose. It reads like a well-kept research report: ink on a quiet ground, one engineered sans, and every number traceable to the page it came from. A rail and a workspace pane on the left carry the navigation, with context panels beside the page (Meridian pages add their own left panels); there is no top bar. The one-sidebar rule is under review (see the shell spec). One colour, amber, is reserved for what a person must look at: a decision waiting on them, or a warning. When nothing waits and nothing warns, no amber appears.
 
-There are two palettes for the whole app: Marine (dark, the default) and Schneeweiß (light), switched by the theme button in the sidebar footer. Both are the same `--arp-*` tokens in `frontend/src/index.css` with different values; the front matter lists Marine at the top level and Schneeweiß under `colors.light`. Older screens read the legacy variables (`--bg`, `--panel`, `--accent`, `--hi`, …), which map onto the `--arp-*` tokens, so every screen follows the switch. Sources of truth, in order: the screen's spec, the agreed canvas ("Argus Mockups · Linear", page "Ganze App"), this file, the code. The layout specs are `docs/superpowers/specs/2026-12-06-landing-linear.md` and `2026-12-06-app-layout-linear.md`.
+There are two palettes for the whole app: Marine (dark, the default) and Schneeweiß (light), switched by the theme button in the sidebar footer. Since 2026-12-24 the surfaces and lines of both are near-neutral greys, taken from Linear; the name Marine is older. Blue marks actions, links and running work, not the ground. Both are the same `--arp-*` tokens in `frontend/src/index.css` with different values; the front matter lists Marine at the top level and Schneeweiß under `colors.light`. Older screens read the legacy variables (`--bg`, `--panel`, `--accent`, `--hi`, …), which map onto the `--arp-*` tokens, so every screen follows the switch. Sources of truth, in order: the screen's spec, the agreed canvas ("Argus Mockups · Linear", page "Ganze App"), this file, the code. The layout specs are `docs/superpowers/specs/2026-12-06-landing-linear.md` and `2026-12-06-app-layout-linear.md`.
 
 **Key Characteristics:**
 - Marine and Schneeweiß app-wide, one sidebar, amber reserved for 'a person must act' and warnings.
@@ -279,10 +279,10 @@ There are two palettes for the whole app: Marine (dark, the default) and Schneew
 Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legacy variable that maps onto one). A hard-coded hex breaks one of the two palettes.
 
 ### Ground and surfaces
-- **Ground** (`--arp-ground`, legacy `--bg`; Marine #0B0E14, Schneeweiß #FFFFFF): the page and the cards on it.
+- **Ground** (`--arp-ground`, legacy `--bg`; Marine #08090A, Schneeweiß #FFFFFF): the page.
 - **Rail** (`--arp-rail`, legacy `--sidebar-bg`): the sidebar and the phone bar.
 - **Wash** (`--arp-wash`): bands that group several sections (Home's Workspaces band, workspace boxes).
-- **Band / card** (`--arp-band` = `--well`, `--arp-card` = `--panel`): wells, table heads, inputs and the panels of older screens.
+- **Band / card** (`--arp-band` = `--well`, `--arp-card` = `--panel`): wells, table heads, inputs, the panels of older screens and every card (`data-box`): a grey surface one small step from the page, plus the card edge.
 - **Hover** and **Selection** (`--arp-hover`, `--arp-sel`): row hover; the current sidebar row and selected items.
 - **Line** (`--arp-line`): hairlines and dividers. **Card edge** (`--arp-cardEdge` = `--panel-border`) and **ghost edge** (`--arp-ghostEdge` = `--panel-border-strong`): card borders, ghost buttons, the hover edge.
 - **Field edge** (`--arp-segLine` = `--field-border`): form fields only; it clears 3:1 on the field and the page (WCAG 1.4.11), which the hairline does not.
@@ -357,7 +357,7 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 
 **Sizes.** 1280px and up: the full sidebar. 641–1279px: a 64px icon-only sidebar with tooltips and 6px count dots. 640px and less: no sidebar column; a 52px phone bar opens the sidebar as a drawer. `document.documentElement.scrollWidth` never exceeds the viewport width.
 
-**Scrollbars** look the same wherever something scrolls and follow the theme: thin, the thumb in `--arp-scroll` (dark #5F6C85, light #8292A3), the track transparent. Set once in `styles/scroll.css`; no component styles its own.
+**Scrollbars** look the same wherever something scrolls and follow the theme: thin, the thumb in `--arp-scroll` (dark #63666D, light #8F8E95), the track transparent. Set once in `styles/scroll.css`; no component styles its own.
 
 **Spacing** runs on a 4px base (4, 8, 12, 16, 24, 32, 48), plus two half steps for dense parts: 2px (`--s-0_5`) and 6px (`--s-1_5`). New padding, margin and gap values read from these tokens or the spec's numbers rather than ad-hoc pixels. Groups are tight (8–12px inside), sections generous (24–48px between). Object pages such as a company are denser: 16px between sections, 6px above and below a table row.
 
@@ -380,7 +380,7 @@ Glows are status light, not elevation: a start card or process panel that runs o
 | --- | --- |
 | What a person presses or fills in: buttons, fields, selects; rows of a navigation | 8px, `--r-sm` |
 | Toggle bars, filter chips, counts, status pills | round, `--r-pill` |
-| What holds other things: cards, dialogs, menus, popovers | 14px, `--r-lg` |
+| What holds other things: cards, dialogs, menus, popovers | 12px, `--r-lg` |
 | Tables, tabs, chart segments | square |
 | Tags, badges, checkboxes, marks | 2px, `--r-xs` |
 

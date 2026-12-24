@@ -126,7 +126,7 @@
   --r-xs: 2px;
   --r-sm: 8px;
   --r-md: 8px;
-  --r-lg: 14px;
+  --r-lg: 12px;
   --r-pill: 999px;
 
   /* Elevation is for things that genuinely float. Flat surfaces keep
@@ -163,23 +163,23 @@
   --cat-3: #C7C7C5; /* not amber: amber is the signal */
   --cat-4: #755BBA;
   /* The new app look (docs/superpowers/specs/2026-12-06-landing-linear.md): Marine here, Schneeweiß in the light block. Only the landing page uses these for now. */
-  --arp-ground: #0B0E14;
-  --arp-rail: #11151D;
-  --arp-wash: #07090D;
-  --arp-band: #131824;
-  --arp-hover: #171D2A;
-  --arp-sel: #1C2A46;
-  --arp-line: #222A38;
+  --arp-ground: #08090A;
+  --arp-rail: #0F1011;
+  --arp-wash: #050606;
+  --arp-band: #0F1011;
+  --arp-hover: #141516;
+  --arp-sel: #23252A;
+  --arp-line: #202122;
   --arp-ink: #EAF1F7;
   --arp-ink2: #A8B0BD;
   --arp-ink3: #8B94A7;
-  --arp-scroll: #5F6C85; /* the thumb of every scrollbar */
+  --arp-scroll: #63666D; /* the thumb of every scrollbar */
   --arp-btn: #2B6CD9;
   --arp-onBtn: #FFFFFF;
-  --arp-ghost: #131824;
-  --arp-ghostEdge: #323C50;
-  --arp-card: #131824;
-  --arp-cardEdge: #2A3345;
+  --arp-ghost: #0F1011;
+  --arp-ghostEdge: #34343A;
+  --arp-card: #0F1011;
+  --arp-cardEdge: #23252A;
   --arp-teal: #5C9BF5; /* links and accents: mid blue since 2026-12-24, the name is older */
   --arp-fill: #73C4CA; /* petrol, for data only: rising themes on the radar, next to the agent blue of new ones */
   --arp-amber: #F0A06E;
@@ -189,10 +189,10 @@
   --arp-run: #8FB4F0;
   --arp-run-wash: rgb(143 180 240 / 0.10);
   --arp-navy: #A9C3EE;
-  --arp-segEdge: #465266;
-  --arp-segLine: #606E87;
-  --arp-chip: #1C2A46;
-  --arp-tint: #131824;
+  --arp-segEdge: #4A4B52;
+  --arp-segLine: #6A6B73;
+  --arp-chip: #23252A;
+  --arp-tint: #0F1011;
   --arp-scrim: rgba(0, 0, 0, 0.55);
   /* The paper a document is read on (Argus Glasbox and review pages, Theme Lab sources): warm in both themes. */
   --arp-paper: #F5F2EA;
@@ -245,35 +245,35 @@
   --shadow-lg: 0 12px 32px rgb(26 31 44 / 0.14);
   /* Schneeweiß: the light values of the --arp-* tokens. */
   --arp-ground: #FFFFFF;
-  --arp-rail: #FBFBFC;
-  --arp-wash: #F6F6F8;
-  --arp-band: #F8F9FA;
-  --arp-hover: #F4F5F7;
-  --arp-sel: #EDF1F6;
-  --arp-line: #E6E8EB;
+  --arp-rail: #FBFBFB;
+  --arp-wash: #F6F6F6;
+  --arp-band: #F8F8F8;
+  --arp-hover: #F4F4F4;
+  --arp-sel: #EDEDEF;
+  --arp-line: #E9E8EA;
   --arp-ink: #071426;
   --arp-ink2: #455B6E;
   --arp-ink3: #526577;
-  --arp-scroll: #8292A3;
+  --arp-scroll: #8F8E95;
   --arp-btn: #2B6CD9;
   --arp-onBtn: #FFFFFF;
   --arp-ghost: #FFFFFF;
-  --arp-ghostEdge: #D3D7DC;
-  --arp-card: #F8F9FA;
-  --arp-cardEdge: #D3D7DC;
+  --arp-ghostEdge: #D7D6D9;
+  --arp-card: #F8F8F8;
+  --arp-cardEdge: #D7D6D9;
   --arp-teal: #1F66D1;
   --arp-fill: #226B70;
   --arp-amber: #9A5218;
   --arp-amberDot: #D2731F;
   --arp-red: #C8281E;
-  --arp-green: #1B7F31;
+  --arp-green: #1A7A2F;
   --arp-run: #2A4FB0;
   --arp-run-wash: rgb(42 79 176 / 0.07);
   --arp-navy: #1F3A8A;
-  --arp-segEdge: #B5C6D4;
-  --arp-segLine: #7D8FA1;
-  --arp-chip: #EDF4F9;
-  --arp-tint: #F3F6F9;
+  --arp-segEdge: #C4C3C8;
+  --arp-segLine: #8B8A91;
+  --arp-chip: #F0F0F0;
+  --arp-tint: #F4F4F4;
   --arp-scrim: rgba(7, 20, 38, 0.32);
   --arp-paper: #FAF8F3;
   --arp-paper-mark: #F6E2B3;
