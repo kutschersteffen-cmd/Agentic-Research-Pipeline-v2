@@ -97,7 +97,7 @@ def _fir_row(g) -> tuple[Cell, ...]:
     ending = (Label("Closed"), _day(g.closed_on), Label(RESULTS[g.result])) if is_closed else (Label("Ongoing"), None, None)
     evidence = _stored("; ".join(f"{s.shows}: {s.source}" for s in g.sources)) if is_closed and g.sources else None
     return (
-        _stored(g.company), _stored(g.goal), _label(g.goal_type), Label(ROLES[g.role]), _day(g.started_on), *ending, _count(g.contacts),
+        _stored(g.company), _stored(g.goal), _label(g.goal_type), Label(ROLES[g.role]), _day(g.started_on, " (engagement)" if g.started_with_engagement else ""), *ending, _count(g.contacts),
         Label("Yes" if g.escalated else "No"), MISSING, *(_level_and_class(g) if is_closed else (None, None)), evidence)
 
 
@@ -129,8 +129,8 @@ def _label(text: str | None) -> Cell:
     return Label(text) if text else None
 
 
-def _day(iso: str | None) -> Cell:
+def _day(iso: str | None, of: str = "") -> Cell:
     if not iso:
         return None
     on = date.fromisoformat(iso)
-    return Label(f"{on.day} {on:%b %Y}")
+    return Label(f"{on.day} {on:%b %Y}{of}")

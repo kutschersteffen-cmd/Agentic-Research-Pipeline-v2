@@ -33509,6 +33509,11 @@ export interface components {
             role: "bilateral" | "lead" | "active" | "passive";
             /** Started On */
             started_on: string | null;
+            /**
+             * Started With Engagement
+             * @default false
+             */
+            started_with_engagement: boolean;
         };
         /** ReportGoal */
         ReportGoal: {
@@ -33544,6 +33549,11 @@ export interface components {
             sources: components["schemas"]["ReportSource"][];
             /** Started On */
             started_on: string | null;
+            /**
+             * Started With Engagement
+             * @default false
+             */
+            started_with_engagement: boolean;
             /** Voice Class */
             voice_class: string | null;
         };

@@ -100,6 +100,28 @@ def test_the_words_without_a_request_and_a_sector(closed, db, reports):  # noqa:
     assert (goal["company"], goal["goal"], goal["goal_type"], goal["voice_class"]) == ("A company", "Goal on Transition", None, None)
 
 
+def test_a_goal_of_an_engagement_without_a_theme(db, reports, api, client, x):  # noqa: F811
+    one = OneGoal(api, client, x, "individual")
+    _held(db, x, 2_000_000)
+    _end(db, one)
+    assert [g["goal"] for g in _new(reports)["voice"]["goals"]] == ["Individual goal"]
+
+
+def test_a_start_date_of_the_engagement_says_so(closed, db, reports, client):  # noqa: F811
+    _sql(db, "UPDATE stw_objectives SET started_at = :d WHERE objective_id = :o", d="2026-03-02", o=closed.id)
+    _sql(db, "UPDATE stw_engagements SET started_at = :d WHERE engagement_id = :e", d="2026-02-01", e=closed.engagement)
+    before, report = closed.see(), _new(reports)
+    assert "2 Mar 2026" in (own := _words(_file(client, report, "xlsx"), "xlsx")) and "(engagement)" not in own
+    _sql(db, "UPDATE stw_objectives SET started_at = NULL WHERE objective_id = :o", o=closed.id)
+    [goal] = _see(reports, report)["voice"]["goals"]  # noqa: F811
+    assert (goal["started_on"], goal["started_with_engagement"]) == ("2026-02-01", True)
+    assert "1 Feb 2026 (engagement)" in _words(_file(client, report, "xlsx"), "xlsx")
+    assert (closed.see()["level"], closed.see()["tests"]) == (before["level"], before["tests"])
+    _sql(db, "UPDATE stw_engagements SET started_at = NULL WHERE engagement_id = :e", e=closed.engagement)
+    [goal] = _see(reports, report)["voice"]["goals"]
+    assert (goal["started_on"], goal["started_with_engagement"]) == (None, False)
+
+
 @pytest.mark.parametrize("fmt", ["pdf", "pptx", "xlsx"])
 def test_the_files_name_a_company_only_when_it_is_cleared(closed, db, reports, client, fmt):  # noqa: F811  # AC-59, AC-60, AC-61
     report = _new(reports)

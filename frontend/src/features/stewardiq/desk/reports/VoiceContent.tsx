@@ -43,7 +43,7 @@ export function VoiceContent({ voice, year }: { voice: S["VoiceReport"]; year: n
         rows={goals.map((g) => [g.company, ...(Object.keys(VOICE_CRITERIA) as (keyof typeof VOICE_CRITERIA)[]).map((c) => (g.criteria[c] === "yes" ? "Yes" : "No"))])} />
       <Listing title="Sources" columns={["Company", "Shows", "Source"]} empty="No closed goal has a proven change." rows={goals.flatMap((g) => g.sources.map((s) => [g.company, s.shows, s.source]))} />
       <Listing title="Goals still open" columns={["Company", "Goal", "Role", "Started", "Contacts"]} empty="None."
-        rows={open.map((g) => [g.company, g.goal, VOICE_ROLES[g.role], g.started_on ? dayMonth(g.started_on) : "–", g.contacts])} />
+        rows={open.map((g) => [g.company, g.goal, VOICE_ROLES[g.role], g.started_on ? `${dayMonth(g.started_on)}${g.started_with_engagement ? " (engagement)" : ""}` : "–", g.contacts])} />
     </>
   );
 }
