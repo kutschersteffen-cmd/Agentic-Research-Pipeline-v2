@@ -6,6 +6,7 @@ Uses the F-meeting of test_stewardship_voting_api."""
 from __future__ import annotations
 
 import asyncio
+import base64
 import csv
 import io
 import json
@@ -287,6 +288,24 @@ def test_a_failed_figures_step_keeps_the_figures_stored_before(loaded, db, monke
     assert sec_tag_facts(db)["ceo_total_pay"] == 12_000_000
 
 
+def test_a_documents_step_that_cannot_reach_sec_keeps_the_forms_and_the_quarter_stored_before(loaded, db, monkeypatch):  # AC-73 F3
+    model(monkeypatch)
+    run(db, Edgar(listing=LISTING))
+    with db.begin() as conn:
+        conn.execute(text("UPDATE app_documents SET payload = jsonb_set(payload, '{steps,documents,status}', '\"pending\"') WHERE namespace = 'vote_filings'"))
+    log = run(db, Edgar(listing=[], fail=("DEF 14A", "10-K"), down=True))
+    assert log["steps"]["documents"]["status"] == "failed"
+    assert {d["form"] for d in log["documents"]} == {"DEF 14A", "10-K"} and log["quarter"]["accession"] == "0001-25-000010"
+    assert {d["form"] for d in get("/meetings/M1/profile").json()["filings"]} >= {"DEF 14A"}
+
+
+def test_pay_change_after_a_year_without_pay_is_missing_not_compared_with_two_years_back():
+    rows = vote_figures.with_returns([{"year": y, "tsr": t, "peer_tsr": t, "ceo_pay": p} for y, t, p in ((2023, 120.0, None), (2024, 150.0, 10.0), (2025, 180.0, 12.0))])
+    assert [r["pay_change_pct"] for r in rows] == [None, None, 20.0]
+    rows = vote_figures.with_returns([{"year": y, "tsr": 100.0, "peer_tsr": 100.0, "ceo_pay": p} for y, p in ((2023, 10.0), (2024, None), (2025, 12.0))])
+    assert [r["pay_change_pct"] for r in rows] == [None, None, None]
+
+
 # --- Later filings -----------------------------------------------------------------------------------------------
 
 
@@ -304,6 +323,24 @@ def test_later_filings_are_the_defa14a_and_the_8k_of_item_502_filed_between_the_
     assert later(edgar, "put", "nope", checked=True).status_code == 404
     assert sorted(f["accession"] for f in get("/meetings/M1/profile").json()["later_filings"]) == ["A-502", "A-DEFA"]
     assert _as("viewer1").post(f"{BASE}/meetings/M1/later-filings").status_code == 403
+
+
+def test_a_meeting_without_a_load_log_takes_the_date_of_the_proxy_statement_its_facts_name(ready, db):
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_documents SET form = 'DEF 14A', filed_at = '2025-03-01' WHERE document_id = 'D1'"))
+    old = later_row("A-OLD", "DEFA14A", "2015-03-01")
+    r = later(Edgar(listing=[*LISTING, old]))
+    assert r.status_code == 200 and sorted(f["accession"] for f in r.json()["filings"]) == ["A-502", "A-DEFA"]
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_documents SET form = 'other' WHERE document_id = 'D1'"))
+    r = later(Edgar(listing=[*LISTING, old, later_row("A-LAST", "DEFA14A", "2025-02-20")]))  # no proxy date at all: the last months only
+    assert sorted(f["accession"] for f in r.json()["filings"]) == ["A-502", "A-DEFA", "A-LAST"]
+
+
+def test_a_frozen_meeting_refuses_a_load_and_later_filings(ruled, db, with_cik):
+    assert _as("analyst1").post(f"{BASE}/meetings/M1/freeze").status_code == 201
+    assert post_load(Edgar(), {"meeting_id": "M1"}).status_code == 409
+    assert later(Edgar(listing=LISTING)).status_code == 409 and later(Edgar(), "put", "A-502", checked=True).status_code == 409
 
 
 # --- The filing workflow -----------------------------------------------------------------------------------
@@ -431,6 +468,7 @@ def test_the_log_filters_by_company_pages_with_a_cursor_and_writes_nothing(ruled
     assert {e["company"] for e in get("/log?company=TEST").json()["entries"] if e["company"]} == {"Test Corp"}
     assert [e for e in get("/log?company=nothing").json()["entries"] if e["company"]] == []
     assert get("/log?before=garbage").status_code == 422
+    assert get("/log?before=" + base64.urlsafe_b64encode(b"[1, 2]").decode()).status_code == 422
     get("/meetings/M1/memo")
     with db.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM app_documents")).scalar() == before
@@ -452,7 +490,7 @@ def test_cleared_fact_checks_values_committees_and_checked_filings_are_in_the_lo
     for wanted in ("FILINGS_LOADED", "FILING_CHECKED", "FACT_CHECKED", "VALUE_ENTERED", "COMMITTEES_ENTERED"):
         assert (wanted, "analyst1") in actions, wanted
     assert sum(a == "VALUE_ENTERED" for a, _ in actions) == 2
-    assert next(e for e in get("/log").json()["entries"] if e["action"] == "FACT_CHECKED")["detail"].endswith("cleared")
+    assert sorted(e["detail"].rsplit(" ", 1)[-1] for e in get("/log").json()["entries"] if e["action"] == "FACT_CHECKED") == ["cleared", "wrong"]
 
 
 def rows_of(response) -> list[dict]:
@@ -460,7 +498,9 @@ def rows_of(response) -> list[dict]:
     return list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
 
 
-def test_the_csv_has_one_row_per_item_with_the_final_direction_and_a_safe_reason(ruled):  # AC-72
+def test_the_csv_has_one_row_per_item_with_the_final_direction_and_a_safe_reason(ruled, db):  # AC-72
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_items SET item_number = '10' WHERE item_id = 'M1-2'"))  # the ballot order, not the order of the ids
     reason = "=cmd|' /C calc'!A0 is not a reason"
     assert _as("analyst1").put(f"{BASE}/items/M1-1/rating", json={"direction": "for", "cause": "judgement", "reason": reason}).status_code == 200
     r = get("/recommendations.csv")
@@ -470,6 +510,7 @@ def test_the_csv_has_one_row_per_item_with_the_final_direction_and_a_safe_reason
     assert len(rows) == 7 and {x["Company"] for x in rows} == {"Test Corp"}
     first = next(x for x in rows if x["Item"] == "1")
     assert (first["Final"], first["Changed by a person"], first["Reason"]) == ("for", "yes", "'" + reason)
+    assert [x["Item"] for x in rows] == ["1", "3", "4", "5", "6", "7", "10"]
     assert all(x["Changed by a person"] == "no" for x in rows if x["Item"] != "1") and len(rows_of(get("/recommendations.csv?meeting_id=M1"))) == 7
     assert get("/recommendations.csv?meeting_id=nope").status_code == 404
 
@@ -506,7 +547,16 @@ def test_load_demo_stores_committees_and_figures_of_both_meetings_once(db, tmp_p
         assert len(vote_figures.get(dsn(db), meeting)["history"]) == 1
         with db.connect() as conn:
             assert conn.execute(text("SELECT count(*) FROM vote_governance_facts WHERE meeting_id = :m AND source = 'sec_tag'"), {"m": meeting}).scalar() == 3
+    with transaction(dsn(db)) as s:  # a list an analyst corrected stays
+        corrected = [{**c, "chair": "Someone Else"} for c in vote_builder.committees_of(s, "OWN")]
+        vote_builder.put_committees(s, "OWN", corrected, "analyst1")
+    extras = {}
+    load_demo(folder, dsn(db), extras)
+    with transaction(dsn(db)) as s:
+        assert extras["committees"] == 0 and [c["chair"] for c in vote_builder.committees_of(s, "OWN")] == ["Someone Else"]
     (folder / "committees.json").write_text(json.dumps([{"isin": "US0000000001", "meeting_date": "2025-05-14", "file": "def14a.htm", "committees": [{"name": "X", "topics": ["environment"], "chair": "Y", "quote": "not in the file"}]}]))
+    with db.begin() as conn:
+        conn.execute(text("DELETE FROM app_documents WHERE namespace = 'vote_committees' AND doc_key = 'OWN'"))
     with pytest.raises(vote_builder.VoteRefused):
         load_demo(folder, dsn(db))
 

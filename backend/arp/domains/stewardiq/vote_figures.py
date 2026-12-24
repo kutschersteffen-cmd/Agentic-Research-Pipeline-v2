@@ -40,11 +40,12 @@ def change_pct(value: float | None, before: float | None) -> float | None:
 
 def with_returns(series: list[dict]) -> list[dict]:
     """Each year with `tsr_pct` and `peer_tsr_pct` (value / value of the year before - 1; the first year's before is 100) and `pay_change_pct`."""
-    out, before = [], {}
+    out, before, last_pay = [], {}, None
     for row in series:
         out.append({**row, "tsr_pct": change_pct(row["tsr"], before.get("tsr", 100.0)), "peer_tsr_pct": change_pct(row["peer_tsr"], before.get("peer_tsr", 100.0)),
-                    "pay_change_pct": change_pct(row["ceo_pay"], before.get("ceo_pay"))})  # fmt: skip
-        before |= {k: row[k] for k in ("tsr", "peer_tsr", "ceo_pay") if row[k] is not None}
+                    "pay_change_pct": change_pct(row["ceo_pay"], last_pay)})  # fmt: skip
+        before |= {k: row[k] for k in ("tsr", "peer_tsr") if row[k] is not None}
+        last_pay = row["ceo_pay"]  # a year without pay (two CEOs) leaves the next year without a change
     return out
 
 

@@ -71,8 +71,8 @@ def _ratings(e: _Entries, dsn: str) -> None:
         for n, r in enumerate(doc.get("removed", [])):
             e.add(r["at"], r["by"], "RATING_REMOVED", doc["meeting_id"], f"Item {item_id}: the rating {r['direction']} was withdrawn", f"{item_id}:{n}:{r['at']}")
     for fact_id, doc in vote_reviews.fact_checks(dsn).list_items():
-        words = {"correct": "correct", "wrong": "wrong", None: "cleared"}
-        e.add(doc["at"], doc["by"], "FACT_CHECKED", doc["meeting_id"], f"Fact {fact_id} marked as {words.get(doc['verdict'], doc['verdict'])}", fact_id)
+        for n, h in enumerate(doc.get("history") or [doc]):  # a check stored before the history existed is one entry
+            e.add(h["at"], h["by"], "FACT_CHECKED", doc["meeting_id"], f"Fact {fact_id} marked as {h['verdict'] or 'cleared'}", f"{fact_id}:{n}")
 
 
 def _entered(e: _Entries, dsn: str) -> None:
@@ -110,6 +110,17 @@ def _freezes(e: _Entries) -> None:
         e.add(f.frozen_at, f.frozen_by, "FROZEN", f.meeting_id, f"Frozen as version {f.version}", f"{f.meeting_id}:{f.version}")
 
 
+def _decode(cursor: str) -> tuple[str, str]:
+    """The (time, id) of the entry a page ended with; ValueError when the cursor is not one we handed out."""
+    try:
+        at, entry_id = json.loads(base64.urlsafe_b64decode(cursor))
+    except (ValueError, TypeError):
+        raise ValueError("Unknown cursor") from None
+    if not isinstance(at, str) or not isinstance(entry_id, str):
+        raise ValueError("Unknown cursor")
+    return at, entry_id
+
+
 def _cursor(entry: dict) -> str:
     return base64.urlsafe_b64encode(json.dumps([entry["at"], entry["_id"]]).encode()).decode()
 
@@ -127,7 +138,7 @@ def entries(s: Session, dsn: str, company: str | None, limit: int, before: str |
     if company:
         rows = [r for r in rows if r["company"] and company.casefold() in r["company"].casefold()]
     if before:
-        last = tuple(json.loads(base64.urlsafe_b64decode(before)))
+        last = _decode(before)
         rows = [r for r in rows if (r["at"], r["_id"]) < last]
     page = rows[: max(1, min(limit, MAX))]
     more = len(rows) > len(page)

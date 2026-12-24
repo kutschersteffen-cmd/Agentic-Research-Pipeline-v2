@@ -116,29 +116,27 @@ def _optional(directory: Path, name: str) -> list[dict]:
 
 
 def _committees(s, directory: Path, documents: dict[str, str]) -> int:
-    """Store the committees of the meetings in committees.json that have none like them yet; returns how many meetings were written."""
+    """Store the committees of the meetings in committees.json that have none stored; a list that is stored stays as it is (an analyst may
+    have corrected it). Returns how many meetings were written."""
     written = 0
     for entry in _optional(directory, "committees.json"):
         meeting_id = _meeting(s, entry["isin"], entry["meeting_date"])
-        given = [{**c, "document_id": documents[entry["file"]]} for c in entry["committees"]]
-        same = lambda c: {k: c.get(k) for k in ("name", "topics", "chair", "quote")}  # noqa: E731
-        if [same(c) for c in vote_builder.committees_of(s, meeting_id)] != [same(c) for c in given]:
-            vote_builder.put_committees(s, meeting_id, given, "load-demo")
+        if not vote_builder.committees_of(s, meeting_id):
+            vote_builder.put_committees(s, meeting_id, [{**c, "document_id": documents[entry["file"]]} for c in entry["committees"]], "load-demo")
             written += 1
     return written
 
 
 def _figures(s, dsn: str, directory: Path, documents: dict[str, str]) -> int:
-    """Store the figures of the meetings in figures.json that differ from those stored; returns how many meetings were written."""
+    """Store the figures of the meetings in figures.json that have none stored (a load from SEC or a correction stays); returns how many were written."""
     written = 0
     for entry in _optional(directory, "figures.json"):
         meeting_id = _meeting(s, entry["isin"], entry["meeting_date"])
+        if vote_figures.get(dsn, meeting_id) is not None:
+            continue
         document_id = documents[entry["file"]]
         figures = {k: entry.get(k) for k in ("fiscal_year", "revenue", "revenue_before", "operating_income", "net_income", "quarter")}
         figures |= {"series": entry["series"], "documents": {"series": document_id, "financials": "the demo folder"}}
-        stored = vote_figures.get(dsn, meeting_id)
-        if stored is not None and {k: v for k, v in stored.items() if k != "history"} == figures:
-            continue
         vote_figures.store(dsn, meeting_id, figures, "load-demo")
         vote_figures.store_facts(s, meeting_id, entry["series"], document_id, entry.get("evidence"))
         written += 1
