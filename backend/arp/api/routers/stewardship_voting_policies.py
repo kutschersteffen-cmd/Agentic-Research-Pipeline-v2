@@ -228,7 +228,7 @@ def post_release(version: int, settings: Settings = Depends(settings_dep), princ
     names = store.names(POLICY)
     if version not in names:
         raise HTTPException(404, f"Unknown own policy {version}")
-    if names[version].casefold() in voting_policies.hidden(dsn):
+    if (store.content(POLICY, version).get("name") or "").casefold() in voting_policies.hidden(dsn):
         raise HTTPException(409, voting_policies.RESTORE_FIRST)
     seasons = _run(settings, vote_reviews.researched_years)
     if not seasons:
