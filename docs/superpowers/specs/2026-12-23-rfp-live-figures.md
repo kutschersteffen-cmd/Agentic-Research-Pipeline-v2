@@ -5,7 +5,7 @@ Slug: `rfp-live-figures`
 Risk: every slice is `risk:normal`. No Alembic revision, no change to stored rows, no new dependency.
 Size: `M`, four slices, one PR each. Each PR says `Spec: rfp-live-figures` and has a `Rows:` line with single ids.
 Prototype of the page: https://claude.ai/artifact/MfV2ssLoKm15LXuhGvfe3T. It fixes look and order; this spec wins where they differ. Its investors, companies and figures are invented and must not appear in the app or the demo pack.
-Depends: slice 2 needs PR 1107 and slice 1 of `company-360` (the escalation stages) on `main`; slice 3 needs slice 2; slice 4 needs slice 3 and slice 2 of `company-360`. Slice 1 needs PR 1107 only.
+Depends: slice 2 needs PR 1107, slice 1 of `company-360` (the escalation stages) and PR 1124 (`engagement-votes-targets`) on `main`; slice 3 needs slice 2; slice 4 needs slice 3 and slice 2 of `company-360`. Slice 1 needs PR 1107 only.
 
 ## Summary
 
@@ -67,7 +67,7 @@ the figures ARP holds today, with the day they are from, and questions for an ex
 - **Open** engagement = status `open` or `stalled`. A row stands in the source in the order of this table.
 - **As of:** today for the current year, 31 December for an earlier one; for `emissions` the day of the holdings used (`emissions.as_of`). Today is the UTC day.
 - **Form:** whole numbers as `1,234`, shares as `43.8%`.
-- **Target.** `DeskSettings` gains `engagement_targets: dict[str, int]` (year → 1 to 100,000, default empty). `PUT /api/engagement/desk/settings` without the key keeps the stored map; a sent map replaces it. A key that is no year of four digits is 422. Settings → the existing form gains `Engagements planned in <current year>`; empty means no target. The form sends the targets of all other years as they are stored.
+- **Target.** The `total` of the year from spec `engagement-votes-targets` (`desk/target_path.py::engagement_targets`), typed on Settings → `Targets`. Null or 0 means no target. This spec stores no target of its own.
 - **Drafting** (new module `backend/arp/domains/stewardiq/rfp_figures.py`, reached through `stewardiq.public`; wired into `arp.rfp` through a hook in `wire()`, so `arp.rfp` imports nothing of StewardIQ). For a question with figures or case studies the first step shows the model the library entries and all offered figures, each with its placeholder,
   for example `{{engagements.2026.count}}`, its label, its value and its day (`{{<group>.<year>.<placeholder>}}`); the later steps add the documents as today. The model may use entries, figures or both. The prompt says that a number a figure gives comes from the figure, never from an entry.
   The step fails on an unknown placeholder and on a number that comes neither from a placeholder nor from today's allowed sources; the year of a figure used is allowed too. The second model gets the finished text and the figures used, as sentences with their values. A draft that uses only figures needs no quote.
@@ -109,7 +109,7 @@ the figures ARP holds today, with the day they are from, and questions for an ex
 ## Non-goals
 
 - The prototype's boxes around questions, dashed pills, a permanent upload area, `Approve All Drafts`, Markdown and CSV export, a second entry for RFP in StewardIQ, answers by keyword and filler sentences.
-- Figures of a single portfolio or client; a target per theme; the target on the page Figures.
+- Figures of a single portfolio or client; a target per theme in an answer.
 - Refreshing a figure by itself. `Draft again` drafts open questions without an answer, as today; a rewrite in the chat box brings today's figures.
 - A tracker or control answer (`#/stewardiq/tracker`): such questions stay with the library and the documents.
 
@@ -147,7 +147,7 @@ The stand-in returns the text given in the row as its draft and finds nothing in
 | AC-17 | 1 | must not change: an answer last edited by the approver, second person required | open it | no `Approve`; the text contains `A second person is needed` | holdout |
 | AC-18 | 1 | must not change: one approved, one open answer | `Download Excel` | the file holds the approved answer, the other cell is empty | holdout |
 | AC-19 | 1 | Marine and Schneeweiß, 1440 and 390 px | look at the page with the demo pack | no border around a question, no horizontal page scroll, amber only on statuses that wait for a person | evaluator |
-| AC-20 | 2 | T, E3, target of Y 400; question `How many engagements did you conduct in Y?`; draft `We held {{engagements.Y.count}} engagements; our target is {{engagements.Y.target}}.` | the job ends | the answer is `We held 3 engagements; our target is 400. Figures as of <today>.`, status `drafted` | holdout |
+| AC-20 | 2 | T, E3, target of Y 400 (`PUT /api/engagement/desk/figures/<Y>/targets` with `total` 400); question `How many engagements did you conduct in Y?`; draft `We held {{engagements.Y.count}} engagements; our target is {{engagements.Y.target}}.` | the job ends | the answer is `We held 3 engagements; our target is 400. Figures as of <today>.`, status `drafted` | holdout |
 | AC-21 | 2 | same | `GET /api/rfp/projects/{id}` | the only source has kind `figure`, figure `engagements`, year Y, value `3`, of `400`, as_of today; its rows are `[{"label": "Companies", "value": "2"}, {"label": <name of the theme transition>, "value": "2"}, {"label": <name of corporate_governance>, "value": "1"}]` | holdout |
 | AC-22 | 2 | same, draft `We held 3 engagements.` without a placeholder and without a citation | the job ends | status `no source`, empty answer | holdout |
 | AC-23 | 2 | same, draft with `{{engagements.Y.unknown}}` | the job ends | status `no source`; the text `{{` is in no stored answer | holdout |
@@ -164,9 +164,9 @@ The stand-in returns the text given in the row as its draft and finds nothing in
 | AC-34 | 2 | only filed votes of the index fund | same | the group is not offered | unit |
 | AC-35 | 2 | E3 with one simulated engagement | AC-20's question | flags contain `simulated figures`; approve without it in `confirmed_flags` is refused as for any other flag | holdout |
 | AC-36 | 2 | reading the figures raises an error | the job ends | the other questions are drafted, run status `done` | unit |
-| AC-37 | 2 | settings with a target for Y | `PUT /api/engagement/desk/settings` without `engagement_targets` | the target is still stored | holdout |
-| AC-38 | 2 | same | `PUT` with `{"<Y>": 0}` | 422 | holdout |
-| AC-39 | 2 | an analyst on the desk's Settings | type 400 in `Engagements planned in <Y>`, `Save`, reload | the field holds 400 | holdout |
+| ~~AC-37~~ | 2 | ~~settings with a target for Y~~ | ~~`PUT /api/engagement/desk/settings` without `engagement_targets`~~ | ~~the target is still stored~~ | retired: the target is that of `engagement-votes-targets` |
+| ~~AC-38~~ | 2 | ~~same~~ | ~~`PUT` with `{"<Y>": 0}`~~ | ~~422~~ | retired: the target is that of `engagement-votes-targets` |
+| ~~AC-39~~ | 2 | ~~an analyst on the desk's Settings~~ | ~~type 400 in `Engagements planned in <Y>`, `Save`, reload~~ | ~~the field holds 400~~ | retired: the target is that of `engagement-votes-targets` |
 | AC-40 | 2 | AC-20's answer | open the RFP, click the chip `Engagements 3 of 400` | the panel shows `StewardIQ, as of <today>` and a table with the rows of AC-21 | holdout |
 | AC-41 | 2 | must not change: an answer stored with `document_id` -9001 | open the RFP | 200; its source has the title `StewardIQ Live External Evidence` | holdout |
 | AC-42 | 2 | must not change: a question identical to an approved entry with a figure | upload | the entry's answer character for character, flags [`check figure`], no source of kind `figure` | holdout |
@@ -190,7 +190,7 @@ The stand-in returns the text given in the row as its draft and finds nothing in
 | AC-60 | 4 | no RFP has an open question | press the button | `No RFP has an open question.` | unit |
 | AC-61 | 4 | an RFP with 60 open questions, 1440 and 390 px | open the dialog | the list of questions scrolls in itself; the dialog fits the window | evaluator |
 | AC-62 | 1 | journey: approver, T with 3 drafted answers, one with a figure | open the RFP, tick `Figures checked`, approve the three one after the other without choosing a question, reload | `3 of 3 approved`; the downloaded file contains the 3 answers | holdout |
-| AC-63 | 2 | journey: approver, E3, target 400 set on Settings | upload a file with AC-20's question, open the RFP, click the chip, tick, approve, reload | `1 of 1 approved`; the downloaded file contains `We held 3 engagements; our target is 400.` | holdout |
+| AC-63 | 2 | journey: approver, E3, target 400 set on Settings → `Targets` | upload a file with AC-20's question, open the RFP, click the chip, tick, approve, reload | `1 of 1 approved`; the downloaded file contains `We held 3 engagements; our target is 400.` | holdout |
 | AC-64 | 4 | journey: analyst on the Stewardship tab of a company with a released case study | `Use in RFP Q&A`, choose RFP and question, `Insert as draft`, follow the link, reload | the question is open and holds the inserted text; another approver can approve it | holdout |
 | AC-65 | 3 | state rule F4: approving (RFP page, Inbox, `approve-unchanged`) never succeeds while the answer cites a case study version that is gone and not marked `withdrawn`; an answer approved before that keeps its status | any order of release, withdraw, draft, edit, approve, reopen | F4 holds in `backend/tests/state_models/test_rfp_project.py` | unit |
 | AC-66 | 2 | state rule F5: approving an answer with a source of kind `figure` never changes the library | any order of draft, edit, approve, reopen, approve | F5 holds in the same file | unit |
@@ -201,8 +201,8 @@ The stand-in returns the text given in the row as its draft and finds nothing in
 | AC-71 | 2 | AC-20's answer, approved in the Inbox | `reopen` in the Inbox | status `drafted`; the number of library entries never changed | holdout |
 | AC-72 | 2 | AC-20's answer | open its part in the Inbox | it contains `Engagements 3 of 400, as of <today>` and no empty quote | unit |
 | AC-73 | 2 | AC-20's answer, open on the page | look at the decision and the steps | neither contains `library` nor `From approved answers only` | unit |
-| AC-74 | 2 | targets stored for Y-1 and Y | empty the field for Y on Settings, `Save` | the target for Y-1 is stored, none for Y | unit |
-| AC-75 | 2 | settings | `PUT` with `{"26": 400}` in `engagement_targets` | 422 | unit |
+| ~~AC-74~~ | 2 | ~~targets stored for Y-1 and Y~~ | ~~empty the field for Y on Settings, `Save`~~ | ~~the target for Y-1 is stored, none for Y~~ | retired: the target is that of `engagement-votes-targets` |
+| ~~AC-75~~ | 2 | ~~settings~~ | ~~`PUT` with `{"26": 400}` in `engagement_targets`~~ | ~~422~~ | retired: the target is that of `engagement-votes-targets` |
 | AC-76 | 1 | the list of RFPs and an open RFP, also while a file is dragged over them | read the computed borders | no element around the upload or a question has a border on more than one side, except fields and buttons | unit |
 | AC-77 | 1 | text typed and not saved | drop `new.xlsx` | `Save or discard your text first.`; the text is still in the field | unit |
 | AC-78 | 2 | AC-20's answer, edited and saved by `analyst1`; `approver1` approves it in the Inbox; `analyst1` presses `Reopen` on the RFP page; `approver2` approves it there | `approver1` presses `reopen` in the Inbox | 409; the answer stays `approved` | unit |

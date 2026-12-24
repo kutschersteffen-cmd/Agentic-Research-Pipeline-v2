@@ -80,13 +80,16 @@ function MeetingFold({ meeting, open, openSource }: { meeting: Meeting; open: bo
   );
 }
 
+/** Folded: every meeting with our votes, the newest open. */
 export function ShareholderMeetings({ meetings, openSource, onLog }: { meetings: Meeting[]; openSource: OpenSource; onLog?: () => void }) {
   const last = lastMeeting(meetings);
   return (
-    <section className="wb-section cs-meetings">
-      <div className="wb-title"><h2>Shareholder meetings</h2><a href="#/proxybeacon">Open in Proxy Desk</a>{onLog && <button type="button" className="secondary" onClick={onLog}>Log questions and statement</button>}</div>
-      {meetings.length === 0 && <p className="muted">None yet.</p>}
-      {meetings.map((m) => <MeetingFold key={m.meeting_id} meeting={m} open={m === last} openSource={openSource} />)}
-    </section>
+    <Fold title="All votes per shareholder meeting" end={meetings.length || undefined}>
+      <div className="cs-meetings">
+        {onLog && <p><button type="button" className="secondary" onClick={onLog}>Log questions and statement</button></p>}
+        {meetings.length === 0 && <p className="muted">None yet.</p>}
+        {meetings.map((m) => <MeetingFold key={m.meeting_id} meeting={m} open={m === last} openSource={openSource} />)}
+      </div>
+    </Fold>
   );
 }

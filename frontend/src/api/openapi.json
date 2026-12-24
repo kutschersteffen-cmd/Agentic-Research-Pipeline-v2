@@ -43816,16 +43816,7 @@
       "type": "string"
      },
      "step": {
-      "enum": [
-       "private_engagement",
-       "written_escalation_to_board",
-       "escalation_to_chair",
-       "vote_against_management",
-       "file_or_cofile_resolution",
-       "public_statement"
-      ],
-      "title": "Step",
-      "type": "string"
+      "$ref": "#/components/schemas/EscalationStage"
      }
     },
     "required": [
@@ -44259,16 +44250,7 @@
       "type": "array"
      },
      "escalation_stage": {
-      "enum": [
-       "private_engagement",
-       "written_escalation_to_board",
-       "escalation_to_chair",
-       "vote_against_management",
-       "file_or_cofile_resolution",
-       "public_statement"
-      ],
-      "title": "Escalation Stage",
-      "type": "string"
+      "$ref": "#/components/schemas/EscalationStage"
      },
      "goal": {
       "anyOf": [
@@ -44452,16 +44434,7 @@
       "type": "array"
      },
      "escalation_stage": {
-      "enum": [
-       "private_engagement",
-       "written_escalation_to_board",
-       "escalation_to_chair",
-       "vote_against_management",
-       "file_or_cofile_resolution",
-       "public_statement"
-      ],
-      "title": "Escalation Stage",
-      "type": "string"
+      "$ref": "#/components/schemas/EscalationStage"
      },
      "events": {
       "items": {
@@ -44717,136 +44690,6 @@
      "engagements"
     ],
     "title": "EngagementsOut",
-    "type": "object"
-   },
-   "Escalation": {
-    "description": "One stage of the log of an engagement (spec `company-360`, decision 2); what is not stored is null.",
-    "properties": {
-     "agreed_with": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Agreed With"
-     },
-     "at": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "At"
-     },
-     "by": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "By"
-     },
-     "meeting": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/EscalationMeeting"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "owner": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Owner"
-     },
-     "reason": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Reason"
-     },
-     "step": {
-      "enum": [
-       "private_engagement",
-       "written_escalation_to_board",
-       "escalation_to_chair",
-       "vote_against_management",
-       "file_or_cofile_resolution",
-       "public_statement"
-      ],
-      "title": "Step",
-      "type": "string"
-     }
-    },
-    "required": [
-     "step",
-     "reason",
-     "agreed_with",
-     "owner",
-     "meeting",
-     "at",
-     "by"
-    ],
-    "title": "Escalation",
-    "type": "object"
-   },
-   "EscalationMeeting": {
-    "properties": {
-     "date": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Date"
-     },
-     "meeting_id": {
-      "title": "Meeting Id",
-      "type": "string"
-     },
-     "meeting_type": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Meeting Type"
-     }
-    },
-    "required": [
-     "meeting_id",
-     "date",
-     "meeting_type"
-    ],
-    "title": "EscalationMeeting",
     "type": "object"
    },
    "GoalOut": {
@@ -59249,6 +59092,464 @@
     "title": "TableRef",
     "type": "object"
    },
+   "Company360": {
+    "properties": {
+     "holding": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Holding360"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "next_meeting": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/arp__schemas__company_360__NextMeeting"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "planned": {
+      "items": {
+       "$ref": "#/components/schemas/PlannedEngagement"
+      },
+      "title": "Planned",
+      "type": "array"
+     },
+     "votes": {
+      "items": {
+       "$ref": "#/components/schemas/OwnVote"
+      },
+      "title": "Votes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "isin",
+     "holding",
+     "next_meeting",
+     "votes",
+     "planned"
+    ],
+    "title": "Company360",
+    "type": "object"
+   },
+   "ExpectedItem": {
+    "properties": {
+     "because": {
+      "anyOf": [
+       {
+        "enum": [
+         "escalation",
+         "guidelines"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Because"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "engagement_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Engagement Ids",
+      "type": "array"
+     },
+     "expected": {
+      "anyOf": [
+       {
+        "enum": [
+         "for",
+         "against",
+         "abstain",
+         "withhold",
+         "refer"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expected"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "proponent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proponent"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "recommendation": {
+      "anyOf": [
+       {
+        "enum": [
+         "for",
+         "against",
+         "abstain",
+         "withhold",
+         "refer"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recommendation"
+     },
+     "rule": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule"
+     }
+    },
+    "required": [
+     "item_id",
+     "item_number",
+     "description",
+     "proponent",
+     "expected",
+     "because",
+     "reason",
+     "rule",
+     "recommendation",
+     "engagement_ids"
+    ],
+    "title": "ExpectedItem",
+    "type": "object"
+   },
+   "Holding360": {
+    "properties": {
+     "financed_share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financed Share Pct"
+     },
+     "financed_t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financed T"
+     }
+    },
+    "required": [
+     "financed_t",
+     "financed_share_pct"
+    ],
+    "title": "Holding360",
+    "type": "object"
+   },
+   "OwnVote": {
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "boolean"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "engagement_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Engagement Ids",
+      "type": "array"
+     },
+     "gap_engagement_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Gap Engagement Ids",
+      "type": "array"
+     },
+     "gap_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gap Reason"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "link": {
+      "enum": [
+       "aligned",
+       "gap",
+       "standalone"
+      ],
+      "title": "Link",
+      "type": "string"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rationale"
+     },
+     "reviewed": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewedVote"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "vote": {
+      "title": "Vote",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id",
+     "meeting_id",
+     "date",
+     "meeting_type",
+     "item_number",
+     "description",
+     "vote",
+     "against_management",
+     "rationale",
+     "link",
+     "engagement_ids",
+     "gap_engagement_ids",
+     "gap_reason",
+     "reviewed"
+    ],
+    "title": "OwnVote",
+    "type": "object"
+   },
+   "PlannedEngagement": {
+    "properties": {
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "with_whom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "With Whom"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "date",
+     "text",
+     "with_whom"
+    ],
+    "title": "PlannedEngagement",
+    "type": "object"
+   },
+   "ReviewedVote": {
+    "properties": {
+     "on": {
+      "title": "On",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason",
+     "on"
+    ],
+    "title": "ReviewedVote",
+    "type": "object"
+   },
+   "arp__schemas__company_360__NextMeeting": {
+    "properties": {
+     "cutoff": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cutoff"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ExpectedItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "date",
+     "meeting_type",
+     "cutoff",
+     "items"
+    ],
+    "title": "NextMeeting",
+    "type": "object"
+   },
    "ApplicabilityRules": {
     "description": "A field applies only to companies matching every non-empty list; unknown company attributes never exclude.",
     "properties": {
@@ -61128,6 +61429,127 @@
     ],
     "title": "CorrespondenceType",
     "type": "string"
+   },
+   "Escalation": {
+    "description": "One stage of the escalation log of an engagement (spec `company-360`, decision 2); what is not stored is null.",
+    "properties": {
+     "agreed_with": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agreed With"
+     },
+     "at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "By"
+     },
+     "meeting": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EscalationMeeting"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "owner": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "step": {
+      "$ref": "#/components/schemas/EscalationStage"
+     }
+    },
+    "required": [
+     "step",
+     "reason",
+     "agreed_with",
+     "owner",
+     "meeting",
+     "at",
+     "by"
+    ],
+    "title": "Escalation",
+    "type": "object"
+   },
+   "EscalationMeeting": {
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "date",
+     "meeting_type"
+    ],
+    "title": "EscalationMeeting",
+    "type": "object"
    },
    "EscalationStage": {
     "description": "Illustrative 6-step escalation ladder. Stage 4+ overlaps with the\nvoting module: a decision to reach PRIVATE_ENGAGEMENT..ESCALATION_TO_CHAIR\nstays inside the engagement workflow, but VOTE_AGAINST_MANAGEMENT and\nbeyond are the same decision the voting module's Policy Application\nAgent checks for alignment against (see arp.voting.policy_agent).",
@@ -70996,6 +71418,70 @@
     "title": "SelectedProgramme",
     "type": "object"
    },
+   "StewardshipCommitment": {
+    "properties": {
+     "commitment_id": {
+      "title": "Commitment Id",
+      "type": "string"
+     },
+     "contact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Contact Id"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "made_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Made At"
+     },
+     "status": {
+      "enum": [
+       "open",
+       "verified",
+       "missed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "commitment_id",
+     "text",
+     "made_at",
+     "due",
+     "status",
+     "contact_id"
+    ],
+    "title": "StewardshipCommitment",
+    "type": "object"
+   },
    "StewardshipContact": {
     "properties": {
      "answered": {
@@ -71220,6 +71706,13 @@
    },
    "StewardshipEngagement": {
     "properties": {
+     "commitments": {
+      "items": {
+       "$ref": "#/components/schemas/StewardshipCommitment"
+      },
+      "title": "Commitments",
+      "type": "array"
+     },
      "company_id": {
       "title": "Company Id",
       "type": "string"
@@ -71231,6 +71724,16 @@
      "engagement_id": {
       "title": "Engagement Id",
       "type": "string"
+     },
+     "escalation": {
+      "items": {
+       "$ref": "#/components/schemas/Escalation"
+      },
+      "title": "Escalation",
+      "type": "array"
+     },
+     "escalation_stage": {
+      "$ref": "#/components/schemas/EscalationStage"
      },
      "lead": {
       "anyOf": [
@@ -71270,6 +71773,14 @@
       },
       "title": "Promises",
       "type": "array"
+     },
+     "purpose": {
+      "enum": [
+       "change",
+       "information"
+      ],
+      "title": "Purpose",
+      "type": "string"
      },
      "reason": {
       "anyOf": [
@@ -71327,7 +71838,11 @@
      "steps",
      "next_step",
      "objectives",
-     "promises"
+     "promises",
+     "purpose",
+     "escalation_stage",
+     "escalation",
+     "commitments"
     ],
     "title": "StewardshipEngagement",
     "type": "object"
@@ -72368,29 +72883,6 @@
     "title": "LatestNote",
     "type": "object"
    },
-   "NextMeeting": {
-    "properties": {
-     "days": {
-      "title": "Days",
-      "type": "integer"
-     },
-     "estimated": {
-      "title": "Estimated",
-      "type": "boolean"
-     },
-     "last_meeting": {
-      "title": "Last Meeting",
-      "type": "string"
-     }
-    },
-    "required": [
-     "days",
-     "estimated",
-     "last_meeting"
-    ],
-    "title": "NextMeeting",
-    "type": "object"
-   },
    "NotesSummary": {
     "properties": {
      "count": {
@@ -73166,7 +73658,7 @@
      "next_meeting": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/NextMeeting"
+        "$ref": "#/components/schemas/arp__schemas__worklist__NextMeeting"
        },
        {
         "type": "null"
@@ -73321,6 +73813,29 @@
      "companies"
     ],
     "title": "WorklistScope",
+    "type": "object"
+   },
+   "arp__schemas__worklist__NextMeeting": {
+    "properties": {
+     "days": {
+      "title": "Days",
+      "type": "integer"
+     },
+     "estimated": {
+      "title": "Estimated",
+      "type": "boolean"
+     },
+     "last_meeting": {
+      "title": "Last Meeting",
+      "type": "string"
+     }
+    },
+    "required": [
+     "days",
+     "estimated",
+     "last_meeting"
+    ],
+    "title": "NextMeeting",
     "type": "object"
    },
    "SearchAnswer": {
@@ -107178,6 +107693,49 @@
      }
     },
     "summary": "Get Brief",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/issuers/{company_uuid}/company-360": {
+   "get": {
+    "description": "The next shareholder meeting with the vote we expect, our own votes against the open topics, what is planned.",
+    "operationId": "get_company_360_api_stewardship_issuers__company_uuid__company_360_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Company360"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Company 360",
     "tags": [
      "stewardship"
     ]

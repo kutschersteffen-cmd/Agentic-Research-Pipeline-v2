@@ -8,9 +8,9 @@ from typing import Literal
 
 from pydantic import BaseModel, model_validator
 
-from arp.domains.stewardiq.company_stewardship import OPEN_COMMITMENT
+from arp.domains.stewardiq.company_stewardship import OPEN_COMMITMENT, VERIFIED_COMMITMENT
 from arp.domains.stewardiq.desk.engagement_actions import AlreadyOpen, Desk, Editing, OptionalText, Text
-from arp.domains.stewardiq.desk.engagements import VERIFIED_COMMITMENT, OurPart, Result, company_uuid_of, open_on_theme
+from arp.domains.stewardiq.desk.engagements import OurPart, Result, company_uuid_of, open_on_theme
 from arp.domains.stewardiq.desk.lists import DeskError
 from arp.domains.stewardiq.desk.theme_texts import current_names
 from arp.domains.stewardiq.desk.themes import INDIVIDUAL, theme_of

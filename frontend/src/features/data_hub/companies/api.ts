@@ -22,6 +22,8 @@ export const warRoom = async (id: string) => unwrap(await typedApi.GET("/api/ste
 export const issuerMeetings = async (id: string) => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/meetings", issuer(id))).meetings;
 /** The programmes, engagements and contacts of the Stewardship page (spec company-stewardship-page). */
 export const companyStewardship = async (id: string) => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/stewardship", issuer(id)));
+/** What the page says beyond the stewardship rows: the holding, the next meeting, our votes and the planned engagements (spec company-360). */
+export const company360 = async (id: string) => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/company-360", issuer(id)));
 /** The logged contacts of every engagement with the company. */
 export const issuerDialogue = async (id: string) =>
   unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/history", { params: { path: { company_uuid: id }, query: { kind: "dialogue" } } })).items;

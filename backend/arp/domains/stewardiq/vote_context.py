@@ -15,11 +15,14 @@ from arp.db.postgres_models import (
     StwCompanyModel,
     StwEngagementModel,
     StwTransitionModel,
+    VoteDecisionModel,
     VoteGovernanceFactModel,
     VoteItemModel,
     VoteMeetingModel,
 )
 from arp.domains.data_hub.public import PublishStore, copies_of, facts_as_of
+from arp.domains.stewardiq.vds_load import SOURCE as VDS_SOURCE
+from arp.domains.stewardiq.vote_labels import label
 from arp.stewardship import voting, voting_gaps
 
 OPEN_ENGAGEMENT = ("open", "stalled")
@@ -91,6 +94,34 @@ def nominees(s: Session, meeting_id: str) -> tuple[str, ...]:
         if kind == "director_election" and name:
             names.append(name)
     return tuple(names)
+
+
+def repeat_years_against(s: Session, meeting: VoteMeetingModel) -> int | None:
+    """The consecutive years, ending with the newest year of an own meeting of the company before this one, in which at least one item
+    of the same guideline area (`vote_labels`) was voted against management; the highest over all areas. None without an earlier own meeting."""
+    if meeting.meeting_date is None or (meeting.company_id is None and meeting.company_uuid is None):
+        return None
+    mine = select(VoteMeetingModel.meeting_id, VoteMeetingModel.meeting_date).where(
+        own(VoteMeetingModel, meeting.company_id, meeting.company_uuid), VoteMeetingModel.source == VDS_SOURCE,
+        VoteMeetingModel.meeting_date.is_not(None), VoteMeetingModel.meeting_date < meeting.meeting_date,
+    )  # fmt: skip
+    years = {meeting_id: day.year for meeting_id, day in s.execute(mine)}
+    if not years:
+        return None
+    against = select(VoteItemModel.meeting_id, VoteItemModel.description, VoteItemModel.categories, VoteItemModel.proponent, VoteDecisionModel.rationale).join(
+        VoteDecisionModel, VoteDecisionModel.item_id == VoteItemModel.item_id
+    ).where(VoteItemModel.meeting_id.in_(years), VoteDecisionModel.against_management.is_(True))  # fmt: skip
+    by_area: dict[str, set[int]] = {}
+    for meeting_id, text, categories, proponent, reason in s.execute(against):
+        labels = label(text, categories or [], proponent, against=True, reason=reason, source=VDS_SOURCE)
+        by_area.setdefault(labels.area or "", set()).add(years[meeting_id])
+    newest, best = max(years.values()), 0
+    for area_years in by_area.values():
+        run = 0
+        while newest - run in area_years:
+            run += 1
+        best = max(best, run)
+    return best
 
 
 def peer_pay(s: Session, meeting: VoteMeetingModel, sector: str | None) -> dict[str, tuple[float, ...]]:

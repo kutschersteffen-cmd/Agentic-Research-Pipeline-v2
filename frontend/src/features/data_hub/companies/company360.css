@@ -1,0 +1,100 @@
+/* The Stewardship tab as topics, escalation and one timeline (spec company-360): facts, two columns, two views, folds. Text 15 px, a label column,
+   a date column; colour only on status words, hairlines instead of boxes, amber only where a person must act. */
+.cs-page { font-size: 15px; }
+.cs-page :is(p, li, dd) { font-size: 15px; line-height: 1.5; }
+.cs-page p { margin: 0 0 6px; }
+.cs-page .key-figures { margin-bottom: 24px; }
+
+.c3-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; margin-bottom: 24px; }
+.c3-block { min-width: 0; padding-top: 12px; border-top: 1px solid var(--arp-line); }
+.cs-page .c3-block h2 { margin: 0 0 8px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
+.cs-page :is(.c3-block, .c3-topic) h3 { margin: 14px 0 4px; color: var(--arp-ink3); font: 500 13px/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; }
+.cs-page p.c3-when { display: flex; align-items: baseline; gap: 12px; font-size: 18px; }
+.c3-when b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.c3-when span { color: var(--arp-ink2); font-size: 15px; }
+.cs-page ul.c3-plain { margin: 0; padding: 0; list-style: none; }
+.c3-plain > li { padding: 6px 0; border-bottom: 1px solid var(--arp-line); }
+.c3-plain > li:last-child { border-bottom: 0; }
+.c3-plain > li > p { margin: 0; }
+.c3-expected b { font-weight: 600; }
+.c3-expected b[data-against] { color: var(--arp-ink); }
+.c3-items { --scroll-h: 300px; }
+
+/* The two views */
+.cs-page .c3-views { margin: 8px 0 20px; gap: 4px 28px; }
+.wb-page .cs-page .c3-views button { height: auto; line-height: 1.4; margin: 0; padding: 8px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--arp-ink2); font: inherit; font-size: 15px; cursor: pointer; }
+.wb-page .cs-page .c3-views button[aria-selected="true"] { border-bottom-color: var(--arp-run); color: var(--arp-ink); }
+.c3-count { margin-left: 8px; font-size: 13px; font-weight: 500; }
+
+/* Topics */
+.c3-topic { padding: 16px 0 20px; border-top: 1px solid var(--arp-line); }
+.c3-topic > header { margin-bottom: 8px; }
+.cs-page .c3-topic > header h3 { margin: 0; color: var(--arp-ink); font: 600 17px/1.3 var(--font-display); }
+.c3-rows { display: grid; margin: 0; }
+.c3-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 4px 20px; padding: 7px 0; }
+.c3-row dt { color: var(--arp-ink3); font-size: 14px; }
+.c3-row dd { margin: 0; }
+.c3-entry { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 2px 16px; padding: 3px 0; align-items: baseline; }
+.c3-edate { color: var(--arp-ink3); font-size: 14px; white-space: nowrap; }
+.c3-eside { text-align: right; font-size: 14px; }
+.c3-goal { display: grid; }
+.c3-goal-text { font-size: 17px; line-height: 1.4; text-wrap: pretty; }
+.c3-missing { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.cs-page .c3-missing h3 { margin: 0; color: var(--arp-ink); font: 600 17px/1.3 var(--font-display); }
+.c3-row .st-steps { max-width: 640px; }
+
+/* Timeline */
+.c3-counts { display: flex; flex-wrap: wrap; gap: 4px 24px; color: var(--arp-ink2); }
+.c3-views + section .st-filter, .c3-counts + .st-filter { margin: 4px 0 10px; }
+.c3-window { --scroll-h: 620px; margin-top: 8px; }
+.c3-window h3 { margin: 18px 0 4px; color: var(--arp-ink3); font: 500 13px/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; }
+.c3-events { position: relative; margin: 0; padding: 0; list-style: none; }
+/* The line the icons sit on: 4 px padding, the date column, the gap, half the icon */
+.c3-events::before { content: ""; position: absolute; top: 0; bottom: 0; left: 95px; border-left: 1px solid var(--arp-line); }
+.c3-event { border-bottom: 1px solid var(--arp-line); }
+.wb-page .cs-page .c3-event > button { display: grid; height: auto; white-space: normal; line-height: 1.4; grid-template-columns: 64px 28px minmax(0, 1fr); align-items: baseline; gap: 4px 14px; width: 100%; margin: 0; padding: 8px 4px; border: 0; border-radius: 0; background: none; color: var(--arp-ink2); font: inherit; text-align: left; cursor: pointer; }
+.wb-page .cs-page .c3-event > button:hover { background: var(--arp-hover); }
+.c3-date { color: var(--arp-ink2); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.c3-icon { box-sizing: content-box; align-self: start; margin-top: -1px; padding: 4px; border: 1px solid var(--arp-line); border-radius: 50%; background: var(--arp-ground); color: var(--arp-ink3); }
+.c3-body { display: grid; gap: 2px; min-width: 0; }
+.c3-headline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.c3-headline b { color: var(--arp-ink); font-weight: 400; }
+.c3-word { color: var(--arp-ink2); font-size: 14px; }
+.c3-headline .st-late { font-size: 14px; font-weight: 500; }
+.c3-sub { font-size: 13px; }
+.c3-first { color: var(--arp-ink2); font-size: 15px; }
+.c3-event[data-large] > button { padding: 14px 4px; }
+.c3-event[data-large] .c3-date { color: var(--arp-ink); font-size: 20px; line-height: 1.2; }
+.c3-event[data-large] .c3-headline b { font-size: 17px; font-weight: 500; }
+.c3-event:not([data-large]) .c3-body { grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: baseline; gap: 12px; }
+.c3-event:not([data-large]) .c3-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c3-event:not([data-large]) .c3-headline b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c3-detail { padding: 0 4px 16px 112px; }
+.c3-detail .st-details > div { grid-template-columns: 120px minmax(0, 1fr); }
+.c3-detail .st-details { font-size: 15px; }
+
+/* Folds at the end */
+.c3-folds { margin: 28px 0 16px; }
+.c3-folds .wb-fold > summary { grid-template-columns: 12px minmax(0, 1fr) auto auto; font-size: 15px; }
+.c3-folds .wb-fold > summary b { font-size: 15px; }
+.c3-folds .wb-fold:last-child { border-bottom: 1px solid var(--arp-line); }
+
+@container stewardship (max-width: 900px) { .c3-two { grid-template-columns: minmax(0, 1fr); } }
+@container stewardship (max-width: 640px) {
+  .c3-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .c3-entry { grid-template-columns: 88px minmax(0, 1fr); }
+  .c3-eside { grid-column: 2; text-align: left; }
+  .wb-page .cs-page .c3-event > button { grid-template-columns: 70px 28px minmax(0, 1fr); gap: 4px 10px; }
+  .c3-events::before { left: 97px; }
+  .c3-detail { padding-left: 4px; }
+  .c3-event:not([data-large]) .c3-body { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+
+/* The one button a view leads with; the workbench gives every button the same outline, so it needs the page in front */
+.wb-page button.co-primary { border-color: var(--arp-btn); background: var(--arp-btn); color: var(--arp-onBtn); }
+.wb-page button.co-primary:hover:not(:disabled) { background: var(--arp-btn); opacity: 0.92; }
+
+/* The filters of the timeline wrap on a narrow screen instead of running out of it */
+.cs-page .st-filter { flex-wrap: wrap; gap: 6px; }
+.wb-page .cs-page .st-filter button:is(button, :first-child, :last-child) { margin: 0; border-radius: var(--r-sm); }
+.c3-topic > header { flex-wrap: wrap; gap: 2px 12px; }

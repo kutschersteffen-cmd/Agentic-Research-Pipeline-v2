@@ -17,11 +17,6 @@ export const SENT_TEXT: Partial<Record<Contact["kind"], string>> = { letter: "Te
 
 /** We spoke with the company: a filled mark; anything written is a ring. */
 export const isTalk = (c: Contact): boolean => ["call", "meeting", "shareholder_meeting"].includes(c.kind);
-const isPost = (c: Contact): boolean => c.kind === "letter" || c.kind === "email";
-
-export const FILTERS = [["all", "All", () => true], ["talk", "Calls and meetings", isTalk], ["post", "Letters and e-mails", isPost]] as const;
-export type Filter = (typeof FILTERS)[number][0];
-
 /** A planned step that was due on the day of a contact is what the contact was for, so its tick starts set. */
 export const wasDue = (planned: { due?: string | null } | null | undefined, date: string): boolean => !!planned?.due && planned.due <= date;
 
@@ -29,9 +24,6 @@ export const wasDue = (planned: { due?: string | null } | null | undefined, date
 export const dated = (text: string, due: string) => (text.trim() ? { text, due: due || null } : null);
 
 export const today = (): string => new Date().toISOString().slice(0, 10);
-const FIRST_DAY = "2024-01-01";
-export const since2024 = (date: string | null | undefined): date is string => !!date && date >= FIRST_DAY;
-
 /** The newest contact dated today or earlier; `contacts` come newest first. */
 export const lastContact = (contacts: Contact[]): Contact | undefined => contacts.find((c) => c.date && c.date <= today());
 
@@ -66,24 +58,6 @@ export function byNewestContact({ engagements, contacts }: Page): Engagement[] {
 
 /** A theme without an active objective; `engagementId` when an engagement works on it already. */
 export type ThemeWithoutObjective = { theme: string; engagementId?: string };
-
-/** The themes we have no active objective for: open engagements first, then programmes no engagement works on. */
-export function withoutObjective({ engagements, programmes }: Page): ThemeWithoutObjective[] {
-  const lines: ThemeWithoutObjective[] = [
-    ...engagements.filter((e) => e.open && e.objectives.length === 0).map((e) => ({ theme: e.theme, engagementId: e.engagement_id })),
-    ...programmes.filter((p) => !p.covered).map((p) => ({ theme: p.label })),
-  ];
-  return lines.filter((line, i) => lines.findIndex((other) => other.theme === line.theme) === i);
-}
-
-// No ochre or orange: amber says that a person must act.
-const THEME_COLORS = ["#2A6FBB", "#1F8A70", "#8B5FBF", "#D1495B", "#C2588F", "#6B8E23"];
-const OTHER_COLOR = "#7D8CA0";
-/** The colour of each theme, by its place on the page; from the seventh on they share the grey. */
-export function themeColors(page: Page): (theme: string) => string {
-  const themes = [...new Set([...byNewestContact(page).map((e) => e.theme), ...withoutObjective(page).map((line) => line.theme)])];
-  return (theme) => THEME_COLORS[themes.indexOf(theme)] ?? OTHER_COLOR;
-}
 
 /** `Due 31 Mar 2027`, or `Late since …` once the day has passed. */
 export const isLate = (due: string | null): boolean => !!due && due < today();

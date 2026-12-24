@@ -17,11 +17,11 @@ from typing import Any
 from arp.stewardship import voting
 from arp.stewardship.style import load
 from arp.stewardship.voting_kinds import classify, covers
-from arp.stewardship.voting_rules_check import EU_MEMBERS, check, is_number, param_value
+from arp.stewardship.voting_rules_check import EU_MEMBERS, check, criteria_of, is_number, param_value
 
-__all__ = ["Item", "MeetingContext", "Result", "check", "classify", "deciding_issue_ids", "evaluate_item", "starter"]
+__all__ = ["Item", "MeetingContext", "Result", "check", "classify", "deciding_issue_ids", "evaluate_item", "starter", "unplaced"]
 
-_BASIS = ("proxy statement", "other document", "computed", "context", "not disclosed")  # the later, the weaker
+_BASIS = ("proxy statement", "other document", "analyst", "computed", "context", "not disclosed")  # the later, the weaker
 _LIVE = ("fired", "undisclosed")
 _ORDER_WORDS = {"<": ("below", "at or above"), "<=": ("at or below", "above"), ">": ("above", "within"), ">=": ("at or above", "below")}
 _UNKNOWNS = ("roles", "market", "sector")
@@ -56,6 +56,11 @@ class MeetingContext:
     not_found: frozenset[tuple[str, str | None]] = (
         frozenset()
     )  # (fact key, director or None) a search read every source for and did not find
+    # Spec proxy-desk-rules-builder: the committees the proxy statement names (name, topics, chair, members, page, quote), the years in a
+    # row our own votes went against management under one guideline, and pay growth minus shareholder return in points.
+    committees: tuple[dict, ...] = ()
+    years_against: int | None = None
+    pay_tsr_gap_pts: float | None = None
 
 
 @dataclass(frozen=True)
@@ -93,9 +98,10 @@ class _Values:
     """The facts of one item: stored facts, and the keys the engine derives from the ballot, the sector or other facts."""
 
     def __init__(self, kind: str, director: str | None, item: Item, facts: list[dict], context: MeetingContext,
-                 tenure_limit: float | None = None) -> None:  # fmt: skip
+                 tenure_limit: float | None = None, criteria: dict[str, dict] | None = None) -> None:  # fmt: skip
         self.facts = voting.Context(kind, director, facts, {}, context.escalating)
         self.item, self.context, self.all_facts, self.tenure_limit, self.director = item, context, facts, tenure_limit, director
+        self.entries = criteria or voting.CATALOGUE  # the catalogue and the own criteria of the version
 
     def roles(self) -> set[str] | None:
         return self.facts.roles()
@@ -106,7 +112,9 @@ class _Values:
         return any(k == key and (d is None or d.casefold() == mine) for k, d in self.context.not_found)
 
     def get(self, key: str) -> Got:
-        entry = voting.CATALOGUE[key]
+        entry = self.entries[key]
+        if entry.get("source") == "calculated" and self.facts.fact(key) is None:  # only a test stores one: it stands in for the calculation
+            return self._calculated(entry)
         if key == "item_text":
             return Got(self.item.description or "")
         if key == "contested_election":
@@ -126,7 +134,7 @@ class _Values:
             return self._tenure()
         if (computed := self._derived(key)) is not None:
             return computed
-        if entry["sources"] == ["esg"]:
+        if entry.get("sources") == ["esg"]:
             return self._esg(key)
         return self._sector(entry) if "true_for" in entry else self._stored(key)
 
@@ -141,7 +149,29 @@ class _Values:
             return Got(context.missed_commitments, (), "context")
         if key == "months_without_progress":
             return Got(context.months_without_progress, (), "context")
+        if key == "repeat_years_against":
+            return Got(context.years_against, (), "context")
+        if key == "pay_tsr_gap_pts":
+            return Got(context.pay_tsr_gap_pts, (), "context")
+        if key == "is_executive":
+            return self._executive()
         return None
+
+    def _executive(self) -> Got | None:
+        """An independent director holds no executive role; for any other director nothing is derived."""
+        independent = self._stored("independent")
+        if independent.value is not True:
+            return None
+        return Got(False, independent.ids, "computed", "an independent director holds no executive role")
+
+    def _calculated(self, entry: dict) -> Got:
+        """An own criterion calculated from two number criteria; missing when a part is missing or the divisor is 0."""
+        a, b = self.get(entry["a"]), self.get(entry["b"])
+        ids = _unique((a.ids, b.ids))
+        if a.value is None or b.value is None or (entry["op"] == "/" and b.value == 0):
+            return Got(None, ids)
+        value = {"+": a.value + b.value, "-": a.value - b.value, "*": a.value * b.value, "/": a.value / b.value if b.value else 0}[entry["op"]]
+        return Got(value, ids, "computed", f"{_show(a.value)} {entry['op']} {_show(b.value)} = {_show(value)}")
 
     def _esg(self, key: str) -> Got:
         value = self.context.esg.get(key)
@@ -151,9 +181,10 @@ class _Values:
         fact, ids = self.facts.fact(key), self.facts.ids(key)
         if fact is None:
             return Got(None, ids)
-        column = {"bool": "value_bool", "text": "value_text"}.get(voting.CATALOGUE[key]["type"], "value_num")
+        column = {"bool": "value_bool", "text": "value_text"}.get(self.entries[key]["type"], "value_num")
         other = fact.get("document_form") not in (None, "DEF 14A")  # a 10-K found by a search for missing facts
-        return Got(fact[column], ids, "other document" if other else "proxy statement")
+        basis = "analyst" if fact.get("source") == "analyst" else "other document" if other else "proxy statement"
+        return Got(fact[column], ids, basis)
 
     def _dissent(self) -> Got:
         support = self._stored("prior_say_on_pay_support_pct")
@@ -308,11 +339,25 @@ def _reason(key: str, op: str, value: Any, limit: Any, truth: bool) -> str:
     return f"{key} {shown} {'matches' if truth else 'differs from'} {_show(limit)}"
 
 
+def _compare_facts(leaf: dict, got: Got, other: Got, other_key: str, base: dict) -> _Eval:
+    """A condition that compares a fact with another one; a missing side is a missing fact."""
+    key, op = leaf["fact"], leaf["op"]
+    base = {"ids": _unique((base["ids"], other.ids)), "basis": _unique((base["basis"], (other.basis,) if other.basis else ()))}
+    if missing := tuple(k for k, g in ((key, got), (other_key, other)) if g.value is None):
+        return _Eval(None, missing=missing, **base)
+    truth = _compare(op, got.value, other.value)
+    reason = f"{_reason(key, op, got.value, other.value, truth)} ({other_key})"
+    return _Eval(truth, leaf=(_show(got.value), _show(other.value), reason), **base)
+
+
 def _leaf(leaf: dict, values: _Values, parameters: dict) -> _Eval:
     key, op = leaf["fact"], leaf["op"]
     got = values.get(key)
     base = {"ids": got.ids, "basis": (got.basis,) if got.basis else ()}
-    limit, skipped = _limit(leaf.get("value"), parameters)
+    spec = leaf.get("value")
+    if isinstance(spec, dict) and "fact" in spec:
+        return _compare_facts(leaf, got, values.get(spec["fact"]), spec["fact"], base)
+    limit, skipped = _limit(spec, parameters)
     if skipped or (op in _ORDER_WORDS and not is_number(limit)):
         return _Eval(None, skipped=True, **base)
     if op == "is_not_true":
@@ -364,11 +409,13 @@ class Entry:
     rationale: str | None = None
     missing: tuple[str, ...] = ()
     overrides: tuple[str, ...] = ()
+    responsible: dict | None = None  # who the rule holds accountable: topic, committee, persons, page, quote, fallback
 
     def as_dict(self) -> dict:
-        return {"issue_id": self.issue_id, "outcome": self.outcome, "reason": self.reason, "fact_ids": list(self.fact_ids),
-                "rule_id": self.rule_id, "level": self.level, "result": self.result, "value": self.value, "limit": self.limit,
-                "basis": self.basis, "rationale": self.rationale}  # fmt: skip
+        out = {"issue_id": self.issue_id, "outcome": self.outcome, "reason": self.reason, "fact_ids": list(self.fact_ids),
+               "rule_id": self.rule_id, "level": self.level, "result": self.result, "value": self.value, "limit": self.limit,
+               "basis": self.basis, "rationale": self.rationale}  # fmt: skip
+        return {**out, "responsible": self.responsible} if self.responsible else out
 
 
 def _in_period(rule: dict, day: date | None) -> bool:
@@ -412,19 +459,89 @@ def _basis(stages: tuple[str, ...]) -> str | None:
     return max(stages, key=_BASIS.index) if stages else None
 
 
-def _rule_entry(rule: dict, kind: str, values: _Values, positions: dict[str, dict]) -> Entry | None:
-    """The trace entry of a rule on this item; None when the rule does not apply to its kind, role, market, sector or date."""
+# --- Who a rule holds accountable -------------------------------------------------------------------------------
+
+
+def _name(text: str | None) -> str:
+    """A person's name as compared: trimmed, white space collapsed, without regard to case."""
+    return " ".join((text or "").split()).casefold()
+
+
+@dataclass(frozen=True)
+class _Placement:
+    """Where a rule with `responsible` stands in a meeting: the directors it runs on, or why it stands on no item."""
+
+    targets: tuple[str, ...]
+    info: dict  # the `responsible` of the trace entry
+    refer_reason: str | None = None  # set when the rule's result moves to `refer`
+    nowhere: tuple[str, str] | None = None  # (kind, reason) of the unplaced finding when no item carries the rule
+
+
+def _holder(role: str, context: MeetingContext, facts: list[dict]) -> str | None:
+    """The director up for election with this role, by the roles of their facts; None when nobody is known to hold it."""
+    for name in dict.fromkeys(context.nominees):
+        roles = voting.Context("director_election", name, facts, {}, False).roles()
+        if roles and role in roles:
+            return name
+    return None
+
+
+def _place(rule: dict, context: MeetingContext, facts: list[dict]) -> _Placement:
+    spec = rule["responsible"]
+    topic, everyone = spec["topic"], spec.get("members", "chair") == "all"
+    committees = [c for c in context.committees if topic in (c.get("topics") or ())]
+    persons = list(dict.fromkeys(p for c in committees for p in (c["chair"], *((c.get("members") or ()) if everyone else ())) if p))
+    info = {"topic": topic, "committee": ", ".join(c["name"] for c in committees) or None, "persons": persons,
+            "page": next((c.get("page") for c in committees if c.get("page") is not None), None),
+            "quote": next((c.get("quote") for c in committees if c.get("quote")), None), "fallback": None}  # fmt: skip
+    up_names = {_name(n): n for n in context.nominees}
+    if up := [up_names[_name(p)] for p in persons if _name(p) in up_names]:
+        return _Placement(tuple(up), info)
+    names = ", ".join(persons)
+    if committees:
+        choice, why = spec.get("if_not_up", "nomination_committee_chair"), f"{names} not up for election"
+    else:
+        choice, why = spec.get("if_unknown", "refer"), f"no committee is named for {topic}"
+    if choice == "next_election":
+        return _Placement((), info, nowhere=("next_election", f"Kept for the next election of {names}"))
+    role = "board_chair" if choice == "refer" else choice
+    holder = _holder(role, context, facts)
+    if holder is None and role != "board_chair":  # the role is not known, or its holder is not up: the board chair takes its place
+        role, holder = "board_chair", _holder("board_chair", context, facts)
+    if holder is None:
+        return _Placement((), info, nowhere=("no_item", "No ballot item carries this finding"))
+    return _Placement((holder,), {**info, "fallback": role}, why if choice == "refer" else None)
+
+
+def _stands(rule: dict, values: _Values) -> _Placement | None:
+    """The placement of a rule with `responsible` when it runs on the director of this item, else None."""
+    placement = _place(rule, values.context, values.all_facts)
+    return placement if _name(values.director) in {_name(t) for t in placement.targets} else None
+
+
+# --- One rule, continued ---------------------------------------------------------------------------------------
+
+
+def _rule_entry(rule: dict, kind: str, values: _Values, positions: dict[str, dict], *, anywhere: bool = False) -> Entry | None:
+    """The trace entry of a rule on this item; None when the rule does not apply to its kind, role, market, sector or date, or
+    when it holds somebody else responsible. `anywhere` runs a rule with `responsible` on no director (for unplaced findings)."""
     if kind not in rule["kinds"] or not _in_period(rule, values.context.meeting_date):
         return None
     applies, unknown = _scope(rule, values)
     if not applies:
         return None
+    head = {"issue_id": rule["issue_id"], "rule_id": rule["rule_id"], "level": rule["level"], "rationale": rule.get("rationale"),
+            "overrides": tuple(rule.get("overrides") or ())}  # fmt: skip
+    if rule.get("enabled", True) is False:
+        return Entry(outcome="switched_off", reason="switched off in this policy", **head)
+    placed = None
+    if rule.get("responsible") and not anywhere and (placed := _stands(rule, values)) is None:
+        return None
     parameters = positions[rule["issue_id"]].get("parameters") or {}
     when = _eval(rule["when"], values, parameters) if rule.get("when") else _ALWAYS
     fires = _eval(rule["fires_if"], values, parameters) if rule.get("fires_if") else _ALWAYS
-    base = {"issue_id": rule["issue_id"], "rule_id": rule["rule_id"], "level": rule["level"], "rationale": rule.get("rationale"),
-            "fact_ids": _unique((when.ids, fires.ids)), "basis": _basis(_unique((when.basis, fires.basis))),
-            "overrides": tuple(rule.get("overrides") or ())}  # fmt: skip
+    base = {**head, "fact_ids": _unique((when.ids, fires.ids)), "basis": _basis(_unique((when.basis, fires.basis))),
+            "responsible": placed.info if placed else None}  # fmt: skip
     if when.truth is False and not when.skipped:
         return Entry(outcome="not_applicable", reason=when.leaf[2], **base)
     if when.skipped or fires.skipped:
@@ -435,6 +552,17 @@ def _rule_entry(rule: dict, kind: str, values: _Values, positions: dict[str, dic
             return _undisclosed(rule, missing, base)
         return Entry(outcome="missing", reason="; ".join(_missing_text(k) for k in missing), missing=missing, **base)
     value, limit, reason = fires.leaf
+    if fires.truth and rule.get("unless"):
+        unless = _eval(rule["unless"], values, parameters)
+        base = {**base, "fact_ids": _unique((when.ids, fires.ids, unless.ids)), "basis": _basis(_unique((when.basis, fires.basis, unless.basis)))}
+        if unless.skipped:
+            return Entry(outcome="skipped", reason="the parameter is null in the active guidelines", **base)
+        if unless.truth is None:
+            return Entry(outcome="missing", reason="; ".join(_missing_text(k) for k in unless.missing), missing=unless.missing, **base)
+        if unless.truth:
+            return Entry(outcome="excepted", reason=f"{reason}, but {unless.leaf[2]}", value=value, limit=limit, **base)
+    if fires.truth and placed and placed.refer_reason:
+        return Entry(outcome="fired", reason=placed.refer_reason, result="refer", value=value, limit=limit, **base)
     outcome = "fired" if fires.truth else "passed"
     return Entry(outcome=outcome, reason=reason, result=rule.get("result") if fires.truth else None, value=value, limit=limit, **base)
 
@@ -502,9 +630,10 @@ def _direction(entries: list[Entry], unchecked: list[str], kind: str) -> tuple[s
     return "refer", f"no default rule for {kind}"
 
 
-def _not_checked(positions: list[dict], entries: list[Entry], kind: str, roles: set[str] | None) -> list[Entry]:
-    """The positions that cover this item and that no house or default rule has an entry for."""
-    checked = {e.issue_id for e in entries if e.level in ("house", "default")}
+def _not_checked(positions: list[dict], entries: list[Entry], kind: str, roles: set[str] | None, rules: list[dict]) -> list[Entry]:
+    """The positions that cover this item and that no house or default rule has an entry for. A position with a rule for a
+    responsible person counts as checked on the items where that rule does not stand."""
+    checked = {e.issue_id for e in entries if e.level in ("house", "default")} | {r["issue_id"] for r in rules if r.get("responsible")}
     return [Entry(p["issue_id"], "not_checked", "no rule checks this position") for p in positions
             if p["issue_id"] not in checked and covers(p["vote_target"], kind, roles)]  # fmt: skip
 
@@ -526,7 +655,7 @@ def _rule_entries(content: dict, kind: str, values: _Values) -> list[Entry]:
 def _evaluate(content: dict, kind: str, values: _Values) -> voting.Evaluation:
     positions = {p["issue_id"]: p for p in content["positions"]}
     entries = _rule_entries(content, kind, values)
-    unchecked = _not_checked(content["positions"], entries, kind, values.roles())
+    unchecked = _not_checked(content["positions"], entries, kind, values.roles(), content["rules"])
     required = [e.issue_id for e in unchecked if positions[e.issue_id].get("required", True)]
     direction, reason = _direction(entries, required, kind)
     decision = {"issue_id": "engine.decision", "outcome": "decided", "reason": reason, "fact_ids": [], "rule_id": None,
@@ -547,7 +676,7 @@ def evaluate_item(content: dict, item: Item, facts: list[dict], context: Meeting
 def _values_of(content: dict, item: Item, facts: list[dict], context: MeetingContext) -> tuple[str, str | None, _Values]:
     kind, director = classify(item.description, list(item.categories), item.proponent)
     limit = tenure_limit({p["issue_id"]: p for p in content["positions"]})
-    return kind, director, _Values(kind, director, item, facts, context, limit)
+    return kind, director, _Values(kind, director, item, facts, context, limit, criteria_of(content))
 
 
 def fact_value(content: dict, item: Item, facts: list[dict], context: MeetingContext, key: str) -> Any:
@@ -569,6 +698,23 @@ def missing_facts(content: dict, item: Item, facts: list[dict], context: Meeting
     ]
 
 
+def unplaced(content: dict, facts: list[dict], context: MeetingContext) -> list[dict]:
+    """The findings of rules for a responsible person that stand on no item of the meeting: the rule's conditions are true or lack a
+    fact, and the person is not up (`next_election`) or nobody can be held in their place (`no_item`)."""
+    positions = {p["issue_id"]: p for p in content["positions"]}
+    values = _Values("director_election", None, Item(None), facts, context, tenure_limit(positions), criteria_of(content))
+    out = []
+    for rule in content.get("rules") or []:
+        if not rule.get("responsible") or rule.get("enabled", True) is False:
+            continue
+        placement = _place(rule, context, facts)
+        entry = _rule_entry(rule, "director_election", values, positions, anywhere=True) if placement.nowhere else None
+        if entry is not None and entry.outcome in ("fired", "undisclosed", "missing"):
+            kind, reason = placement.nowhere
+            out.append({"rule_id": rule["rule_id"], "kind": kind, "missing": list(entry.missing), "reason": reason, "persons": placement.info["persons"]})
+    return out
+
+
 def proposal(content: dict, item: Item, facts: list[dict], context: MeetingContext) -> str | None:
     """The direction the item would get if the missing entries were left out and no position had to be checked: what an analyst
     can start from. None for a merger, a contested election, a version without rules and an item with no default rule."""
@@ -577,7 +723,7 @@ def proposal(content: dict, item: Item, facts: list[dict], context: MeetingConte
     kind, director = classify(item.description, list(item.categories), item.proponent)
     if kind == "merger_acquisition" or (kind == "director_election" and context.contested):
         return None
-    values = _Values(kind, director, item, facts, context, tenure_limit({p["issue_id"]: p for p in content["positions"]}))
+    values = _Values(kind, director, item, facts, context, tenure_limit({p["issue_id"]: p for p in content["positions"]}), criteria_of(content))
     entries = [e for e in _rule_entries(content, kind, values) if e.outcome != "missing"]
     return _direction(entries, [], kind)[0] if any(e.level == "default" for e in entries) else None
 
@@ -618,6 +764,6 @@ def _decides(entry: dict, direction: str) -> bool:
 def rule_outcome(content: dict, rule: dict, item: Item, facts: list[dict], context: MeetingContext) -> str:
     """The outcome of one rule on one item (`no_entry` when the rule does not apply to it); what the rule tests run."""
     positions = {p["issue_id"]: p for p in content["positions"]}
-    values = _Values(rule["kinds"][0], TEST_DIRECTOR, item, facts, context, tenure_limit(positions))
+    values = _Values(rule["kinds"][0], TEST_DIRECTOR, item, facts, context, tenure_limit(positions), criteria_of(content))
     entry = _rule_entry(rule, rule["kinds"][0], values, positions)
     return entry.outcome if entry else "no_entry"
