@@ -14,15 +14,6 @@
 .st-head h2 { margin: 0; }
 
 /* Objectives */
-.st-objective { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--arp-line); }
-.cs-page .st-objective h3 { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--arp-ink); font: 500 14px/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; }
-.st-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
-.st-objective .wb-title a { flex: none; }
-.cs-page p.st-goal { font-size: 14px; line-height: 1.4; text-wrap: pretty; }
-.cs-page p.st-facts { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 4px; color: var(--arp-ink2); font-size: 13px; }
-.st-facts b { color: var(--arp-ink); font-weight: 500; }
-.st-missing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: 13px; }
-.st-progress { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 28%); gap: 24px; }
 .st-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; font-size: 13px; }
 .st-steps li { position: relative; display: grid; align-content: start; gap: 2px; padding: 18px 8px 0 0; color: var(--arp-ink3); }
 .st-steps li::before { position: absolute; top: 0; left: 0; z-index: 1; box-sizing: border-box; width: 9px; height: 9px; border: 1.5px solid var(--arp-ink3); border-radius: 50%; background: var(--arp-ground); content: ""; }
@@ -32,32 +23,13 @@
 .st-steps li[data-done] b { color: var(--arp-ink); }
 .st-steps li[aria-current] b { font-weight: 500; }
 .st-steps span { font-size: 12px; font-variant-numeric: tabular-nums; }
-.st-next { display: grid; align-content: start; gap: 10px; font-size: 13px; }
-.cs-page .st-next p { display: grid; gap: 1px; font-size: 13px; }
-.st-next b { font-weight: 500; }
 .st-late { color: var(--arp-amber); }
 
 /* Since 2024 */
-.st-timeline { overflow: hidden; }
-.st-timeline svg { display: block; }
-.st-timeline text { fill: var(--arp-ink2); font: 12px var(--font-sans); }
-.st-timeline .st-theme { fill: var(--arp-ink); font-size: 13px; font-weight: 500; }
-.st-timeline .st-axis { fill: var(--arp-ink3); }
-.st-year { stroke: var(--arp-line); }
-.st-point { stroke-width: 2; }
-.st-timeline a:is(:hover, :focus-visible) .st-point { stroke: var(--arp-ink); }
-.st-timeline a:focus-visible { outline: none; }
-.st-vote { fill: var(--arp-ink2); stroke: var(--arp-ink2); stroke-width: 1.5; }
-.st-vote[data-against] { fill: var(--arp-ground); }
 .st-mark { display: inline-block; box-sizing: border-box; width: 10px; height: 10px; border: 2px solid currentColor; border-radius: 50%; }
 .st-mark[data-filled] { background: currentColor; }
-.st-mark[data-square] { border-radius: 2px; background: currentColor; }
-.cs-page p.st-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--arp-ink2); font-size: 12px; }
-.st-legend span { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Interactions beside people and holding */
-.st-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 30%); gap: 0 32px; }
-.st-columns > :only-child, .st-columns > :has(+ div:empty) { grid-column: 1 / -1; }
 .st-filter { display: flex; }
 .wb-page .st-filter button { border-radius: 0; }
 .wb-page .st-filter button + button { margin-left: -1px; }
@@ -71,7 +43,6 @@
 .st-contacts .st-mark { grid-row: 1; align-self: center; }
 .st-contacts .muted { font-size: 13px; }
 .st-contacts b { color: var(--arp-ink); font-weight: 500; }
-.st-contacts .st-reached { color: var(--arp-ink); font-size: 13px; }
 .st-plain tbody tr { cursor: default; }
 .wb-page .st-plain tbody tr:hover { background: none; }
 
@@ -100,9 +71,7 @@
 .st-details dt { color: var(--arp-ink3); }
 .st-details dd { margin: 0; overflow-wrap: anywhere; }
 
-@container stewardship (max-width: 860px) { .st-columns { grid-template-columns: minmax(0, 1fr); } }
 @container stewardship (max-width: 640px) {
-  .st-progress { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .cs-squares { display: none; }
   .cs-items .cs-reason { width: auto; }
 }

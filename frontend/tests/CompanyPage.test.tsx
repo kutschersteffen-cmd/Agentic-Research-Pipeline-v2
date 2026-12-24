@@ -54,6 +54,7 @@ let profile: Record<string, unknown> = {};
 let detailStatus = 200;
 let providerless = false; // the demo pack: no Trends, only Argus values on the Transition tab
 let plan: unknown = null; // the company's older plan-alignment answer; null is a 404
+let company360: Record<string, unknown> = {};
 beforeEach(() => {
   calls = [];
   failing = null;
@@ -71,6 +72,7 @@ beforeEach(() => {
   detailStatus = 200;
   providerless = false;
   plan = null;
+  company360 = { isin: "DE0007037129", holding: { financed_t: null, financed_share_pct: null }, next_meeting: null, votes: [], planned: [] };
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -101,7 +103,7 @@ beforeEach(() => {
       }
       if (p.endsWith("/contacts")) return json({ contact_id: "a9" }, 201);
       warRoom = { ...WARROOM, engagements: [{ engagement_id: "E9", theme: "Board elections", status: "open", started_at: "2020-01-01T00:00:00+00:00", reason: "r", stage: null, priority: "high" }, ...((warRoom as typeof WARROOM).engagements)] };
-      stewardship = { ...stewardship, engagements: [{ engagement_id: "E9", company_id: "acme", theme: "Board elections", open: true, simulated: false, lead: null, reason: "r", started_at: "2020-01-01", step: "Goal set", steps: [], next_step: null, objectives: [], promises: [] }] };
+      stewardship = { ...stewardship, engagements: [{ engagement_id: "E9", company_id: "acme", theme: "Board elections", open: true, simulated: false, lead: null, reason: "r", started_at: "2020-01-01", step: "Goal set", steps: [], next_step: null, objectives: [], promises: [], purpose: "change", escalation_stage: "private_engagement", escalation: [], commitments: [] }] };
       return json({ engagement_id: "E9" }, 201);
     }
     if (p.endsWith("/ledger")) {
@@ -141,6 +143,7 @@ beforeEach(() => {
     if (p.endsWith("/evidence-audit")) return json({ indicators: [{ id: "ind_0_0", evidence: { quote: "We will exit coal by 2030.", page: 12, doc_id: "d1", title: "RWE annual report", doc_type: "10-K", company_id: "c-rwe", filename: null, source_url: "https://sec.example/rwe.pdf" } }] });
     if (p === "/api/stewardship/issuers/c-rwe/warroom") return json(warRoom);
     if (p === "/api/stewardship/issuers/c-rwe/stewardship") return json(stewardship);
+    if (p === "/api/stewardship/issuers/c-rwe/company-360") return json(company360);
     if (p === "/api/stewardship/issuers/c-rwe/history") return json({ items: contacts });
     if (p === "/api/stewardship/issuers/c-rwe/meetings") return json({ meetings });
     if (p === "/api/voting/meetings" || p.startsWith("/api/stewardship/voting")) return json([]);
@@ -229,8 +232,9 @@ describe("the buttons (company-page AC-34 to AC-36, AC-38)", () => {
     expect(posts).toEqual([["/api/engagement/companies/c-rwe/issues", { theme: "Board elections", reason: "New chair", severity: "high" }]]);
     expect(document.querySelector(".ctx-panel")).toBeNull();
     rerender(page("stewardship"));
-    await screen.findByText("Board elections");
-    expect(document.querySelector(".st-missing")?.textContent).toBe("Board electionsNo objective yetSet objective");
+    const topic = await screen.findByRole("article", { name: "Board elections" });
+    expect(within(topic).getByText("No objective yet")).toBeTruthy();
+    expect(within(topic).getByRole("button", { name: "Set objective" })).toBeTruthy();
     window.location.hash = "";
   });
 
@@ -455,7 +459,7 @@ describe("Overview (company-page AC-3 to AC-10, AC-59 to AC-61)", () => {
 });
 
 describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-43, AC-65, AC-67)", () => {
-  const engagement = (id: string, theme: string, more = {}) => ({ engagement_id: id, company_id: "acme", theme, open: true, simulated: false, lead: null, reason: null, started_at: "2026-01-01", step: "Goal set", steps: [], next_step: null, objectives: [], promises: [], ...more });
+  const engagement = (id: string, theme: string, more = {}) => ({ engagement_id: id, company_id: "acme", theme, open: true, simulated: false, lead: null, reason: null, started_at: "2026-01-01", step: "Goal set", steps: [], next_step: null, objectives: [], promises: [], purpose: "change", escalation_stage: "private_engagement", escalation: [], commitments: [], ...more });
   const press = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
   const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
   const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
@@ -478,7 +482,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     type("Objective", "Tie pay to the climate target");
     type("Target date", "2027-12-31");
     await press("Save");
-    expect((await screen.findByText("Target date: 31 Dec 2027")).closest("article")!.textContent).toContain("Tie pay to the climate target");
+    expect((await screen.findByText("31 Dec 2027")).closest("article")!.textContent).toContain("Tie pay to the climate target");
     expect(posts).toEqual([["/api/engagement/companies/c-rwe/objectives", { theme: "Pay", engagement_id: "E9", description: "Tie pay to the climate target", target_date: "2027-12-31", measured_by: null, next_step: null, next_step_due: null }]]);
     expect(document.querySelector(".ctx-panel")).toBeNull();
   });
@@ -502,7 +506,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
       contacts: [{ contact_id: "a1", engagement_id: "E2", theme: "Water", kind: "letter", date: "2026-05-01", title: "Letter", summary: null, with_whom: null, simulated: false, points: [] }],
     };
     renderPage("stewardship");
-    await press("Log contact");
+    await press("Log engagement");
     expect([...(await screen.findByLabelText<HTMLSelectElement>("Theme")).options].map((o) => o.text)).toEqual(["Water", "Pay"]);
     expect(field("Date").value).toBe(field("Date").max);
     expect(screen.queryByLabelText("The company answered")).toBeNull();
@@ -545,21 +549,21 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     signIn("analyst");
     stewardship = { ...stewardship, engagements: [engagement("E1", "Pay")] };
     const { unmount } = renderPage("stewardship");
-    await press("Log contact");
+    await press("Log engagement");
     await screen.findByLabelText("Title");
     type("Title", "Call with IR");
     type("Question 1", "When?");
     await press("Export");
     expect(screen.queryByLabelText("Title")).toBeNull();
-    await press("Log contact");
+    await press("Log engagement");
     await waitFor(() => expect(field("Title").value).toBe("Call with IR"));
     expect(field("Question 1").value).toBe("When?");
     unmount(); // as when a contact's page is opened
     renderPage("stewardship");
-    await press("Log contact");
+    await press("Log engagement");
     await waitFor(() => expect(field("Title").value).toBe("Call with IR"));
     await press("Cancel");
-    await press("Log contact");
+    await press("Log engagement");
     expect((await screen.findByLabelText<HTMLInputElement>("Title")).value).toBe("");
   });
 
@@ -567,7 +571,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     signIn("analyst");
     stewardship = { ...stewardship, engagements: [{ ...engagement("E1", "Pay"), next_step: { text: "Call the chair", due: "2026-01-02" } }] };
     renderPage("stewardship");
-    await press("Log contact");
+    await press("Log engagement");
     expect((await screen.findByLabelText<HTMLInputElement>("Planned step “Call the chair” is done")).checked).toBe(true);
     type("Next step", "Write");
     expect(screen.queryByLabelText(/is done$/)).toBeNull(); // the new step takes its place
@@ -582,7 +586,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     const step = (text: string) => ({ next_step: { text, due: "2999-01-02" } });
     stewardship = { ...stewardship, engagements: [{ ...engagement("E1", "Pay"), ...step("Call the chair") }, { ...engagement("E2", "Nature"), ...step("Read the plan") }] };
     renderPage("stewardship");
-    await press("Log contact");
+    await press("Log engagement");
     const tick = await screen.findByLabelText<HTMLInputElement>(/is done$/);
     const other = field("Theme").value === "E1" ? "E2" : "E1";
     fireEvent.click(tick);
@@ -594,7 +598,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
   it("asks for an engagement first when none is open", async () => {
     signIn("analyst");
     renderPage("stewardship");
-    await press("Log contact");
+    await press("Log engagement");
     await screen.findByText("Start an engagement first.");
   });
 });
@@ -663,7 +667,9 @@ describe("the four tabs (AC-27)", () => {
     engagement_id: "E1", company_id: "acme", theme: "Scope 3", open: true, simulated: false, lead: "M. Test", reason: null, started_at: "2026-02-01", step: "Contacted",
     steps: ["Goal set", "Contacted", "Acknowledged", "Promised", "Delivered"].map((name, i) => ({ name, date: i === 1 ? "2026-03-11" : null })),
     next_step: { text: "Call the chair", due: "2026-01-05" }, objectives: [{ objective_id: "o1", description: "Set a target", target_date: "2027-05-05", measured_by: "Published plan" }],
-    promises: [{ commitment_id: "k1", text: "Plan in spring", made_at: "2026-09-24", due: "2099-03-31", contact_id: "a2" }], ...e,
+    promises: [{ commitment_id: "k1", text: "Plan in spring", made_at: "2026-09-24", due: "2099-03-31", contact_id: "a2" }],
+    purpose: "change", escalation_stage: "private_engagement", escalation: [],
+    commitments: [{ commitment_id: "k1", text: "Plan in spring", made_at: "2026-09-24", due: "2099-03-31", status: "open", contact_id: "a2" }], ...e,
   });
   const contactRow = (contact_id: string, c: Record<string, unknown>) => ({
     contact_id, engagement_id: "E1", objective_id: null, theme: "Scope 3", simulated: false, date: "2026-09-24", kind: "call", title: null, summary: null, with_whom: null, our_side: null,
@@ -689,32 +695,40 @@ describe("the four tabs (AC-27)", () => {
       { meeting_id: "m1", meeting_date: "2025-05-21T00:00:00Z", meeting_type: null, source: "npx_urth_demo", items: [] },
     ];
     renderPage("stewardship", show);
-    const fact = async (label: string) => (await screen.findByText(label, { selector: "dt" })).parentElement!.textContent;
-    expect(await fact("Last contact")).toBe("Last contact24 Sep 2026call"); // not the planned one
-    expect(await fact("Contacts since 2024")).toBe("Contacts since 20242");
-    expect(await fact("Last shareholder meeting")).toContain("20 May 2026Annual general meeting, 2 items. Our votes: 1 of 2 against management.");
-    expect(await fact("Held")).toBe("Held1 portfoliolargest weight 1.50%");
-    expect(h2s()).toEqual(["Active objectives, 1", "Since 2024", "Interactions", "People", "Holding", "Shareholder meetings"]);
+    const facts = () => within(document.querySelector<HTMLElement>(".key-figures")!);
+    const fact = async (label: string) => { await screen.findByText("Planned engagement"); return facts().getByText(label, { selector: "dt" }).parentElement!.textContent; };
+    expect(await fact("Portfolio weight")).toBe("Portfolio weight1.50%1 portfolio");
+    expect(await fact("Lead steward")).toBe("Lead stewardM. Test");
+    expect(await fact("Contacts")).toBe("Contacts3since 2023");
+    expect(await fact("Financed emissions")).toBe("Financed emissionsNo value");
+    expect(h2s()).toEqual(["Planned engagement", "Next shareholder meeting"]);
+    expect(screen.getByText("No engagement planned.")).toBeTruthy();
+    expect(screen.getByText("Agenda from open topics").nextElementSibling?.textContent).toBe("Set a target");
+
+    const topic = screen.getByRole("article", { name: "Scope 3" });
+    const row = (label: string) => within(topic).getByText(label, { selector: "dt" }).nextElementSibling!.textContent;
+    expect(row("Goal")).toBe("Set a target");
+    expect(row("Target date")).toBe("5 May 2027");
+    expect(row("Measured by")).toBe("Published plan");
+    expect(row("Next step")).toBe("Call the chair · Late since 5 Jan 2026");
+    expect(row("Escalation level")).toBe("Stage 1 · Private Engagement");
+    expect(row("Escalation log")).toBe("No escalation.");
+    const promise = within(topic).getByText("Plan in spring").closest("li")!;
+    expect([...promise.children].map((c) => c.textContent)).toEqual(["24 Sep 2026", "Plan in spring", "Open, due 31 Mar 2099"]);
+    expect(row("Contacts")).toContain("Call with IR");
+    expect(within(topic).getByRole("link", { name: /Call with IR/ }).getAttribute("href")).toBe("#/companies/c-rwe/stewardship/a2");
+    expect(topic.querySelector('[aria-current="step"]')?.textContent).toBe("Contacted11 Mar 2026");
+    const line = screen.getByText("Nature", { selector: "h3" }).parentElement!;
+    expect(line.textContent).toBe("NatureNo objective yet Set objective");
+    expect(screen.getByRole("tab", { name: "Topics, targets & escalations (1)" })).toBeTruthy();
+
+    // closed at first: the votes of every meeting, people, the holding and the programmes
+    const folds = [...document.querySelectorAll(".c3-folds > details")];
+    expect(folds.map((d) => [d.hasAttribute("open"), d.querySelector("summary > b")?.textContent])).toEqual([
+      [false, "All votes per shareholder meeting"], [false, "People"], [false, "Holding per portfolio"], [false, "Engagement Programme"],
+    ]);
     expect([...document.querySelectorAll(".st-tag")].map((t) => t.textContent)).toEqual(["Climate", "Nature"]);
-
-    const [goal, missing] = document.querySelectorAll(".st-objective");
-    expect(goal.textContent).toContain("Set a targetTarget date: 5 May 2027Measured by: Published planLead: M. Test");
-    expect(goal.textContent).toContain("Next stepCall the chairLate since 5 Jan 2026Promised on 24 Sep 2026Plan in springDue 31 Mar 2099");
-    expect(goal.querySelector('[aria-current="step"]')?.textContent).toBe("Contacted11 Mar 2026");
-    expect(missing.textContent).toBe("NatureNo objective yetSet objective");
-
-    const chart = screen.getByRole("group", { name: "Contacts by theme and votes since 2024" });
-    expect([...chart.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["#/companies/c-rwe/stewardship/a3", "#/companies/c-rwe/stewardship/a2"]);
-    expect(chart.textContent).toContain("1 against");
-
-    const rows = () => [...document.querySelectorAll(".st-contacts li")].map((l) => l.textContent);
-    expect(rows()).toEqual(["1 Jan, MeetingPlanned", "24 Sep, Call with Jane RoeCall with IRThey plan it.Promised", "1 May, Letter with Jane RoeSent a letter"]);
-    fireEvent.click(screen.getByRole("button", { name: "Letters and e-mails" }));
-    expect(rows()).toEqual(["1 May, Letter with Jane RoeSent a letter"]);
-    fireEvent.click(screen.getByRole("button", { name: "All, 3" }));
-    expect(rows()).toHaveLength(3);
-
-    const lines = [...document.querySelectorAll("details")];
+    const lines = [...folds[0].querySelectorAll("details")];
     expect(lines.map((d) => [d.open, d.querySelector("summary")?.textContent])).toEqual([
       [false, "1 May 2099Annual general meetingupcoming"], [true, "20 May 2026Annual general meeting1 of 2 against management"], [false, "21 May 2025Shareholder meeting, from the fund filing0 for"],
     ]);
@@ -725,19 +739,122 @@ describe("the four tabs (AC-27)", () => {
 
     expect(screen.queryByRole("button", { name: "Extract missing values" })).toBeNull();
     expect(screen.getByText(/Some entries are example data/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open in Proxy Desk" }).getAttribute("href")).toBe("#/proxybeacon");
     expect(screen.getByRole("link", { name: "Open in Issuer 360" }).getAttribute("href")).toBe("#/issuerWarRoom/c-rwe");
     expect(nameCount()).toBe(1);
   });
 
+  const daysAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+
+  it("overdue promises and missed target dates open the topic's list and are counted in amber", async () => {
+    stewardship = {
+      programmes: [],
+      engagements: [
+        engagement({ engagement_id: "E2", theme: "Water", objectives: [], promises: [], commitments: [], next_step: null }),
+        engagement({
+          objectives: [{ objective_id: "o1", description: "Set a target for 2030", target_date: daysAgo(10), measured_by: "Published plan" }],
+          promises: [{ commitment_id: "k1", text: "Plan in spring", made_at: "2026-09-24", due: daysAgo(5), contact_id: "a2" }],
+          commitments: [{ commitment_id: "k1", text: "Plan in spring", made_at: "2026-09-24", due: daysAgo(5), status: "open", contact_id: "a2" }],
+        }),
+      ],
+      contacts: [],
+    };
+    renderPage("stewardship");
+    const topic = await screen.findByRole("article", { name: "Scope 3" });
+    expect(screen.getAllByRole("article").map((a) => a.getAttribute("aria-label"))).toEqual(["Scope 3", "Water"]); // overdue first
+    expect(within(topic).getByText("Missed by 10 days").className).toBe("st-late");
+    expect(within(topic).getByText("Overdue 5 days").className).toBe("st-late");
+    expect(screen.getByRole("tab", { name: /Topics, targets & escalations \(2\)2 overdue/ })).toBeTruthy();
+  });
+
+  const daysAhead = (n: number) => daysAgo(-n);
+  const meetingItem = (item_id: string, more: Record<string, unknown> = {}) => ({
+    item_id, item_number: item_id.slice(1), description: `Resolution ${item_id}`, proponent: "issuer", expected: null, because: null, reason: null, rule: null, recommendation: null, engagement_ids: [], ...more,
+  });
+
+  it("the facts, the planned engagement and the next shareholder meeting say what is expected and why", async () => {
+    stewardship = { programmes: [], engagements: [engagement({})], contacts: [contactRow("a1", { date: "2024-03-01" }), contactRow("a2", {})] };
+    company360 = {
+      ...company360, holding: { financed_t: 1_200_000, financed_share_pct: 2.54 },
+      planned: [{ engagement_id: "E1", date: daysAhead(3), text: "Set a target", with_whom: null }],
+      next_meeting: {
+        meeting_id: "m9", date: daysAhead(30), meeting_type: "Annual", cutoff: daysAhead(20),
+        items: [
+          meetingItem("i2"),
+          meetingItem("i1", { expected: "against", because: "escalation", reason: "No plan", rule: "stewardship.engagement_escalation", recommendation: "for", engagement_ids: ["E1"] }),
+          meetingItem("i3", { expected: "against", because: "escalation", reason: "No plan", rule: "stewardship.engagement_escalation", recommendation: "withhold", engagement_ids: ["E1"] }),
+        ],
+      },
+    };
+    renderPage("stewardship");
+    const figure = async (label: string) => { await screen.findByText("Planned engagement"); return within(document.querySelector<HTMLElement>(".key-figures")!).getByText(label, { selector: "dt" }).parentElement!.textContent; };
+    expect(await figure("Financed emissions")).toBe("Financed emissions1.2 Mt CO₂e2.5 % of total");
+    expect(await figure("Contacts")).toBe("Contacts2since 2024");
+    const planned = screen.getByRole("heading", { name: "Planned engagement" }).parentElement!;
+    expect(planned.textContent).toContain("in 3 days");
+    expect(planned.textContent).toContain("Set a target");
+    const next = screen.getByRole("heading", { name: "Next shareholder meeting" }).parentElement!;
+    expect(next.textContent).toContain("in 30 days");
+    expect(next.textContent).toContain("Ballot cutoff");
+    const items = [...next.querySelectorAll("li")].map((li) => li.textContent);
+    expect(items).toEqual([ // those a topic touches or that are not "for" first, then by number
+      "Item 1 · Resolution i1Against · No plan · Rule stewardship.engagement_escalationProxy Desk still recommends For.",
+      "Item 2 · Resolution i2Not evaluated yet",
+      "Item 3 · Resolution i3Against · No plan · Rule stewardship.engagement_escalation",
+    ]);
+  });
+
+  it("the timeline counts votes and gaps, filters them and opens one event at a time", async () => {
+    const vote = (item_id: string, link: string, more: Record<string, unknown> = {}) => ({
+      item_id, meeting_id: "m1", date: "2026-05-07", meeting_type: "Annual", item_number: item_id.slice(1), description: `Resolution ${item_id}`, vote: "for", against_management: false, rationale: null,
+      link, engagement_ids: [], gap_engagement_ids: [], gap_reason: null, reviewed: null, ...more,
+    });
+    stewardship = {
+      programmes: [], contacts: [contactRow("a1", { date: "2026-09-24", title: "Call with IR" })],
+      engagements: [engagement({ escalation_stage: "written_escalation_to_board", escalation: [{ step: "written_escalation_to_board", reason: "No reply since May", owner: "M. Test", agreed_with: null, meeting: null, at: "2026-06-01", by: null }] })],
+    };
+    company360 = {
+      ...company360, votes: [
+        vote("i1", "gap", { engagement_ids: ["E1"], gap_engagement_ids: ["E1"], gap_reason: "Promise overdue since 31 Dec 2025", rationale: "No target for 2030" }),
+        vote("i2", "aligned", { engagement_ids: ["E1"], vote: "against", against_management: true }),
+        ...["i3", "i4", "i5"].map((id) => vote(id, "standalone")),
+      ],
+    };
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={["/companies/c-rwe/stewardship?view=timeline"]}><PanelHost show={() => undefined}><div id="main"><CompanyPage companyRef="c-rwe" tab="stewardship" /></div></PanelHost></MemoryRouter></QueryClientProvider>);
+    await screen.findByText("1 linked & aligned vote");
+    expect(screen.getByText("1 engagement–vote gap")).toBeTruthy();
+    expect(screen.getByText("3 standalone votes")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /Engagement & voting timeline1 gap/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /Engagement & voting timeline/ }).getAttribute("aria-selected")).toBe("true");
+    const headlines = () => [...document.querySelectorAll(".c3-event .c3-headline")].map((h) => h.textContent);
+    expect(headlines()).toEqual(["Call with IR", "Escalated: Written Escalation to BoardStage 2 of 6", "Resolution i1Voted forGap", "Resolution i2Voted against", "Voted with management on 3 other items"]);
+    fireEvent.click(screen.getByRole("button", { name: "Gaps (1)" }));
+    expect(headlines()).toEqual(["Resolution i1Voted forGap"]);
+    fireEvent.click(screen.getByRole("button", { name: "Engagements & escalations" }));
+    expect(headlines().some((h) => h?.startsWith("Resolution"))).toBe(false);
+    expect(headlines()).toContain("Escalated: Written Escalation to BoardStage 2 of 6");
+    fireEvent.click(screen.getByRole("button", { name: "AGM votes" }));
+    fireEvent.click(screen.getByRole("button", { name: /Voted with management on 3 other items/ }));
+    expect(screen.getByText(/Resolution i4/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Resolution i1/ }));
+    expect(screen.queryByText(/Resolution i4/)).toBeNull(); // one event at a time
+    const detail = within(document.querySelector<HTMLElement>(".c3-detail")!);
+    expect(detail.getByText("No target for 2030")).toBeTruthy();
+    expect(detail.getByText("Promise overdue since 31 Dec 2025")).toBeTruthy();
+  });
+
   it("Stewardship without an engagement and a meeting says so", async () => {
     holdersReadable = false;
+    company360 = { ...company360, holding: null };
     renderPage("stewardship");
-    expect((await screen.findByText("Last contact")).parentElement?.textContent).toContain("None yet");
-    expect(screen.getByText("Not in a programme.")).toBeTruthy();
-    expect(screen.getAllByText("None yet.")).toHaveLength(3);
-    expect(h2s()).toEqual(["Active objectives", "Interactions", "Shareholder meetings"]);
-    expect(screen.queryByText("Held")).toBeNull();
+    await screen.findByText("No open topic.");
+    expect(within(document.querySelector<HTMLElement>(".key-figures")!).getByText("Contacts").parentElement?.textContent).toBe("ContactsNone yet");
+    expect(screen.getByText("No open topic.")).toBeTruthy();
+    expect(screen.getByText("No engagement planned.")).toBeTruthy();
+    expect(screen.getByText("No shareholder meeting on file.")).toBeTruthy();
+    expect(screen.queryByText("Portfolio weight")).toBeNull();
+    expect(screen.queryByText("Financed emissions")).toBeNull();
+    expect(screen.queryByText("Holding per portfolio")).toBeNull();
+    expect(screen.getByText("Engagement Programme")).toBeTruthy();
   });
 
   it.each([
@@ -750,12 +867,17 @@ describe("the four tabs (AC-27)", () => {
     expect(screen.queryByText("Objective")?.nextElementSibling?.textContent ?? null).toBe(shown);
   });
 
-  it("keeps the search field when a filter leaves few contacts", async () => {
-    stewardship = { programmes: [], engagements: [engagement({})], contacts: Array.from({ length: 11 }, (_, i) => contactRow(`a${i}`, { title: `Contact ${i}`, kind: i ? "call" : "letter" })) };
-    renderPage("stewardship");
-    fireEvent.click(await screen.findByRole("button", { name: "Letters and e-mails" }));
-    expect(document.querySelectorAll(".st-contacts li")).toHaveLength(1);
-    expect(screen.getByRole("searchbox", { name: "Search interactions" })).toBeTruthy();
+  it("the timeline keeps its search field when a filter leaves few events, and a click opens one event", async () => {
+    stewardship = { programmes: [], engagements: [engagement({})], contacts: Array.from({ length: 11 }, (_, i) => contactRow(`a${i}`, { title: `Contact ${i}`, kind: i ? "call" : "letter", notes: i ? null : "Full text of the letter." })) };
+    window.history.pushState({}, "", "/?view=timeline");
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={["/companies/c-rwe/stewardship?view=timeline"]}><PanelHost show={() => undefined}><div id="main"><CompanyPage companyRef="c-rwe" tab="stewardship" /></div></PanelHost></MemoryRouter></QueryClientProvider>);
+    fireEvent.click(await screen.findByRole("button", { name: "Engagements & escalations" }));
+    expect(document.querySelectorAll(".c3-event")).toHaveLength(11);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search the timeline" }), { target: { value: "full text" } });
+    expect(document.querySelectorAll(".c3-event")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: /Contact 0/ }));
+    expect(screen.getByText("Open contact").getAttribute("href")).toBe("#/companies/c-rwe/stewardship/a0");
+    window.history.pushState({}, "", "/");
   });
 
   it("a contact's page shows everything stored on it, and nothing that is not", async () => {
