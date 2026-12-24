@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { setLeaveGuard } from "../../../lib/leaveGuard";
+import { DISCARD, useConfirm } from "../../../lib/useConfirm";
+import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useRowPick, useShowPanel, type PanelSelection } from "../../../lib/contextPanel";
-import { conditionText, LEAVE } from "./guidelines";
+import { conditionText } from "./guidelines";
 import { policiesApi, policyKeys, rulesPath } from "./policies";
 import { RuleForm } from "./RuleForm";
 import { errorDetail, voteKeys, votesApi, type Guidelines, type PolicyState, type Rule, type RuleTest, type RulesCheck } from "./votes";
+import { LoadError } from "../../../components/LoadError";
 
 /** What a rule applies to, in words: kinds, roles, markets, sectors and dates. */
 const appliesTo = (r: Rule): string =>
@@ -40,12 +43,11 @@ export function RulesView({ policy, initialVersion = null, canWrite, categories,
   const factMap = useMemo(() => new Map((facts.data ?? []).map((f) => [f.key, f])), [facts.data]);
   const version = starter ? null : picked ?? newest.data?.version ?? null;
   const content = starter ?? (picked != null ? chosen.data : newest.data?.content) ?? null;
-  const leave = () => !dirty || window.confirm(LEAVE);
+  const { ask, dialog } = useConfirm();
   const pickVersion = (v: number) => {
-    if (!leave()) return;
-    onDirty(false);
-    setStarter(null);
-    setPicked(v);
+    const go = () => { onDirty(false); setStarter(null); setPicked(v); };
+    if (dirty) ask(DISCARD, go);
+    else go();
   };
   const saved = (v: number, own: boolean) => {
     setStarter(null);
@@ -55,10 +57,11 @@ export function RulesView({ policy, initialVersion = null, canWrite, categories,
     if (own) navigate(rulesPath(v), { replace: true }); // "Back to the policy" goes to the version of the address
   };
 
-  if (newest.isError || facts.isError) return <p className="error-text" role="alert">The rules could not be loaded: {errorDetail(newest.error ?? facts.error)}</p>;
+  if (newest.isError || facts.isError) return <LoadError what="The rules" error={newest.error ?? facts.error} />;
   if (newest.isPending || facts.isPending || (picked != null && chosen.isPending)) return <p className="muted loading">Loading the rules…</p>;
   return (
     <>
+      {dialog}
       <div className="pb-bar2">
         {versions.length > 0 && (
           <div className="pb-field">
@@ -123,13 +126,7 @@ function RulesEditor({ initial, version, startsDirty, canWrite, factMap, categor
   useEffect(() => {
     onDirty(startsDirty);
   }, [startsDirty, onDirty]);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    setLeaveGuard(() => window.confirm(LEAVE)); // the app asks before it shows another screen (the sidebar, the palette, back)
-    return () => { window.removeEventListener("beforeunload", warn); setLeaveGuard(null); };
-  }, [dirty]);
+  const { question } = useLeaveQuestion(dirty, () => onDirty(false)); // before another screen (the sidebar, the palette, back)
 
   const { mutate, isPending: running } = run;
   const runCheck = useCallback((d: Guidelines) => mutate({ doc: d, at: edits.current }), [mutate]);
@@ -175,6 +172,7 @@ function RulesEditor({ initial, version, startsDirty, canWrite, factMap, categor
   const byCategory = [...categories, ""].map((c) => [c, rules.filter((r) => (categoryOf(r.issue_id) ?? "") === c)] as const).filter(([, list]) => list.length > 0);
   return (
     <>
+      {question}
       <p>{version == null ? "Draft rules, not saved." : `Version ${version}.`} {rules.length} rules, {tests.length} tests.{dirty ? " Unsaved changes." : ""}</p>
       <div className="pb-bar2">
         {canWrite && <button type="button" className="secondary" onClick={newRule}>New rule</button>}

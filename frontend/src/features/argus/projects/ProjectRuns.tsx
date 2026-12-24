@@ -18,6 +18,7 @@ import { SearchList } from "./SearchList";
 import { StartRun } from "./StartRun";
 import { useCanEdit } from "./useCanEdit";
 import { StatusPill } from "../../../components/StatusPill";
+import { LoadError } from "../../../components/LoadError";
 
 const companies = (n: number) => `${n} ${n === 1 ? "company" : "companies"}`;
 
@@ -126,7 +127,7 @@ export function ProjectRuns({ project, search }: { project: Project; search: str
   return (
     <div className="aprj-body">
       <div className="page-sub"><p className="page-what">Newest first</p><div className="scr-actions"><StartRun project={project} /></div></div>
-      {error && <p className="error-text" role="alert">Runs could not be loaded: {error.message}.</p>}
+      {error && <LoadError what="Runs" error={error} />}
       {loaded && runs.length === 0 && <p className="scr-empty">No runs yet.</p>}
       {loaded && wanted && !chosen && <p className="scr-empty">This project has no such run. Choose one from the list.</p>}
       {runs.length > 0 && (

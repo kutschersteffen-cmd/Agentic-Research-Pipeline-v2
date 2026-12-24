@@ -139,14 +139,14 @@ describe("Theme Radar page", () => {
 
   it("says once when the radar or a candidate cannot be loaded", async () => {  // AC-42, AC-45
     setup(new Error("500: boom"));
-    expect((await screen.findByRole("alert")).textContent).toBe("The radar could not be loaded: boom");
+    expect((await screen.findByRole("alert")).textContent).toBe("The radar could not be loaded: boom.Try again");
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     cleanup();
     const { candidates } = setup();
     candidates.mockRejectedValue(new Error("500: boom"));
     await screen.findByText("Small modular reactors", { selector: "td" });
     fireEvent.click(document.querySelector("tr[data-radar-id=r2]")!);
-    expect((await screen.findByRole("alert")).textContent).toBe("Candidates could not be loaded: boom");
+    expect((await screen.findByRole("alert")).textContent).toBe("Candidates could not be loaded: boom.Try again");
     expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 

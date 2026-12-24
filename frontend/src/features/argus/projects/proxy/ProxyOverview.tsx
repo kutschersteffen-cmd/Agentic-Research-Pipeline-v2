@@ -5,6 +5,7 @@ import { dateText } from "../../../stewardiq/proxybeacon/votes";
 import { Missing } from "../Missing";
 import { SearchList } from "../SearchList";
 import { PAST_HREF, STEPS, STEP_STATE, count, meetingHref, meetingsQuery, needsPerson, nextHref, standText, until, type Meeting } from "./meetings";
+import { LoadError } from "../../../../components/LoadError";
 
 const AHEAD_DAYS = 90; // what the list asks for by default
 
@@ -96,7 +97,7 @@ function NeedsYou({ meetings }: { meetings: Meeting[] }) {
 export function ProxyOverview({ project }: { project: Project }) {
   const meetings = useQuery(meetingsQuery());
   if (project.universe.length === 0) return <Missing project={project} what="This project has no companies yet." />;
-  if (meetings.isError) return <p className="error-text" role="alert">The meetings could not be loaded: {meetings.error.message}.</p>;
+  if (meetings.isError) return <LoadError what="The meetings" error={meetings.error} />;
   if (!meetings.data) return <p className="muted loading" role="status">Loading…</p>;
   return (
     <div className="aprj-body">

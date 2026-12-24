@@ -14,6 +14,7 @@ import { useResume } from "../lib/useResume";
 import { itemsOf, oldestFirst, percentDone, workspaceActivity } from "../lib/workspacePage";
 import { schemaRows, taxonomyRows, type InventoryRow } from "../lib/workbenchInventory";
 import type { RunManifest, Taxonomy } from "../types";
+import { LoadError } from "../components/LoadError";
 
 // The overview of Design Studio (spec research-workbench, slice 9; prototype `#methods`): what the workspace
 // holds, one table per kind with a name, a detail and a status. Then what needs a decision and what runs. No frames.
@@ -73,9 +74,7 @@ export function WorkbenchOverview() {
       <header className="page-bar"><h1>{w.name}</h1></header>
       <p className="scr-lead">How the house measures. Every schema and taxonomy is versioned and ratified.</p>
       {error && (
-        <p className="error-text" role="alert">
-          Runs could not be loaded: {error}. <button type="button" className="link-button" onClick={retry}>Retry</button>
-        </p>
+        <LoadError what="Runs" error={error} onRetry={retry} />
       )}
       <Decisions items={items} />
       {running && <RunsNow {...running} onResumed={retry} />}
@@ -104,7 +103,7 @@ function Table({ columns, rows, isPending, error, query, selectedKey, onPick }: 
   columns: Columns; rows: InventoryRow[]; isPending: boolean; error: Error | null;
   query: string; selectedKey: string | null; onPick: (r: InventoryRow) => void;
 }) {
-  if (error) return <p className="error-text" role="alert">{error.message}</p>;
+  if (error) return <LoadError what="The list" error={error} />;
   if (isPending) return <p className="muted loading" role="status">Loading…</p>;
   const q = query.trim().toLowerCase();
   const visible = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q) || r.status.toLowerCase().includes(q)) : rows;

@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
-import { errorDetail } from "../proxybeacon/votes";
+import { LoadError } from "../../../components/LoadError";
 import { engagementPath } from "../desk/engagements";
 import { EngagementsPage, NewEngagementPage, OneEngagement } from "../desk/EngagementsPage";
 import { LettersPage } from "../desk/LettersPage";
@@ -16,7 +16,7 @@ function UniversesTab() {
   const programmes = useQuery({ queryKey: engagementKeys.programmes, queryFn: async () => (await api.listProgrammes()).programmes });
   return (
     <>
-      {programmes.isError && <p className="error-text" role="alert">{errorDetail(programmes.error)}</p>}
+      {programmes.isError && <LoadError what="The engagement programmes" error={programmes.error} />}
       {programmes.isPending && <p className="muted loading" role="status">Loading…</p>}
       {programmes.data && <Universes programmes={programmes.data} />}
     </>

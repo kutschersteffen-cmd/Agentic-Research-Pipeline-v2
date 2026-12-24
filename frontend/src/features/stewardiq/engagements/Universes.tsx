@@ -8,6 +8,7 @@ import { errorDetail } from "../proxybeacon/votes";
 import { mergeUniverses, type MergeMode } from "../../../lib/engagements";
 import { engagementKeys, universesApi } from "./api";
 import { Icon } from "../../../components/Icon";
+import { LoadError } from "../../../components/LoadError";
 
 /** `#/engagements/universes`: the saved universes, the merged set of the ticked ones, and the form that defines one. */
 export function Universes({ programmes }: { programmes: ProgrammeList["programmes"] }) {
@@ -58,7 +59,7 @@ function Merged({ programmes, ticked, mode }: { programmes: ProgrammeList["progr
   return (
     <section aria-labelledby="eng-merged">
       <h2 id="eng-merged">Merged set ({rows.length})</h2>
-      {failed && <p className="error-text" role="alert">{errorDetail(failed.error)}</p>}
+      {failed && <LoadError what="The companies" error={failed.error} />}
       {loaded && rows.length === 0 && <p className="muted">None yet.</p>}
       {list.search}
       {rows.length > 0 && (
@@ -118,7 +119,7 @@ function Define({ programmes, selected, onSelect }: { programmes: ProgrammeList[
         <>
           <h3>{current.name}</h3>
           <h4>Suggestions</h4>
-          {suggestions.isError && <p className="error-text" role="alert">{errorDetail(suggestions.error)}</p>}
+          {suggestions.isError && <LoadError what="The suggestions" error={suggestions.error} />}
           {suggestions.data?.suggestions.length === 0 && <p className="muted">None yet.</p>}
           {proposals.search}
           <ul className="eng-rows">

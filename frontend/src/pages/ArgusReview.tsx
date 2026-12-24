@@ -25,6 +25,7 @@ import { useListSearch } from "../lib/useListSearch";
 import { alsoWaiting } from "../lib/workspaceCard";
 import type { FlowAssist, Project, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
 const runKeyOf = (i: ReviewItem) => `${i.run_type}/${i.run_id}`;
@@ -242,7 +243,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
         <div className="rv-main" aria-busy={list.isPending}>
           {(all || runId) && <div className="page-sub">
             <p className="page-what rv-what">
-              <span className={count("needs") > 0 ? "rv-need" : undefined}>{list.isPending ? <>&nbsp;</> : `${count("needs").toLocaleString("en-US")} need you`}</span>
+              <span className={count("needs") > 0 ? "rv-need" : undefined}>{!list.data ? <>&nbsp;</> : `${count("needs").toLocaleString("en-US")} need you`}</span>
               {runId && <RunName runId={runId} />}
             </p>
             {runId && <div className="scr-actions"><a className="button-link" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a></div>}
@@ -276,12 +277,12 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
           <div className="rv-tools">
             <div className="rv-pills">
               {PILLS.map(([id, name]) => (
-                <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name}{!list.isPending && ` · ${count(id).toLocaleString("en-US")}`}</button>
+                <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name}{list.data && ` · ${count(id).toLocaleString("en-US")}`}</button>
               ))}
             </div>
             {search}
           </div>
-          {list.isError && <p className="rv-error" role="alert">Open items could not be loaded.</p>}
+          {list.isError && <LoadError what="Open items" error={list.error} className="rv-error" />}
           <div ref={table} className="rv-table" role="group" aria-label="Open items" onKeyDown={onQueueKey}>
             <table className="plain-table rv-grid phone-rows">
               <thead>

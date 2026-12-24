@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "../../../components/Icon";
 import { Modal } from "../../../components/Modal";
-import { setLeaveGuard } from "../../../lib/leaveGuard";
+import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useDebounced } from "../../../lib/useDebounced";
 import { useMe } from "../../../lib/reviewer";
 import { ChangeBar } from "./engine/ChangeBar";
@@ -23,8 +23,7 @@ import { BACKTEST_PATH, HOUSE, HOUSE_DRAFT, policiesApi, policyKeys, rulesPath, 
 import { setViewedPolicy, useViewedPolicyName, viewedPolicy } from "./policyViewed";
 import { nItems, reviewKeys, reviewsApi, type ResearchedMeeting } from "./reviews";
 import { errorDetail, votesApi, type Position, type Rule } from "./votes";
-
-const LEAVE = "Leave the Voting Policy Engine? The changes are not saved as a version.";
+import { LoadError } from "../../../components/LoadError";
 
 /** `#/proxybeacon/policy`: the policies as cards, the rules of the one being viewed, its criteria. `?version=<n>` views that policy. */
 export function PolicyEngine({ version }: { version: number | null }) {
@@ -32,7 +31,7 @@ export function PolicyEngine({ version }: { version: number | null }) {
   const criteria = useQuery({ queryKey: engineKeys.criteria, queryFn: engineApi.criteria });
   const meetings = useQuery({ queryKey: reviewKeys.meetings, queryFn: reviewsApi.meetings });
   const failed = list.error ?? criteria.error ?? meetings.error;
-  if (failed) return <p className="pd-state" role="alert">The policies could not be loaded: {errorDetail(failed)}</p>;
+  if (failed) return <LoadError what="The policies" error={failed} className="pd-state" />;
   if (!list.data || !criteria.data || !meetings.data) return <p className="pd-state loading">Loading policies…</p>;
   return <Engine policies={list.data} rows={criteria.data} meetings={meetings.data.meetings} version={version} />;
 }
@@ -73,13 +72,8 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
   const definitions = useMemo(() => rows.flatMap((r) => (r.definition ? [r.definition] : [])), [rows]);
   const refresh = useCallback(() => Promise.all([qc.invalidateQueries({ queryKey: policyKeys.list }), qc.invalidateQueries({ queryKey: engineKeys.criteria })]), [qc]);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    setLeaveGuard(() => window.confirm(LEAVE));
-    return () => { window.removeEventListener("beforeunload", warn); setLeaveGuard(null); };
-  }, [dirty]);
+  const discard = () => setDrafts(({ [viewing.version]: _gone, ...rest }) => rest);
+  const { question } = useLeaveQuestion(dirty, discard);
 
   // What the changes do to the recommendations of the researched meetings, worked out on the server without storing anything.
   const asked = useDebounced(dirty && current ? current : null, 400);
@@ -162,21 +156,21 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
     setDialog(null);
   };
 
-  const leave = (to: string) => { if (!dirty || window.confirm(LEAVE)) { setLeaveGuard(null); navigate(to); } };
   const waiting = viewing.status === "waiting";
   const more = (
     <details className="pe-more">
       <summary><Icon name="Settings" />More</summary>
       <div role="menu">
-        <a role="menuitem" href={`#${rulesPath(viewing.version)}`} onClick={(e) => { e.preventDefault(); leave(rulesPath(viewing.version)); }}>Rule tests</a>
-        <a role="menuitem" href={`#/proxybeacon/policy?view=guidelines&version=${viewing.version}`} onClick={(e) => { e.preventDefault(); leave(`/proxybeacon/policy?view=guidelines&version=${viewing.version}`); }}>Position texts and mandates</a>
-        <a role="menuitem" href="#/proxybeacon/policy?view=seasons" onClick={(e) => { e.preventDefault(); leave("/proxybeacon/policy?view=seasons"); }}>Seasons</a>
+        <a role="menuitem" href={`#${rulesPath(viewing.version)}`} onClick={(e) => { e.preventDefault(); navigate(rulesPath(viewing.version)); }}>Rule tests</a>
+        <a role="menuitem" href={`#/proxybeacon/policy?view=guidelines&version=${viewing.version}`} onClick={(e) => { e.preventDefault(); navigate(`/proxybeacon/policy?view=guidelines&version=${viewing.version}`); }}>Position texts and mandates</a>
+        <a role="menuitem" href="#/proxybeacon/policy?view=seasons" onClick={(e) => { e.preventDefault(); navigate("/proxybeacon/policy?view=seasons"); }}>Seasons</a>
       </div>
     </details>
   );
 
   return (
     <div className="pe-page">
+      {question}
       <PolicyCards
         policies={policies} viewing={viewing} canWrite={canWrite} changed={dirty} onChoose={choose} examples={policies.length === 1 && house.rules_total > 0}
         onCopy={(p) => setDialog({ kind: "policy", mode: "copy", from: p })} onRename={(p) => setDialog({ kind: "policy", mode: "rename", from: p })} onDelete={(p) => void hide(p)}
@@ -208,9 +202,9 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
         {check.isError && own && <p className="error-text" role="alert">The rule tests could not run: {errorDetail(check.error)}</p>}
         {backtest.error && <p className="error-text" role="alert">{errorDetail(backtest.error)}</p>}
         {waiting && <p className="pd-note">{me?.approves_own ? "Release it" : "A second person releases it"} in the <a href="#/stewardship/review">Review Queue</a>. Until then the house policy stays in force.</p>}
-        {dirty && <ChangeBar rules={changed.length} effect={effect.data} failed={effect.error} saving={save.isPending} saveError={save.error} onDiscard={() => setDrafts(({ [viewing.version]: _gone, ...rest }) => rest)} onSave={() => save.mutateAsync().catch(() => undefined)} />}
+        {dirty && <ChangeBar rules={changed.length} effect={effect.data} failed={effect.error} saving={save.isPending} saveError={save.error} onDiscard={discard} onSave={() => save.mutateAsync().catch(() => undefined)} />}
 
-        {base.isError && <p className="error-text" role="alert">The rules could not be loaded: {errorDetail(base.error)}</p>}
+        {base.isError && <LoadError what="The rules" error={base.error} />}
         {base.isPending && <p className="pd-state loading">Loading the rules…</p>}
         {noRules ? (
           <div className="pe-empty">

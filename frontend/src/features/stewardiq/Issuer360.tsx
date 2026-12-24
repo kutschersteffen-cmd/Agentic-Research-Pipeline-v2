@@ -9,6 +9,7 @@ import { ScreenHead as ArgusScreenHead } from "../../components/argus/ScreenHead
 import { StepTabs } from "../../components/StepTabs";
 import { companyRows, companySub, filterCompanies, type CompanyFilter } from "../../lib/issuer360";
 import { Dossier } from "./Issuer360Dossier";
+import { LoadError } from "../../components/LoadError";
 
 const FILTERS: { id: CompanyFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -41,8 +42,8 @@ export function Issuer360({ params }: { params: string[] }) {
   const open = registry.data?.name ?? rows.find((r) => r.uuid === cuuid)?.name;
   const analyticsHref = `#/proxybeacon/analytics?view=company${open ? `&company=${encodeURIComponent(open)}` : ""}`;
   const tiles: [string, string | number, boolean][] = [
-    ["issuers", rows.length, false],
-    ["engaged", engaged, false],
+    ["issuers", issuers.data ? rows.length : "—", false],
+    ["engaged", issuers.data ? engaged : "—", false],
     ["votes to decide", ballots ?? "—", (ballots ?? 0) > 0],
   ];
   return (
@@ -58,7 +59,7 @@ export function Issuer360({ params }: { params: string[] }) {
           </div>
         ))}
       </div>
-      {issuers.isError && <p className="error-text" role="alert">{(issuers.error as Error).message}</p>}
+      {issuers.isError && <LoadError what="The companies" error={issuers.error} />}
       {issuers.isPending && <p className="muted loading" role="status">Loading…</p>}
       {ready && rows.length === 0 && !cuuid && <p className="muted">None yet.</p>}
       {/* A dossier in the address opens even for a company the list does not know (no engagement, no open meeting). */}

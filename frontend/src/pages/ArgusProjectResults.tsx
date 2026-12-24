@@ -8,6 +8,7 @@ import { useShowPanel } from "../lib/contextPanel";
 import { matrixQuery, projectHref, projectResultsQuery } from "../lib/argusProjects";
 import { useListSearch } from "../lib/useListSearch";
 import type { Project } from "../types";
+import { LoadError } from "../components/LoadError";
 
 /** The add-on a results query key was made for (see `projectKeys.results`: the add-on comes before `sector:<id>`). */
 const keyAddon = (key: readonly unknown[]) => (typeof key[4] === "string" && !key[4].startsWith("sector:") ? key[4] : undefined);
@@ -75,8 +76,8 @@ export function ArgusProjectResults({ project, search = "", views, companyHref }
         {data?.year != null && <p className="muted aprj-year">Year <span className="mono">{data.year}</span></p>}
         <ResultsActions project={project} addon={addon} sector={sector} hasRows={hasRows} hasValues={hasValues} />
       </div>
-      {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
-      {matrix.isError && <p className="error-text" role="alert">The value could not be loaded: {matrix.error.message}.</p>}
+      {results.isError && <LoadError what="The results" error={results.error} />}
+      {matrix.isError && <LoadError what="The value" error={matrix.error} />}
       {!data && !results.isError && <p className="muted loading" role="status">Loading…</p>}
       {data && !hasRows && (sector ? <p className="scr-empty">No company of this project has this sector.</p> : <Missing project={project} what="This project has no companies yet." />)}
       {data && hasRows && (

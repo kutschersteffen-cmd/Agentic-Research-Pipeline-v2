@@ -237,7 +237,7 @@ describe("alerts", () => {
     typed.GET.mockResolvedValue({ error: "500: down" });
     show(<AlertsPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("The alerts could not be loaded.");
+    expect((await screen.findByRole("alert")).textContent).toBe("The alerts could not be loaded: down.Try again");
   });
 });
 

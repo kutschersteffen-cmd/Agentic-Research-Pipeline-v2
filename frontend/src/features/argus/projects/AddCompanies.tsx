@@ -9,6 +9,7 @@ import { useDebounced } from "../../../lib/useDebounced";
 import type { ProjectSource, ResolvedCompanies } from "../../../types";
 import { SearchList } from "./SearchList";
 import type { SetupDraft } from "./setupDraft";
+import { LoadError } from "../../../components/LoadError";
 
 const THEMES = "themes"; // the project Theme Lab hands its themes to
 type Named = { id: string; name: string };
@@ -49,7 +50,7 @@ function SingleCompanies({ ids, names, onToggle }: { ids: string[]; names: Map<s
   const error = held.error ?? hits.error;
   return (
     <>
-      {error && <p className="error-text" role="alert">The companies could not be loaded: {error.message}.</p>}
+      {error && <LoadError what="The companies" error={error} />}
       <SearchList label="Companies" placeholder="Name, ticker or ISIN" items={list} text={(c) => c.name} onSearch={setTyped} searching={searching}>
         {(shown) => (
           <table className="plain-table aprj-ticks">

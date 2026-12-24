@@ -9,6 +9,7 @@ import { HOUSE_DRAFT, policiesApi, policyKeys, policyPath } from "./policies";
 import { CAUSE, CAUSES, nItems, reviewKeys, reviewsApi, STATUS, subjectName, type Cause, type Correction } from "./reviews";
 import { dateText, errorDetail } from "./votes";
 import { VoteWord } from "./VoteWord";
+import { LoadError } from "../../../components/LoadError";
 
 /** `#/proxybeacon/corrections`: every corrected recommendation, what it would change and where it goes next. */
 export function Corrections() {
@@ -27,7 +28,7 @@ export function Corrections() {
     (c) => `${c.description} ${c.company_name} ${CAUSE[c.cause!]} ${subjectName(c)} ${STATUS[c.status!]}`, "Search corrections",
   );
   if (list.isPending) return <p className="pd-state loading">Loading corrections…</p>;
-  if (list.isError) return <p className="pd-state" role="alert">The corrections could not be loaded: {errorDetail(list.error)}</p>;
+  if (list.isError) return <LoadError what="The corrections" error={list.error} className="pd-state" />;
   if (list.data.length === 0) {
     return (
       <EmptyCard title="No corrections yet." text="When you correct a recommendation in Research & Ballot, it appears here with its reason. From here a wrong fact goes back to Argus, and a rule that does not fit goes into a policy draft.">

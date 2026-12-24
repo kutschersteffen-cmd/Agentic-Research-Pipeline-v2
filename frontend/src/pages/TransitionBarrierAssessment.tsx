@@ -9,6 +9,7 @@ import { BarrierCellDetail } from "./BarrierCellDetail";
 import type { BarrierCriterionDetail, BarrierMatrix, BarrierRating } from "../types";
 import "../styles/barriersPlans.css";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 type Pillar = BarrierMatrix["criteria"][number]["category"];
 const PILLARS: Pillar[] = ["Technology", "Regulation", "Demand & Economics"];
@@ -232,7 +233,7 @@ function OpenCriterion({ code, refreshEnabled, onClose }: { code: string; refres
   const detail = useQuery({ queryKey: ["barrier-criterion", code], queryFn: () => api.getBarrierCriterionDetail(code), placeholderData: keepPreviousData });
   return (
     <>
-      {detail.isError && <p className="error-text" role="alert">{errorDetail(detail.error)}</p>}
+      {detail.isError && <LoadError what="The criterion" error={detail.error} />}
       {detail.data && <CriterionDetail key={detail.data.criterion.code} detail={detail.data} refreshEnabled={refreshEnabled} onClose={onClose} />}
     </>
   );
@@ -255,7 +256,7 @@ function BarrierMatrixPage() {
         </>}
       />
       {matrix.isPending && <p className="muted loading" role="status">Loading…</p>}
-      {matrix.isError && <p className="error-text" role="alert">{errorDetail(matrix.error)}</p>}
+      {matrix.isError && <LoadError what="The barriers" error={matrix.error} />}
       {m && (
         <>
           <div className="stat-tile-grid">

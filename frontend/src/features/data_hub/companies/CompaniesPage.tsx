@@ -9,6 +9,7 @@ import { useCompanyGroups, useGroupRows } from "./useCompanyGroups";
 import { filled } from "../../../lib/columns";
 import { useDebounced } from "../../../lib/useDebounced";
 import { useNearEnd } from "../../../lib/useNearEnd";
+import { LoadError } from "../../../components/LoadError";
 
 const SEARCH_DELAY_MS = 300;
 const EMPTY: Record<Scope, string> = { coverage: "No companies in your coverage yet.", held: "No portfolio holds a company yet.", all: "No company matches." };
@@ -56,13 +57,13 @@ export function CompaniesPage() {
 
   const pick = (s: Scope) => setParams((p) => { const next = new URLSearchParams(p); next.set("scope", s); next.delete("group"); return next; });
   const radios: [Scope, string][] = [
-    ["coverage", `My coverage · ${coverageCount.toLocaleString("en-US")}`],
+    ["coverage", `My coverage${groups.loaded ? ` · ${coverageCount.toLocaleString("en-US")}` : ""}`],
     ["held", `Held${held.data ? ` · ${heldRows.length.toLocaleString("en-US")}` : ""}`],
     ["all", `All companies${total != null ? ` · ${total.toLocaleString("en-US")}` : ""}`],
   ];
   // Figures nobody has stand in no column. Company, sector and country have fixed widths, so a figure that arrives with a later page moves nothing.
   const has = filled(rows, { ticker: (r) => r.ticker, revenue: (r) => r.revenue, capex: (r) => r.capexPct, rnd: (r) => r.rndPct });
-  const error = onServer ? list.error : shown === "held" ? held.error : null;
+  const error = onServer ? list.error : shown === "held" ? held.error : groups.error;
 
   return (
     <div className="page wb-page">
@@ -86,7 +87,7 @@ export function CompaniesPage() {
         </div>
       </header>
       {saved && <p className="muted">{saved.name}</p>}
-      {error && <p className="error-text" role="alert">{error.message}</p>}
+      {error && <LoadError what={onServer || shown === "held" ? "The companies" : "The company groups"} error={error} />}
       {!error && rows.length === 0 && (onServer ? list.isSuccess : true) && <p className="muted">{typed || nace || country ? "No company matches." : EMPTY[shown ?? "all"]}</p>}
       {rows.length > 0 && (
         <div className="scroll-box scroll-page">
