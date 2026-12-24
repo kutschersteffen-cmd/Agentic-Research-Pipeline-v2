@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { ArpLockup } from "../components/ArpLockup";
-import { FlatOrb } from "../components/FlatOrb";
+import { BlackHole } from "../components/BlackHole";
 import { LineIcon } from "../components/LineIcon";
 import { useRuns } from "../lib/hubData";
 import { useMe } from "../lib/reviewer";
@@ -11,11 +11,13 @@ import { useNeedsYouCount } from "../lib/useInbox";
 
 const ROW = RAIL_WORKSPACES.map((id) => WORKSPACES.find((w) => w.id === id)!);
 
-/** ARP's front door (spec linear-a-brand): the promise, one way in, and the flat Orb, which assembles when the page opens. */
+/** ARP's front door (spec linear-a-brand): the promise, one way in, and the black hole, which shows whether an agent works or something waits for a person. */
 export function Landing() {
   const { runs } = useRuns();
   const waiting = useNeedsYouCount();
+  // Work wins over waiting; until an answer has come, nothing runs and nothing waits.
   const working = !!runs?.some((r) => ACTIVE_STATUSES.has(r.status));
+  const holdsReview = waiting !== null && Number.isInteger(waiting) && waiting > 0;
   // The loopback dev sign-in is called "dev"; "Signed in as dev" says nothing.
   const name = useMe()?.name.trim() ?? "";
   // Enter opens ARP unless a link or button has the focus: then it does what that element does.
@@ -43,12 +45,12 @@ export function Landing() {
           <div className="landing-actions">
             <a className="landing-open" href="#/home">Open ARP <kbd aria-hidden="true">↵</kbd></a>
             <a className="landing-needs" href="#/inbox">
-              Review what waits{waiting !== null && Number.isInteger(waiting) && waiting > 0 && <> <span>{waiting}</span></>} →
+              Review what waits{holdsReview && <> <span>{waiting}</span></>} →
             </a>
           </div>
         </div>
         <div className="landing-stage">
-          <FlatOrb working={working} />
+          <BlackHole state={working ? "work" : holdsReview ? "wait" : "rest"} />
         </div>
       </main>
       <nav className="landing-ws" aria-label="Workspaces">
