@@ -1,4 +1,4 @@
-"""An RFP project's answers (spec fast-rfp-and-reports F1, F2, F3): the real auto-fill job (copies by code, the second model's
+"""An RFP project's answers (spec fast-rfp-and-reports F1, F2, F3; rfp-live-figures F5): the real auto-fill job (copies by code, the second model's
 check of similar answers, drafting) on Postgres, with people editing, approving and leaving answers blank in any order,
 also while the second model is checking; and the finding job reading the file in batches that fail, "Read the rest" and
 auto-fill again in any order."""
@@ -6,6 +6,7 @@ auto-fill again in any order."""
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import re
 from datetime import date
 
@@ -13,7 +14,7 @@ from fastapi import HTTPException
 from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, rule, run_state_machine_as_test
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from arp.api.auth import Principal
 from arp.api.routers import rfp as router
@@ -261,3 +262,64 @@ def test_a_check_that_fails_leaves_the_flag_and_the_answer(pg):
     for row in flagged:
         assert "similar question" in after[row["id"]]["flags"], "F2: the check failed and the flag `similar question` still went"
         assert after[row["id"]]["answer"] == row["answer"], "F2: the check failed and the answer changed"
+
+
+FIG = {"kind": "figure", "figure": "engagements", "year": 2026, "label": "Engagements", "value": "3", "of": None, "as_of": "2026-10-21",
+       "simulated": False, "rows": [{"label": "Companies", "value": "2"}]}
+FIG_ANSWER = "We held 3 engagements. Figures as of 21 October 2026."
+CAROL = Principal(user_id="carol", name="carol", role="approver")
+
+
+class FigureAnswerMachine(RuleBasedStateMachine):
+    """F5: an answer with a figure is edited, approved and reopened by three people in any order; the library never changes."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        with transaction() as s:
+            s.execute(text("TRUNCATE rfp_questions, rfp_projects, rfp_library_entries RESTART IDENTITY"))
+            s.add(m.RfpLibraryEntry(question="Do you vote?", answer="We vote.", tags=[], written_by="seed", approved_on=date(2026, 6, 10),
+                                    review_by=date(2099, 1, 1), has_figures=False, status="active"))
+            p = m.RfpProject(investor="X", filename="x.xlsx", content_key="k", run_status="done", created_by="alice")
+            s.add(p)
+            s.flush()
+            q = m.RfpQuestion(project_id=p.id, position=0, location="RFP!A2", answer_location="RFP!B2", question="How many engagements?",
+                              answer=FIG_ANSWER, status="drafted", flags=["check figure"], sources=[FIG])
+            s.add(q)
+            s.flush()
+            self.project, self.qid = p.id, q.id
+        self.library = self.entries()
+
+    def entries(self) -> list[tuple]:
+        with transaction() as s:
+            return [(e.id, e.question, e.answer, e.status, e.approved_on, e.review_by, e.owner, e.source_project_id)
+                    for e in s.scalars(select(m.RfpLibraryEntry).order_by(m.RfpLibraryEntry.id))]
+
+    def after(self, action) -> None:
+        with contextlib.suppress(HTTPException):  # refused: nothing changed
+            action()
+        assert self.entries() == self.library, "F5: an answer with a figure changed the library"
+
+    @rule(text=st.sampled_from([FIG_ANSWER, "Our own words."]), who=st.sampled_from([ALICE, BOB, CAROL]))
+    def edit_it(self, text, who):
+        self.after(lambda: router.edit_answer(self.project, self.qid, RfpAnswerIn(answer=text), user=who))
+
+    @rule(who=st.sampled_from([BOB, CAROL]))
+    def approve_it(self, who):
+        with transaction() as s:
+            flags = list(s.get(m.RfpQuestion, self.qid).flags)
+        self.after(lambda: router.approve(self.project, self.qid, RfpApproveIn(confirmed_flags=flags), user=who))
+
+    @rule()
+    def reopen_it(self):
+        """`Reopen` on the page saves the answer as it is."""
+        with transaction() as s:
+            answer = s.get(m.RfpQuestion, self.qid).answer
+        self.after(lambda: router.edit_answer(self.project, self.qid, RfpAnswerIn(answer=answer), user=ALICE))
+
+    @rule()
+    def leave_it_blank(self):
+        self.after(lambda: router.leave_blank(self.project, self.qid))
+
+
+def test_figure_answers_never_change_the_library(pg):
+    run_state_machine_as_test(FigureAnswerMachine, settings=settings.get_profile("state-models"))

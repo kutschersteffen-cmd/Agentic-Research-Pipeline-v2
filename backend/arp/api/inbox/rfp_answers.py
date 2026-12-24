@@ -31,12 +31,15 @@ from arp.api.inbox.model import (
 from arp.api.routers import rfp
 from arp.db import models as m
 from arp.db.session import transaction
+from arp.rfp import figures as figs
+from arp.rfp import store as rfp_store
 from arp.rfp.text import APPROVED, DRAFTED, EDITED
-from arp.schemas.rfp import RfpApproveIn, RfpProjectOut, RfpQuestionOut
+from arp.schemas.rfp import RfpApproveIn, RfpProjectOut, RfpQuestionOut, RfpSourceOut
 
 FLAG = {
     "check figure": "Check the figures", "stale source": "The source is past its review date", "disclosure wording": "Check the disclosure wording",
     "similar question": "Check that the similar question means the same", "several answers": "Several approved answers fit. Check that this is the right one",
+    "simulated figures": "Simulated figures seen",
 }
 
 
@@ -117,17 +120,22 @@ def _question(task: str, key: str) -> tuple[int, RfpQuestionOut]:
     return project.id, question
 
 
+def _name(s: RfpSourceOut) -> str:
+    """What a source is called: a figure by its chip text and its day."""
+    return figs.inbox_text(s.model_dump(), rfp_store.today()) if s.kind == "figure" else s.title or s.source or s.file or ""
+
+
 def part(ctx: Context, task: str, key: str) -> Part:
     project_id, q = _question(task, key)
     status, _ = _status(ctx, q, records.returned(ctx).get(records.record_key(task, key)))
-    names = [s.title or s.source or s.file or "" for s in q.sources]
+    names = [_name(s) for s in q.sources]
     sections = [Section(title="Answer", lines=q.answer.splitlines())]
     sections += [Section(title="Source", lines=list(dict.fromkeys(n for n in names if n)))] if any(names) else []
     sections += [Section(title="Check before you approve", lines=[FLAG.get(f, words(f)) for f in q.flags])] if q.flags else []
     body = Part(
         title=q.question, sections=sections, href=f"#/agent?mode=rfp&project={project_id}",
         facts=[PartFact(label="Last edited by", value=q.last_editor)] if q.last_editor else [],
-        quotes=[Quote(text=s.quote, place=f"Page {s.page}" if s.page else name) for s, name in zip(q.sources, names, strict=True) if s.quote.strip() != q.answer.strip()],
+        quotes=[Quote(text=s.quote, place=f"Page {s.page}" if s.page else name) for s, name in zip(q.sources, names, strict=True) if s.quote.strip() and s.quote.strip() != q.answer.strip()],
         buttons=[] if status == "done" else [Button(verb="approve", label="Approve"), Button(verb="send_back", label="Send back", reason=True)],
     )
     return seal(body if status == "done" else for_viewer(body, _place(ctx, q.last_editor)), q.status, status, q.last_editor,

@@ -139,7 +139,7 @@ def _result(reply: str, changed=(), not_changed=(), check_figures=()) -> dict:
 
 
 async def run_turn(turn_id: int, kind: str, doc_id: str, message: str, history: list[dict], llm: LLMClient,
-                   store: ReportingStore | None, *, today: date, verifier: LLMClient | None = None) -> None:
+                   store: ReportingStore | None, *, today: date, verifier: LLMClient | None = None, holdings: bool = False) -> None:
     try:
         if kind == "rfp":
             with transaction() as s:
@@ -164,7 +164,7 @@ async def run_turn(turn_id: int, kind: str, doc_id: str, message: str, history: 
         ops = [op.model_dump(exclude_none=True) for op in out.ops]
         if kind == "rfp":
             save_progress(turn_id, ops=ops, result=_result(out.reply))  # the reply shows while answers arrive
-            r = await apply_rfp_ops(turn_id, int(doc_id), ops, llm, today=today, verifier=verifier)
+            r = await apply_rfp_ops(turn_id, int(doc_id), ops, llm, today=today, verifier=verifier, holdings=holdings)
             save_progress(turn_id, result=_result(out.reply, r["changed"], r["not_changed"]))
         elif kind == "storyline":
             _apply_storyline(turn_id, doc_id, storyline, request, document, ops, out.reply, store)

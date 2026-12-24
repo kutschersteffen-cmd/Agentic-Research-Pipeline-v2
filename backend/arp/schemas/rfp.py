@@ -53,8 +53,13 @@ class RfpDocumentEdit(BaseModel):
     priority: int | None = Field(default=None, ge=1)
 
 
+class RfpFigureRow(BaseModel):
+    label: str
+    value: str
+
+
 class RfpSourceOut(BaseModel):
-    kind: Literal["entry", "document"]  # a source stored before kinds existed is an entry
+    kind: Literal["entry", "document", "figure"]  # a source stored before kinds existed is an entry
     entry_id: int | None = None
     entry_question: str | None = None
     quote: str
@@ -66,6 +71,15 @@ class RfpSourceOut(BaseModel):
     title: str | None = None
     priority: int | None = None
     page: int | None = None  # where a document quote starts; null for Word
+    # kind `figure`: one group of StewardIQ figures of one day; `label`, `value`, `of` (the target) and `rows` are the texts shown
+    figure: str | None = None
+    year: int | None = None
+    label: str | None = None
+    value: str | None = None
+    of: str | None = None
+    as_of: str | None = None
+    simulated: bool | None = None
+    rows: list[RfpFigureRow] | None = None
 
 
 class RfpSegment(BaseModel):
@@ -140,5 +154,5 @@ class RfpApproveUnchangedOut(BaseModel):
 
 
 class RfpAutofillIn(BaseModel):
-    include_live_stewardship: bool = False
+    include_live_stewardship: bool = Field(False, deprecated=True)  # ignored: figures are always offered by the words of the question
     only_not_checked: bool = False  # read only the parts of the file not read before, and draft only what that finds
