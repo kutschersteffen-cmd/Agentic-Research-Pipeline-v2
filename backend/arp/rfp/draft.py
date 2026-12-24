@@ -251,6 +251,9 @@ def _passes(question: str, out: DraftOut, shown: list[Entry], passages: list[Doc
     shown_cases = {c.issue_id: c for c in case_studies}  # a case study not shown here never grounds
     shown_docs = {int(c.doc_id.removeprefix("rfpdoc-")) for c in passages}  # a document not shown here never grounds
     for c in out.citations:
+        if c.case_study_id is not None:  # the prompt marks it [C<id>]: a model may copy the mark with the id
+            bare = c.case_study_id.strip().strip("[]")
+            c.case_study_id = bare if bare in shown_cases else bare.removeprefix("C")
         if sum(x is not None for x in (c.entry_id, c.document_id, c.case_study_id)) != 1:
             return None
         if (c.entry_id is not None and c.entry_id not in by_id or c.document_id is not None and c.document_id not in shown_docs

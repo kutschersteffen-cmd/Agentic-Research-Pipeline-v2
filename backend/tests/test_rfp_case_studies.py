@@ -97,6 +97,14 @@ def test_ac_52_the_quote_is_from_the_released_text_not_the_record(env, pg):  # n
 
 
 @needs_pg
+def test_the_mark_copied_with_the_id_still_cites_the_case_study(env, pg):  # noqa: F811
+    _release(pg)
+    for copied in ("Ciss1", "[Ciss1]", " iss1 "):
+        q = one_question(env, QUESTION, _cite(NAMED.rstrip("."), copied))
+        assert q["status"] == "drafted" and q["sources"][0]["issue_id"] == "iss1", copied
+
+
+@needs_pg
 def test_a_quote_that_is_not_in_the_released_text_fails_the_step(env, pg):  # noqa: F811
     _release(pg)
     q = one_question(env, QUESTION, _cite("Alpha Steel AG closed its last plant"))
