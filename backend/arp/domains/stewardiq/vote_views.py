@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import csv
 import io
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,6 +13,7 @@ from sqlalchemy.orm import Session
 from arp.db.models import AppDocument, Company, CompanyIdentifier, IdScheme
 from arp.db.postgres_models import (
     StwCompanyModel,
+    VoteDocumentModel,
     VoteGovernanceFactModel,
     VoteItemModel,
     VoteMeetingModel,
@@ -67,6 +69,11 @@ def company_of(s: Session, meeting: VoteMeetingModel) -> dict:
             "sector": (registry.sector if registry else None) or (stw.sector if stw else None)}  # fmt: skip
 
 
+def _day(iso: str) -> str:
+    d = date.fromisoformat(iso)
+    return f"{d.day} {d.strftime('%b %Y')}"
+
+
 def _figures_view(stored: dict | None) -> dict | None:
     if not stored:
         return None
@@ -75,7 +82,7 @@ def _figures_view(stored: dict | None) -> dict | None:
     quarter = stored.get("quarter")
     return {"fiscal_year": stored.get("fiscal_year"), "revenue": stored.get("revenue"), "revenue_change_pct": vote_figures.change_pct(stored.get("revenue"), stored.get("revenue_before")),
             "operating_income": stored.get("operating_income"), "net_income": stored.get("net_income"),
-            "quarter": None if not quarter else {"label": f"Quarter ended {quarter['end']}", "revenue": quarter["revenue"], "revenue_change_pct": vote_figures.change_pct(quarter["revenue"], quarter["revenue_before"])},
+            "quarter": None if not quarter else {"label": f"Quarter ended {_day(quarter['end'])}", "revenue": quarter["revenue"], "revenue_change_pct": vote_figures.change_pct(quarter["revenue"], quarter["revenue_before"])},
             "tsr_pct": newest["tsr_pct"] if newest else None, "peer_tsr_pct": newest["peer_tsr_pct"] if newest else None,
             "series": [{"year": r["year"], "ceo_pay": r["ceo_pay"], "tsr_pct": r["tsr_pct"], "peer_tsr_pct": r["peer_tsr_pct"]} for r in rows]}  # fmt: skip
 
@@ -85,7 +92,7 @@ def _key_figures(facts: list[dict], stored: dict | None) -> dict:
     rows = vote_figures.with_returns((stored or {}).get("series") or [])
     return {"independence_pct": _stored(facts, "board_independence_pct"), "women_pct": _stored(facts, "women_on_board_pct"), "ceo_pay": _stored(facts, "ceo_total_pay"),
             "ceo_pay_change_pct": rows[-1]["pay_change_pct"] if rows else None, "ceo_pay_ratio": _stored(facts, "ceo_pay_ratio"), "chair_ceo_combined": _stored(facts, "chair_ceo_combined"),
-            "prior_say_on_pay_support_pct": _stored(facts, "prior_say_on_pay_support_pct"), "auditor": None, "auditor_tenure_years": _stored(facts, "auditor_tenure_years"),
+            "prior_say_on_pay_support_pct": _stored(facts, "prior_say_on_pay_support_pct"), "auditor": _stored(facts, "auditor_name"), "auditor_tenure_years": _stored(facts, "auditor_tenure_years"),
             "non_audit_fee_pct": None if audit is None or other is None or audit + other == 0 else round(other / (audit + other) * 100, 1)}  # fmt: skip
 
 
@@ -110,6 +117,19 @@ def _summary(company: str, figures: dict | None, key: dict) -> str | None:
     return " ".join(lines) or None
 
 
+def _stored_documents(s: Session, facts: list[dict], stored: dict | None, company: str) -> list[dict]:
+    """The filings of a meeting whose filings were never loaded (no log): the documents its facts were read from, oldest first, then the 10-K
+    and the 10-Q its stored figures were read from (no copy of those is kept, so no document id)."""
+    ids = {f["document_id"] for f in facts if f["document_id"]}
+    rows = s.scalars(select(VoteDocumentModel).where(VoteDocumentModel.document_id.in_(ids)).order_by(VoteDocumentModel.filed_at)) if ids else []
+    out = [{"form": d.form, "document_id": d.document_id, "title": d.title, "filed_at": d.filed_at.isoformat() if d.filed_at else None} for d in rows]
+    if stored and stored.get("fiscal_year"):
+        out.append({"form": "10-K", "document_id": None, "title": f"{company} 10-K {stored['fiscal_year']}", "filed_at": None})
+    if stored and stored.get("quarter"):
+        out.append({"form": "10-Q", "document_id": None, "title": f"{company} 10-Q, quarter ended {_day(stored['quarter']['end'])}", "filed_at": None})
+    return out
+
+
 def profile(s: Session, meeting_id: str) -> dict:
     meeting = vote_store._meeting(s, meeting_id)
     facts, doc = vote_store._facts(s, meeting_id), s.get(AppDocument, (vote_figures.FIGURES, meeting_id))
@@ -119,7 +139,7 @@ def profile(s: Session, meeting_id: str) -> dict:
     later = s.get(AppDocument, (vote_filings.LATER, meeting_id))
     names = company_of(s, meeting)
     quarter = (log.payload.get("quarter") if log else None) or None
-    filings = [*((log.payload["documents"]) if log else []), *([{"form": "10-Q", "document_id": None, "title": f"{names['company']} 10-Q", "filed_at": quarter["filed_at"]}] if quarter else [])]
+    filings = [*((log.payload["documents"]) if log else _stored_documents(s, facts, stored, names['company'])), *([{"form": "10-Q", "document_id": None, "title": f"{names['company']} 10-Q", "filed_at": quarter["filed_at"]}] if quarter else [])]
     earlier = s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.company_uuid == meeting.company_uuid, VoteMeetingModel.meeting_date < meeting.meeting_date)) if meeting.company_uuid and meeting.meeting_date else []
     kept = [{**f, "meeting_id": other.meeting_id} for other in earlier for f in vote_context.unplaced(s, other.meeting_id) if f["kind"] == "next_election"]
     return {**names, "meeting_date": vote_store.utc(meeting.meeting_date), "record_date": meeting.record_date, "filings": filings, "later_filings": later.payload["filings"] if later else [],

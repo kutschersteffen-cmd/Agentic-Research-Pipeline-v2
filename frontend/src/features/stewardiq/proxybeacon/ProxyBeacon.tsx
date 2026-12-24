@@ -7,7 +7,6 @@ import "../../../styles/deskpages.css";
 import { useNavigate } from "react-router-dom";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
 import { Audit } from "./desk/Audit";
-import { CsvButtons } from "./desk/CsvButtons";
 import { Overview } from "./desk/Overview";
 import { Research } from "./desk/Research";
 import { POLICY_VIEWS } from "./guidelines";
@@ -43,7 +42,7 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
 
   return (
     <section className="page scr scr-page pb-page st-meridian pb-argus">
-      <ArgusScreenHead title={active.label}>{(tab === "overview" || tab === "research") && <CsvButtons only="copy" />}</ArgusScreenHead>
+      <ArgusScreenHead title={active.label} />
       <DeskTabs tab={tab} />
       {tab === "overview" && <div className="pd-page"><Overview /></div>}
       {tab === "research" && <div className="pd-page"><Research meetingId={meeting} itemId={params.get("item")} /></div>}

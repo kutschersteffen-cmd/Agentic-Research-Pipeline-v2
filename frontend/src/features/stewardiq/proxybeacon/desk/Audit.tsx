@@ -62,7 +62,7 @@ function Log() {
           return (
             <li key={`${e.at}-${i}`}>
               <span className="dk-action"><Icon name={icon} />{word}</span>
-              <span className="dk-detail">{e.company && <b>[{e.company}]</b>} {e.detail}</span>
+              <span className="dk-detail">{e.company && <b>{e.company}:</b>} {e.detail}</span>
               <span className="dk-by pd-quiet">{e.by}</span>
               <time className="dk-at pd-quiet" dateTime={e.at}>{dateTimeText(e.at)}</time>
             </li>

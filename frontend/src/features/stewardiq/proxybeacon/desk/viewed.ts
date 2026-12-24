@@ -27,7 +27,7 @@ export function useViewedJudgements(viewed: Viewed, meetingIds: string[]): { jud
   const evaluated = useQuery({
     queryKey: ["stewardiq", "vote", "viewed-evaluation", version, ids],
     queryFn: () => engineApi.evaluationsOn(content.data as Content, meetingIds),
-    enabled: content.data != null && meetingIds.length > 0,
+    enabled: !viewed.isHouse && content.data != null && meetingIds.length > 0,
     staleTime: 30_000,
   });
   if (viewed.isHouse) return { judged: null, pending: false };

@@ -75,6 +75,15 @@ describe("the context panel's named tabs", () => {
     act(() => result.current.setSelection(selection("Row 2")));
     expect(result.current.chosen).toBeNull();
   });
+
+  it("opens a new selection on the pane it names, not on the first", () => { // AC-91: "Open in the filing" on a closed panel
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: true, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    const { result } = renderHook(() => useContextPanel());
+    act(() => result.current.setSelection({ ...selection("Row 1"), opensOn: "position" }));
+    expect(result.current.chosen).toBe("position");
+    act(() => result.current.setSelection(selection("Row 1")));
+    expect(result.current.chosen).toBeNull();
+  });
 });
 
 describe("a row pick opens the panel", () => {

@@ -63,7 +63,7 @@ export const STATUS: Record<string, string> = { new: "New", sent_to_argus: "Sent
 export const FACT: Record<string, string> = {
   attendance_pct: "Meeting attendance", independent: "Independent", mandates: "Board seats, this company included", roles: "Roles on the board",
   is_executive: "Holds an executive role", audit_committee_independence_pct: "Independent members of the audit committee", audit_fees: "Audit fees",
-  auditor_tenure_years: "Years with the same auditor", board_independence_pct: "Independent directors on the board", non_audit_fees: "Fees for other services",
+  auditor_name: "Audit firm", auditor_tenure_years: "Years with the same auditor", board_independence_pct: "Independent directors on the board", non_audit_fees: "Fees for other services",
   non_audit_to_audit_fee_ratio: "Other fees compared with audit fees", prior_say_on_pay_support_pct: "Support for executive pay last year",
   women_on_board_pct: "Women on the board", controlled_company: "Controlled company", average_tenure_years: "Average years on the board",
   staggered_board: "Board elected in stages", majority_voting: "Majority voting for directors", majority_proposal_ignored: "Majority proposal ignored",

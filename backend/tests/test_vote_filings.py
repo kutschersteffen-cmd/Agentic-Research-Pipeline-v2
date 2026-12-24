@@ -261,7 +261,7 @@ def test_the_figures_come_from_the_tags_of_the_proxy_statement_and_the_company_f
     page = get("/meetings/M1/profile").json()["figures"]
     assert (page["tsr_pct"], page["peer_tsr_pct"], page["fiscal_year"]) == (20.0, 5.0, 2024)
     assert (page["revenue"], page["revenue_change_pct"], page["operating_income"], page["net_income"]) == (20e9, 25.0, 3e9, 2e9)
-    assert page["quarter"] == {"label": "Quarter ended 2025-03-31", "revenue": 5.5e9, "revenue_change_pct": 10.0}
+    assert page["quarter"] == {"label": "Quarter ended 31 Mar 2025", "revenue": 5.5e9, "revenue_change_pct": 10.0}
     with transaction(dsn(db)) as s:
         assert vote_store.vote_context.pay_tsr_gap_pts(s, "M1") == 0
 
@@ -335,6 +335,17 @@ def test_a_meeting_without_a_load_log_takes_the_date_of_the_proxy_statement_its_
         conn.execute(text("UPDATE vote_documents SET form = 'other' WHERE document_id = 'D1'"))
     r = later(Edgar(listing=[*LISTING, old, later_row("A-LAST", "DEFA14A", "2025-02-20")]))  # no proxy date at all: the last months only
     assert sorted(f["accession"] for f in r.json()["filings"]) == ["A-502", "A-DEFA", "A-LAST"]
+
+
+def test_a_meeting_never_loaded_shows_the_documents_its_facts_were_read_from_as_its_filings(ready, db):
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_documents SET form = 'DEF 14A', filed_at = '2025-03-01' WHERE document_id = 'D1'"))
+    filings = get("/meetings/M1/profile").json()["filings"]
+    assert [(f["form"], f["document_id"], f["filed_at"]) for f in filings] == [("DEF 14A", "D1", "2025-03-01")]
+    vote_figures.store(dsn(db), "M1", {"fiscal_year": 2024, "revenue": 20e9, "revenue_before": 16e9, "quarter": {"end": "2025-03-31", "revenue": 5.5e9, "revenue_before": 5e9}, "series": []}, "t")
+    filings = get("/meetings/M1/profile").json()["filings"]
+    assert [(f["form"], f["document_id"]) for f in filings] == [("DEF 14A", "D1"), ("10-K", None), ("10-Q", None)]
+    assert filings[2]["title"] == "Test Corp 10-Q, quarter ended 31 Mar 2025"
 
 
 def test_a_frozen_meeting_refuses_a_load_and_later_filings(ruled, db, with_cik):
@@ -452,7 +463,7 @@ def test_the_log_lists_newest_first_who_did_what(ruled, db):  # AC-71
     top = [(e["action"], e["by"]) for e in log["entries"][:3]]
     assert top == [("POLICY", "analyst1"), ("RATING_REMOVED", "analyst1"), ("RATED", "analyst1")] and log["next"] is None
     rated = next(e for e in log["entries"] if e["action"] == "RATED")
-    assert rated["company"] == "Test Corp" and "M1-1" in rated["detail"] and rated["at"]
+    assert rated["company"] == "Test Corp" and rated["detail"].startswith("Item 1, Elect Director Anna Berg: for") and "M1-1" not in rated["detail"] and rated["at"]
     assert "EVALUATED" in {e["action"] for e in log["entries"]}
 
 

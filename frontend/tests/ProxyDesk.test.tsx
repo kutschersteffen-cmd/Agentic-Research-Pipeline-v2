@@ -274,11 +274,19 @@ describe("Research & Ballot", () => {
     expect(rate).toHaveBeenCalledWith("M1-1", { direction: "for" });
   });
 
+  it("does not start the form on the opposite of the hidden recommendation", async () => {
+    mount({ sub: "research", search: OPEN });
+    await research();
+    fireEvent.click(screen.getByLabelText("Hide the recommendation until I have rated"));
+    fireEvent.click(itemRow(2).getByRole("button", { name: "Decide" }));
+    expect((screen.getByLabelText("Your recommendation") as HTMLSelectElement).value).toBe("for"); // the engine has no answer on item 2: a start on its opposite would give it away
+  });
+
   it("marks a later filing as checked, and shows who checked it", async () => { // AC-97
     mount({ sub: "research", search: OPEN });
     const check = vi.spyOn(deskApi, "checkLater").mockResolvedValue({} as never);
     await research();
-    expect(screen.getByText(/Item 5.02: read it before you recommend/)).toBeTruthy();
+    expect(screen.getByText(/Change of directors or officers, filed after the proxy statement of 1 Apr 2025. Read it before you recommend/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Mark as checked" }));
     await waitFor(() => expect(check).toHaveBeenCalledWith("M1", "0001-26-000001", true));
     cleanup();

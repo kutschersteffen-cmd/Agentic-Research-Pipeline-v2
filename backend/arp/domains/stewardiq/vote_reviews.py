@@ -229,20 +229,23 @@ def corrections(dsn: str) -> list[dict]:
     return sorted((c for c in current if not c["confirmed"]), key=lambda c: c["at"], reverse=True)
 
 
+# The counts are of the final direction of each item, as the ballot shows it: a person's rating when there is one, else the policy's.
 _RESEARCHED = """
-SELECT m.meeting_id, COALESCE(sc.name, m.issuer_name) AS company_name, m.meeting_date, count(i.item_id) AS items,
-  count(*) FILTER (WHERE r.policy_direction = 'for') AS for_items,
-  count(*) FILTER (WHERE r.policy_direction IN ('against', 'withhold')) AS against_items,
-  count(*) FILTER (WHERE r.policy_direction = 'abstain') AS abstain_items,
-  count(*) FILTER (WHERE r.policy_direction = 'refer') AS refer_items,
+SELECT m.meeting_id, COALESCE(c.name, sc.name, m.issuer_name) AS company_name, m.meeting_date, count(i.item_id) AS items,
+  count(*) FILTER (WHERE d.final = 'for') AS for_items,
+  count(*) FILTER (WHERE d.final IN ('against', 'withhold')) AS against_items,
+  count(*) FILTER (WHERE d.final = 'abstain') AS abstain_items,
+  count(*) FILTER (WHERE d.final = 'refer') AS refer_items,
   count(*) FILTER (WHERE jsonb_typeof(a.payload -> 'current') = 'object') AS rated
 FROM vote_meetings m
+LEFT JOIN companies c ON c.id = m.company_uuid
 LEFT JOIN stw_companies sc ON sc.company_id = m.company_id
 LEFT JOIN vote_items i ON i.meeting_id = m.meeting_id
 LEFT JOIN vote_recommendations r ON r.item_id = i.item_id
 LEFT JOIN app_documents a ON a.namespace = 'vote_reviews' AND a.doc_key = i.item_id
+CROSS JOIN LATERAL (SELECT COALESCE(NULLIF(a.payload -> 'current' ->> 'direction', ''), r.policy_direction) AS final) d
 WHERE EXISTS (SELECT 1 FROM vote_governance_facts f WHERE f.meeting_id = m.meeting_id)
-GROUP BY m.meeting_id, sc.name
+GROUP BY m.meeting_id, c.name, sc.name
 ORDER BY m.meeting_date DESC NULLS LAST, m.meeting_id
 LIMIT :limit
 """

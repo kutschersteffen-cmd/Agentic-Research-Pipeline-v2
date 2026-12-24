@@ -7,6 +7,7 @@ import { useListSearch } from "../../../../lib/useListSearch";
 import { deskApi, deskKeys, type FilingsLog } from "../deskApi";
 import { reviewKeys, reviewsApi, type ResearchedMeeting } from "../reviews";
 import { dateText, errorDetail, IN_FLIGHT } from "../votes";
+import { CsvButtons } from "./CsvButtons";
 import { billions, isAgainst, millions, pct, STEP } from "./format";
 import { LoadFilings } from "./LoadFilings";
 import { Metric } from "./Metric";
@@ -21,13 +22,14 @@ export function Overview() {
   const counts = rows.map((m) => countOf(m, judged));
   const total = (pick: (c: Counts) => number) => counts.reduce((n, c) => n + pick(c), 0);
   const open = total((c) => c.open);
+  const ratings = rows.reduce((n, m) => n + m.rated, 0);
   return (
     <div className="dk-page">
       <div className="dk-metrics">
         <Metric label="SEC filing sets" value={String(rows.length)} note="DEF 14A + 10-K + 10-Q" icon="Document" />
         <Metric label="Ballot items evaluated" value={String(total((c) => c.items))} note={`Policy: ${viewed.name}`} icon="Rule" />
         <Metric label="Against management" value={String(total((c) => c.against))} note="Recommendations against management" icon="Alert" warn={total((c) => c.against) > 0} />
-        <Metric label="Open for analysts" value={String(open)} note={`${rows.reduce((n, m) => n + m.rated, 0)} ratings by people`} icon="Edit" warn={open > 0} />
+        <Metric label="Open for analysts" value={String(open)} note={`${ratings} rating${ratings === 1 ? "" : "s"} by people`} icon="Edit" warn={open > 0} />
       </div>
       <LoadFilings />
       <MeetingTable meetings={rows} counts={counts} pending={meetings.isPending} error={meetings.isError ? errorDetail(meetings.error) : null} onRetry={() => void meetings.refetch()} />
@@ -54,6 +56,7 @@ function MeetingTable({ meetings, counts, pending, error, onRetry }: { meetings:
       <div className="dk-head">
         <h2><Icon name="Meeting" />Annual meetings <span className="dk-count">{meetings.length}</span></h2>
         <span className="pd-quiet">Select a row to open Research &amp; Ballot</span>
+        <CsvButtons only="copy" />
       </div>
       {search}
       {error && <div className="pd-state" role="alert"><p>The meetings could not be loaded.</p><p className="pd-quiet">{error}</p><WorkButton className="secondary" onClick={async () => onRetry()}>Try again</WorkButton></div>}

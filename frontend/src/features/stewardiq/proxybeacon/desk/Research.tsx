@@ -44,7 +44,7 @@ function Newest() {
   return <Navigate replace to={`/proxybeacon/research?meeting=${encodeURIComponent(newest.meeting_id)}`} />;
 }
 
-type Panel = { kind: "item"; itemId: string } | { kind: "committees" } | null;
+type Panel = { kind: "item"; itemId: string; opensOn?: string } | { kind: "committees" } | null;
 type Deciding = { item: MeetingItem; draft: Draft };
 
 function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | null }) {
@@ -97,7 +97,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
 
   const decide = (item: MeetingItem, j: Judgement, hidden: boolean) => {
     const was = ratings[item.item_id]?.direction ?? j.direction;
-    setDeciding({ item, draft: { ...newDraft(hidden), direction: was === "against" ? "for" : "against" } });
+    setDeciding({ item, draft: { ...newDraft(hidden), ...(hidden ? {} : { direction: was === "against" ? "for" : "against" }) } });
   };
   const correct = (item: MeetingItem, from: Partial<Draft>) => {
     if (ratings[item.item_id] || !viewed.isHouse) return;
@@ -120,7 +120,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
     const missing = missingFacts(item.recommendation);
     const fact = facts.find((f) => f.fact_id === factId) ?? facts.find((f) => f.document_id) ?? null;
     return {
-      title: `Item ${item.item_number}`, detail: item.description ?? undefined, tabs: {},
+      title: `Item ${item.item_number}`, detail: item.description ?? undefined, tabs: {}, opensOn: panel?.kind === "item" ? panel.opensOn : undefined,
       panes: [
         {
           id: "facts", label: "Facts",
@@ -187,7 +187,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
           onConfirm={(i, direction) => void run(i, () => rate.mutateAsync({ item: i.item_id, body: { direction: direction as RatingIn["direction"] } }))}
           onUndo={(i) => void run(i, () => withdraw.mutateAsync(i.item_id))}
           onDetails={openItem}
-          onOpenInFiling={(f) => { setFactId(f.fact_id); const it = data.items.find((x) => x.recommendation?.trace.some((t) => t.fact_ids.includes(f.fact_id))); if (it) setPanel({ kind: "item", itemId: it.item_id }); showPanel("document"); }}
+          onOpenInFiling={(f) => { setFactId(f.fact_id); const it = data.items.find((x) => x.recommendation?.trace.some((t) => t.fact_ids.includes(f.fact_id))); if (it) setPanel({ kind: "item", itemId: it.item_id, opensOn: "document" }); showPanel("document"); }}
         />
       </section>
       {deciding && (

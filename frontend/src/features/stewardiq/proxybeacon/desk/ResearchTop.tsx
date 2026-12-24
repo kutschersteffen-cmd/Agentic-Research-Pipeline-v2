@@ -1,10 +1,12 @@
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "../../../../components/Icon";
 import { WorkButton } from "../../../../components/WorkButton";
 import { deskApi, deskKeys, type LaterFiling, type MeetingProfile } from "../deskApi";
 import { ruleName } from "../reviews";
 import { dateText, errorDetail } from "../votes";
-import { billions, millions, pct, signedPct, years } from "./format";
+import { CsvButtons } from "./CsvButtons";
+import { billions, laterWhat, millions, pct, signedPct, years } from "./format";
 import { Metric } from "./Metric";
 
 // The top of Research & Ballot: the company line, four key figures, the summary with the filings and the figures, the memo and the findings
@@ -31,6 +33,7 @@ export function CompanyLine({ profile, meetingId, canWrite, onCommittees, onMemo
       </div>
       <div className="dk-company-actions">
         <button type="button" className="secondary" onClick={onCommittees}><Icon name="Committee" />Committees</button>
+        <CsvButtons only="copy" />
         {memoAllowed && <button type="button" onClick={onMemo} aria-pressed={memoOpen}><Icon name="Report" />Generate research memo</button>}
         {!canWrite && <span className="pd-quiet">You can read this research. Rating it needs the analyst role.</span>}
       </div>
@@ -65,6 +68,7 @@ export function Summary({ profile, meetingId, canWrite }: { profile: MeetingProf
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: deskKeys.profile(meetingId) });
   const later = profile.later_filings;
+  const proxyDate = profile.filings.find((f) => f.form === "DEF 14A")?.filed_at ?? null;
   const look = useMutation({ mutationFn: () => deskApi.laterFilings(meetingId), onSuccess: refresh });
   return (
     <section className="dk-summary" aria-label="Governance and financial summary from the filings">
@@ -78,7 +82,7 @@ export function Summary({ profile, meetingId, canWrite }: { profile: MeetingProf
               <div>{f.title ?? f.form}</div>
             </article>
           ))}
-          {later.map((f) => <LaterCard key={f.accession} filing={f} meetingId={meetingId} canWrite={canWrite} />)}
+          {later.map((f) => <LaterCard key={f.accession} filing={f} meetingId={meetingId} canWrite={canWrite} proxyDate={proxyDate} />)}
         </div>
       )}
       {canWrite && (
@@ -93,13 +97,13 @@ export function Summary({ profile, meetingId, canWrite }: { profile: MeetingProf
 }
 
 /** A filing made after the proxy statement: amber until a person has read it. */
-function LaterCard({ filing, meetingId, canWrite }: { filing: LaterFiling; meetingId: string; canWrite: boolean }) {
+function LaterCard({ filing, meetingId, canWrite, proxyDate }: { filing: LaterFiling; meetingId: string; canWrite: boolean; proxyDate: string | null }) {
   const qc = useQueryClient();
   const check = useMutation({ mutationFn: () => deskApi.checkLater(meetingId, filing.accession, true), onSuccess: () => qc.invalidateQueries({ queryKey: deskKeys.profile(meetingId) }) });
   return (
     <article className="dk-filing dk-later" data-box="card" data-checked={filing.checked || undefined}>
       <div className="dk-filing-head"><span className="dk-ticker">SEC {filing.form}</span><span className="pd-quiet dk-mono">{dateText(filing.filed_at)}</span></div>
-      <div>{filing.items ? `${filing.items.includes(",") ? "Items" : "Item"} ${filing.items.split(",").map((i) => i.trim()).join(", ")}` : "Filed after the proxy statement"}: read it before you recommend.</div>
+      <div>{laterWhat(filing.form, filing.items)}{proxyDate ? `, filed after the proxy statement of ${dateText(proxyDate)}` : ""}. Read it before you recommend.</div>
       <div className="dk-later-row">
         {filing.url && <a href={filing.url} target="_blank" rel="noreferrer">Open filing<Icon name="Open elsewhere" /></a>}
         {filing.checked
@@ -122,7 +126,7 @@ function Figures({ profile }: { profile: MeetingProfile }) {
       {cell("Revenue (10-K)", change(f.revenue, f.revenue_change_pct))}
       {cell("Operating income", billions(f.operating_income))}
       {cell("Net income", billions(f.net_income))}
-      {f.quarter && cell(`Revenue, ${f.quarter.label.toLowerCase()}`, change(f.quarter.revenue, f.quarter.revenue_change_pct))}
+      {f.quarter && cell(`Revenue, ${f.quarter.label.replace(/^Q/, "q")}`, change(f.quarter.revenue, f.quarter.revenue_change_pct))}
       {cell("1Y TSR", pct(f.tsr_pct))}
       {cell("Peer group TSR", pct(f.peer_tsr_pct))}
     </div>
@@ -131,8 +135,10 @@ function Figures({ profile }: { profile: MeetingProfile }) {
 
 export function Memo({ meetingId, version, onClose }: { meetingId: string; version: number | null; onClose: () => void }) {
   const memo = useQuery({ queryKey: deskKeys.memo(meetingId, version), queryFn: () => deskApi.memo(meetingId, version) });
+  const top = useRef<HTMLElement>(null);
+  useEffect(() => { top.current?.scrollIntoView?.({ block: "nearest" }); }, []); // it opens below the key figures: bring it into view
   return (
-    <section className="dk-memo" aria-label="Proxy research memo">
+    <section className="dk-memo" aria-label="Proxy research memo" ref={top}>
       <div className="dk-head"><h2><Icon name="Report" />Proxy research memo</h2><button type="button" className="secondary" onClick={onClose}>Close</button></div>
       {memo.isPending && <p className="pd-quiet loading">Writing the memo…</p>}
       {memo.isError && <p className="error-text" role="alert">The memo could not be written: {errorDetail(memo.error)}</p>}

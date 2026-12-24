@@ -56,8 +56,8 @@
 /* Log */
 .dk-log { display: flex; flex-direction: column; gap: 10px; }
 .dk-entries { list-style: none; margin: 0; padding: 0; }
-.dk-entries > li { display: grid; grid-template-columns: 170px minmax(0, 1fr) 130px 150px; gap: 4px 12px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--arp-line); }
-.dk-action { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.dk-entries > li { display: grid; grid-template-columns: 170px minmax(0, 1fr) 130px 150px; gap: 4px 12px; align-items: start; padding: 9px 0; line-height: 20px; border-bottom: 1px solid var(--arp-line); }
+.dk-action { display: inline-flex; align-items: center; gap: 6px; min-height: 20px; font-size: 13px; }
 .dk-detail b { font-weight: 600; margin-right: 4px; }
 .dk-at { font-variant-numeric: tabular-nums; font-size: 13px; text-align: right; }
 .dk-csv { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -119,7 +119,7 @@
 .dk-item { padding: 14px 0; border-bottom: 1px solid var(--arp-line); display: flex; flex-direction: column; gap: 10px; }
 .dk-item-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px; }
 .dk-kind { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; border: 1px solid var(--arp-line); border-radius: 6px; color: var(--arp-ink2); flex: none; }
-.dk-item-main { flex: 1 1 320px; min-width: 0; }
+.dk-item-main { flex: 1 1 440px; min-width: 0; }
 .dk-item-main h3 { font-size: 14px; font-weight: 600; line-height: 1.35; margin-top: 2px; }
 .dk-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; }
 .dk-item-votes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -133,7 +133,7 @@
 .dk-badge[data-vote="refer"] { color: var(--arp-amber); }
 .dk-badge[data-vote="refer"]::before { border: 2px solid var(--arp-amber); background: none; }
 .dk-badge[data-person]::after { content: "by a person"; margin-left: 2px; color: var(--arp-ink2); font-weight: 400; font-size: 12px; }
-.dk-banner { margin: 0 0 0 42px; padding: 8px 12px; border: 1px solid var(--arp-amber); border-radius: 6px; color: var(--arp-amber); font-size: 13px; }
+.dk-banner { margin: 0 0 0 42px; color: var(--arp-ink2); font-size: 13px; }
 .dk-banner b { font-weight: 600; }
 .dk-rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-left: 42px; align-items: start; }
 .dk-rule { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; font-size: 13px; min-width: 0; }
@@ -165,6 +165,11 @@ dialog.modal-panel.modal-compact:has(.dk-decide) { width: min(640px, 100% - 32px
 .dk-facts .pd-table, .dk-facts .pd-table tbody { display: block; }
 .dk-facts .pd-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
 .dk-facts .pd-table td { padding: 0; border: 0; min-width: 0; }
+/* The row is a grid, so its colour belongs to the row: painted per cell it would show in patches between them. */
+.dk-facts .pd-table tr[data-row] { padding-inline: 8px; border-radius: 6px; }
+.dk-facts .pd-table tr[data-row]:hover { background: var(--arp-hover); }
+.dk-facts .pd-table tr[aria-selected="true"] { background: var(--arp-sel); }
+.dk-facts .pd-table tr[data-row] td, .dk-facts .pd-table tr[data-row]:hover td, .dk-facts .pd-table tr[aria-selected="true"] td { background: none; }
 .dk-facts .pd-table td:nth-child(1) { grid-column: 1; grid-row: 1; }
 .dk-facts .pd-table td:nth-child(3) { grid-column: 2; grid-row: 1; color: var(--arp-ink2); }
 .dk-facts .pd-table td:nth-child(3)::before { content: "Page "; }

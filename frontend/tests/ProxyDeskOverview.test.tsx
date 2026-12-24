@@ -66,7 +66,7 @@ describe("Overview & Ingestion", () => {
     expect(screen.getByText("SEC filing sets").nextElementSibling?.textContent).toBe("2");
     expect(screen.getByText("Ballot items evaluated").nextElementSibling?.textContent).toBe("5");
     expect(screen.getByText("Open for analysts").nextElementSibling?.textContent).toBe("1");
-    expect(screen.getByText("1 ratings by people")).toBeTruthy();
+    expect(screen.getByText("1 rating by people")).toBeTruthy();
   });
 
   it("opens the research of a row, and searches the list", async () => {
@@ -197,7 +197,7 @@ describe("Audit Trail & Export", () => {
   it("lists what was done, and searches by company", async () => {
     mount("/proxybeacon/audit");
     expect(await screen.findByText("Rated")).toBeTruthy();
-    expect(screen.getByText("[Test Corp]")).toBeTruthy();
+    expect(screen.getByText("Test Corp:")).toBeTruthy();
     expect(screen.getByText("Item 1.1: FOR")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Company"), { target: { value: "nucor" } });
     await waitFor(() => expect(deskApi.log).toHaveBeenLastCalledWith("nucor", null));
