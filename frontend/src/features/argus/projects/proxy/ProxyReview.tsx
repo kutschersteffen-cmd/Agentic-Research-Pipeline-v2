@@ -14,6 +14,7 @@ import { SearchList } from "../SearchList";
 import { useCanEdit } from "../useCanEdit";
 import { PROXY, count, factsHref, itemName, meetingApi, meetingHref, meetingQuery, meetingsQuery, missingOf, useMeetingsChanged, type MeetingPage } from "./meetings";
 import { Icon } from "../../../../components/Icon";
+import { LoadError } from "../../../../components/LoadError";
 
 type Missing = ReturnType<typeof missingOf>[number];
 type Entry = S["FactEntry"];
@@ -116,7 +117,7 @@ function MissingFacts({ page }: { page: MeetingPage }) {
 
 function MeetingFacts({ id }: { id: string }) {
   const meeting = useQuery(meetingQuery(id));
-  if (meeting.isError) return <p className="error-text" role="alert">The meeting could not be loaded: {meeting.error.message}.</p>;
+  if (meeting.isError) return <LoadError what="The meeting" error={meeting.error} />;
   if (!meeting.data) return <p className="muted loading" role="status">Loading…</p>;
   const page = meeting.data;
   return (
@@ -130,7 +131,7 @@ function MeetingFacts({ id }: { id: string }) {
 /** The meetings that wait for facts; with none, what to do instead. */
 function WaitingMeetings() {
   const meetings = useQuery(meetingsQuery());
-  if (meetings.isError) return <p className="error-text" role="alert">The meetings could not be loaded: {meetings.error.message}.</p>;
+  if (meetings.isError) return <LoadError what="The meetings" error={meetings.error} />;
   if (!meetings.data) return <p className="muted loading" role="status">Loading…</p>;
   const waiting = meetings.data.filter((m) => m.facts_missing > 0);
   if (waiting.length === 0) return <p className="scr-empty">No fact of the coming meetings waits for you. <a href={projectHref(PROXY)}>Back to the overview</a></p>;

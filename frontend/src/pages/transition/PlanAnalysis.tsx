@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PRESET_LABEL, companyHref, fmtPct, workbench, type CompanyRow } from "../../lib/transitionWorkbench";
 import "../../styles/barriersPlans.css";
+import { LoadError } from "../../components/LoadError";
 
 /** Plan Assessments (`#/transition/plans`, spec barriers-plan-pages): stat tiles, filters and one row per issuer whose cells
  * open the company page on that dimension's tab. */
@@ -24,7 +25,7 @@ export function PlanAnalysis() {
   return (
     <div className="page ti-page scr-page ds-page">
       <ScreenHead reportTitle title="Plan Assessments" lead="Each issuer's transition plan against the live, ratified barriers and sector pathways. Click a company for its page, or a cell to open that dimension." />
-      {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
+      {q.isError && <LoadError what="The plan assessments" error={q.error} />}
       {q.isPending && <p className="muted loading" role="status">Loading…</p>}
       {t && (
         <div className="stat-tile-grid">

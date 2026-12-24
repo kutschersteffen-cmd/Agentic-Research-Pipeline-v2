@@ -501,8 +501,13 @@ button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
   /* Also where a screen makes its controls smaller for the mouse. Links inside a sentence keep the height of the line. */
   #main :is(button:not(.link-button, .wg-grip, .wb-chip *, .va *), a.button-link, .co-tabs a, td > .link-button:first-child, .pf-details > .link-button, select:not(.va *), input:not(.va *, [type="checkbox"], [type="radio"], [type="range"], [type="file"])) { min-height: 44px; }
   a.button-link { display: inline-flex; align-items: center; }
-  button.link-button { position: relative; }
+  button.link-button, #main td > a:only-of-type { position: relative; }
   button.link-button::after { content: ""; position: absolute; inset: -12px -6px; }
+  #main td > a:only-of-type::after { content: ""; position: absolute; inset: -13px -6px; }
+  #main tr:first-child > td > a:only-of-type::after { top: -4px; } /* the first row must not reach over a button above the table */
+  #main :is(.wb-tabs, .dk-tabs, .aprj-tabs) a, #main :is(a.st-ghost, a.wg-button), .home-head a { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; }
+  #main a.ti-cell { min-height: 44px; }
+  #main :is(.help-text, .sm-aside) > summary { padding-block: 13px; }
 }
 
 /* The one reviewer identity (lib/reviewer.tsx). Every instance edits the
@@ -546,6 +551,10 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 /* Inline "a person must act" text: the signal colour, at text contrast. */
 .await-text { color: var(--hi-ink); font-weight: 600; }
 /* An inline recovery action inside a message reads as part of the sentence. */
+/* A read that failed (components/LoadError.tsx): the sentence, then `Try again` in the same row. */
+.load-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.load-error > span { min-width: 0; overflow-wrap: anywhere; }
+.load-error > button { margin: 0; }
 .error-text .link-button { margin: 0; padding: 0; font-size: inherit; font-weight: 600; }
 /* Same truth at every size: below 560px a run table becomes one card per
    row, each cell labelled, instead of hiding columns behind a sideways
@@ -779,7 +788,7 @@ dialog.modal-panel.modal-compact { width: min(520px, 100% - 32px); height: fit-c
 dialog.modal-panel::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 .modal-body { display: flex; flex-direction: column; height: 100%; padding: var(--s-4); }
 .modal-header { display: flex; justify-content: space-between; align-items: center; }
-.modal-header h3 { margin: 0; }
+dialog.modal-panel .modal-header h3 { margin: 0; color: var(--arp-ink); font-size: 16px; font-weight: 600; text-transform: none; }
 /* Stays white: it shows a PDF/source page, which is paper; the hairline frames it as a page in Night. */
 .modal-iframe { flex: 1; border: 1px solid var(--panel-border); background: white; border-radius: var(--r-sm); margin-top: var(--s-2); }
 .modal-text {

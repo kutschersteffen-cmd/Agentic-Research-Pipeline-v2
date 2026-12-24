@@ -22,14 +22,15 @@ export function Overview() {
   const counts = rows.map((m) => countOf(m, judged));
   const total = (pick: (c: Counts) => number) => counts.reduce((n, c) => n + pick(c), 0);
   const open = total((c) => c.open);
+  const known = (n: number) => (meetings.data ? String(n) : "—"); // a figure nobody received is unknown, never zero
   const ratings = rows.reduce((n, m) => n + m.rated, 0);
   return (
     <div className="dk-page">
       <div className="dk-metrics">
-        <Metric label="SEC filing sets" value={String(rows.length)} note="DEF 14A + 10-K + 10-Q" icon="Document" />
-        <Metric label="Ballot items evaluated" value={String(total((c) => c.items))} note={`Policy: ${viewed.name}`} icon="Rule" />
-        <Metric label="Against management" value={String(total((c) => c.against))} note="Recommendations against management" icon="Alert" warn={total((c) => c.against) > 0} />
-        <Metric label="Open for analysts" value={String(open)} note={`${ratings} rating${ratings === 1 ? "" : "s"} by people`} icon="Edit" warn={open > 0} />
+        <Metric label="SEC filing sets" value={known(rows.length)} note="DEF 14A + 10-K + 10-Q" icon="Document" />
+        <Metric label="Ballot items evaluated" value={known(total((c) => c.items))} note={`Policy: ${viewed.name}`} icon="Rule" />
+        <Metric label="Against management" value={known(total((c) => c.against))} note="Recommendations against management" icon="Alert" warn={total((c) => c.against) > 0} />
+        <Metric label="Open for analysts" value={known(open)} note={meetings.data ? `${ratings} rating${ratings === 1 ? "" : "s"} by people` : "Waiting for a decision"} icon="Edit" warn={open > 0} />
       </div>
       <LoadFilings />
       <MeetingTable meetings={rows} counts={counts} pending={meetings.isPending} error={meetings.isError ? errorDetail(meetings.error) : null} onRetry={() => void meetings.refetch()} />
@@ -54,7 +55,7 @@ function MeetingTable({ meetings, counts, pending, error, onRetry }: { meetings:
   return (
     <section className="dk-list" aria-label="Annual meetings">
       <div className="dk-head">
-        <h2><Icon name="Meeting" />Annual meetings <span className="dk-count">{meetings.length}</span></h2>
+        <h2><Icon name="Meeting" />Annual meetings {!pending && !error && <span className="dk-count">{meetings.length}</span>}</h2>
         <span className="pd-quiet">Select a row to open Research &amp; Ballot</span>
         <CsvButtons only="copy" />
       </div>
@@ -90,7 +91,7 @@ function MeetingTable({ meetings, counts, pending, error, onRetry }: { meetings:
           </tbody>
         </table>
       </div>
-      {!pending && meetings.length === 0 && active.length === 0 && <p className="pd-quiet">No finished research yet. Load the filings of a company above, or let Argus finish a meeting.</p>}
+      {!pending && !error && meetings.length === 0 && active.length === 0 && <p className="pd-quiet">No finished research yet. Load the filings of a company above, or let Argus finish a meeting.</p>}
     </section>
   );
 }

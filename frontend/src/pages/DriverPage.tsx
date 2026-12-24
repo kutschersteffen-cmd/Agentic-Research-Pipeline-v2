@@ -14,6 +14,7 @@ import { graphUrl } from "../lib/themeGraphView";
 import { needsOther, type Me } from "../lib/reviewKeys";
 import type { S } from "../types";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 type Link = S["DriverLink"];
 type Evidence = Record<string, unknown>;
@@ -44,7 +45,7 @@ export function DriverPage({ driverId }: { driverId: string }) {
       <RdLabHead title={d?.title ?? "Driver"}
         purpose={d ? [d.kind, d.jurisdiction, d.stage, d.stage_date].filter(Boolean).join(" · ") : "Loading the driver…"} />
       {detail.isPending && <p className="muted loading" role="status">Loading the driver…</p>}
-      {detail.isError && <p className="error-text" role="alert">The driver could not be loaded: {errorDetail(detail.error)}</p>}
+      {detail.isError && <LoadError what="The driver" error={detail.error} />}
       {d && (
         <>
           {d.summary && <p className="drv-summary">{d.summary}</p>}
@@ -236,7 +237,7 @@ function ImpactSection({ driverId }: { driverId: string }) {
     <section className="drv-section">
       <h2>Impact</h2>
       {impact.isPending && <p className="muted loading" role="status">Loading the impact…</p>}
-      {impact.isError && <p className="error-text" role="alert">The impact could not be loaded: {errorDetail(impact.error)}</p>}
+      {impact.isError && <LoadError what="The impact" error={impact.error} />}
       {data && data.nodes.length === 0 && data.companies.length === 0 && <p className="help-text">No approved links yet.</p>}
       {data && (data.nodes.length > 0 || data.companies.length > 0) && (
         <>

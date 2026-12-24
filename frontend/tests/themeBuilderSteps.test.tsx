@@ -15,6 +15,8 @@ import { edgeWords, linksOf, wholeColumns } from "../src/pages/theme-builder/gra
 import type { CompanyRating, RunView, ThemeCompanies, ThemeState } from "../src/pages/theme-builder/themeApi";
 import { PanelHost } from "./PanelHost";
 
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute("open", ""); }; // jsdom has none
+
 type Overrides = Partial<Omit<ThemeState, "ratings" | "build">> & { ratings?: Partial<ThemeState["ratings"]>; build?: Partial<ThemeState["build"]> };
 const theme = ({ ratings, build, ...over }: Overrides = {}): ThemeState => ({
   taxonomy_id: "t1", version: 1, name: "Electrolyser makers", description: "Machines that split water.", status: "draft", activities: ["Makes electrolysers"], not_in_theme: ["Buys electrolysers"],
@@ -306,7 +308,6 @@ describe("step 1, Theme Graph", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/rdLab/graph/t1/1"));
   });
   it("asks before unsaved changes are lost, and not after they are saved", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     answers[`GET ${T}`] = theme({ boxes: 3 });
     answers[`PUT ${T}`] = theme({ boxes: 3 });
     open("#/rdLab/graph/t1/1");
@@ -314,7 +315,8 @@ describe("step 1, Theme Graph", () => {
     expect(canLeave()).toBe(true);
     type("What is this theme about?", "Something else.");
     expect(canLeave()).toBe(false);
-    expect(confirm).toHaveBeenCalledOnce();
+    expect(await screen.findByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    await press("Keep editing");
     await press("Build the graph again");
     await sent(`PUT ${T}`);
     await waitFor(() => expect(canLeave()).toBe(true));

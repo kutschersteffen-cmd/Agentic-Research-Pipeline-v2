@@ -14,6 +14,7 @@ import type { ProjectParts } from "./projectParts";
 import { MAIN, sourceKey, useSetupDraft, type SetupDraft, type SetupSection } from "./setupDraft";
 import { useCanEdit } from "./useCanEdit";
 import { Icon } from "../../../components/Icon";
+import { LoadError } from "../../../components/LoadError";
 
 function Section({ id, title, what, error, children }: { id: string; title: string; what: string; error?: string; children: ReactNode }) {
   return (
@@ -97,7 +98,7 @@ function DocumentsPart({ draft, disabled }: { draft: SetupDraft; disabled: boole
 function ChecksPart({ draft, disabled }: { draft: SetupDraft; disabled: boolean }) {
   const { project, schemas, editSchema, schemaError } = draft;
   if (!project.schema_ref) return <p className="muted">The checks come with the schema.</p>;
-  if (schemaError) return <p className="error-text" role="alert">The project's schema could not be loaded: {schemaError.message}.</p>;
+  if (schemaError) return <LoadError what="The project's schema" error={schemaError} />;
   if (!schemas[MAIN]) return <p className="muted loading" role="status">Loading…</p>;
   return (
     <>

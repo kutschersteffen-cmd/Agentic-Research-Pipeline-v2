@@ -4,6 +4,7 @@ import { needsOther } from "../../../lib/reviewKeys";
 import { useMe } from "../../../lib/reviewer";
 import { useListSearch } from "../../../lib/useListSearch";
 import { dateText, errorDetail, voteKeys, votesApi, type ClientException, type Position } from "./votes";
+import { LoadError } from "../../../components/LoadError";
 
 const DIRECTIONS = ["for", "against", "abstain"] as const;
 const NOTE_MIN = 20;
@@ -24,7 +25,7 @@ export function Mandates({ positions, titles, meetingParam }: { positions: Posit
   return (
     <section aria-label="Client mandates and split voting">
       <h2>Client mandates and split voting</h2>
-      {mandates.isError && <p className="error-text" role="alert">The mandates could not be loaded: {errorDetail(mandates.error)}</p>}
+      {mandates.isError && <LoadError what="The mandates" error={mandates.error} />}
       {mandates.isSuccess && list.length === 0 && <p className="muted">No client mandates yet. Tag a portfolio with client:&lt;id&gt; to add one.</p>}
       {search}
       {list.length > 0 && (

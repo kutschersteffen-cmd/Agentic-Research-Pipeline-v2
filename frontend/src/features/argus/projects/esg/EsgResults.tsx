@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { errorDetail } from "../../../../lib/barrier";
 import { matrixQuery, projectHref } from "../../../../lib/argusProjects";
 import { ArgusProjectResults } from "../../../../pages/ArgusProjectResults";
 import type { Project, ProjectMatrix } from "../../../../types";
@@ -10,6 +9,7 @@ import type { ViewProps } from "./IndicatorSelect";
 import { PriorYear } from "./PriorYear";
 import { SectorView } from "./SectorView";
 import type { Company, Field } from "../compare";
+import { LoadError } from "../../../../components/LoadError";
 
 const VIEWS = [["prior", "Prior year"], ["sector", "Sector"], ["all", "All values"]] as const;
 type View = (typeof VIEWS)[number][0];
@@ -51,7 +51,7 @@ function Results({ project, page: companyId, search, compares }: PageProps & { c
   );
 
   if (showsTable) return <ArgusProjectResults project={project} search={search} views={views} companyHref={companyHref} />;
-  if (matrix.isError) return <p className="error-text" role="alert">The results could not be loaded: {errorDetail(matrix.error)}</p>;
+  if (matrix.isError) return <LoadError what="The results" error={matrix.error} />;
   if (!matrix.data) return <p className="muted loading" role="status">Loading…</p>;
   if (companyId) return <CompanyValues project={project} matrix={matrix.data} companyId={companyId} backHref={`${base}${query}`} />;
 

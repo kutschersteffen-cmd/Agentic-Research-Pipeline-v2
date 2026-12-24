@@ -126,7 +126,7 @@
 .co-scope label:has(:focus-visible) { outline: 2px solid var(--arp-navy); outline-offset: -2px; }
 .co-scope input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .wb-toolbar .wb-filter > button { height: 30px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; }
-.app-main .wb-page input.wb-search { box-sizing: border-box; flex: 1 1 200px; width: 100%; max-width: 360px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); }
+.app-main .wb-page input.wb-search { box-sizing: border-box; flex: 1 1 200px; width: 100%; max-width: 360px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: none; color: var(--arp-ink); }
 .co-table { width: 100%; border-collapse: collapse; background: none; font-size: 14px; }
 .co-caption { padding: 0 0 8px; color: var(--arp-ink3); font-size: 13px; text-align: left; }
 .co-table th, .co-table td { padding: 6px 10px 6px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink); text-align: left; vertical-align: middle; }
@@ -242,7 +242,7 @@
   .wb-list li a, .wb-list.wb-list.ag-pd-left :is(a.ag-nav-link, .ag-nav-off) { min-height: 44px; } /* twice: argusMeridian.css loads later */
   .wb-list.ag-pd-left { min-height: calc(100vh - 56px); }
   .app-shell-linear[data-phone="list"] .app-main, .app-shell-linear[data-phone="page"] .wb-list-wrap { display: none; }
-  .app-shell-list .app-main > .wb-back { position: sticky; top: 0; z-index: 11; display: flex; align-items: center; box-sizing: border-box; height: 36px; margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) var(--pad-y); padding: 0 var(--pad-x); background: var(--arp-ground); font-size: 13px; color: var(--arp-ink2); } /* the page bar sticks right below it (pageBar.css) */
+  .app-shell-list .app-main > .wb-back { position: sticky; top: 0; z-index: 11; display: flex; align-items: center; box-sizing: border-box; height: 44px; margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) var(--pad-y); padding: 0 var(--pad-x); background: var(--arp-ground); font-size: 13px; color: var(--arp-ink2); } /* the page bar sticks right below it (pageBar.css) */
   .app-shell-list .app-main:has(> .ag-pd) > .wb-back { margin: 0; } /* these pages have no padding of their own */
 }
 @media (prefers-reduced-motion: reduce) { .wb-rail * { transition: none; animation: none; } }
@@ -345,7 +345,7 @@
 /* Every control of the Portfolios pages is 28px high, 12px text. */
 .page.pf-page :is(button, a.button-link):not(.link-button, .wg-grip, .wb-chip *) { height: 28px; min-height: 28px; padding: 0 10px; border-radius: var(--r-sm); font-size: 12px; font-weight: 500; }
 .wb-page.pf-page button.link-button { height: auto; padding: 0; border: 0; color: var(--arp-teal); }
-.page.pf-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select) { height: 28px; min-height: 28px; padding: 0 8px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 500 12px/1 var(--font-sans); }
+.page.pf-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select) { height: 28px; min-height: 28px; padding: 0 8px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 500 12px/1 var(--font-sans); }
 .page.pf-page input[type="file"] { height: auto; margin: 0; padding: 0; font-size: 12px; }
 .page.pf-page ::file-selector-button { height: 28px; padding: 0 10px; font-size: 12px; }
 /* Touch: fields and buttons in one row keep the 44px target of index.css. */

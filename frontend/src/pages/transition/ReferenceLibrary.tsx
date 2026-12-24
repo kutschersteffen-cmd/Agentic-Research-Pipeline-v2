@@ -15,6 +15,7 @@ import {
 } from "../../lib/referenceLibrary";
 import "../../styles/referenceLibrary.css";
 import { Icon } from "../../components/Icon";
+import { LoadError } from "../../components/LoadError";
 
 type TabId = "standards" | "indicators" | "activities" | "crosswalk";
 type Guide = Omit<StandardGuide, "concepts"> & { concepts: string[][] };
@@ -287,7 +288,7 @@ export function ReferenceLibrary() {
         )}
         <span className="muted rl-count" role="status">{active.data ? <span className="visually-hidden">{`${count} shown`}</span> : active.isPending ? <span className="loading">Loading…</span> : ""}</span>
       </div>
-      {active.isError && <p className="error-text" role="alert">This list could not be loaded: {(active.error as Error).message}</p>}
+      {active.isError && <LoadError what="This list" error={active.error} />}
 
       {tab.id === "standards" && library.data && (
         <PickTable

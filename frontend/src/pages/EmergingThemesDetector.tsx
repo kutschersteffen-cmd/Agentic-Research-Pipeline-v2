@@ -1,6 +1,6 @@
 import "../components/radar.css";
 import "../styles/rdLabOverview.css";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import { RdLabHead } from "../components/RdLabHead";
 import { RadarChart } from "../components/RadarChart";
@@ -11,11 +11,11 @@ import { activatable } from "../lib/activatable";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { Sparkline } from "../components/workbench/Sparkline";
 import { countBy, filterThemes, FLAGS, flagLabel, flagLine, historyText, one, sourceMixText, statusGroup, statusLabel, STATUSES, type StatusGroup } from "../lib/radar";
-import { errorDetail } from "../lib/themeLayers";
 import { intervalError, SCHEDULE_SAVED } from "../lib/emergingThemes";
 import { useRadar } from "../lib/useRadar";
 import type { EmergingThemesScheduleConfig, RadarFlag } from "../types";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 interface Props {
   /** `#/emergingThemes/<radar_id>` opens with that theme selected. */
@@ -35,7 +35,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
   const [runId, setRunId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [scheduleError, setScheduleError] = useState<string | null>(null);
+  const [scheduleError, setScheduleError] = useState<Error | null>(null);
   const [schedule, setSchedule] = useState<EmergingThemesScheduleConfig | null>(null);
   const [scheduleStatus, setScheduleStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -65,12 +65,8 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
   // `#/emergingThemes/<radar_id>` selects that theme, also when the address changes while the page stays open.
   useEffect(() => setSelected(radarId), [radarId]);
 
-  useEffect(() => {
-    api.getEmergingThemesSchedule().then(
-      (s) => setSchedule(s),
-      (e) => setScheduleError(`The schedule could not be loaded: ${errorDetail(e)}`),
-    );
-  }, []);
+  const loadSchedule = useCallback(() => api.getEmergingThemesSchedule().then(setSchedule, setScheduleError), []);
+  useEffect(() => void loadSchedule(), [loadSchedule]);
 
   async function runNow() {
     if (!universePath) return;
@@ -115,7 +111,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
             <button className="secondary" onClick={() => radar.refetch()} disabled={radar.isFetching} aria-busy={radar.isFetching}><Icon name="Refresh" />Refresh</button>
           </div>
           {radar.isError ? (
-            <p className="error-text" role="alert">The radar could not be loaded: {errorDetail(radar.error)}</p>
+            <LoadError what="The radar" error={radar.error} />
           ) : radar.isPending ? (
             <p className="muted loading" role="status">Loading the radar…</p>
           ) : themes.length === 0 ? (
@@ -190,7 +186,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
       {scheduleError && !schedule && (
         <section className="card radar-form">
           <h2>Automatic schedule</h2>
-          <p className="error-text" role="alert">{scheduleError}</p>
+          <LoadError what="The schedule" error={scheduleError} onRetry={loadSchedule} />
         </section>
       )}
       {schedule && (

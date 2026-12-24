@@ -11,6 +11,7 @@ import type { TurnThread } from "../types";
 import { AgentMark } from "./AgentMark";
 import { ReadSection, TurnCard } from "./TurnCard";
 import { Icon } from "./Icon";
+import { LoadError } from "./LoadError";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -31,7 +32,7 @@ export function AskTab({ chat }: { chat: AskChatState }) {
           <a className="ask-full" href={chat.threadId ? agentHref({ kind: "chat", id: chat.threadId }) : "#/agent"} title="Open this chat in Agent ARP">Full</a>
         </div>
       </div>
-      {view === "chat" ? <ThisChat chat={chat} /> : <Chats chat={chat} threads={threads.data} failed={threads.isError} />}
+      {view === "chat" ? <ThisChat chat={chat} /> : <Chats chat={chat} threads={threads.data} error={threads.error} />}
     </div>
   );
 }
@@ -168,12 +169,12 @@ function ThisChat({ chat }: { chat: AskChatState }) {
   );
 }
 
-function Chats({ chat, threads, failed }: { chat: AskChatState; threads: TurnThread[] | undefined; failed: boolean }) {
+function Chats({ chat, threads, error }: { chat: AskChatState; threads: TurnThread[] | undefined; error: unknown }) {
   return (
     <div className="ask-chats">
       <button type="button" className="ask-new" onClick={chat.newChat}><Icon name="Add" />New chat about this page</button>
       {chat.loadError && <p className="error-text" role="alert">{chat.loadError}</p>}
-      {failed && <p className="error-text" role="alert">Chats could not be loaded.</p>}
+      {Boolean(error) && <LoadError what="Chats" error={error} />}
       {threads?.length === 0 && <p className="muted">No chats yet.</p>}
       <ul>
         {(threads ?? []).map((t) => (

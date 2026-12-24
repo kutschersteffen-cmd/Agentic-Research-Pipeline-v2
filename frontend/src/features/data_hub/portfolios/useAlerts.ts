@@ -20,6 +20,6 @@ export function useAlerts(enabled = true) {
     },
     loading: alerts.isPending || rules.isPending,
     failed: alerts.isError || rules.isError,
-    retry: () => { void alerts.refetch(); void rules.refetch(); },
+    error: alerts.error ?? rules.error,
   };
 }

@@ -15,6 +15,7 @@ import { activatable } from "../lib/activatable";
 import { when } from "../lib/runs";
 import { StatusPill } from "../components/StatusPill";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 const SHOWN = 300;
 type RoleFilter = "all" | "extractor" | "verifier" | "adjudicator" | "errors";
@@ -28,7 +29,8 @@ export function ArgusInspector({ runId, companyId, fieldId }: { runId: string | 
     return (
       <section className="scr">
         <ScreenHead title="Inspector" />
-        {runs.isError && <p className="error-text" role="alert">Runs could not be loaded: {runs.error.message}.</p>}
+        {runs.isError && <LoadError what="Runs" error={runs.error} />}
+        {runs.isPending && <p className="muted loading" role="status">Loading the runs…</p>}
         {runs.isSuccess && extraction.length === 0 && <p className="scr-empty">No extraction runs yet <a href="#/argus/new">Start extraction</a></p>}
         {extraction.length > 0 && <p className="muted">Pick a run to see what each step read, asked and answered.</p>}
         {extraction.length > 0 && (
@@ -130,7 +132,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
           ))}
         </div>
       )}
-      {calls.isError && <p className="error-text" role="alert">The model calls could not be loaded.</p>}
+      {calls.isError && <LoadError what="The model calls" error={calls.error} />}
       {calls.isSuccess && ordered.length === 0 && <><p className="scr-empty">No model calls for this run yet.</p><p className="muted">Answers reused from an earlier run need no new call.</p></>}
       {visible.length > 0 && (
         <div className="wb-scroll" role="region" aria-label="Model calls" tabIndex={0}>

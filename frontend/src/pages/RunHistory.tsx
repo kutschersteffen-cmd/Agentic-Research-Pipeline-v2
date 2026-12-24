@@ -12,6 +12,7 @@ import { useResume } from "../lib/useResume";
 import { WorkButton } from "../components/WorkButton";
 import { StatusPill } from "../components/StatusPill";
 import { Icon, RunIcon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 const ALL = "All"; // the select reads "All" as its text and its value
 
@@ -27,7 +28,6 @@ export function RunHistory({ search }: { search: string }) {
   const showPanel = useOpenPanel(!!chosen, "run"); // below 1101 px the panel opens once with a run in the address and on a click on a row
   const resumable = resumableFailedRuns(runs);
   const totalCost = runs.reduce((sum, r) => sum + (r.estimated_cost_usd ?? 0), 0);
-  const shownError = list.error ? `Runs could not be loaded: ${list.error.message}.` : resumeError?.message;
 
   return (
     <section className="scr">
@@ -47,10 +47,11 @@ export function RunHistory({ search }: { search: string }) {
           </button>
         )}
         <span className="muted">
-          {list.isPending ? <span className="loading">Loading…</span> : <>{runs.length} {runs.length === 1 ? "run" : "runs"} · estimated spend <span className="mono">{dollars(totalCost)}</span></>}
+          {list.isPending ? <span className="loading">Loading…</span> : list.data && <>{runs.length} {runs.length === 1 ? "run" : "runs"} · estimated spend <span className="mono">{dollars(totalCost)}</span></>}
         </span>
       </div>
-      {shownError && <p className="error-text" role="alert">{shownError}</p>}
+      {list.isError && <LoadError what="Runs" error={list.error} />}
+      {resumeError && <p className="error-text" role="alert">{resumeError.message}</p>}
       {summary && <p role="alert">{summary}</p>}
       <div className="wb-scroll wb-fixed" role="region" aria-label="Runs" tabIndex={0}>
         <table className="plain-table phone-rows">

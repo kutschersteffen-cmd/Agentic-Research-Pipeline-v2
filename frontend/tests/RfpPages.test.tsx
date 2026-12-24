@@ -68,7 +68,7 @@ it("a viewer cannot upload, and an error of the list shows", async () => {
   signIn("viewer");
   vi.spyOn(api, "listRfpProjects").mockRejectedValue(new Error("The list is not available"));
   render(<Page id={null} />);
-  expect((await screen.findByRole("alert")).textContent).toBe("The list is not available");
+  expect((await screen.findByRole("alert")).textContent).toBe("The questionnaires could not be loaded: The list is not available.Try again");
   expect(screen.queryByRole("form", { name: "New questionnaire" })).toBeNull();
 });
 

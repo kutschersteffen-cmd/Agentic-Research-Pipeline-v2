@@ -10,6 +10,7 @@ import { errorDetail, voteKeys, votesApi, type Guidelines } from "./votes";
 import "../../../styles/argusScreens.css";
 import "../../../styles/stewardMeridian.css";
 import "../../../styles/proxybeacon.css";
+import { LoadError } from "../../../components/LoadError";
 import "../../../styles/proxydesk.css";
 
 type Slider = { label: string; issue: string; parameter: string; min: number; max: number; step: number };
@@ -56,7 +57,8 @@ export function WhatIfBody() {
   const result = preview.data;
   return (
     <>
-      {policy.isError && <p className="error-text" role="alert">The guidelines could not be loaded: {errorDetail(policy.error)}</p>}
+      {policy.isPending && <p className="muted loading" role="status">Loading the guidelines…</p>}
+      {policy.isError && <LoadError what="The guidelines" error={policy.error} />}
       {!canSimulate && me != null && <p className="muted">Simulation needs role analyst</p>}
       {active && (
         <div className="pb-whatif">

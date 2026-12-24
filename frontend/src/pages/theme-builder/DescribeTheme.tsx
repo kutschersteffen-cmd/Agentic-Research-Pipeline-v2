@@ -1,8 +1,9 @@
 import { useIsMutating, useMutation } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
 import { setLeaveGuard } from "../../lib/leaveGuard";
+import { useLeaveQuestion } from "../../lib/useLeaveQuestion";
 import { go, graphHref, stepHref } from "./address";
 import { Failure, Field, FileDrop, Note, Pill, Section, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { aboutOf, refOf, saveDescription, useThemeAction, type Description, type ThemeState } from "./themeApi";
@@ -37,13 +38,7 @@ export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; sig
   const form = JSON.stringify([name, description, sources, all]);
   const [opened] = useState(form);
   const changed = form !== opened;
-  useEffect(() => {
-    if (!changed) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    setLeaveGuard(() => window.confirm("Your changes are not saved yet: they are saved when you build the graph. Leave without them?"));
-    return () => { window.removeEventListener("beforeunload", warn); setLeaveGuard(null); };
-  }, [changed]);
+  const { question } = useLeaveQuestion(changed, () => undefined);
   const ready = canEdit && !waiting && name.trim() && description.trim() && all.some((a) => a.belongs);
   return (
     <StepPage
@@ -60,6 +55,7 @@ export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; sig
         {built && <a className="button-link" href={stepHref("activities", refOf(theme))}>Next: Activities</a>}
       </>}
     >
+      {question}
       <Failure of={build.error} />
       {theme?.build.state === "failed" && <Note tone="bad">The graph could not be built: {theme.build.error} Build the graph again.</Note>}
       {built && !waiting && theme.build.state !== "failed" && <Note tone="good">The graph is ready: {count(theme.boxes, "box", "boxes")}, {theme.boxes_open} to check. You see it under Activities.</Note>}

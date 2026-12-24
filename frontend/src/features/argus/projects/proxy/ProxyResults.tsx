@@ -8,6 +8,7 @@ import { PAST_HREF, PROXY, meetingHref, meetingsQuery, standText, until, type Me
 import { ProxyMeeting } from "./ProxyMeeting";
 import { StandText } from "./ProxyOverview";
 import { dateText } from "../../../stewardiq/proxybeacon/votes";
+import { LoadError } from "../../../../components/LoadError";
 
 function MeetingTable({ meetings }: { meetings: Meeting[] }) {
   return (
@@ -47,7 +48,7 @@ function Lists({ shown }: { shown: "next" | "past" | "values" }) {
 
 function MeetingList({ past }: { past: boolean }) {
   const meetings = useQuery(meetingsQuery(past));
-  if (meetings.isError) return <p className="error-text" role="alert">The meetings could not be loaded: {meetings.error.message}.</p>;
+  if (meetings.isError) return <LoadError what="The meetings" error={meetings.error} />;
   if (!meetings.data) return <p className="muted loading" role="status">Loading…</p>;
   if (meetings.data.length === 0) return <p className="scr-empty">No meeting of this project's companies {past ? "in the last 12 months" : "in the next 90 days"}.</p>;
   return <MeetingTable meetings={meetings.data} />;

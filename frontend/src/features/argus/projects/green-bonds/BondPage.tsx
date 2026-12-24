@@ -15,6 +15,7 @@ import { heldText, percent, tonnesText, type Cell, type Followed, type Report } 
 import { SchemaNeeded, Status, UseBar } from "./shared";
 import type { GreenBonds } from "./useGreenBonds";
 import { Icon } from "../../../../components/Icon";
+import { LoadError } from "../../../../components/LoadError";
 
 const KINDS = [["annual_report", "Annual report"], ["sustainability_report", "Sustainability report"]] as const;
 
@@ -113,12 +114,12 @@ function useSourcePanel(row: Followed | undefined) {
   const cell = picked?.cell;
   const context = useQuery({ queryKey: ["review", "context", cell?.run_id, `${cell?.run_id}/${cell?.item_key}`], queryFn: () => api.getItemContext(cell!.run_id, cell!.item_key), enabled: !!cell });
   const issuer = row?.bond.issuer;
-  const { data, isError } = context;
+  const { data, error } = context;
   useContextSelection(useMemo<PanelSelection | null>(() => picked && {
     title: picked.name, detail: [issuer, picked.cell.year].filter(Boolean).join(", "),
-    panes: isError ? [{ id: "source", label: "Source", content: <p className="error-text" role="alert">The source could not be loaded.</p> }] : undefined,
+    panes: error ? [{ id: "source", label: "Source", content: <LoadError what="The source" error={error} /> }] : undefined,
     tabs: data ? itemTabs(data.item, data, false, true) : {},
-  }, [picked, issuer, data, isError]));
+  }, [picked, issuer, data, error]));
   return { picked, pick: (v: Named) => { setPicked(v); show(); } };
 }
 

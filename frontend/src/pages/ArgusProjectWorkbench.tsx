@@ -13,6 +13,7 @@ import type { ArgusProfileOverrides, DataPointSchema, Project, Proposal } from "
 import { AlwaysReviewed, PickChips, SchemaChecks } from "./ArgusProjectRules";
 import { SettingControl } from "./ArgusProjectSettings";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 const MIN = 3;
 const MAX = 5;
@@ -236,7 +237,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
         <p className="muted" role="status">{countOk ? `${chosen.length} chosen.` : `Choose ${MIN} to ${MAX} companies.`}</p>
       </section>
 
-      {proposalId && calibration.isError && <p className="error-text" role="alert">The proposal could not be loaded: {calibration.error.message}.</p>}
+      {proposalId && calibration.isError && <LoadError what="The proposal" error={calibration.error} />}
       {proposalId && calibration.isSuccess && !proposal && <p className="error-text" role="alert">This proposal is not in the latest analysis. <a href={projectHref(id, "calibration")}>Open the analysis</a> or <a href={projectHref(id, "workbench")}>use your own changes</a>.</p>}
       {proposalId && calibration.isPending && <p className="muted loading" role="status">Loading the proposal…</p>}
       {proposalId ? (proposal && <ProposalCandidate proposal={proposal} nameOf={nameOf} projectId={id} />) : (

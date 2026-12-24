@@ -6,6 +6,7 @@ import { typedApi, unwrap } from "../../api/typedClient";
 import type { components } from "../../api/schema.gen";
 import { useListSearch } from "../../lib/useListSearch";
 import { briefFileName, dayMonth, recommendationMark, tableMeeting, type MeetingItem } from "../../lib/issuer360";
+import { LoadError } from "../../components/LoadError";
 
 type WarRoom = components["schemas"]["WarRoom"];
 
@@ -61,7 +62,7 @@ function Meetings({ cuuid }: { cuuid: string }) {
   const detail = useQuery({ queryKey: ["stewardiq", "meeting", open?.meeting_id], enabled: !!open, retry: false, queryFn: () => api.getVotingMeeting(open!.meeting_id) });
   return (
     <Section title="Meetings and recommendations">
-      {meetings.isError && <p className="error-text" role="alert">The meetings could not be loaded: {plain(meetings.error)}</p>}
+      {meetings.isError && <LoadError what="The meetings" error={meetings.error} />}
       {meetings.isSuccess && list.length === 0 && NONE}
       {list.length > 0 && (
         <ul className="i360-meetings">

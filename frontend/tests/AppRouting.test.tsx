@@ -190,7 +190,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
   it("asks before a move inside the query too, and keeps the open screen mounted until the person agrees", async () => {
     const guard = vi.fn(() => false);
     renderEntry(["/proxybeacon/policy?view=backtest"], <><NavButton to="/proxybeacon/policy" label="All" /><NavButton to="/home" label="Home" /><Address /></>);
-    const open = await screen.findByText("Loading policies…").catch(() => screen.findByRole("alert"));
+    const open = await screen.findByRole("alert"); // the failed read: the page no longer changes by itself
     setLeaveGuard(guard);
     for (const label of ["All", "Home"]) {
       fireEvent.click(screen.getByText(label, { selector: "button.nav" }));

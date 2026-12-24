@@ -7,6 +7,8 @@ import { AgentScreen as Screen } from "./AgentScreen";
 import { useNeedsYouCount } from "../src/lib/useInbox";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
 
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute("open", ""); }; // jsdom has none
+
 type Handler = (body: unknown) => unknown;
 type Call = { key: string; body: unknown };
 
@@ -225,7 +227,6 @@ describe("a presentation", () => {
     const draft = manifest({ output_format: "pptx", status: "plan_ready", title: "My draft" });
     let reports = [draft];
     let arrive = () => {};
-    vi.stubGlobal("confirm", () => true);
     const opened = vi.fn();
     routeFetch(agentRoutes({
       "GET /api/agent/presentations": () => [],
@@ -236,6 +237,7 @@ describe("a presentation", () => {
     }));
     render(<ReportBuilder openId={R} onOpen={opened} onSelection={() => undefined} />);
     fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Discard this draft?" })).getByRole("button", { name: "Discard" }));
     await waitFor(() => expect(opened).toHaveBeenCalledWith(null));
     await act(async () => { arrive(); await new Promise((r) => setTimeout(r, 30)); });
     expect(screen.queryByRole("heading", { name: "3. Review & render" })).toBeNull();
