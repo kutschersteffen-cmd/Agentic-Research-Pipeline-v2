@@ -19,7 +19,7 @@ from arp.db.postgres_models import (
     VoteMeetingModel,
     VoteRecommendationModel,
 )
-from arp.domains.stewardiq import vote_context, vote_figures, vote_filings, vote_reviews, vote_store
+from arp.domains.stewardiq import vote_builder, vote_context, vote_figures, vote_filings, vote_reviews, vote_store, vote_words
 from arp.stewardship import voting_rules
 
 AGAINST = ("against", "withhold", "abstain")
@@ -178,13 +178,22 @@ def profile(s: Session, meeting_id: str) -> dict:
 # --- The memo ----------------------------------------------------------------------------------------------------
 
 
-def _final(item: VoteItemModel, rec: VoteRecommendationModel | None, rating: dict | None, engine: str | None) -> tuple[str | None, str]:
-    """(the direction that counts, its reason): the rating's, else the stored recommendation's, else what the policy gives."""
+def _own_names(s: Session) -> dict[str, str]:
+    """The names of the policies' own criteria by key; deleted ones too, a stored trace may still name them."""
+    rows = s.execute(select(AppDocument.doc_key, AppDocument.payload).where(AppDocument.namespace == vote_builder.CRITERIA))
+    return {key: doc["definition"]["name"] for key, doc in rows}
+
+
+def _final(rec: VoteRecommendationModel | _Now | None, rating: dict | None, names: dict[str, str]) -> tuple[str | None, str]:
+    """(the direction that counts, its reason): the rating's, else an override's, else what the policy gives. `names`: the policy's own criteria."""
     if rating and rating.get("direction"):
         return rating["direction"], (rating.get("reason") or "").strip()
-    direction = rec.final_direction if rec else engine
-    fired = [e["reason"] for e in (rec.trace if rec else []) if e.get("outcome") == "fired"]
-    return direction, "; ".join(fired)
+    if rec is None:
+        return None, ""
+    if rec.final_direction != rec.policy_direction:
+        waiting = "Requested, not approved yet: " if rec.status == "override_requested" else ""
+        return rec.final_direction, waiting + (rec.override_reason or "").strip()
+    return rec.final_direction, vote_words.reason_of(rec.trace, rec.policy_direction, names)
 
 
 def _rows(s: Session, meeting_id: str) -> list[tuple[VoteItemModel, VoteRecommendationModel | None, dict | None]]:
@@ -204,14 +213,13 @@ def memo(s: Session, meeting_id: str, content: dict, policy: str, version: int) 
     meeting = vote_store._meeting(s, meeting_id)
     page = profile(s, meeting_id)
     facts, context = vote_store._facts(s, meeting_id), vote_store.meeting_context(s, meeting)
+    names = _own_names(s)
     against, open_items = [], []
     for item, rec, rating in _rows(s, meeting_id):
-        engine = None
         if rec is None or rec.policy_version != version:
             result = voting_rules.evaluate_item(content, vote_store.item_text(item), facts, context)
-            engine = result.evaluation.direction
-            rec = _Now(engine, result.evaluation.trace)
-        direction, reason = _final(item, rec, rating, engine)
+            rec = _Now(result.evaluation.direction, result.evaluation.trace)
+        direction, reason = _final(rec, rating, names)
         if direction in AGAINST:
             against.append(f"• Item {_item_number(item)}, {item.description}: {direction.upper()}. {reason}".rstrip())
         elif direction in OPEN:
@@ -245,7 +253,8 @@ class _Now:
     """A recommendation that was not stored: what a policy version gives now."""
 
     def __init__(self, direction: str, trace: list[dict]) -> None:
-        self.final_direction, self.trace = direction, trace
+        self.policy_direction = self.final_direction = direction
+        self.trace = trace
 
 
 # --- The CSV -----------------------------------------------------------------------------------------------------
@@ -264,14 +273,16 @@ def recommendations_csv(s: Session, meeting_id: str | None) -> str:
     q = select(VoteMeetingModel).where(VoteMeetingModel.meeting_id == meeting_id) if meeting_id else select(VoteMeetingModel).where(VoteMeetingModel.meeting_id.in_(researched))
     if meeting_id:
         vote_store._meeting(s, meeting_id)
+    meetings = list(s.scalars(q.order_by(VoteMeetingModel.meeting_date.desc().nulls_last(), VoteMeetingModel.meeting_id)))
+    own_names = _own_names(s) if meetings else {}
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow(HEADER)
-    for meeting in s.scalars(q.order_by(VoteMeetingModel.meeting_date.desc().nulls_last(), VoteMeetingModel.meeting_id)):
+    for meeting in meetings:
         names = company_of(s, meeting)
         for item, rec, rating in _rows(s, meeting.meeting_id):
             engine = rec.policy_direction if rec else None
-            direction, reason = _final(item, rec, rating, engine)
+            direction, reason = _final(rec, rating, own_names)
             changed = bool(rating and rating.get("direction") and rating["direction"] != engine) or bool(rec and rec.status in ("override_requested", "approved") and rec.override_by)
             policy = f"House policy, version {rec.policy_version}" if rec else ""
             writer.writerow([_safe(c) for c in (names["ticker"], names["company"], meeting.meeting_date.date().isoformat() if meeting.meeting_date else "", _item_number(item), item.description,

@@ -748,13 +748,13 @@ def starter(positions: list[dict] | None = None) -> dict:
 def deciding_issue_ids(trace: list[dict], direction: str) -> list[str]:
     """The positions behind a recommendation: the entries that fired (or count as undisclosed), are not defaults and
     gave the policy direction. An entry without a `level` (a version without rules) counts when it fired."""
-    ids = [t["issue_id"] for t in trace if _decides(t, direction)]
+    ids = [t["issue_id"] for t in trace if decides(t, direction)]
     return list(dict.fromkeys(ids))
 
 
 def deciding_rule_ids(trace: list[dict], direction: str) -> list[str]:
     """The rules (the position for a version without rules) behind a direction, as `deciding_issue_ids` names positions."""
-    return list(dict.fromkeys(t.get("rule_id") or t["issue_id"] for t in trace if _decides(t, direction)))
+    return list(dict.fromkeys(t.get("rule_id") or t["issue_id"] for t in trace if decides(t, direction)))
 
 
 def conflict_rule_ids(trace: list[dict]) -> list[str]:
@@ -764,7 +764,7 @@ def conflict_rule_ids(trace: list[dict]) -> list[str]:
     return [t["rule_id"] for t in trace if t.get("level") == "constraint" and t["outcome"] in _LIVE]
 
 
-def _decides(entry: dict, direction: str) -> bool:
+def decides(entry: dict, direction: str) -> bool:
     if "level" not in entry:
         return entry["outcome"] == "fired"
     return entry["outcome"] in _LIVE and entry["level"] != "default" and entry["result"] == direction

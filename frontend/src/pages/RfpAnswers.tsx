@@ -488,7 +488,7 @@ function FigureRows({ source: s }: { source?: RfpSource }) {
     <>
       <p className="ag-lead">StewardIQ, as of {longDate(s.as_of ?? "")}</p>
       {(s.rows ?? []).length > 0 && (
-        <table><tbody>{s.rows!.map((r) => <tr key={r.label}><th scope="row">{r.label}</th><td>{r.value}</td></tr>)}</tbody></table>
+        <table className="rfp-figure"><tbody>{s.rows!.map((r) => <tr key={r.label}><th scope="row">{r.label}</th><td>{r.value}</td></tr>)}</tbody></table>
       )}
       {text && <a href={href}>{text}</a>}
     </>

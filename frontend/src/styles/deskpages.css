@@ -16,7 +16,7 @@
 .dk-metric { display: flex; flex-direction: column; gap: 4px; min-width: 0; background: var(--arp-card); }
 .dk-metric-label { display: flex; align-items: center; gap: 6px; color: var(--arp-ink2); font-size: 13px; }
 .dk-metric-value { font-size: 24px; font-weight: 600; color: var(--arp-ink); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
-.dk-metric-note { color: var(--arp-ink2); font-size: 13px; overflow-wrap: break-word; }
+.dk-metric-note { color: var(--arp-ink2); font-size: 13px; overflow-wrap: break-word; hyphens: auto; }
 .dk-metric[data-warn] .dk-metric-value { color: var(--arp-amber); }
 
 /* Segmented choice */
@@ -98,14 +98,14 @@
 .dk-summary-text { max-width: 110ch; line-height: 1.55; }
 .dk-filings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .dk-filing { display: flex; flex-direction: column; gap: 6px; min-width: 0; background: var(--arp-card); font-size: 13px; }
-.dk-filing-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dk-filing-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .dk-filing .dk-ticker, .dk-company .dk-ticker { margin: 0; white-space: nowrap; }
 .dk-filing > a { display: inline-flex; align-items: center; gap: 4px; width: fit-content; }
 @container desk (max-width: 760px) { .dk-metrics, .dk-filings { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .dk-later { grid-column: 1 / -1; border-color: var(--arp-amber); }
 .dk-later[data-checked] { border-color: var(--arp-cardEdge); }
 .dk-later-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.dk-later-row a, .dk-meta a { display: inline-flex; align-items: center; gap: 4px; }
+.dk-filing a, .dk-meta a { display: inline-flex; align-items: center; gap: 4px; }
 .dk-later-look { font-size: 13px; }
 .dk-strip { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 28px; padding: 10px 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); font-size: 14px; }
 .dk-strip > div { display: flex; flex-direction: column; gap: 2px; }

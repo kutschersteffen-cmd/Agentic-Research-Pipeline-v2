@@ -268,12 +268,13 @@ def get_profile(meeting_id: str, settings: Settings = Depends(settings_dep), _: 
 def get_memo(meeting_id: str, version: int | None = Query(None, ge=0), settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
     """The one-page memo under a policy version (default: the active one), from stored values; no model."""
     store = PolicyStore(require_dsn(settings))
-    version = store.active_version(POLICY) if version is None else version
+    active = store.active_version(POLICY)
+    version = active if version is None else version
     if version is None:
         raise HTTPException(404, "No policy version is active")
     if version not in {v["version"] for v in store.versions(POLICY)}:
         raise HTTPException(404, f"Unknown version {version}")
-    name = store.names(POLICY).get(version, voting_policies.HOUSE)
+    name = voting_policies.HOUSE if version == active else store.names(POLICY).get(version, voting_policies.HOUSE)
     return {"text": _run(settings, vote_views.memo, meeting_id, store.content(POLICY, version), f"{name}, version {version}", version)}
 
 
