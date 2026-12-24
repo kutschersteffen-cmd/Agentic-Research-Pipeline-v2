@@ -11,10 +11,10 @@ from datetime import date
 
 from arp.config import get_settings
 from arp.db.session import require_dsn, transaction
-from arp.domains.stewardiq.desk.desk_settings import desk_settings
 from arp.domains.stewardiq.desk.engagements import ENGAGEMENTS, open_engagements
 from arp.domains.stewardiq.desk.escalation import STAGE_LABELS, STAGES
 from arp.domains.stewardiq.desk.figures import EngagementFigures, figures
+from arp.domains.stewardiq.desk.target_path import engagement_targets
 from arp.domains.stewardiq.desk.theme_texts import current_names
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
 from arp.domains.stewardiq.vote_stats import VoteFilter, stats
@@ -107,11 +107,12 @@ class _Run:
         if not found:
             return None
         with transaction(self.dsn) as session:
-            names, target = current_names(session), desk_settings(session).engagement_targets.get(str(year))
+            names = current_names(session)
+        target = engagement_targets(self.dsn, year).total  # the total of the Targets tab; none or 0 is no target
         themes = Counter(e.theme_id for e in found)
         rows = [("companies", "Companies", _n(len({e.company_uuid or e.company for e in found})))]
         rows += [(f"theme_{t}", names.get(t, t), _n(n)) for t, n in sorted(themes.items(), key=lambda kv: (-kv[1], names.get(kv[0], kv[0]).casefold()))]
-        return _figure("engagements", year, "Engagements", ("count", _n(len(found))), None if target is None else _n(target), as_of,
+        return _figure("engagements", year, "Engagements", ("count", _n(len(found))), _n(target) if target else None, as_of,
                        any(e.simulated for e in found), rows)
 
     def _contacts(self, year: int, as_of: date) -> Figure | None:

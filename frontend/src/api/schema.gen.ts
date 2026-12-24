@@ -30239,10 +30239,6 @@ export interface components {
         };
         /** DeskSettings */
         DeskSettings: {
-            /** Engagement Targets */
-            engagement_targets?: {
-                [key: string]: number;
-            };
             /**
              * No Reply Days
              * @default 60

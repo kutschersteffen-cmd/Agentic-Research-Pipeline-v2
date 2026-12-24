@@ -43739,15 +43739,6 @@
    },
    "DeskSettings": {
     "properties": {
-     "engagement_targets": {
-      "additionalProperties": {
-       "maximum": 100000.0,
-       "minimum": 1.0,
-       "type": "integer"
-      },
-      "title": "Engagement Targets",
-      "type": "object"
-     },
      "no_reply_days": {
       "default": 60,
       "maximum": 365.0,
