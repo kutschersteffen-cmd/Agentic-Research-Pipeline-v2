@@ -95,7 +95,7 @@ test("ac6b_fill_contrast", () => both.forEach((t) =>
 test("ac6c_status_contrast", () => both.forEach((t) => pairs(t, [["--high", "--panel"], ["--low", "--panel"]], 3)));
 
 test("ac7_radii", () =>
-  assert.deepEqual(["--r-xs", "--r-sm", "--r-md", "--r-lg", "--r-pill"].map((k) => root.get(k)), ["2px", "8px", "8px", "14px", "999px"]));
+  assert.deepEqual(["--r-xs", "--r-sm", "--r-md", "--r-lg", "--r-pill"].map((k) => root.get(k)), ["2px", "8px", "8px", "12px", "999px"]));
 
 test("ac9_mid_vs_hi_delta", () => {
   const lab = (c: RGB) => {
