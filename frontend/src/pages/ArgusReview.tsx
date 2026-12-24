@@ -37,6 +37,8 @@ const runKeyOf = (i: ReviewItem) => `${i.run_type}/${i.run_id}`;
 const argusItems = (items: ReviewItem[]) => items.filter((i) => ARGUS_RUN_TYPES.includes(i.run_type));
 /** A value of an Argus run is decided with Approve, Override and Reject; every other item with its own controls. */
 const isArgusValue = (i: ReviewItem) => i.kind === "value" && ARGUS_RUN_TYPES.includes(i.run_type);
+/** A number with its unit stays on one line. */
+const isShort = (value: string) => value.length <= 16;
 const PILLS: [ReviewPill, string][] = [["all", "All"], ["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
 
 function rowOf(i: ReviewItem, me: Me | null): ReviewRow {
@@ -302,7 +304,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
                     <td data-under={[r.field, r.period].filter((x) => x !== "—").join(" · ")}><span className="rv-company" title={r.company}>{r.company}</span>{!runId && !all && <small> {runNames.get(r.item.run_id) ?? r.item.run_id}</small>}</td>
                     <td className="rv-dim">{r.field}</td>
                     <td className="rv-dim">{r.period}</td>
-                    <td className="rv-num">{r.value}</td>
+                    <td className={isShort(r.value) ? "rv-num rv-short" : "rv-num"}>{r.value}</td>
                     <td className="rv-num rv-dim">{r.confidence}</td>
                     <td className={`rv-verifier rv-${r.verifier}`}>{r.verifier}</td>
                     <td>{r.reason}</td>

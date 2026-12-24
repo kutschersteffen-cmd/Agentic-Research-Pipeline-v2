@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { downloadFile, fetchFile, openFile } from "../api/client";
 import { inlineSafe } from "../lib/files";
 import { apiMessage } from "../lib/apiError";
@@ -72,7 +72,12 @@ export function FileFrame({ url, title, className }: { url: string; title: strin
   return <iframe className={className} src={src} title={title} sandbox={safe ? undefined : ""} />;
 }
 
-export function FileImg({ url, alt, className, onLoad, lazy }: { url: string; alt: string; className?: string; onLoad?: () => void; lazy?: boolean }) {
-  const { src, safe } = useFileUrl(url);
+export function FileImg({ url, alt, className, onLoad, onError, lazy }: { url: string; alt: string; className?: string; onLoad?: () => void; onError?: () => void; lazy?: boolean }) {
+  const { src, safe, error } = useFileUrl(url);
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+  useEffect(() => {
+    if (error) onErrorRef.current?.();
+  }, [error]);
   return src && safe ? <img className={className} src={src} alt={alt} onLoad={onLoad} loading={lazy ? "lazy" : undefined} /> : <span className="muted">{alt}</span>;
 }

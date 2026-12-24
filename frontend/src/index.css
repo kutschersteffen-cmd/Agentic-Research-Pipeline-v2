@@ -865,6 +865,8 @@ dialog.modal-panel .modal-header h3 { margin: 0; color: var(--arp-ink); font-siz
 }
 .source-page-img { display: block; width: 100%; background: white; /* source page = paper, as .source-panel-iframe */ border: 1px solid var(--panel-border); border-radius: var(--r-sm); }
 .source-page-box { position: absolute; background: color-mix(in srgb, var(--paper-mark-edge) 22%, transparent); outline: 2px solid var(--paper-mark-edge); outline-offset: 1px; pointer-events: none; }
+.source-page-box.is-line { outline: 0; background: color-mix(in srgb, var(--paper-mark-edge) 16%, transparent); }
+.source-page-box.is-value { background: none; }
 .source-line-hit { background: color-mix(in srgb, var(--mid) 15%, transparent); }
 .source-text mark { background: color-mix(in srgb, var(--mid) 40%, transparent); color: inherit; border-bottom: 2px solid var(--mid); }
 .citation-list { margin: var(--s-1) 0; padding-left: 18px; }

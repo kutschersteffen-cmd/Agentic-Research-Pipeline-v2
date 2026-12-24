@@ -6,7 +6,7 @@ import { PanelHost } from "./PanelHost";
 import { api } from "../src/api/client";
 import { ArgusReview } from "../src/pages/ArgusReview";
 import { createQueryClient } from "../src/lib/queryClient";
-import { passageLines, reviewRow } from "../src/lib/reviewRows";
+import { numberInQuote, passageLines, plainTable, reviewRow } from "../src/lib/reviewRows";
 import type { ItemContext, ReviewItem } from "../src/types";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -236,6 +236,28 @@ describe("Review decisions", () => {
 });
 
 describe("Review: open the full document", () => {
+  it("a quote from a table opens on the page of the document; its text has no table bars and marks the whole number", async () => {
+    const quote = "| Capex 2025 | 1,561.4 | 61.4 |";
+    stub(ITEMS, (i) => { const c = context(i); return { ...c, evidence: [{ ...c.evidence![0], quote, page_text: quote, company_id: "c", source_filename: "r.pdf" }] }; });
+    mount();
+    const pane = await screen.findByRole("button", { name: "Passage" });
+    expect(pane.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(pane);
+    const mark = document.querySelector("mark.rv-mark")!;
+    expect(mark.textContent).toBe("Capex 2025   1,561.4   61.4");
+    expect(mark.querySelector(".rv-mark-value")?.previousSibling?.textContent).toBe("Capex 2025   1,561.4   ");
+  });
+
+  it("a document whose pages cannot be shown falls back to the quote", async () => {
+    const quote = "| Capex 2025 | 61.4 |";
+    stub(ITEMS, (i) => { const c = context(i); return { ...c, evidence: [{ ...c.evidence![0], quote, page_text: quote, company_id: "c", source_filename: "r.pdf" }] }; });
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => (String(input instanceof Request ? input.url : input).includes("/pages/") || String(input instanceof Request ? input.url : input).includes("r.pdf") ? new Response("{}", { status: 404 }) : answer(input, init)));
+    mount();
+    await waitFor(() => expect(document.querySelector("mark.rv-mark")?.textContent).toBe("Capex 2025   61.4"));
+    expect(screen.getByRole("button", { name: "Passage" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("AC-27b: an item with a cited document and a flow of its run links to the item's source page", async () => {
     stub(ITEMS, context, [{ flow_id: "fl1", run_id: "R" }]);
     mount();
@@ -269,5 +291,28 @@ describe("Review rows", () => {
 
   it("passages take chunk and score from the value's citation on the same page", () => {
     expect(passageLines(context(value("a", [])))[0]).toMatchObject({ page: 73, chunk: "412", score: 0.92 });
+  });
+});
+
+describe("a quote from a table", () => {
+  it("finds the number as the report writes it, English or German, and nothing that is not there", () => {
+    expect(numberInQuote("| 2025 | 1,926.1 |", 1926.1)?.text).toBe("1,926.1");
+    expect(numberInQuote("| 2025 | 1.926,1 |", 1926.1)?.text).toBe("1.926,1");
+    expect(numberInQuote("| (264.5) |", -264.5)?.text).toBe("264.5");
+    expect(numberInQuote("| 2025 | 7 |", 25)).toBeNull();
+    expect(numberInQuote("no number", null)).toBeNull();
+  });
+
+  it.each([["| Scope 2 emissions | 2 |", 2, 22], ["| CO2 intensity | 2.0 |", 2, 18], ["| Capex 2025 | 2,025 |", 2025, 15], ["Scope 2 emissions   2", 2, 20]])("in %s it is the cell, not the name", (quote, value, at) => {
+    expect(numberInQuote(quote, value)?.at).toBe(at);
+  });
+
+  it("marks nothing for a number that is part of a word", () => {
+    expect(numberInQuote("| Note.5 | 7 |", 5)).toBeNull();
+  });
+
+  it("reads without bars and without the ruled line", () => {
+    expect(plainTable("| Row | 1 |\n| --- | ---: |\n| Total | 2 |")).toBe("Row   1\nTotal   2");
+    expect(plainTable("Plain text - with a dash")).toBe("Plain text - with a dash");
   });
 });
