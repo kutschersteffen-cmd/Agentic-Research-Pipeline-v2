@@ -970,6 +970,15 @@ describe("the four tabs (AC-27)", () => {
     expect(next.textContent).toContain("Too many mandates for the chair");
   });
 
+  it("a person's own reason for a changed recommendation is shown as written, also when it uses a word that is a fact key", async () => {
+    stewardship = { programmes: [], engagements: [engagement({})], contacts: [] };
+    company360 = { ...company360, next_meeting: { meeting_id: "m9", date: daysAhead(30), meeting_type: "Annual", cutoff: null,
+      items: [meetingItem("i1", { expected: "against", because: "guidelines", reason: "Too many mandates for the chair", rule: null, recommendation: "for" })] } };
+    renderPage("stewardship");
+    const next = (await screen.findByRole("heading", { name: "Next shareholder meeting" })).parentElement!;
+    expect(next.textContent).toContain("Too many mandates for the chair");
+  });
+
   it("the timeline counts votes and gaps, filters them and opens one event at a time", async () => {
     const vote = (item_id: string, link: string, more: Record<string, unknown> = {}) => ({
       item_id, meeting_id: "m1", date: "2026-05-07", meeting_type: "Annual", item_number: item_id.slice(1), description: `Resolution ${item_id}`, vote: "for", against_management: false, rationale: null,

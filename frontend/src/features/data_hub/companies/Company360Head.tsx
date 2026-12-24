@@ -76,7 +76,7 @@ export function PlannedEngagement({ page, topics, planned, tracker }: { page: Pa
 
 function Item({ item }: { item: ExpectedItem }) {
   const still = stillRecommends(item);
-  const reason = item.reason && (item.because === "escalation" ? item.reason : withFactNames(item.reason)); // an escalation's reason is a person's own words
+  const reason = item.reason && (item.rule && item.because !== "escalation" ? withFactNames(item.reason) : item.reason); // only a rule's reason is renamed; a person's own words stay as written
   return (
     <li>
       <p><b>Item {item.item_number ?? "—"}</b> · {item.description ?? "No description"}</p>
