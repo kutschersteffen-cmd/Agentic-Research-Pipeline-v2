@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from arp.checks.numeric import candidates
 from arp.extraction.object_reading import FactDraft, ObjectDraft
 from arp.grounding import ground_citations
+from arp.normalise.currency import printed_currency
 from arp.normalise.locale import citation_decimal
 from arp.normalise.value import NUMERIC, TypedValue, printed_amount, typed_value
 from arp.retrieval.evidence import contains_phrase
@@ -111,7 +112,8 @@ def _fact(obj: ObjectDraft, draft: FactDraft, ctx: RowContext) -> Fact:
         value=_as_type(draft.value, spec), raw_value_text=draft.value if isinstance(draft.value, str) else None, unit_text=draft.unit,
         period_text=str(year) if year else None, planned_period_end=ctx.latest_period, citations=[citation])
     typed = typed_value(spec, printed, fiscal_year_end=ctx.fiscal_year_end, planned={ctx.latest_period} - {None},
-                        decimal=citation_decimal([citation], ctx.documents_by_id))
+                        decimal=citation_decimal([citation], ctx.documents_by_id),
+                        currency=printed_currency(printed, ctx.documents_by_id, {b.chunk_id: b for b in ctx.evidence}))
     given = draft.answers.model_dump() if draft.answers else {}
     return Fact(
         field=spec, object_name=obj.name, slug=slug_of(obj.name, obj.same_as, ctx.known),
