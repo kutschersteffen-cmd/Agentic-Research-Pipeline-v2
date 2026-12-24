@@ -18,6 +18,7 @@ import { Frame, Waiting } from "./DeskPage";
 import { LoadList } from "./LoadList";
 import { useThemeNames } from "./standardsApi";
 import { TakeOff } from "./TakeOff";
+import { Icon } from "../../../components/Icon";
 
 /** Loaded with its charts only when they are asked for. */
 const FigureBoard = lazy(() => import("./figures/FigureBoard").then((x) => ({ default: x.FigureBoard })));
@@ -86,9 +87,9 @@ function YearList({ list, years, mayChange, notice, onNotice, onYear, onAdd, onL
         <Switch label="Companies shown" options={scopes} value={scope} onChange={setScope} />
         {!none && <span className="dk-filter"><FilterButton groups={[filter("Theme", "theme"), filter("Lead", "lead"), filter("Stage", "stage"), filter("Sector", "sector"), filter("Region", "region")].filter((g) => g.options.length > 0)} /></span>}
         <span className="pf-end wg-actions">
-          {mayChange && !past && <button type="button" className="wg-button" onClick={() => onAdd(null)}>Add company</button>}
-          {mayChange && !past && !none && <button type="button" className="wg-button" onClick={onLoad}>Load list</button>}
-          {!none && <button type="button" className="wg-button" disabled={file.isPending} aria-busy={file.isPending} onClick={() => file.mutate()}>Export</button>}
+          {mayChange && !past && <button type="button" className="wg-button" onClick={() => onAdd(null)}><Icon name="Add" />Add company</button>}
+          {mayChange && !past && !none && <button type="button" className="wg-button" onClick={onLoad}><Icon name="Upload" />Load list</button>}
+          {!none && <button type="button" className="wg-button" disabled={file.isPending} aria-busy={file.isPending} onClick={() => file.mutate()}><Icon name="Download" />Export</button>}
         </span>
       </div>
       <div className="dk-lead">

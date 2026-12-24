@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import { announce } from "../lib/announce";
 import { currentFact, errorDetail, factSavedText } from "../lib/barrier";
 import type { BarrierFact, BarrierPrimarySource } from "../types";
+import { Icon } from "./Icon";
 
 /** An analyst enters a fact for a source code cannot read: from a registered source, or with an uploaded PDF. */
 export function BarrierFactForm({ code, region, facts, sources, onAdded }: {
@@ -133,7 +134,7 @@ export function BarrierFactForm({ code, region, facts, sources, onAdded }: {
         </div>
       )}
       <div className="toolbar">
-        <button type="submit" disabled={busy || !fact} aria-busy={busy}>Save fact</button>
+        <button type="submit" disabled={busy || !fact} aria-busy={busy}><Icon name="Save" />Save fact</button>
       </div>
       {notice && <p role="status">{notice}</p>}
       {error && <p className="error-text" role="alert">{error}</p>}

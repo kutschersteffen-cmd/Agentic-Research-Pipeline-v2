@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { problemLine, type Figure, type FigureChoice, type Problem } from "./caseStudies";
+import { Icon } from "../../../components/Icon";
 
 const fmt = (n: number | null, unit: string | null) => (n === null ? "–" : `${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ""}`);
 
@@ -26,7 +27,7 @@ export function FigureBox({ figure, problems, canEdit, saving, onSave }: {
       {canEdit && !form && (
         <span className="cs-actions">
           <button type="button" className="secondary" onClick={start}>{figure || mine.length ? "Change figure" : "Choose figure"}</button>
-          {(figure || mine.length > 0) && <button type="button" className="secondary" disabled={saving} aria-busy={saving} onClick={() => onSave(null, () => undefined)}>Remove figure</button>}
+          {(figure || mine.length > 0) && <button type="button" className="secondary" disabled={saving} aria-busy={saving} onClick={() => onSave(null, () => undefined)}><Icon name="Remove" />Remove figure</button>}
         </span>
       )}
       {form && (
@@ -36,7 +37,7 @@ export function FigureBox({ figure, problems, canEdit, saving, onSave }: {
           <label>Year before<input inputMode="numeric" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} /></label>
           <label>Year after<input inputMode="numeric" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} /></label>
           <p className="muted cs-hint">The field id as the ledger has it, for example scope1. A wrong id gives the same "no value" problem as a field without data.</p>
-          <button type="submit" disabled={saving || !form.field.trim() || !/^\d{4}$/.test(form.from) || !/^\d{4}$/.test(form.to)} aria-busy={saving}>Save figure</button>
+          <button type="submit" disabled={saving || !form.field.trim() || !/^\d{4}$/.test(form.from) || !/^\d{4}$/.test(form.to)} aria-busy={saving}><Icon name="Save" />Save figure</button>
           <button type="button" className="secondary" onClick={() => setForm(null)}>Cancel</button>
         </form>
       )}

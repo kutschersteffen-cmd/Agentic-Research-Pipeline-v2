@@ -44,7 +44,7 @@ export function PageWidget({ widget: w, grip, editing, votes, selected, filters,
     <>
       <WidgetSwitches kind={w.kind} table={w.table} onTable={show} look={look} onLook={(change) => onLook(w.id, change)} company={company} year={filters.year} />
       {hasChart(w.kind) && w.kind !== "timeline" && roomForSwitch && <ShowSwitch show={w.table ? "table" : "chart"} onShow={(s) => show(s === "table")} />}
-      {roomForSwitch && <Menu className="wg-button" name={`Export ${w.title}`} label="Export" align="right">{(close) => <FileItems save={act.save} close={close} />}</Menu>}
+      {roomForSwitch && <Menu className="wg-button" name={`Export ${w.title}`} icon="Download" label="Export" align="right">{(close) => <FileItems save={act.save} close={close} />}</Menu>}
       <Menu className="wg-button va-dots" name={`Options of ${w.title}`} label="⋯" align="right">
         {(close) => {
           const item = (text: string, go: () => void, more: { on?: boolean; disabled?: boolean } = {}) => <MenuItem key={text} {...more} onClick={() => { close(); go(); }}>{text}</MenuItem>;

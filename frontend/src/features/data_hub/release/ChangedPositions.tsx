@@ -8,6 +8,7 @@ import { dayText, percent } from "./format";
 import { HubPage, NotRead } from "./parts";
 import { useShownState } from "./useShownState";
 import { datesBefore } from "./StateComparison";
+import { Icon } from "../../../components/Icon";
 
 const KINDS: Record<PositionKind, string> = { new: "New", sold: "Sold", changed: "Changed" };
 const SEARCH_DELAY_MS = 250;
@@ -63,7 +64,7 @@ function Positions({ state }: { state: HubState }) {
           </select>
         </label>
         <span className="pf-end wg-actions">
-          <WorkButton disabled={total === 0} onClick={() => { setFailedExport(null); return exportPositions(id, filter).catch(setFailedExport); }}>Export</WorkButton>
+          <WorkButton disabled={total === 0} onClick={() => { setFailedExport(null); return exportPositions(id, filter).catch(setFailedExport); }}><Icon name="Download" />Export</WorkButton>
         </span>
       </div>
       {failedExport != null && <p className="error-text" role="alert">{`The file was not exported. ${refusalOf(failedExport)}`}</p>}

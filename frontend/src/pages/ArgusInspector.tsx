@@ -13,6 +13,8 @@ import { POLL_MS } from "../lib/useArgusRun";
 import { ARGUS_RUN_TYPES, label } from "../lib/argusStart";
 import { activatable } from "../lib/activatable";
 import { when } from "../lib/runs";
+import { StatusPill } from "../components/StatusPill";
+import { Icon } from "../components/Icon";
 
 const SHOWN = 300;
 type RoleFilter = "all" | "extractor" | "verifier" | "adjudicator" | "errors";
@@ -37,7 +39,7 @@ export function ArgusInspector({ runId, companyId, fieldId }: { runId: string | 
                 {extraction.map((r) => (
                   <tr key={r.run_id} {...activatable(() => { window.location.hash = `#/argus/inspector/${encodeURIComponent(r.run_id)}`; })}>
                     <td><a href={`#/argus/inspector/${encodeURIComponent(r.run_id)}`}>{label(r)}</a></td>
-                    <td><span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span></td>
+                    <td><StatusPill status={r.status} /></td>
                     <td className="mono">{r.company_count}</td>
                     <td className="mono">{when(r.created_at)}</td>
                     <td className="mono">{r.run_id}</td>
@@ -93,7 +95,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   return (
     <section className="scr">
       <ScreenHead title="Inspector" what={<RunName runId={runId} />}>
-        <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Run</a>
+        <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}><Icon name="Start" />Run</a>
         <a className="button-link secondary" href={reviewHref(runId)}>Open in review</a>
       </ScreenHead>
       {progress.isError && <p className="muted" role="status">The stages of this run are not available.</p>}

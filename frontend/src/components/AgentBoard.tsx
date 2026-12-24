@@ -5,6 +5,7 @@ import {
   editedSource, firstLine, groupLabel, hasEmphasis, liveLabel, menuItems, parseMarkdown, svgDataUrl, tileChange, tileValue, unverifiedLine,
   type BoardBlock, type Cell, type ChecklistItem, type DiagramTheme, type FromFrame, type Inline, type MenuItem, type Tile, type ToFrame,
 } from "../lib/board";
+import { Icon } from "./Icon";
 
 /** The Board tab (spec agent-board, slice 3): a plan's blocks top to bottom, a `⋯` menu on each, and one field at the
  * bottom that asks the agent to draw. While the tab is open it re-reads the plan every 10 s and redraws the blocks
@@ -217,7 +218,7 @@ function BlockCard(p: {
             onChange={(e) => setEditing(e.target.value)} aria-describedby={editError ? `${base}-edit-err` : undefined} />
           {editError && <p id={`${base}-edit-err`} className="error-text board-field-error">{editError}</p>}
           <div className="toolbar">
-            <button type="submit">Save</button>
+            <button type="submit"><Icon name="Save" />Save</button>
             <button type="button" className="secondary" onClick={() => { setEditing(null); setEditError(null); }}>Cancel</button>
           </div>
         </form>

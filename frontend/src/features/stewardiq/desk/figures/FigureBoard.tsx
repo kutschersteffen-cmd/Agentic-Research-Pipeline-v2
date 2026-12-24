@@ -26,6 +26,7 @@ import { FIRST_YEAR, contentOf, type Behind, type Kind, type Shown } from "./con
 import { MOST_WIDGETS, READY_MADE, useDraft, type BoardWidget, type Place } from "./useDraft";
 import { WidgetBody, isHidden } from "./WidgetBody";
 import { AddPanel, EditPanel, SavePanel } from "./WidgetPanels";
+import { Icon } from "../../../../components/Icon";
 
 type Compare = "" | "prev" | "all";
 type Panel = { kind: "add" | "save" } | { kind: "edit"; id: string } | { kind: "behind"; behind: Behind };
@@ -112,12 +113,12 @@ export function FigureBoard({ place, year, years, onYear, lead, after }: {
           <option value="all">{`All years since ${FIRST_YEAR}`}</option>
         </select>
         <span className="pf-end wg-actions">
-          {mayChange && draft && (draft.edited || draft.own) && <button type="button" className="wg-button" onClick={() => setPanel({ kind: "save" })}>Save</button>}
+          {mayChange && draft && (draft.edited || draft.own) && <button type="button" className="wg-button" onClick={() => setPanel({ kind: "save" })}><Icon name="Save" />Save</button>}
           <StyleMenu className="wg-button" style={style} onStyle={setStyle} />
-          <Menu className="wg-button" label="Export" align="right">
+          <Menu className="wg-button" icon="Download" label="Export" align="right">
             {(done) => <><p>All widgets of the dashboard</p><FileItems save={makeFile && widgets.length ? (format) => makeFile(format, `Engagement figures ${year}`, widgets) : null} close={done} /></>}
           </Menu>
-          <button type="button" className="wg-button" disabled={!draft || widgets.length >= MOST_WIDGETS} onClick={() => setPanel({ kind: "add" })}>Add widget</button>
+          <button type="button" className="wg-button" disabled={!draft || widgets.length >= MOST_WIDGETS} onClick={() => setPanel({ kind: "add" })}><Icon name="Add" />Add widget</button>
         </span>
       </div>
       {lead && <div className="dk-lead">{lead}<span className="fg-choice">{dashboards}{after}</span></div>}
@@ -133,7 +134,7 @@ export function FigureBoard({ place, year, years, onYear, lead, after }: {
               const controls = (
                 <>
                   {w.kind !== "key_figures" && <ShowSwitch show={w.table ? "table" : "chart"} onShow={(show) => board.replace(id, { table: show === "table" })} />}
-                  <button type="button" className="wg-button" aria-pressed={edited === w} onClick={() => (edited === w ? close() : setPanel({ kind: "edit", id }))}>Edit</button>
+                  <button type="button" className="wg-button" aria-pressed={edited === w} onClick={() => (edited === w ? close() : setPanel({ kind: "edit", id }))}><Icon name="Edit" />Edit</button>
                 </>
               );
               return (

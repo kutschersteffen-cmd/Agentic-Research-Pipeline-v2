@@ -5,7 +5,7 @@ import type { ChartStyle } from "./useChartStyle";
 /** The colours of every chart, and whether the numbers stand on them. */
 export function StyleMenu({ style, onStyle, className }: { style: ChartStyle; onStyle: (style: ChartStyle) => void; className?: string }) {
   return (
-    <Menu label="Style" align="right" className={className}>
+    <Menu icon="Style" label="Style" align="right" className={className}>
       {() => (
         <>
           <p>Chart colours</p>

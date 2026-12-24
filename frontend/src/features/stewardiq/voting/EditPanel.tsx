@@ -6,6 +6,7 @@ import type { Dimension } from "./cube";
 import { KINDS, SPECIAL, changed, dimensionsOf, hasChart, hasChartTypes, splitsOf, whyNotHere, widthsOf, type Page, type Widget } from "./layouts";
 import { MEASURES, type Measure } from "./measures";
 import { DIMENSIONS } from "./names";
+import { Icon } from "../../../components/Icon";
 
 const BESIDE: Measure[] = ["meetings", "items", "fund_votes", "against_management", "for_pct", "against_pct"];
 const MOST_BESIDE = 3;
@@ -56,7 +57,7 @@ export function EditPanel({ page, widget, onChange, onDone, onRemove }: { page: 
       <label className="wg-field">Title<input type="text" value={w.title} maxLength={120} onChange={(e) => onChange({ ...w, title: e.target.value })} /></label>
       <div className="va-actions">
         <button type="button" className="va-button va-main" onClick={onDone}>Done</button>
-        <button type="button" className="va-button" onClick={onRemove}>Remove</button>
+        <button type="button" className="va-button" onClick={onRemove}><Icon name="Remove" />Remove</button>
       </div>
     </div>
   );

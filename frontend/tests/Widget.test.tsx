@@ -20,7 +20,7 @@ describe("Widget", () => {
     expect(region.querySelector(".wg-chart svg")).toBeTruthy();
     rerender(<Widget {...props} show="table" />);
     expect(within(region).getByText("the table")).toBeTruthy();
-    expect(region.querySelector("svg")).toBeNull();
+    expect(region.querySelector(".wg-chart svg")).toBeNull();
     expect(screen.getByRole("button", { name: "Table" }).getAttribute("aria-pressed")).toBe("true");
   });
 

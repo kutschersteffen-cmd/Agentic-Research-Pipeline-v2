@@ -11,6 +11,7 @@ import { HowCurrent } from "./HowCurrent";
 import { feedHref, isCurrent, isEmpty, wayOf, wizardHref } from "./hubText";
 import { NextStep, NoRole, WithOverview } from "./parts";
 import { PointPanel } from "./PointPanel";
+import { Icon } from "../../../components/Icon";
 
 /** `#/dataHub` (spec data-hub, decision 38): what to do next, how current the data is, and every open point with its decision. `?point=` opens one. */
 export function OverviewPage() {
@@ -51,7 +52,7 @@ function FirstLoads({ mayPrepare }: { mayPrepare: boolean }) {
         {FIRST.map(({ feed, name, what, why }, i) => (
           <li key={feed}>
             <div><h3>{name}</h3><p>{what}. {why}</p></div>
-            {mayPrepare && <a className={`button-link ${i ? "secondary" : "btn-primary"}`} href={wizardHref(feed)} aria-label={`Load file: ${name}`}>Load file</a>}
+            {mayPrepare && <a className={`button-link ${i ? "secondary" : "btn-primary"}`} href={wizardHref(feed)} aria-label={`Load file: ${name}`}><Icon name="Upload" />Load file</a>}
           </li>
         ))}
       </ol>

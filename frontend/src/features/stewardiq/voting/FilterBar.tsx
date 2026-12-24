@@ -8,6 +8,7 @@ import { FILED, showsFiled, type Votes } from "./cube";
 import { BESIDE_CHIPS, FILTER_KEYS, cleared, type Filters } from "./filters";
 import { Caret, Menu, MenuItem } from "./Menu";
 import { INDEX_FUND, type NameOf } from "./names";
+import { Icon } from "../../../components/Icon";
 
 export type Change = (filters: Filters) => void;
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
@@ -84,7 +85,7 @@ function GroupForm({ funds, taken, onSave, onClose }: { funds: string[]; taken: 
         <label className="va-field">Name of the group<input type="text" value={name} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => { setName(e.target.value); setError(null); }} /></label>
         {error && <p className="error-text" role="alert">{error}</p>}
         <div className="va-actions">
-          <button type="submit" className="va-button va-main">Save group</button>
+          <button type="submit" className="va-button va-main"><Icon name="Save" />Save group</button>
           <button type="button" className="va-button" onClick={onClose}>Cancel</button>
         </div>
       </form>

@@ -10,6 +10,8 @@ import { dollars } from "../lib/runReview";
 import { runListQuery } from "../lib/sharedQueries";
 import { useResume } from "../lib/useResume";
 import { WorkButton } from "../components/WorkButton";
+import { StatusPill } from "../components/StatusPill";
+import { Icon, RunIcon } from "../components/Icon";
 
 const ALL = "All"; // the select reads "All" as its text and its value
 
@@ -38,7 +40,7 @@ export function RunHistory({ search }: { search: string }) {
             {Object.entries(RUN_TYPE_LABEL).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
-        <WorkButton className="secondary" onClick={() => list.refetch()}>Refresh</WorkButton>
+        <WorkButton className="secondary" onClick={() => list.refetch()}><Icon name="Refresh" />Refresh</WorkButton>
         {resumable.length > 0 && (
           <button className="secondary" disabled={busyId !== null} aria-busy={busyId !== null} onClick={() => void resumeAll(resumable.map((r) => r.run_id), async () => { await list.refetch(); })}>
             Resume all failed ({resumable.length})
@@ -63,9 +65,9 @@ export function RunHistory({ search }: { search: string }) {
               <tr key={r.run_id} data-run={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus/runs?run=${encodeURIComponent(r.run_id)}`; showPanel(); })}>
                 <td className="run-name">{label(r)}</td>
                 <td className="mono">{when(r.created_at)}</td>
-                <td className="run-type">{runTypeLabel(r.run_type)}</td>
+                <td className="run-type"><RunIcon type={r.run_type} />{runTypeLabel(r.run_type)}</td>
                 <td>
-                  <span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span>
+                  <StatusPill status={r.status} />
                   {r.params?.batch === true && " · batch"}
                   {isTrialRun(r) && <span title={TRIAL_TITLE}> · trial</span>}
                 </td>

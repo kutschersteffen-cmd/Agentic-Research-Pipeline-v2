@@ -21,6 +21,7 @@ import { alertReads, checkRules, saveRule } from "./queries";
 import { RulePanel } from "./RulePanel";
 import { StylePanel } from "./StylePanel";
 import { useAlerts } from "./useAlerts";
+import { Icon } from "../../../components/Icon";
 
 /** What the right panel shows. */
 type Panel = { kind: "style" | "edit" | "export" | "new" } | { kind: "alert" | "rule" | "delete"; id: string };
@@ -64,16 +65,16 @@ export function AlertsPage() {
           {check.isError && <span className="error-text" role="alert">{`The rules were not checked. ${detailOf(check.error)}`}</span>}
         </span>
         <span className="pf-end wg-actions">
-          <button type="button" className="wg-button" onClick={() => setPanel({ kind: "style" })}>Style</button>
+          <button type="button" className="wg-button" onClick={() => setPanel({ kind: "style" })}><Icon name="Style" />Style</button>
           <button type="button" className="wg-button" disabled={check.isPending} aria-busy={check.isPending} onClick={() => check.mutate()}>Check now</button>
-          <button type="button" className="btn-primary" onClick={() => setPanel({ kind: "new" })}>New rule</button>
+          <button type="button" className="btn-primary" onClick={() => setPanel({ kind: "new" })}><Icon name="Add" />New rule</button>
         </span>
       </div>
       {all.loading && <p className="muted loading" role="status">Loading the alerts…</p>}
       {all.failed && (
         <>
           <p className="error-text" role="alert">The alerts could not be loaded.</p>
-          <button type="button" onClick={all.retry}>Try again</button>
+          <button type="button" onClick={all.retry}><Icon name="Refresh" />Try again</button>
         </>
       )}
       {!all.loading && !all.failed && (

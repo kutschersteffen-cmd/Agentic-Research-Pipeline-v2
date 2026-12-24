@@ -10,6 +10,7 @@ import { namesOf } from "./names";
 import type { OpenPage } from "./openDetails";
 import { useChartStyle } from "./useChartStyle";
 import { WidgetPage } from "./WidgetPage";
+import { Icon } from "../../../components/Icon";
 
 const PAGES: { id: Page; label: string }[] = [
   { id: "overview", label: "Overview" }, { id: "proposals", label: "Proposals" }, { id: "company", label: "Company" }, { id: "benchmark", label: "Benchmark" },
@@ -51,7 +52,7 @@ function Loaded({ page, onOpenPage }: { page: Page; onOpenPage: OpenPage }) {
     return (
       <div className="va-wait" role="alert">
         <p>The votes could not be loaded.</p>
-        <button type="button" className="va-button" onClick={() => { void cube.refetch(); void guidelines.refetch(); }}>Try again</button>
+        <button type="button" className="va-button" onClick={() => { void cube.refetch(); void guidelines.refetch(); }}><Icon name="Refresh" />Try again</button>
       </div>
     );
   }

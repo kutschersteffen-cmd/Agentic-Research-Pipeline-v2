@@ -30,6 +30,7 @@ import { VotesFile } from "./VotesFile";
 import { useToast } from "./useToast";
 import type { ChartStyle } from "./useChartStyle";
 import type { NameOf } from "./names";
+import { Icon } from "../../../components/Icon";
 
 /** A page of widgets with its bar, its filters and its right panel. */
 export function WidgetPage({ page, votes, names, style, onStyle, onOpenPage }: {
@@ -173,7 +174,7 @@ export function WidgetPage({ page, votes, names, style, onStyle, onOpenPage }: {
       </PanelPortal>
       {file && !file.read && <VotesFile widgets={file.widgets} format={file.format} aboutOf={aboutOf} palette={style.palette} lookOf={lookOf} onDrawn={(sheets) => void sendFile(sheets)} onFailed={endFile}
         votes={votes} selected={current} filters={filters} names={names} values={style.values} company={company} comparing={comparing} />}
-      <div className="va-toast" role="status" data-shown={said !== null || undefined}>{said?.text}{said?.undo && said.of === draft.key && <button type="button" onClick={said.undo}>Undo</button>}</div>
+      <div className="va-toast" role="status" data-shown={said !== null || undefined}>{said?.text}{said?.undo && said.of === draft.key && <button type="button" onClick={said.undo}><Icon name="Undo" />Undo</button>}</div>
     </div>
     </DetailsContext.Provider>
     </OpenPageContext.Provider>

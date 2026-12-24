@@ -10,6 +10,7 @@ import { useCanEdit } from "../useCanEdit";
 import { CompanyStatus } from "./CompanyStatus";
 import { ThemeCompanyPage } from "./ThemeCompanyPage";
 import { companyHref, revenueShares, themeHref, valueText, width, type Cell } from "./themeData";
+import { Icon } from "../../../../components/Icon";
 
 const ALL = "all"; // the shared table: every company of the project by every field
 
@@ -104,7 +105,7 @@ export function ThemesResults({ project, page, search }: { project: Project; pag
         <div className="scr-actions">
           {canEdit && <a className="button-link" href={projectHref(project.project_id, "results/handover")}>Hand over dataset</a>}
           <a className="btn-ghost" href={report}>Export report</a>
-          <button type="button" className="btn-ghost" disabled={exportCsv.isPending} aria-busy={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</button>
+          <button type="button" className="btn-ghost" disabled={exportCsv.isPending} aria-busy={exportCsv.isPending} onClick={() => exportCsv.mutate()}><Icon name="Download" />Export CSV</button>
         </div>
       </div>
       {exportCsv.isError && <p className="error-text" role="alert">The file could not be downloaded: {exportCsv.error.message}.</p>}

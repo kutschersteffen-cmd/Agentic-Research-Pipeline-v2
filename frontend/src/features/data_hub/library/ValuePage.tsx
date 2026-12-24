@@ -6,6 +6,7 @@ import { documentHref, shownValue, valueHref } from "./format";
 import { DetailsButton, ValuePane } from "./panes";
 import { PageReader } from "./PageReader";
 import "./library.css";
+import { Icon } from "../../../components/Icon";
 
 /** `#/library/value/<fact_id>` (spec data-hub, decision 34): the page the value was read from with its quote marked, and beside it its source
  * and what uses it. */
@@ -27,7 +28,7 @@ export function ValuePage({ factId }: { factId: number }) {
       </p>
       {read.isPending && <p className="muted loading" role="status">Loading…</p>}
       {read.isError && (
-        <p className="error-text" role="alert">This value could not be opened. The library itself still works. <button type="button" className="secondary" onClick={() => void read.refetch()}>Try again</button></p>
+        <p className="error-text" role="alert">This value could not be opened. The library itself still works. <button type="button" className="secondary" onClick={() => void read.refetch()}><Icon name="Refresh" />Try again</button></p>
       )}
       {value && (
         <>
@@ -38,7 +39,7 @@ export function ValuePage({ factId }: { factId: number }) {
           {!value.doc_id && <p className="muted">This value came without a document, so there is no page to show.</p>}
         </>
       )}
-      {doc.isError && <p className="error-text" role="alert">The page could not be read. The value above still holds. <button type="button" className="secondary" onClick={() => void doc.refetch()}>Try again</button></p>}
+      {doc.isError && <p className="error-text" role="alert">The page could not be read. The value above still holds. <button type="button" className="secondary" onClick={() => void doc.refetch()}><Icon name="Refresh" />Try again</button></p>}
       {value && doc.data && <PageReader doc={doc.data} page={turned ?? value.page ?? 1} mark={(turned ?? value.page) === value.page ? value.quote ?? undefined : undefined} onPage={setTurned} />}
     </div>
   );

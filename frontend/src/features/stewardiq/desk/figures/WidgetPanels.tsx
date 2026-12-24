@@ -9,6 +9,7 @@ import { Menu } from "../../voting/Menu";
 import { useDashboardChange, useTargetChange } from "./api";
 import { KINDS, contentOf, type Figures, type Kind, type Shown } from "./content";
 import { READY_MADE, stored, type Board, type BoardWidget, type Place } from "./useDraft";
+import { Icon } from "../../../../components/Icon";
 
 /** The right panel of a board: add a widget, change one, save the dashboard. */
 
@@ -19,7 +20,7 @@ export function AddPanel({ widgets, onAdd }: { widgets: BoardWidget[]; onAdd: (k
       {(Object.keys(KINDS) as Kind[]).map((kind) => (
         <li key={kind}>
           <span>{KINDS[kind].title}{there.has(kind) && <small>Shown</small>}</span>
-          <button type="button" className="wg-button" aria-label={`Add ${KINDS[kind].title}`} onClick={() => onAdd(kind)}>Add</button>
+          <button type="button" className="wg-button" aria-label={`Add ${KINDS[kind].title}`} onClick={() => onAdd(kind)}><Icon name="Add" />Add</button>
         </li>
       ))}
     </ul>
@@ -46,8 +47,8 @@ export function EditPanel({ widget: w, shown, mayChange, onChange, onMove, onRem
       <label className="wg-field">Title<input type="text" value={w.title} maxLength={120} onChange={(e) => onChange({ title: e.target.value })} /></label>
       <div className="wg-actions">
         <button type="button" className="wg-done" onClick={onDone}>Done</button>
-        <Menu className="wg-button" label="Export widget">{(close) => <FileItems save={save} close={close} />}</Menu>
-        <button type="button" className="wg-button" onClick={onRemove}>Remove widget</button>
+        <Menu className="wg-button" icon="Download" label="Export widget">{(close) => <FileItems save={save} close={close} />}</Menu>
+        <button type="button" className="wg-button" onClick={onRemove}><Icon name="Remove" />Remove widget</button>
       </div>
     </div>
   );
@@ -79,7 +80,7 @@ function TargetForm({ figures: { year, version, target } }: { figures: Figures }
         ))}
       </fieldset>
       {(wrong || change.isError) && <p className="error-text" role="alert">{wrong ?? detailOf(change.error)}</p>}
-      <button type="submit" className="wg-button" disabled={same || !!wrong || numbers.some(Number.isNaN) || change.isPending} aria-busy={change.isPending}>Save target for everyone</button>
+      <button type="submit" className="wg-button" disabled={same || !!wrong || numbers.some(Number.isNaN) || change.isPending} aria-busy={change.isPending}><Icon name="Save" />Save target for everyone</button>
     </form>
   );
 }
@@ -105,13 +106,13 @@ export function SavePanel({ place, board, onDone }: { place: Place; board: Board
       <label className="wg-field">Name<input type="text" value={name} maxLength={120} required onChange={(e) => { setName(e.target.value); change.reset(); }} /></label>
       <p className="muted">Everyone sees saved dashboards. The ready-made ones stay as they are.</p>
       {(wrong || change.isError) && <p className="error-text" role="alert">{wrong ?? detailOf(change.error)}</p>}
-      <button type="submit" className="wg-done" disabled={!title || !!wrong || change.isPending} aria-busy={change.isPending}>Save dashboard</button>
-      {draft.own && !removing && <button type="button" className="wg-button" onClick={() => setRemoving(true)}>Remove this dashboard</button>}
+      <button type="submit" className="wg-done" disabled={!title || !!wrong || change.isPending} aria-busy={change.isPending}><Icon name="Save" />Save dashboard</button>
+      {draft.own && !removing && <button type="button" className="wg-button" onClick={() => setRemoving(true)}><Icon name="Remove" />Remove this dashboard</button>}
       {draft.own && removing && (
         <>
           <p>{`Remove “${draft.own.title}” for everyone?`}</p>
           <span className="wg-actions">
-            <button type="button" className="wg-button" disabled={change.isPending} onClick={remove}>Remove</button>
+            <button type="button" className="wg-button" disabled={change.isPending} onClick={remove}><Icon name="Remove" />Remove</button>
             <button type="button" className="wg-button" onClick={() => setRemoving(false)}>Keep</button>
           </span>
         </>

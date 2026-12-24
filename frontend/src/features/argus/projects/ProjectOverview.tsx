@@ -9,6 +9,7 @@ import type { ProjectParts } from "./projectParts";
 import { usePhone } from "./Missing";
 import { StartRun } from "./StartRun";
 import { useCanEdit } from "./useCanEdit";
+import { StatusPill } from "../../../components/StatusPill";
 
 const FINISHED = ["completed", "partially_completed"];
 
@@ -69,7 +70,7 @@ export function NewestRuns({ project, runs }: { project: Project; runs: RunManif
               <tr key={r.run_id}>
                 <td className="mono"><a href={`${projectHref(project.project_id, "runs")}?run=${encodeURIComponent(r.run_id)}`}>{when(r.created_at)}</a></td>
                 <td className="mono">{r.company_count}</td>
-                <td><span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span></td>
+                <td><StatusPill status={r.status} /></td>
                 <td className="mono aprj-wide-only">{runPercent(r)}%</td>
               </tr>
             ))}

@@ -10,6 +10,7 @@ import { ExportStewardship } from "./ExportStewardship";
 import { ownMeetings, contactPath, dueText, kindText, SENT_TEXT, summaryOf, titleOf, type Contact, type Engagement, type Page } from "./stewardshipPage";
 import type { Meeting } from "./companyStewardship";
 import "./companyStewardship.css";
+import { Icon } from "../../../components/Icon";
 
 function Points({ points }: { points: Contact["points"] }) {
   if (!points.length) return null;
@@ -128,12 +129,12 @@ function Loaded({ companyRef, companyId, name, page, meetings, contactId }: { co
   const summary = summaryOf(contact);
   return (
     <div className="cs-page">
-      <div className="st-head st-contact-nav">{back}<div className="scr-actions">{mayAct && <button type="button" className="secondary" aria-pressed={shownForm === "export"} onClick={() => openForm("export")}>Export</button>}{go("Earlier", page.contacts[at + 1])}{go("Later", page.contacts[at - 1])}</div></div>
+      <div className="st-head st-contact-nav">{back}<div className="scr-actions">{mayAct && <button type="button" className="secondary" aria-pressed={shownForm === "export"} onClick={() => openForm("export")}><Icon name="Download" />Export</button>}{go("Earlier", page.contacts[at + 1])}{go("Later", page.contacts[at - 1])}</div></div>
       <p className="muted">{[kindText(contact), contact.date && dayMonth(contact.date)].filter(Boolean).join(", ")}</p>
       <h2 className="st-title">{titleOf(contact)}</h2>
       {summary && <p className="st-summary">{summary}</p>}
       <Points points={contact.points} />
-      {mayAct && engagement.open && contact.points.some((p) => !p.answer) && <p><button type="button" className="secondary" aria-pressed={shownForm === "answers"} onClick={() => openForm("answers")}>Add answers later</button></p>}
+      {mayAct && engagement.open && contact.points.some((p) => !p.answer) && <p><button type="button" className="secondary" aria-pressed={shownForm === "answers"} onClick={() => openForm("answers")}><Icon name="Add" />Add answers later</button></p>}
       <WordForWord title="Notes" text={contact.notes} by={[contact.logged_by && `Written by ${contact.logged_by}`, contact.date && dayMonth(contact.date)].filter(Boolean).join(", ")} />
       <WordForWord title={SENT_TEXT[contact.kind] ?? "Text"} text={contact.sent_text} />
       <HowWeVoted contact={contact} meetings={meetings} />

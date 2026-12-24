@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { NEW_DASHBOARD, READY_MADE, addedWidget, dashboardsQuery, isReadyMade, opened, type OpenDashboard } from "./dashboards";
+import { Icon } from "../../../components/Icon";
 
 const NEW = "new";
 const ready = (name: string) => `ready:${name}`;
@@ -33,7 +34,7 @@ export function DashboardBar({ dashboard, onOpen, onSave, onAdded }: {
           <option value={NEW}>New empty dashboard</option>
         </select>
       </label>
-      <button type="button" className="wg-button" onClick={onSave}>Save</button>
+      <button type="button" className="wg-button" onClick={onSave}><Icon name="Save" />Save</button>
       {dashboard.edited && <span className="muted">Edited, not saved</span>}
       <button type="button" className="btn-primary pf-end" onClick={add}>+ Add widget</button>
     </div>

@@ -11,6 +11,7 @@ import { Caret, Menu, MenuItem } from "./Menu";
 import { StyleMenu } from "./StyleMenu";
 import { EMPTY, MOST_WIDGETS, nameTaken, proposedName, type Draft, type Layout } from "./useLayout";
 import type { ChartStyle } from "./useChartStyle";
+import { Icon } from "../../../components/Icon";
 
 type Asked = { text: string; go: () => void } | null;
 
@@ -48,10 +49,10 @@ export function PageBar({ lead, page, layout, draft, filters, style, onStyle, on
           );
         }}
       </Menu>
-      <Menu label="Save">{(close) => <SaveForm page={page} layout={layout} draft={draft} onSaved={() => { close(); onSay("Saved. Open it again from the layout menu."); }} />}</Menu>
+      <Menu icon="Save" label="Save">{(close) => <SaveForm page={page} layout={layout} draft={draft} onSaved={() => { close(); onSay("Saved. Open it again from the layout menu."); }} />}</Menu>
       <span className="va-space" />
       <StyleMenu style={style} onStyle={onStyle} />
-      <Menu label={page === "company" ? "Export report" : "Export"} align="right">
+      <Menu icon="Download" label={page === "company" ? "Export report" : "Export"} align="right">
         {(close) => (
           <>
             <p>{page === "company" ? "The whole page" : "All widgets of the page"}</p>
@@ -98,7 +99,7 @@ function SaveForm({ page, layout, draft, onSaved }: { page: Page; layout: Layout
         <input type="text" value={name} maxLength={120} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => { setName(e.target.value); setError(null); }} />
       </label>
       {error && <p className="error-text" role="alert">{error}</p>}
-      <button type="submit" className="va-button va-main" disabled={saving} aria-busy={saving}>Save layout</button>
+      <button type="submit" className="va-button va-main" disabled={saving} aria-busy={saving}><Icon name="Save" />Save layout</button>
     </form>
   );
 }

@@ -6,6 +6,7 @@ import { dayText } from "./format";
 import { LoadedData } from "./LoadedData";
 import { ReasonPanel } from "./ReasonPanel";
 import { StateComparison } from "./StateComparison";
+import { Icon } from "../../../components/Icon";
 
 /** What a sent state is doing, as a title and a sentence. */
 function progressOf(state: HubState): [title: string, text: string] {
@@ -43,8 +44,8 @@ export function WaitingState({ state, next }: { state: HubState; next: HubState 
           {state.sent_note && <p>{`“${state.sent_note}”`}</p>}
         </div>
         <span className="wg-actions">
-          {decides && status === "waiting" && <button type="button" className="btn-primary" disabled={busy} aria-busy={release_.isPending} onClick={() => release_.mutate()}>Release</button>}
-          {decides && status === "failed" && <button type="button" className="btn-primary" disabled={busy} aria-busy={again.isPending} onClick={() => again.mutate()}>Try again</button>}
+          {decides && status === "waiting" && <button type="button" className="btn-primary" disabled={busy} aria-busy={release_.isPending} onClick={() => release_.mutate()}><Icon name="Approve" />Release</button>}
+          {decides && status === "failed" && <button type="button" className="btn-primary" disabled={busy} aria-busy={again.isPending} onClick={() => again.mutate()}><Icon name="Refresh" />Try again</button>}
           {decides && <button type="button" disabled={busy} onClick={() => setReturning(true)}>Send back</button>}
           {mayPrepare && status !== "applying" && <button type="button" disabled={busy} aria-busy={back.isPending} onClick={() => back.mutate()}>Take it back</button>}
         </span>

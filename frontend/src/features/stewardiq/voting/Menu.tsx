@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Icon } from "../../../components/Icon";
+import type { IconName } from "../../../lib/icons";
 
 /** A button with a box of choices below it. A click outside, Escape and `close` close it. */
-export function Menu({ label, name, className = "va-button", align = "left", children }: {
+export function Menu({ label, icon, name, className = "va-button", align = "left", children }: {
   label: ReactNode;
+  icon?: IconName;
   /** The name for screen readers when the label does not say it. */
   name?: string;
   className?: string;
@@ -21,7 +24,7 @@ export function Menu({ label, name, className = "va-button", align = "left", chi
   const close = () => { setOpen(false); button.current?.focus(); };
   return (
     <span className="va-pop" ref={place} onKeyDown={(e) => { if (open && e.key === "Escape") { e.stopPropagation(); close(); } }}>
-      <button ref={button} type="button" className={className} aria-haspopup="true" aria-expanded={open} aria-label={name} onClick={() => setOpen(!open)}>{label}</button>
+      <button ref={button} type="button" className={className} aria-haspopup="true" aria-expanded={open} aria-label={name} onClick={() => setOpen(!open)}>{icon && <Icon name={icon} />}{label}</button>
       {open && <div className="va-menu" data-align={align} role="group" aria-label={name ?? (typeof label === "string" ? label : undefined)}>{children(close)}</div>}
     </span>
   );

@@ -13,6 +13,7 @@ import { SearchList } from "./SearchList";
 import type { ProjectParts } from "./projectParts";
 import { MAIN, sourceKey, useSetupDraft, type SetupDraft, type SetupSection } from "./setupDraft";
 import { useCanEdit } from "./useCanEdit";
+import { Icon } from "../../../components/Icon";
 
 function Section({ id, title, what, error, children }: { id: string; title: string; what: string; error?: string; children: ReactNode }) {
   return (
@@ -44,7 +45,7 @@ function CompaniesPart({ draft, disabled }: { draft: SetupDraft; disabled: boole
                   <tr key={sourceKey(s)}>
                     <td>{s.label} <small className="muted">{{ list: "Portfolio or index", theme: "Theme", companies: "Single companies" }[s.kind]}</small>{waits(s) && <> <small className="aprj-need">New, not taken yet</small></>}</td>
                     <td className="mono">{count(s) ?? ""}</td>
-                    <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${s.label}`} onClick={() => edit({ sources: now.sources.filter((x) => x !== s) })}>Remove</button>}</td>
+                    <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${s.label}`} onClick={() => edit({ sources: now.sources.filter((x) => x !== s) })}><Icon name="Remove" />Remove</button>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -69,7 +70,7 @@ function DocumentsPart({ draft, disabled }: { draft: SetupDraft; disabled: boole
           {now.kinds.map((k) => (
             <tr key={k}>
               <td>{label(k)}</td>
-              <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${label(k)}`} onClick={() => edit({ kinds: now.kinds.filter((x) => x !== k) })}>Remove</button>}</td>
+              <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${label(k)}`} onClick={() => edit({ kinds: now.kinds.filter((x) => x !== k) })}><Icon name="Remove" />Remove</button>}</td>
             </tr>
           ))}
           {now.kinds.length === 0 && <tr><td colSpan={2}>Every kind of document ARP has</td></tr>}
@@ -113,7 +114,7 @@ function SaveBar({ draft }: { draft: SetupDraft }) {
       <p className="page-what">Changes apply to new runs only.{saved && !dirty && <span role="status"> Saved.</span>}</p>
       <div className="scr-actions">
         <button type="button" className="btn-ghost" disabled={!dirty || saving} onClick={discard}>Discard</button>
-        <button type="button" className="primary-button" disabled={!dirty || saving} aria-busy={saving} onClick={save}>Save</button>
+        <button type="button" className="primary-button" disabled={!dirty || saving} aria-busy={saving} onClick={save}><Icon name="Save" />Save</button>
       </div>
     </div>
   );

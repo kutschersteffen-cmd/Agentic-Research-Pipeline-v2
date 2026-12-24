@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import type { Figure, WidgetChartType } from "./figure";
 import { WidgetChart } from "./WidgetChart";
+import { Icon } from "../../Icon";
 
 /** The frame of one widget: one question, answered as a chart or as a table. It draws what it is given; the page that shows
  * it holds the settings, builds the figure and the table, and knows what the numbers mean. */
@@ -59,8 +60,8 @@ export function Widget({ title, subtitle, show, onShow, chart, figure, table, va
   const controls = (
     <>
       <ShowSwitch show={show} onShow={onShow} />
-      <button type="button" className="wg-button" onClick={onExport}>Export</button>
-      <button type="button" className="wg-button" aria-pressed={editing} onClick={onEdit}>Edit</button>
+      <button type="button" className="wg-button" onClick={onExport}><Icon name="Download" />Export</button>
+      <button type="button" className="wg-button" aria-pressed={editing} onClick={onEdit}><Icon name="Edit" />Edit</button>
     </>
   );
   return (
