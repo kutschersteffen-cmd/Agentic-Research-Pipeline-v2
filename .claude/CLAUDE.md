@@ -17,8 +17,10 @@ hook; they use the copies in `.claude/skills/` (`/ponytail`, `/ponytail-review`,
 - **Implementation → ponytail.** Run `/simplify` on your own diff before the PR.
 - **Frontend design → impeccable and ui-ux-pro-max.** After a UI change, run `/impeccable:impeccable audit` on
   the screenshot. `frontend-design` is for new UI or a reshaped screen. `modern-web-guidance` is a lookup before
-  frontend HTML/CSS work. `hallmark`, `unslop`, `web-design-guidelines` and `react-best-practices` run only when
-  the owner names them (the last two also in the factory UI review); never pick them yourself.
+  frontend HTML/CSS work. `hallmark`, `unslop`, `design-taste-frontend`, `web-design-guidelines` and
+  `react-best-practices` run only when the owner names them (the last two also in the factory UI review); never
+  pick them yourself. For a screen that loads data, lists names or is used on a phone, check with `fix-layout-shift`,
+  `break-ui` or `mobile-native`: only the screen you changed; report other finds, don't fix them.
 - **Review → `/ponytail:ponytail-review`** (over-engineering) plus `/code-review` (correctness). Don't use
   `superpowers:requesting-code-review` or `superpowers:receiving-code-review`.
 - **Finishing:** `superpowers:finishing-a-development-branch` opens a PR against `main`; never merge locally.

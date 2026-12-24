@@ -80,3 +80,6 @@ docs/design-shots/
 # Vendored Pyodide (sandbox/py: deno task fetch-pyodide)
 sandbox/py/pyodide/
 sandbox/py/.fetch-pyodide/
+
+# Previews the design-taste-frontend skill writes
+.taste-skill/

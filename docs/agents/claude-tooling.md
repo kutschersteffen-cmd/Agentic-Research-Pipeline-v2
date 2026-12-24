@@ -14,6 +14,10 @@ Project-thread and factory sessions start outside the repo and never run the plu
   canvas or `DESIGN.md` already fixes the look, that wins.
 - `hallmark` (new pages, MIT) and `unslop` (AI-looking UI, CC BY 4.0): only when the owner names them
   (`/hallmark`, `/unslop`). Licence and update notes in their `NOTICE.md`.
+- `design-taste-frontend` (Taste Skill 2.6.0, compact package, MIT): new standalone pages, only when the owner names
+  it (`/design-taste-frontend`). For v2 screens `DESIGN.md` wins. Update notes in its `NOTICE.md`.
+- `fix-layout-shift`, `mobile-native` and `break-ui` (Emil Kowalski, MIT, `82d613b`): checks for content that jumps
+  while loading, phone faults, and very long or extreme values. Local note in each: no installs, no toggle in the app.
 - `modern-web-guidance` (Google Chrome, Apache-2.0, pinned 1.0.4, telemetry off): platform how-to (dialog,
   popover, tables, focus, scroll); trial since 2026-12-08.
 - `web-design-guidelines` (UI checklist) and `react-best-practices` (React performance, 52 of 70 rules): Vercel,
