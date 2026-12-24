@@ -6,8 +6,8 @@
 .inbox-table td, .home-table td { padding: 8px; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink2); vertical-align: middle; overflow-wrap: anywhere; }
 .inbox-table :is(th, td):not(:first-child), .home-tasks :is(th, td):not(:first-child) { width: 132px; }
 .inbox-table[data-list="Parts"] :is(th, td):not(:first-child) { width: 20%; }
-.inbox-table[data-list="For you"] :is(th, td):nth-last-child(2) { width: 108px; } /* "11 companies" */
-.home-tasks :is(th, td):last-child, .inbox-table[data-list="For you"] :is(th, td):last-child, .inbox-table:not([data-list="Parts"], [data-list="For you"]) :is(th, td):last-child { width: 84px; }
+.inbox-table[data-list="For you"] :is(th, td):nth-last-child(2), .home-tasks :is(th, td):last-child { width: 108px; } /* "11 companies" */
+.inbox-table[data-list="For you"] :is(th, td):last-child, .inbox-table:not([data-list="Parts"], [data-list="For you"]) :is(th, td):last-child { width: 84px; }
 :is(.inbox-table, .home-table) :is(b, td:first-child a) { color: var(--arp-ink); font-weight: 500; }
 :is(.inbox-table, .home-table) small { display: block; color: var(--arp-ink3); font-size: 13px; line-height: 18px; }
 .ibx-task { display: flex; align-items: center; gap: 10px; }
