@@ -16,7 +16,7 @@ from arp.db.session import transaction
 from arp.discovery.site_finder import build_web_search_client
 from arp.ingestion.edgar import without_stale_filings
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batch
+from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batch, until_stopped
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.step_tally import tally_run
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
@@ -391,7 +391,7 @@ async def _screen_companies(
         _save_screening(run_store, run_id, sc)
 
     async def worker(company: CompanyRef) -> Screening:
-        return Screening.of(company.company_id, await screen(company))
+        return Screening.of(company.company_id, await until_stopped(screen(company), run_store, run_id))
 
     sinks = BatchSinks(
         done=lambda: set(done), append_result=keep, append_error=lambda row: failed.update({row["key"]: row["error"]}))

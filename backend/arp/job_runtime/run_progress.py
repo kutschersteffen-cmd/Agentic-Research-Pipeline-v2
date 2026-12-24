@@ -55,6 +55,12 @@ def _field_stage(rows: Sequence[Any], total: int | None, *, company_done: bool, 
         error=failed.error if failed else None)
 
 
+def without_half_read(events: Sequence[Any]) -> Sequence[Any]:
+    """A company's events once its run was stopped: none when the stop dropped it half read, so it shows as not read."""
+    ended = any(e.status == "failed" or (e.stage == "combine" and e.status == "done") for e in events)
+    return events if ended else []
+
+
 def run_company_progress(
     company_id: str, name: str, events: Sequence[Any], total_fields: int | None, *, run_completed: bool = False,
 ) -> RunCompanyProgress:

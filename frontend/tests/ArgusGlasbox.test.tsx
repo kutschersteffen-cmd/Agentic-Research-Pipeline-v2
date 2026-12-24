@@ -103,6 +103,14 @@ describe("ArgusGlasbox", () => {
     expect(within(matrix).getByText("RWE AG")).toBeTruthy();
   });
 
+  it("says how many companies a stopped run has not read", async () => {
+    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [{ run_id: "run-1", run_type: "extraction", status: "cancelled", created_at: "2026-12-16T10:00:00Z", updated_at: "2026-12-16T10:05:00Z" }] } as never);
+    vi.spyOn(api, "getRunProgress").mockResolvedValue({ companies: [SAMPLE_COMPANIES[0], SAMPLE_COMPANIES[3]] } as never);
+    wrap(<ArgusGlasbox runId="run-1" />);
+    expect(await screen.findByText("· 1 not read")).toBeTruthy();
+    expect(screen.getByText("· 1 done")).toBeTruthy();
+  });
+
   it("stops a running run, and says so until the run has ended", async () => {
     const run = { run_id: "run-1", run_type: "extraction", status: "running", created_at: "2026-12-16T10:00:00Z", updated_at: "2026-12-16T10:05:00Z" };
     const list = vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [run] } as never);

@@ -57,3 +57,17 @@ it("live run: a company that finishes within the throttle does not reload the su
   await new Promise((r) => setTimeout(r, 4500)); // the progress poll sees two more finished companies
   expect(summaries).toBe(before);
 }, 10000);
+
+it("a stopped run names the companies it has not read", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    const p = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x").pathname;
+    if (p === "/api/runs") return json({ runs: [{ run_id: "rA", run_type: "extraction", status: "cancelled", created_at: "2026-12-14T10:00:00Z", updated_at: "2026-12-14T10:00:00Z", params: {}, company_count: 2, completed_count: 1, failed_count: 0, review_count: 0, input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, estimated_cost_usd: 0 }] });
+    if (p === "/api/runs/rA/progress") return json({ companies: [co("c1", true), { ...co("c2", false), stages: Object.fromEntries(["read", "find", "extract", "check", "combine"].map((s) => [s, st("not_reached")])) }] });
+    if (p === "/api/extraction/runs/rA/results/summary") return json({ companies: 1, fields: [{ field_id: "f0", field_name: "Field f0", found: 1 }] });
+    if (p === "/api/extraction/runs/rA/results") return json({ total: 1, results: [record("c1", [1])] });
+    if (/\/calls$/.test(p)) return json([]);
+    return json({});
+  }));
+  render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost><ArgusRunPage runId="rA" /></PanelHost></MemoryRouter></QueryClientProvider>);
+  expect((await screen.findByText("Not read")).closest("tr")?.textContent).toBe("Company c2 Not read—");
+});

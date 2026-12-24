@@ -164,12 +164,13 @@ class JobManager:
         return self._update(run_id, lambda m: m.params.update(skipped_slots=m.params.get("skipped_slots", 0) + 1))
 
     def mark_running(self, run_id: str) -> RunManifest:
-        """A (re)start: running again, with the last attempt's error and cancel request cleared."""
+        """A (re)start: running again, with the last attempt's error, cancel request and stop reason cleared."""
 
         def fn(manifest: RunManifest) -> None:
             manifest.status = JobStatus.RUNNING
             manifest.error = None
             manifest.cancel_requested = False
+            manifest.params.pop("stop_reason", None)
             manifest.batch_wait = None  # a hard-killed attempt's wait; a reattach records it afresh
 
         return self._update(run_id, fn)
@@ -201,7 +202,7 @@ class JobManager:
         return started
 
     def stop_for_cost(self, run_id: str) -> RunManifest:
-        """The run spent its profile's cost limit: no new item starts; the ones running finish (as a cancel does)."""
+        """The run spent its profile's cost limit: no new item starts; the ones running finish."""
 
         def fn(manifest: RunManifest) -> None:
             manifest.cancel_requested = True
