@@ -252,3 +252,33 @@ it("says nothing of the library for an answer with a figure, and asks for the si
   const steps = within(render(<>{selection!.panes!.find((p) => p.id === "steps")!.content}</>).container);
   expect(steps.queryByText("From approved answers only")).toBeNull();
 });
+
+// ---- Case studies as a source (spec rfp-live-figures, slice 3)
+
+const caseStudy = (extra = {}) => ({
+  kind: "case_study", title: "Alpha Steel AG, Climate target", issue_id: "iss 1", company_id: "isin_X", slot: "named", released_at: "2026-10-01",
+  quote: "Alpha Steel AG set a target of 30 % by 2030", file: null, withdrawn: false, ...extra,
+});
+
+it("shows a case study as a chip with its title, and its release day, quote and link in the panel (slice 3)", async () => {
+  signIn("analyst");
+  vi.spyOn(api, "getRfpProject").mockResolvedValue(project([q(1, { sources: [caseStudy()] })]) as never);
+  render(<Page />);
+  fireEvent.click(await screen.findByRole("button", { name: "Case study Alpha Steel AG, Climate target" }));
+  const panel = within(render(<>{selection!.panes!.find((p) => p.id === "sources")!.content}</>).container);
+  expect(panel.getByText("Released on 1 October 2026")).toBeTruthy();
+  expect(panel.getByText("Alpha Steel AG set a target of 30 % by 2030")).toBeTruthy();
+  expect(panel.getByRole("link", { name: "Open the case study" }).getAttribute("href")).toBe("#/stewardiq/reports/case-studies/isin_X/iss%201");
+});
+
+it("calls a withdrawn case study withdrawn and asks for its tick (slice 3)", async () => {
+  signIn("approver");
+  vi.spyOn(api, "getRfpProject").mockResolvedValue(
+    project([q(1, { flags: ["check figure", "withdrawn case study"], sources: [caseStudy({ withdrawn: true })] })]) as never);
+  render(<Page />);
+  await screen.findByRole("button", { name: "Case study withdrawn" });
+  fireEvent.click(screen.getByLabelText("Figures checked"));
+  expect(button("Approve").disabled).toBe(true);
+  fireEvent.click(screen.getByLabelText("Withdrawn case study: text checked"));
+  expect(button("Approve").disabled).toBe(false);
+});

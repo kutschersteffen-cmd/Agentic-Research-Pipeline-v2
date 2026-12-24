@@ -13,7 +13,7 @@ from datetime import date
 from fastapi import HTTPException
 from hypothesis import settings
 from hypothesis import strategies as st
-from hypothesis.stateful import RuleBasedStateMachine, rule, run_state_machine_as_test
+from hypothesis.stateful import RuleBasedStateMachine, precondition, rule, run_state_machine_as_test
 from sqlalchemy import select, text
 
 from arp.api.auth import Principal
@@ -25,7 +25,6 @@ from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq.case_studies.store import NAMESPACE
 from arp.job_runtime.job_manager import JobManager
 from arp.platform.llm.base import LLMUsage
-from arp.rfp import case_studies as cases
 from arp.rfp import store
 from arp.rfp.detect import DetectedQuestions, Known, ReportedQuestion
 from arp.rfp.draft import Cited, DraftOut, Entry, FactCheck
@@ -361,6 +360,7 @@ class CaseStudyAnswerMachine(RuleBasedStateMachine):
             s.flush()
             self.project, self.qid = p.id, q.id
         _release_case("v1")
+        self.released = "v1"  # the version released now; the answer cites v1
         self.library = self.entries()
 
     def entries(self) -> list[tuple]:
@@ -383,27 +383,40 @@ class CaseStudyAnswerMachine(RuleBasedStateMachine):
     def release_or_withdraw(self, version):
         before = self.row().status
         _release_case(version)
+        self.released = version
         assert self.row().status == before, "F4: a release or withdrawal changed the status of an answer"
 
     @rule(text=st.sampled_from([CASE_ANSWER, "Our own words."]), who=st.sampled_from([ALICE, BOB, CAROL]))
     def edit_it(self, text, who):
         self.after(lambda: router.edit_answer(self.project, self.qid, RfpAnswerIn(answer=text), user=who))
 
+    def gone(self) -> bool:
+        """Known from what the rules did, not from the code under test: the cited version is not released and no edit marked it."""
+        return self.released != CASE["content_sha256"] and not any(src.get("withdrawn") for src in self.row().sources)
+
+    def refused_when_gone(self, action) -> None:
+        """F4: `action` approves; it must not leave an answer approved that was not, while its case study version is gone."""
+        before = self.row()
+        gone_before = self.gone()
+        self.after(action)
+        if gone_before and before.status != "approved":
+            assert self.row().status != "approved", "F4: approved while the cited case study version was gone and not marked withdrawn"
+
     @rule(who=st.sampled_from([BOB, CAROL]))
     def approve_it(self, who):
-        q = self.row()
-        gone_before = cases.gone(q.sources)
-        self.after(lambda: router.approve(self.project, self.qid, RfpApproveIn(confirmed_flags=list(q.flags)), user=who))
-        if gone_before and q.status != "approved":
-            assert self.row().status != "approved", "F4: approved while the cited case study version was gone and not marked withdrawn"
+        flags = list(self.row().flags)
+        self.refused_when_gone(lambda: router.approve(self.project, self.qid, RfpApproveIn(confirmed_flags=flags), user=who))
+
+    @precondition(lambda self: self.gone())
+    @rule(who=st.sampled_from([BOB, CAROL]))
+    def approve_it_when_gone(self, who):
+        flags = list(self.row().flags)
+        self.refused_when_gone(lambda: router.approve(self.project, self.qid, RfpApproveIn(confirmed_flags=flags), user=who))
 
     @rule()
     def approve_all_unchanged(self):
-        q = self.row()
-        gone_before = cases.gone(q.sources)
-        self.after(lambda: router.approve_unchanged(self.project, RfpApproveUnchangedIn(question_ids=[self.qid], confirm_figures=True), user=BOB))
-        if gone_before and q.status != "approved":
-            assert self.row().status != "approved", "F4: `approve-unchanged` approved an answer whose case study version was gone"
+        ids = [self.qid]
+        self.refused_when_gone(lambda: router.approve_unchanged(self.project, RfpApproveUnchangedIn(question_ids=ids, confirm_figures=True), user=BOB))
 
     @rule()
     def reopen_it(self):
