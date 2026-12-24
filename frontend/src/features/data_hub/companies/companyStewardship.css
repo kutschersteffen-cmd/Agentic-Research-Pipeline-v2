@@ -42,10 +42,11 @@
 .wb-page .st-plain tbody tr:hover { background: none; }
 
 /* Shareholder meetings */
+.cs-items tbody td { vertical-align: top; } /* a reason can be taller than the list window */
 .cs-items :is(th, td):first-child { width: 44px; }
 .cs-items :is(th, td):nth-last-child(-n + 2) { width: 96px; overflow-wrap: normal; }
 .cs-items .cs-reason { width: 32%; }
-.cs-items b { font-weight: 600; }
+.cs-items b { font-weight: 600; overflow-wrap: inherit; }
 .wb-fold-body .cs-items tbody tr { cursor: pointer; }
 .cs-result { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; }
 .cs-squares { display: inline-flex; flex-wrap: wrap; gap: 3px; max-width: 260px; }
@@ -71,6 +72,7 @@
   .cs-items .cs-reason { width: auto; }
 }
 @container stewardship (max-width: 480px) {
+  .cs-items .cs-reason { display: none; } /* a tap on the row shows the whole reason */
   .st-steps { grid-template-columns: minmax(0, 1fr); }
   .st-steps li { grid-template-columns: 1fr auto; padding: 0 0 10px 20px; }
   .st-steps li::before { top: 4px; }
