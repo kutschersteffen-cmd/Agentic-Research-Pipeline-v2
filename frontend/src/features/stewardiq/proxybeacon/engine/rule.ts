@@ -11,7 +11,7 @@ type Join = "all" | "any";
 export type Content = Guidelines;
 
 export const boolOn = (l: Leaf): boolean => (l.op === "is_not_true" ? false : (l.op === "==") === (l.value === true));
-export const isLeaf = (c: Condition): c is Leaf => "fact" in c;
+const isLeaf = (c: Condition): c is Leaf => "fact" in c;
 const children = (g: All | Any): Condition[] => ("all" in g ? g.all : g.any);
 const joinOf = (g: All | Any): Join => ("all" in g ? "all" : "any");
 const plain = (v: unknown): v is Record<string, unknown> => v != null && typeof v === "object" && !Array.isArray(v);
