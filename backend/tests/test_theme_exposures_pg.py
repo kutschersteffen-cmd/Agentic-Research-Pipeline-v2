@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from typer.testing import CliRunner
 
 from arp.cli import app
+from arp.core.auth import Principal
 from arp.db import models as m
 from arp.db.company_ledger import ledger
 from arp.db.documents import DocumentRegistry
@@ -21,6 +22,7 @@ from arp.db.postgres_models import CompanyThemeExposureModel as Exposure
 from arp.db.postgres_models import ThemeGraphModel, ThemeGraphNodeModel
 from arp.db.session import transaction
 from arp.db.to_observations import to_observations
+from arp.domains.data_hub.changes import merge_companies, undo_change
 from arp.job_runtime.job_manager import JobManager
 from arp.platform import hooks
 from arp.research import theme_exposures
@@ -124,6 +126,39 @@ def test_sync_twice_leaves_the_same_rows(store):  # AC-8
     first = sync("--run", "R").stdout
     assert sync("--run", "R").stdout == first
     assert len(stored()) == 2
+
+
+def test_sync_after_a_merge_keeps_the_moved_rows_so_it_can_be_undone(store):
+    add_graph()
+    make_run(store, matches=basic_matches())
+    sync("--run", "R")
+    ana = Principal(user_id="ana", name="Ana", role="analyst")
+    with transaction() as s:
+        alpha = s.scalar(select(m.RunCompany.company_id))
+        kept = m.Company(name="Alpha Holding")
+        s.add(kept)
+        s.flush()
+        merge = merge_companies(s, kept.id, alpha, ana).change_id
+        kept_id = kept.id
+    before = [(e.id, e.company_id) for e in stored()]
+    assert {company for _, company in before} == {kept_id}
+    sync("--run", "R")
+    assert [(e.id, e.company_id) for e in stored()] == before
+    with transaction() as s:
+        undo_change(s, merge, ana)
+    assert {e.company_id for e in stored()} == {alpha}
+
+
+def test_sync_writes_only_the_row_that_changed(store):
+    add_graph()
+    make_run(store, matches=basic_matches())
+    sync("--run", "R")
+    a1, a2 = stored()
+    with transaction() as s:
+        s.get(Exposure, a1.id).verdict = "uncertain"
+    sync("--run", "R")
+    new_a1, new_a2 = stored()
+    assert (new_a1.verdict, new_a1.id != a1.id, new_a2.id) == ("include", True, a2.id)
 
 
 def test_sync_counts_matches_without_a_node_or_company(store):  # AC-4
