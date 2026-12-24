@@ -18,7 +18,7 @@ from arp.db.postgres_models import StwCompanyModel, StwEngagementModel
 from arp.db.session import transaction
 from arp.domains.stewardiq.case_studies import document, versions
 from arp.domains.stewardiq.case_studies.content import FactView, Inputs, build, record_texts, sha256_of
-from arp.domains.stewardiq.voice.views import voice_goals
+from arp.domains.stewardiq.voice.goals import read_goals
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import EngagementIssue, EngagementRecord
 from arp.stewardship.config_store import PolicyStore
@@ -124,9 +124,9 @@ def load_inputs(dsn: str, targets: list[Target], choices: dict[str, dict | None]
         )):  # fmt: skip
             identifiers[company_uuid].add(value)
         levels = defaultdict(dict)
-        for goal in voice_goals(s):
-            if goal.reportable and goal.level:
-                levels[goal.engagement_id][goal.objective_id] = goal.level
+        for goal in read_goals(s):
+            if goal.assessment.level and not goal.active:
+                levels[goal.row["engagement_id"]][goal.row["objective_id"]] = goal.assessment.level
         next_steps = dict(s.execute(select(StwEngagementModel.engagement_id, StwEngagementModel.extension_metadata["next_step"]).where(
             StwEngagementModel.engagement_id.in_(issue_ids))).all())  # fmt: skip
         facts = _fact_views(s, uuids, fields)
@@ -265,7 +265,7 @@ class CaseStudies:
             now = versions.both_slots(self._inputs(self._target(record.company_id, issue.issue_id), doc), doc)
             stored = current or versions.NONE
             level_only = versions.only_the_level_changed(stored["versions"], now)
-            return versions.add(stored, now, at=now_iso(), cause=LEVEL_CHANGED if level_only else cause or newest_event(self.dsn, issue.issue_id))
+            return versions.add(stored, now, at=now_iso(), cause=cause or (LEVEL_CHANGED if level_only else newest_event(self.dsn, issue.issue_id)))
 
         return self.version_repo.update(issue.issue_id, step)["versions"]
 
