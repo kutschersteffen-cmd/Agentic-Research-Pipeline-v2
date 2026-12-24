@@ -27,9 +27,9 @@ it("counts the corrections in the left pane, only inside Proxy Desk", async () =
   const read = vi.spyOn(reviewsApi, "corrections").mockResolvedValue([{}] as Awaited<ReturnType<typeof reviewsApi.corrections>>);
   const pane = (hash: string) => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><StewardIQList hash={hash} onPick={() => {}} /></MemoryRouter></QueryClientProvider>);
   pane("#/stewardiq");
-  expect(screen.getByRole("link", { name: "Corrections" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Audit Trail & Export" })).toBeTruthy();
   expect(read).not.toHaveBeenCalled();
   cleanup();
   pane("#/proxybeacon");
-  expect(await screen.findByRole("link", { name: "Corrections (1)" })).toBeTruthy();
+  expect(await screen.findByRole("link", { name: "Audit Trail & Export (1)" })).toBeTruthy();
 });

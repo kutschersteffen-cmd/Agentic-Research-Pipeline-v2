@@ -184,3 +184,4 @@ dialog.modal-panel.modal-compact:has(.dk-decide) { width: min(640px, 100% - 32px
 :root:root .dk-committee-actions button, :root:root .dk-committee-form button { height: auto; min-height: 32px; }
 :root:root .dk-committee-actions button .icon, :root:root .dk-committee-form button .icon { margin-right: 6px; }
 .dk-strip-head { flex: 1 0 100%; margin-right: 0; }
+.dk-rule .link-button, .dk-quote .link-button { font-size: inherit; }

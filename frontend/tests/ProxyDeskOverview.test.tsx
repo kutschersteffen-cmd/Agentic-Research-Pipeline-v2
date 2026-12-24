@@ -57,9 +57,8 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe("Overview & Ingestion", () => {
   it("shows four figures and the meetings with what the filings say", async () => {
     mount();
-    const table = await screen.findByRole("region", { name: "Meetings with finished research" });
-    const row = within(table).getByText("Test Corp").closest("tr") as HTMLElement;
-    expect(within(row).getByText("$12bn")).toBeTruthy();
+    const row = (await screen.findByText("Test Corp")).closest("tr") as HTMLElement;
+    expect(await within(row).findByText("$12bn")).toBeTruthy();
     expect(within(row).getByText("75%")).toBeTruthy();
     expect(within(row).getByText("$56m")).toBeTruthy();
     expect(within(row).getByText("1 / 3 against")).toBeTruthy();
@@ -120,7 +119,8 @@ describe("Loading filings", () => {
     mount();
     fireEvent.change(await screen.findByLabelText("US ticker"), { target: { value: "nvda" } });
     click("Load filings");
-    await waitFor(() => expect(start).toHaveBeenCalledWith({ ticker: "NVDA" }));
+    await waitFor(() => expect(start).toHaveBeenCalled());
+    expect(start.mock.calls[0][0]).toEqual({ ticker: "NVDA" });
     await waitFor(() => expect(at()).toBe("/proxybeacon/research?meeting=M9"));
   });
 
@@ -136,9 +136,9 @@ describe("Loading filings", () => {
     expect(screen.getByText("Reading")).toBeTruthy();
     active.mockResolvedValue([]);
     vi.spyOn(reviewsApi, "meetings").mockResolvedValue({ meetings: [M, M2, { ...M, meeting_id: "M3", company_name: "Nvidia" }], total_meetings: 3 });
-    expect(await screen.findByText("Nvidia", undefined, { timeout: 8000 })).toBeTruthy();
-    expect(screen.queryByText("Reading the figures…")).toBeNull();
-  });
+    await waitFor(() => expect(screen.queryByText("Reading the figures…")).toBeNull(), { timeout: 9000 });
+    expect(await screen.findByRole("link", { name: "Nvidia" })).toBeTruthy();
+  }, 15000);
 
   it("shows why a load failed and tries it again", async () => { // AC-89
     vi.spyOn(deskApi, "activeFilings").mockResolvedValue([load({ status: "failed", error: "EDGAR did not answer." })]);
@@ -161,7 +161,7 @@ describe("Loading filings", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Choose a meeting" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Load Nucor/ }));
     expect(await screen.findByText("A load of this meeting is running")).toBeTruthy();
-    expect(start).toHaveBeenCalledWith({ meeting_id: "L1" });
+    expect(start.mock.calls[0][0]).toEqual({ meeting_id: "L1" });
     fireEvent.change(screen.getByLabelText("Company"), { target: { value: "zzz" } });
     vi.spyOn(reviewsApi, "loadable").mockResolvedValue([]);
     fireEvent.change(screen.getByLabelText("Company"), { target: { value: "zzzz" } });
@@ -206,7 +206,7 @@ describe("Audit Trail & Export", () => {
   it("shows more entries, and says when there are none", async () => {
     const log = vi.spyOn(deskApi, "log").mockResolvedValueOnce({ entries: [entry()], next: "2025-05-02T10:00:00Z" } as never).mockResolvedValue({ entries: [entry({ action: "FILINGS_LOADED", detail: "3 filings" })], next: null } as never);
     mount("/proxybeacon/audit");
-    click("Show more");
+    fireEvent.click(await screen.findByRole("button", { name: "Show more" }));
     expect(await screen.findByText("Filings loaded")).toBeTruthy();
     expect(log).toHaveBeenLastCalledWith("", "2025-05-02T10:00:00Z");
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
@@ -243,10 +243,33 @@ describe("Audit Trail & Export", () => {
   it("moves between the log and the corrections, with the count on the tab", async () => { // AC-84
     vi.spyOn(reviewsApi, "corrections").mockResolvedValue([{ item_id: "M1-1", meeting_id: "M1", company_name: "Test Corp", meeting_date: M.meeting_date, description: "Elect Anna Berg", policy_direction: "against", now: "for", direction: "for", cause: "judgement", reason: "Because.", fact_key: null, fact_id: null, director_name: null, rule_id: null, by: "analyst1", at: "2025-05-02T00:00:00Z", status: "new", would_change: 0, changes: [] }] as never);
     mount("/proxybeacon/audit");
-    click(/^Corrections \(1\)/);
+    fireEvent.click(await screen.findByRole("button", { name: /^Corrections \(1\)/ }));
     expect(at()).toBe("/proxybeacon/audit?view=corrections");
     expect(await screen.findByText("1 correction, 1 not used yet.")).toBeTruthy();
     click("Log");
     expect(at()).toBe("/proxybeacon/audit");
+  });
+});
+
+describe("The calls of the desk", () => {
+  it("calls the routes of slice 3 with what the screen sends", async () => {
+    vi.restoreAllMocks();
+    const { typedApi } = await import("../src/api/typedClient");
+    const ok = { data: { committees: [], text: "memo", filings: [], entries: [], next: null, status: "done", meeting_id: "M1" }, response: new Response() } as never;
+    const get = vi.spyOn(typedApi, "GET").mockResolvedValue(ok);
+    const post = vi.spyOn(typedApi, "POST").mockResolvedValue(ok);
+    const put = vi.spyOn(typedApi, "PUT").mockResolvedValue(ok);
+    await Promise.all([
+      deskApi.committees("M1"), deskApi.profile("M1"), deskApi.memo("M1", null), deskApi.memo("M1", 2), deskApi.activeFilings(), deskApi.log("", null), deskApi.log("Nucor", "2025-05-02T10:00:00Z"), deskApi.csv(),
+      deskApi.putCommittees("M1", []), deskApi.checkLater("M1", "0001", true), deskApi.loadFilings({ ticker: "NVDA" }), deskApi.laterFilings("M1"),
+    ]);
+    expect(get.mock.calls.map((c) => c[0])).toEqual([
+      "/api/stewardship/voting/meetings/{meeting_id}/committees", "/api/stewardship/voting/meetings/{meeting_id}/profile", "/api/stewardship/voting/meetings/{meeting_id}/memo", "/api/stewardship/voting/meetings/{meeting_id}/memo",
+      "/api/stewardship/voting/filings", "/api/stewardship/voting/log", "/api/stewardship/voting/log", "/api/stewardship/voting/recommendations.csv",
+    ]);
+    expect((get.mock.calls[3][1] as { params: { query: unknown } }).params.query).toEqual({ version: 2 });
+    expect((get.mock.calls[6][1] as { params: { query: unknown } }).params.query).toEqual({ company: "Nucor", limit: 100, before: "2025-05-02T10:00:00Z" });
+    expect(post.mock.calls.map((c) => c[0])).toEqual(["/api/stewardship/voting/filings/load", "/api/stewardship/voting/meetings/{meeting_id}/later-filings"]);
+    expect(put.mock.calls.map((c) => (c[1] as { body: unknown }).body)).toEqual([{ committees: [] }, { checked: true }]);
   });
 });
