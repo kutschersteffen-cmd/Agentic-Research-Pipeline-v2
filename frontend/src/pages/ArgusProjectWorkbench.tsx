@@ -12,6 +12,7 @@ import { useListSearch } from "../lib/useListSearch";
 import type { ArgusProfileOverrides, DataPointSchema, Project, Proposal } from "../types";
 import { AlwaysReviewed, PickChips, SchemaChecks } from "./ArgusProjectRules";
 import { SettingControl } from "./ArgusProjectSettings";
+import { Icon } from "../components/Icon";
 
 const MIN = 3;
 const MAX = 5;
@@ -294,7 +295,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
       )}
 
       <div className="row-actions aprj-save">
-        {canEdit && <button type="button" className="primary-button" disabled={!project.schema_ref || !countOk || pctBad || working || (!!proposalId && !proposal)} aria-busy={working} onClick={() => start.mutate()}>Run dry run</button>}
+        {canEdit && <button type="button" className="primary-button" disabled={!project.schema_ref || !countOk || pctBad || working || (!!proposalId && !proposal)} aria-busy={working} onClick={() => start.mutate()}><Icon name="Start" />Run dry run</button>}
         {!canEdit && <span className="muted">Only analysts can run a dry run.</span>}
         {start.isError && <span className="error-text" role="alert">{errorDetail(start.error)}</span>}
       </div>

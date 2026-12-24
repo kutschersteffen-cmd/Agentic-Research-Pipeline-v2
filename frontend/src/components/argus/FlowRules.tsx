@@ -4,6 +4,7 @@ import { SchemaChecks, ReviewSection } from "../../pages/ArgusProjectRules";
 import { flowRulesApi, withRules } from "../../lib/argusFlowRules";
 import { projectHref, rulesChange } from "../../lib/argusProjects";
 import type { ArgusFlow as Flow, DataPointSchema, ReviewRules } from "../../types";
+import { Icon } from "../Icon";
 
 /** Saves the rules typed and not saved yet; null while there are none. */
 export type UnsavedRules = RefObject<(() => Promise<Flow>) | null>;
@@ -45,8 +46,8 @@ export function FlowRules({ flow, schema, busy, act, onDirty, unsaved }: {
       <ReviewSection fields={draft.fields} review={draftReview} disabled={fixed} onChange={setDraftReview} />
       {!readOnly && (
         <div className="row-actions aprj-save">
-          <button type="button" className="primary-button" disabled={busy || !dirty} aria-busy={busy} onClick={() => save(draft, draftReview)}>Save rules</button>
-          <button type="button" className="btn-ghost" disabled={busy || !(changed || dirty)} onClick={() => (changed ? save(schema, NO_REVIEW) : (setDraft(stored), setDraftReview(review)))}>Back to the schema's rules</button>
+          <button type="button" className="primary-button" disabled={busy || !dirty} aria-busy={busy} onClick={() => save(draft, draftReview)}><Icon name="Save" />Save rules</button>
+          <button type="button" className="btn-ghost" disabled={busy || !(changed || dirty)} onClick={() => (changed ? save(schema, NO_REVIEW) : (setDraft(stored), setDraftReview(review)))}><Icon name="Back" />Back to the schema's rules</button>
           <span className="muted" role="status">{dirty ? "Not saved yet." : changed ? "Saved for this extraction." : ""}</span>
         </div>
       )}

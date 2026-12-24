@@ -15,6 +15,7 @@ import { ExportStewardship } from "./ExportStewardship";
 import { ExtractMissing, type GapId } from "./ExtractMissing";
 import { LogContact } from "./LogContact";
 import { StartEngagement } from "./StartEngagement";
+import { PageIcon } from "../../../components/Icon";
 import { COMPANY_TABS, type CompanyTab } from "./companyTabs";
 import { useLedgerTab, useStoredFiles } from "./companyQueries";
 import { filingText, webUrl } from "./ledgerFormat";
@@ -109,13 +110,13 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
         <p className="page-what">{[head.identifiers.find((i) => i.scheme === "ISIN")?.value, head.ticker, head.sector, countryName(head.country)].filter(Boolean).join(" · ")}</p>
         {mayAct && (
           <div className="scr-actions">
-            {ACTIONS.filter(([id]) => isOn(id, tab)).map(([id, label]) => <button key={id} type="button" className={id === "log" ? "co-primary" : "secondary"} aria-pressed={action === id} onClick={() => openAction(id)}>{label}</button>)}
+            {ACTIONS.filter(([id]) => isOn(id, tab)).map(([id, label]) => <button key={id} type="button" className={id === "log" ? "co-primary" : "secondary"} aria-pressed={action === id} onClick={() => openAction(id)}><PageIcon page={label} />{label}</button>)}
           </div>
         )}
       </div>
       <nav className="co-tabs" role="tablist" aria-label="Company">
         {COMPANY_TABS.map(([id, label]) => (
-          <a key={id} role="tab" aria-selected={id === tab} href={`#/companies/${encodeURIComponent(companyRef)}/${id}`}>{label}</a>
+          <a key={id} role="tab" aria-selected={id === tab} href={`#/companies/${encodeURIComponent(companyRef)}/${id}`}><PageIcon page={label} />{label}</a>
         ))}
       </nav>
       {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} onExtract={onExtract} openSource={openSource} />}

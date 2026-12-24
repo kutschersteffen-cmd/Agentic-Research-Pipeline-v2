@@ -9,6 +9,7 @@ import {
 } from "./format";
 import { Labeled } from "./Labeled";
 import { WorkButton } from "../../../../components/WorkButton";
+import { Icon } from "../../../../components/Icon";
 
 type View = components["schemas"]["BenchmarkView"];
 const NOT_A_DIFFERENCE = ["equal", "both_empty"];
@@ -57,7 +58,7 @@ export function CompareStep({ bm, canEdit, schemaName }: { bm: View; canEdit: bo
             </select>
           )}
         </Labeled>
-        <WorkButton className="secondary" onClick={() => downloadComparison(bm.benchmark_id, data.run.run_id as string, data.period_end).catch((e: Error) => setError(e.message))}>
+        <WorkButton className="secondary" onClick={() => downloadComparison(bm.benchmark_id, data.run.run_id as string, data.period_end).catch((e: Error) => setError(e.message))}><Icon name="Download" />
           Export CSV
         </WorkButton>
       </div>

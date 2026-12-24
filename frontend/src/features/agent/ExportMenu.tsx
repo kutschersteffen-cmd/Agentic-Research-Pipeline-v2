@@ -3,6 +3,7 @@ import { scanTurnDisclosure } from "../../lib/disclosureGuard";
 import { copyTurnToClipboard, downloadTurnFile, type TurnFileFormat } from "../../lib/turnExport";
 import type { AgentTurn } from "../../types";
 import { markPressed } from "../../lib/pressedButton";
+import { Icon } from "../../components/Icon";
 
 const FILES: { fmt: TurnFileFormat; label: string }[] = [
   { fmt: "xlsx", label: "Excel" }, { fmt: "pptx", label: "PowerPoint" }, { fmt: "docx", label: "Word" }, { fmt: "pdf", label: "PDF" },
@@ -75,7 +76,7 @@ export function ExportMenu({ turn }: { turn: AgentTurn }) {
       {open && (
         <span className="ag-pop" id={menu} role="group" aria-label="Export as">
           {FILES.map(({ fmt, label }) => <button key={fmt} type="button" onClick={() => void run(() => downloadTurnFile(turn, fmt))}>{label}</button>)}
-          <button type="button" onClick={() => void run(() => copyTurnToClipboard(turn), "Copied")}>Copy the text</button>
+          <button type="button" onClick={() => void run(() => copyTurnToClipboard(turn), "Copied")}><Icon name="Copy" />Copy the text</button>
         </span>
       )}
       <span className="visually-hidden" role="status">{state.note}</span>

@@ -4,6 +4,7 @@ import { SidePanel } from "../../../components/workbench/SidePanel";
 import { detailOf } from "../../../lib/board";
 import type { AlertRule, S } from "../../../types";
 import { alertReads, clearAlerts, deleteRule } from "./queries";
+import { Icon } from "../../../components/Icon";
 
 /** Deletes a rule. Its live alerts have to be decided first, all with one status and one reason. */
 export function DeleteRulePanel({ rule, live, onDeleted, onClose }: { rule: AlertRule; live: number; onDeleted: () => void; onClose: () => void }) {
@@ -35,7 +36,7 @@ export function DeleteRulePanel({ rule, live, onDeleted, onClose }: { rule: Aler
             <>
               <p>{`Delete "${rule.name}"? It raises no new alerts then.`}</p>
               <div className="wg-actions">
-                <button type="button" className="wg-button" autoFocus={!clear.isIdle} disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => remove.mutate()}>Delete</button>
+                <button type="button" className="wg-button" autoFocus={!clear.isIdle} disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => remove.mutate()}><Icon name="Remove" />Delete</button>
                 <button type="button" className="wg-button" onClick={onClose}>Keep</button>
               </div>
             </>

@@ -7,6 +7,7 @@ import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
 import { RULEBOOK_SCHEMA_ID } from "../../data_hub/definitions/schemaEdit";
 import { useSource } from "./queries";
 import { WORKSPACE_NAMES } from "./tables";
+import { Icon } from "../../../components/Icon";
 
 /** `v2 · draft · 3 fields`, for a released or read-only schema also where it is used. */
 function headLine(schema: DataPointSchema, row: SchemaOverviewRow | undefined, holds: string): string {
@@ -22,7 +23,7 @@ export function NextSteps({ latest, quiet }: { latest: DataPointSchema; quiet?: 
   return (
     <>
       <button type="button" className="secondary" onClick={to("test")}>Test</button>
-      {!latest.release_flag && <button type="button" className={quiet ? "secondary" : undefined} onClick={to("release")}>Release</button>}
+      {!latest.release_flag && <button type="button" className={quiet ? "secondary" : undefined} onClick={to("release")}><Icon name="Approve" />Release</button>}
     </>
   );
 }

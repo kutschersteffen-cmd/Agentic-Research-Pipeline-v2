@@ -10,6 +10,8 @@ import { runTypeLabel, when } from "../lib/runs";
 import { isActive, listedRuns, runPercent } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
 import type { RunManifest } from "../types";
+import { StatusPill } from "../components/StatusPill";
+import { Icon, RunIcon } from "../components/Icon";
 
 type StatusFilter = "all" | "draft" | "running" | "failed" | "completed";
 
@@ -37,8 +39,8 @@ export function ArgusView({ search }: { search: string }) {
   const runRow = (r: RunManifest) => (
     <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus?run=${encodeURIComponent(r.run_id)}`; showPanel(); })}>
       <td className="run-name" title={r.run_id}>{label(r)}</td>
-      <td>{runTypeLabel(r.run_type)}</td>
-      <td><span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span></td>
+      <td className="run-type"><RunIcon type={r.run_type} />{runTypeLabel(r.run_type)}</td>
+      <td><StatusPill status={r.status} /></td>
       <td className="mono">{r.completed_count + r.failed_count}/{r.company_count} · {runPercent(r)}%</td>
       <td className="mono">{when(r.created_at)}</td>
       <td>
@@ -56,7 +58,7 @@ export function ArgusView({ search }: { search: string }) {
   return (
     <section className="scr">
       <ScreenHead title="Overview">
-        <a className="button-link" href="#/argus/new">Start extraction</a>
+        <a className="button-link" href="#/argus/new"><Icon name="Start" />Start extraction</a>
       </ScreenHead>
       <div className="wb-chips" role="group" aria-label="Filter runs by status">
         {([["all", `All (${runs.length})`], ["draft", `Drafts (${drafts.length})`], ["running", `Running (${activeCount})`], ["failed", `Failed (${failedCount})`], ["completed", `Completed (${doneCount})`]] as [StatusFilter, string][]).map(([id, text]) => (

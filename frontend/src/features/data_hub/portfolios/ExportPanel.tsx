@@ -4,6 +4,7 @@ import { paletteStyle, type PaletteName } from "../../../components/charts/palet
 import { SidePanel } from "../../../components/workbench/SidePanel";
 import { detailOf } from "../../../lib/board";
 import { exportWidgets, type ExportFormat, type ExportWidget } from "./exportFile";
+import { Icon } from "../../../components/Icon";
 
 const FORMATS: { id: ExportFormat; label: string }[] = [
   { id: "xlsx", label: "Excel (.xlsx), table and chart" },
@@ -34,7 +35,7 @@ export function ExportPanel({ choices, palette, onClose }: { choices: ExportChoi
             {FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
           </select>
         </label>
-        <button type="submit" className="wg-done" disabled={file.isPending} aria-busy={file.isPending}>Create file</button>
+        <button type="submit" className="wg-done" disabled={file.isPending} aria-busy={file.isPending}><Icon name="Add" />Create file</button>
         {file.isSuccess && <p role="status">The file is ready. You find it in your downloads.</p>}
         {file.isError && <p className="error-text" role="alert">{`The file could not be created. ${detailOf(file.error)}`}</p>}
       </form>

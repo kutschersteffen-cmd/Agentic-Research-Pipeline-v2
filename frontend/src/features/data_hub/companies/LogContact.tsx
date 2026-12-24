@@ -7,6 +7,7 @@ import { logContact, setObjective } from "./api";
 import { useStewardshipChanged, useStewardshipPage } from "./companyQueries";
 import { byNewestContact, contactPath, dated, KIND_WORDS, SENT_TEXT, today, wasDue, type Engagement } from "./stewardshipPage";
 import "./companyPanel.css";
+import { Icon } from "../../../components/Icon";
 
 type Kind = S["ContactIn"]["kind"];
 type Point = S["PointIn"];
@@ -42,7 +43,7 @@ function Points({ points, onChange }: { points: Point[]; onChange: (points: Poin
           <textarea rows={2} aria-label={`Answer ${i + 1}`} placeholder="Their answer" value={p.answer ?? ""} onChange={(e) => set(i, { answer: e.target.value })} />
         </div>
       ))}
-      <button type="button" className="secondary" onClick={() => onChange([...points, NO_POINT])}>Add question</button>
+      <button type="button" className="secondary" onClick={() => onChange([...points, NO_POINT])}><Icon name="Add" />Add question</button>
     </fieldset>
   );
 }
@@ -116,7 +117,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       </details>
       {save.isError && <p className="error-text" role="alert">{save.error.message}</p>}
       <div className="row-actions">
-        <button type="submit" disabled={save.isPending} aria-busy={save.isPending}>Save</button>
+        <button type="submit" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
         <button type="button" className="secondary" onClick={close}>Cancel</button>
       </div>
     </form>

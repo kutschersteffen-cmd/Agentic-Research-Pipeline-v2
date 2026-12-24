@@ -13,6 +13,7 @@ import { errorDetail } from "../lib/themeLayers";
 import { graphUrl } from "../lib/themeGraphView";
 import { needsOther, type Me } from "../lib/reviewKeys";
 import type { S } from "../types";
+import { Icon } from "../components/Icon";
 
 type Link = S["DriverLink"];
 type Evidence = Record<string, unknown>;
@@ -89,7 +90,7 @@ function LinksSection({ driverId, links, me }: { driverId: string; links: Link[]
           </table>
         </div>
       )}
-      {me?.role !== "viewer" && (adding ? <AddLink driverId={driverId} onDone={() => setAdding(false)} /> : <p className="drv-actions"><button type="button" onClick={() => setAdding(true)}>Add link</button></p>)}
+      {me?.role !== "viewer" && (adding ? <AddLink driverId={driverId} onDone={() => setAdding(false)} /> : <p className="drv-actions"><button type="button" onClick={() => setAdding(true)}><Icon name="Add" />Add link</button></p>)}
     </section>
   );
 }
@@ -117,13 +118,13 @@ function Review({ driverId, link, me }: { driverId: string; link: Link; me: Me }
       {rejecting ? (
         <div className="drv-reason">
           <Field label="Reason"><input type="text" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
-          <button type="button" disabled={reason.trim() === "" || decide.isPending} aria-busy={decide.isPending} onClick={() => run("reject")}>Confirm reject</button>
+          <button type="button" disabled={reason.trim() === "" || decide.isPending} aria-busy={decide.isPending} onClick={() => run("reject")}><Icon name="Reject" />Confirm reject</button>
           <button type="button" className="secondary" onClick={() => setRejecting(false)}>Cancel</button>
         </div>
       ) : (
         <>
-          <button type="button" disabled={own || decide.isPending} aria-busy={decide.isPending} title={title} onClick={() => run("approve")}>Approve</button>
-          <button type="button" className="secondary" disabled={own || decide.isPending} title={title} onClick={() => setRejecting(true)}>Reject</button>
+          <button type="button" disabled={own || decide.isPending} aria-busy={decide.isPending} title={title} onClick={() => run("approve")}><Icon name="Approve" />Approve</button>
+          <button type="button" className="secondary" disabled={own || decide.isPending} title={title} onClick={() => setRejecting(true)}><Icon name="Reject" />Reject</button>
         </>
       )}
       {error && <p className="error-text" role="alert">{error}</p>}
@@ -217,7 +218,7 @@ function AddLink({ driverId, onDone }: { driverId: string; onDone: () => void })
       <Field label="Location"><input name="location" required placeholder="Art. 2" /></Field>
       {error && <p className="error-text drv-wide" role="alert">{error}</p>}
       <p className="drv-actions drv-wide">
-        <button type="submit" disabled={save.isPending} aria-busy={save.isPending}>Save link</button>
+        <button type="submit" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save link</button>
         <button type="button" className="secondary" onClick={onDone}>Cancel</button>
       </p>
     </form>

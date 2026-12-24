@@ -4,6 +4,7 @@ import { detailOf } from "../../../lib/board";
 import { useListChange } from "./api";
 import { isComplete, type Listed, type ThemeId } from "./engagementList";
 import { ThemePick } from "./ThemePick";
+import { Icon } from "../../../components/Icon";
 
 type Props = { year: number; company: Listed; onSaved: () => void; onCancel: () => void; onClose: () => void };
 
@@ -24,7 +25,7 @@ export function ChangeThemes({ year, company, onSaved, onCancel, onClose }: Prop
         <p className="muted">The themes before stay in the history.</p>
         {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
         <div className="row-actions">
-          <button type="submit" className="btn-primary" disabled={!isComplete(form) || save.isPending} aria-busy={save.isPending}>Save</button>
+          <button type="submit" className="btn-primary" disabled={!isComplete(form) || save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
           <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
         </div>
       </form>

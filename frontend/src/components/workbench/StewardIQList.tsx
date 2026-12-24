@@ -1,5 +1,6 @@
 import "../../styles/stewardMeridian.css";
 import { useQuery } from "@tanstack/react-query";
+import { Icon, PageIcon } from "../Icon";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { reviewKeys, reviewsApi } from "../../features/stewardiq/proxybeacon/reviews";
@@ -39,7 +40,7 @@ export function StewardIQList({ hash, search, onPick }: { hash: string; search?:
     <aside className="wb-list" aria-label="StewardIQ" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
       <div className="wb-list-body">
         <h2><a href="#/stewardiq">StewardIQ</a></h2>
-        {me && me.role !== "viewer" && <button type="button" className="secondary st-nav-log" aria-current={hash.startsWith("#/stewardiq/log") ? "page" : undefined} onClick={() => { navigate("/stewardiq/log"); onPick(); }}>Log contact</button>}
+        {me && me.role !== "viewer" && <button type="button" className="secondary st-nav-log" aria-current={hash.startsWith("#/stewardiq/log") ? "page" : undefined} onClick={() => { navigate("/stewardiq/log"); onPick(); }}><Icon name="Note" />Log contact</button>}
         {groups.map((g) => (
           <div key={g.title}>
             {g.title !== w.name && g.title !== w.short && <h3>{g.title}</h3>}
@@ -47,19 +48,19 @@ export function StewardIQList({ hash, search, onPick }: { hash: string; search?:
               {g.links.map(([href, label]) => href === PROXY_DESK ? (
                 <li key={href}>
                   <div className="wb-list-row">
-                    <a href={href} aria-current={here === href && !open ? "page" : undefined}>{label}</a>
+                    <a href={href} aria-current={here === href && !open ? "page" : undefined}><PageIcon page={label} />{label}</a>
                     <button type="button" className="wb-tree-toggle" aria-label={`${open ? "Collapse" : "Expand"} Proxy Desk views`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
                       {open ? "▾" : "▸"}
                     </button>
                   </div>
                   {open && (
                     <ul className="wb-list-views" aria-label="Proxy Desk views">
-                      {PROXY_DESK_VIEWS.map(([to, name]) => <li key={to}><a href={to} aria-current={view === to ? "page" : undefined}>{name}{to === AUDIT && view && <OpenCorrections />}</a></li>)}
+                      {PROXY_DESK_VIEWS.map(([to, name]) => <li key={to}><a href={to} aria-current={view === to ? "page" : undefined}><PageIcon page={name} />{name}{to === AUDIT && view && <OpenCorrections />}</a></li>)}
                     </ul>
                   )}
                   {open && <FilingsList open={new URLSearchParams(search).get("meeting")} />}
                 </li>
-              ) : <li key={href}><a href={href} aria-current={here === href ? "page" : undefined}>{label}</a></li>)}
+              ) : <li key={href}><a href={href} aria-current={here === href ? "page" : undefined}><PageIcon page={label} />{label}</a></li>)}
             </ul>
           </div>
         ))}

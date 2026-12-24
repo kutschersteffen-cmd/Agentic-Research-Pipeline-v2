@@ -6,6 +6,7 @@ import { importingLine, importResultLine } from "../lib/progress";
 import { useMe } from "../lib/reviewer";
 import { errorDetail } from "../lib/themeLayers";
 import type { RfpDocument, RfpLibraryEntry } from "../types";
+import { Icon } from "../components/Icon";
 
 /** The Library tab of RFP answers: the answer library and the reference documents, which every draft is written from. */
 export function RfpLibrary() {
@@ -167,7 +168,7 @@ function ReferenceDocuments({ approver }: { approver: boolean }) {
             </select>
           </label>
           {/* aria-disabled, not disabled: a focused button that becomes disabled drops focus to <body> */}
-          <button aria-disabled={busy} aria-busy={busy}>Upload document</button>
+          <button aria-disabled={busy} aria-busy={busy}><Icon name="Upload" />Upload document</button>
         </form>
       )}
       <div className="table-wrap">

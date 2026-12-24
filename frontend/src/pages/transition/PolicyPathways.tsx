@@ -9,6 +9,7 @@ import {
 import { useSourceViewer } from "./DocViewer";
 import { RatingMark, StatusMark } from "./marks";
 import { ResearchPane } from "./ResearchPane";
+import { Icon } from "../../components/Icon";
 
 const cellHref = (code: string, region: string) => `#/transition/pathways/cell/${encodeURIComponent(code)}/${encodeURIComponent(region)}`;
 const sectorHref = (sector: string) => `#/transition/pathways/sector/${encodeURIComponent(sector)}`;
@@ -205,7 +206,7 @@ function CellForm({ cell, code, region, onSaved }: { cell: MatrixCell; code: str
       <label className="ti-field">Evidence narrative<textarea rows={3} value={evidence} onChange={(e) => setEvidence(e.target.value)} /></label>
       <label className="ti-field">Rationale<textarea rows={2} value={rationale} onChange={(e) => setRationale(e.target.value)} /></label>
       <div className="toolbar">
-        <button type="button" onClick={() => act(() => workbench.proposeCell(code, region, { rating, confidence, evidence: evidence || null, rationale: rationale || null }))}>Save as proposal</button>
+        <button type="button" onClick={() => act(() => workbench.proposeCell(code, region, { rating, confidence, evidence: evidence || null, rationale: rationale || null }))}><Icon name="Save" />Save as proposal</button>
         {cell.proposed && canRatify && <button type="button" className="secondary" onClick={() => act(() => workbench.ratifyCell(code, region))}>Ratify ✎ Proposed {cell.proposed.rating}</button>}
         {cell.proposed && !canRatify && <span className="muted">An approver ratifies the proposal.</span>}
       </div>
@@ -294,7 +295,7 @@ function PathwayForm({ p, onSaved }: { p: Pathway; onSaved: () => void }) {
       <h2 id="ti-bench">Benchmark editor</h2>
       <label>Low-carbon capex benchmark (%){" "}<input inputMode="decimal" value={capex} onChange={(e) => setCapex(e.target.value)} className="ti-num" /></label>
       <div className="toolbar">
-        <button type="button" disabled={!(capex.trim() && Number.isFinite(n))} onClick={() => act(() => workbench.proposePathway(p.sector, { low_carbon_capex_pct: n }))}>Save as proposal</button>
+        <button type="button" disabled={!(capex.trim() && Number.isFinite(n))} onClick={() => act(() => workbench.proposePathway(p.sector, { low_carbon_capex_pct: n }))}><Icon name="Save" />Save as proposal</button>
         {p.proposed && canRatify && <button type="button" className="secondary" onClick={() => act(() => workbench.ratifyPathway(p.sector))}>Ratify ✎ Proposed</button>}
         {p.proposed && !canRatify && <span className="muted">An approver ratifies the proposal.</span>}
       </div>

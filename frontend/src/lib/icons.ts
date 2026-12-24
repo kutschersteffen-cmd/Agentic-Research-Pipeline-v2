@@ -40,6 +40,7 @@ export const PAGE_ICONS: Partial<Record<string, IconName>> = {
   "What-If Simulator": "Simulation", "Voting Analytics": "Analytics", "Review Queue": "Review", Settings: "Settings",
   "Reference Library": "Report", "Schema Workbench": "Settings", "Transition Barriers": "Exclude", "Plan Assessments": "Transition", Benchmarks: "Target",
   "Outlook & Tracker": "Meeting", Feeds: "Refresh", "Security Master": "Security", Release: "Approve", "Data Library": "Report",
+  Ledger: "Results", Transition: "Transition", Stewardship: "Engagement", "Log engagement": "Note", "Start engagement": "Start", "Extract missing values": "Source", "Export fact sheet": "Download", Export: "Download",
   "All companies": "Company", Presentations: "Analytics", "RFP answers": "Letter", "Standard reports": "Report",
 };
 
@@ -51,7 +52,7 @@ export const RUN_ICONS: Partial<Record<string, IconName>> = {
 
 /** What a task of the Inbox is about, by the start of its id (backend `arp/api/inbox/`). */
 const TASK_ICONS: [string, IconName][] = [
-  ["items:discovered_document", "Document"], ["values:", "Source"], ["theme:", "Company"], ["rfp:", "Letter"], ["steward:triage_item:capture", "Voice"], ["steward:triage_item:voice", "Voice"],
+  ["items:discovered_document", "Document"], ["values:", "Source"], ["theme:", "Company"], ["rfp:", "Letter"], ["steward:triage_item:capture", "Voice"], ["steward:triage_item:voice", "Engagement"],
   ["steward:triage_item:commitment", "Date"], ["steward:triage_item:e6", "Letter"], ["steward:", "Engagement"], ["run:", "Failed"], ["data_state:", "Outdated"],
 ];
 export const taskIcon = (id: string): IconName => TASK_ICONS.find(([start]) => id.startsWith(start))?.[1] ?? "Note";

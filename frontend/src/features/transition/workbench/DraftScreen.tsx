@@ -11,6 +11,7 @@ import { openDraft, stopDraft } from "./queries";
 import { keepOrigin } from "./tables";
 import type { Arrival } from "./useArrival";
 import { WideSplit } from "./WideSplit";
+import { Icon } from "../../../components/Icon";
 
 /** `#/transition/workbench/new?draft=<id>`: a draft while ARP writes it, when it is ready to open, and when it failed. */
 export function DraftScreen({ draftId, mayEdit }: { draftId: string; mayEdit: boolean }) {
@@ -66,7 +67,7 @@ function WrittenDraft({ draft, mayEdit }: { draft: SchemaDraft; mayEdit: boolean
         <div className="toolbar">
           {ready
             ? <button type="button" disabled={busy} aria-busy={busy} onClick={() => void open()}>Open the draft</button>
-            : <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => void act(() => stopDraft(draft.draft_id))}>Stop</button>}
+            : <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => void act(() => stopDraft(draft.draft_id))}><Icon name="Stop" />Stop</button>}
         </div>
       )}
     </WideSplit>
@@ -88,7 +89,7 @@ function FailedDraft({ draft, mayEdit }: { draft: SchemaDraft; mayEdit: boolean 
       <p className="muted">Nothing was saved. Upload a version with selectable text, or describe what you want to know.</p>
       {mayEdit && (
         <div className="toolbar">
-          <button type="button" onClick={() => again("upload")}>Upload another file</button>
+          <button type="button" onClick={() => again("upload")}><Icon name="Upload" />Upload another file</button>
           <button type="button" className="secondary" onClick={() => again("describe")}>Describe it instead</button>
         </div>
       )}

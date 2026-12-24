@@ -39,6 +39,7 @@ import { VIEWS } from "./views";
 import { WidgetBoard, inExport, type OwnContent } from "./WidgetBoard";
 import type { OpenRow, PortfolioWidget, Side } from "./widgets";
 import { WorkButton } from "../../../components/WorkButton";
+import { Icon, PageIcon } from "../../../components/Icon";
 
 type View = (typeof VIEWS)[number]["id"];
 
@@ -134,7 +135,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
       {query.isError && !noAccess && (
         <>
           <p className="error-text" role="alert">The figures could not be loaded.</p>
-          <WorkButton onClick={() => query.refetch()}>Try again</WorkButton>
+          <WorkButton onClick={() => query.refetch()}><Icon name="Refresh" />Try again</WorkButton>
         </>
       )}
       {portfolio?.positions.length === 0 && (
@@ -244,7 +245,7 @@ function ViewTabs({ shown }: { shown: Shown }) {
   }, [shown.view]);
   return (
     <nav className="wb-tabs" aria-label="Views" ref={tabs}>
-      {VIEWS.map((v) => <a key={v.id} href={addressOf({ ...shown, view: v.id })} aria-current={v.id === shown.view ? "page" : undefined}>{v.label}</a>)}
+      {VIEWS.map((v) => <a key={v.id} href={addressOf({ ...shown, view: v.id })} aria-current={v.id === shown.view ? "page" : undefined}><PageIcon page={v.label} />{v.label}</a>)}
     </nav>
   );
 }
@@ -258,7 +259,7 @@ function NoComparison({ id, alone, failed, loading, onRetry }: { id: string; alo
   return (
     <>
       <p className="error-text" role="alert">{`The comparison with ${name} could not be loaded. You see ${alone} alone.`}</p>
-      <button type="button" onClick={onRetry}>Try again</button>
+      <button type="button" onClick={onRetry}><Icon name="Refresh" />Try again</button>
     </>
   );
 }

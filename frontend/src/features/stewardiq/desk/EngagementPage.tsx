@@ -22,6 +22,7 @@ import { Joint } from "./Joint";
 import { JointForm } from "./JointForm";
 import { ReopenForm } from "./ReopenForm";
 import { VoteForm } from "./VoteForm";
+import { Icon } from "../../../components/Icon";
 
 type Promise_ = S["Promise"];
 type Form = "goal" | "escalate" | "joint" | "close" | "reopen" | { check: Promise_ } | { vote: Line };
@@ -39,7 +40,7 @@ function NoReply({ page, onEscalate }: { page: OnePage; onEscalate: () => void }
       <span className="wg-actions">
         <a className="wg-button" href={engagementPath(page.engagement_id, "letter")}>Send a reminder</a>
         <button type="button" className="wg-button" disabled={wait.isPending} onClick={() => wait.mutate(() => actions.wait(page.engagement_id, 30))}>Wait 30 days</button>
-        <button type="button" className="wg-button" onClick={onEscalate}>Escalate</button>
+        <button type="button" className="wg-button" onClick={onEscalate}><Icon name="Escalation" />Escalate</button>
       </span>
       {wait.isError && <p className="error-text" role="alert">{detailOf(wait.error)}</p>}
     </div>
@@ -120,11 +121,11 @@ function Record({ page, mayChange, onReopen, onForm, onLog, onCompany }: RecordP
         <div className="dk-next">
           <p><b>{next?.text ?? "No next step yet"}</b>{next?.due && <small className={isLate(next.due) ? "dk-amber" : undefined}>{dueText(next.due)}</small>}</p>
           <span className="wg-actions">
-            {mayChange && !silent && !talk && <button type="button" className="wg-button" onClick={() => onForm("escalate")}>Escalate</button>}
+            {mayChange && !silent && !talk && <button type="button" className="wg-button" onClick={() => onForm("escalate")}><Icon name="Escalation" />Escalate</button>}
             {mayChange && !talk && !page.joint && <button type="button" className="wg-button" onClick={() => onForm("joint")}>Join other investors</button>}
             {mayChange && !silent && <a className="wg-button" href={engagementPath(page.engagement_id, "letter")}>Write a letter</a>}
             <a className="wg-button" href={engagementPath(page.engagement_id, "prepare")}>Prepare</a>
-            {log && <button type="button" className="btn-primary" onClick={log}>Log contact</button>}
+            {log && <button type="button" className="btn-primary" onClick={log}><Icon name="Note" />Log contact</button>}
           </span>
         </div>
       )}

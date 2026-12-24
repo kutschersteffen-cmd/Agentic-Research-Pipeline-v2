@@ -6,6 +6,7 @@ import { LinkToData } from "./LinkToData";
 import { Pairs } from "./Pairs";
 import { EVERY, expectationPath, metWhen, type Expectation, type Guidelines } from "./standards";
 import { standards, useStandardsChange, useThemeNames } from "./standardsApi";
+import { Icon } from "../../../components/Icon";
 
 type View = "expectation" | "link" | "versions";
 const companies = (n: number): string => `${n.toLocaleString("en")} ${n === 1 ? "company" : "companies"}`;
@@ -35,7 +36,7 @@ function Versions({ expectation: e, onBack }: { expectation: Expectation; onBack
           </tbody>
         </table>
       </div>
-      <div className="row-actions"><button type="button" className="wg-button" onClick={onBack}>Back</button></div>
+      <div className="row-actions"><button type="button" className="wg-button" onClick={onBack}><Icon name="Back" />Back</button></div>
     </>
   );
 }
@@ -44,13 +45,13 @@ function Versions({ expectation: e, onBack }: { expectation: Expectation; onBack
 function Remove({ expectation: e, onRemoved }: { expectation: Expectation; onRemoved: () => void }) {
   const [asked, setAsked] = useState(false);
   const change = useStandardsChange();
-  if (!asked) return <button type="button" className="wg-button" onClick={() => setAsked(true)}>Remove</button>;
+  if (!asked) return <button type="button" className="wg-button" onClick={() => setAsked(true)}><Icon name="Remove" />Remove</button>;
   return (
     <div className="dk-remove">
       <p>Remove this expectation? Open engagements keep their goals.</p>
       {change.isError && <p className="error-text" role="alert">{detailOf(change.error)}</p>}
       <div className="row-actions">
-        <button type="button" className="btn-primary" disabled={change.isPending} onClick={() => change.mutate(() => standards.remove(e.id, e.version), { onSuccess: onRemoved })}>Remove</button>
+        <button type="button" className="btn-primary" disabled={change.isPending} onClick={() => change.mutate(() => standards.remove(e.id, e.version), { onSuccess: onRemoved })}><Icon name="Remove" />Remove</button>
         <button type="button" className="secondary" onClick={() => setAsked(false)}>Keep</button>
       </div>
     </div>
@@ -74,7 +75,7 @@ function Overview({ expectation: e, guidelines, mayChange, onClose, onView }: Pr
       {related.length > 0 && <section><h3>Voting guidelines on this theme</h3>{related.map((g) => <p key={g.id}>{g.text}</p>)}</section>}
       <div className="row-actions">
         {mayChange && <a className="wg-button" href={expectationPath(e.id, "edit")}>Edit</a>}
-        <button type="button" className="wg-button" onClick={() => onView("versions")}>Versions</button>
+        <button type="button" className="wg-button" onClick={() => onView("versions")}><Icon name="History" />Versions</button>
         {mayChange && <Remove expectation={e} onRemoved={onClose} />}
         <button type="button" className="wg-button" onClick={onClose}>Close</button>
       </div>

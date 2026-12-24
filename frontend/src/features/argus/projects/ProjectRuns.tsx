@@ -17,6 +17,7 @@ import { useProjectRuns } from "./ProjectOverview";
 import { SearchList } from "./SearchList";
 import { StartRun } from "./StartRun";
 import { useCanEdit } from "./useCanEdit";
+import { StatusPill } from "../../../components/StatusPill";
 
 const companies = (n: number) => `${n} ${n === 1 ? "company" : "companies"}`;
 
@@ -103,7 +104,7 @@ function CompaniesOfRun({ project, run }: { project: Project; run: RunManifest }
               {shown.map((c) => (
                 <tr key={c.company_id} aria-selected={c === chosen} {...activatable(() => { setChosen(c.company_id); showPanel(); })}>
                   <td>{c.name}</td>
-                  <td><span className={`status-pill status-${c.status}`}>{c.status.replace(/_/g, " ")}</span></td>
+                  <td><StatusPill status={c.status} /></td>
                   <td className="mono aprj-wide-only">{c.fields}</td>
                   <td className="mono" data-need={c.open > 0 || undefined}>{c.open}</td>
                 </tr>
@@ -138,7 +139,7 @@ export function ProjectRuns({ project, search }: { project: Project; search: str
                   <td>{companies(r.company_count)}</td>
                   <td className="aprj-wide-only">{project.addons.find((a) => a.addon_id === r.params.project_addon)?.label ?? "Main schema"}</td>
                   <td>
-                    <span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span>
+                    <StatusPill status={r.status} />
                     {r.failed_count > 0 && <> · <span className="mono">{r.failed_count}</span> failed</>}
                   </td>
                   <td className="mono">{when(r.created_at)}</td>

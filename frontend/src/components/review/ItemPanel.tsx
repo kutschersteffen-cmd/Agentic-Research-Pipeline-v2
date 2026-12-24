@@ -8,6 +8,7 @@ import type { FieldDefinition, ItemContext, ReviewItem } from "../../types";
 import { ReportAnswers } from "../ReportAnswers";
 import { ValueTrace } from "../TraceLines";
 import { PdfPageView } from "../PdfPageView";
+import { Icon } from "../Icon";
 
 const ZOOM = { min: 50, max: 200, step: 10, start: 100 };
 const two = (n: number | null | undefined) => (typeof n === "number" ? n.toFixed(2) : "—");
@@ -166,7 +167,7 @@ function OverrideForm({ onConfirm, onCancel }: { onConfirm: (value: string) => v
     <form className="rv-override" onSubmit={submit}>
       <label htmlFor="rv-corrected">Corrected value</label>
       <input id="rv-corrected" autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onCancel()} />
-      <button type="submit" disabled={!typed.trim()}>Confirm</button>
+      <button type="submit" disabled={!typed.trim()}><Icon name="Approve" />Confirm</button>
       <button type="button" className="rv-ghost" onClick={onCancel}>Cancel</button>
     </form>
   );
@@ -194,9 +195,9 @@ export function ItemHead({ overriding, ready, busy, error, loadFailed, onNote, o
         <textarea maxLength={1000} rows={1} value={note} onChange={(e) => { setNote(e.target.value); onNote(e.target.value); }} />
       </label>
       <div className="rv-actions">
-        <button type="button" disabled={!ready} aria-busy={busy} onClick={() => onDecide("approve")}>Approve</button>
+        <button type="button" disabled={!ready} aria-busy={busy} onClick={() => onDecide("approve")}><Icon name="Approve" />Approve</button>
         <button type="button" className="rv-ghost" disabled={!ready} onClick={onOpenOverride}>Override</button>
-        <button type="button" className="rv-ghost rv-reject" disabled={!ready} aria-busy={busy} onClick={() => onDecide("reject")}>Reject</button>
+        <button type="button" className="rv-ghost rv-reject" disabled={!ready} aria-busy={busy} onClick={() => onDecide("reject")}><Icon name="Reject" />Reject</button>
       </div>
       {overriding && <OverrideForm onConfirm={onOverride} onCancel={onCloseOverride} />}
       {error && <p className="rv-error" role="alert">{error}</p>}

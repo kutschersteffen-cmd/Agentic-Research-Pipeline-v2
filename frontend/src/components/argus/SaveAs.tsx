@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { errorDetail } from "../../lib/barrier";
 import { savedApi, savedProfilesQuery } from "../../lib/argusSaved";
 import type { ArgusFlow as Flow } from "../../types";
+import { Icon } from "../Icon";
 
 type What = "study" | "profile";
 
@@ -59,8 +60,8 @@ export function StartBar({ flow, busy, children, start, onSaved }: { flow: Flow;
         </form>
       )}
       <div className="flow-start-buttons">
-        <button type="button" className="secondary" disabled={busy || saving || !flow.companies.length} aria-expanded={what === "study"} onClick={() => ask("study")}>Save study</button>
-        <button type="button" className="secondary" disabled={busy || saving || !flow.schema_choice} aria-expanded={what === "profile"} onClick={() => ask("profile")}>Save profile</button>
+        <button type="button" className="secondary" disabled={busy || saving || !flow.companies.length} aria-expanded={what === "study"} onClick={() => ask("study")}><Icon name="Save" />Save study</button>
+        <button type="button" className="secondary" disabled={busy || saving || !flow.schema_choice} aria-expanded={what === "profile"} onClick={() => ask("profile")}><Icon name="Save" />Save profile</button>
         {start}
       </div>
     </div>

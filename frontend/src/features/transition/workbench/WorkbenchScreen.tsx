@@ -15,6 +15,7 @@ import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useMayEdit } from "./useSchemaWork";
 import "./workbench.css";
 import { WideSplit } from "./WideSplit";
+import { Icon } from "../../../components/Icon";
 
 /** `#/transition/workbench[/<schema id>[/versions|/rules|/test|/release]]`: find a schema in a window of five rows, read and edit it below (spec schema-workbench-a).
  * `/new` starts a schema, `/new?draft=<id>` shows the draft ARP writes. */
@@ -38,7 +39,7 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
   const rows = [...matching(drafts, search).map(draftRow), ...schemaRows(all, search)];
   const noMatch = !!search.trim() && overview.isSuccess && !rows.length;
   const mayEdit = useMayEdit();
-  const newSchema = mayEdit && <button type="button" onClick={() => void navigate(`${WORKBENCH}/new`)}>New schema</button>;
+  const newSchema = mayEdit && <button type="button" onClick={() => void navigate(`${WORKBENCH}/new`)}><Icon name="Add" />New schema</button>;
   return (
     <div className="page ti-page scr-page ds-page swb">
       <ScreenHead reportTitle title="Schema Workbench" />

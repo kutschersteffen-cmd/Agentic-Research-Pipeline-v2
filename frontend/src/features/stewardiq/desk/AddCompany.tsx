@@ -6,6 +6,7 @@ import { useDebounced } from "../../../lib/useDebounced";
 import { useEngagementList, useListChange } from "./api";
 import { isComplete, millions, type ThemesForm } from "./engagementList";
 import { ThemePick } from "./ThemePick";
+import { Icon } from "../../../components/Icon";
 
 const SEARCH_DELAY_MS = 250;
 const HITS_SHOWN = 8;
@@ -70,7 +71,7 @@ export function AddCompany({ year, seesHoldings, company: start, onAdded, onCanc
       <label className="field-label">Lead<input value={lead} placeholder="Optional" onChange={(e) => setLead(e.target.value)} /></label>
       {add.isError && <p className="error-text" role="alert">{detailOf(add.error)}</p>}
       <div className="dk-actions">
-        <button type="submit" className="btn-primary" disabled={!company || !isComplete(form) || add.isPending} aria-busy={add.isPending}>Add to list</button>
+        <button type="submit" className="btn-primary" disabled={!company || !isComplete(form) || add.isPending} aria-busy={add.isPending}><Icon name="Add" />Add to list</button>
         <button type="button" className="wg-button" onClick={onCancel}>Cancel</button>
       </div>
     </form>

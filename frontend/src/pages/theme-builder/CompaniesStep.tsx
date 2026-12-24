@@ -5,6 +5,7 @@ import { stepHref } from "./address";
 import { Failure, Field, FileDrop, ListWindow, Loading, Note, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { RunProgress } from "./RunProgress";
 import { chooseCompanies, refOf, startRun, useCompanyList, useCompanySources, useRunView, useThemeAction, type ThemeCompanies, type CompanyScope, type ThemeState } from "./themeApi";
+import { Icon } from "../../components/Icon";
 
 const QUESTION = "Which companies do we check?";
 type Row = ThemeCompanies["rows"][number];
@@ -55,8 +56,8 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
     <StepPage
       title="Companies" theme={theme} question={QUESTION} intro="Choose an index or portfolio, then narrow it down. The list shows at once who is left and whether a filing is there."
       actions={<>
-        {onBack && <button type="button" className="secondary" onClick={onBack}>Back to the run</button>}
-        <button type="button" disabled={!canEdit || locked || toRead.length === 0 || choose.isPending || start.isPending} aria-busy={choose.isPending || start.isPending} onClick={() => start.mutate(toRead)}>Start run</button>
+        {onBack && <button type="button" className="secondary" onClick={onBack}><Icon name="Back" />Back to the run</button>}
+        <button type="button" disabled={!canEdit || locked || toRead.length === 0 || choose.isPending || start.isPending} aria-busy={choose.isPending || start.isPending} onClick={() => start.mutate(toRead)}><Icon name="Start" />Start run</button>
       </>}
     >
       <Failure of={list.error ?? sources.error ?? choose.error ?? start.error} />
@@ -88,7 +89,7 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
                   <td>
                     <div className="tb-actions">
                       <span>{r.action === "missing" ? !canEdit && "Left out" : r.action === "has_result" ? "Result is there, not read again" : r.new_filing ? "New filing, will be read again" : "Will be read"}</span>
-                      {canEdit && r.action !== "has_result" && <button type="button" className="secondary" aria-label={`Upload report for ${r.name}`} onClick={() => pick(r)}>Upload report</button>}
+                      {canEdit && r.action !== "has_result" && <button type="button" className="secondary" aria-label={`Upload report for ${r.name}`} onClick={() => pick(r)}><Icon name="Upload" />Upload report</button>}
                     </div>
                   </td>
                 </tr>

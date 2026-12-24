@@ -10,6 +10,7 @@ import type { AskChatState, ThinkingLevel } from "../lib/useAskChat";
 import type { TurnThread } from "../types";
 import { AgentMark } from "./AgentMark";
 import { ReadSection, TurnCard } from "./TurnCard";
+import { Icon } from "./Icon";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -160,7 +161,7 @@ function ThisChat({ chat }: { chat: AskChatState }) {
         />
         <div className="ask-composer-foot">
           <span>{canAsk ? "Enter sends, Shift Enter for a new line" : "Your role can read answers but not ask questions."}</span>
-          {asking !== null ? <button type="button" onClick={() => void chat.stop()}>Stop</button> : <button type="submit" disabled={!canAsk || !draft.trim()}>Ask</button>}
+          {asking !== null ? <button type="button" onClick={() => void chat.stop()}><Icon name="Stop" />Stop</button> : <button type="submit" disabled={!canAsk || !draft.trim()}><Icon name="Send" />Ask</button>}
         </div>
       </form>
     </>
@@ -170,7 +171,7 @@ function ThisChat({ chat }: { chat: AskChatState }) {
 function Chats({ chat, threads, failed }: { chat: AskChatState; threads: TurnThread[] | undefined; failed: boolean }) {
   return (
     <div className="ask-chats">
-      <button type="button" className="ask-new" onClick={chat.newChat}>New chat about this page</button>
+      <button type="button" className="ask-new" onClick={chat.newChat}><Icon name="Add" />New chat about this page</button>
       {chat.loadError && <p className="error-text" role="alert">{chat.loadError}</p>}
       {failed && <p className="error-text" role="alert">Chats could not be loaded.</p>}
       {threads?.length === 0 && <p className="muted">No chats yet.</p>}

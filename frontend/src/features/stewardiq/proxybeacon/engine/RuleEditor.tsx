@@ -7,7 +7,7 @@ import { Conditions } from "./Conditions";
 import { FALLBACK, GROUPS, RESULT, type CriterionRow, type GroupId } from "./labels";
 import { RuleTest } from "./RuleTest";
 import {
-  SCOPES, WHO, clone, groupOf, isOwn, nameOfRule, ownId, restOfWhen, scopeOf, slotCondition, toSlot, whoOf, withOnlyIf, withParam, withScope, withWho,
+  SCOPES, WHO, clone, groupOf, isOwn, nameOfRule, ownId, restOfWhen, ruleSentence, scopeOf, slotCondition, toSlot, whoOf, withOnlyIf, withParam, withScope, withWho,
   type Ctx, type Scope, type Slot,
 } from "./rule";
 import { Labelled } from "./ui";
@@ -46,6 +46,8 @@ export function RuleEditor({ rule: first, isNew, positions: firstPositions, crit
   const shown = touched ? { ...rule, name: name.trim() || rule.name } : rule;
   const apply = () => {
     let done: Rule = touched && name.trim() ? { ...rule, name: name.trim() } : rule;
+    // A position needs a reason; an own rule without one gets its sentence, so a rule can be added with no more than a condition.
+    if (own && !done.rationale?.trim()) done = { ...done, rationale: `${ruleSentence(done, ctx)}.` };
     let list = positions;
     if (isNew) {
       const id = ownId(name.trim() || "rule", taken);

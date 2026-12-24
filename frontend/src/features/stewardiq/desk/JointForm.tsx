@@ -3,6 +3,7 @@ import type { S } from "../../../types";
 import { DeskForm, Field } from "./DeskForm";
 import { actions, useEngagementChange } from "./engagementApi";
 import type { OnePage } from "./engagements";
+import { Icon } from "../../../components/Icon";
 
 type Investor = S["InvestorIn"];
 type Role = Investor["role"];
@@ -50,7 +51,7 @@ export function JointForm({ page, onDone }: { page: OnePage; onDone: () => void 
               {others.length > 1 && <button type="button" className="link-button" aria-label={`Remove investor ${at + 1}`} onClick={() => setOthers(others.filter((_, n) => n !== at))}>Remove</button>}
             </p>
           ))}
-          <button type="button" className="wg-button" onClick={() => setOthers([...others, { name: "", role: "supports" }])}>Add investor</button>
+          <button type="button" className="wg-button" onClick={() => setOthers([...others, { name: "", role: "supports" }])}><Icon name="Add" />Add investor</button>
         </div>
       </div>
       <Field label="Our part"><textarea rows={2} placeholder="What we do in it" value={ourPart} onChange={(e) => setOurPart(e.target.value)} /></Field>

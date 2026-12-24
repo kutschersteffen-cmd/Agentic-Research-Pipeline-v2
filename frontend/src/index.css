@@ -669,9 +669,12 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 .status-dot::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: var(--s-1_5); background: var(--neutral); }
 .status-dot[data-state="ratified"]::before { background: var(--high); }
 
+/* An icon in front of its word (DESIGN.md, "Icons"): the colour of the word, in the middle of its line. */
 .icon { flex: none; margin-right: 6px; vertical-align: -3px; }
 .status-pill > .icon { margin-right: 0; }
-/* Run status: an 8px square in the status colour, then the word (the Pixel mark language). */
+.plain-table td.run-type { white-space: nowrap; }
+
+/* Run status: its icon in the status colour, then the word; a status without an icon has an 8px square. */
 .status-pill {
   display: inline-flex;
   align-items: center;

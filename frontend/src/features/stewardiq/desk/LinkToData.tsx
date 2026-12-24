@@ -5,6 +5,7 @@ import type { S } from "../../../types";
 import { Switch } from "../voting/Switch";
 import { BY_PERSON, editBody, EVERY, OPS, opsFor, RESULTS, ruleOf, typedLimit, valueText, type Expectation, type Fact, type Manual, type Rule } from "./standards";
 import { standards, tryRule, useFacts, useStandardsChange } from "./standardsApi";
+import { Icon } from "../../../components/Icon";
 
 const HITS_SHOWN = 8;
 type FormProps = { expectation: Expectation; onDone: () => void };
@@ -83,7 +84,7 @@ function RuleForm({ expectation: e, facts, onDone }: FormProps & { facts: Fact[]
       {error && <p className="error-text" role="alert">{detailOf(error)}</p>}
       <div className="row-actions">
         <button type="button" className="btn-primary" disabled={!trying.data || !rule || save.isPending} aria-busy={save.isPending}
-          onClick={() => save.mutate(() => standards.edit(e.id, editBody(e, { rule, manual: null })), { onSuccess: onDone })}>Save</button>
+          onClick={() => save.mutate(() => standards.edit(e.id, editBody(e, { rule, manual: null })), { onSuccess: onDone })}><Icon name="Save" />Save</button>
         <button type="button" className="secondary" onClick={onDone}>Cancel</button>
       </div>
     </form>
@@ -100,7 +101,7 @@ function ManualForm({ expectation: e, onDone }: FormProps) {
       <label className="field-label">How often<select value={every} onChange={(event) => setEvery(event.target.value as Manual["every"])}>{Object.entries(EVERY).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
       {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
       <div className="row-actions">
-        <button type="submit" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending}>Save</button>
+        <button type="submit" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
         <button type="button" className="secondary" onClick={onDone}>Cancel</button>
       </div>
     </form>

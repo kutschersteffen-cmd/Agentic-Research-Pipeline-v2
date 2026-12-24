@@ -4,6 +4,7 @@ import { api } from "../../../api/client";
 import { announce } from "../../../lib/announce";
 import { previousMonth } from "../../../lib/holdings";
 import { monthlyRunQuery, portfoliosQuery } from "./queries";
+import { Icon } from "../../../components/Icon";
 
 const STATUS: Record<string, string> = { ok: "Loaded", missing: "Missing", failed: "Failed", taken_back: "Taken back" };
 const statusText = (status: string) => STATUS[status] ?? status;
@@ -30,7 +31,7 @@ export function MonthlyRun() {
       <h2>Monthly run</h2>
       <div className="pf-filters">
         <label className="pf-field">Month<input type="month" value={month} onChange={(e) => { setMonth(e.target.value); run.reset(); }} /></label>
-        <button type="button" onClick={() => run.mutate()} disabled={run.isPending || !month} aria-busy={run.isPending}>Run now</button>
+        <button type="button" onClick={() => run.mutate()} disabled={run.isPending || !month} aria-busy={run.isPending}><Icon name="Start" />Run now</button>
       </div>
       {failure && <p className="error-text" role="alert">{failure.message}</p>}
       {run.data && <p role="status">{run.data}</p>}

@@ -12,6 +12,7 @@ import { activitySchema, describeSchema, indicatorSchema, useVersions } from "./
 import { keepOrigin } from "./tables";
 import type { Arrival } from "./useArrival";
 import { WideSplit } from "./WideSplit";
+import { Icon } from "../../../components/Icon";
 
 const WAYS: [Way, string, string][] = [
   ["describe", "Describe it", "ARP writes the fields from your own words."],
@@ -147,7 +148,7 @@ export function NewSchema({ schemas, drafts, themeName, onTyped }: {
         {way === "copy" && <SourceFields schemas={schemas} source={source} onSource={setSource} />}
         <div className="toolbar">
           {error && <p className="error-text" role="alert">{error}</p>}
-          <button type="submit" disabled={busy} aria-busy={busy}>Create draft</button>
+          <button type="submit" disabled={busy} aria-busy={busy}><Icon name="Add" />Create draft</button>
           <button type="button" className="secondary" disabled={busy} onClick={() => void navigate(WORKBENCH)}>Cancel</button>
         </div>
       </form>
