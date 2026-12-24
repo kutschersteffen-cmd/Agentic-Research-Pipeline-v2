@@ -456,16 +456,22 @@ function BoardDiagram({ source, title, theme }: { source: string; title: string;
   );
 }
 
-/** The page's colours as the diagram frame needs them, resolved to hex. ARP has one theme (black), so they never change. */
+/** The page's colours as the diagram frame needs them, resolved to hex, again after each switch between dark and light. */
 function useDiagramTheme(): DiagramTheme | null {
   const [theme, setTheme] = useState<DiagramTheme | null>(null);
-  useEffect(() => setTheme(readTheme()), []);
+  useEffect(() => {
+    const read = () => setTheme(readTheme());
+    read();
+    const switched = new MutationObserver(read);
+    switched.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => switched.disconnect();
+  }, []);
   return theme;
 }
 
 function readTheme(): DiagramTheme {
   const root = document.documentElement;
-  const dark = true;
+  const dark = root.dataset.theme !== "light";
   const probe = document.createElement("span");
   probe.style.display = "none";
   document.body.append(probe);

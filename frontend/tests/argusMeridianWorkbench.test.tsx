@@ -100,7 +100,8 @@ describe("ArgusMeridianLeftPane", () => {
     const mine = { state: "first_done", decision: { mine: true } };
     vi.spyOn(api, "listReviewItems").mockResolvedValue({ items: [{ state: "pending" }, mine] } as never);
     pane({ hash: "#/argus/desk", flowId: "F1" });
-    expect(await screen.findByRole("link", { name: "Review 1" })).toBeTruthy();
+    await waitFor(() => expect(document.querySelector(".ag-nav-count")?.textContent).toBe("1")); // looking up the role over and over is slow under load
+    expect(screen.getByRole("link", { name: "Review 1" })).toBeTruthy();
   });
 
   it("shows the pages a draft has not reached without a link", () => {
