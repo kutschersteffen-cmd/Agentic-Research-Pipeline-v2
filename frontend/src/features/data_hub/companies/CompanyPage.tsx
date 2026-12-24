@@ -42,7 +42,7 @@ function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () =>
 }
 
 type Action = "engage" | "log" | "extract" | "factSheet" | "export";
-const ACTIONS: [id: Action, label: string, pane: string][] = [["engage", "Start engagement", "Engagement"], ["log", "Log contact", "Contact"], ["extract", "Extract missing values", "Values"], ["factSheet", "Export fact sheet", "File"], ["export", "Export", "File"]];
+const ACTIONS: [id: Action, label: string, pane: string][] = [["log", "Log engagement", "Contact"], ["engage", "Start engagement", "Engagement"], ["extract", "Extract missing values", "Values"], ["factSheet", "Export fact sheet", "File"], ["export", "Export", "File"]];
 /** Stewardship logs contacts and exports its page; the other tabs extract missing values and export the fact sheet. */
 const isOn = (action: Action, tab: CompanyTab) => action === "engage" || (action === "log" || action === "export") === (tab === "stewardship");
 
@@ -106,10 +106,10 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
         <h1>{head.name}</h1>
       </header>
       <div className="page-sub co-sub">
-        <p className="page-what">{[head.ticker, head.sector, countryName(head.country)].filter(Boolean).join(" · ")}</p>
+        <p className="page-what">{[head.identifiers.find((i) => i.scheme === "ISIN")?.value, head.ticker, head.sector, countryName(head.country)].filter(Boolean).join(" · ")}</p>
         {mayAct && (
           <div className="scr-actions">
-            {ACTIONS.filter(([id]) => isOn(id, tab)).map(([id, label]) => <button key={id} type="button" className="secondary" aria-pressed={action === id} onClick={() => openAction(id)}>{label}</button>)}
+            {ACTIONS.filter(([id]) => isOn(id, tab)).map(([id, label]) => <button key={id} type="button" className={id === "log" ? "co-primary" : "secondary"} aria-pressed={action === id} onClick={() => openAction(id)}>{label}</button>)}
           </div>
         )}
       </div>

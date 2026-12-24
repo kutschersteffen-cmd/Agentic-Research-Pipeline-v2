@@ -9173,6 +9173,155 @@
     "title": "SavedMeeting",
     "type": "object"
    },
+   "AssignIn": {
+    "properties": {
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "lead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead"
+     }
+    },
+    "title": "AssignIn",
+    "type": "object"
+   },
+   "LinkIn": {
+    "properties": {
+     "entry_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Entry Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "entry_id"
+    ],
+    "title": "LinkIn",
+    "type": "object"
+   },
+   "MemberIn": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "pattern": "^[^@\\s,;<>]+@[^@\\s,;<>]+\\.[^@\\s,;<>]+$",
+      "title": "Email",
+      "type": "string"
+     },
+     "manager_email": {
+      "default": "",
+      "maxLength": 254,
+      "pattern": "^$|^[^@\\s,;<>]+@[^@\\s,;<>]+\\.[^@\\s,;<>]+$",
+      "title": "Manager Email",
+      "type": "string"
+     },
+     "manager_name": {
+      "default": "",
+      "title": "Manager Name",
+      "type": "string"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "email"
+    ],
+    "title": "MemberIn",
+    "type": "object"
+   },
+   "ReasonIn": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "ReasonIn",
+    "type": "object"
+   },
+   "SettingsIn": {
+    "properties": {
+     "escalate_after": {
+      "default": 28,
+      "maximum": 90.0,
+      "minimum": 22.0,
+      "title": "Escalate After",
+      "type": "integer"
+     },
+     "reminders_on": {
+      "default": false,
+      "title": "Reminders On",
+      "type": "boolean"
+     },
+     "team": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/MemberIn"
+      },
+      "title": "Team",
+      "type": "array"
+     },
+     "version": {
+      "default": 0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "title": "SettingsIn",
+    "type": "object"
+   },
+   "TrackerEntryIn": {
+    "properties": {
+     "looked": {
+      "default": false,
+      "title": "Looked",
+      "type": "boolean"
+     },
+     "subject": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Subject",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 100000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "subject",
+     "text"
+    ],
+    "title": "TrackerEntryIn",
+    "type": "object"
+   },
    "BatchStartRequest": {
     "properties": {
      "as_of": {
@@ -43667,16 +43816,7 @@
       "type": "string"
      },
      "step": {
-      "enum": [
-       "private_engagement",
-       "written_escalation_to_board",
-       "escalation_to_chair",
-       "vote_against_management",
-       "file_or_cofile_resolution",
-       "public_statement"
-      ],
-      "title": "Step",
-      "type": "string"
+      "$ref": "#/components/schemas/EscalationStage"
      }
     },
     "required": [
@@ -44110,16 +44250,7 @@
       "type": "array"
      },
      "escalation_stage": {
-      "enum": [
-       "private_engagement",
-       "written_escalation_to_board",
-       "escalation_to_chair",
-       "vote_against_management",
-       "file_or_cofile_resolution",
-       "public_statement"
-      ],
-      "title": "Escalation Stage",
-      "type": "string"
+      "$ref": "#/components/schemas/EscalationStage"
      },
      "goal": {
       "anyOf": [
@@ -44303,16 +44434,7 @@
       "type": "array"
      },
      "escalation_stage": {
-      "enum": [
-       "private_engagement",
-       "written_escalation_to_board",
-       "escalation_to_chair",
-       "vote_against_management",
-       "file_or_cofile_resolution",
-       "public_statement"
-      ],
-      "title": "Escalation Stage",
-      "type": "string"
+      "$ref": "#/components/schemas/EscalationStage"
      },
      "events": {
       "items": {
@@ -44568,136 +44690,6 @@
      "engagements"
     ],
     "title": "EngagementsOut",
-    "type": "object"
-   },
-   "Escalation": {
-    "description": "One stage of the log of an engagement (spec `company-360`, decision 2); what is not stored is null.",
-    "properties": {
-     "agreed_with": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Agreed With"
-     },
-     "at": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "At"
-     },
-     "by": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "By"
-     },
-     "meeting": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/EscalationMeeting"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "owner": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Owner"
-     },
-     "reason": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Reason"
-     },
-     "step": {
-      "enum": [
-       "private_engagement",
-       "written_escalation_to_board",
-       "escalation_to_chair",
-       "vote_against_management",
-       "file_or_cofile_resolution",
-       "public_statement"
-      ],
-      "title": "Step",
-      "type": "string"
-     }
-    },
-    "required": [
-     "step",
-     "reason",
-     "agreed_with",
-     "owner",
-     "meeting",
-     "at",
-     "by"
-    ],
-    "title": "Escalation",
-    "type": "object"
-   },
-   "EscalationMeeting": {
-    "properties": {
-     "date": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Date"
-     },
-     "meeting_id": {
-      "title": "Meeting Id",
-      "type": "string"
-     },
-     "meeting_type": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Meeting Type"
-     }
-    },
-    "required": [
-     "meeting_id",
-     "date",
-     "meeting_type"
-    ],
-    "title": "EscalationMeeting",
     "type": "object"
    },
    "GoalOut": {
@@ -48045,7 +48037,8 @@
        "unlogged",
        "report",
        "letter",
-       "legal_check"
+       "legal_check",
+       "not_in_tracker"
       ],
       "title": "Kind",
       "type": "string"
@@ -48799,6 +48792,519 @@
      "avg_gap_score"
     ],
     "title": "ProgrammeGap",
+    "type": "object"
+   },
+   "Dismissal": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "by",
+     "at",
+     "reason"
+    ],
+    "title": "Dismissal",
+    "type": "object"
+   },
+   "TeamMember": {
+    "properties": {
+     "email": {
+      "title": "Email",
+      "type": "string"
+     },
+     "manager_email": {
+      "default": "",
+      "title": "Manager Email",
+      "type": "string"
+     },
+     "manager_name": {
+      "default": "",
+      "title": "Manager Name",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "email"
+    ],
+    "title": "TeamMember",
+    "type": "object"
+   },
+   "Connection": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "needs": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Needs",
+      "type": "array"
+     },
+     "reading": {
+      "$ref": "#/components/schemas/LastReading"
+     }
+    },
+    "required": [
+     "name",
+     "needs",
+     "reading"
+    ],
+    "title": "Connection",
+    "type": "object"
+   },
+   "EntryDraft": {
+    "description": "What the form for a new entry starts with.",
+    "properties": {
+     "company_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Code"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "subject",
+     "text",
+     "company_code"
+    ],
+    "title": "EntryDraft",
+    "type": "object"
+   },
+   "EntryOut": {
+    "properties": {
+     "author": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Author"
+     },
+     "day": {
+      "title": "Day",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "linked_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Linked By"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "subject",
+     "day",
+     "author",
+     "linked_by"
+    ],
+    "title": "EntryOut",
+    "type": "object"
+   },
+   "MeetingOut": {
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "create_unsure": {
+      "title": "Create Unsure",
+      "type": "boolean"
+     },
+     "day": {
+      "title": "Day",
+      "type": "string"
+     },
+     "dismissed": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Dismissal"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "end": {
+      "title": "End",
+      "type": "string"
+     },
+     "engagement_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
+     },
+     "entry": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EntryOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "free_entries": {
+      "items": {
+       "$ref": "#/components/schemas/EntryOut"
+      },
+      "title": "Free Entries",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "lead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead"
+     },
+     "next_mail": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NextMail"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "people": {
+      "items": {
+       "type": "string"
+      },
+      "title": "People",
+      "type": "array"
+     },
+     "problem": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Problem"
+     },
+     "reminders": {
+      "items": {
+       "$ref": "#/components/schemas/ReminderOut"
+      },
+      "title": "Reminders",
+      "type": "array"
+     },
+     "start": {
+      "title": "Start",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "missing",
+       "to_check",
+       "upcoming",
+       "in_tracker",
+       "dismissed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "topics": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Topics",
+      "type": "array"
+     },
+     "web_link": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Web Link"
+     }
+    },
+    "required": [
+     "id",
+     "state",
+     "problem",
+     "day",
+     "start",
+     "end",
+     "title",
+     "people",
+     "web_link",
+     "company_uuid",
+     "company",
+     "engagement_id",
+     "topics",
+     "lead",
+     "entry",
+     "free_entries",
+     "dismissed",
+     "reminders",
+     "next_mail",
+     "create_unsure"
+    ],
+    "title": "MeetingOut",
+    "type": "object"
+   },
+   "NextMail": {
+    "properties": {
+     "on": {
+      "title": "On",
+      "type": "string"
+     },
+     "step": {
+      "title": "Step",
+      "type": "integer"
+     },
+     "to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "To"
+     }
+    },
+    "required": [
+     "step",
+     "on",
+     "to"
+    ],
+    "title": "NextMail",
+    "type": "object"
+   },
+   "ReminderOut": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     },
+     "step": {
+      "title": "Step",
+      "type": "integer"
+     },
+     "to": {
+      "title": "To",
+      "type": "string"
+     }
+    },
+    "required": [
+     "step",
+     "at",
+     "to",
+     "state"
+    ],
+    "title": "ReminderOut",
+    "type": "object"
+   },
+   "TrackerPage": {
+    "properties": {
+     "checked_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked At"
+     },
+     "checking": {
+      "title": "Checking",
+      "type": "boolean"
+     },
+     "connections": {
+      "items": {
+       "$ref": "#/components/schemas/Connection"
+      },
+      "title": "Connections",
+      "type": "array"
+     },
+     "meetings": {
+      "items": {
+       "$ref": "#/components/schemas/MeetingOut"
+      },
+      "title": "Meetings",
+      "type": "array"
+     },
+     "reminders_on": {
+      "title": "Reminders On",
+      "type": "boolean"
+     },
+     "team": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Team",
+      "type": "array"
+     }
+    },
+    "required": [
+     "connections",
+     "checked_at",
+     "checking",
+     "reminders_on",
+     "team",
+     "meetings"
+    ],
+    "title": "TrackerPage",
+    "type": "object"
+   },
+   "ControlSettings": {
+    "properties": {
+     "escalate_after": {
+      "default": 28,
+      "maximum": 90.0,
+      "minimum": 22.0,
+      "title": "Escalate After",
+      "type": "integer"
+     },
+     "reminders_on": {
+      "default": false,
+      "title": "Reminders On",
+      "type": "boolean"
+     },
+     "team": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/TeamMember"
+      },
+      "title": "Team",
+      "type": "array"
+     },
+     "version": {
+      "default": 0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "title": "ControlSettings",
+    "type": "object"
+   },
+   "LastReading": {
+    "description": "How reading one of the two systems went.",
+    "properties": {
+     "at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "title": "LastReading",
     "type": "object"
    },
    "Dashboard": {
@@ -58586,6 +59092,464 @@
     "title": "TableRef",
     "type": "object"
    },
+   "Company360": {
+    "properties": {
+     "holding": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Holding360"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "next_meeting": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/arp__schemas__company_360__NextMeeting"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "planned": {
+      "items": {
+       "$ref": "#/components/schemas/PlannedEngagement"
+      },
+      "title": "Planned",
+      "type": "array"
+     },
+     "votes": {
+      "items": {
+       "$ref": "#/components/schemas/OwnVote"
+      },
+      "title": "Votes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "isin",
+     "holding",
+     "next_meeting",
+     "votes",
+     "planned"
+    ],
+    "title": "Company360",
+    "type": "object"
+   },
+   "ExpectedItem": {
+    "properties": {
+     "because": {
+      "anyOf": [
+       {
+        "enum": [
+         "escalation",
+         "guidelines"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Because"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "engagement_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Engagement Ids",
+      "type": "array"
+     },
+     "expected": {
+      "anyOf": [
+       {
+        "enum": [
+         "for",
+         "against",
+         "abstain",
+         "withhold",
+         "refer"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expected"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "proponent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proponent"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "recommendation": {
+      "anyOf": [
+       {
+        "enum": [
+         "for",
+         "against",
+         "abstain",
+         "withhold",
+         "refer"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recommendation"
+     },
+     "rule": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule"
+     }
+    },
+    "required": [
+     "item_id",
+     "item_number",
+     "description",
+     "proponent",
+     "expected",
+     "because",
+     "reason",
+     "rule",
+     "recommendation",
+     "engagement_ids"
+    ],
+    "title": "ExpectedItem",
+    "type": "object"
+   },
+   "Holding360": {
+    "properties": {
+     "financed_share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financed Share Pct"
+     },
+     "financed_t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financed T"
+     }
+    },
+    "required": [
+     "financed_t",
+     "financed_share_pct"
+    ],
+    "title": "Holding360",
+    "type": "object"
+   },
+   "OwnVote": {
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "boolean"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "engagement_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Engagement Ids",
+      "type": "array"
+     },
+     "gap_engagement_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Gap Engagement Ids",
+      "type": "array"
+     },
+     "gap_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gap Reason"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "link": {
+      "enum": [
+       "aligned",
+       "gap",
+       "standalone"
+      ],
+      "title": "Link",
+      "type": "string"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rationale"
+     },
+     "reviewed": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewedVote"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "vote": {
+      "title": "Vote",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id",
+     "meeting_id",
+     "date",
+     "meeting_type",
+     "item_number",
+     "description",
+     "vote",
+     "against_management",
+     "rationale",
+     "link",
+     "engagement_ids",
+     "gap_engagement_ids",
+     "gap_reason",
+     "reviewed"
+    ],
+    "title": "OwnVote",
+    "type": "object"
+   },
+   "PlannedEngagement": {
+    "properties": {
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "with_whom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "With Whom"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "date",
+     "text",
+     "with_whom"
+    ],
+    "title": "PlannedEngagement",
+    "type": "object"
+   },
+   "ReviewedVote": {
+    "properties": {
+     "on": {
+      "title": "On",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason",
+     "on"
+    ],
+    "title": "ReviewedVote",
+    "type": "object"
+   },
+   "arp__schemas__company_360__NextMeeting": {
+    "properties": {
+     "cutoff": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cutoff"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ExpectedItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "date",
+     "meeting_type",
+     "cutoff",
+     "items"
+    ],
+    "title": "NextMeeting",
+    "type": "object"
+   },
    "ApplicabilityRules": {
     "description": "A field applies only to companies matching every non-empty list; unknown company attributes never exclude.",
     "properties": {
@@ -60465,6 +61429,127 @@
     ],
     "title": "CorrespondenceType",
     "type": "string"
+   },
+   "Escalation": {
+    "description": "One stage of the escalation log of an engagement (spec `company-360`, decision 2); what is not stored is null.",
+    "properties": {
+     "agreed_with": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agreed With"
+     },
+     "at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "By"
+     },
+     "meeting": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EscalationMeeting"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "owner": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "step": {
+      "$ref": "#/components/schemas/EscalationStage"
+     }
+    },
+    "required": [
+     "step",
+     "reason",
+     "agreed_with",
+     "owner",
+     "meeting",
+     "at",
+     "by"
+    ],
+    "title": "Escalation",
+    "type": "object"
+   },
+   "EscalationMeeting": {
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "date",
+     "meeting_type"
+    ],
+    "title": "EscalationMeeting",
+    "type": "object"
    },
    "EscalationStage": {
     "description": "Illustrative 6-step escalation ladder. Stage 4+ overlaps with the\nvoting module: a decision to reach PRIVATE_ENGAGEMENT..ESCALATION_TO_CHAIR\nstays inside the engagement workflow, but VOTE_AGAINST_MANAGEMENT and\nbeyond are the same decision the voting module's Policy Application\nAgent checks for alignment against (see arp.voting.policy_agent).",
@@ -70333,6 +71418,70 @@
     "title": "SelectedProgramme",
     "type": "object"
    },
+   "StewardshipCommitment": {
+    "properties": {
+     "commitment_id": {
+      "title": "Commitment Id",
+      "type": "string"
+     },
+     "contact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Contact Id"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "made_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Made At"
+     },
+     "status": {
+      "enum": [
+       "open",
+       "verified",
+       "missed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "commitment_id",
+     "text",
+     "made_at",
+     "due",
+     "status",
+     "contact_id"
+    ],
+    "title": "StewardshipCommitment",
+    "type": "object"
+   },
    "StewardshipContact": {
     "properties": {
      "answered": {
@@ -70557,6 +71706,13 @@
    },
    "StewardshipEngagement": {
     "properties": {
+     "commitments": {
+      "items": {
+       "$ref": "#/components/schemas/StewardshipCommitment"
+      },
+      "title": "Commitments",
+      "type": "array"
+     },
      "company_id": {
       "title": "Company Id",
       "type": "string"
@@ -70568,6 +71724,16 @@
      "engagement_id": {
       "title": "Engagement Id",
       "type": "string"
+     },
+     "escalation": {
+      "items": {
+       "$ref": "#/components/schemas/Escalation"
+      },
+      "title": "Escalation",
+      "type": "array"
+     },
+     "escalation_stage": {
+      "$ref": "#/components/schemas/EscalationStage"
      },
      "lead": {
       "anyOf": [
@@ -70607,6 +71773,14 @@
       },
       "title": "Promises",
       "type": "array"
+     },
+     "purpose": {
+      "enum": [
+       "change",
+       "information"
+      ],
+      "title": "Purpose",
+      "type": "string"
      },
      "reason": {
       "anyOf": [
@@ -70664,7 +71838,11 @@
      "steps",
      "next_step",
      "objectives",
-     "promises"
+     "promises",
+     "purpose",
+     "escalation_stage",
+     "escalation",
+     "commitments"
     ],
     "title": "StewardshipEngagement",
     "type": "object"
@@ -71705,29 +72883,6 @@
     "title": "LatestNote",
     "type": "object"
    },
-   "NextMeeting": {
-    "properties": {
-     "days": {
-      "title": "Days",
-      "type": "integer"
-     },
-     "estimated": {
-      "title": "Estimated",
-      "type": "boolean"
-     },
-     "last_meeting": {
-      "title": "Last Meeting",
-      "type": "string"
-     }
-    },
-    "required": [
-     "days",
-     "estimated",
-     "last_meeting"
-    ],
-    "title": "NextMeeting",
-    "type": "object"
-   },
    "NotesSummary": {
     "properties": {
      "count": {
@@ -72503,7 +73658,7 @@
      "next_meeting": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/NextMeeting"
+        "$ref": "#/components/schemas/arp__schemas__worklist__NextMeeting"
        },
        {
         "type": "null"
@@ -72658,6 +73813,29 @@
      "companies"
     ],
     "title": "WorklistScope",
+    "type": "object"
+   },
+   "arp__schemas__worklist__NextMeeting": {
+    "properties": {
+     "days": {
+      "title": "Days",
+      "type": "integer"
+     },
+     "estimated": {
+      "title": "Estimated",
+      "type": "boolean"
+     },
+     "last_meeting": {
+      "title": "Last Meeting",
+      "type": "string"
+     }
+    },
+    "required": [
+     "days",
+     "estimated",
+     "last_meeting"
+    ],
+    "title": "NextMeeting",
     "type": "object"
    },
    "SearchAnswer": {
@@ -92937,6 +94115,401 @@
     ]
    }
   },
+  "/api/engagement/tracker": {
+   "get": {
+    "operationId": "get_tracker_api_engagement_tracker_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Tracker",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/check": {
+   "post": {
+    "description": "The worker does it; the page shows `checking` until it is done.",
+    "operationId": "check_now_api_engagement_tracker_check_post",
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Check Now",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/meetings/{meeting_id}/assign": {
+   "post": {
+    "operationId": "assign_meeting_api_engagement_tracker_meetings__meeting_id__assign_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AssignIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Assign Meeting",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/meetings/{meeting_id}/dismiss": {
+   "post": {
+    "operationId": "dismiss_meeting_api_engagement_tracker_meetings__meeting_id__dismiss_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReasonIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dismiss Meeting",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/meetings/{meeting_id}/draft": {
+   "get": {
+    "operationId": "get_draft_api_engagement_tracker_meetings__meeting_id__draft_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntryDraft"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Draft",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/meetings/{meeting_id}/entry": {
+   "post": {
+    "operationId": "create_entry_api_engagement_tracker_meetings__meeting_id__entry_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TrackerEntryIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Entry",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/meetings/{meeting_id}/link": {
+   "post": {
+    "operationId": "link_entry_api_engagement_tracker_meetings__meeting_id__link_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LinkIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Link Entry",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/meetings/{meeting_id}/reopen": {
+   "post": {
+    "operationId": "reopen_meeting_api_engagement_tracker_meetings__meeting_id__reopen_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reopen Meeting",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/settings": {
+   "get": {
+    "operationId": "get_settings_api_engagement_tracker_settings_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ControlSettings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Settings",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "put": {
+    "operationId": "put_settings_api_engagement_tracker_settings_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SettingsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ControlSettings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Settings",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/trigger-scan": {
    "post": {
     "description": "Runs the trigger & detection layer against a caller-supplied\ncontroversy signal set (no real data-provider integration is wired up\nyet -- see docs/ENGAGEMENT_VOTING_ARCHITECTURE.md #8) plus an SLA sweep\nover existing issues.",
@@ -106040,6 +107613,49 @@
      }
     },
     "summary": "Get Brief",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/issuers/{company_uuid}/company-360": {
+   "get": {
+    "description": "The next shareholder meeting with the vote we expect, our own votes against the open topics, what is planned.",
+    "operationId": "get_company_360_api_stewardship_issuers__company_uuid__company_360_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Company360"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Company 360",
     "tags": [
      "stewardship"
     ]

@@ -20,7 +20,7 @@ import { NoSteps, SourceList, StepList } from "../features/agent/StepList";
 import { useConversationScroll } from "../features/agent/useConversationScroll";
 import { ReportBuilder, RfpAnswers, StandardReports } from "../features/stewardiq";
 import {
-  addressMode, COMPOSER_COPY, modeOfSearch, PLAN_CHANGE_COPY, PLAN_EDIT_COPY, PRESENT_TURN_COPY, REFINE_COPY, REFINE_PLACEHOLDER, refineControls, refineDoc, RFP_TURN_COPY, rfpId, sameThread, threadTitle, type Mode, type Selection,
+  addressMode, COMPOSER_COPY, modeOfSearch, PLAN_CHANGE_COPY, PLAN_EDIT_COPY, PRESENT_TURN_COPY, REFINE_COPY, REFINE_PLACEHOLDER, refineControls, refineDoc, RFP_TURN_COPY, rfpId, rfpPlaceholder, sameThread, threadTitle, type Mode, type Selection,
 } from "../lib/agent";
 import { askErrorText } from "../lib/askError";
 import { PANEL_DOCKED, PanelHideContext, PanelShowContext, PanelShownContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
@@ -181,7 +181,8 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const byHand = changed !== null && changing?.how === "hand";
   useFocusAfter(byHand, "agent-brief"); // the box was closed meanwhile
   const fixed = refine.doc !== null || presentId !== null || changed !== null; // it talks to one document
-  const copy = rfp !== null ? RFP_TURN_COPY : refine.doc ? { ...REFINE_COPY, placeholder: REFINE_PLACEHOLDER[refine.doc.kind] } : presentId !== null ? PRESENT_TURN_COPY[present.working === "approve" ? "building" : presentTurnCopy(present.manifest)] : changed !== null ? (byHand ? PLAN_EDIT_COPY : PLAN_CHANGE_COPY) : COMPOSER_COPY[mode];
+  const questionNumber = question === null ? -1 : (refine.project?.questions.findIndex((q) => q.id === question) ?? -1);
+  const copy = rfp !== null ? { ...RFP_TURN_COPY, placeholder: rfpPlaceholder(questionNumber < 0 ? null : questionNumber + 1) } : refine.doc ? { ...REFINE_COPY, placeholder: REFINE_PLACEHOLDER[refine.doc.kind] } : presentId !== null ? PRESENT_TURN_COPY[present.working === "approve" ? "building" : presentTurnCopy(present.manifest)] : changed !== null ? (byHand ? PLAN_EDIT_COPY : PLAN_CHANGE_COPY) : COMPOSER_COPY[mode];
   const asking = isChat && mode === "Ask" && chat.working;
   const sending = refine.doc ? refine.busy : presentId !== null ? present.changing : changed !== null ? busy : making !== null;
   const loading = chatId !== null && threadId !== chatId;
@@ -298,7 +299,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
 
   const conversation = opened ? <SourceView key={opened.key} source={opened} onBack={() => setOpened(null)} />
     : loadError ? <p className="error-text" role="alert">{askErrorText(loadError)}</p>
-    : document === "rfp" ? <RfpAnswers projectId={rfp} refine={refine} onQuestion={setQuestion} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
+    : document === "rfp" ? <RfpAnswers projectId={rfp} refine={refine} onQuestion={setQuestion} focusQuestion={Number(query.get("question")) || null} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
     : document === "reports" ? <StandardReports onSelection={setPageSel} />
     : document ? <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
     : refineId !== null ? (refine.doc ? <RefineStream refine={refine} emptyLine={refineCtl.emptyLine} /> : <RefinePicker />)
@@ -396,7 +397,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
           {!panelShown && <button type="button" className="secondary" data-opens-panel="" onClick={() => showPanel()}>Steps and sources</button>}
         </>
       ) : undefined} />
-      <section className={`ag-conv${scroll.edge.less ? " less" : ""}${scroll.edge.more ? " more" : ""}`} ref={scroll.scroller} onScroll={scroll.onScroll} tabIndex={0} aria-label="Conversation">
+      <section className={`ag-conv${rfp !== null ? " ag-doc" : ""}${scroll.edge.less ? " less" : ""}${scroll.edge.more ? " more" : ""}`} ref={scroll.scroller} onScroll={scroll.onScroll} tabIndex={0} aria-label="Conversation">
         <div ref={scroll.content} className="ag-col">
           <Suspense fallback={<p className="ag-lead loading" role="status">Loading…</p>}>{conversation}</Suspense>
           {making !== null && <article className="ag-turn"><Question text={making.brief} /><p className="ag-work" role="status">{making.mode === "Plan" ? "ARP is drafting the plan." : "ARP is drafting the storyline."}</p></article>}
@@ -406,7 +407,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
       <div className="ag-foot">
         {scroll.jump && <button type="button" className="secondary ag-btn ag-jump" onClick={scroll.toLatest}>Jump to latest</button>}
         {[boxError, chat.missed, elsewhere].map((text, i) => text && <p key={i} className="error-text ag-box-error" role="alert">{text}</p>)}
-        <Composer copy={copy} mode={fixed ? null : mode} onMode={(m) => { setMode(m); setSeed(null); }} input={input} text={chat.draft} onText={chat.setDraft}
+        <Composer copy={copy} compact={rfp !== null} mode={fixed ? null : mode} onMode={(m) => { setMode(m); setSeed(null); }} input={input} text={chat.draft} onText={chat.setDraft}
           maxLength={changed !== null ? 2000 : fixed ? undefined : MAX_LENGTH[mode]} readOnly={readOnly} closed={closed} sending={sending} canSend={canSend} onSend={() => void send()}
           onStop={asking ? () => void chat.stop() : undefined}
           options={!fixed && mode === "Present" && !readOnly ? <PresentOptions draft={draft} onChange={setDraft} disabled={sending} /> : undefined} />
