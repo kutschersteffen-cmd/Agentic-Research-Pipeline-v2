@@ -204,7 +204,7 @@
 
 /* One primary colour in Argus: the older teal primary of a plain button reads as a second one. */
 :where(.ag-pd-main) button { min-height: 30px; padding: 5px 12px; background: var(--arp-btn); color: var(--arp-onBtn); font: 500 13px/1.4 var(--font-sans); }
-:where(.ag-pd-main) button:hover:not(:disabled) { background: var(--arp-btn); opacity: 0.92; }
+:where(.ag-pd-main) button:where(:hover:not(:disabled)) { background: var(--arp-btn); opacity: 0.92; }
 .ag-pd-main button.secondary { border-color: var(--arp-ghostEdge); color: var(--arp-ink); }
 .ag-pd-main button.secondary:hover:not(:disabled) { border-color: var(--arp-ghostEdge); background: var(--arp-hover); }
 .ag-pd-main .scr-actions button { min-height: 30px; margin: 0; padding: 0 12px; border-radius: var(--r-sm); font: 500 13px/1 var(--font-sans); }

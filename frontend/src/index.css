@@ -466,7 +466,8 @@ button {
   cursor: pointer;
   margin-top: var(--s-3);
 }
-button:hover:not(:disabled) { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
+/* :where keeps this weak: a button with its own fill keeps it under the pointer, so its text stays readable. */
+button:where(:hover:not(:disabled)) { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
 /* A press answers at once: the control dips a little. `scale`, not `transform`, so a button that positions itself with a transform keeps it. */
 button, a.button-link { transition-property: background, border-color, color, scale; transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-fast), 160ms; transition-timing-function: var(--ease), var(--ease), var(--ease), var(--ease-out); }
 button:active:not(:disabled), a.button-link:active { scale: 0.97; }
@@ -476,6 +477,7 @@ button:active:not(:disabled), a.button-link:active { scale: 0.97; }
 button:disabled { background: var(--well); color: var(--muted); cursor: not-allowed; }
 button:is(.link-button, .nav-tab, .secondary, .danger-outline):disabled { background: transparent; color: var(--muted); border-color: var(--panel-border); border-style: dashed; }
 button.danger { background: var(--low); color: var(--arp-ground); }
+button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--low) 90%, var(--arp-ink)); }
 a.button-link, .toolbar a.button-link { display: inline-block; background: var(--arp-btn); color: var(--arp-onBtn); border-radius: var(--r-md); padding: 9px var(--s-4); font-weight: 500; text-decoration: none; }
 a.button-link:hover, .toolbar a.button-link:hover { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
 /* Reject in a decision bar: clearly dangerous, but not a second solid button

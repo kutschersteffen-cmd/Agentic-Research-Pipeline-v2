@@ -65,6 +65,7 @@
 .rv-source-zoom { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; white-space: nowrap; }
 .rv-source-doc { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-source-bar button { width: 26px; height: 26px; margin: 0; padding: 0; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: var(--arp-ghost); color: var(--arp-ink2); cursor: pointer; }
+.rv-source-bar button:hover:not(:disabled, [aria-pressed="true"]) { background: var(--arp-hover); }
 .rv-source-bar button:disabled { opacity: 0.4; cursor: default; }
 /* The view switch has words, not a glyph: wide enough for them, so Passage and Full PDF do not print over each other (F2-15). */
 .rv-source-mode { display: inline-flex; gap: 4px; }
