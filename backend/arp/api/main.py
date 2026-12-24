@@ -99,6 +99,7 @@ from arp.api.routers import (
     standard_reports,
     stewardship,
     stewardship_case_studies,
+    stewardship_voting_builder,
     stewardship_worklist,
     taxonomies,
     taxonomy_researcher,
@@ -270,6 +271,7 @@ app.include_router(engagement_desk_standards.router, dependencies=[Depends(autho
 app.include_router(engagement_desk_today.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_tracker.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_case_studies.collection_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
+app.include_router(stewardship_voting_builder.trial_router, dependencies=[Depends(require_role("viewer"))])  # POST evaluates without storing, viewer+
 app.include_router(stewardship.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_worklist.router, dependencies=[Depends(authorize)])
 app.include_router(transition_plan.router, dependencies=[Depends(authorize)])
