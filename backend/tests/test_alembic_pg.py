@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0048_change_journal"
+HEAD_REV = "0049_voice_fir_grid"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -849,6 +849,33 @@ def test_0047_an_author_approves_only_with_the_mark_and_survives_a_downgrade(pg)
         assert current_revision(pg) == HEAD_REV and rules() == [True] * 4
         with engine.begin() as conn:  # the row approved alone has its mark again, so it can still be edited
             assert conn.scalar(text("UPDATE driver_links SET rationale = 'r2' WHERE link_id = 'own' RETURNING self_approved")) is True
+    finally:
+        engine.dispose()
+        rebuild_database(pg)
+
+
+def test_0049_the_voice_views_follow_the_fir_grid_and_come_back(pg):
+    """0049 (spec voice-influence, AC-56): the same columns in the same order, and the downgrade restores the text of the views."""
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    names = ("v_voice_layer_a_external", "v_voice_layer_a_internal_audit")
+
+    def views() -> list[tuple[str, list[str]]]:
+        with engine.connect() as conn:
+            return [(conn.scalar(text("SELECT pg_get_viewdef(CAST(:v AS regclass))"), {"v": v}), [c["name"] for c in inspect(conn).get_columns(v)])
+                    for v in names]
+
+    try:
+        command.downgrade(cfg, "0048_change_journal")
+        before = views()
+        command.upgrade(cfg, "head")
+        after = views()
+        assert [columns for _, columns in after] == [columns for _, columns in before]
+        assert all("N/A (No influence)" in definition for definition, _ in after)
+        command.downgrade(cfg, "0048_change_journal")
+        assert views() == before
+        command.upgrade(cfg, "head")
+        assert views() == after and current_revision(pg) == HEAD_REV
     finally:
         engine.dispose()
         rebuild_database(pg)
