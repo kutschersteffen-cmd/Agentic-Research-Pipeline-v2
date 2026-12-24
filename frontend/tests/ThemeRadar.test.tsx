@@ -71,7 +71,7 @@ describe("Theme Radar page", () => {
     await screen.findByText("Sodium-ion batteries", { selector: "td" });
     const texts = (name: string) => within(screen.getByRole("group", { name })).getAllByRole("button").map((b) => b.textContent);
     expect(texts("Flag")).toEqual(["Accelerating 1", "Rising 1", "New this scan 1", "Steady 1", "Cooling 1"]);
-    expect(texts("Status")).toEqual(["To review 1", "Already a theme 1", "Rejected 1", "Disconfirmed 0", "Not a candidate 2"]);
+    expect(texts("Status")).toEqual(["To review 1", "Already a theme 1", "Rejected 1", "Not a candidate 2"]);
   });
 
   it("filters: OR within a group, AND across groups, and says when nothing is left", async () => {  // AC-33 to AC-36

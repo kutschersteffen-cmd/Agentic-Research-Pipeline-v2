@@ -1,3 +1,4 @@
+import { sameInAll } from "../../lib/columns";
 import { ScreenHead } from "../../components/ScreenHead";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -32,7 +33,7 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
           </label>
         )}
       </div>
-      {d && <p className="scr-id">{[d.sector, d.region, d.issuer_ref].filter(Boolean).join(" · ")}</p>}
+      {d && <p className="scr-id">{[d.sector, d.region, d.issuer_ref.startsWith("isin_") ? `ISIN ${d.issuer_ref.slice(5)}` : null].filter(Boolean).join(" · ")}</p>}
       {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
       {q.isPending && <p className="muted loading" role="status">Loading…</p>}
       {d && (
@@ -74,17 +75,18 @@ function WalkTalk({ d }: { d: CompanyDetail }) {
       <div className="scroll-box scroll-groups">{cats.map((c) => {
         const items = shown.filter((i) => i.category === c);
         if (!items.length) return null;
+        const kind = sameInAll(items, (i) => i.classification); // one kind for the whole group stands in its heading
         return (
           <div key={c}>
-            <h2 className="ti-cap">{c}</h2>
+            <h2><span className="ti-cap">{c}</span>{kind && <span className="muted"> · {kind}</span>}</h2>
               <table className="data-table ti-indicators phone-rows">
-                <thead><tr><th>Indicator</th><th>Walk / talk</th><th>Company answer</th><th>Expert guideline</th></tr></thead>
+                <thead><tr><th>Indicator</th><th>Company answer</th>{!kind && <th>Walk / talk</th>}<th>Expert guideline</th></tr></thead>
                 <tbody>
                   {items.map((i) => (
                     <tr key={i.id}>
-                      <td className="detail-cell">{i.question}<div className="muted mono ti-sub">{i.identifier ?? i.id}</div></td>
-                      <td className="mono" data-label="Walk / talk">{i.classification}</td>
+                      <td className="detail-cell" title={i.identifier ?? i.id}>{i.question}</td>
                       <td className="mono" data-label="Answer">{answer(i.answer)}</td>
+                      {!kind && <td className="mono" data-label="Walk / talk">{i.classification}</td>}
                       <td className="detail-cell muted">{i.guideline && <details className="ti-guideline"><summary>Show guideline</summary>{i.guideline}</details>}</td>
                     </tr>
                   ))}

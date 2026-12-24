@@ -60,9 +60,9 @@ export function WhatIfBody() {
               return (
                 <label key={s.parameter} className="pb-slider">
                   <span>{s.label} <strong>{shown(current(s), s.step)}</strong></span>
-                  <input type="range" aria-label={s.label} min={s.min} max={s.max} step={s.step} disabled={!canSimulate} value={current(s)}
-                    onChange={(e) => setValues({ ...(values ?? {}), [s.parameter]: Number(e.target.value) })} />
-                  <span className="muted">Active version: {base === null ? "not set" : shown(base, s.step)}</span>
+                  <span className="pb-range">{s.min}<input type="range" aria-label={s.label} min={s.min} max={s.max} step={s.step} disabled={!canSimulate} value={current(s)}
+                    onChange={(e) => setValues({ ...(values ?? {}), [s.parameter]: Number(e.target.value) })} />{s.max}</span>
+                  <span className="muted">{base === null ? "Active version: not set" : base === current(s) ? <>&nbsp;</> : `Active version: ${shown(base, s.step)}`}</span>
                 </label>
               );
             })}
@@ -102,7 +102,7 @@ export function WhatIf() {
   return (
     <section className="page scr scr-page pb-page st-meridian pb-argus">
       <ArgusScreenHead title="What-If Simulator">
-        <a className="st-ghost" href="#/proxybeacon/policy">Policy and backtest</a>
+        <a className="st-ghost pb-to-policy" href="#/proxybeacon/policy">Policy and backtest</a>
       </ArgusScreenHead>
       <WhatIfBody />
     </section>

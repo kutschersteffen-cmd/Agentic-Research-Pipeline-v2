@@ -107,3 +107,8 @@
 .pb-backtest-table { min-width: 640px; }
 .pb-backtest-table th, .pb-backtest-table td { white-space: nowrap; }
 .pb-backtest-table td.pb-rules { white-space: normal; min-width: 14rem; }
+
+.pb-range { display: flex; align-items: center; gap: 10px; color: var(--arp-ink3); font: 12px var(--font-mono); }
+.pb-range input { flex: 1; min-width: 0; }
+/* The left pane lists the same page: the link is for screens without it. */
+@media (min-width: 760px) { body:has(.wb-list) a.st-ghost.pb-to-policy { display: none; } }

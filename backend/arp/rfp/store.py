@@ -12,6 +12,7 @@ from arp.db import models as m
 from arp.db.session import transaction
 from arp.job_runtime.job_manager import JobManager
 from arp.platform.llm.base import LLMClient
+from arp.rfp import figures as figs
 from arp.rfp.compare import compare
 from arp.rfp.detect import Known, find_questions, known_questions
 from arp.rfp.documents import active as active_documents
@@ -21,7 +22,15 @@ from arp.rfp.locations import Layout
 from arp.rfp.match import SAME, SIMILAR, Match, Matcher
 from arp.rfp.stewardship_bridge import LIVE_STEWARDSHIP_TITLE, cites_live
 from arp.rfp.text import CHECK_FIGURE, LEFT_BLANK, SEVERAL_ANSWERS, SIMILAR_QUESTION, has_figures, normalise, plus_12_months
-from arp.schemas.rfp import RfpLibraryEntryOut, RfpProjectOut, RfpProjectSummary, RfpQuestionOut, RfpRange, RfpSourceOut
+from arp.schemas.rfp import (
+    RfpFigureRow,
+    RfpLibraryEntryOut,
+    RfpProjectOut,
+    RfpProjectSummary,
+    RfpQuestionOut,
+    RfpRange,
+    RfpSourceOut,
+)
 from arp.storage.factories import get_run_store
 
 logger = logging.getLogger(__name__)
@@ -72,7 +81,7 @@ def _active_entries(s) -> list[Entry]:
 
 def source_flags(s, sources: list[dict], answer: str) -> list[str]:
     """`check figure` by part 1's rule; `stale source` when a cited entry or document is past its review-by date or a
-    cited document is retired."""
+    cited document is retired; `simulated figures` when a figure source is simulated."""
     entry_ids = [src["entry_id"] for src in sources if src.get("entry_id") is not None]
     doc_ids = [src["document_id"] for src in sources if src.get("document_id") is not None]
     review_bys = list(s.scalars(select(m.RfpLibraryEntry.review_by).where(m.RfpLibraryEntry.id.in_(entry_ids)))) if entry_ids else []
@@ -80,6 +89,8 @@ def source_flags(s, sources: list[dict], answer: str) -> list[str]:
     flags = flags_for(answer, review_bys + [d.review_by for d in docs], today())
     if any(d.status == "retired" for d in docs) and STALE_SOURCE not in flags:
         flags.append(STALE_SOURCE)
+    if figs.simulated_in(sources):  # worked out from the stored sources, so an edit keeps it
+        flags.append(figs.SIMULATED_FIGURES)
     return flags
 
 
@@ -198,13 +209,12 @@ def _store_draft(qid: int, d: Draft) -> None:
 
 
 async def autofill(project_id: int, llm: LLMClient, verifier: LLMClient, settings=None, *,
-                   include_live_stewardship: bool = False, only_ids: set[int] | None = None,
-                   notes: RunNotes | None = None) -> None:
+                   holdings: bool = False, only_ids: set[int] | None = None, notes: RunNotes | None = None) -> None:
     """Fills `no source` questions from identical library questions by code, checks the answers copied for similar
     ones, then drafts every `no source` question again from the active library and reference documents, each answer
     stored when it is ready; never touches edited, approved, left blank. A question whose draft fails stays `no source`;
     when every draft fails the error is raised, so the run ends `failed`.
-    `only_ids`: only these questions."""
+    `only_ids`: only these questions. `holdings`: the person who started the run may see holdings, so figures of them are offered."""
     notes = notes or RunNotes()
     limit = asyncio.Semaphore(settings.rfp_max_concurrent_llm_calls if settings is not None else 4)
     with transaction() as s:
@@ -216,13 +226,14 @@ async def autofill(project_id: int, llm: LLMClient, verifier: LLMClient, setting
         todo = [(q.id, q.question) for q in s.scalars(_of_project(project_id, NO_SOURCE, only_ids).order_by(m.RfpQuestion.position))]
     notes.open([qid for qid, _ in todo])
     day = today()
+    offer = figs.offerer(day, holdings)
     errors: list[Exception] = []
 
     async def one(qid: int, question: str) -> None:
         try:
             async with limit:
                 d = await draft_answer(question, entries, llm, verifier, today=day, settings=settings, documents=docs,
-                                       include_live_stewardship=include_live_stewardship)
+                                       figures=await asyncio.to_thread(offer, question, ()))
             _store_draft(qid, d)
         except Exception as exc:  # noqa: BLE001 - this question stays `no source`, the others go on
             logger.exception("RFP question %s could not be drafted", qid)
@@ -243,7 +254,7 @@ def run_params(run_store, run_id: str | None) -> dict:
 
 
 async def detect_and_fill(project_id: int, data: bytes, suffix: str, llm: LLMClient, verifier: LLMClient,
-                          settings=None, *, include_live_stewardship: bool = False, only_new: bool = False,
+                          settings=None, *, holdings: bool = False, only_new: bool = False,
                           notes: RunNotes | None = None) -> None:
     """Finds the questions the file still holds (the ranges not read before, else the whole file), then drafts. `only_new`:
     only the questions this step adds. Batches that fail twice stay in `not_checked` and the run still ends `done`."""
@@ -268,7 +279,7 @@ async def detect_and_fill(project_id: int, data: bytes, suffix: str, llm: LLMCli
         notes.update(lambda params: params.update(finding_done=not found.not_read,
                                                   not_checked=[{"first": a, "last": b} for a, b in found.not_read]))
         set_run_status(project_id, "drafting", not_located=found.not_located)
-        await autofill(project_id, llm, verifier, settings, include_live_stewardship=include_live_stewardship,
+        await autofill(project_id, llm, verifier, settings, holdings=holdings,
                        only_ids=added_ids if only_new else None, notes=notes)
         set_run_status(project_id, "done")
     except Exception:
@@ -292,12 +303,24 @@ def library_match(s, q: m.RfpQuestion) -> m.RfpLibraryEntry | None:
     return max(same, key=lambda e: (e.approved_on, e.id)) if same else None
 
 
+def is_dated(src: dict) -> bool:
+    """A source that is true on one day: figures, and the old live evidence."""
+    return figs.is_figure(src) or cites_live([src])
+
+
+def not_library(sources: list[dict]) -> bool:
+    """An answer with such a source never becomes a library entry."""
+    return any(is_dated(src) for src in sources)
+
+
 def approve_question(s, project_id: int, q: m.RfpQuestion, user_id: str) -> None:
     """Approves a drafted or edited answer. It is a library entry: an active entry with the same question and answer is
     renewed (approved today, review in 12 months, this approver as owner), otherwise a new entry is added. An answer with live
-    figures is no library entry: they are true on the day it was drafted, not for the next 12 months."""
+    figures is no library entry: they are true on the day it was drafted, not for the next 12 months. The approver is kept on
+    its figures, so only that person can take the approval back in the Inbox."""
     q.status = APPROVED
-    if cites_live(q.sources):
+    if not_library(q.sources):
+        q.sources = [{**src, "approved_by": user_id} if is_dated(src) else src for src in q.sources]
         return
     day = today()
     if (e := library_match(s, q)) is not None:
@@ -353,6 +376,10 @@ def project_out(s, p: m.RfpProject) -> RfpProjectOut:
         if doc_ids else {}
 
     def source(src: dict) -> RfpSourceOut:
+        if figs.is_figure(src):
+            return RfpSourceOut(kind="figure", file=None, quote="", figure=src["figure"], year=src["year"], label=src["label"],
+                                value=src["value"], of=src.get("of"), as_of=src["as_of"], simulated=src.get("simulated", False),
+                                rows=[RfpFigureRow(**r) for r in src["rows"]])
         if cites_live([src]):
             return RfpSourceOut(kind="document", title=LIVE_STEWARDSHIP_TITLE, file=None, quote=src["quote"])
         if src.get("document_id") is not None:

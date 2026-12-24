@@ -96,7 +96,7 @@ describe("Review Queue page", () => {
     expect(verbs(OVERRIDE.title)).toEqual(["Approve", "Reject"]);
     expect(verbs(VERSION.title)).toEqual(["Activate"]);
     expect(verbs(EXCEPTION.title)).toEqual(["Adopt", "Decline"]);
-    expect(verbs(TRIAGE.title)).toEqual(["Ratify"]);
+    expect(verbs("Publish a target")).toEqual(["Ratify"]);
     expect(screen.queryByText(/Needs an approver other/)).toBeNull();
   });
 

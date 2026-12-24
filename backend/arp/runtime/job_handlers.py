@@ -264,7 +264,7 @@ async def _write_note(run_id, dossier_id, taxonomy, settings, llm, store):
 async def _rfp(params: dict, settings: Settings, run_store: RunStore) -> None:
     """Kind `rfp_detect` (a new project: find the questions, then draft) and `rfp_draft` (`redetect`: find them first)."""
     run_id, project_id = params["_run_id"], params["project_id"]
-    live = bool(params.get("include_live_stewardship", False))
+    holdings = bool(params.get("holdings", False))  # the person who started the run may see holdings
     llm, verifier = build_llm_client(settings), build_verifier_llm_client(settings)
     if params.get("redetect", True):
         with transaction() as s:  # the original is fetched here, after the project row lock is released
@@ -277,11 +277,11 @@ async def _rfp(params: dict, settings: Settings, run_store: RunStore) -> None:
             raise
         await rfp_store.detect_and_fill(
             project_id, data, PurePath(filename).suffix.lower(), llm, verifier, settings,
-            include_live_stewardship=live, only_new=bool(params.get("only_new")), notes=rfp_store.RunNotes(run_store, run_id),
+            holdings=holdings, only_new=bool(params.get("only_new")), notes=rfp_store.RunNotes(run_store, run_id),
         )
     else:
         try:
-            await rfp_store.autofill(project_id, llm, verifier, settings, include_live_stewardship=live,
+            await rfp_store.autofill(project_id, llm, verifier, settings, holdings=holdings,
                                      notes=rfp_store.RunNotes(run_store, run_id))
             rfp_store.set_run_status(project_id, "done")
         except Exception:
@@ -294,6 +294,7 @@ async def _refine_turn(params: dict, settings: Settings, run_store: RunStore) ->
     await run_turn(
         params["turn_id"], params["kind"], params["doc_id"], params["message"], params["history"],
         build_llm_client(settings), _reporting_store(settings), today=rfp_store.today(), verifier=build_verifier_llm_client(settings),
+        holdings=bool(params.get("holdings", False)),
     )
     JobManager(run_store).finish_run(params["_run_id"])
 
