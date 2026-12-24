@@ -159,6 +159,14 @@ def list_meetings(s: Session, dsn: str, company_ids: list[str], days: tuple[date
     return sorted(rows, key=lambda r: ((r["cutoff_at"] or r["meeting_date"]).date(), r["company"], r["meeting_id"]))
 
 
+def next_meeting(s: Session, dsn: str, company_id: str, today: date, version: int) -> Research | None:
+    """The first meeting of the company from `today` on (twins left out), the earliest date first; with its items."""
+    first = datetime.combine(today, time.min, UTC)
+    found = _without_twins(list(s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.company_uuid == company_id, VoteMeetingModel.meeting_date >= first)
+                                          .order_by(VoteMeetingModel.meeting_date, VoteMeetingModel.meeting_id))))
+    return _research(s, dsn, found[:1], version)[0] if found else None
+
+
 def meeting_page(s: Session, dsn: str, company_ids: list[str], meeting_id: str, version: int) -> dict:
     """One meeting with its items, facts and the filing its facts were read from."""
     [research] = _research(s, dsn, [meeting_of(s, company_ids, meeting_id)], version)
