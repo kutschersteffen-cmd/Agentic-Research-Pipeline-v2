@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from arp.schemas.engagement import Escalation, EscalationStage
+
 
 class WarRoomIssuerRow(BaseModel):
     company_uuid: str
@@ -203,6 +205,15 @@ class OpenPromise(BaseModel):
     contact_id: str | None
 
 
+class StewardshipCommitment(BaseModel):
+    commitment_id: str
+    text: str
+    made_at: str | None
+    due: str | None
+    status: Literal["open", "verified", "missed"]
+    contact_id: str | None
+
+
 class StewardshipEngagement(BaseModel):
     engagement_id: str
     company_id: str
@@ -218,6 +229,10 @@ class StewardshipEngagement(BaseModel):
     next_step: NextStep | None
     objectives: list[ActiveObjective]
     promises: list[OpenPromise]
+    purpose: Literal["change", "information"]
+    escalation_stage: EscalationStage
+    escalation: list[Escalation]
+    commitments: list[StewardshipCommitment]
 
 
 class DiscussedPoint(BaseModel):

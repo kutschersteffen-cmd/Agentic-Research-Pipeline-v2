@@ -7,7 +7,7 @@ import { useListSearch } from "../../../lib/useListSearch";
 import { useNarrow } from "../../../lib/useNarrow";
 import type { S } from "../../../types";
 import { LogContact } from "../../data_hub/companies/LogContact";
-import { Steps } from "../../data_hub/companies/StewardshipObjectives";
+import { Steps } from "../../data_hub/companies/EngagementSteps";
 import { contactPath, dueText, isLate } from "../../data_hub/companies/stewardshipPage";
 import { CheckForm } from "./CheckForm";
 import { CloseForm } from "./CloseForm";

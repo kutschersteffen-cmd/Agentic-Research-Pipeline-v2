@@ -30,12 +30,15 @@ export function engagementRows(engagements: Engagement[], contacts: Contact[]): 
 /** The newest activity of any engagement, dated today or earlier. */
 export const lastActivity = (rows: EngagementRow[]): Activity | undefined => rows.flatMap((r) => r.activities).filter((a) => isPast(a.date)).sort(newestFirst)[0];
 
-const isAgm = (m: Meeting): boolean => /^(annual.*|agm)$/i.test(m.meeting_type ?? "");
+const AGM = /^(annual.*|agm)$/i;
+const isAgm = (m: Meeting): boolean => AGM.test(m.meeting_type ?? "");
 /** The newest meeting held so far; `meetings` come newest first. */
 export const lastMeeting = (meetings: Meeting[]): Meeting | undefined => meetings.find((m) => isPast(m.meeting_date));
 export const lastAgm = (meetings: Meeting[]): Meeting | undefined => meetings.find((m) => isPast(m.meeting_date) && isAgm(m));
 
-export const meetingName = (m: Meeting): string => (isAgm(m) ? "Annual general meeting" : m.meeting_type || "Shareholder meeting");
+/** `Annual general meeting` for every way the files write it, else the type as stored. */
+export const meetingTypeName = (type: string | null | undefined): string => (AGM.test(type ?? "") ? "Annual general meeting" : type || "Shareholder meeting");
+export const meetingName = (m: Meeting): string => meetingTypeName(m.meeting_type);
 
 const VOTE_WORDS: Record<string, string> = { for: "for", against: "against", abstain: "abstained", withhold: "withheld", split: "split" };
 

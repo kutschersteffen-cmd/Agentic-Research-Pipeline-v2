@@ -3,17 +3,12 @@ reads; what a person does is `engagement_actions.escalate`. Old entries are mapp
 
 from __future__ import annotations
 
-from typing import Literal
-
 from sqlalchemy.orm import Session
 
-from arp.domains.stewardiq.company_stewardship import _day
 from arp.domains.stewardiq.war_room import _rows
 from arp.schemas.engagement import ESCALATION_ORDER, OLD_STAGES, EscalationStage
 
-EscalationStep = Literal[
-    "private_engagement", "written_escalation_to_board", "escalation_to_chair", "vote_against_management",
-    "file_or_cofile_resolution", "public_statement"]
+EscalationStep = EscalationStage
 
 STAGE_LABELS: dict[str, str] = {
     "private_engagement": "Private Engagement",
@@ -31,6 +26,10 @@ TRANSITIONS = """
     SELECT engagement_id, stage, decided_by, reason, changed_at FROM stw_transitions
     WHERE kind = 'escalation' AND engagement_id IN :ids ORDER BY changed_at NULLS FIRST, transition_id"""
 MEETINGS = "SELECT meeting_id, meeting_date, meeting_type FROM vote_meetings WHERE meeting_id IN :ids"
+
+
+def _day(iso: str | None) -> str | None:
+    return iso[:10] if iso else None
 
 
 def stage_of(stored: str | None) -> str:
