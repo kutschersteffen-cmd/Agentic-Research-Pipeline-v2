@@ -89,7 +89,7 @@
 .pf-rules li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); }
 .pf-rules li .pf-check { font-size: 13px; }
 .pf-rules small { display: block; color: var(--arp-ink2); font-size: 12px; }
-.pf-rules form { display: grid; gap: 8px; padding: 12px; border-radius: 6px; background: var(--arp-band); }
+.pf-rules form { display: grid; gap: 8px; }
 .pf-rules form button { justify-self: start; }
 .pf-contains { margin: 0; padding-left: 18px; font-size: 13px; }
 

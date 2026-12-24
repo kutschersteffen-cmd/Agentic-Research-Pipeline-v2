@@ -654,18 +654,15 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 /* The table can still be wider than a phone; keep the detail text on screen. */
 .data-table td.detail-cell > * { max-width: calc(100vw - 6rem); }
 
-.badge {
-  display: inline-block;
-  padding: var(--s-0_5) var(--s-2);
-  border-radius: var(--r-xs);
-  font-size: var(--text-xs);
-  color: var(--on-accent);
-  font-weight: 600;
-}
-.badge-high { background: var(--high); }
-.badge-mid { background: var(--mid); }
-.badge-low { background: var(--low); }
-.badge-neutral { background: var(--neutral); color: var(--on-accent); }
+/* A rating or status: the word, with a small square in its colour. The middle one is an outline, never a yellow near the
+   amber of open work, and a neutral one needs no mark. */
+.badge { color: var(--text); font-size: var(--text-sm); }
+.badge:is(.badge-high, .badge-mid, .badge-low)::before { content: ""; display: inline-block; box-sizing: border-box; width: 8px; height: 8px; margin-right: var(--s-1_5); }
+td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: nowrap; }
+.badge-high::before { background: var(--high); }
+.badge-mid::before { border: 1.5px solid var(--muted); }
+.badge-low::before { background: var(--low); }
+.badge-neutral { color: var(--muted); }
 /* A status as plain text with a small square marker: green when ratified, neutral otherwise. */
 .status-dot::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: var(--s-1_5); background: var(--neutral); }
 .status-dot[data-state="ratified"]::before { background: var(--high); }
@@ -684,13 +681,13 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 .status-stalled::before { background: transparent; box-shadow: none; outline: 1px dashed currentColor; outline-offset: -1px; }
 .status-running { color: var(--run); border-color: var(--run); }
 .status-completed { color: var(--high); border-color: var(--high); }
-.status-partially_completed { color: var(--mid); border-color: var(--mid); }
+.status-partially_completed { color: var(--muted); border-color: var(--muted); }
 .status-failed { color: var(--low); border-color: var(--low); }
 .status-pending { color: var(--muted); }
 /* Cancelled was a person's choice, not a partial failure: neutral, not amber. */
 .status-cancelled { color: var(--neutral); border-color: var(--neutral); }
 /* Stalled is an SLA breach needing a nudge, distinct from a failed run. */
-.status-stalled { color: var(--mid); border-color: var(--mid); border-style: dashed; }
+.status-stalled { color: var(--muted); border-color: var(--muted); border-style: dashed; }
 /* A house-deck storyline (or a stopped scheduled re-run) waits on a person to approve it: the signal. */
 .status-storyline_ready { color: var(--hi-ink); border-color: var(--await-edge); }
 
@@ -1124,16 +1121,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .origin-tag details { font-weight: 400; }
 .capability { color: var(--muted); }
 .capability.ready { color: var(--high); border-color: var(--high); }
-.studio-step {
-  margin: 0 0 var(--s-0_5);
-  font-size: var(--text-xs);
-  font-family: var(--font-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
 .studio-section.planned { background: var(--well); }
-.studio-section.planned .studio-step { color: var(--muted); }
 .planned-list { margin: var(--s-1_5) 0 0; padding-left: 18px; font-size: var(--text-sm); color: var(--muted); }
 .planned-list li { margin: var(--s-1) 0; }
 .actor-field { max-width: 420px; margin: 0 0 18px; }
@@ -1654,7 +1642,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 @media (max-width: 760px) {
   .wb-filter { position: static; }
 }
-.status-exploratory { color: var(--mid); }
+.status-exploratory { color: var(--muted); }
 .status-exploratory::before { background: transparent; outline: 1px dashed currentColor; outline-offset: -1px; }
 /* Ink words on every row ground (green text was 4.05:1 on a selected row); the square keeps the green. */
 .status-accepted { color: var(--ink); }
@@ -1756,7 +1744,7 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .ti-rating { display: inline-flex; align-items: center; gap: var(--s-1); font-family: var(--font-mono); font-weight: 600; }
 .ti-dot { width: 8px; height: 8px; border-radius: 0; background: currentColor; }
 .ti-rating-H { color: var(--high); }
-.ti-rating-M { color: var(--mid); }
+.ti-rating-M { color: var(--muted); }
 .ti-rating-L { color: var(--low); }
 .ti-status { font-size: var(--text-xs); font-family: var(--font-mono); padding: 1px var(--s-1_5); border: 1px solid var(--panel-border); color: var(--muted); white-space: nowrap; }
 .ti-status-ratified { color: var(--text); border-color: var(--field-border); }
@@ -1767,7 +1755,7 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .ti-feas .ti-group th { padding-top: var(--s-3); font-family: var(--font-mono); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: transparent; }
 .ti-verdict { font-size: var(--text-xs); font-family: var(--font-mono); white-space: nowrap; }
 .ti-verdict-credible { color: var(--high); }
-.ti-verdict-tech_barrier_dependent { color: var(--mid); }
+.ti-verdict-tech_barrier_dependent { color: var(--muted); }
 .ti-verdict-unfunded_delayed { color: var(--low); }
 .ti-verdict-no_barrier_match { color: var(--muted); }
 .ti-barrier-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: var(--text-xs); }

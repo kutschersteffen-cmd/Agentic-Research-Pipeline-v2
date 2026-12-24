@@ -5,7 +5,10 @@
 .tb-dist { list-style: none; margin: 12px 0 28px; padding: 0; display: grid; gap: 8px; }
 .tb-dist li { display: grid; grid-template-columns: minmax(7rem, 12rem) 1fr; align-items: center; gap: 12px; font-size: 14px; }
 .tb-dist-bar { display: flex; gap: 2px; height: 28px; }
-#main .tb-dist-seg { display: flex; align-items: center; min-width: 2.75rem; padding: 0 8px; border: 0; border-radius: 0; font: 600 12px var(--font-mono); white-space: nowrap; }
+#main .tb-dist-seg { display: flex; align-items: center; min-width: 2.75rem; padding: 0 8px; border: 0; border-radius: 0; background: color-mix(in srgb, var(--arp-ink3) 26%, var(--arp-ground)); color: var(--arp-ink); font: 500 12px var(--font-mono); white-space: nowrap; }
+#main .tb-dist-seg::before { content: none; }
+#main .tb-dist-seg.badge-high { background: color-mix(in srgb, var(--arp-green) 26%, var(--arp-ground)); }
+#main .tb-dist-seg.badge-low { background: color-mix(in srgb, var(--arp-red) 26%, var(--arp-ground)); }
 
 .tb-matrix-box, .ti-plans-box { --scroll-h: 640px; }
 @media (min-width: 760px) { #main :is(.tb-matrix-box, .ti-plans-box) { height: var(--scroll-h); } }

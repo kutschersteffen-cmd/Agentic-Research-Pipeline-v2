@@ -58,9 +58,10 @@
 }
 
 /* Design Studio screens (spec design-studio-linear): sections are a title, their content and hairlines, not boxes.
-   Only elements marked `data-box` keep a frame (spec flat-panes: decision, agent, chat, paper, node), and none takes a shadow.
+   Only elements marked `data-box` keep a frame (spec flat-panes: decision, agent, chat, paper, node, card), and none takes a shadow.
    A paper or node box keeps the look of its own rule. Whichever screen shows more frames than that is a bug. */
 [data-box] { box-shadow: none; }
+:where([data-box="card"]) { border: 1px solid var(--arp-cardEdge); border-radius: 10px; padding: 14px 16px; } /* DESIGN.md, the Card Rule */
 [data-box]:where([data-box="decision"], [data-box="agent"], [data-box="chat"]) { border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); padding: 14px 16px; }
 .ds-page .proposed { border: 0; background: none; }
 .ds-page :is(.ti-cap-row, .ti-gates, .ti-final) { border: 0; padding-left: 0; padding-right: 0; }

@@ -175,7 +175,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     if (!chosenKey) return;
     const onLoad = !focusedOnLoad.current && (!document.activeElement || document.activeElement === document.body);
     focusedOnLoad.current = true;
-    if (focusChosen.current || onLoad) table.current?.querySelector<HTMLElement>('.rv-row[aria-current="true"]')?.focus();
+    if (focusChosen.current || onLoad) table.current?.querySelector<HTMLElement>('.rv-row[aria-current="true"]')?.focus({ focusVisible: !onLoad }); // no frame that nobody asked for
     focusChosen.current = false;
   }, [chosenKey]);
 

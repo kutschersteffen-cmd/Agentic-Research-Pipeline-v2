@@ -133,7 +133,7 @@ export function ReasonPanel({ title, label, hint, confirm, busy, error, onConfir
 export function FileDrop({ label, busy, onFile }: { label: string; busy: boolean; onFile: (file: File) => void }) {
   const id = useId();
   return (
-    <div className="tb-drop" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const file = e.dataTransfer.files[0]; if (file && !busy) onFile(file); }}>
+    <div className="tb-drop" data-box="card" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const file = e.dataTransfer.files[0]; if (file && !busy) onFile(file); }}>
       <label htmlFor={id} className={busy ? "loading" : undefined}>{label}</label>
       <input id={id} type="file" accept="application/pdf,.pdf" disabled={busy} onChange={(e) => { const file = e.target.files?.[0]; if (file) onFile(file); e.target.value = ""; }} />
     </div>
