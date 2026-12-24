@@ -558,6 +558,7 @@ describe("Rule test panel", () => {
     expect(d.getByText("Item 1.1, Anna Berg")).toBeTruthy();
     const assumed = d.getByRole("group", { name: "Assumed: Net-zero target" });
     fireEvent.click(within(assumed).getByRole("button", { name: "Yes" }));
+    expect(await d.findAllByText(/Net-zero target: yes \(assumed\)/)).not.toHaveLength(0);
     await waitFor(() => expect(api.tryRule.mock.calls.some(([b]) => b.assume.values.net_zero_target === true)).toBe(true));
     fireEvent.click(d.getByRole("button", { name: "Remove the last meeting" }));
     await waitFor(() => expect(d.queryByRole("combobox", { name: "Meeting 2" })).toBeNull());

@@ -18,7 +18,7 @@ import { VotingAnalytics } from "../voting/VotingAnalytics";
 const TABS = [
   { id: "verify", label: "Verify research", path: "" },
   { id: "corrections", label: "Corrections", path: "/corrections" },
-  { id: "policy", label: "Policies", path: "/policy" },
+  { id: "policy", label: "Voting Policy Engine", path: "/policy" },
   { id: "analytics", label: "Voting Analytics", path: "/analytics" },
 ] as const;
 

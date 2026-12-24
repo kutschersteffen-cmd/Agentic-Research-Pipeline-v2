@@ -9,7 +9,7 @@ const PROXY_DESK = "#/proxybeacon";
 const PROXY_DESK_VIEWS = [
   [PROXY_DESK, "Verify research"],
   ["#/proxybeacon/corrections", "Corrections"],
-  ["#/proxybeacon/policy", "Policies"],
+  ["#/proxybeacon/policy", "Voting Policy Engine"],
   ["#/proxybeacon/analytics", "Voting Analytics"],
 ] as const;
 

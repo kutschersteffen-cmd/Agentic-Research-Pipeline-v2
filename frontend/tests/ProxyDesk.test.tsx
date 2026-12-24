@@ -403,7 +403,7 @@ describe("Corrections", () => {
   it("has only the four tabs, and an old address opens Verify research", async () => {
     vi.spyOn(reviewsApi, "meetings").mockResolvedValue({ meetings: [], total_meetings: 0 });
     mount({ sub: "ballots" });
-    expect(within(screen.getByRole("navigation", { name: "Proxy Desk" })).getAllByRole("link").map((l) => l.textContent)).toEqual(["Verify research", "Corrections", "Policies", "Voting Analytics", "What-If Simulator"]);
+    expect(within(screen.getByRole("navigation", { name: "Proxy Desk" })).getAllByRole("link").map((l) => l.textContent)).toEqual(["Verify research", "Corrections", "Voting Policy Engine", "Voting Analytics", "What-If Simulator"]);
     expect(screen.queryByText("More")).toBeNull();
     expect(await screen.findByText(/^No finished research yet/)).toBeTruthy();
     cleanup();

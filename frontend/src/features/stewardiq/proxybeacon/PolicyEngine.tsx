@@ -188,7 +188,7 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
         <div className="pe-engine-head">
           <div>
             <h2>Rules engine: {viewing.name}</h2>
-            <p className="pd-quiet">Every change is evaluated at once for all filings and ballot items.</p>
+            <p className="pd-quiet">Every change is evaluated at once for the researched meetings.</p>
           </div>
           <div className="pd-dockrow">
             {more}

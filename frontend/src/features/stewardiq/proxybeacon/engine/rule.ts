@@ -205,7 +205,7 @@ export function withWho(rule: Rule, id: string): Rule {
 
 export const whoLabel = (rule: Rule): string => {
   const id = whoOf(rule);
-  return WHO.find((w) => w.id === id)?.label ?? (rule.kinds.join(", ").replaceAll("_", " ") || "Everything");
+  return WHO.find((w) => w.id === id)?.label ?? (rule.kinds.join(", ").replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase()) || "Everything");
 };
 
 // --- Applies to ---------------------------------------------------------------------------------------------------------

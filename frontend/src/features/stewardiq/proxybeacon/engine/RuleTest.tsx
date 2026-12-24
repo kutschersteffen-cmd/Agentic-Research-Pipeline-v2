@@ -6,7 +6,7 @@ import { dateText, errorDetail, voteKeys, votesApi, type Leaf, type Position, ty
 import { useDebounced } from "../../../../lib/useDebounced";
 import { leaves } from "../guidelines";
 import { engineApi, engineKeys, type RuleTrialMeeting } from "./api";
-import { FALLBACK, criterionName, rangeOf, type CriterionRow } from "./labels";
+import { FALLBACK, criterionName, rangeOf, valueText, type CriterionRow } from "./labels";
 import { boolOn, factsOf, kindOf, limitValueOf, rowOf, ruleSentence, type Ctx } from "./rule";
 import { Choice, Direction } from "./ui";
 
@@ -92,7 +92,7 @@ export function RuleTest({ rule, positions, rows, meetings, ctx }: Props) {
         <Choice<Committee> label="Committee" value={committee} options={[["as_filed", "As filed"], ["unknown", "Committee not found"], ["not_up", "Not up for election"]]} onChange={setCommittee} />
       )}
       {error && <p className="error-text" role="alert">{errorDetail(error)}</p>}
-      {(result?.meetings ?? []).map((m) => <MeetingResult key={m.meeting_id} m={m} rule={rule} ctx={ctx} company={meetings.find((x) => x.meeting_id === m.meeting_id)?.company_name ?? ""} itemName={itemName} />)}
+      {(result?.meetings ?? []).map((m) => <MeetingResult key={m.meeting_id} m={m} rule={rule} ctx={ctx} assumed={assumed} wasMissing={probe.data?.meetings.find((x) => x.meeting_id === m.meeting_id)?.missing ?? []} company={meetings.find((x) => x.meeting_id === m.meeting_id)?.company_name ?? ""} itemName={itemName} />)}
       {(probe.isPending || (hasAssumed && run.isPending)) && !error && <p className="pd-quiet loading" role="status">Trying the rule…</p>}
     </div>
   );
@@ -107,11 +107,12 @@ function AssumedNumber({ name, value, range, onChange }: { name: string; value: 
   );
 }
 
-function MeetingResult({ m, rule, ctx, company, itemName }: { m: RuleTrialMeeting; rule: Rule; ctx: Ctx; company: string; itemName: (meeting: string, item: string) => string }) {
+function MeetingResult({ m, rule, ctx, assumed, wasMissing, company, itemName }: { m: RuleTrialMeeting; rule: Rule; ctx: Ctx; assumed: Assumed; wasMissing: string[]; company: string; itemName: (meeting: string, item: string) => string }) {
   const [quote, setQuote] = useState(false);
   const resp = m.responsible as { committee?: string | null; persons?: string[]; page?: number | null; quote?: string | null; fallback?: string | null } | null;
   const fired = m.finding === true;
-  const finding = fired ? ruleSentence(rule, ctx) : m.excepted ? "An exception applies." : m.finding === "missing" ? `A value is missing: ${m.missing.map((k) => criterionName(k, rowOf(ctx, k))).join(", ")}.` : "The rule does not apply. Nothing changes.";
+  const used = [...new Set([...wasMissing, ...m.missing])].filter((k) => k in assumed); // the values that stood in for what the filing does not give
+  const finding = fired ? (used.length ? used.map((k) => `${criterionName(k, rowOf(ctx, k))}: ${valueText(assumed[k], rowOf(ctx, k)?.unit)} (assumed)`).join("; ") : ruleSentence(rule, ctx)) : m.excepted ? "An exception applies." : m.finding === "missing" ? `A value is missing: ${m.missing.map((k) => criterionName(k, rowOf(ctx, k))).join(", ")}.` : "The rule does not apply. Nothing changes.";
   return (
     <section className="pe-result" aria-label={company}>
       <h4>{company}</h4>

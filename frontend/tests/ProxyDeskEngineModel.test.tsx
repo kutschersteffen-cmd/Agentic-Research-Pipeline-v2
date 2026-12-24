@@ -106,7 +106,7 @@ describe("for whom", () => {
     expect(whoOf(withWho(byId("board.attendance"), "aud"))).toBe("aud");
     const odd: Rule = { ...byId("board.attendance"), kinds: ["merger"] };
     expect(whoOf(odd)).toBeNull();
-    expect(whoLabel(odd)).toBe("merger");
+    expect(whoLabel(odd)).toBe("Merger");
     expect(whoOf({ ...byId("board.attendance"), roles: ["a", "b"] })).toBeNull();
     expect(whoOf({ ...byId("board.attendance"), roles: ["unknown_role"] })).toBeNull();
   });
