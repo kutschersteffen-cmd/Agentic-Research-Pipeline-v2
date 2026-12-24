@@ -30,13 +30,16 @@ function ChecksForm({ settings }: { settings: S["DeskSettings"] }) {
   const [days, setDays] = useState(String(settings.no_reply_days));
   const [stalled, setStalled] = useState(String(settings.stalled_days));
   const [second, setSecond] = useState(settings.second_reader_reports);
+  const [names, setNames] = useState(settings.our_names.join(", "));
+  const ourNames = names.split(",").map((n) => n.trim()).filter(Boolean);
   const save = useStandardsChange();
-  const changed = Number(days) !== settings.no_reply_days || Number(stalled) !== settings.stalled_days || second !== settings.second_reader_reports;
+  const changed = Number(days) !== settings.no_reply_days || Number(stalled) !== settings.stalled_days || second !== settings.second_reader_reports || ourNames.join() !== settings.our_names.join();
   const mayApprove = role === "approver";
   return (
-    <form className="dk-add" onSubmit={(e) => { e.preventDefault(); save.mutate(() => standards.settings({ ...settings, no_reply_days: Number(days), stalled_days: Number(stalled), second_reader_reports: second })); }}>
+    <form className="dk-add" onSubmit={(e) => { e.preventDefault(); save.mutate(() => standards.settings({ ...settings, no_reply_days: Number(days), stalled_days: Number(stalled), second_reader_reports: second, our_names: ourNames })); }}>
       <Field label="No reply after, days" note="An unanswered letter or e-mail then asks for a decision."><input type="number" className="dk-days" required min={7} max={365} disabled={role === "viewer"} value={days} onChange={(e) => setDays(e.target.value)} /></Field>
       <Field label="Stalled after, days" note="An engagement without a contact, a new step or a next date then stands under Stalled on Today."><input type="number" className="dk-days" required min={30} max={730} disabled={role === "viewer"} value={stalled} onChange={(e) => setStalled(e.target.value)} /></Field>
+      <Field label="Our names in company documents" note="Separated by commas, each with 3 characters or more, also a coalition we belong to. VOICE level 5 needs one of them in a quote of the company."><input disabled={role === "viewer"} pattern={NAMES} title="Names separated by commas, each with 3 characters or more" value={names} onChange={(e) => setNames(e.target.value)} /></Field>
       <div className="dk-row"><span>Counts as engaged in a year</span><p>A meeting, a call or a shareholder meeting. A letter or an e-mail only with a reply.</p></div>
       <div className="dk-row"><span>Read by a second person</span>
         <div className="dk-choice">
@@ -108,6 +111,9 @@ function Data() {
     </table>
   );
 }
+
+const NAME = String.raw`\s*[^,\s][^,]+[^,\s]\s*`;
+const NAMES = `${NAME}(,${NAME})*,?\\s*`;
 
 /** `#/stewardiq/settings[/team|/reminders|/targets|/data]` (spec engagement-desk, slice 4). */
 export function SettingsPage({ tab = "checks" }: { tab?: string }) {

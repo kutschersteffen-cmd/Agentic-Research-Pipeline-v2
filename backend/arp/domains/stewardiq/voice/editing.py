@@ -45,6 +45,8 @@ class VoiceDesk:
                 if stored.is_excluded(link_id):
                     raise DeskError(409, "Use it again before you unlink it.")
                 del stored.links[link_id]
+                if contact := stored.contacts.get(link_id.partition(":")[2]):
+                    contact.type = None  # so that a wrong kind can be chosen anew
                 return
             self._store_details(stored, row, body)
             if not by_itself:
@@ -84,7 +86,8 @@ class VoiceDesk:
             raise DeskError(422, "Choose the kind of contact.")
         if details:
             kept = before.model_dump(exclude={"by", "at"}) if before else {}
-            stored.contacts[activity_id] = StoredContact(**{**kept, **details}, by=self.by, at=now_iso())
+            cleared = {*kept.pop("cleared", []), *details} - {name for name, value in details.items() if value is not None}
+            stored.contacts[activity_id] = StoredContact(**{**kept, **details}, cleared=sorted(cleared), by=self.by, at=now_iso())
 
     def _change(self, objective_id: str, version: int, apply: Callable[[Facts, Goal], None]) -> VoiceDetail:
         with transaction(self.dsn) as session:

@@ -216,6 +216,29 @@ def test_the_details_of_log_contact_and_a_promise_make_4a(g3):  # AC-14, AC-16
     assert (out["level"], out["missing"]) == ("3", "Our added value is not recorded")
 
 
+def test_not_recorded_stands_over_the_contact_log(g3):
+    contact = g3.contact(5, level="Board / Chair", started_by="company")
+
+    def put(**details):
+        seen = g3.act("PUT", f"/links/{contact}", linked=True, **details)
+        row = next(r for r in seen["linked"] if r["id"] == contact)
+        return row["level"], row["started_by"], [c["state"] == "yes" for c in seen["clues"][1:4:2]]
+
+    assert put(level=None) == (None, "company", [False, True])
+    assert put(started_by=None) == (None, None, [False, False])
+    assert put(level="Other") == ("Other", None, [False, False])
+
+
+def test_a_wrong_kind_is_chosen_anew_after_unlinking(db, goal):  # noqa: F811
+    OneGoal.contact(goal, 0)
+    _insert(db, "stw_activities", activity_id="a1", engagement_id=goal.engagement, occurred_at=f"{day(3)}T00:00:00Z", type="other")
+    _insert(db, "stw_objectives", objective_id="o2", engagement_id=goal.engagement, description="Second")
+    goal.act("PUT", "/links/contact:a1", linked=True, type="AGM Question", level="Other")
+    seen = goal.act("PUT", "/links/contact:a1", linked=False)
+    row = next(r for r in seen["not_linked"] if r["id"] == "contact:a1")
+    assert (row["type"], row["level"]) == (None, "Other")
+
+
 def _joint(dsn: str, role: str) -> None:
     _sql(dsn, "UPDATE stw_engagements SET collaboration_mode = 'Collaborative', coalition_name = 'Clean Steel', coalition_role = :r", r=role)
 

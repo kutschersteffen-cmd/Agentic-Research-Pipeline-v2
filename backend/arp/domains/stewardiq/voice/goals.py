@@ -162,7 +162,7 @@ def _link_rows(objective_id: str, facts: Facts, stored: list[StoredRow], only_go
         by_itself = r.objective_id == objective_id or only_goal
         shown = r.shown.model_copy(update={"by_itself": by_itself, "excluded": link and link.excluded})
         if added := facts.contacts.get(r.shown.id.partition(":")[2]) if r.shown.kind == "contact" else None:
-            shown = shown.model_copy(update=added.model_dump(exclude={"by", "at"}, exclude_none=True))
+            shown = shown.model_copy(update=added.model_dump(exclude={"by", "at", "cleared"}, exclude_none=True) | dict.fromkeys(added.cleared))
         is_linked = not shown.why_not and (by_itself or (link is not None and link.linked))
         (rows.linked if is_linked else rows.not_linked).append(shown)
     return rows
