@@ -40,6 +40,7 @@ from arp.domains.rd_lab.theme_builder.store import BuilderStore
 from arp.domains.stewardiq import vote_analysis as vote_analysis_job
 from arp.domains.stewardiq import vote_backtest as vote_backtest_job
 from arp.domains.stewardiq import vote_compare
+from arp.domains.stewardiq import vote_filings as vote_filings_job
 from arp.domains.stewardiq import vote_gaps as vote_gaps_job
 from arp.domains.stewardiq.tracker.control import run_check
 from arp.domains.stewardiq.tracker.store import TrackerStore
@@ -48,6 +49,7 @@ from arp.emerging_themes.scheduler import default_sources
 from arp.extraction.schema_drafts import fail_if_running, run_draft
 from arp.extraction.schema_drafts import sweep as drafts_sweep
 from arp.ingestion.edgar import EdgarDocumentSource
+from arp.ingestion.xbrl import XbrlFactSource
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import restore_settings, traceback_tail
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
@@ -604,6 +606,24 @@ async def vote_gap_fill(params: dict) -> None:
     except Exception as exc:
         voting_gaps.fail(dsn, params["meeting_id"], f"{type(exc).__name__}: {exc}")
         raise
+
+
+async def vote_filings(params: dict) -> None:
+    """Kind `vote_filings`: load the filings of a meeting, read its figures and facts, evaluate it; a failure ends the log."""
+    settings = restore_settings(params.get("settings") or {})
+    dsn = require_dsn(settings)
+    source = EdgarDocumentSource(settings.edgar_user_agent, settings.cache_dir)
+    try:
+        await vote_filings_job.run_job(dsn, settings, source, XbrlFactSource(source, settings.cache_dir), params["meeting_id"], params["actor"], params["role"])
+    except Exception as exc:
+        vote_filings_job.fail(dsn, params["meeting_id"], f"{type(exc).__name__}: {exc}")
+        raise
+
+
+def vote_filings_gave_up(params: dict, error: str) -> None:
+    if error == "interrupted":
+        error = "The load was interrupted. Load it again."
+    vote_filings_job.fail(require_dsn(restore_settings(params.get("settings") or {})), params["meeting_id"], error)
 
 
 def vote_gap_fill_gave_up(params: dict, error: str) -> None:

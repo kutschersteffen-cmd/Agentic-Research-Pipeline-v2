@@ -118,9 +118,9 @@ def rate(s: Session, dsn: str, item_id: str, given: dict, actor: str) -> dict:
     return rating
 
 
-def unrate(s: Session, dsn: str, item_id: str) -> None:
+def unrate(s: Session, dsn: str, item_id: str, actor: str) -> None:
     before = (ratings(dsn).get(item_id) or {}).get("current")
-    withdraw(dsn, item_id)
+    withdraw(dsn, item_id, actor)
     _release(s, dsn, before, item_id)
 
 
@@ -128,16 +128,17 @@ def keep(dsn: str, rating: dict) -> None:
     """Make `rating` the current one of its item; the one before goes to the history."""
 
     def update(doc: dict | None) -> dict:
-        return {"meeting_id": rating["meeting_id"], "current": rating, "history": _all(doc)}
+        return {"meeting_id": rating["meeting_id"], "current": rating, "history": _all(doc), "removed": (doc or {}).get("removed", [])}
 
     ratings(dsn).update(rating["item_id"], update)
 
 
-def withdraw(dsn: str, item_id: str) -> None:
+def withdraw(dsn: str, item_id: str, actor: str = "unknown") -> None:
     def update(doc: dict | None) -> dict:
         if doc is None or doc["current"] is None:
             raise NotFound(f"Item {item_id} has no rating")
-        return {**doc, "current": None, "history": _all(doc)}
+        removed = {"by": actor, "at": datetime.now(UTC).isoformat(), "direction": doc["current"]["direction"]}
+        return {**doc, "current": None, "history": _all(doc), "removed": [*doc.get("removed", []), removed]}
 
     ratings(dsn).update(item_id, update)
 
@@ -197,10 +198,14 @@ def check_fact(s: Session, dsn: str, fact_id: str, verdict: str | None, actor: s
     fact = s.get(VoteGovernanceFactModel, fact_id)
     if fact is None:
         raise NotFound(f"Unknown fact {fact_id}")
-    if verdict is None:
-        fact_checks(dsn).delete(fact_id)
-        return
-    fact_checks(dsn).put(fact_id, {"meeting_id": fact.meeting_id, "verdict": verdict, "by": actor, "at": datetime.now(UTC).isoformat()})
+    check = {"verdict": verdict, "by": actor, "at": datetime.now(UTC).isoformat()}
+
+    def add(old: dict | None) -> dict:
+        """The current check, and every check before it in `history` (a check stored before the history existed counts as its first)."""
+        earlier = (old or {}).get("history") or ([{k: old[k] for k in check}] if old else [])
+        return {"meeting_id": fact.meeting_id, **check, "history": [*earlier, check]}
+
+    fact_checks(dsn).update(fact_id, add, session=s)
 
 
 # --- Reading -----------------------------------------------------------------------------------------------------
@@ -214,7 +219,7 @@ def of_meeting(s: Session, dsn: str, meeting_id: str) -> dict:
     docs = ratings(dsn).get_many(items)
     return {
         "ratings": {i: {**d["current"], "history": d["history"]} for i, d in docs.items() if d["current"]},
-        "fact_checks": fact_checks(dsn).get_many(facts),
+        "fact_checks": {k: {x: v[x] for x in ("meeting_id", "verdict", "by", "at")} for k, v in fact_checks(dsn).get_many(facts).items() if v["verdict"] is not None},  # a cleared check stays for the log
     }  # fmt: skip
 
 
