@@ -189,6 +189,10 @@ describe("Research & Ballot", () => {
     const rate = vi.spyOn(reviewsApi, "rate").mockImplementation(async (id, body) => { state.ratings[id] = rating({ direction: body.direction, confirmed: !body.cause, cause: body.cause ?? null, reason: body.reason ?? null }); return {} as never; });
     await research();
     fireEvent.click(itemRow(2).getByRole("button", { name: "Decide" }));
+    expect((screen.getByLabelText("Correct recommendation") as HTMLSelectElement).value).toBe(""); // the engine left it open, so nothing is proposed
+    fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
+    expect(rate).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Correct recommendation"), { target: { value: "against" } });
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Pay is far above peers." } });
     fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
     expect(await itemRow(2).findByText(/Corrected to AGAINST/)).toBeTruthy();
@@ -203,6 +207,7 @@ describe("Research & Ballot", () => {
     vi.spyOn(reviewsApi, "rate").mockRejectedValue(new Error("422: Write a reason"));
     await research();
     fireEvent.click(itemRow(2).getByRole("button", { name: "Decide" }));
+    fireEvent.change(screen.getByLabelText("Correct recommendation"), { target: { value: "against" } });
     fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
     expect(await screen.findByText(/Write a reason. It is what improves the approach./)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save correction" })).toBeTruthy();
@@ -267,19 +272,19 @@ describe("Research & Ballot", () => {
     await research();
     fireEvent.click(screen.getByLabelText("Hide the recommendation until I have rated"));
     fireEvent.click(itemRow(1).getByRole("button", { name: "Decide" }));
-    expect(screen.getByLabelText("Your recommendation")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Your recommendation"), { target: { value: "for" } });
     fireEvent.click(screen.getByRole("button", { name: "Save rating" }));
     expect(await screen.findByText(/The house policy recommends something else/)).toBeTruthy();
     expect(await screen.findByLabelText("What was wrong")).toBeTruthy();
     expect(rate).toHaveBeenCalledWith("M1-1", { direction: "for" });
   });
 
-  it("does not start the form on the opposite of the hidden recommendation", async () => {
+  it("starts the form without a direction while the recommendation is hidden", async () => {
     mount({ sub: "research", search: OPEN });
     await research();
     fireEvent.click(screen.getByLabelText("Hide the recommendation until I have rated"));
     fireEvent.click(itemRow(2).getByRole("button", { name: "Decide" }));
-    expect((screen.getByLabelText("Your recommendation") as HTMLSelectElement).value).toBe("for"); // the engine has no answer on item 2: a start on its opposite would give it away
+    expect((screen.getByLabelText("Your recommendation") as HTMLSelectElement).value).toBe(""); // the engine has no answer on item 2: a start on its opposite would give it away
   });
 
   it("marks a later filing as checked, and shows who checked it", async () => { // AC-97
@@ -410,6 +415,7 @@ describe("Corrections", () => {
   it("says what appears here when there are none, and when they could not be loaded", async () => {
     mount({ sub: "corrections" });
     expect(await screen.findByText("No corrections yet.")).toBeTruthy();
+    expect(document.querySelector(".empty-card a")?.getAttribute("href")).toBe("#/proxybeacon/research");
     cleanup();
     vi.spyOn(reviewsApi, "corrections").mockRejectedValue(new Error("500: down"));
     mount({ sub: "corrections" });

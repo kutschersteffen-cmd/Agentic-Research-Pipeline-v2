@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, downloadFile } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
+import { EmptyCard } from "../components/EmptyCard";
 import type { Refine } from "../components/RefineThread";
 import { longDate, type Source, type Step, type StepMark } from "../features/agent/answer";
 import { Fold } from "../features/agent/PlanRecord";
@@ -190,7 +191,7 @@ function ProjectList({ onOpen, dropped, onTaken }: { onOpen: (id: number) => voi
       )}
       {error && <p className="error-text" role="alert">{error}</p>}
       {unread && <LoadError what="The questionnaires" error={unread} onRetry={load} />}
-      {projects?.length === 0 && <p className="ag-lead">No RFPs yet.</p>}
+      {projects?.length === 0 && <EmptyCard title="No RFPs yet." text="A questionnaire you upload stands here with its open and approved answers." />}
       {projects !== null && projects.length > 0 && (
         <div className="ag-rows rfp-rows" tabIndex={0} role="region" aria-label="All RFPs">
           <table aria-label="RFPs">

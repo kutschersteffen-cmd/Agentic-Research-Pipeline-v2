@@ -389,7 +389,7 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
       )}
       <div className="ask-share-bar" role="group" aria-label="Share or export answer">
         <button type="button" className="ask-csv-btn" disabled={blocked} onClick={() => void onCopy()} title={blocked ? "Rewrite blocked disclosure wording before copying" : undefined}>
-          {copied ? "Copied!" : "Copy brief"}
+          {copied ? "Copied" : "Copy brief"}
         </button>
         {FILE_BUTTONS.map(({ fmt, label }) => (
           <button key={fmt} type="button" className="ask-csv-btn" disabled={exporting !== null || blocked} aria-busy={exporting !== null} onClick={() => void onFile(fmt)} title={blocked ? "Rewrite blocked disclosure wording before exporting" : undefined}>

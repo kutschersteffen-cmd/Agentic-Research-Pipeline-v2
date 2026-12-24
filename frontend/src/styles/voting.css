@@ -13,7 +13,7 @@
 :root:root .va-button:hover:not(:disabled) { background: var(--arp-hover); }
 :root:root .va-button[aria-pressed="true"] { background: var(--arp-sel); }
 :root:root .va-button.va-main { border-color: var(--arp-btn); background: var(--arp-btn); color: var(--arp-onBtn); font-weight: 500; }
-:root:root .va-button.va-main:hover:not(:disabled) { background: var(--arp-btn); filter: brightness(1.08); }
+:root:root .va-button.va-main:hover:not(:disabled) { background: var(--arp-btn); filter: brightness(0.92); }
 :root:root .va-button:disabled { opacity: 0.45; }
 :root:root .va-button.va-wide { width: 100%; }
 .va-pop:has(> .va-wide) { flex: 100 1 170px; max-width: 360px; }

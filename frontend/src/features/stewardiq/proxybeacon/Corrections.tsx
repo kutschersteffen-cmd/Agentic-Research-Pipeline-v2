@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import { useListSearch } from "../../../lib/useListSearch";
+import { EmptyCard } from "../../../components/EmptyCard";
 import { HOUSE_DRAFT, policiesApi, policyKeys, policyPath } from "./policies";
 import { CAUSE, CAUSES, nItems, reviewKeys, reviewsApi, STATUS, subjectName, type Cause, type Correction } from "./reviews";
 import { dateText, errorDetail } from "./votes";
@@ -30,11 +31,9 @@ export function Corrections() {
   if (list.isError) return <LoadError what="The corrections" error={list.error} className="pd-state" />;
   if (list.data.length === 0) {
     return (
-      <>
-        <p className="pd-say">No corrections yet.</p>
-        <p className="pd-lead">When you correct a recommendation in Verify research, it appears here with its reason. From here a wrong fact goes back to Argus, and a rule that does not fit goes into a policy draft.</p>
-        <a className="button-link" href="#/proxybeacon">Verify research</a>
-      </>
+      <EmptyCard title="No corrections yet." text="When you correct a recommendation in Research & Ballot, it appears here with its reason. From here a wrong fact goes back to Argus, and a rule that does not fit goes into a policy draft.">
+        <a className="button-link" href="#/proxybeacon/research">Research & Ballot</a>
+      </EmptyCard>
     );
   }
   const unused = list.data.filter((c) => c.status === "new").length;

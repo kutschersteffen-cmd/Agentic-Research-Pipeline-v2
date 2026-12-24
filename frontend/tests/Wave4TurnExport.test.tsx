@@ -88,7 +88,7 @@ describe("Wave 4 — Shareable Executive Brief exports (Copy, Word .docx, Deck)"
     render(<TurnCard turn={SAMPLE_TURN} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Copy brief" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Copied!" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy());
     expect(screen.getByRole("button", { name: "Word (.docx)" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Deck ↗" }).getAttribute("href")).toBe("#/agent?mode=presentation");
   });
