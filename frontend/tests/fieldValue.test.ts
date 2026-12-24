@@ -109,3 +109,12 @@ test("amounts in one table share one form; the report's own wording stays readab
   assert.equal(codeText("eu_taxonomy"), "EU taxonomy");
   assert.equal(codeText("Free text_1"), "Free text_1");
 });
+
+test("an amount whose unit names no currency shows the one the backend read from the report", () => {
+  const read = (unit: string, more: object) => f({ value_state: "found", value: 32494, unit, canonical_unit: "USD", scale_applied: 1e6, ...more });
+  assert.equal(valueLabel(read("In millions", {})), "32,494 USD m");
+  assert.equal(valueLabel(read("$ million", { canonical_unit: "CAD" })), "32,494 CAD m");
+  assert.equal(writtenAmount(read("In millions", {})), "32494 In millions");
+  assert.equal(valueLabel(read("In millions", { canonical_unit: null })), "32,494 In millions");  // the report left it open
+  assert.equal(valueLabel(read("$ million", { canonical_unit: "EUR", fx_rate: 0.9 })), "32,494 $ million");  // converted: not the printed amount
+});
