@@ -19,7 +19,7 @@ export const EXCLUDED_LABEL: Partial<Record<string, string>> = {
 const grouped = (v: string, unit: string | null | undefined): string =>
   (!unit || /year/i.test(unit)) && /^(19\d\d|20\d\d|2100)$/.test(v) ? v : v.replace(/^-?(?!0\d)\d+(?=\.|$)/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, ","));
 
-const CURRENCIES: Record<string, string> = { "€": "EUR", eur: "EUR", euro: "EUR", us$: "USD", usd: "USD", "£": "GBP", gbp: "GBP", chf: "CHF", sek: "SEK", nok: "NOK", dkk: "DKK" };
+const CURRENCIES: Record<string, string> = { "€": "EUR", eur: "EUR", euro: "EUR", us$: "USD", usd: "USD", "£": "GBP", gbp: "GBP", chf: "CHF", cad: "CAD", aud: "AUD", sek: "SEK", nok: "NOK", dkk: "DKK" };
 /** How many millions one of each scale is. */
 const MILLIONS: Record<string, number> = { thousand: 0.001, thousands: 0.001, k: 0.001, m: 1, mn: 1, mio: 1, million: 1, millions: 1, bn: 1000, billion: 1000, billions: 1000 };
 const AMOUNT_UNIT = (() => {
@@ -39,15 +39,22 @@ function amountText(value: unknown, unit: string | null | undefined): string | n
   return `${grouped(String(Number(millions.toPrecision(12))), "m")} ${CURRENCIES[m[1] ?? m[4]]} m`;
 }
 
+type Amount = Pick<ExtractedField, "value" | "unit"> & Partial<Pick<ExtractedField, "canonical_unit" | "scale_applied" | "fx_rate">>;
+/** `amountText`, also for a unit that names a scale but no currency ("In millions", "$ million") where the backend read the currency from the report. */
+const fieldAmount = (f: Amount): string | null => {
+  const scale = f.fx_rate == null ? (f.scale_applied ?? 1) : 1;
+  return amountText(f.value, f.unit) ?? (scale === 1 || !isNumeric(f.value) ? null : amountText((Number(String(f.value).replace(/,/g, "")) * scale) / 1e6, `${f.canonical_unit} million`));
+};
+
 /** A stored code as words: `cash_flow` as `Cash flow`, `eu_taxonomy` as `EU taxonomy`. */
 export const codeText = (v: string): string =>
   /^[a-z0-9]+(_[a-z0-9]+)+$/.test(v) ? v.replace(/_/g, " ").replace(/\b(eu|us|esg)\b/g, (w) => w.toUpperCase()).replace(/^./, (c) => c.toUpperCase()) : v;
 
 /** The value with the unit as the report writes it, where `valueLabel` shows it in another unit; else null. */
-export const writtenAmount = (f: Pick<ExtractedField, "value" | "unit">): string | null => (amountText(f.value, f.unit) ? `${f.value} ${f.unit}` : null);
+export const writtenAmount = (f: Amount): string | null => (fieldAmount(f) ? `${f.value} ${f.unit}` : null);
 
 /** What a field's value reads as: the state wins over the raw value; legacy fields have no state. */
-export function valueLabel(f: Pick<ExtractedField, "value" | "value_state" | "unit" | "not_found_reason">): string {
+export function valueLabel(f: Amount & Pick<ExtractedField, "value_state" | "not_found_reason">): string {
   const text = isNumeric(f.value) ? grouped(valueText(f.value), f.unit) : codeText(valueText(f.value));
   // Only a number takes the unit: the extractor may leave "%" on a yes/no answer or "USD million" on a category.
   const withUnit = (v: string) => (f.unit && isNumeric(f.value) ? `${v} ${f.unit}` : v);
@@ -55,7 +62,7 @@ export function valueLabel(f: Pick<ExtractedField, "value" | "value_state" | "un
     case "not_found": return EXCLUDED_LABEL[f.not_found_reason ?? ""] ?? "not disclosed";
     case "not_applicable": return "not applicable";
     case "zero": return amountText(0, f.unit) ?? (f.unit ? `0 ${f.unit}` : "0");
-    case "found": return amountText(f.value, f.unit) ?? withUnit(text);
+    case "found": return fieldAmount(f) ?? withUnit(text);
     default: return f.value == null ? "not disclosed" : text;
   }
 }

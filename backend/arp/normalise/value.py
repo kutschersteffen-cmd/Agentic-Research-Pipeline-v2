@@ -29,6 +29,7 @@ _RAW_SCALE = re.compile(r"\d[\d,]*(?:\.\d+)?\s*([A-Za-z']+)(?![\w²³])")
 _HEADER_FILLER = re.compile(r"[(),]|\b(?:in|of)\b", re.IGNORECASE)
 _EXCEPTION = re.compile(r"^\W*unless\b[^,]*,|\b(?:except|unless)\b.*", re.IGNORECASE | re.DOTALL)  # "in millions, except per share data"
 _PER = re.compile(r"/|\bper\b", re.IGNORECASE)
+_DOLLAR_NAME = re.compile(r"(?:u\.?s\.?\s+)?dollars?", re.IGNORECASE)
 _CURRENCY_NAME = re.compile(r"(?:u\.?s\.?\s+)?dollars?|euros?", re.IGNORECASE)
 _SCALE_BEFORE_CURRENCY = re.compile(r"\b([TkKM])(?=€|(?:EUR|USD|GBP|CHF)\b)")  # "TEUR", "T€", "kEUR", "MEUR"
 _SCALE_AFTER_CURRENCY = re.compile(r"([$€£¥]|\b(?:EUR|USD|GBP|CHF))(?=(?:k|m|mn|mm|bn|mio|mrd)\b)", re.IGNORECASE)  # "$M", "€bn"
@@ -192,7 +193,12 @@ def hides_scale(unit_text: str | None, raw_text: str | None) -> bool:
     return not stated & of_unit
 
 
-def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None):
+def _in_currency(base: str | None, currency: str | None) -> str | None:
+    """The unit with the report's currency where the unit text names none ("In millions") or not which dollar ("$")."""
+    return currency if currency and (base is None or base == "$" or _DOLLAR_NAME.fullmatch(base)) else base
+
+
+def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None, currency: str | None):
     """(canonical_value, canonical_unit, scale_applied, FxRate | None); raises _CheckFailed."""
     if field.unit is None and _is_duration(pv.unit_text):  # a year takes no scale: "cut 5 million tonnes by 2030"
         return value, pv.unit_text, 1.0, None
@@ -204,6 +210,7 @@ def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date 
     plain_amount = is_money and not _PER_UNIT_FIELD.search(field.name)
     if scale != 1.0 and _EXCEPTION.search(unit_text or "") and not plain_amount:
         raise _CheckFailed(f"{unit_text!r} names an exception; unclear whether the scale applies to {field.name}")
+    base = _in_currency(base, currency if is_money else None)
     src = lookup_unit(base) if base else None
     if src and src.ambiguous:
         raise _CheckFailed(f"ambiguous unit {base!r}")
@@ -241,8 +248,9 @@ def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date 
 
 def typed_value(
     field: FieldDefinition, pv: PeriodValue, *, fiscal_year_end: str | None, planned: set[str] | None = None,
-    decimal: Decimal | None = None,
+    decimal: Decimal | None = None, currency: str | None = None,
 ) -> TypedValue:
+    """`currency`: what the report prints beside the amount (`printed_currency`), used where the unit text leaves it open."""
     period = resolve_period(pv.period_text, fiscal_year_end=fiscal_year_end)
     if period.end is None and planned and pv.planned_period_end in planned:
         end = date.fromisoformat(pv.planned_period_end)
@@ -278,7 +286,7 @@ def typed_value(
     canonical = canonical_unit = scale = rate = None
     if field.data_type in NUMERIC and numeric:
         try:
-            canonical, canonical_unit, scale, rate = _canonical(field, float(value), pv, period.end)
+            canonical, canonical_unit, scale, rate = _canonical(field, float(value), pv, period.end, currency)
         except _CheckFailed as e:
             reasons.append(ReasonCode.CHECK_FAILED)
             notes.append(str(e))

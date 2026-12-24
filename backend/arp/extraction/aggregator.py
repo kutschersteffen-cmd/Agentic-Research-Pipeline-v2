@@ -6,6 +6,7 @@ from arp.extraction.adjudicator import AdjudicatorOutput
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.grounding import ground_citations
+from arp.normalise.currency import printed_currency
 from arp.normalise.locale import Decimal, citation_decimal
 from arp.normalise.value import NUMERIC, TypedValue, typed_value
 from arp.schemas.common import Citation, DocumentChunk, SourceDocument
@@ -227,7 +228,8 @@ def build_extracted_fields(
 
     def _typed(pv: PeriodValue):
         dec = _decimal(pv, documents_by_id, fuzzy_threshold, passages)  # disagreeing or unknown -> flag ambiguity
-        return typed_value(field, pv, fiscal_year_end=fiscal_year_end, planned=planned, decimal=dec)
+        return typed_value(field, pv, fiscal_year_end=fiscal_year_end, planned=planned, decimal=dec,
+                           currency=printed_currency(pv, documents_by_id, passages))
 
     def _ground(citations):
         return ground_citations(citations, documents_by_id, fuzzy_threshold, passages=passages)

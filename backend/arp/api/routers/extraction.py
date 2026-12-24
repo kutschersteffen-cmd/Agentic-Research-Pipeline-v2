@@ -518,6 +518,7 @@ async def restart_run(
 SLIM_FIELD_KEYS = (
     "field_id", "field_name", "value", "value_state", "unit", "period_start", "period_end", "confidence", "grounded",
     "conflicting_sources", "route", "corrections", "review_status",
+    "canonical_unit", "scale_applied", "fx_rate",  # the currency of an amount whose unit names none ("In millions")
     "not_found_reason",
 )  # what a list of values shows; a field's checks, alternatives, notes and all but one citation are left out
 SLIM_OBJECT_KEYS = ("object_type", "object_name", "basis")  # of a fact about an object: what tells it from the field's other rows

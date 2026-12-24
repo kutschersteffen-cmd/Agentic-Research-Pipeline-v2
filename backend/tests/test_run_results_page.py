@@ -55,6 +55,14 @@ def test_a_slim_page_says_why_a_value_is_missing(run_store):
     assert _get("results", slim=True).json()["results"][0]["fields"][0]["not_found_reason"] == "some_excluded"
 
 
+def test_a_slim_page_keeps_the_currency_the_unit_leaves_out(run_store):
+    run_store.save_manifest(RunManifest(run_id=RUN, run_type="extraction"))
+    amount = _field("f1", 32494) | {"unit": "In millions", "canonical_unit": "USD", "scale_applied": 1e6, "fx_rate": None}
+    run_store.append_result(RUN, {"_key": "c", "company_id": "c", "name": "C", "run_id": RUN, "needs_review": True, "fields": [amount]})
+    slim = _get("results", slim=True).json()["results"][0]["fields"][0]
+    assert (slim["unit"], slim["canonical_unit"], slim["scale_applied"], slim["fx_rate"]) == ("In millions", "USD", 1e6, None)
+
+
 def test_a_slim_page_keeps_the_values_and_the_best_citation_only(run_store):
     _seed(run_store)
     full = _get("results").json()["results"][0]["fields"][0]

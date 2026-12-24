@@ -183,7 +183,8 @@ def _unit_scale(row: ExtractedField, spec: FieldDefinition, *, fiscal_year_end: 
     def _typed(u: str):  # the row's period, however it was set (period text, planned period or R2), picks the FX rate
         pv = PeriodValue(value=row.value, state=row.value_state, raw_value_text=row.raw_value_text, unit_text=u,
                          period_text=row.period_text, basis_text=row.basis, planned_period_end=row.period_end)
-        return typed_value(spec, pv, fiscal_year_end=fiscal_year_end, planned={row.period_end} if row.period_end else None)
+        return typed_value(spec, pv, fiscal_year_end=fiscal_year_end, planned={row.period_end} if row.period_end else None,
+                           currency=None if spec.unit else row.canonical_unit)
 
     before, after = _typed(row.unit), _typed(unit)
     reasons = [r for r in row.review_reasons if r not in before.reasons or r in after.reasons]

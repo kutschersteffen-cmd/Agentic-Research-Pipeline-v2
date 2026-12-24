@@ -133,7 +133,8 @@ def score(company_id: str, field: FieldDefinition, fact: XbrlFact, rows: list[Ex
     is_number = isinstance(row.value, (int, float)) and not isinstance(row.value, bool)
     amount = printed_amount(row.value, row.unit, row.raw_value_text) if is_number else None
     actual, unit = amount or (row.value, row.unit)
-    printed = currencies(row.unit) or currencies(row.raw_value_text)  # "in millions" beside "$ 1,000": only the raw text has it
+    # "in millions" beside "$ 1,000": only the raw text has it, or the quote it was read from (then the canonical unit)
+    printed = currencies(row.unit) or currencies(row.raw_value_text) or currencies(row.canonical_unit)
     right = bool(amount) and fact.unit in printed and _same_number(actual, fact.value, field)
     return TaggedField(
         **base, outcome="right" if right else "wrong", actual=actual, actual_unit=unit,
