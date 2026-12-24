@@ -27,7 +27,7 @@ def company_360(session: Session, dsn: str, cuuid: uuid.UUID, held: HeldOn | Non
     _company(session, cuuid)  # 404 for an unknown company
     now = today()
     topics = topics_of(session, str(cuuid))
-    facts = [votes.facts_of(t) for t in topics]
+    facts = votes.facts_for(session, topics)
     coming = next_meeting(session, dsn, str(cuuid), now, policy_version)
     return {
         "isin": min(_isins(session, cuuid), default=None),
