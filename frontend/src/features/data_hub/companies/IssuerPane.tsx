@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useListSearch } from "../../../lib/useListSearch";
 import type { S } from "../../../types";
 import { useIssuerNeeds } from "./companyQueries";
+import { emissionsShort } from "./company360";
 
 type Issuer = S["IssuerNeed"];
 
@@ -12,8 +13,6 @@ const FILTERS: [id: string, label: string, test: (i: Issuer) => boolean][] = [
   ["unengaged", "Unengaged", (i) => !i.engaged],
 ];
 
-/** `1.2 Mt`; below 0.1 Mt in kt, below 1 kt in t. */
-const emissions = (t: number): string => (t >= 100_000 ? `${(t / 1e6).toFixed(1)} Mt` : t >= 1_000 ? `${Math.round(t / 1e3)} kt` : `${Math.round(t)} t`);
 
 /** The issuers of the Stewardship pane (spec company-360, slice 4): the companies of this year's engagement list and those with a topic,
  * with the number of needs in amber and the financed emissions. A click opens the company's Stewardship tab. */
@@ -46,7 +45,7 @@ export function IssuerPane({ hash }: { hash: string }) {
                   <a href={href} aria-current={hash.startsWith(`#/companies/${i.company_uuid}/stewardship`) ? "page" : undefined}>
                     <span className="co-issuer-name">{i.name}</span>
                     {i.needs > 0 && <b className="st-late" title="Needs action">{i.needs}</b>}
-                    {i.financed_t != null && <span className="wb-count-text">{emissions(i.financed_t)}</span>}
+                    {i.financed_t != null && <span className="wb-count-text">{emissionsShort(i.financed_t)}</span>}
                   </a>
                 </li>
               );
