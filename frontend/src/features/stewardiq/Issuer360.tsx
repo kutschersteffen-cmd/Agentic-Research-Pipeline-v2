@@ -44,7 +44,7 @@ export function Issuer360({ params }: { params: string[] }) {
   const tiles: [string, string | number, boolean][] = [
     ["issuers", issuers.data ? rows.length : "—", false],
     ["engaged", issuers.data ? engaged : "—", false],
-    ["votes to decide", ballots ?? "—", (ballots ?? 0) > 0],
+    ["votes waiting", ballots ?? "—", (ballots ?? 0) > 0],
   ];
   return (
     <section className="page scr scr-page i360 st-meridian">

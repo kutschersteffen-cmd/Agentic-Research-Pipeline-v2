@@ -408,12 +408,25 @@ def verify_audit(s: Session) -> dict:
     return {"valid": not broken, "events": len(events), "broken_event_ids": broken}
 
 
+_UNRATED = text("vote_recommendations.item_id NOT IN (SELECT doc_key FROM app_documents WHERE namespace = 'vote_reviews' AND payload ->> 'current' IS NOT NULL)")
+
+
 def ballots_waiting(s: Session) -> tuple[int, int]:
     """Recommendations that wait on a person: a requested override, or one nobody has rated in Proxy Desk yet.
     The second number is the unrated ones the policy gives no direction: a person decides there instead of confirming."""
-    unrated = text("item_id NOT IN (SELECT doc_key FROM app_documents WHERE namespace = 'vote_reviews' AND payload ->> 'current' IS NOT NULL)")
     status = VoteRecommendationModel.status
     to_decide = func.count().filter(status != "override_requested", VoteRecommendationModel.policy_direction == "refer")
-    q = select(func.count(), to_decide).where(status.in_(wf.OPEN_STATUSES), or_(status == "override_requested", unrated))
+    q = select(func.count(), to_decide).where(status.in_(wf.OPEN_STATUSES), or_(status == "override_requested", _UNRATED))
     waiting, undecided = s.execute(q).one()
     return waiting, undecided
+
+
+def unrated_votes(s: Session) -> list[dict]:
+    """The waiting votes of `ballots_waiting` without the changed ones, with their meeting, in the order of the ballot."""
+    rec, item, meeting = VoteRecommendationModel, VoteItemModel, VoteMeetingModel
+    company = func.coalesce(StwCompanyModel.name, meeting.issuer_name).label("company")
+    q = (select(rec.meeting_id, rec.policy_direction, rec.created_at, item.item_number, item.description, meeting.meeting_date, meeting.cutoff_at, company)
+         .join(item, item.item_id == rec.item_id).join(meeting, meeting.meeting_id == rec.meeting_id)
+         .outerjoin(StwCompanyModel, StwCompanyModel.company_id == meeting.company_id)
+         .where(rec.status.in_(wf.OPEN_STATUSES), rec.status != "override_requested", _UNRATED))  # fmt: skip
+    return sorted((dict(row) for row in s.execute(q).mappings()), key=_item_sort)
