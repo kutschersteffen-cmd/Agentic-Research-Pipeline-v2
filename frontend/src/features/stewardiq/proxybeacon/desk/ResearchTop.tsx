@@ -99,7 +99,7 @@ function LaterCard({ filing, meetingId, canWrite }: { filing: LaterFiling; meeti
   return (
     <article className="dk-filing dk-later" data-box="card" data-checked={filing.checked || undefined}>
       <div className="dk-filing-head"><span className="dk-ticker">SEC {filing.form}</span><span className="pd-quiet dk-mono">{dateText(filing.filed_at)}</span></div>
-      <div>{filing.items ? `Item ${filing.items}` : "Filed after the proxy statement"}: read it before you recommend.</div>
+      <div>{filing.items ? `${filing.items.includes(",") ? "Items" : "Item"} ${filing.items.split(",").map((i) => i.trim()).join(", ")}` : "Filed after the proxy statement"}: read it before you recommend.</div>
       <div className="dk-later-row">
         {filing.url && <a href={filing.url} target="_blank" rel="noreferrer">Open filing<Icon name="Open elsewhere" /></a>}
         {filing.checked
