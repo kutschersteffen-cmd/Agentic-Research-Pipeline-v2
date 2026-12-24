@@ -171,10 +171,9 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
     const fold = (await screen.findByText("Draft again")).parentElement as HTMLDetailsElement; // in the Steps pane
     fold.open = true;
     fireEvent(fold, new Event("toggle"));
-    const liveToggle = await screen.findByLabelText(/Live StewardIQ evidence/i);
-    fireEvent.click(liveToggle);
+    expect(screen.queryByLabelText(/Live StewardIQ evidence/i)).toBeNull(); // no tick: figures are offered by the words of the question
     fireEvent.click(screen.getByRole("button", { name: "Draft open questions" }));
-    await waitFor(() => expect(autofillSpy).toHaveBeenCalledWith(7, true));
+    await waitFor(() => expect(autofillSpy).toHaveBeenCalledWith(7));
     expect(screen.queryByRole("button", { name: /Sync AM Stewardship Statement/ })).toBeNull();
   });
 
@@ -182,14 +181,14 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith("/api/rfp/projects/7/autofill") && init?.method === "POST") {
-        expect(JSON.parse(String(init.body))).toEqual({ include_live_stewardship: true });
+        expect(JSON.parse(String(init.body))).toEqual({});
         return json(SAMPLE_PROJECT);
       }
       return json({}, 404);
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const proj = await api.autofillRfp(7, true);
+    const proj = await api.autofillRfp(7);
     expect(proj.id).toBe(7);
   });
 });

@@ -369,8 +369,7 @@ export const api = {
     return request<RfpProject>("/api/rfp/projects", { method: "POST", body: form });
   },
   getRfpProject: (id: number) => request<RfpProject>(`/api/rfp/projects/${id}`),
-  autofillRfp: (id: number, includeLiveStewardship = false) =>
-    request<RfpProject>(`/api/rfp/projects/${id}/autofill`, jsonBody("POST", { include_live_stewardship: includeLiveStewardship })),
+  autofillRfp: (id: number) => request<RfpProject>(`/api/rfp/projects/${id}/autofill`, jsonBody("POST", {})),
   editRfpAnswer: (id: number, qid: number, answer: string) => request<RfpProject>(rfpQuestion(id, qid), jsonBody("PUT", { answer })),
   assignRfp: (id: number, qid: number, userId: string | null) =>
     request<RfpProject>(rfpQuestion(id, qid, "/assignee"), jsonBody("PUT", { user_id: userId })),

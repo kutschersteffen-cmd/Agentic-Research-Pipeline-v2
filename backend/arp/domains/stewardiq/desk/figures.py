@@ -65,6 +65,7 @@ class FigureEngagement(BaseModel):
     escalation: list[Escalation]
     result: Literal["reached", "partly", "not_reached", "finished", "still_open", "information", "no_goal"] | None
     joint: Literal["waiting", "active"] | None
+    simulated: bool = False
 
 
 class ContactCounts(BaseModel):
@@ -100,6 +101,7 @@ class Emissions(BaseModel):
     coverage_pct: float | None  # how much of the held value has an emission value
     total_t: float | None
     without_value: int
+    simulated: bool = False  # a held position used, or a Transition engagement that counts as covering, is simulated
     points: list[CoveredPoint]
     companies: list[EmissionsCompany]  # the largest first
 
@@ -114,6 +116,7 @@ class EngagementFigures(BaseModel):
     target: list[float] | None  # at the end of March, June, September and December
     targets: EngagementTargets  # how many engagements to hold, with their own version
     simulated: bool
+    contacts_simulated: bool = False  # a counted contact is simulated
 
 
 class _Answered(NamedTuple):
@@ -145,7 +148,8 @@ def figures(dsn: str, year: int, sees_holdings: bool) -> EngagementFigures:
         list=[_company(e, registry[e.company_uuid], records.get(e.company_uuid, NO_RECORD), year) for e in entries if e.company_uuid in registry],
         engagements=[_engagement(a, registry, year) for a in answered],
         contacts=_counts([c for of_one in contacts.values() for c in of_one], year),
-        emissions=None if held is None else _emissions(held, _transition_since(answered), path.target, registry),
+        emissions=None if held is None else _emissions(held, _transition_since(answered), path.target, registry, _simulated_transition(answered)),
+        contacts_simulated=any(c.simulated for of_one in contacts.values() for c in of_one if c.kind != "other" and c.day.startswith(f"{year}-")),
         simulated=any(r.simulated for r in (*listed_rows, *(a.engagement for a in answered), *last.companies.values())))
 
 
@@ -203,7 +207,7 @@ def _engagement(a: _Answered, registry: dict[str, dict], year: int) -> FigureEng
         step=step_on(last, a.engagement.step, a.transitions, a.promises) if a.engagement.purpose == "change" else None,
         escalation=[e for e in a.escalation if (e["at"] or "")[:10] <= last],
         result=result_in(CompanyRecord([a.engagement], [], a.objectives), year),
-        joint=(more.get("joint") or {}).get("state"), **_place(registry.get(a.row["company_uuid"])))
+        joint=(more.get("joint") or {}).get("state"), simulated=a.engagement.simulated, **_place(registry.get(a.row["company_uuid"])))
 
 
 def step_on(day: str, now: str, transitions: list[dict], promises: list[dict]) -> str:
@@ -228,7 +232,13 @@ def _transition_since(answered: Iterable[_Answered]) -> dict[str, str]:
     return since
 
 
-def _emissions(held: dict[str, HeldOn], since: dict[str, str], target: list[float] | None, registry: dict[str, dict]) -> Emissions:
+def _simulated_transition(answered: Iterable[_Answered]) -> set[str]:
+    """The companies with a simulated Transition engagement in the year."""
+    return {a.row["company_uuid"] for a in answered if a.engagement.theme_id == TRANSITION and a.row["company_uuid"] and a.engagement.simulated}
+
+
+def _emissions(held: dict[str, HeldOn], since: dict[str, str], target: list[float] | None, registry: dict[str, dict],
+               simulated_transition: set[str]) -> Emissions:
     """`held` by day, the oldest first; empty for a year that has not begun."""
     points = [
         CoveredPoint(date=day, covered_pct=_covered(on, {c for c, first in since.items() if first <= day}),
@@ -246,6 +256,7 @@ def _emissions(held: dict[str, HeldOn], since: dict[str, str], target: list[floa
     return Emissions(
         as_of=last.as_of, coverage_pct=min(coverage, 99.9) if without and coverage is not None else coverage,
         total_t=total if with_value else None, without_value=without, points=points,
+        simulated=any(h.simulated for h in with_value.values()) or bool(simulated_transition & since.keys() & with_value.keys()),
         companies=sorted(companies, key=lambda c: (-c.financed_t, c.name.lower(), c.company_uuid)))
 
 

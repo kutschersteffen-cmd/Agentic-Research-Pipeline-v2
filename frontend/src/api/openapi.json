@@ -46959,6 +46959,11 @@
       "title": "Points",
       "type": "array"
      },
+     "simulated": {
+      "default": false,
+      "title": "Simulated",
+      "type": "boolean"
+     },
      "total_t": {
       "anyOf": [
        {
@@ -47045,6 +47050,11 @@
     "properties": {
      "contacts": {
       "$ref": "#/components/schemas/ContactCounts"
+     },
+     "contacts_simulated": {
+      "default": false,
+      "title": "Contacts Simulated",
+      "type": "boolean"
      },
      "emissions": {
       "anyOf": [
@@ -47254,6 +47264,11 @@
      "sector": {
       "title": "Sector",
       "type": "string"
+     },
+     "simulated": {
+      "default": false,
+      "title": "Simulated",
+      "type": "boolean"
      },
      "step": {
       "anyOf": [
@@ -65394,6 +65409,7 @@
     "properties": {
      "include_live_stewardship": {
       "default": false,
+      "deprecated": true,
       "title": "Include Live Stewardship",
       "type": "boolean"
      },
@@ -65508,6 +65524,24 @@
      "pages"
     ],
     "title": "RfpDocumentOut",
+    "type": "object"
+   },
+   "RfpFigureRow": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "value"
+    ],
+    "title": "RfpFigureRow",
     "type": "object"
    },
    "RfpLibraryEntryEdit": {
@@ -66022,6 +66056,17 @@
    },
    "RfpSourceOut": {
     "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
      "document_id": {
       "anyOf": [
        {
@@ -66055,6 +66100,17 @@
       ],
       "title": "Entry Question"
      },
+     "figure": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Figure"
+     },
      "file": {
       "anyOf": [
        {
@@ -66069,10 +66125,22 @@
      "kind": {
       "enum": [
        "entry",
-       "document"
+       "document",
+       "figure"
       ],
       "title": "Kind",
       "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
      },
      "location": {
       "anyOf": [
@@ -66084,6 +66152,17 @@
        }
       ],
       "title": "Location"
+     },
+     "of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Of"
      },
      "page": {
       "anyOf": [
@@ -66111,6 +66190,31 @@
       "title": "Quote",
       "type": "string"
      },
+     "rows": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/RfpFigureRow"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rows"
+     },
+     "simulated": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Simulated"
+     },
      "source": {
       "anyOf": [
        {
@@ -66133,6 +66237,17 @@
       ],
       "title": "Title"
      },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
      "written_by": {
       "anyOf": [
        {
@@ -66143,6 +66258,17 @@
        }
       ],
       "title": "Written By"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
      }
     },
     "required": [
@@ -76290,6 +76416,7 @@
      },
      "include_live_stewardship": {
       "default": false,
+      "deprecated": true,
       "title": "Include Live Stewardship",
       "type": "boolean"
      },
