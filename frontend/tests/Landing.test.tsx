@@ -1,4 +1,4 @@
-// Landing (spec linear-a-brand, slice 2): the review link with its count, the signed-in name, the flat Orb, the workspace row, Enter.
+// Landing (spec linear-a-brand, slice 2): the review link with its count, the signed-in name, the black hole and its state, the workspace row, Enter.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { RunManifest } from "../src/types";
@@ -36,9 +36,9 @@ describe("Landing", () => {
     }
   });
 
-  it("has no status pill, promises or canvas (AC-13)", () => {
+  it("has no status pill or promises (AC-13)", () => {
     const { container } = render(<Landing />);
-    expect(container.querySelector(".landing-pill, canvas, [data-orb-mode]")).toBeNull();
+    expect(container.querySelector(".landing-pill, [data-orb-mode]")).toBeNull();
     expect(container.textContent).not.toContain("01 · Plan");
     expect(container.querySelector("main a.landing-open")?.getAttribute("href")).toBe("#/home");
   });
@@ -66,27 +66,37 @@ describe("Landing", () => {
     expect(ws.every((a) => a.querySelector("svg")?.getAttribute("width") === "28")).toBe(true);
   });
 
-  it("draws the flat Orb: 8 rings at 340 px, still and ink while nothing runs (AC-15, AC-16)", () => {
+  it("shows the black hole at rest while nothing runs and nothing waits, with no flat Orb (black-hole-orb AC-13)", () => {
     hub.runs = [run("done")];
     const { container } = render(<Landing />);
-    const orb = container.querySelector("svg.flat-orb")!;
-    expect(orb.getAttribute("width")).toBe("340");
-    expect(orb.querySelectorAll(":scope > g.ring")).toHaveLength(8);
-    expect(orb.classList.contains("work")).toBe(false);
-    expect(orb.innerHTML).not.toContain("--arp-run");
-    expect(orb.querySelector('circle[r="5"]')?.getAttribute("fill")).toBe("var(--arp-ink)");
+    const hole = container.querySelectorAll("div.black-hole");
+    expect(hole).toHaveLength(1);
+    expect(hole[0].getAttribute("data-state")).toBe("rest");
+    expect(hole[0].getAttribute("aria-hidden")).toBe("true");
+    expect(container.querySelector("svg.flat-orb")).toBeNull();
   });
 
-  it("shows two agent dots and halos in the run colour while a run is active (AC-17)", () => {
+  it("shows work when a run is active and wait when something waits; work wins (black-hole-orb AC-14 to AC-16b)", () => {
+    const stateOf = () => {
+      const { container, unmount } = render(<Landing />);
+      const state = container.querySelector(".black-hole")!.getAttribute("data-state");
+      unmount();
+      return state;
+    };
+    hub.waiting = 11;
+    hub.runs = [run("done")];
+    expect(stateOf()).toBe("wait");
+    hub.runs = null; // no answer yet, or the first one failed
+    expect(stateOf()).toBe("wait");
     hub.runs = [run("running")];
-    const { container } = render(<Landing />);
-    const orb = container.querySelector("svg.flat-orb")!;
-    expect(orb.classList.contains("work")).toBe(true);
-    expect(orb.querySelectorAll('circle[r="5"][fill="var(--arp-run)"]')).toHaveLength(2);
-    const halos = orb.querySelectorAll('circle[r="8"][fill="var(--arp-run)"]');
-    expect(halos).toHaveLength(2);
-    expect(halos[0].getAttribute("opacity")).toBe("0.22");
-    expect(orb.querySelector('circle[r="5"][fill="var(--arp-ink)"]')).not.toBeNull();
+    expect(stateOf()).toBe("work");
+    hub.waiting = null;
+    expect(stateOf()).toBe("work");
+    hub.runs = [run("pending")];
+    hub.waiting = 0;
+    expect(stateOf()).toBe("work");
+    hub.runs = [run("done")];
+    expect(stateOf()).toBe("rest");
   });
 
   it("opens Home on Enter only when nothing has the focus (AC-20)", () => {

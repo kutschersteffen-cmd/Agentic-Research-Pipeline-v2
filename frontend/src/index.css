@@ -1211,7 +1211,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .arp-mark.work .sweep, .agent-mark.work .sweep { transform-origin: 12px 12px; animation: arp-mark-turn 2.4s linear infinite; }
 @keyframes arp-mark-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .arp-mark.work .sweep, .agent-mark.work .sweep { animation: none; } }
-:root[data-theme="light"] :is(.arp-mark, .agent-mark) circle.ring { display: none; }
+:root[data-theme="light"] :is(.arp-mark, .agent-mark, .black-hole) circle.ring { display: none; }
 .arp-lockup { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 590; letter-spacing: -0.01em; }
 .arp-lockup[data-size="16"] { font-size: 15px; }
 .arp-lockup[data-size="24"] { font-size: 17px; }
@@ -1531,7 +1531,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .landing-user { font-size: 14px; color: var(--arp-ink3); }
 .landing-pill-open { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 12px; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-size: 13px; font-weight: 500; text-decoration: none; }
 .landing kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 5px; font-family: var(--font-mono); font-size: 11px; line-height: 1; }
-.landing-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: center; gap: 56px; margin: 0 var(--col); }
+.landing-main { display: grid; grid-template-columns: minmax(0, 1fr) min(520px, 42vw); align-items: center; gap: 56px; margin: 0 var(--col); }
 .landing-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
 .landing-copy h1 { margin: 0; max-width: 18ch; text-wrap: wrap; font-family: var(--font-display); font-weight: 600; font-size: clamp(36px, 3.9vw, 56px); line-height: 1.02; letter-spacing: -0.03em; }
 .landing-copy h1 + p { margin: 0; max-width: 40ch; font-size: 19px; line-height: 1.5; color: var(--arp-ink2); }
@@ -1555,18 +1555,17 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 @media (pointer: coarse) { .landing-ws a { min-height: 44px; } }
 .landing-foot { display: flex; align-items: center; gap: 16px; margin: 0 var(--col); padding: 16px 0 20px; border-top: 1px solid var(--arp-line); font-size: 13px; color: var(--arp-ink3); }
 .landing-hint { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
-/* The flat Orb: assembles from the centre, then every ring turns; three times faster while an agent works. */
-.flat-orb { display: block; width: 340px; height: 340px; max-width: 100%; overflow: visible; }
-.flat-orb .ring { transform-origin: 300px 300px; animation: flat-orb-in 1.3s ease-out backwards; }
-.flat-orb .spin { transform-origin: 300px 300px; animation: flat-orb-turn calc(var(--d) * 1s) linear infinite; }
-.flat-orb.work .spin { animation-duration: calc(var(--d) * 1s / 3); }
-@keyframes flat-orb-in { from { transform: scale(0); } }
-@keyframes flat-orb-turn { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .flat-orb .ring, .flat-orb .spin { animation: none; } .landing-open { transition: none; } }
+/* The black hole (spec black-hole-orb): the box has its final size from the first paint. Until the live canvas has drawn its first
+   frame, and for good under reduced motion or without WebGL, the 56 px drawing of the small mark stands in it, sized so its core
+   (4.16 of 24 units of 91.5 % of the width) has the live core's radius, 2.6 of 16.4 of the width. */
+.black-hole { position: relative; width: 100%; aspect-ratio: 1.42; touch-action: pan-y; }
+.black-hole > svg { position: absolute; left: 50%; top: 50%; width: 91.5%; aspect-ratio: 1; transform: translate(-50%, -50%); overflow: visible; }
+.black-hole > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: reduce) { .landing-open { transition: none; } }
 @media (max-width: 900px) {
   .landing-main { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .landing-stage { order: -1; padding: 24px 0 8px; }
-  .flat-orb { width: 240px; height: 240px; }
+  .landing-stage { order: -1; padding: 24px 0 32px; }
+  .black-hole { max-width: 360px; margin-inline: auto; }
   .landing-copy { padding-bottom: var(--s-8); }
   .landing-ws { grid-template-columns: minmax(0, 1fr); }
   .landing-ws a, .landing-ws a:first-child { padding: 14px 0; border-left: 0; border-top: 1px solid var(--arp-line); }
