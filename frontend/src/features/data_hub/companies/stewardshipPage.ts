@@ -17,6 +17,9 @@ export const SENT_TEXT: Partial<Record<Contact["kind"], string>> = { letter: "Te
 
 /** We spoke with the company: a filled mark; anything written is a ring. */
 export const isTalk = (c: Contact): boolean => ["call", "meeting", "shareholder_meeting"].includes(c.kind);
+/** A planned step that was due on the day of a contact is what the contact was for, so its tick starts set. */
+export const wasDue = (planned: { due?: string | null } | null | undefined, date: string): boolean => !!planned?.due && planned.due <= date;
+
 /** A promise or a next step as it is stored: a text with an optional date, or nothing. */
 export const dated = (text: string, due: string) => (text.trim() ? { text, due: due || null } : null);
 

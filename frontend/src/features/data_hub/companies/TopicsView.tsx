@@ -30,14 +30,17 @@ function Goals({ e, onSet }: { e: Engagement; onSet?: (line: ThemeWithoutObjecti
   );
 }
 
+/** One entry of a list: the date in its own column, the text beside it, the status word at the right. */
+const Entry = ({ date, aside, children }: { date: string | null; aside?: ReactNode; children: ReactNode }) => (
+  <li className="c3-entry"><span className="c3-edate">{date ? dayMonth(date) : ""}</span><div>{children}</div>{aside && <span className="c3-eside">{aside}</span>}</li>
+);
+
 function Commitments({ items }: { items: Commitment[] }) {
   if (!items.length) return <span className="muted">None yet</span>;
   return (
     <ul className="c3-plain">
       {items.map((c) => (
-        <li key={c.commitment_id}>
-          {c.made_at && <span className="muted">{dayMonth(c.made_at)} · </span>}{c.text} · {c.status === "open" && c.due && isLate(c.due) ? <Amber>{commitmentText(c)}</Amber> : <span>{commitmentText(c)}</span>}
-        </li>
+        <Entry key={c.commitment_id} date={c.made_at} aside={c.status === "open" && c.due && isLate(c.due) ? <Amber>{commitmentText(c)}</Amber> : commitmentText(c)}>{c.text}</Entry>
       ))}
     </ul>
   );
@@ -48,11 +51,14 @@ function Log({ entries }: { entries: Escalation[] }) {
   return (
     <ul className="c3-plain">
       {[...entries].reverse().map((x, n) => (
-        <li key={n}>
-          <b>{x.at ? `${dayMonth(x.at)} · ` : ""}{stageText(x.step)}</b>
-          {x.reason && <span> · {x.reason}</span>}{x.owner && <span className="muted"> · Owner {x.owner}</span>}
-          {x.meeting && <span className="muted"> · {meetingTypeName(x.meeting.meeting_type)}{x.meeting.date && `, ${dayMonth(x.meeting.date)}`}</span>}
-        </li>
+        <Entry key={n} date={x.at}>
+          <b>{stageText(x.step)}</b>{x.reason && <span> · {x.reason}</span>}
+          {(x.owner || x.meeting) && (
+            <div className="muted">
+              {[x.owner && `Owner ${x.owner}`, x.meeting && `${meetingTypeName(x.meeting.meeting_type)}${x.meeting.date ? `, ${dayMonth(x.meeting.date)}` : ""}`].filter(Boolean).join(" · ")}
+            </div>
+          )}
+        </Entry>
       ))}
     </ul>
   );
@@ -63,10 +69,9 @@ function Contacts({ contacts, companyRef }: { contacts: Contact[]; companyRef: s
   const list = (
     <ul className="c3-plain">
       {contacts.map((c) => (
-        <li key={c.contact_id}>
-          <a href={contactPath(companyRef, c.contact_id)}>{c.date && <span className="muted">{dayMonth(c.date)} · </span>}{titleOf(c)}</a>
-          <span className="muted"> · {kindText(c)}{c.logged_by && `, ${c.logged_by}`}</span>
-        </li>
+        <Entry key={c.contact_id} date={c.date} aside={<span className="muted">{kindText(c)}{c.logged_by && `, ${c.logged_by}`}</span>}>
+          <a href={contactPath(companyRef, c.contact_id)}>{titleOf(c)}</a>
+        </Entry>
       ))}
     </ul>
   );
@@ -83,7 +88,7 @@ function Topic({ e, contacts, companyRef, onSet, onEscalate }: { e: Engagement; 
       <header className="wb-title">
         <h3>{e.theme}</h3>
         <span className="muted">{[e.started_at && `Opened ${dayMonth(e.started_at)}`, e.lead && `Lead ${e.lead}`].filter(Boolean).join(" · ")}</span>
-        {mayEscalate && <button type="button" className={overdueCount(e) > 0 ? "co-primary" : "secondary"} onClick={() => onEscalate(e)}>Document escalation</button>}
+        {mayEscalate && <button type="button" className={overdueCount(e) > 0 ? undefined : "secondary"} onClick={() => onEscalate(e)}>Document escalation</button>}
         <a href={`#/stewardiq/reports/case-studies/${encodeURIComponent(e.company_id)}/${encodeURIComponent(e.engagement_id)}`}>Case study</a>
       </header>
       <dl className="c3-rows">

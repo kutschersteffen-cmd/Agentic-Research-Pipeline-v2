@@ -569,6 +569,34 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     expect((await screen.findByLabelText<HTMLInputElement>("Title")).value).toBe("");
   });
 
+  it("ends the step planned before, ticked when it was due", async () => {
+    signIn("analyst");
+    stewardship = { ...stewardship, engagements: [{ ...engagement("E1", "Pay"), next_step: { text: "Call the chair", due: "2026-01-02" } }] };
+    renderPage("stewardship");
+    await press("Log engagement");
+    expect((await screen.findByLabelText<HTMLInputElement>("Planned step “Call the chair” is done")).checked).toBe(true);
+    type("Next step", "Write");
+    expect(screen.queryByLabelText(/is done$/)).toBeNull(); // the new step takes its place
+    type("Next step", "");
+    type("Title", "Call"); type("Summary", "They answered.");
+    await press("Save");
+    await waitFor(() => expect(posts[0][1]).toMatchObject({ next_step: null, next_step_done: true }));
+  });
+
+  it("forgets a tick set by hand when another theme is chosen", async () => {
+    signIn("analyst");
+    const step = (text: string) => ({ next_step: { text, due: "2999-01-02" } });
+    stewardship = { ...stewardship, engagements: [{ ...engagement("E1", "Pay"), ...step("Call the chair") }, { ...engagement("E2", "Nature"), ...step("Read the plan") }] };
+    renderPage("stewardship");
+    await press("Log engagement");
+    const tick = await screen.findByLabelText<HTMLInputElement>(/is done$/);
+    const other = field("Theme").value === "E1" ? "E2" : "E1";
+    fireEvent.click(tick);
+    expect(tick.checked).toBe(true);
+    type("Theme", other);
+    expect(screen.getByLabelText<HTMLInputElement>(/is done$/).checked).toBe(false);
+  });
+
   it("without an open topic the form starts on a new one, saves its goal first, and a refused contact does not make a second topic", async () => {
     signIn("analyst");
     renderPage("stewardship");
@@ -583,12 +611,28 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     failing = /\/contacts$/;
     await press("Save");
     expect((await screen.findByRole("alert")).textContent).toContain("broken");
+    expect(screen.getByText("Topic created; save again to log the contact.")).toBeTruthy();
     failing = null;
     await press("Save");
     await waitFor(() => expect(window.location.hash).toBe("#/companies/c-rwe/stewardship/a9"));
     expect(posts.map(([path]) => path)).toEqual(["/api/engagement/companies/c-rwe/objectives", "/api/engagement/companies/c-rwe/contacts"]);
     expect(posts[0][1]).toMatchObject({ theme: "Nature", description: "Publish water use", target_date: "2027-12-31" });
     expect(posts[1][1]).toMatchObject({ engagement_id: "E9", title: "Call with IR" });
+  });
+
+  it("a kept draft of a topic that is closed by now starts on a new topic", async () => {
+    signIn("analyst");
+    stewardship = { ...stewardship, engagements: [engagement("E1", "Pay")] };
+    const view = renderPage("stewardship");
+    await press("Log engagement");
+    type("Title", "Kept draft");
+    expect(field("Theme").value).toBe("E1");
+    view.unmount();
+    stewardship = { ...stewardship, engagements: [] };
+    renderPage("stewardship");
+    await press("Log engagement");
+    expect((await screen.findByLabelText<HTMLSelectElement>("Theme")).value).toBe("new");
+    expect(screen.getByLabelText("New theme")).toBeTruthy();
   });
 
   it("documents an escalation: stages at or below the current one are disabled, the items show their forecast, and it is recorded on the topic", async () => {
@@ -764,7 +808,8 @@ describe("the four tabs (AC-27)", () => {
     expect(row("Next step")).toBe("Call the chair · Late since 5 Jan 2026");
     expect(row("Escalation level")).toBe("Stage 1 · Private Engagement");
     expect(row("Escalation log")).toBe("No escalation.");
-    expect(row("Company commitments")).toBe("24 Sep 2026 · Plan in spring · Open, due 31 Mar 2099");
+    const promise = within(topic).getByText("Plan in spring").closest("li")!;
+    expect([...promise.children].map((c) => c.textContent)).toEqual(["24 Sep 2026", "Plan in spring", "Open, due 31 Mar 2099"]);
     expect(row("Contacts")).toContain("Call with IR");
     expect(within(topic).getByRole("link", { name: /Call with IR/ }).getAttribute("href")).toBe("#/companies/c-rwe/stewardship/a2");
     expect(topic.querySelector('[aria-current="step"]')?.textContent).toBe("Contacted11 Mar 2026");

@@ -77,6 +77,8 @@ export type Filter = "all" | "aligned" | "gaps" | "engagements" | "agm";
 export type TimelineEvent = {
   id: string; date: string | null; icon: Icon; large: boolean; headline: string; words: Word[]; sub: string; first: string | null;
   tags: Filter[]; detail: Detail; text: string;
+  /** The stored time of an escalation, so two on one day keep their order. */
+  at?: string | null;
 };
 export type Section = { heading: string; events: TimelineEvent[] };
 
@@ -98,7 +100,7 @@ function contactEvents(page: Page): TimelineEvent[] {
 
 const escalationEvents = (page: Page): TimelineEvent[] =>
   page.engagements.flatMap((e) => e.escalation.map((entry, n) => ({
-    id: `escalation-${e.engagement_id}-${n}`, date: entry.at?.slice(0, 10) ?? null, icon: "escalation" as const, large: true,
+    id: `escalation-${e.engagement_id}-${n}`, date: entry.at?.slice(0, 10) ?? null, at: entry.at, icon: "escalation" as const, large: true,
     headline: `Escalated: ${ESCALATIONS[entry.step]}`, words: [{ text: `Stage ${stageNumber(entry.step)} of ${STAGES.length}` }],
     sub: `Escalation · ${e.theme}`, first: firstSentence(entry.reason), tags: ["engagements" as const],
     detail: { kind: "escalation" as const, entry, theme: e.theme }, text: [ESCALATIONS[entry.step], e.theme, entry.reason, entry.owner].join(" "),
@@ -142,7 +144,7 @@ const upcomingEvents = ({ next_meeting: next, planned }: Data360): TimelineEvent
 export function timelineOf(page: Page, data: Data360): Section[] {
   const themesOf = (ids: string[]) => ids.map((id) => page.engagements.find((e) => e.engagement_id === id)?.theme).filter((t): t is string => !!t);
   const upcoming = upcomingEvents(data).sort((a, b) => a.date!.localeCompare(b.date!));
-  const past = [...contactEvents(page), ...escalationEvents(page), ...voteEvents(data.votes, themesOf)].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  const past = [...contactEvents(page), ...escalationEvents(page), ...voteEvents(data.votes, themesOf)].sort((a, b) => (b.at ?? b.date ?? "").localeCompare(a.at ?? a.date ?? ""));
   const sections: Section[] = upcoming.length ? [{ heading: "Coming up", events: upcoming }] : [];
   for (const event of past) {
     const heading = event.date?.slice(0, 4) ?? "No date";

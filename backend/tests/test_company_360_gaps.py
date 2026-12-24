@@ -29,6 +29,16 @@ def test_a_reason_closes_a_gap_and_lands_on_the_engagement(db, client, desk, one
 
 
 @needs_pg
+def test_the_review_lands_on_the_objective_that_links_the_vote(db, client, desk, one, x):  # noqa: F811  # AC-65
+    item = _gap_setup(db, one, x)
+    _sql(db, "INSERT INTO stw_objectives (source, objective_id, engagement_id, status, objective_type, description) VALUES ('test', 'o-link', :e, 'in_progress', 'strategic', 'Second goal')", e=one.id)
+    _sql(db, "INSERT INTO stw_objective_vote_links (objective_id, vote_item_id, link_type, created_at) VALUES ('o-link', :i, 'conditional_warning', now())", i=item)
+    acknowledge(client, x, item_id=item, engagement_id=one.id, reason="Plan was announced")
+    rows = _sql(db, "SELECT objective_id, link_type FROM stw_objective_vote_links WHERE vote_item_id = :i", i=item)
+    assert [(r["objective_id"], r["link_type"]) for r in rows] == [("o-link", "historical_context")]
+
+
+@needs_pg
 def test_a_blank_reason_and_a_vote_that_is_no_gap_are_refused(db, client, desk, one, x):  # noqa: F811  # AC-66, AC-67, AC-68
     item = _gap_setup(db, one, x)
     acknowledge(client, x, 422, item_id=item, engagement_id=one.id, reason="  ")

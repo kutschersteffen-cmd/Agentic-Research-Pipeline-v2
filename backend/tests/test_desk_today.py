@@ -244,6 +244,15 @@ def test_a_contact_ends_the_step_it_was_logged_for(db, api, one, x):  # noqa: F8
 
 
 @needs_pg
+def test_a_meeting_ends_the_steps_of_its_ticked_themes(db, api, desk, x):  # noqa: F811
+    _add(desk, x, themes=["ai", "nature"], lead="L. Lead")
+    first = api("POST", "/meetings", 201, json=_meeting(x, next_step={"text": "Ask again", "due": TODAY.isoformat()}))["contacts"]
+    _contact(api, x, first[1]["engagement_id"], next_step={"text": "Read the plan", "due": TODAY.isoformat()})
+    api("POST", "/meetings", 201, json=_meeting(x, next_step=None, steps_done=["nature"]))
+    assert [w["text"] for w in api("GET", "/today")["waiting"]] == ["Ask again"]
+
+
+@needs_pg
 def test_no_reply_and_a_missing_check_wait_without_a_date(db, api, one, x):  # noqa: F811
     _contact(api, x, one.id, kind="letter", date=(TODAY - timedelta(days=61)).isoformat())
     one("POST", "/joint", investors=[{"name": "Fund A", "role": "supports"}], our_role="lead")

@@ -35,6 +35,7 @@ export function DocumentEscalation({ companyId, engagement, meeting, onClose }: 
   const candidates = (meeting?.items ?? []).filter((i) => !NOT_THE_COMPANY.includes((i.proponent ?? "").trim().toLowerCase()));
   const { shown, search } = useListSearch(candidates, (i) => `${i.item_number ?? ""} ${i.description ?? ""}`, "Search items");
   const chosen = withItems ? candidates.filter((i) => ticked.includes(i.item_id)) : [];
+  const changing = chosen.filter((i) => i.expected !== "against" && i.expected !== "withhold"); // an item already expected against stays as it is
   const save = useMutation({
     mutationFn: () => escalateEngagement(engagement.engagement_id, {
       step: STEPS[step], reason, owner, meeting_id: meetingId || null, against_item_ids: chosen.map((i) => i.item_id),
@@ -75,7 +76,7 @@ export function DocumentEscalation({ companyId, engagement, meeting, onClose }: 
       {step === VOTE_STAGE && <p className="muted">ARP recommends a vote, it never casts one.</p>}
       <div>
         <h3>Changes in the forecast</h3>
-        {chosen.length === 0 ? <p className="muted">No change.</p> : <ul className="c3-plain">{chosen.map((i) => <li key={i.item_id}>{forecast(i)}</li>)}</ul>}
+        {changing.length === 0 ? <p className="muted">No change.</p> : <ul className="c3-plain">{changing.map((i) => <li key={i.item_id}>{forecast(i)}</li>)}</ul>}
       </div>
       {save.isError && <p className="error-text" role="alert">{save.error.message}</p>}
       <div className="row-actions">

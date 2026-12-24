@@ -41,7 +41,7 @@ def acknowledge(desk: Desk, company_uuid: uuid.UUID, body: GapIn, policy_version
             raise DeskError(409, "This vote is not a gap.")
     with desk.editing(body.engagement_id) as e:
         goal = next(iter(e.active_objectives()), None)
-        objective_id = goal.objective_id if goal else _oldest_objective(e.session, body.engagement_id)
+        objective_id = _linking(e.session, body.engagement_id, vote.item_id) or (goal.objective_id if goal else _oldest_objective(e.session, body.engagement_id))
         if objective_id is None:
             raise DeskError(409, "Set an objective first.")
         now = datetime.now(UTC)
@@ -50,6 +50,13 @@ def acknowledge(desk: Desk, company_uuid: uuid.UUID, body: GapIn, policy_version
             _link(e.session, objective_id, body.next_item_id, "alignment_check", body.reason, now, replace=False)
         e.log("vote_gap", "Vote gap reviewed", body.reason)
     return body.item_id
+
+
+def _linking(session, engagement_id: str, item_id: str) -> str | None:
+    """The objective of this engagement that already links the vote, else none."""
+    rows = _rows(session, "SELECT l.objective_id FROM stw_objective_vote_links l JOIN stw_objectives o ON o.objective_id = l.objective_id "
+                          "WHERE o.engagement_id = :e AND l.vote_item_id = :i ORDER BY o.started_at NULLS LAST, o.objective_id", e=engagement_id, i=item_id)
+    return rows[0]["objective_id"] if rows else None
 
 
 def _oldest_objective(session, engagement_id: str) -> str | None:

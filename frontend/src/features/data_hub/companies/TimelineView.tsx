@@ -68,7 +68,7 @@ function Event({ event, open, onToggle, companyRef, acknowledge }: { event: Time
   );
 }
 
-const countLine = (n: number, one: string, many: string): ReactNode => <span>{n} {n === 1 ? one : many}</span>;
+const countLine = (n: number, one: string, many: string, amber = false): ReactNode => <span className={amber && n > 0 ? "st-late" : undefined}>{n} {n === 1 ? one : many}</span>;
 
 type Props = { page: Page; data: Data360; companyRef: string; onAcknowledge?: (vote: Vote) => void };
 
@@ -90,7 +90,7 @@ export function TimelineView({ page, data, companyRef, onAcknowledge }: Props) {
     <section aria-label="Engagement & voting timeline">
       <p className="c3-counts">
         {countLine(counts.aligned, "linked & aligned vote", "linked & aligned votes")}
-        {countLine(counts.gaps, "engagement–vote gap", "engagement–vote gaps")}
+        {countLine(counts.gaps, "engagement–vote gap", "engagement–vote gaps", true)}
         {countLine(counts.standalone, "standalone vote", "standalone votes")}
       </p>
       <div className="st-filter" role="group" aria-label="Show">

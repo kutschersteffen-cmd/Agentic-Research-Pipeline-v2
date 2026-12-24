@@ -5,7 +5,7 @@ import type { S } from "../../../types";
 import { THEMES } from "../../stewardiq/desk/engagementList";
 import { logContact, setObjective } from "./api";
 import { useStewardshipChanged, useStewardshipPage } from "./companyQueries";
-import { byNewestContact, contactPath, dated, KIND_WORDS, SENT_TEXT, today, type Engagement } from "./stewardshipPage";
+import { byNewestContact, contactPath, dated, KIND_WORDS, SENT_TEXT, today, wasDue, type Engagement } from "./stewardshipPage";
 import "./companyPanel.css";
 
 type Kind = S["ContactIn"]["kind"];
@@ -25,7 +25,7 @@ const NEW_TOPIC = "new";
 
 const emptyForm = (engagement: string, kind: Kind = "call", date = today()) => ({
   engagement, newTheme: "", goal: "", until: "", kind, date, title: "", with: "", summary: "", notes: "",
-  answered: false, sentText: "", promise: "", promiseDue: "", nextStep: "", nextStepDue: "", place: "", minutes: "", ourSide: "",
+  answered: false, stepDone: null as boolean | null, sentText: "", promise: "", promiseDue: "", nextStep: "", nextStepDue: "", place: "", minutes: "", ourSide: "",
 });
 /** What was typed and not saved yet, per user, company and start kind. Kept outside React, because the form is gone whenever the
  * panel shows something else or a contact's page is opened. */
@@ -59,31 +59,36 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
   const changed = useStewardshipChanged(companyId);
   const created = useRef<string | null>(null); // the topic made by a first Save whose contact was refused: a second Save makes no second one
   const themes = Object.values(THEMES).filter((name) => !engagements.some((e) => e.theme.toLowerCase() === name.toLowerCase()));
-  const isNew = form.engagement === NEW_TOPIC;
+  // A kept draft may name a topic that is closed by now: the form then starts on a new one.
+  const topic = engagements.some((e) => e.engagement_id === form.engagement) ? form.engagement : NEW_TOPIC;
+  const isNew = topic === NEW_TOPIC;
   const sentLabel = SENT_TEXT[form.kind]; // a letter, an e-mail or a shareholder meeting: we sent or read out a text, and may have no answer
+  const planned = engagements.find((e) => e.engagement_id === topic)?.next_step;
+  const stepDone = form.stepDone ?? wasDue(planned, form.date);
   const save = useMutation({
     mutationFn: async () => {
       if (isNew && !created.current) {
         created.current = (await setObjective(companyId, { theme: form.newTheme || themes[0], description: form.goal, target_date: form.until })).engagement_id;
       }
       return logContact(companyId, {
-      engagement_id: isNew ? created.current! : form.engagement, kind: form.kind, date: form.date, title: form.title, summary: form.summary,
+      engagement_id: isNew ? created.current! : topic, kind: form.kind, date: form.date, title: form.title, summary: form.summary,
       with_whom: form.with || null, notes: form.notes || null, points: points.filter((p) => p.question.trim()),
       answered: !!sentLabel && form.answered, sent_text: (sentLabel && form.sentText) || null,
-      promise: dated(form.promise, form.promiseDue), next_step: dated(form.nextStep, form.nextStepDue), next_step_done: false,
+      promise: dated(form.promise, form.promiseDue), next_step: dated(form.nextStep, form.nextStepDue), next_step_done: !!planned && stepDone,
       place: form.place || null, minutes: form.minutes ? Number(form.minutes) : null, our_side: form.ourSide || null,
       });
     },
     onSuccess: async ({ contact_id }) => { await changed(); close(); if (!start.stay) window.location.hash = contactPath(companyRef, contact_id); },
   });
 
-  type Text = Exclude<keyof typeof form, "answered">;
+  type Text = Exclude<keyof typeof form, "answered" | "stepDone">;
   const bind = (name: Text) => ({ value: form[name], onChange: (e: { target: { value: string } }) => setForm({ ...form, [name]: e.target.value }) });
   const field = (label: string, control: ReactNode) => <label className="field-label">{label}{control}</label>;
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
   return (
     <form className="co-form" onSubmit={submit}>
-      {field("Theme", <select {...bind("engagement")}>{engagements.map((e) => <option key={e.engagement_id} value={e.engagement_id}>{e.theme}</option>)}<option value={NEW_TOPIC}>New topic</option></select>)}
+      {field("Theme", <select value={topic} onChange={(e) => setForm({ ...form, engagement: e.target.value, stepDone: null })}>{engagements.map((e) => <option key={e.engagement_id} value={e.engagement_id}>{e.theme}</option>)}<option value={NEW_TOPIC}>New topic</option></select>)}
+      {isNew && created.current && <p className="muted">Topic created; save again to log the contact.</p>}
       {isNew && !created.current && field("New theme", <select {...bind("newTheme")}>{themes.map((name) => <option key={name} value={name}>{name}</option>)}</select>)}
       {isNew && !created.current && field("Goal", <textarea required rows={3} {...bind("goal")} />)}
       {isNew && !created.current && field("Target date", <input required type="date" {...bind("until")} />)}
@@ -98,6 +103,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       {sentLabel && <label className="co-tick"><input type="checkbox" checked={form.answered} onChange={(e) => setForm({ ...form, answered: e.target.checked })} />The company answered</label>}
       {field("Promise", <input required={!!form.promiseDue} {...bind("promise")} />)}
       {field("Due", <input type="date" aria-label="Promise due" {...bind("promiseDue")} />)}
+      {planned && !form.nextStep.trim() && <label className="co-tick"><input type="checkbox" checked={stepDone} onChange={(e) => setForm({ ...form, stepDone: e.target.checked })} />Planned step “{planned.text}” is done</label>}
       {field("Next step", <input required={!!form.nextStepDue} {...bind("nextStep")} />)}
       {field("Due", <input type="date" aria-label="Next step due" {...bind("nextStepDue")} />)}
       <details>
