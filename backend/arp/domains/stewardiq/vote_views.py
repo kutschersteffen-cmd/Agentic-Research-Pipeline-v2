@@ -132,10 +132,19 @@ def _with_urls(s: Session, documents: list[dict]) -> list[dict]:
     return [{**d, "url": urls.get(d.get("document_id"))} for d in documents]
 
 
-def _stored_documents(s: Session, facts: list[dict], stored: dict | None, company: str) -> list[dict]:
-    """The filings of a meeting whose filings were never loaded (no log): the documents its facts were read from, oldest first, then the 10-K
-    and the 10-Q its stored figures were read from (no copy of those is kept, so no document id)."""
-    ids = {f["document_id"] for f in facts if f["document_id"]}
+def _stored_proxy_statement(s: Session, meeting: VoteMeetingModel) -> str | None:
+    """The company's stored proxy statement for a meeting that no fact cites yet: the newest DEF 14A filed on or before the meeting day;
+    one without a filing date counts only when it is the only one."""
+    rows = list(s.scalars(select(VoteDocumentModel).where(VoteDocumentModel.company_id == meeting.company_id, VoteDocumentModel.form == "DEF 14A")))
+    day = meeting.meeting_date.date() if meeting.meeting_date else None
+    dated = sorted((d for d in rows if d.filed_at and (day is None or d.filed_at <= day)), key=lambda d: d.filed_at)
+    return dated[-1].document_id if dated else rows[0].document_id if len(rows) == 1 else None
+
+
+def _stored_documents(s: Session, meeting: VoteMeetingModel, facts: list[dict], stored: dict | None, company: str) -> list[dict]:
+    """The filings of a meeting whose filings were never loaded (no log): the documents its facts were read from (else the company's stored
+    proxy statement), oldest first, then the 10-K and the 10-Q its stored figures were read from (no copy of those is kept, so no document id)."""
+    ids = {f["document_id"] for f in facts if f["document_id"]} or {i for i in [_stored_proxy_statement(s, meeting)] if i}
     rows = s.scalars(select(VoteDocumentModel).where(VoteDocumentModel.document_id.in_(ids)).order_by(VoteDocumentModel.filed_at)) if ids else []
     out = [{"form": d.form, "document_id": d.document_id, "title": d.title, "filed_at": d.filed_at.isoformat() if d.filed_at else None} for d in rows]
     if stored and stored.get("fiscal_year"):
@@ -154,7 +163,7 @@ def profile(s: Session, meeting_id: str) -> dict:
     later = s.get(AppDocument, (vote_filings.LATER, meeting_id))
     names = company_of(s, meeting)
     quarter = (log.payload.get("quarter") if log else None) or None
-    filings = [*_with_urls(s, log.payload["documents"] if log else _stored_documents(s, facts, stored, names['company'])), *([{"form": "10-Q", "document_id": None, "title": f"{names['company']} 10-Q", "filed_at": quarter["filed_at"]}] if quarter else [])]
+    filings = [*_with_urls(s, log.payload["documents"] if log else _stored_documents(s, meeting, facts, stored, names['company'])), *([{"form": "10-Q", "document_id": None, "title": f"{names['company']} 10-Q", "filed_at": quarter["filed_at"]}] if quarter else [])]
     earlier = s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.company_uuid == meeting.company_uuid, VoteMeetingModel.meeting_date < meeting.meeting_date)) if meeting.company_uuid and meeting.meeting_date else []
     kept = [{**f, "meeting_id": other.meeting_id} for other in earlier for f in vote_context.unplaced(s, other.meeting_id) if f["kind"] == "next_election"]
     return {**names, "meeting_date": vote_store.utc(meeting.meeting_date), "record_date": meeting.record_date, "filings": filings, "later_filings": later.payload["filings"] if later else [],

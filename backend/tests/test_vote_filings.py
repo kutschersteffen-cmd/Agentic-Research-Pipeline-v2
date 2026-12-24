@@ -351,6 +351,19 @@ def test_a_meeting_never_loaded_shows_the_documents_its_facts_were_read_from_as_
     assert [f["url"] for f in get("/meetings/M1/profile").json()["filings"]] == ["https://sec.test/d1", None, None]
 
 
+def test_a_meeting_without_facts_shows_the_newest_stored_proxy_statement_filed_by_the_meeting_day(ready, db):  # AC-82
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_governance_facts SET document_id = NULL"))
+        conn.execute(text("UPDATE vote_documents SET form = 'DEF 14A', filed_at = '2025-03-01' WHERE document_id = 'D1'"))
+        for doc, day in (("D0", "2024-03-01"), ("D2", "2025-06-01")):  # an older statement, and one filed after the meeting (2025-05-14)
+            conn.execute(text("INSERT INTO vote_documents (document_id, company_id, title, form, filed_at, sha256, text) VALUES (:d, 'TC1', 't', 'DEF 14A', :f, 'x', 'x')"), {"d": doc, "f": day})
+    assert [f["document_id"] for f in get("/meetings/M1/profile").json()["filings"]] == ["D1"]
+    with db.begin() as conn:
+        conn.execute(text("DELETE FROM vote_documents WHERE document_id IN ('D0', 'D2')"))
+        conn.execute(text("UPDATE vote_documents SET filed_at = NULL WHERE document_id = 'D1'"))
+    assert [f["document_id"] for f in get("/meetings/M1/profile").json()["filings"]] == ["D1"]  # the only one counts without a date
+
+
 def test_the_non_audit_share_is_other_fees_against_audit_fees_the_stored_ratio_first():
     from arp.domains.stewardiq import vote_views
 
