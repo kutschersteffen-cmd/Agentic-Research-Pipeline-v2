@@ -2,13 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
 
-const hole = vi.hoisted(() => ({ frames: 0, sizes: [] as number[], states: [] as string[], fail: false }));
+const hole = vi.hoisted(() => ({ frames: 0, sizes: [] as number[], states: [] as string[], aims: [] as number[][], fail: false }));
 vi.mock("../src/lib/blackHole", () => ({
   createBlackHole: () => {
     if (hole.fail) throw new Error("WebGL is not available");
     return {
       set: (s: string) => hole.states.push(s),
-      aim: () => {},
+      aim: (x: number, y: number) => hole.aims.push([x, y]),
       theme: () => {},
       resize: (k: number) => hole.sizes.push(k),
       frame: () => { hole.frames += 1; },
@@ -25,6 +25,7 @@ beforeEach(() => {
   hole.frames = 0;
   hole.sizes = [];
   hole.states = [];
+  hole.aims = [];
   hole.fail = false;
   queue = [];
   visibility = "visible";
@@ -110,6 +111,27 @@ describe("BlackHole", () => {
     run(200, 40);
     expect(container.querySelector(".black-hole")!.getAttribute("data-draw")).toBe("live");
     expect(Math.min(...hole.sizes)).toBe(0.5);
+  });
+
+  it("turns the view with the pointer and back when it leaves (AC-25)", async () => {
+    const { container } = await mount();
+    const box = container.querySelector(".black-hole")!;
+    vi.spyOn(box, "getBoundingClientRect").mockReturnValue({ left: 100, top: 50, width: 200, height: 100 } as DOMRect);
+    const at = (type: string, clientX: number, clientY: number, pointerType = "mouse") => {
+      const e = new Event(type, { bubbles: true }) as Event & { clientX: number; clientY: number; pointerType: string };
+      Object.assign(e, { clientX, clientY, pointerType });
+      act(() => { box.dispatchEvent(e); });
+    };
+    at("pointermove", 300, 100);
+    at("pointermove", 100, 50);
+    at("pointerleave", 0, 0);
+    expect(hole.aims).toEqual([[1, 0], [-1, -1], [0, 0]]);
+    vi.useFakeTimers();
+    at("pointerup", 200, 100, "touch");
+    vi.advanceTimersByTime(900);
+    vi.useRealTimers();
+    expect(hole.aims.at(-1)).toEqual([0, 0]);
+    expect(hole.aims).toHaveLength(4);
   });
 
   it("draws again right after a resize, since setting the canvas size clears it", async () => {
