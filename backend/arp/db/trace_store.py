@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, defer
 from arp.config import get_settings
 from arp.core.secrets_mask import mask_secrets, mask_value
 from arp.db.models import RunCompany
+from arp.db.run_files import _jsonb_safe
 from arp.db.session import transaction
 from arp.db.trace_models import ModelCall, ModelCallChunk, RunAttempt, StageEvent
 from arp.platform.trace import CallRecord, StageRecord
@@ -50,8 +51,8 @@ class PostgresTraceRecorder:
                 s.add(StageEvent(
                     run_id=e.run_id, attempt_no=e.attempt_no, company_key=e.company_key,
                     company_id=_company_uuid(e.run_id, e.company_key), field_id=e.field_id, stage=e.stage,
-                    status=e.status, started_at=e.started_at, ended_at=e.ended_at, error=e.error,
-                    checkpoint=e.checkpoint, result=e.result))
+                    status=e.status, started_at=e.started_at, ended_at=e.ended_at, error=_jsonb_safe(e.error),
+                    checkpoint=e.checkpoint, result=_jsonb_safe(e.result)))
 
     def record_call(self, call: CallRecord) -> None:
         settings = get_settings()
@@ -62,12 +63,12 @@ class PostgresTraceRecorder:
                 company_id=_company_uuid(call.run_id, call.company_key), field_id=call.field_id,
                 field_ids=call.field_ids, stage=call.stage, role=call.role, provider=call.provider, model=call.model,
                 configured_model=call.configured_model, prompt_version=call.prompt_version,
-                system=mask_secrets(call.system, secrets), prompt=mask_secrets(call.prompt, secrets),
-                answer=mask_value(call.answer, secrets), input_tokens=call.input_tokens,
+                system=_jsonb_safe(mask_secrets(call.system, secrets)), prompt=_jsonb_safe(mask_secrets(call.prompt, secrets)),
+                answer=_jsonb_safe(mask_value(call.answer, secrets)), input_tokens=call.input_tokens,
                 output_tokens=call.output_tokens, cache_read_tokens=call.cache_read_tokens,
                 cache_creation_tokens=call.cache_creation_tokens,
                 cost_usd=None if call.cost_usd is None else Decimal(str(call.cost_usd)), seconds=call.seconds,
-                error=call.error and mask_secrets(call.error, secrets), fallback_from=call.fallback_from or None,
+                error=call.error and _jsonb_safe(mask_secrets(call.error, secrets)), fallback_from=call.fallback_from or None,
                 retry_no=call.retry_no)
             s.add(row)
             s.flush()
