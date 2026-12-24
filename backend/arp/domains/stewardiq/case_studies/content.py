@@ -80,7 +80,7 @@ class Inputs:
     linked: bool = False
     company_key: str = ""  # the register company (one for every stewardship id that points to it), else the stewardship id
     restricted: bool = False
-    levels: dict[str, str] = field(default_factory=dict)  # objective_id -> reportable influence level, when shown
+    levels: dict[str, str] = field(default_factory=dict)  # objective_id -> level of the VOICE rule, once the goal is closed
     names: tuple[str, ...] = ()  # every name of the company, merged ones included
     identifiers: tuple[str, ...] = ()  # ISIN, LEI and TICKER values, expired ones included
     facts: dict[int, FactView | None] = field(default_factory=dict)  # year -> the fact of the chosen figure field

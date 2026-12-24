@@ -9,7 +9,7 @@ import logging
 from collections import defaultdict
 from uuid import UUID
 
-from sqlalchemy import Text, bindparam, select, text
+from sqlalchemy import select, text
 
 from arp.db import models as m
 from arp.db.company_view import _primary_citations
@@ -18,7 +18,7 @@ from arp.db.postgres_models import StwCompanyModel, StwEngagementModel
 from arp.db.session import transaction
 from arp.domains.stewardiq.case_studies import document, versions
 from arp.domains.stewardiq.case_studies.content import FactView, Inputs, build, record_texts, sha256_of
-from arp.domains.stewardiq.reporting.layer_a import is_held
+from arp.domains.stewardiq.voice.views import voice_goals
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import EngagementIssue, EngagementRecord
 from arp.stewardship.config_store import PolicyStore
@@ -31,10 +31,6 @@ VERSIONS = "engagement_case_versions"
 TEXT_CHANGED = "Text changed"
 SCHEMES = (m.IdScheme.ISIN, m.IdScheme.LEI, m.IdScheme.TICKER)
 SIMULATED_SLUG = "simulated"
-_LEVELS = text(
-    "SELECT case_id, objective_id, reportable_influence_level, reporting_gate_status "
-    "FROM v_voice_layer_a_external WHERE case_id IN :ids"
-).bindparams(bindparam("ids", expanding=True, type_=Text))
 
 # The contacts of an engagement, at the time they were stored where that is known, and what a person did on the desk; a
 # closing of the older routes is a contact there.
@@ -127,9 +123,9 @@ def load_inputs(dsn: str, targets: list[Target], choices: dict[str, dict | None]
         )):  # fmt: skip
             identifiers[company_uuid].add(value)
         levels = defaultdict(dict)
-        for case_id, objective_id, level, gate in s.execute(_LEVELS, {"ids": issue_ids}):
-            if level is not None and not is_held({"reporting_gate_status": gate}):
-                levels[case_id][objective_id] = str(level)
+        for goal in voice_goals(s):
+            if goal.reportable and goal.level:
+                levels[goal.engagement_id][goal.objective_id] = goal.level
         next_steps = dict(s.execute(select(StwEngagementModel.engagement_id, StwEngagementModel.extension_metadata["next_step"]).where(
             StwEngagementModel.engagement_id.in_(issue_ids))).all())  # fmt: skip
         facts = _fact_views(s, uuids, fields)
