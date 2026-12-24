@@ -13,6 +13,7 @@ from openpyxl import load_workbook
 from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.desk.campaign_facts import NOTHING_PUBLISHED, CompanyFacts, Finding
 from arp.domains.stewardiq.desk.campaign_text import FindingEdit, LetterParts, letter_text
+from arp.retrieval.registry_factory import get_document_content_store
 from arp.stewardship.drafting import pressure_sentences
 from tests.test_desk_standards import APPROVER, BY_PERSON, _fact, call  # noqa: F401
 from tests.test_engagement_list import ANALYST, MONITOR, VIEWER, Y0, _add, _contact, _held, desk, x, y  # noqa: F401
@@ -219,12 +220,18 @@ def test_today_shows_the_letters_that_wait(db, client, desk, letter, letters, us
     assert ("Read letter", campaign) in _waiting(client, MONITOR) and ("Read letter", campaign) not in _waiting(client, APPROVER)
 
 
+@pytest.fixture
+def inbox(client):  # noqa: F811
+    yield client
+    get_document_content_store.cache_clear()  # the Inbox opens it on a database that is dropped after this module
+
+
 @needs_pg
-def test_today_shows_a_letter_that_was_sent_back_in_the_inbox_to_its_author(client, letter, x):  # noqa: F811
+def test_today_shows_a_letter_that_was_sent_back_in_the_inbox_to_its_author(inbox, client, letter, x):  # noqa: F811
     one = letter(x)
     task = f"steward:outreach_draft:{one.id}"
-    part = client.get("/api/inbox/part", headers=APPROVER, params={"task": task}).json()
-    r = client.post("/api/inbox/decisions", headers=APPROVER, json={"task": task, "key": "-", "verb": "send_back", "etag": part["etag"], "reason": "Shorter"})
+    part = inbox.get("/api/inbox/part", headers=APPROVER, params={"task": task}).json()
+    r = inbox.post("/api/inbox/decisions", headers=APPROVER, json={"task": task, "key": "-", "verb": "send_back", "etag": part["etag"], "reason": "Shorter"})
     assert r.status_code == 200, r.text
     assert _waiting(client, APPROVER) == [] and _waiting(client, MONITOR) == [("Read letter", one.engagement)]
     one("PUT", text="We welcome a short call.")
