@@ -2,9 +2,10 @@ import "./proxy.css";
 import { useQuery } from "@tanstack/react-query";
 import { policyPath } from "../../../stewardiq/proxybeacon/policies";
 import { CAUSE, DIRECTION } from "../../../stewardiq/proxybeacon/reviews";
-import { dateText, errorDetail } from "../../../stewardiq/proxybeacon/votes";
+import { dateText } from "../../../stewardiq/proxybeacon/votes";
 import { SearchList } from "../SearchList";
 import { correctionsQuery, meetingHref } from "./meetings";
+import { LoadError } from "../../../../components/LoadError";
 
 /** Below the shared calibration page: where the proxy team rated an item of the project's meetings differently, and why. */
 export function ProxyCorrections() {
@@ -12,7 +13,7 @@ export function ProxyCorrections() {
   return (
     <section className="aprj-body pxu-corrections" aria-labelledby="pxu-corrections">
       <h2 id="pxu-corrections" className="aprj-sub">Corrections from the proxy team</h2>
-      {corrections.isError && <p className="error-text" role="alert">The corrections could not be loaded: {errorDetail(corrections.error)}</p>}
+      {corrections.isError && <LoadError what="The corrections" error={corrections.error} />}
       {corrections.data?.length === 0 && <p className="muted">None yet. They appear when the proxy team rates a released item differently in Proxy Desk.</p>}
       {!!corrections.data?.length && (
         <SearchList label="Corrections" items={corrections.data} text={(c) => `${c.company_name ?? ""} ${c.description ?? ""} ${c.reason ?? ""}`}>

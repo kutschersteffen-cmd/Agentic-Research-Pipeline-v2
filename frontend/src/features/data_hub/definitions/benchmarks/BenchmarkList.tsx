@@ -6,6 +6,7 @@ import { benchmarkHref } from "./format";
 import { Labeled } from "./Labeled";
 import { Icon } from "../../../../components/Icon";
 import { EmptyCard } from "../../../../components/EmptyCard";
+import { LoadError } from "../../../../components/LoadError";
 
 const WHAT = "A benchmark compares a data provider's values with what ARP extracts.";
 
@@ -46,7 +47,8 @@ export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
           <button type="button" className="secondary" onClick={() => { setNaming(false); setError(null); }}>Cancel</button>
         </form>
       )}
-      {(error || list.isError) && <p className="error-text" role="alert">{error ?? apiMessage(list.error)}</p>}
+      {error && <p className="error-text" role="alert">{error}</p>}
+      {list.isError && <LoadError what="The benchmarks" error={list.error} />}
       {list.isPending && <p className="muted loading" role="status">Loading…</p>}
       {list.isSuccess && rows.length === 0 && !naming && (
         <EmptyCard title="No benchmarks yet." text={WHAT}>

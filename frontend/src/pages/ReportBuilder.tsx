@@ -29,6 +29,8 @@ import { draftingLine } from "../lib/progress";
 import { WorkButton } from "../components/WorkButton";
 import { StatusPill } from "../components/StatusPill";
 import { Icon } from "../components/Icon";
+import { useConfirm } from "../lib/useConfirm";
+import { LoadError } from "../components/LoadError";
 
 const AUDIENCE_LEVELS: AudienceLevel[] = ["executive", "technical", "general"];
 const TONES: Tone[] = ["formal", "conversational", "persuasive", "neutral_analytical"];
@@ -216,12 +218,13 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
   const reportsHeading = useRef<HTMLHeadingElement>(null);
   const wanted = useRef(openId); // the report the address names: a late answer for another one, or for a discarded one, is dropped
   const [error, setError] = useState<string | null>(null);
+  const [unread, setUnread] = useState<Error | null>(null); // why the list could not be read
   const [formError, setFormError] = useState<string | null>(null); // of the plan made by hand, next to its button
   const [manifest, setManifest] = useState<ReportManifest | null>(null);
   const [plan, setPlan] = useState<ReportPlan | null>(null);
   const [storyline, setStoryline] = useState<Storyline | null>(null);
   const [findings, setFindings] = useState<Finding[]>([]);
-  const [reports, setReports] = useState<ReportManifest[]>([]);
+  const [reports, setReports] = useState<ReportManifest[] | null>(null); // null: not read yet
 
   // Preview state -- a docked thumbnail strip + click-to-enlarge modal for
   // whichever completed report was last opened for preview.
@@ -245,8 +248,9 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
     try {
       const res = await api.listReports();
       setReports(res.reports);
-    } catch {
-      /* best-effort */
+      setUnread(null);
+    } catch (err) {
+      setUnread(err as Error);
     }
   }
 
@@ -320,8 +324,10 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
     }
   }
 
+  const { ask, dialog } = useConfirm();
+  const askDiscard = (reportId: string) => ask({ title: "Discard this draft?", text: "The draft and its slides are deleted.", yes: "Discard", no: "Cancel" }, () => void discardReport(reportId));
+
   async function discardReport(reportId: string) {
-    if (!window.confirm("Discard this draft?")) return;
     setError(null);
     try {
       await api.deleteReport(reportId);
@@ -558,10 +564,13 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
 
   return (
     <>
+      {dialog}
       <h2 ref={reportsHeading} tabIndex={-1} className="visually-hidden">All presentations</h2>
-      <p className="ag-lead">{reports.length === 0 ? "No presentations yet. Start one in the box below." : "Start a new one in the box below, or open one of these."}</p>
+      {unread ? <LoadError what="The presentations" error={unread} onRetry={refreshReports} />
+        : !reports ? <p className="ag-lead loading" role="status">Loading the presentations…</p>
+        : <p className="ag-lead">{reports.length === 0 ? "No presentations yet. Start one in the box below." : "Start a new one in the box below, or open one of these."}</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
-      {reports.length > 0 && (
+      {reports && reports.length > 0 && (
         <div className={openId ? "ag-rows ag-picker" : "ag-rows"} tabIndex={0} role="region" aria-label="All presentations">
           <table aria-label="Presentations">
             <thead><tr><th>Title</th><th className="ag-wide">Created</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
@@ -577,7 +586,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
                     <td className="ag-num">
                       {/* a failed row that still has an output was finished once (its re-render failed): not a draft */}
                       {(r.status === "plan_ready" || r.status === "storyline_ready" || (r.status === "failed" && !r.output_filename)) && (
-                        <WorkButton onClick={() => discardReport(r.report_id)}>Discard</WorkButton>
+                        <button type="button" onClick={() => askDiscard(r.report_id)}>Discard</button>
                       )}
                       {r.status === "completed" && (
                         <>

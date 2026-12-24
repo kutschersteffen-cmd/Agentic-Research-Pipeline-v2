@@ -146,7 +146,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-next > .ag-newer { flex: 1 0 100%; margin: 0; color: var(--arp-ink2); font-size: 14px; }
 .ag-answer .ag-lead { margin-bottom: 8px; }
 .ag-turn h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
-.ag-answer textarea, .ag-answer textarea:focus { box-sizing: border-box; width: 100%; min-height: 48px; max-height: 340px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 6px; background: none; box-shadow: none; color: var(--arp-ink); font-size: 15px; line-height: 1.45; field-sizing: content; resize: none; }
+.ag-answer textarea, .ag-answer textarea:focus { box-sizing: border-box; width: 100%; min-height: 48px; max-height: 340px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--field-border); border-radius: 6px; background: none; box-shadow: none; color: var(--arp-ink); font-size: 15px; line-height: 1.45; field-sizing: content; resize: none; }
 .ag-answer textarea:focus { border-color: var(--arp-navy); outline: 0; }
 .ag-answer textarea:read-only { border-color: var(--arp-line); }
 .ag-answer .ag-fold { margin-bottom: 12px; }

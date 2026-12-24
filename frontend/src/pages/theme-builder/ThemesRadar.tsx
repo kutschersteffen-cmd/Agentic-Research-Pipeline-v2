@@ -1,11 +1,11 @@
-import { errorDetail } from "../../lib/themeLayers";
 import { flaggedFirst } from "../../lib/themeLab";
 import { useRadar } from "../../lib/useRadar";
 import { ScreenHead } from "../../components/ScreenHead";
 import { graphHref, overviewHref, stepHref } from "./address";
-import { Failure, ListWindow, Loading, Section, StatusPill } from "./parts";
+import { ListWindow, Loading, Section, StatusPill } from "./parts";
 import { refOf, useThemes, type ThemeState } from "./themeApi";
 import { Icon } from "../../components/Icon";
+import { LoadError } from "../../components/LoadError";
 
 /** A theme's name with its version, where the list holds more than one of it. */
 const nameIn = (themes: ThemeState[], t: ThemeState) => (themes.filter((x) => x.taxonomy_id === t.taxonomy_id).length > 1 ? `${t.name}, version ${t.version}` : t.name);
@@ -22,7 +22,7 @@ export function ThemesRadar() {
         aside={<a className="button-link" href={graphHref("choose")}><Icon name="Add" />New theme</a>}
       />
       <Section title="Themes">
-        <Failure of={themes.error} />
+        {themes.isError && <LoadError what="The themes" error={themes.error} />}
         {themes.isPending && <Loading />}
         {themes.data?.length === 0 && <p className="muted">No themes yet. New theme starts the first one.</p>}
         {!!themes.data?.length && (
@@ -43,7 +43,7 @@ export function ThemesRadar() {
         )}
       </Section>
       <Section title="Emerging radar signals" actions={<a className="button-link secondary" href="#/emergingThemes">Schedules &amp; Signal Health</a>}>
-        {radar.isError && <p className="tb-failure" role="alert">The radar could not be loaded: {errorDetail(radar.error)}</p>}
+        {radar.isError && <LoadError what="The radar" error={radar.error} className="tb-failure" />}
         {radar.data && signals.length === 0 && <p className="muted">No signals yet. Start a radar scan under Schedules &amp; Signal Health.</p>}
         {signals.length > 0 && (
           <ListWindow rows={signals} name={(s) => s.label} find="Find a signal">{(shown) => (

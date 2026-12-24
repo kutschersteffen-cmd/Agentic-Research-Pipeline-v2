@@ -7,6 +7,7 @@ import { latestCalibrationQuery, projectApi, projectHref, projectKeys, projectRe
 import { when } from "../lib/runs";
 import type { Calibration, CalibrationStatus, Project } from "../types";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 const POLL_MS = 3000;
 
@@ -85,7 +86,7 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
       {status === "running" && <p className="muted" role="status">The analysis is reading the project's reviewed runs.</p>}
       {status === "failed" && <p className="error-text" role="alert">The analysis failed. Run it again.</p>}
       {running.isError && <p className="error-text" role="alert">The analysis could not be read: {running.error.message}.</p>}
-      {latest.isError && <p className="error-text" role="alert">The last analysis could not be loaded: {latest.error.message}.</p>}
+      {latest.isError && <LoadError what="The last analysis" error={latest.error} />}
 
       {enough && latest.isSuccess && !shown && status !== "running" && <p className="scr-empty">No analysis yet.</p>}
       {shown && (

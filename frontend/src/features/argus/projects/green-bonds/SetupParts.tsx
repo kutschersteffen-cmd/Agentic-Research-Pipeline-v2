@@ -8,6 +8,7 @@ import { heldText } from "./figures";
 import { useBonds } from "./useGreenBonds";
 import "./greenBonds.css";
 import { Icon } from "../../../../components/Icon";
+import { LoadError } from "../../../../components/LoadError";
 
 const ROWS = 200; // a portfolio of government bonds holds thousands; the search finds the others
 const issuerOf = (b: HeldBond) => b.issuer ?? "Issuer not in the register";
@@ -85,7 +86,7 @@ export function BondsPart({ draft, disabled }: { draft: SetupDraft; disabled: bo
     <>
       <p className="muted">ARP has no green label for bonds yet. Pick the ones to follow.</p>
       {picked.length > 0 && <PickedBonds picked={picked.map((b) => ({ id: b, bond: known.get(b) }))} disabled={disabled} onRemove={toggle} />}
-      {offer.isError && <p className="error-text" role="alert">The bonds could not be loaded: {offer.error.message}.</p>}
+      {offer.isError && <LoadError what="The bonds" error={offer.error} />}
       {offer.isPending && <p className="muted loading" role="status">Loading…</p>}
       {!disabled && offer.data && <BondsOnOffer offer={offer.data} picked={picked} onToggle={toggle} />}
     </>

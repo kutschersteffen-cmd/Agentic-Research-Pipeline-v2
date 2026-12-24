@@ -19,6 +19,7 @@ import { ArgusProjectCalibration } from "./ArgusProjectCalibration";
 import { ArgusProjectResults } from "./ArgusProjectResults";
 import { ArgusProjectWorkbench } from "./ArgusProjectWorkbench";
 import { Icon, PageIcon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 /** Pages that moved: their old addresses still open. */
 const MOVED: Record<string, string> = { settings: "setup", rules: "setup" };
@@ -108,7 +109,7 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
     return <section className="scr"><ScreenHead title="Projects" /><p className="scr-empty">This project does not exist. <a href={projectHref(PROJECT_IDS[0])}>Open the first project</a>.</p></section>;
   }
   if (project.isError) {
-    return <section className="scr"><ScreenHead title="Projects" /><p className="error-text" role="alert">The project could not be loaded: {project.error.message}.</p></section>;
+    return <section className="scr"><ScreenHead title="Projects" /><LoadError what="The project" error={project.error} /></section>;
   }
   const p = project.data;
   if (!p) return <><header className="page-bar" /><p className="muted loading" role="status">Loading…</p></>;

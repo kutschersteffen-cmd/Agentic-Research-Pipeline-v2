@@ -28,6 +28,7 @@ import { SignedInAs } from "../components/SignedInAs";
 import { rowWalkthroughHref } from "../lib/walkthrough";
 import { passageLabel, passageSummary } from "../lib/passages";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 /** What read the file, out of the list of tools a parser version names: "docling 2.140.0". The whole list is the cell's tooltip. */
 const parserName = (version: string) => (/\b(docling|esef|trafilatura)=([\d.]+)/.exec(version)?.slice(1, 3).join(" ")) ?? version;
@@ -310,22 +311,22 @@ async function storedCompanyNames(): Promise<Map<string, string>> {
 function ParsedDocumentsView() {
   const names = useQuery({ queryKey: ["stored-company-names"], queryFn: storedCompanyNames }).data;
   const [rows, setRows] = useState<CachedDocumentRow[]>([]);
-  const [total, setTotal] = useState(0);
+  const [total, setTotal] = useState<number | null>(null); // null: not read yet
   const [offset, setOffset] = useState(0);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<CachedDocumentDetail | null>(null);
   const [passages, setPassages] = useState<DocumentPassages | null>(null);
   const [showPassages, setShowPassages] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
 
   async function load() {
-    setError(null);
     try {
       const res = (await api.listCachedDocuments(offset, PAGE_SIZE)) as { total: number; documents: CachedDocumentRow[] };
       setRows(res.documents);
       setTotal(res.total);
+      setError(null);
     } catch (err) {
-      setError((err as Error).message);
+      setError(err as Error);
     }
   }
 
@@ -355,10 +356,11 @@ function ParsedDocumentsView() {
   return (
     <div>
       <section className="card">
-        <p className="muted">
-          {total} parsed document{total === 1 ? "" : "s"} cached
-        </p>
-        {error && <p className="error-text" role="alert">{error}</p>}
+        {error ? <LoadError what="The documents" error={error} onRetry={load} /> : (
+          <p className="muted">
+            {total === null ? "Parsed documents" : `${total} parsed document${total === 1 ? "" : "s"} cached`}
+          </p>
+        )}
       </section>
 
       <section className="card">
@@ -429,15 +431,16 @@ function ParsedDocumentsView() {
             </tbody>
           </table>
         </div>
-        {rows.length === 0 && <p className="muted">No cached documents yet.</p>}
+        {!error && total === null && <p className="muted loading" role="status">Loading the documents…</p>}
+        {!error && total === 0 && <p className="muted">No cached documents yet.</p>}
         <div className="toolbar">
           <button className="secondary" onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))} disabled={offset === 0}>
             Prev
           </button>
           <span className="muted">
-            {offset + 1}-{Math.min(offset + PAGE_SIZE, total)} of {total}
+            {!total ? "" : `${offset + 1}-${Math.min(offset + PAGE_SIZE, total)} of ${total}`}
           </span>
-          <button className="secondary" onClick={() => setOffset(offset + PAGE_SIZE)} disabled={offset + PAGE_SIZE >= total}>
+          <button className="secondary" onClick={() => setOffset(offset + PAGE_SIZE)} disabled={!total || offset + PAGE_SIZE >= total}>
             Next
           </button>
         </div>

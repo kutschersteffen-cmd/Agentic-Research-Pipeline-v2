@@ -6,8 +6,9 @@ import type { IconName } from "../../../../lib/icons";
 import { Corrections } from "../Corrections";
 import { deskApi, deskKeys, type VoteLogEntry } from "../deskApi";
 import { reviewKeys, reviewsApi } from "../reviews";
-import { dateTimeText, errorDetail } from "../votes";
+import { dateTimeText } from "../votes";
 import { CsvButtons } from "./CsvButtons";
+import { LoadError } from "../../../../components/LoadError";
 
 const ACTION: Record<VoteLogEntry["action"], [word: string, icon: IconName]> = {
   FILINGS_LOADED: ["Filings loaded", "Upload"], FILING_CHECKED: ["Filing checked", "Done"], EVALUATED: ["Evaluated", "Rule"], RATED: ["Rated", "Edit"],
@@ -53,7 +54,7 @@ function Log() {
   return (
     <section className="dk-log" aria-label="Log">
       <div className="list-search"><input type="search" aria-label="Company" placeholder="Search by company" value={typed} onChange={(e) => setTyped(e.target.value)} /></div>
-      {log.isError && <p className="error-text" role="alert">The log could not be loaded: {errorDetail(log.error)}</p>}
+      {log.isError && <LoadError what="The log" error={log.error} />}
       {log.isPending && <p className="pd-quiet loading">Loading the log…</p>}
       {log.isSuccess && entries.length === 0 && <p className="pd-quiet">{company ? "No entry for this company." : "Nothing has been done yet."}</p>}
       <ol className="dk-entries">

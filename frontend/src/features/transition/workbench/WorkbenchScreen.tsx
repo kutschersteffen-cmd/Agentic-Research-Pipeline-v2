@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { ScreenHead } from "../../../components/ScreenHead";
-import { apiMessage } from "../../../lib/apiError";
 import { WORKBENCH } from "../../../lib/schemaAddress";
 import { DraftScreen } from "./DraftScreen";
 import { NewSchema } from "./NewSchema";
@@ -16,6 +15,7 @@ import { useMayEdit } from "./useSchemaWork";
 import "./workbench.css";
 import { WideSplit } from "./WideSplit";
 import { Icon } from "../../../components/Icon";
+import { LoadError } from "../../../components/LoadError";
 
 /** `#/transition/workbench[/<schema id>[/versions|/rules|/test|/release]]`: find a schema in a window of five rows, read and edit it below (spec schema-workbench-a).
  * `/new` starts a schema, `/new?draft=<id>` shows the draft ARP writes. */
@@ -47,12 +47,13 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
         <input type="search" aria-label="Find a schema" placeholder="Find a schema" value={search} onChange={(e) => setSearch(e.target.value)} />
         {newSchema}
       </div>
+      {overview.isError && <LoadError what="The schemas" error={overview.error} />}
       <SchemaWindow
         rows={rows} chosen={draftId ? draftKey(draftId) : schemaId} onChoose={choose}
-        empty={overview.isPending ? <span className="loading">Loading…</span> : search.trim() ? "No match" : "No schemas yet"}
+        empty={overview.isPending ? <span className="loading">Loading…</span> : overview.isError ? "Not loaded" : search.trim() ? "No match" : "No schemas yet"}
       />
       <div className="swb-below">
-        {overview.isError && <p className="error-text" role="alert">{apiMessage(overview.error)}</p>}
+        
         {noMatch && (
           <WideSplit next="The search looks at schema names, field names and technical ids.">
             <h2>No schema named “{search.trim()}”</h2>

@@ -38,9 +38,9 @@ import { ownContentOf } from "./viewWidgets";
 import { VIEWS } from "./views";
 import { WidgetBoard, inExport, type OwnContent } from "./WidgetBoard";
 import type { OpenRow, PortfolioWidget, Side } from "./widgets";
-import { WorkButton } from "../../../components/WorkButton";
 import { Icon, PageIcon } from "../../../components/Icon";
 import { EmptyCard } from "../../../components/EmptyCard";
+import { LoadError } from "../../../components/LoadError";
 
 type View = (typeof VIEWS)[number]["id"];
 
@@ -133,12 +133,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
         ? <p className="error-text" role="alert">{NO_HOLDINGS_ACCESS}</p>
         : <AnalyticsHead shown={shown} portfolio={portfolio} compared={compared} comparing={comparing} onPanel={(kind) => setPanel({ kind })} />}
       {query.isPending && <LoadingFigures />}
-      {query.isError && !noAccess && (
-        <>
-          <p className="error-text" role="alert">The figures could not be loaded.</p>
-          <WorkButton onClick={() => query.refetch()}><Icon name="Refresh" />Try again</WorkButton>
-        </>
-      )}
+      {query.isError && !noAccess && <LoadError what="The figures" error={query.error} />}
       {portfolio?.positions.length === 0 && (
         <EmptyCard title="This portfolio has no holdings yet."><a className="button-link btn-primary" href="#/feeds/load/holdings"><Icon name="Upload" />Load holdings</a></EmptyCard>
       )}

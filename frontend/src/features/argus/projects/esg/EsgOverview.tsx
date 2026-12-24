@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { errorDetail } from "../../../../lib/barrier";
 import { matrixQuery, projectApi, projectHref, projectKeys, runPlanQuery } from "../../../../lib/argusProjects";
 import { when } from "../../../../lib/runs";
 import type { Project, ProjectMatrix, ProjectSummary } from "../../../../types";
@@ -9,6 +8,7 @@ import { SearchList } from "../SearchList";
 import { StartRun } from "../StartRun";
 import { useCanEdit } from "../useCanEdit";
 import { tally, type Cell, type Tally } from "../compare";
+import { LoadError } from "../../../../components/LoadError";
 
 const KINDS: [keyof Tally, kind: string, label: string][] = [
   ["approved", "approved", "Approved"], ["notDisclosed", "none", "Not disclosed"], ["needsYou", "open", "Needs you"], ["unreviewed", "unreviewed", "Not reviewed"],
@@ -91,7 +91,7 @@ export function EsgOverview({ project, summary }: { project: Project; summary: P
   const year = picked ?? data?.default_year ?? null;
   const bars = useMemo(() => (data ? barsOf(project, data, year, by) : []), [project, data, year, by]);
   if (!project.schema_ref) return <div className="aprj-body"><div className="page-sub"><div className="scr-actions"><StartRun project={project} /></div></div></div>;
-  if (matrix.isError) return <p className="error-text" role="alert">The values could not be loaded: {errorDetail(matrix.error)}</p>;
+  if (matrix.isError) return <LoadError what="The values" error={matrix.error} />;
   if (!data) return <p className="muted loading" role="status">Loading…</p>;
   const cells = data.cells.filter((c) => c.year === year);
   const total = tally(cells);

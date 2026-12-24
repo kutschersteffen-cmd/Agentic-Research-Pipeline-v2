@@ -1,11 +1,13 @@
 // The Settings part of the Extraction Profile step: the settings template, every setting of the run, and keeping them as a template (argus-target-state slice 8, AC-66).
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
 import { typedApi } from "../src/api/typedClient";
 import { api } from "../src/api/client";
 import { FlowSetup } from "../src/components/argus/FlowSetup";
 import type { ArgusFlow, ArgusProfile, ArgusProfileSettings } from "../src/types";
+
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute("open", ""); }; // jsdom has none
 
 const base: ArgusProfileSettings = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25,
   parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, reading: null, pages_per_field: null };
@@ -187,11 +189,12 @@ describe("Settings of an extraction", () => {
     await waitFor(() => expect(make).toHaveBeenCalledWith("Quick"));
     await waitFor(() => expect(button("Delete").disabled).toBe(false));
     expect(act).not.toHaveBeenCalled();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     fireEvent.click(button("Delete"));
+    const asked = () => within(screen.getByRole("dialog", { name: "Delete the template Quick?" }));
+    fireEvent.click(asked().getByRole("button", { name: "Cancel" }));
     expect(del).not.toHaveBeenCalled();
-    confirm.mockReturnValue(true);
     fireEvent.click(button("Delete"));
+    fireEvent.click(asked().getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(del).toHaveBeenCalledWith("Quick"));
     await waitFor(() => expect(act).toHaveBeenCalledTimes(1));
     await act.mock.calls[0][0]();

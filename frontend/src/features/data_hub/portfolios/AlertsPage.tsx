@@ -22,6 +22,7 @@ import { RulePanel } from "./RulePanel";
 import { StylePanel } from "./StylePanel";
 import { useAlerts } from "./useAlerts";
 import { Icon } from "../../../components/Icon";
+import { LoadError } from "../../../components/LoadError";
 
 /** What the right panel shows. */
 type Panel = { kind: "style" | "edit" | "export" | "new" } | { kind: "alert" | "rule" | "delete"; id: string };
@@ -71,12 +72,7 @@ export function AlertsPage() {
         </span>
       </div>
       {all.loading && <p className="muted loading" role="status">Loading the alerts…</p>}
-      {all.failed && (
-        <>
-          <p className="error-text" role="alert">The alerts could not be loaded.</p>
-          <button type="button" onClick={all.retry}><Icon name="Refresh" />Try again</button>
-        </>
-      )}
+      {all.failed && <LoadError what="The alerts" error={all.error} />}
       {!all.loading && !all.failed && (
         <>
           <div className="pf-chips" role="group" aria-label="Which alerts">

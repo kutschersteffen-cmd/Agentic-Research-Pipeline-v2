@@ -12,6 +12,7 @@ import { runListQuery } from "../lib/sharedQueries";
 import type { RunManifest } from "../types";
 import { StatusPill } from "../components/StatusPill";
 import { Icon, RunIcon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 type StatusFilter = "all" | "draft" | "running" | "failed" | "completed";
 
@@ -21,8 +22,10 @@ export function ArgusView({ search }: { search: string }) {
   const list = useQuery(runListQuery);
   const runs = listedRuns(list.data ?? []);
   // Extractions that are set up but not started: they have no run yet, so this list is the way back to them.
-  const drafts = (useQuery({ queryKey: ["argus", "flows"], queryFn: () => api.listArgusFlows(), retry: false }).data?.flows ?? [])
+  const flows = useQuery({ queryKey: ["argus", "flows"], queryFn: () => api.listArgusFlows(), retry: false });
+  const drafts = (flows.data?.flows ?? [])
     .filter((f) => !f.run_id && f.companies.length > 0);
+  const known = (n: number) => (list.data ? ` (${n})` : ""); // no count while the runs are unknown
   const activeCount = runs.filter((r) => isActive(r)).length;
   const failedCount = runs.filter((r) => r.status === "failed").length;
   const doneCount = runs.filter((r) => r.status === "completed").length;
@@ -61,11 +64,11 @@ export function ArgusView({ search }: { search: string }) {
         <a className="button-link" href="#/argus/new"><Icon name="Start" />Start extraction</a>
       </ScreenHead>
       <div className="wb-chips" role="group" aria-label="Filter runs by status">
-        {([["all", `All (${runs.length})`], ["draft", `Drafts (${drafts.length})`], ["running", `Running (${activeCount})`], ["failed", `Failed (${failedCount})`], ["completed", `Completed (${doneCount})`]] as [StatusFilter, string][]).map(([id, text]) => (
+        {([["all", `All${known(runs.length)}`], ["draft", `Drafts${flows.data ? ` (${drafts.length})` : ""}`], ["running", `Running${known(activeCount)}`], ["failed", `Failed${known(failedCount)}`], ["completed", `Completed${known(doneCount)}`]] as [StatusFilter, string][]).map(([id, text]) => (
           <button key={id} type="button" className="wb-chip-button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{text}</button>
         ))}
       </div>
-      {list.isError && <p className="error-text" role="alert">Runs could not be loaded: {list.error.message}.</p>}
+      {list.isError && <LoadError what="Runs" error={list.error} />}
       <div className="wb-scroll wb-fixed" role="region" aria-label="Runs" tabIndex={0}>
         <table className="plain-table phone-rows">
           <thead>

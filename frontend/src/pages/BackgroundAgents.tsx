@@ -14,6 +14,7 @@ import type {
 } from "../types";
 import { StatusPill } from "../components/StatusPill";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 const SUB_TABS = [
   { id: "taxonomyResearcher", label: "Taxonomy Researcher" },
@@ -68,11 +69,13 @@ function TaxonomyResearcherPanel() {
   const [results, setResults] = useState<TaxonomyResearchFinding[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unread, setUnread] = useState<Error | null>(null); // why the schedule and the runs could not be read
   const [saved, setSaved] = useState(false);
   const [intervalError, setIntervalError] = useState<string | null>(null);
 
+  const load = () => refresh().then(() => setUnread(null), setUnread);
   useEffect(() => {
-    refresh();
+    void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useRefreshWhileRunning(pastRuns, () => void loadPastRuns());
@@ -146,6 +149,7 @@ function TaxonomyResearcherPanel() {
         Re-derives each ratified taxonomy from current authority sources and proposes a new draft when new
         activities appear. It never ratifies: review its proposals in <a href="#/rdLab">Themes &amp; Radar</a> before a run uses them.
       </p>
+      {unread && <LoadError what="The schedule and the past runs" error={unread} onRetry={load} />}
       {error && <p className="error-text" role="alert">{error}</p>}
 
       {schedule && (
@@ -246,7 +250,7 @@ function TaxonomyResearcherPanel() {
           </div>
         )}
         <h3>Past runs</h3>
-        {pastRuns.length === 0 && <p className="muted">No taxonomy research runs yet.</p>}
+        {!unread && pastRuns.length === 0 && <p className="muted">No taxonomy research runs yet.</p>}
         {pastRuns.length > 0 && (
           <div className="table-wrap">
             <table className="data-table">
@@ -285,11 +289,13 @@ function CalibrationPanel() {
   const [results, setResults] = useState<DriftFlag[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unread, setUnread] = useState<Error | null>(null); // why the schedule and the runs could not be read
   const [saved, setSaved] = useState(false);
   const [intervalError, setIntervalError] = useState<string | null>(null);
 
+  const load = () => refresh().then(() => setUnread(null), setUnread);
   useEffect(() => {
-    refresh();
+    void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useRefreshWhileRunning(pastRuns, () => void loadPastRuns());
@@ -352,6 +358,7 @@ function CalibrationPanel() {
         Flags a thematic-universe verdict as possibly stale when a document for that company is dated after the
         verdict was made (its publication date, or a fetch time its source reports). A flag doesn't mean the verdict is wrong, and the agent never re-classifies or edits a match.
       </p>
+      {unread && <LoadError what="The schedule and the past runs" error={unread} onRetry={load} />}
       {error && <p className="error-text" role="alert">{error}</p>}
 
       {schedule && (
@@ -435,7 +442,7 @@ function CalibrationPanel() {
           </div>
         )}
         <h3>Past runs</h3>
-        {pastRuns.length === 0 && <p className="muted">No calibration runs yet.</p>}
+        {!unread && pastRuns.length === 0 && <p className="muted">No calibration runs yet.</p>}
         {pastRuns.length > 0 && (
           <div className="table-wrap">
             <table className="data-table">

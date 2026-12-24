@@ -8,8 +8,9 @@ import { KINDS, STAGES, driverHash, linksText } from "../lib/drivers";
 import { errorDetail } from "../lib/themeLayers";
 import { useMe } from "../lib/reviewer";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
-const EMPTY = "No drivers yet. Import a folder with arp drivers import.";
+const EMPTY = "No drivers yet. Add the first one with New driver.";
 
 /** `#/drivers`: the drivers (spec theme-drivers, slice 3), filtered by kind and stage, and the form for a new one. */
 export function Drivers() {
@@ -45,7 +46,7 @@ export function Drivers() {
               </select>
             </Field>
           </div>
-          {list.isError && <p className="error-text" role="alert">The drivers could not be loaded: {errorDetail(list.error)}</p>}
+          {list.isError && <LoadError what="The drivers" error={list.error} />}
           {list.isPending && <p className="muted loading" role="status">Loading the drivers…</p>}
           {list.data?.length === 0 && <p className="help-text">{filtered ? "No drivers match these filters." : EMPTY}</p>}
           {list.data && list.data.length > 0 && (

@@ -7,6 +7,7 @@ import { nItems } from "./reviews";
 import { inFlight, policiesApi, policyKeys, type ComparisonIn, type PolicyComparison, type VotingPolicy } from "./policies";
 import { errorDetail, voteKeys, votesApi } from "./votes";
 import { VoteWord } from "./VoteWord";
+import { LoadError } from "../../../components/LoadError";
 
 const AGREES: Record<PolicyComparison["against"], string> = { own: "our votes", provider: "the provider", fund: "the index fund" };
 const VOTE: Record<PolicyComparison["against"], string> = { own: "Our vote", provider: "Provider", fund: "Index fund" };
@@ -29,7 +30,7 @@ export function PolicyBacktest({ policies }: { policies: VotingPolicy[] }) {
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: policyKeys.comparison }); void qc.invalidateQueries({ queryKey: policyKeys.list }); },
   });
   if (newest.isPending) return <p className="pd-state loading">Loading the backtest…</p>;
-  if (newest.isError) return <p className="pd-state" role="alert">The backtest could not be loaded: {errorDetail(newest.error)}</p>;
+  if (newest.isError) return <LoadError what="The backtest" error={newest.error} className="pd-state" />;
   const shown = newest.data;
   const asked: ComparisonIn = run.isPending ? run.variables : shown ? requestOf(shown) : { versions: [policies[0].version], against: "own", provider: null, with_corrections: false };
   const busy = run.isPending || inFlight(shown);

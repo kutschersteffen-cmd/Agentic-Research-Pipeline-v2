@@ -7,6 +7,7 @@ import { useContextSelection, useRowPick, type PanelSelection } from "../../../l
 import { useMe } from "../../../lib/reviewer";
 import { RANK, canRatify, e8Label } from "./reporting";
 import { Icon } from "../../../components/Icon";
+import { LoadError } from "../../../components/LoadError";
 
 type Audience = "external" | "internal_audit";
 type Framework = "fir_voice" | "uksc" | "srd2" | "sfdr";
@@ -94,10 +95,10 @@ function LayerA({ role }: { role: string }) {
         </button>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
-      {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
+      {q.isError && <LoadError what="The ledger" error={q.error} />}
       {q.isPending && <p className="muted loading" role="status">Loading…</p>}
       {d && d.rows.length === 0 && (
-        <p className="muted">No engagements in the ledger yet. Run `arp stewardship voice-demo-seed` for demo data.</p>
+        <p className="muted">No engagements in the ledger yet. <a href="#/engagements/new">Start an engagement</a></p>
       )}
       {d && d.rows.length > 0 && (
         <div className="table-wrap">
@@ -305,7 +306,7 @@ function LayerB() {
       )}
       {error && <p className="error-text" role="alert">{error}</p>}
       <h3>Report runs</h3>
-      {runs.isError && <p className="error-text" role="alert">{(runs.error as Error).message}</p>}
+      {runs.isError && <LoadError what="The saved reports" error={runs.error} />}
       {runs.data && runs.data.length === 0 && <p className="muted">No saved reports yet.</p>}
       {runs.data && runs.data.length > 0 && (
         <div className="table-wrap">

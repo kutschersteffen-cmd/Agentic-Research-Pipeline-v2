@@ -18,6 +18,8 @@ vi.mock("../src/components/charts/chartPng", () => ({ widgetPng: async () => "da
 import { AnalyticsPage } from "../src/features/data_hub/portfolios/AnalyticsPage";
 import { PanelSelectionContext, type PanelSelection } from "../src/lib/contextPanel";
 
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute("open", ""); }; // jsdom has none
+
 const STORED = JSON.parse(readFileSync("tests/fixtures/portfolioFixtureP.json", "utf8"));
 const NAMES = [{ portfolio_id: "P0", name: "Empty Fund", tags: [] }, { portfolio_id: "P1", name: "Fund One", tags: [] }, { portfolio_id: "P2", name: "Fund Two", tags: [] }];
 const P1 = { portfolio_id: "P1", name: "Fund One", legal_entity: "AM Deutschland GmbH", style: "passive", as_of: "2026-09-30", simulated: false, positions: STORED.positions.P1 };
@@ -142,22 +144,21 @@ describe("dashboards", () => {
   it("asks before it drops changes, and keeps them while the person is on another page", async () => {
     const queryClient = client();
     const page = <QueryClientProvider client={queryClient}><Shown id="P1" view="overview" /></QueryClientProvider>;
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const { unmount } = render(page);
     await loaded();
     fireEvent.keyDown(screen.getByRole("button", { name: "Move Regional allocation" }), { key: "ArrowLeft" });
     const choose = () => fireEvent.change(screen.getByLabelText("Dashboard"), { target: { value: "ready:Concentration" } });
     choose();
-    expect(confirm).toHaveBeenCalledWith("Discard the changes to Overview?");
+    expect(screen.getByRole("dialog", { name: "Discard the changes to Overview?" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     unmount();
     render(page);
     await loaded();
     expect(titles()[0]).toBe("Regional allocation");
     expect(screen.getByText("Edited, not saved")).toBeTruthy();
-    confirm.mockReturnValue(true);
     choose();
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(titles()[0]).toBe("Every position by weight");
-    confirm.mockRestore();
   });
 
   it("refuses the name of a ready-made dashboard and replaces a saved one of the same name", async () => {
