@@ -10,6 +10,7 @@ import { companyListPage, companyLedger } from "../../data_hub/companies/api";
 import { votingApi } from "../voting/api";
 import { Icon } from "../../../components/Icon";
 import { LoadError } from "../../../components/LoadError";
+import { apiMessage } from "../../../lib/apiError";
 
 const FORMATS = [["pptx", "PowerPoint"], ["docx", "Word"], ["pdf", "PDF"], ["xlsx", "Excel"]] as const;
 type Format = (typeof FORMATS)[number][0];
@@ -56,7 +57,7 @@ function Field({ name, label, value, onChange }: { name: string; label: string; 
 function RefusedReport({ error }: { error: Error & { misses?: ReportMiss[] } }) {
   return (
     <div className="error-text" role="alert">
-      <p>{error.message}</p>
+      <p>{apiMessage(error)}</p>
       {error.misses?.length ? (
         <ul className="stdrep-misses">
           {error.misses.map((m, i) => <li key={i}>{m.where}: {m.text ? `"${m.text}"` : "nothing"}{m.expected ? `, the data says "${m.expected}"` : ""} ({m.reason})</li>)}

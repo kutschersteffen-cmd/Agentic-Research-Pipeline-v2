@@ -20,6 +20,7 @@ import { UseInRfp } from "./UseInRfp";
 import { COMPANY_TABS, type CompanyTab } from "./companyTabs";
 import { useLedgerTab, useStoredFiles } from "./companyQueries";
 import { filingText, webUrl } from "./ledgerFormat";
+import { LoadError } from "../../../components/LoadError";
 
 /** What a page asks the context panel to show: in the `Source` tab, or in a tab named `pane`. */
 export type OpenSource = (source: { title: string; detail?: string; pane?: string; node: (close: () => void) => ReactNode }) => void;
@@ -93,7 +94,8 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
     return (
       <div className="page wb-page">
         <header className="page-bar"><h1>Company</h1></header>
-        <p className="error-text" role="alert">{missing ? "Company not found." : ledger.error.message} <a href="#/companies">Back to the company list</a></p>
+        {missing ? <p className="error-text" role="alert">Company not found.</p> : <LoadError what="The company" error={ledger.error} />}
+        <p><a href="#/companies">Back to the company list</a></p>
       </div>
     );
   }

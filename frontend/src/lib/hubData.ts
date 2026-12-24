@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { runListQuery } from "./sharedQueries";
+import { apiMessage } from "./apiError";
 
 // The live run list the start page, the top bar and the landing page read.
 
@@ -7,5 +8,5 @@ import { runListQuery } from "./sharedQueries";
  * nobody received is unknown, never zero. A failed fetch sets `error` and leaves the last answer in `runs`. */
 export function useRuns() {
   const list = useQuery(runListQuery);
-  return { runs: list.data ?? null, error: list.error ? list.error.message : null, retry: () => list.refetch() };
+  return { runs: list.data ?? null, error: list.error ? apiMessage(list.error) : null, retry: () => list.refetch() };
 }

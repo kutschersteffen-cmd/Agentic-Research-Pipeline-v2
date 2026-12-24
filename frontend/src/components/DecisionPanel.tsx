@@ -8,6 +8,7 @@ import { reasonSentence } from "../lib/routeReasons";
 import { OPEN_ONLY } from "../lib/reviewRows";
 import type { ReviewItem } from "../types";
 import { Icon } from "./Icon";
+import { apiMessage } from "../lib/apiError";
 
 /** Decide one review item in place: the value, why it is flagged and the quoted passage, with Approve and Send back. */
 export function DecisionPanel({ item, onDecided, onClose }: { item: ReviewItem; onDecided?: () => void; onClose?: () => void }) {
@@ -52,7 +53,7 @@ export function DecisionPanel({ item, onDecided, onClose }: { item: ReviewItem; 
       setNote(text);
       onDecided?.();
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(false);
     }

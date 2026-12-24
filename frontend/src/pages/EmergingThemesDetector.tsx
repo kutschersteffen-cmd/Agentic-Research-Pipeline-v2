@@ -16,6 +16,7 @@ import { useRadar } from "../lib/useRadar";
 import type { EmergingThemesScheduleConfig, RadarFlag } from "../types";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
+import { apiMessage } from "../lib/apiError";
 
 interface Props {
   /** `#/emergingThemes/<radar_id>` opens with that theme selected. */
@@ -76,7 +77,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
       const res = await api.startEmergingThemesRun({ universe_path: universePath });
       setRunId(res.run_id);
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(false);
     }
@@ -93,7 +94,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
       setSchedule(saved);
       setScheduleStatus({ ok: true, text: SCHEDULE_SAVED });
     } catch (err) {
-      setScheduleStatus({ ok: false, text: (err as Error).message });
+      setScheduleStatus({ ok: false, text: apiMessage(err) });
     } finally {
       setBusy(false);
     }

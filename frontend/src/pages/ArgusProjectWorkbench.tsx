@@ -14,6 +14,7 @@ import { AlwaysReviewed, PickChips, SchemaChecks } from "./ArgusProjectRules";
 import { SettingControl } from "./ArgusProjectSettings";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
+import { apiMessage } from "../lib/apiError";
 
 const MIN = 3;
 const MAX = 5;
@@ -302,7 +303,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
       </div>
 
       {status === "running" && <p className="muted" role="status">The dry run is working on {chosen.length} companies. The two runs usually take a few minutes.</p>}
-      {dry.isError && <p className="error-text" role="alert">The dry run could not be read: {dry.error.message}.</p>}
+      {dry.isError && <p className="error-text" role="alert">The dry run could not be read: {apiMessage(dry.error)}.</p>}
       {status === "failed" && <p className="error-text" role="alert">The dry run failed: a run stopped or every company errored. Change the setup or the companies and run it again.</p>}
 
       {dry.data && status === "done" && (

@@ -78,7 +78,7 @@ const PAGES: [string, () => ReactElement][] = [
   ["Plan assessments", () => <PlanAnalysis />],
   ["Reference Library", () => <ReferenceLibrary />],
 ];
-const EMPTY = /\bNo [a-z ]+ (yet|found|match)|\(0\)|\b0 (parsed|companies|runs|of)|\b0\/0\b|Nothing (waits|to)/;
+const EMPTY = /No [a-z ]+ (yet|found|match)|\(0\)|\b0 (parsed|companies|runs|of)|\b0\/0\b|Nothing (waits|to)/;
 
 const show = (page: ReactElement) => {
   const client = createQueryClient();

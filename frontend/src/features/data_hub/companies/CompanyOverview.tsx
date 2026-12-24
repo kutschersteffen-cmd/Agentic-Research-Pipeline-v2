@@ -16,6 +16,7 @@ import { dayText } from "../release/format";
 import { HoldingsLine, sharedDate } from "./HoldingsLine";
 import { ReleasedFromArgus } from "./ReleasedFromArgus";
 import { useFactTrail } from "./useFactTrail";
+import { apiMessage } from "../../../lib/apiError";
 import "./companyOverview.css";
 
 type Head = S["LedgerHead"];
@@ -127,7 +128,7 @@ export function CompanyOverview({ head, onFiling, onExtract, openSource }: { hea
   const { selected, trailError, openFact, viewer } = useFactTrail();
 
   const error = [trends, finances, segments].find((q) => q.isError)?.error;
-  if (error) return <p className="error-text" role="alert">{error.message}</p>;
+  if (error) return <p className="error-text" role="alert">{apiMessage(error)}</p>;
   if (!trends.data || !finances.data || !segments.data) return <p className="muted loading" role="status">Loading…</p>;
 
   const page = `#/companies/${encodeURIComponent(head.id)}`;

@@ -12,6 +12,7 @@ import { STATUS_BADGE } from "../lib/rfp";
 import { useChartWidth } from "../lib/useChartWidth";
 import type { RefineDocument, RefineThread, RefineTurn, RefineTurnOut, ReportManifest, RfpProject } from "../types";
 import { Icon } from "./Icon";
+import { apiMessage } from "../lib/apiError";
 
 const RUNNING_MS = 1000; // while a turn runs: the turn and the document
 const IDLE_MS = 3000; // otherwise: the document and the turn list, so other people's edits show
@@ -24,7 +25,7 @@ export function useRefineThreads(): { threads: RefineThread[]; error: string | n
   const [error, setError] = useState<string | null>(null);
   usePoll(() => api.listRefineThreads().then(
     (t) => { setThreads(t); setError(null); },
-    (e: Error) => setError(`Refine threads could not be loaded: ${e.message}.`),
+    (e: Error) => setError(`Refine threads could not be loaded: ${apiMessage(e)}.`),
   ), IDLE_MS);
   return { threads, error };
 }
@@ -82,7 +83,7 @@ export function useRefine(doc: RefineDocRef | null) {
       show();
       setLoadError(null);
     } catch (e) {
-      if (shown.current === asked && n === latest.current) setLoadError((e as Error).message);
+      if (shown.current === asked && n === latest.current) setLoadError(apiMessage(e));
     }
   }, [doc?.kind, doc?.docId, fetchDoc]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -121,7 +122,7 @@ export function useRefine(doc: RefineDocRef | null) {
       }
     } catch (e) {
       if (shown.current !== asked) return;
-      setLoadError((e as Error).message);
+      setLoadError(apiMessage(e));
       // The turn may be gone (an undo's lock row is deleted once the undo ends): the list says what runs now.
       void reload();
     }
@@ -168,7 +169,7 @@ export function useRefine(doc: RefineDocRef | null) {
         setManifest(m);
       }
     } catch (e) {
-      if (shown.current === asked) setExportError((e as Error).message);
+      if (shown.current === asked) setExportError(apiMessage(e));
     } finally {
       setExporting(false);
     }
@@ -189,7 +190,7 @@ export function RefinePicker() {
   const [docs, setDocs] = useState<RefineDocument[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api.listRefineDocuments().then(setDocs, (e: Error) => setError(`The documents could not be loaded: ${e.message}.`));
+    api.listRefineDocuments().then(setDocs, (e: Error) => setError(`The documents could not be loaded: ${apiMessage(e)}.`));
   }, []);
   const groups: { kind: RefineKind; heading: string; empty: string }[] = [
     { kind: "rfp", heading: "RFP responses", empty: "No RFP projects yet. Import one on RFP Answers." },

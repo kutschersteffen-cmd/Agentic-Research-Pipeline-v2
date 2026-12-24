@@ -168,4 +168,13 @@ describe("Issuer 360", () => {
     await vi.waitFor(() => expect(names).toEqual(["Test Corp briefing.md"]));
     click.mockRestore();
   });
+
+  it("says why a briefing could not be made, without the status code", async () => {
+    const answer = stub({ issuers: [issuer(U, "Test Corp", 1)] });
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => (urlOf(input).includes("/brief") ? json({ detail: "The store is down" }, 500) : answer(input)));
+    show([U]);
+    fireEvent.click(await screen.findByRole("button", { name: "Stage gap briefing" }));
+    expect(await screen.findByText(/The store is down/)).toBeTruthy();
+    expect(document.body.textContent).not.toContain("500:");
+  });
 });

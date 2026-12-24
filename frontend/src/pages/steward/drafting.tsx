@@ -5,6 +5,7 @@ import type { BlocklistEntry, EngagementRecord, InteractionType, OutreachDraft, 
 import { useMe } from "../../lib/reviewer";
 import { ActorField, DataTable, Section, VersionsPanel, useActor, usePolicy, words } from "./common";
 import { Icon } from "../../components/Icon";
+import { apiMessage } from "../../lib/apiError";
 
 const TAGS: InteractionType[] = ["informational", "advocacy_pressure", "other"];
 const TYPES = ["letter", "email", "call", "meeting"];
@@ -56,7 +57,7 @@ function DraftPane({ d, actor, onDone }: { d: OutreachDraft; actor: string; onDo
       await fn();
       onDone();
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(false);
     }
@@ -110,7 +111,7 @@ function Compose({ actor, onCreated }: { actor: string; onCreated: () => void })
   useEffect(() => {
     api.listEngagementRecords().then(
       (r) => setRecords(r.records as EngagementRecord[]),
-      (e) => setError((e as Error).message),
+      (e) => setError(apiMessage(e)),
     );
   }, []);
   useEffect(() => {
@@ -133,7 +134,7 @@ function Compose({ actor, onCreated }: { actor: string; onCreated: () => void })
       setText("");
       onCreated();
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(false);
     }
@@ -261,7 +262,7 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const pick = useRowPick();
-  const load = () => api.listDrafts().then((r) => setDrafts(r.drafts), (e) => setError((e as Error).message));
+  const load = () => api.listDrafts().then((r) => setDrafts(r.drafts), (e) => setError(apiMessage(e)));
   useEffect(() => {
     load();
   }, []);
@@ -275,7 +276,7 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
       await api.markDraftSent(d.draft_id);
       refresh();
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     }
   }
   const draft = drafts?.find((d) => d.draft_id === picked) ?? null;

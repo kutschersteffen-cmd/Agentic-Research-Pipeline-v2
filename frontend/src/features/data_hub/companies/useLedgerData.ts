@@ -1,3 +1,4 @@
+import { apiMessage } from "../../../lib/apiError";
 import type { S } from "../../../types";
 import { useCompanyRatings, useHolders, useLedgerTab, useRiskFactors, useStewardship, useStoredFiles } from "./companyQueries";
 import { engagementRows } from "./companyStewardship";
@@ -29,7 +30,8 @@ export function useLedgerData(head: S["LedgerHead"]): { data: LedgerData | null;
     stewardship: [room, dialogue, meetings], relations: [relations], portfolios: [holdings], ratings: [ratings], documents: [sources, files],
   };
   const parts = Object.values(readBy).flat();
-  const error = parts.find((p) => p.error)?.error?.message ?? "";
+  const failed = parts.find((p) => p.error)?.error;
+  const error = failed ? apiMessage(failed) : "";
   if (parts.some((p) => p.isPending) || !groups.settled) return { data: null, error };
   return {
     error,

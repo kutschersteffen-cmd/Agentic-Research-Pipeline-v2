@@ -73,7 +73,9 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
   const refresh = useCallback(() => Promise.all([qc.invalidateQueries({ queryKey: policyKeys.list }), qc.invalidateQueries({ queryKey: engineKeys.criteria })]), [qc]);
 
   const discard = () => setDrafts(({ [viewing.version]: _gone, ...rest }) => rest);
-  const { question } = useLeaveQuestion(dirty, discard);
+  // Changes stay with their card, so leaving the page asks for every card, not only the one on screen.
+  const unsaved = Object.entries(drafts).some(([v, draft]) => changedRules(qc.getQueryData<Content>(policyKeys.content(Number(v))) ?? { positions: [] }, draft).length > 0);
+  const { question } = useLeaveQuestion(unsaved, () => setDrafts({}));
 
   // What the changes do to the recommendations of the researched meetings, worked out on the server without storing anything.
   const asked = useDebounced(dirty && current ? current : null, 400);

@@ -4,6 +4,7 @@ import { copyTurnToClipboard, downloadTurnFile, type TurnFileFormat } from "../.
 import type { AgentTurn } from "../../types";
 import { markPressed } from "../../lib/pressedButton";
 import { Icon } from "../../components/Icon";
+import { apiMessage } from "../../lib/apiError";
 
 const FILES: { fmt: TurnFileFormat; label: string }[] = [
   { fmt: "xlsx", label: "Excel" }, { fmt: "pptx", label: "PowerPoint" }, { fmt: "docx", label: "Word" }, { fmt: "pdf", label: "PDF" },
@@ -59,7 +60,7 @@ export function ExportMenu({ turn }: { turn: AgentTurn }) {
       await work();
       setState({ note });
     } catch (e) {
-      setState({ error: (e as Error).message });
+      setState({ error: apiMessage(e) });
     }
   }
   useEffect(() => {

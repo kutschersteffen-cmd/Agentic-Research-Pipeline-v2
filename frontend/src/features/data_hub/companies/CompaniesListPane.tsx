@@ -6,6 +6,7 @@ import { bySector } from "./companyRows";
 import { IssuerPane } from "./IssuerPane";
 import { ledgerHref } from "./ledgerFormat";
 import { useCompanyGroups, useGroupRows } from "./useCompanyGroups";
+import { apiMessage } from "../../../lib/apiError";
 
 /** Someone who arrives on the Stewardship tab of a company or a contact page starts with the issuers, elsewhere with coverage and saved groups. */
 const STEWARDSHIP = /^#\/companies\/[^/]+\/stewardship(\/|$)/;
@@ -21,7 +22,7 @@ function Groups({ hash }: { hash: string }) {
         <>
           <p className="wb-list-note">No coverage group yet.</p>
           <button type="button" className="wb-list-action" disabled={groups.create.isPending} aria-busy={groups.create.isPending} onClick={() => groups.create.mutate()}><Icon name="Add" />Create</button>
-          {groups.create.isError && <p className="error-text" role="alert">{groups.create.error.message}</p>}
+          {groups.create.isError && <p className="error-text" role="alert">{apiMessage(groups.create.error)}</p>}
         </>
       )}
       {groups.coverage && members === 0 && <p className="wb-list-note">No companies in your coverage yet.</p>}

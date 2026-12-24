@@ -15,11 +15,12 @@ it("says what is missing and why without the status code, and reads what failed 
     const more = useQuery({ queryKey: ["more"], queryFn: other, retry: false });
     return <>{rows.isError && <LoadError what="The rows" error={rows.error} />}<p>{rows.data}</p><p>{more.data}</p></>;
   }
-  render(<QueryClientProvider client={createQueryClient()}><Page /></QueryClientProvider>);
+  render(<QueryClientProvider client={createQueryClient()}><main id="main" tabIndex={-1}><Page /></main></QueryClientProvider>);
   expect((await screen.findByRole("alert")).textContent).toBe("The rows could not be loaded: The store is down.Try again");
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("Ten rows")).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
+  expect(document.activeElement?.id).toBe("main"); // the button is gone, so the focus moves to the page
   expect(other).toHaveBeenCalledOnce(); // what did load is not read again
 });
 
@@ -29,9 +30,11 @@ it("uses the page's own way to load, also outside a query client, and locks the 
   render(<LoadError what="The schedule" onRetry={load} />);
   const button = screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement;
   expect(screen.getByRole("alert").textContent).toBe("The schedule could not be loaded.Try again");
+  button.focus();
   fireEvent.click(button);
   expect(load).toHaveBeenCalledOnce();
   expect(button.disabled).toBe(true);
   done();
   await waitFor(() => expect(button.disabled).toBe(false));
+  expect(document.activeElement).toBe(button); // it failed again: the next Enter tries once more
 });

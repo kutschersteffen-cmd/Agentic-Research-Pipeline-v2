@@ -31,6 +31,7 @@ import { StatusPill } from "../components/StatusPill";
 import { Icon } from "../components/Icon";
 import { useConfirm } from "../lib/useConfirm";
 import { LoadError } from "../components/LoadError";
+import { apiMessage } from "../lib/apiError";
 
 const AUDIENCE_LEVELS: AudienceLevel[] = ["executive", "technical", "general"];
 const TONES: Tone[] = ["formal", "conversational", "persuasive", "neutral_analytical"];
@@ -73,21 +74,21 @@ function groupBySlide(findings: Finding[]): [number, string[]][] {
 /** A deck file's download link; when a slide still needs review, the refusal comes with a button that approves
  * that slide and downloads again. */
 function DeckDownload({ reportId, file }: { reportId: string; file: string }) {
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Error | null>(null);
   const [approving, setApproving] = useState(false);
   const url = api.reportDownloadUrl(reportId, file);
   const download = () => {
-    setError("");
-    return downloadFile(url, file).catch((err: Error) => setError(err.message));
+    setError(null);
+    return downloadFile(url, file).catch(setError);
   };
-  const slide = reviewSlide(error);
+  const slide = error && reviewSlide(error.message);
   async function approve(n: number) {
     setApproving(true);
     try {
       await api.approveSlide(reportId, n);
       await download();
     } catch (err) {
-      setError((err as Error).message);
+      setError(err as Error);
     } finally {
       setApproving(false);
     }
@@ -100,7 +101,7 @@ function DeckDownload({ reportId, file }: { reportId: string; file: string }) {
       {error && (
         <span className="error-text" role="alert">
           {" "}
-          {slide === null ? error : `Slide ${slide} needs review.`}
+          {slide === null ? apiMessage(error) : `Slide ${slide} needs review.`}
         </span>
       )}
       {slide !== null && (
@@ -260,7 +261,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
       const ds = await api.uploadReportDataset(file);
       setDatasets((prev) => [...prev, ds]);
     } catch (err) {
-      setFormError((err as Error).message);
+      setFormError(apiMessage(err));
     }
   }
 
@@ -271,7 +272,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
       setTemplate(style);
       setTemplates((prev) => [style, ...prev]);
     } catch (err) {
-      setFormError((err as Error).message);
+      setFormError(apiMessage(err));
     }
   }
 
@@ -317,7 +318,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
       else setPlan(await api.getReportPlan(m.report_id));
       refreshReports();
     } catch (err) {
-      setFormError((err as Error).message);
+      setFormError(apiMessage(err));
     } finally {
       setBusy(false);
       setDrafting(false);
@@ -327,8 +328,10 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
   const { ask, dialog } = useConfirm();
   const askDiscard = (reportId: string) => ask({ title: "Discard this draft?", text: "The draft and its slides are deleted.", yes: "Discard", no: "Cancel" }, () => void discardReport(reportId));
 
+  const [discarding, setDiscarding] = useState<string | null>(null);
   async function discardReport(reportId: string) {
     setError(null);
+    setDiscarding(reportId);
     try {
       await api.deleteReport(reportId);
       reportsHeading.current?.focus(); // the row and its button are about to go: keep the keyboard in this section
@@ -344,7 +347,9 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
       }
       refreshReports();
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
+    } finally {
+      setDiscarding(null);
     }
   }
 
@@ -368,7 +373,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
       setStoryline(deck);
       setFindings(found.findings);
     } catch (err) {
-      if (wanted.current === reportId) setError((err as Error).message);
+      if (wanted.current === reportId) setError(apiMessage(err));
     }
   }
 
@@ -393,7 +398,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
       const saved = await api.updateReportPlan(manifest.report_id, plan);
       setPlan(saved);
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(false);
     }
@@ -408,7 +413,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
       setManifest(m);
       refreshReports();
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(false);
     }
@@ -436,7 +441,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
     try {
       setStoryline(await api.updateStoryline(manifest.report_id, storyline));
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(false);
     }
@@ -454,7 +459,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
       setFindings((await api.getReportFindings(m.report_id)).findings);
       refreshReports();
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
       api.getReport(manifest.report_id).then(setManifest).catch(() => undefined);
       api.getStoryline(manifest.report_id).then(setStoryline).catch(() => undefined);
     } finally {
@@ -489,7 +494,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
       const res = await api.getReportPreview(reportId);
       setPreviewPageCount(res.page_count);
     } catch (err) {
-      setPreviewError((err as Error).message);
+      setPreviewError(apiMessage(err));
     } finally {
       setPreviewLoading(false);
     }
@@ -586,7 +591,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
                     <td className="ag-num">
                       {/* a failed row that still has an output was finished once (its re-render failed): not a draft */}
                       {(r.status === "plan_ready" || r.status === "storyline_ready" || (r.status === "failed" && !r.output_filename)) && (
-                        <button type="button" onClick={() => askDiscard(r.report_id)}>Discard</button>
+                        <button type="button" disabled={discarding !== null} aria-busy={discarding === r.report_id} onClick={() => askDiscard(r.report_id)}>Discard</button>
                       )}
                       {r.status === "completed" && (
                         <>

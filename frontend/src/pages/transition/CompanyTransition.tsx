@@ -8,6 +8,7 @@ import {
 } from "../../lib/transitionWorkbench";
 import { useListSearch } from "../../lib/useListSearch";
 import { RatingMark, SegBar, StatusMark } from "./marks";
+import { apiMessage } from "../../lib/apiError";
 import "../../styles/barriersPlans.css";
 
 /** The company page of Plan Assessments (`#/transition/company/<ref>?tab=<key>`): one issuer across five dimension tabs. */
@@ -34,11 +35,11 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
         )}
       </div>
       {d && <p className="scr-id">{[d.sector, d.region, d.issuer_ref.startsWith("isin_") ? `ISIN ${d.issuer_ref.slice(5)}` : null].filter(Boolean).join(" · ")}</p>}
-      {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
+      {q.isError && <p className="error-text" role="alert">{apiMessage(q.error)}</p>}
       {q.isPending && <p className="muted loading" role="status">Loading…</p>}
       {d && (
         <>
-          <div className="tabs ti-tabs" role="tablist" aria-label="Dimensions">
+          <div className="tabs" role="tablist" aria-label="Dimensions">
             {COMPANY_TABS.map(([key, label]) => (
               <button key={key} type="button" role="tab" id={`tab-${key}`} aria-selected={key === tab} aria-controls="ti-tabpanel"
                 className={key === tab ? "nav-tab active" : "nav-tab"} onClick={() => go(companyRef, key)}>

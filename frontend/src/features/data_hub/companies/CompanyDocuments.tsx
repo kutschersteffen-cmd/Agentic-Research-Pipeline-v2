@@ -4,6 +4,7 @@ import { api } from "../../../api/client";
 import { DOC_TYPES } from "../../../lib/argusFlow";
 import type { DocType, S } from "../../../types";
 import { useStoredFiles } from "./companyQueries";
+import { apiMessage } from "../../../lib/apiError";
 
 /** The company's documents as plain lines: title, type, year, and whether a file is stored; a line without a file has an `Upload` action. A stored file that no document names is listed too. */
 export function CompanyDocuments({ companyId, docs }: { companyId: string; docs: S["SourcesContent"]["documents"] }) {
@@ -21,7 +22,7 @@ export function CompanyDocuments({ companyId, docs }: { companyId: string; docs:
       await api.uploadDocument(companyId, docType as DocType, file);
       await qc.invalidateQueries({ queryKey: ["company-files", companyId] });
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     }
   }
 

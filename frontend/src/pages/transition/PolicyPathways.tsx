@@ -10,6 +10,7 @@ import { useSourceViewer } from "./DocViewer";
 import { RatingMark, StatusMark } from "./marks";
 import { ResearchPane } from "./ResearchPane";
 import { Icon } from "../../components/Icon";
+import { apiMessage } from "../../lib/apiError";
 
 const cellHref = (code: string, region: string) => `#/transition/pathways/cell/${encodeURIComponent(code)}/${encodeURIComponent(region)}`;
 const sectorHref = (sector: string) => `#/transition/pathways/sector/${encodeURIComponent(sector)}`;
@@ -35,7 +36,7 @@ export function PolicyPathways({ params }: { params: string[] }) {
 
 function FeasibilityMatrix() {
   const q = useQuery({ queryKey: KEYS.matrix, queryFn: () => workbench.matrix() });
-  if (q.isError) return <p className="error-text" role="alert">{(q.error as Error).message}</p>;
+  if (q.isError) return <p className="error-text" role="alert">{apiMessage(q.error)}</p>;
   if (!q.data) return <p className="muted loading" role="status">Loading…</p>;
   const bySector = new Map<string, Criterion[]>();
   for (const c of q.data.criteria) bySector.set(c.sector, [...(bySector.get(c.sector) ?? []), c]);
@@ -79,7 +80,7 @@ function MatrixCellLink({ cell, code, region }: { cell: MatrixCell | undefined; 
 
 function PathwayTable() {
   const q = useQuery({ queryKey: KEYS.pathways, queryFn: workbench.pathways });
-  if (q.isError) return <p className="error-text" role="alert">{(q.error as Error).message}</p>;
+  if (q.isError) return <p className="error-text" role="alert">{apiMessage(q.error)}</p>;
   if (!q.data) return <p className="muted loading" role="status">Loading…</p>;
   return (
     <div className="table-wrap">
@@ -135,7 +136,7 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
       kicker={`${crit?.sector ?? ""} · ${region}`}
       title={`${code}${crit ? ` · ${crit.criterion}` : ""}`}
     >
-      {matrix.isError && <p className="error-text" role="alert">{(matrix.error as Error).message}</p>}
+      {matrix.isError && <p className="error-text" role="alert">{apiMessage(matrix.error)}</p>}
       {matrix.data && !cell && <p className="error-text" role="alert">No cell {code} / {region} in this project.</p>}
       {cell && (
         <>
@@ -186,7 +187,7 @@ function CellForm({ cell, code, region, onSaved }: { cell: MatrixCell; code: str
   const [rationale, setRationale] = useState(start.rationale ?? "");
   const [error, setError] = useState("");
   const canRatify = useCanRatify();
-  const act = (f: () => Promise<unknown>) => { setError(""); f().then(onSaved, (e: Error) => setError(e.message)); };
+  const act = (f: () => Promise<unknown>) => { setError(""); f().then(onSaved, (e: Error) => setError(apiMessage(e))); };
   return (
     <section className="card ti-card" aria-labelledby="ti-assess">
       <h2 id="ti-assess">Analyst assessment</h2>
@@ -249,7 +250,7 @@ function SectorWorkbench({ sector }: { sector: string }) {
       kicker="Sector pathway & benchmarks"
       title={sector}
     >
-      {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
+      {q.isError && <p className="error-text" role="alert">{apiMessage(q.error)}</p>}
       {q.data && !p && <p className="error-text" role="alert">No pathway for {sector}.</p>}
       {p && (
         <>
@@ -288,7 +289,7 @@ function PathwayForm({ p, onSaved }: { p: Pathway; onSaved: () => void }) {
   const [error, setError] = useState("");
   const canRatify = useCanRatify();
   useEffect(() => setError(""), [p]);
-  const act = (f: () => Promise<unknown>) => { setError(""); f().then(onSaved, (e: Error) => setError(e.message)); };
+  const act = (f: () => Promise<unknown>) => { setError(""); f().then(onSaved, (e: Error) => setError(apiMessage(e))); };
   const n = Number(capex);
   return (
     <section className="card ti-card" aria-labelledby="ti-bench">

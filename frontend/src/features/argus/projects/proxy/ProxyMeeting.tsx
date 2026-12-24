@@ -11,6 +11,7 @@ import { useCanEdit } from "../useCanEdit";
 import { ItemPanel } from "./ItemPanel";
 import { PROXY, because, comparedText, count, directionText, factsHref, itemName, meetingApi, meetingQuery, providerText, standOf, standText, needsPerson, useMeetingsChanged, type Line, type MeetingPage } from "./meetings";
 import { Icon } from "../../../../components/Icon";
+import { apiMessage } from "../../../../lib/apiError";
 
 const MIN_REOPEN = 20;
 
@@ -127,7 +128,7 @@ export function ProxyMeeting({ id, itemId }: { id: string; itemId: string | null
   } : null), [page, line]);
   useContextSelection(selection);
 
-  if (meeting.isError) return <p className="error-text" role="alert">{meeting.error.message.startsWith("404") ? "This meeting is not in the project." : `The meeting could not be loaded: ${meeting.error.message}.`} <a href={projectHref(PROXY, "results")}>All meetings</a></p>;
+  if (meeting.isError) return <p className="error-text" role="alert">{meeting.error.message.startsWith("404") ? "This meeting is not in the project." : `The meeting could not be loaded: ${apiMessage(meeting.error)}.`} <a href={projectHref(PROXY, "results")}>All meetings</a></p>;
   if (!page) return <p className="muted loading" role="status">Loading…</p>;
   return (
     <div className="aprj-body">

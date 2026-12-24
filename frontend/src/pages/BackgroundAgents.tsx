@@ -15,6 +15,7 @@ import type {
 import { StatusPill } from "../components/StatusPill";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
+import { apiMessage } from "../lib/apiError";
 
 const SUB_TABS = [
   { id: "taxonomyResearcher", label: "Taxonomy Researcher" },
@@ -65,6 +66,7 @@ function TaxonomyResearcherPanel() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [scopeAll, setScopeAll] = useState(true);
   const [pastRuns, setPastRuns] = useState<RunManifest[]>([]);
+  const [runsRead, setRunsRead] = useState(false); // an empty list means "no runs" only after it was read
   const [runId, setRunId] = useState<string | null>(null);
   const [results, setResults] = useState<TaxonomyResearchFinding[]>([]);
   const [busy, setBusy] = useState(false);
@@ -93,6 +95,7 @@ function TaxonomyResearcherPanel() {
   async function loadPastRuns() {
     const r = (await api.listRuns("taxonomy_research")) as { runs: RunManifest[] };
     setPastRuns(r.runs);
+    setRunsRead(true);
   }
 
   async function saveSchedule() {
@@ -110,7 +113,7 @@ function TaxonomyResearcherPanel() {
       setSchedule(stored);
       setSaved(true);
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(false);
     }
@@ -125,7 +128,7 @@ function TaxonomyResearcherPanel() {
       setRunId(res.run_id);
       await loadPastRuns();
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(false);
     }
@@ -137,6 +140,7 @@ function TaxonomyResearcherPanel() {
     setResults(res.results);
     const r = (await api.listRuns("taxonomy_research")) as { runs: RunManifest[] };
     setPastRuns(r.runs);
+    setRunsRead(true);
   }
 
   function toggleId(id: string) {
@@ -250,7 +254,7 @@ function TaxonomyResearcherPanel() {
           </div>
         )}
         <h3>Past runs</h3>
-        {!unread && pastRuns.length === 0 && <p className="muted">No taxonomy research runs yet.</p>}
+        {runsRead && !unread && pastRuns.length === 0 && <p className="muted">No taxonomy research runs yet.</p>}
         {pastRuns.length > 0 && (
           <div className="table-wrap">
             <table className="data-table">
@@ -285,6 +289,7 @@ function TaxonomyResearcherPanel() {
 function CalibrationPanel() {
   const [schedule, setSchedule] = useState<CalibrationScheduleConfig | null>(null);
   const [pastRuns, setPastRuns] = useState<RunManifest[]>([]);
+  const [runsRead, setRunsRead] = useState(false); // an empty list means "no runs" only after it was read
   const [runId, setRunId] = useState<string | null>(null);
   const [results, setResults] = useState<DriftFlag[]>([]);
   const [busy, setBusy] = useState(false);
@@ -309,6 +314,7 @@ function CalibrationPanel() {
   async function loadPastRuns() {
     const r = (await api.listRuns("calibration")) as { runs: RunManifest[] };
     setPastRuns(r.runs);
+    setRunsRead(true);
   }
 
   async function saveSchedule() {
@@ -323,7 +329,7 @@ function CalibrationPanel() {
       setSchedule(stored);
       setSaved(true);
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(false);
     }
@@ -338,7 +344,7 @@ function CalibrationPanel() {
       setRunId(res.run_id);
       await loadPastRuns();
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(false);
     }
@@ -350,6 +356,7 @@ function CalibrationPanel() {
     setResults(res.results);
     const r = (await api.listRuns("calibration")) as { runs: RunManifest[] };
     setPastRuns(r.runs);
+    setRunsRead(true);
   }
 
   return (
@@ -442,7 +449,7 @@ function CalibrationPanel() {
           </div>
         )}
         <h3>Past runs</h3>
-        {!unread && pastRuns.length === 0 && <p className="muted">No calibration runs yet.</p>}
+        {runsRead && !unread && pastRuns.length === 0 && <p className="muted">No calibration runs yet.</p>}
         {pastRuns.length > 0 && (
           <div className="table-wrap">
             <table className="data-table">

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import type { SimulatedObservation } from "../../types";
 import { simulatedEsgView } from "./simulatedEsg";
+import { apiMessage } from "../../lib/apiError";
 
 const Simulated = () => <span className="badge badge-neutral">Simulated</span>;
 
@@ -19,7 +20,7 @@ export function SimulatedEsg({ companyRef, showEmpty = false }: { companyRef: st
     api.getSimulatedEsg(companyRef).then(
       (o) => live && setObs(o),
       // a portfolio company the registry does not know has no simulated values either
-      (e: Error) => live && (e.message.startsWith("404") ? setObs([]) : setError(e.message)),
+      (e: Error) => live && (e.message.startsWith("404") ? setObs([]) : setError(apiMessage(e))),
     );
     return () => {
       live = false;

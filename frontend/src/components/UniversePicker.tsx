@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import { InputPicker } from "./InputPicker";
+import { apiMessage } from "../lib/apiError";
 
 interface Props {
   onResolved: (universePath: string, companyCount: number) => void;
@@ -26,7 +27,7 @@ export function UniversePicker({ onResolved }: Props) {
       setStatus(`Loaded ${result.company_count} companies from ${file.name}`);
       onResolved(result.path, result.company_count);
     } catch (err) {
-      setStatus(`Upload failed: ${(err as Error).message}`);
+      setStatus(`Upload failed: ${apiMessage(err)}`);
     } finally {
       setBusy(false);
     }

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { api } from "../api/client";
 import { resumeSummary } from "./runs";
+import { apiMessage } from "./apiError";
 
 // Shared by every "Resume" button. The ref lock is read synchronously so a second
 // click before the next render is ignored.
@@ -20,7 +21,7 @@ export function useResume() {
       await api.resumeRun(runId);
       await after?.();
     } catch (err) {
-      setError({ runId, message: (err as Error).message });
+      setError({ runId, message: apiMessage(err) });
     } finally {
       lock.current = false;
       setBusyId(null);
@@ -40,7 +41,7 @@ export function useResume() {
         try {
           await api.resumeRun(runId);
         } catch (err) {
-          refused.push({ runId, message: (err as Error).message });
+          refused.push({ runId, message: apiMessage(err) });
         }
       }
       await after?.();

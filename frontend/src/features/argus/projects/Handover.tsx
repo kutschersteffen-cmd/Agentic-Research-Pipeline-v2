@@ -6,6 +6,7 @@ import { when } from "../../../lib/runs";
 import type { DatasetInfo, Project, ProjectMatrix } from "../../../types";
 import { useCanEdit } from "./useCanEdit";
 import { Icon } from "../../../components/Icon";
+import { apiMessage } from "../../../lib/apiError";
 
 /** How many values of a year go along, and how many stay behind because a person has not decided them. */
 function countsOf(matrix: ProjectMatrix | undefined, year: number | null) {
@@ -35,7 +36,7 @@ function Versions({ project, versions }: { project: Project; versions: DatasetIn
   return (
     <section aria-labelledby="aprj-versions">
       <h2 id="aprj-versions" className="aprj-sub">Handed over</h2>
-      {download.isError && <p className="error-text" role="alert">The file could not be downloaded: {download.error.message}.</p>}
+      {download.isError && <p className="error-text" role="alert">The file could not be downloaded: {apiMessage(download.error)}.</p>}
       {versions.length === 0 && <p className="scr-empty">No version yet.</p>}
       {versions.length > 0 && (
         <div className="wb-scroll aprj-list-rows" role="region" aria-label="Dataset versions" tabIndex={0}>

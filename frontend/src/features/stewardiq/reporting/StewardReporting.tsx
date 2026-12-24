@@ -8,6 +8,7 @@ import { useMe } from "../../../lib/reviewer";
 import { RANK, canRatify, e8Label } from "./reporting";
 import { Icon } from "../../../components/Icon";
 import { LoadError } from "../../../components/LoadError";
+import { apiMessage } from "../../../lib/apiError";
 
 type Audience = "external" | "internal_audit";
 type Framework = "fir_voice" | "uksc" | "srd2" | "sfdr";
@@ -28,7 +29,7 @@ const TOGGLE_LABELS: [keyof Toggles, string][] = [
 ];
 function download(path: string, name: string, setError: (e: string | null) => void) {
   setError(null);
-  downloadFile(api.stewardshipReportingUrl(path), name).catch((e: Error) => setError(e.message));
+  downloadFile(api.stewardshipReportingUrl(path), name).catch((e: Error) => setError(apiMessage(e)));
 }
 
 function LayerA({ role }: { role: string }) {
@@ -178,7 +179,7 @@ function LayerB() {
       setFlags(d.e8_flags as Flag[]);
       setError(null);
     },
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error) => setError(apiMessage(e)),
   });
   const save = useMutation({
     mutationFn: async (markdown: string) =>
@@ -188,7 +189,7 @@ function LayerB() {
       setSavedText(markdown);
       qc.invalidateQueries({ queryKey: ["stewardiq", "layer-b-runs"] });
     },
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error) => setError(apiMessage(e)),
     onSettled: () => {
       saving.current = false;
     },
@@ -209,7 +210,7 @@ function LayerB() {
       qc.invalidateQueries({ queryKey: ["stewardiq", "layer-b-runs"] });
     },
     onError: (e: Error, id) => {
-      setError(e.message);
+      setError(apiMessage(e));
       ratifyClicked.current.delete(id);
       setRatifying((s) => new Set([...s].filter((x) => x !== id)));
     },

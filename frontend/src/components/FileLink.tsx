@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { downloadFile, fetchFile, openFile } from "../api/client";
 import { inlineSafe } from "../lib/files";
+import { apiMessage } from "../lib/apiError";
 
 /** A link to an authenticated file: fetched with the bearer token on click,
  * then saved (default) or opened in a new tab (`open`). */
@@ -21,7 +22,7 @@ export function FileLink({ url, name, open = false, className, children }: {
           e.preventDefault();
           e.stopPropagation();
           setError("");
-          (open ? openFile(url, name) : downloadFile(url, name)).catch((err: Error) => setError(err.message));
+          (open ? openFile(url, name) : downloadFile(url, name)).catch((err: Error) => setError(apiMessage(err)));
         }}
       >
         {children}
@@ -53,7 +54,7 @@ function useFileUrl(url: string | null): { src: string | null; safe: boolean; er
         href = URL.createObjectURL(blob);
         setState({ src: href + hash, safe: inlineSafe(blob.type), error: "" });
       })
-      .catch((err: Error) => live && setState({ src: null, safe: false, error: err.message }));
+      .catch((err: Error) => live && setState({ src: null, safe: false, error: apiMessage(err) }));
     return () => {
       live = false;
       if (href) URL.revokeObjectURL(href);

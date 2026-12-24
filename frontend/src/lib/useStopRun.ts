@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { RunManifest } from "../types";
 import { queryKeys } from "./queryClient";
+import { apiMessage } from "./apiError";
 
 /** Stops a running run. That takes a few seconds, so `stopping` holds until the run has ended. */
 export function useStopRun(run: RunManifest | null | undefined) {
@@ -17,7 +18,7 @@ export function useStopRun(run: RunManifest | null | undefined) {
       await api.cancelRun(run.run_id);
       await queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
     } catch (e) {
-      setError({ runId: run.run_id, message: (e as Error).message });
+      setError({ runId: run.run_id, message: apiMessage(e) });
     } finally {
       setAsking(false);
     }

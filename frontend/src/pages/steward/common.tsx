@@ -4,6 +4,7 @@ import { SignedInAs } from "../../components/SignedInAs";
 import { useMe } from "../../lib/reviewer";
 import type { StewardPolicyId, StewardPolicyInfo } from "../../types";
 import { Icon } from "../../components/Icon";
+import { apiMessage } from "../../lib/apiError";
 
 export function fmt(v: unknown): string {
   if (v === null || v === undefined) return "not set";
@@ -78,7 +79,7 @@ export function usePolicy(policyId: StewardPolicyId) {
     try {
       setInfo(await api.getStewardPolicy(policyId));
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     }
   }, [policyId]);
   useEffect(() => {
@@ -128,7 +129,7 @@ export function VersionsPanel({
       setMessage(`Saved as version ${res.version}. It is not active until someone activates it.`);
       onSaved();
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(null);
     }
@@ -142,7 +143,7 @@ export function VersionsPanel({
       setMessage(`Version ${version} is now active.`);
       onActivated();
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiMessage(err));
     } finally {
       setBusy(null);
     }

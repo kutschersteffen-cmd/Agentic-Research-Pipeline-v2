@@ -6,6 +6,7 @@ import { FactTrailPanel } from "../../../pages/company/FactTrailPanel";
 import { primaryCitation } from "../../../pages/company/companyQuery";
 import type { FactCitation, FactTrail, S } from "../../../types";
 import type { OpenSource } from "./CompanyPage";
+import { apiMessage } from "../../../lib/apiError";
 
 /** A stored file opens in the panel's viewer at its page; a web link opens in a new tab; a citation with neither says so. */
 function openCitation(c: FactCitation, openSource: OpenSource, noFile: () => void) {
@@ -32,10 +33,10 @@ export function PlanAlignment({ head, openSource }: { head: S["LedgerHead"]; ope
         if (c) openCitation(c, openSource, () => showTrail(t, ""));
         else showTrail(t, "");
       },
-      (e: Error) => showTrail(null, e.message),
+      (e: Error) => showTrail(null, apiMessage(e)),
     );
   };
   if (q.isPending || (q.isError && q.error.message.startsWith("404"))) return null;
-  if (q.isError) return <p className="error-text" role="alert">{q.error.message}</p>;
+  if (q.isError) return <p className="error-text" role="alert">{apiMessage(q.error)}</p>;
   return <TransitionSection data={q.data} error="" onOpenFact={openFact} heading="Plan alignment" />;
 }

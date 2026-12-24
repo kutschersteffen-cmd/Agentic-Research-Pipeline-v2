@@ -444,7 +444,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Tile strip:** related tiles (the Argus steps) sit in one bordered strip. Neighbours share a 1px edge, only the strip's outer corners are rounded, and a waiting, failed or focused tile draws its edge over its neighbours'. At 640px and below the strip stacks into one column.
 - **Filter chips:** (`.chips`) the filters of a list, as separate round buttons with `aria-pressed`; one or several may be pressed. 30px tall, 13px text, 6px apart; the pressed chip has an `--arp-btn` edge on `--arp-sel`.
 - **Toggle bar:** (`.seg`) one view of a few (Chart or Table, Mine or Whole team), exactly one chosen. A round track with 26px round buttons; the chosen one is lifted. Too many for the width: the bar scrolls sideways, it never wraps.
-- **Tabs:** (`.tabs`) the pages of one thing. Plain text over a hairline, the open one with a straight 2px ink line, never a curved one. The three controls live in `styles/shapes.css`; a page sets only where they stand, never how they look.
+- **Tabs:** (`.tabs`) the pages of one thing. Plain text over a hairline, the open one with a straight 2px ink line, never a curved one. A row of pages inside a page that already has tabs is a toggle bar (Voting Analytics, Voting Policy). The three controls live in `styles/shapes.css`; a page sets only where they stand, never how they look.
 - **Phone tables:** at 560px and below every stacked table row has a 1px `--arp-line` hairline as its `border-bottom`, each cell still labelled, with no fill and no corners.
 
 ### Sections and boxes

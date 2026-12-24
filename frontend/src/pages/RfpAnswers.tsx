@@ -19,6 +19,7 @@ import { RfpLibrary } from "./RfpLibrary";
 import { WorkButton } from "../components/WorkButton";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
+import { apiMessage } from "../lib/apiError";
 
 const rank = { viewer: 0, analyst: 1, approver: 2 } as const;
 /** What the tick box of each flag says. */
@@ -162,7 +163,7 @@ function ProjectList({ onOpen, dropped, onTaken }: { onOpen: (id: number) => voi
     try {
       onOpen((await api.createRfpProject(file!, String(form.get("investor")), String(form.get("due_date") ?? ""))).id);
     } catch (e) {
-      setError((e as Error).message);
+      setError(apiMessage(e));
       setBusy(false);
     }
   }
@@ -242,7 +243,7 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
   const actions = useRef(0);
   const read = useCallback(() => {
     const seen = actions.current;
-    return api.getRfpProject(id).then((p) => { if (seen === actions.current) setProject(p); }, (e: Error) => setError(e.message));
+    return api.getRfpProject(id).then((p) => { if (seen === actions.current) setProject(p); }, (e: Error) => setError(apiMessage(e)));
   }, [id]);
   // Read at the start and again when a change from the chat box ends or is undone.
   const changes = refine?.turns?.map((t) => `${t.turn_id}${t.status}`).join() ?? "";
@@ -264,7 +265,7 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
       setProject(result);
       return result;
     } catch (e) {
-      setError((e as Error).message);
+      setError(apiMessage(e));
       return null;
     } finally {
       setBusy(false);
@@ -376,7 +377,7 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
           <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All</button>
           <button type="button" aria-pressed={filter === "open"} onClick={() => setFilter("open")}>Open</button>
         </span>
-        <WorkButton className="secondary ag-btn" onClick={() => downloadFile(api.rfpExportUrl(id), project.filename).catch((e: Error) => setError(e.message))}>
+        <WorkButton className="secondary ag-btn" onClick={() => downloadFile(api.rfpExportUrl(id), project.filename).catch((e: Error) => setError(apiMessage(e)))}>
           <Icon name="Download" />Download {excel ? "Excel" : "Word"}
         </WorkButton>
       </div>
