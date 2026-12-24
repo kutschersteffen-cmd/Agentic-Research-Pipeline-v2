@@ -1,6 +1,6 @@
 // Proxy Desk (spec proxy-desk-rules-builder, slice 4): Overview & Ingestion and Audit Trail & Export, against a mocked API.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
@@ -13,6 +13,8 @@ import { reviewsApi } from "../src/features/stewardiq/proxybeacon/reviews";
 import { votesApi } from "../src/features/stewardiq/proxybeacon/votes";
 import { engineApi } from "../src/features/stewardiq/proxybeacon/engine/api";
 import { readPasted } from "../src/features/stewardiq/proxybeacon/desk/pasteText";
+import { FilingsList } from "../src/features/stewardiq/proxybeacon/desk/FilingsList";
+import { writeBlind } from "../src/features/stewardiq/proxybeacon/reviews";
 import { WithPanel } from "./panelHarness";
 
 const ANALYST = { user_id: "analyst1", name: "analyst1", role: "analyst" as const };
@@ -53,6 +55,17 @@ beforeEach(() => {
   vi.spyOn(deskApi, "csv").mockResolvedValue("\uFEFFitem,direction\n1.1,FOR\n");
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+describe("the filings in the left pane", () => {
+  it("leaves out the against count of a meeting with unrated items while the recommendation is hidden", async () => { // AC-85
+    render(<QueryClientProvider client={createQueryClient()}><FilingsList open={null} /></QueryClientProvider>);
+    expect((await screen.findAllByLabelText(/against$/)).map((e) => e.textContent)).toEqual(["1", "0"]);
+    act(() => writeBlind(true));
+    expect(screen.queryAllByLabelText(/against$/)).toHaveLength(0); // M1 has 1 of 3 rated, M2 none of 2
+    act(() => writeBlind(false));
+    expect(screen.getAllByLabelText(/against$/)).toHaveLength(2);
+  });
+});
 
 describe("Overview & Ingestion", () => {
   it("shows four figures and the meetings with what the filings say", async () => {

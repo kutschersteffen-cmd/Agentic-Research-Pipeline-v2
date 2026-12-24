@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import { positions, type MeetingDetail, type MeetingFact, type MeetingItem, type Recommendation, type TraceEntry } from "./votes";
@@ -192,6 +193,12 @@ const BLIND = "arp.proxydesk.blind";
 export function readBlind(): boolean {
   try { return localStorage.getItem(BLIND) === "1"; } catch { return false; }
 }
+const blindListeners = new Set<() => void>();
 export function writeBlind(on: boolean): void {
   try { localStorage.setItem(BLIND, on ? "1" : "0"); } catch { /* storage blocked: it holds for this visit */ }
+  blindListeners.forEach((l) => l());
+}
+/** The same choice as `readBlind`, for a component that shows what the choice hides (the counts in the left pane). */
+export function useBlind(): boolean {
+  return useSyncExternalStore((listener) => { blindListeners.add(listener); return () => { blindListeners.delete(listener); }; }, readBlind);
 }
