@@ -221,7 +221,7 @@ def _exception(ctx: Context, item: dict) -> Part:
 
 
 def _triage(ctx: Context, item: dict) -> Part:
-    facts = [("Company", item["company"]), ("Entered by", item["staged_by"])]
+    facts = [("Kind", _kind_label(item)), ("Company", item["company"]), ("Entered by", item["staged_by"])]
     return Part(title=_title(item), facts=_facts(facts), sections=[Section(title="Text", lines=_triage_text(ctx, item["ref"]).splitlines())], href=PAGE,
                 buttons=[APPROVE, SEND_BACK])  # fmt: skip
 

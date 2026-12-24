@@ -62,7 +62,7 @@ function MeetingList({ onOpen }: { onOpen: (meeting: string) => void }) {
   return (
     <>
       <p className="pd-say">{open.toLocaleString("en-US")} of {nItems(evaluated)} {open === 1 ? "needs" : "need"} an analyst.</p>
-      {items > evaluated && <p className="pd-lead">{nItems(items - evaluated)} more have no recommendation yet.</p>}
+      {items > evaluated && <p className="pd-lead">{(items - evaluated).toLocaleString("en-US")} more {items - evaluated === 1 ? "item has" : "items have"} no recommendation yet.</p>}
       <div className="pd-leadrow">
         <p className="pd-lead">Check the research against the source, then confirm or correct the recommendation. ARP sends no votes; a correction only improves the research and the policy.</p>
         {load}

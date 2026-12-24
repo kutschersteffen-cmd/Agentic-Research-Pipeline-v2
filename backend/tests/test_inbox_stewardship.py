@@ -281,9 +281,11 @@ def test_a_proposed_correction_is_approved_in_the_inbox():  # AC-20d
     assert http.get("/api/inbox/part", params={"task": task}).status_code == 404
 
 
-def test_an_influence_claim_names_the_level_that_is_confirmed():
-    item = {"kind": "triage_item", "title": "VOICE L4 validation: Asked for a dated plan", "category_label": "Influence claim"}
+def test_an_influence_claim_names_the_level_that_is_confirmed(monkeypatch):
+    monkeypatch.setattr(steward, "_triage_text", lambda ctx, ref: "Asked for a dated plan")
+    item = {"kind": "triage_item", "ref": "voice:v1", "company": "RWE AG", "staged_by": "analyst1", "title": "VOICE L4 validation: Asked for a dated plan", "category_label": "Influence claim"}
     assert (steward._title(item), steward._kind_label(item)) == ("Asked for a dated plan", "Influence claim, level 4")
+    assert [f.value for f in steward._triage(None, item).facts] == ["Influence claim, level 4", "RWE AG", "analyst1"]  # beside Approve
     assert steward._kind_label({**item, "title": "Broken commitment: A plan", "category_label": "Broken commitment"}) == "Broken commitment"
 
 
