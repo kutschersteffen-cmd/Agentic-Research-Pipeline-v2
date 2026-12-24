@@ -10,6 +10,7 @@ import { SignedInAs } from "../components/SignedInAs";
 import { isProjectRun } from "../lib/argusProjects";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { isNumeric } from "../lib/fieldValue";
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { useRuns } from "../lib/hubData";
 import { plainKey } from "../lib/keys";
@@ -31,7 +32,7 @@ const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
 /** The unit a correction is typed in; a yes/no answer or a text has none, whatever the extractor left there. */
 const storedUnit = (i: ReviewItem): string | null => {
   const { unit, value } = (i.payload.field ?? {}) as { unit?: string | null; value?: unknown };
-  return typeof value === "string" || typeof value === "boolean" ? null : unit ?? null;
+  return typeof value === "boolean" || (typeof value === "string" && !isNumeric(value)) ? null : unit ?? null;
 };
 const runKeyOf = (i: ReviewItem) => `${i.run_type}/${i.run_id}`;
 const argusItems = (items: ReviewItem[]) => items.filter((i) => ARGUS_RUN_TYPES.includes(i.run_type));

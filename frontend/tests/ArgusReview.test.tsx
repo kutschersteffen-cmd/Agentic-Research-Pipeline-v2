@@ -179,6 +179,17 @@ describe("Review pills and rows", () => {
     expect(await screen.findByLabelText("Corrected value")).toBeTruthy();
   });
 
+  it.each([["1,596", "Mt"], ["yes, by 2030", undefined]])("the correction of the stored text %s names the unit %s", async (stored, unit) => {
+    const item = value("a", []);
+    (item.payload.field as { value: unknown }).value = stored;
+    stub([item]);
+    mount();
+    await ready();
+    fireEvent.keyDown(chosen(), { key: "e" });
+    expect(await screen.findByLabelText("Corrected value")).toBeTruthy();
+    expect(document.getElementById("rv-corrected-unit")?.textContent).toBe(unit);
+  });
+
   it("AC-80: without a run id the rows are the items of Argus runs", async () => {
     stub([value("a", []), value("t", [], "T", "theme"), value("x", [], "X", "transition_plan")]);
     mount(null);
