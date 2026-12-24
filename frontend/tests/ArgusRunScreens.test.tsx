@@ -194,6 +194,21 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(tab.textContent).toContain("Field id");
   });
 
+  it("a cell moves into view for keyboard focus only: a mouse press that scrolls the table would lose its click", async () => {
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": results });
+    mount(<ArgusRunPage runId="rA" />);
+    await screen.findByText(/6 of 12 values/);
+    const button = screen.getAllByRole("button", { name: /^Company c1, Field f0$/ })[0];
+    const scroll = vi.fn();
+    button.closest("td")!.scrollIntoView = scroll;
+    const matches = vi.spyOn(button, "matches").mockReturnValue(false);
+    fireEvent.focus(button);
+    expect(scroll).not.toHaveBeenCalled();
+    matches.mockReturnValue(true);
+    fireEvent.focus(button);
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
   it("the run page opens on the first cited value with its Value tab; a click moves it", async () => {
     stub([run("rA")], { "GET /api/extraction/runs/rA/results": results });
     mount(<ArgusRunPage runId="rA" />);
