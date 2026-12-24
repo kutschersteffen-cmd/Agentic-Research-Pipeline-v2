@@ -26,7 +26,7 @@ export function CompanyLine({ profile, meetingId, canWrite, onCommittees, onMemo
           {profile.sector && <span><Icon name="Company" />{profile.sector}</span>}
           {profile.meeting_date && <span><Icon name="Date" />Meeting {dateText(profile.meeting_date)}</span>}
           {profile.record_date && <span>Record date {dateText(profile.record_date)}</span>}
-          {sec && <a href={sec} target="_blank" rel="noreferrer">SEC EDGAR<Icon name="Open elsewhere" size={14} /></a>}
+          {sec && <a href={sec} target="_blank" rel="noreferrer">SEC EDGAR<Icon name="Open elsewhere" /></a>}
         </p>
       </div>
       <div className="dk-company-actions">
@@ -101,7 +101,7 @@ function LaterCard({ filing, meetingId, canWrite }: { filing: LaterFiling; meeti
       <div className="dk-filing-head"><span className="dk-ticker">SEC {filing.form}</span><span className="pd-quiet dk-mono">{dateText(filing.filed_at)}</span></div>
       <div>{filing.items ? `Item ${filing.items}` : "Filed after the proxy statement"}: read it before you recommend.</div>
       <div className="dk-later-row">
-        {filing.url && <a href={filing.url} target="_blank" rel="noreferrer">Open filing<Icon name="Open elsewhere" size={14} /></a>}
+        {filing.url && <a href={filing.url} target="_blank" rel="noreferrer">Open filing<Icon name="Open elsewhere" /></a>}
         {filing.checked
           ? <span className="dk-good"><Icon name="Done" />Checked by {filing.checked_by}{filing.checked_at ? `, ${dateText(filing.checked_at)}` : ""}</span>
           : canWrite && <button type="button" className="secondary" disabled={check.isPending} aria-busy={check.isPending} onClick={() => check.mutate()}>Mark as checked</button>}
