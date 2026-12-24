@@ -19716,6 +19716,17 @@
        }
       ],
       "title": "Title"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
      }
     },
     "required": [

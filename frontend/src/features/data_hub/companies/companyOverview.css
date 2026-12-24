@@ -3,6 +3,9 @@
 .ov-page .key-figures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 20px; }
 .ov-page .key-figures > div { align-content: start; }
 .ov-columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 36px; margin-top: 16px; }
+/* The facts at the side: one card for each, so a reader finds the one they look up. */
+.ov-side > .wb-section { margin: 0 0 12px; }
+.ov-side .ov-facts div:last-child { padding-bottom: 0; border-bottom: 0; }
 .ov-facts { margin: 0; font-size: 13px; }
 .ov-facts div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--arp-line); }
 .ov-facts dt { color: var(--arp-ink3); }

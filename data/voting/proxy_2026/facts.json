@@ -817,5 +817,59 @@
   "value_num": 75.0,
   "page": 20,
   "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "fact_key": "chair_ceo_combined",
+  "value_bool": false,
+  "page": 16,
+  "quote": "Mr. Kinder is a director and the Executive Chairman of KMI. He served as Director, Chairman and Chief Executive Officer of KMI from 1999 until he became Executive Chairman in 2015."
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "fact_key": "ceo_pay_ratio",
+  "value_num": 91.0,
+  "page": 56,
+  "quote": "the ratio of the annual total compensation of Ms. Dang, our CEO, to the median of the annual total compensation of all employees was approximately 91 to 1"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "fact_key": "auditor_name",
+  "value_text": "PricewaterhouseCoopers LLP",
+  "page": 3,
+  "quote": "ratification of the selection of PricewaterhouseCoopers LLP as our independent registered public accounting firm for 2026"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "fact_key": "chair_ceo_combined",
+  "value_bool": true,
+  "page": 17,
+  "quote": "Mr. Topalian currently serves in the combined positions of Chair of the Board and CEO"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "fact_key": "ceo_pay_ratio",
+  "value_num": 112.0,
+  "page": 53,
+  "quote": "The ratio of Mr. Topalian’s annual total compensation to our median employee’s annual total compensation was 112 to 1"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "fact_key": "auditor_name",
+  "value_text": "PricewaterhouseCoopers LLP",
+  "page": 2,
+  "quote": "ratify the appointment of PricewaterhouseCoopers LLP to serve as Nucor"
  }
 ]

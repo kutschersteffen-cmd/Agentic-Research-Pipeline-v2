@@ -65,7 +65,7 @@ function Workspaces({ tasks, runs }: { tasks: InboxTask[]; runs: RunManifest[] }
         const waiting = tasks.filter((t) => t.workspace === w.name).length;
         const going = runs.filter((r) => r.status === "running" && workspaceOf(r)?.id === id).length;
         return (
-          <a key={id} className="ws-link" href={`#/${id}`}>
+          <a key={id} className="ws-link" data-box="card" href={`#/${id}`}>
             <LineIcon name={WORKSPACE_ICON[id]} size={24} />
             <span className="ws-link-name">{w.name}</span>
             <span className="ws-link-purpose">{w.purpose}</span>

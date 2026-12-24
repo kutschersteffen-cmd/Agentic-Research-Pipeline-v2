@@ -22,6 +22,7 @@ import { StylePanel } from "./StylePanel";
 import { NO_HOLDINGS_ACCESS, lacksHoldingsAccess, portfoliosQuery, summaryQuery } from "./queries";
 import { WorkButton } from "../../../components/WorkButton";
 import { Icon } from "../../../components/Icon";
+import { EmptyCard } from "../../../components/EmptyCard";
 
 /** `#/portfolios` (spec portfolios-workspace): every portfolio with its legal entity, style and figures, as a table or a chart. */
 export function PortfolioListPage() {
@@ -31,7 +32,7 @@ export function PortfolioListPage() {
     <div className="page wb-page pf-page" style={paletteStyle(style.palette)}>
       <header><div className="page-bar"><h1>Portfolios</h1></div></header>
       {summary.isPending && <LoadingFigures />}
-      {summary.data?.length === 0 && <p>No portfolios yet. Load a holdings file to create the first one. <LoadHoldingsLink /></p>}
+      {summary.data?.length === 0 && <EmptyCard title="No portfolios yet." text="Load a holdings file to create the first one."><LoadHoldingsLink /></EmptyCard>}
       {summary.data && summary.data.length > 0 && <PortfolioList portfolios={summary.data} style={style} onStyle={setStyle} />}
       {summary.isError && (lacksHoldingsAccess(summary.error) ? <NamesOnly /> : (
         <>
@@ -43,7 +44,7 @@ export function PortfolioListPage() {
   );
 }
 
-const LoadHoldingsLink = () => <a className="button-link btn-primary" href="#/feeds/load/holdings">Load holdings</a>;
+const LoadHoldingsLink = () => <a className="button-link btn-primary" href="#/feeds/load/holdings"><Icon name="Upload" />Load holdings</a>;
 
 /** What a user without holdings access sees: the names and labels, no figure (spec decision 8). */
 function NamesOnly() {

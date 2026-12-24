@@ -123,7 +123,7 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
     <div className="page scr-page ds-page">
       {head}
 
-      <div className="card">
+      <div data-box="card">
         <h2>Current rating</h2>
         <p>
           <span className={RATING_CLASS[cell.rating]} >{RATING_LABEL[cell.rating]}</span>{" "}

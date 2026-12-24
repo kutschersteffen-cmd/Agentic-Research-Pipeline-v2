@@ -1,0 +1,191 @@
+/* Proxy Desk: Overview & Ingestion, Research & Ballot, Audit Trail & Export (spec proxy-desk-rules-builder, slice 4). Colours only through --arp-* tokens.
+   Cards: a key figure, a filing, a rule box, a found value. Never a card in a card and never a card around a section. */
+.dk-page { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.dk-page :is(h2, h3) { margin: 0; color: var(--arp-ink); text-transform: none; letter-spacing: -.01em; }
+.dk-page h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.dk-page h3 { font-size: 14px; font-weight: 600; }
+.dk-page p { margin: 0; }
+.dk-page .icon { flex: none; }
+.dk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-bottom: 10px; border-bottom: 1px solid var(--arp-line); }
+.dk-count { color: var(--arp-ink3); font-weight: 400; font-size: 13px; }
+.dk-wide { grid-column: 1 / -1; }
+
+/* Key figures */
+.dk-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.dk-metric { display: flex; flex-direction: column; gap: 4px; min-width: 0; background: var(--arp-card); }
+.dk-metric-label { display: flex; align-items: center; gap: 6px; color: var(--arp-ink2); font-size: 13px; }
+.dk-metric-value { font-size: 24px; font-weight: 600; color: var(--arp-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dk-metric-note { color: var(--arp-ink2); font-size: 13px; overflow-wrap: anywhere; }
+.dk-metric[data-warn] .dk-metric-value { color: var(--arp-amber); }
+
+/* Segmented choice */
+.dk-seg { display: inline-flex; flex-wrap: wrap; width: fit-content; max-width: 100%; border: 1px solid var(--arp-segEdge); border-radius: 6px; overflow: hidden; }
+:root:root .dk-seg > button { height: auto; min-height: 32px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; color: var(--arp-ink2); font-size: 13px; cursor: pointer; }
+:root:root .dk-seg > button + button { border-left: 1px solid var(--arp-segEdge); }
+:root:root .dk-seg > button:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
+:root:root .dk-seg > button[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 600; }
+
+/* Loading filings */
+.dk-load { display: flex; flex-direction: column; gap: 12px; }
+.dk-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.dk-form input, .dk-choose input, .dk-paste textarea { width: 100%; box-sizing: border-box; }
+.dk-choose { display: flex; flex-direction: column; gap: 8px; }
+.dk-pick { max-height: 240px; }
+.dk-paste { display: flex; flex-direction: column; gap: 10px; }
+.dk-found { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.dk-found > div { display: flex; flex-direction: column; gap: 2px; background: var(--arp-card); }
+.dk-found dt { color: var(--arp-ink2); font-size: 13px; }
+.dk-found dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dk-found > div[data-missing] dd { color: var(--arp-amber); }
+.dk-form button .icon, .dk-paste button .icon { margin-right: 6px; }
+
+/* Meetings */
+.dk-list { display: flex; flex-direction: column; gap: 10px; }
+.dk-table td, .dk-table th { vertical-align: middle; }
+.dk-table tbody tr[data-row] { cursor: pointer; }
+.dk-ticker { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--arp-line); border-radius: 4px; color: var(--arp-ink2); font-family: var(--font-mono, monospace); font-size: 12px; }
+.dk-good { color: var(--arp-green); font-size: 13px; }
+.dk-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--arp-ink2); white-space: nowrap; }
+.dk-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--arp-green); }
+.dk-pill[data-against]::before { background: var(--arp-red); }
+.dk-pill.dk-running { color: var(--arp-run); }
+.dk-pill.dk-running::before { content: none; }
+.dk-open { font-size: 13px; white-space: nowrap; }
+.dk-load-line[data-failed] td:first-child { color: var(--arp-red); }
+
+/* Log */
+.dk-log { display: flex; flex-direction: column; gap: 10px; }
+.dk-entries { list-style: none; margin: 0; padding: 0; }
+.dk-entries > li { display: grid; grid-template-columns: 170px minmax(0, 1fr) 130px 150px; gap: 4px 12px; align-items: start; padding: 9px 0; line-height: 20px; border-bottom: 1px solid var(--arp-line); }
+.dk-action { display: inline-flex; align-items: center; gap: 6px; min-height: 20px; font-size: 13px; }
+.dk-detail b { font-weight: 600; margin-right: 4px; }
+.dk-at { font-variant-numeric: tabular-nums; font-size: 13px; text-align: right; }
+.dk-csv { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+:root:root .dk-csv button { height: auto; min-height: 32px; }
+:root:root .dk-csv button .icon { margin-right: 6px; }
+
+@media (max-width: 900px) {
+  .dk-metrics, .dk-found { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dk-entries > li { grid-template-columns: minmax(0, 1fr); }
+  .dk-at { text-align: left; }
+}
+@media (max-width: 700px) {
+  .dk-form { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Left pane: SEC filings */
+.wb-filings { margin-top: 10px; }
+.wb-filings h3 { margin: 0 0 4px 16px; font-size: 12px; font-weight: 600; color: var(--arp-ink2); letter-spacing: .04em; text-transform: uppercase; }
+.wb-filings ul.wb-list-views { max-height: 280px; }
+.wb-filings a { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.wb-filings a > span:nth-child(2), .wb-filings a > span:first-child:last-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-ticker { flex: none; font-family: var(--font-mono, monospace); font-size: 12px; color: var(--arp-ink2); }
+.wb-against { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--arp-ink2); }
+
+/* Research & Ballot */
+.dk-mono { font-family: var(--font-mono, monospace); font-size: 12px; }
+.dk-company-line { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
+.dk-company { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.dk-company h2 { font-size: 20px; font-weight: 600; }
+.dk-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 6px; color: var(--arp-ink2); font-size: 13px; }
+.dk-meta > * { display: inline-flex; align-items: center; gap: 6px; }
+.dk-company-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+:root:root .dk-company-actions button, :root:root .dk-do button, :root:root .dk-item-votes > button { height: auto; min-height: 32px; }
+:root:root .dk-company-actions button .icon, :root:root .dk-do button .icon { margin-right: 6px; }
+
+.dk-summary { display: flex; flex-direction: column; gap: 12px; }
+.dk-summary-text { max-width: 110ch; line-height: 1.55; }
+.dk-filings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dk-filing { display: flex; flex-direction: column; gap: 6px; min-width: 0; background: var(--arp-card); font-size: 13px; }
+.dk-filing-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dk-filing .dk-ticker { margin: 0; }
+.dk-later { grid-column: 1 / -1; border-color: var(--arp-amber); }
+.dk-later[data-checked] { border-color: var(--arp-cardEdge); }
+.dk-later-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.dk-later-row a, .dk-meta a { display: inline-flex; align-items: center; gap: 4px; }
+.dk-later-look { font-size: 13px; }
+.dk-strip { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 28px; padding: 10px 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); font-size: 14px; }
+.dk-strip > div { display: flex; flex-direction: column; gap: 2px; }
+.dk-strip strong { font-variant-numeric: tabular-nums; }
+.dk-memo { display: flex; flex-direction: column; gap: 10px; }
+.dk-memo-text { margin: 0; white-space: pre-wrap; font: inherit; line-height: 1.55; max-width: 110ch; }
+.dk-findings ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+
+.dk-ballot { display: flex; flex-direction: column; gap: 10px; }
+.dk-policy-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.dk-policy-line .pd-blind { margin-left: 0; }
+.dk-counts { font-size: 13px; }
+.dk-items { list-style: none; margin: 0; padding: 0; }
+.dk-item { padding: 14px 0; border-bottom: 1px solid var(--arp-line); display: flex; flex-direction: column; gap: 10px; }
+.dk-item-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px; }
+.dk-kind { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; border: 1px solid var(--arp-line); border-radius: 6px; color: var(--arp-ink2); flex: none; }
+.dk-item-main { flex: 1 1 300px; min-width: 0; }
+.dk-item-main h3 { font-size: 14px; font-weight: 600; line-height: 1.35; margin-top: 2px; }
+.dk-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; }
+.dk-item-votes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.dk-vote { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.dk-do { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+:root:root .dk-do button.dk-icon { padding: 0 8px; }
+.dk-badge { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+.dk-badge::before { content: ""; box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; background: var(--arp-ink3); }
+.dk-badge[data-vote="for"]::before { background: var(--arp-run); }
+.dk-badge:is([data-vote="against"], [data-vote="withhold"])::before { background: var(--arp-red); }
+.dk-badge[data-vote="refer"] { color: var(--arp-amber); }
+.dk-badge[data-vote="refer"]::before { border: 2px solid var(--arp-amber); background: none; }
+.dk-badge[data-person]::after { content: "by a person"; margin-left: 2px; color: var(--arp-ink2); font-weight: 400; font-size: 12px; }
+.dk-banner { margin: 0 0 0 42px; color: var(--arp-ink2); font-size: 13px; }
+.dk-banner b { font-weight: 600; }
+.dk-rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-left: 42px; align-items: start; }
+.dk-rule { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; font-size: 13px; min-width: 0; }
+.dk-rule .icon { margin-top: 2px; }
+.dk-rule[data-tone="fail"] { border-color: var(--arp-red); }
+.dk-rule[data-tone="fail"] .icon { color: var(--arp-red); }
+.dk-rule[data-tone="pass"] .icon { color: var(--arp-green); }
+.dk-rule[data-tone="warn"] { border-color: var(--arp-amber); }
+.dk-rule[data-tone="warn"] .icon { color: var(--arp-amber); }
+.dk-rule[data-open] { grid-column: 1 / -1; }
+.dk-rule-label { font-weight: 600; line-height: 1.35; }
+.dk-quote { margin: 6px 0 0; color: var(--arp-ink2); line-height: 1.5; }
+.dk-quote mark { background: color-mix(in srgb, var(--arp-amber) 28%, transparent); color: var(--arp-ink); padding: 0 2px; border-radius: 2px; }
+.dk-quote .link-button { margin-left: 8px; }
+.dk-unchecked-list { margin: 8px 0 0; padding-left: 16px; display: grid; gap: 2px; }
+.dk-committee-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.dk-committee-actions { display: flex; gap: 8px; margin-top: 6px; }
+.dk-check { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; }
+
+@media (max-width: 900px) {
+  .dk-filings { grid-template-columns: minmax(0, 1fr); }
+  .dk-rules { grid-template-columns: minmax(0, 1fr); margin-left: 0; }
+  .dk-banner { margin-left: 0; }
+}
+
+/* Details and Committees in the right panel */
+dialog.modal-panel.modal-compact:has(.dk-decide) { width: min(640px, 100% - 32px); }
+.dk-facts .pd-table thead { display: none; }
+.dk-facts .pd-table, .dk-facts .pd-table tbody { display: block; }
+.dk-facts .pd-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
+.dk-facts .pd-table td { padding: 0; border: 0; min-width: 0; }
+/* The row is a grid, so its colour belongs to the row: painted per cell it would show in patches between them. */
+.dk-facts .pd-table tr[data-row] { padding-inline: 8px; border-radius: 6px; }
+.dk-facts .pd-table tr[data-row]:hover { background: var(--arp-hover); }
+.dk-facts .pd-table tr[aria-selected="true"] { background: var(--arp-sel); }
+.dk-facts .pd-table tr[data-row] td, .dk-facts .pd-table tr[data-row]:hover td, .dk-facts .pd-table tr[aria-selected="true"] td { background: none; }
+.dk-facts .pd-table td:nth-child(1) { grid-column: 1; grid-row: 1; }
+.dk-facts .pd-table td:nth-child(3) { grid-column: 2; grid-row: 1; color: var(--arp-ink2); }
+.dk-facts .pd-table td:nth-child(3)::before { content: "Page "; }
+.dk-facts .pd-table td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+.dk-facts .pd-table td:nth-child(4) { grid-column: 1 / -1; grid-row: 3; display: flex; gap: 6px; margin-top: 4px; }
+:root:root .dk-facts .pd-pick { height: auto; min-height: 0; padding: 0; border: 0; background: none; color: var(--arp-ink); font: inherit; font-weight: 600; text-align: left; justify-content: flex-start; white-space: normal; }
+:root:root .dk-facts td button.secondary { height: auto; min-height: 28px; padding: 0 10px; }
+.dk-committee-form { display: flex; flex-direction: column; gap: 10px; }
+.dk-committee-form label { display: flex; flex-direction: column; gap: 4px; }
+.dk-committee-form :is(input[type="text"], input[type="number"], textarea) { width: 100%; box-sizing: border-box; }
+.dk-committee-form fieldset { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; border: 0; }
+.dk-committee-form fieldset legend { padding: 0; margin-bottom: 4px; }
+.dk-committee-form label.dk-check { flex-direction: row; align-items: center; }
+.dk-committee-list blockquote { margin: 6px 0 0; padding: 0; }
+.dk-committee-list blockquote > span { display: block; }
+:root:root .dk-committee-actions button, :root:root .dk-committee-form button { height: auto; min-height: 32px; }
+:root:root .dk-committee-actions button .icon, :root:root .dk-committee-form button .icon { margin-right: 6px; }
+.dk-strip-head { display: inline-flex; flex: 1 0 100%; align-items: center; gap: 6px; margin-right: 0; color: var(--arp-ink2); font-weight: 600; }
+.dk-rule .link-button, .dk-quote .link-button { font-size: inherit; }

@@ -219,7 +219,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-box textarea::placeholder { color: var(--arp-ink3); opacity: 1; }
 .ag-box-foot { display: flex; align-items: center; gap: 10px; }
 .ag-box-foot > p { flex: 1 1 0; display: -webkit-box; min-width: 0; margin: 0; overflow: hidden; color: var(--arp-ink2); font-size: 13px; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.ag-box-foot > .ag-submit { flex: none; width: 132px; height: 36px; min-height: 36px; margin: 0; padding: 0; border-radius: 6px; font-size: 14px; }
+.ag-box-foot > .ag-submit { flex: none; width: 160px; height: 36px; min-height: 36px; margin: 0; padding: 0; border-radius: 6px; font-size: 14px; }
 .ag-box-foot > .ag-submit:disabled { border: 1px solid var(--arp-ghostEdge); background: none; color: var(--arp-ink3); }
 .ag-box .present-options > summary { display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: 30px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 6px; background: var(--arp-ghost); font-size: 14px; list-style: none; white-space: nowrap; }
 .ag-box .present-options > summary::-webkit-details-marker { display: none; }
@@ -230,7 +230,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 /* A narrower column: the box is higher everywhere and its foot has two rows, so the modes, the options, the help and the button never meet. */
 @container ag (max-width: 760px) {
   .ag-box form { grid-template-rows: minmax(0, 1fr) 76px; height: 168px; }
-  .ag-box-foot { display: grid; grid-template: 30px 36px / minmax(0, 1fr) 46px 78px; gap: 10px 8px; } /* 46 + 8 + 78 = the button's 132 px */
+  .ag-box-foot { display: grid; grid-template: 30px 36px / minmax(0, 1fr) 74px 78px; gap: 10px 8px; } /* 74 + 8 + 78 = the button's 160 px */
   .ag-box-foot > .ag-seg { grid-area: 1 / 1 / 2 / 4; }
   .ag-box-foot:has(.present-options) > .ag-seg { grid-column-end: 3; }
   .ag-box-foot .ag-seg button { flex: 1 1 auto; padding: 0 4px; font-size: 13.5px; }

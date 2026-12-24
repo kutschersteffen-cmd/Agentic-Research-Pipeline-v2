@@ -179,7 +179,7 @@ describe("Workbench parity polish (unified Argus Left Panel, StewardIQList, Home
     const s = wrap(<MemoryRouter><StewardIQList hash="#/proxybeacon" search="" onPick={() => {}} /></MemoryRouter>);
     expect(s.container.querySelector(".wb-done-when")).toBeNull();
     const views = screen.getByRole("list", { name: "Proxy Desk views" });
-    expect(within(views).getByRole("link", { name: "Verify research" }).getAttribute("aria-current")).toBe("page");
+    expect(within(views).getByRole("link", { name: "Overview & Ingestion" }).getAttribute("aria-current")).toBe("page");
     expect(s.container.querySelectorAll("[aria-current]")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Collapse Proxy Desk views" }));
     expect(screen.getByRole("link", { name: "Proxy Desk" }).getAttribute("aria-current")).toBe("page");

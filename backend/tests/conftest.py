@@ -114,14 +114,17 @@ def _todays_constants():
 
 
 @pytest.fixture(autouse=True)
-def _fresh_run_store():
-    """get_run_store caches a store on the DSN of the first test that asked for it; a module that drops its own database
-    (tests/test_stewardship_voting_api.py) would leave the next test of the worker pointing at it."""
+def _fresh_cached_stores():
+    """get_run_store and get_document_content_store each cache a store on the DSN of the first test that asked for it; a
+    module that drops its own database (tests/test_stewardship_voting_api.py) would leave the next test of the worker
+    pointing at it."""
     yield
+    from arp.retrieval import registry_factory
     from arp.storage import factories
 
-    if clear := getattr(factories.get_run_store, "cache_clear", None):  # a test may have replaced it with a plain function
-        clear()
+    for get_store in (factories.get_run_store, registry_factory.get_document_content_store):
+        if clear := getattr(get_store, "cache_clear", None):  # a test may have replaced it with a plain function
+            clear()
 
 
 @pytest.fixture(autouse=True)

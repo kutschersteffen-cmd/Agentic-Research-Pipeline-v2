@@ -915,6 +915,14 @@ describe("the four tabs (AC-27)", () => {
     expect(within(planned).getByText("Open in Outlook").getAttribute("href")).toBe("https://outlook.example/item");
   });
 
+  it("financed emissions below 1 kt are shown in tonnes, not as 0 kt", async () => {
+    stewardship = { programmes: [], engagements: [engagement({})], contacts: [] };
+    company360 = { ...company360, holding: { financed_t: 196, financed_share_pct: 0.1 } };
+    renderPage("stewardship");
+    await screen.findByText("Planned engagement");
+    expect(within(document.querySelector<HTMLElement>(".key-figures")!).getByText("Financed emissions", { selector: "dt" }).parentElement!.textContent).toBe("Financed emissions196 t CO₂e0.1 % of total");
+  });
+
   it("the facts, the planned engagement and the next shareholder meeting say what is expected and why", async () => {
     stewardship = { programmes: [], engagements: [engagement({})], contacts: [contactRow("a1", { date: "2024-03-01" }), contactRow("a2", {})] };
     company360 = {
@@ -941,10 +949,39 @@ describe("the four tabs (AC-27)", () => {
     expect(next.textContent).toContain("Ballot cutoff");
     const items = [...next.querySelectorAll("li")].map((li) => li.textContent);
     expect(items).toEqual([ // those a topic touches or that are not "for" first, then by number
-      "Item 1 · Resolution i1Against · No plan · Rule stewardship.engagement_escalationProxy Desk still recommends For.",
+      "Item 1 · Resolution i1Against · No plan · Rule Engagement escalatedProxy Desk still recommends For.",
       "Item 2 · Resolution i2Not evaluated yet",
-      "Item 3 · Resolution i3Against · No plan · Rule stewardship.engagement_escalation",
+      "Item 3 · Resolution i3Against · No plan · Rule Engagement escalated",
     ]);
+  });
+
+  it("a check's reason and rule are written as the Proxy Desk names them", async () => {
+    stewardship = { programmes: [], engagements: [engagement({})], contacts: [] };
+    company360 = { ...company360, next_meeting: { meeting_id: "m9", date: daysAhead(30), meeting_type: "Annual", cutoff: null,
+      items: [meetingItem("i1", { expected: "against", because: "guidelines", reason: "auditor_tenure_years 37 is above the limit 20", rule: "audit.auditor_tenure", recommendation: "against" })] } };
+    renderPage("stewardship");
+    const next = (await screen.findByRole("heading", { name: "Next shareholder meeting" })).parentElement!;
+    expect(next.textContent).toContain("Years with the same auditor 37 is above the limit 20");
+    expect(next.textContent).toContain("Rule Auditor tenure");
+    expect(next.textContent).not.toContain("auditor_tenure");
+  });
+
+  it("a check's reason with an ordinary-word key is named as in the Proxy Desk", async () => {
+    stewardship = { programmes: [], engagements: [engagement({})], contacts: [] };
+    company360 = { ...company360, next_meeting: { meeting_id: "m9", date: daysAhead(30), meeting_type: "Annual", cutoff: null,
+      items: [meetingItem("i1", { expected: "against", because: "guidelines", reason: "mandates 6 is above the limit 5", rule: "board.overboarding.non_executive", recommendation: "against" })] } };
+    renderPage("stewardship");
+    const next = (await screen.findByRole("heading", { name: "Next shareholder meeting" })).parentElement!;
+    expect(next.textContent).toContain("Board seats, this company included 6 is above the limit 5");
+  });
+
+  it("a person's own reason of an escalation is shown as written, also when it uses a word that is a fact key", async () => {
+    stewardship = { programmes: [], engagements: [engagement({})], contacts: [] };
+    company360 = { ...company360, next_meeting: { meeting_id: "m9", date: daysAhead(30), meeting_type: "Annual", cutoff: null,
+      items: [meetingItem("i1", { expected: "against", because: "escalation", reason: "Too many mandates for the chair", rule: "stewardship.engagement_escalation", recommendation: "for" })] } };
+    renderPage("stewardship");
+    const next = (await screen.findByRole("heading", { name: "Next shareholder meeting" })).parentElement!;
+    expect(next.textContent).toContain("Too many mandates for the chair");
   });
 
   it("the timeline counts votes and gaps, filters them and opens one event at a time", async () => {

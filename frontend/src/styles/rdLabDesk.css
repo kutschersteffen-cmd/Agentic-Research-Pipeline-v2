@@ -65,9 +65,9 @@
 .desk-source { font-size: 14px; line-height: 1.5; }
 .desk-source > p { margin: 0 0 10px; color: var(--arp-ink); }
 .desk-source > p:is([data-check], .desk-check) { color: var(--arp-amber); }
-.desk-source figure { margin: 18px 0; }
+.desk-source figure { margin: 12px 0; }
 .desk-source figcaption { margin: 0 0 8px; color: var(--arp-ink3); font-size: 13px; overflow-wrap: anywhere; }
-.desk-source blockquote { position: relative; max-height: 320px; margin: 0; padding: 12px 0; overflow-y: auto; border: solid var(--arp-line); border-width: 1px 0; color: var(--arp-ink2); white-space: pre-line; overflow-wrap: anywhere; }
+.desk-source blockquote { position: relative; max-height: 320px; margin: 0; overflow-y: auto; color: var(--arp-ink2); white-space: pre-line; overflow-wrap: anywhere; }
 .desk-source mark { background: color-mix(in srgb, var(--arp-navy) 34%, transparent); color: var(--arp-ink); }
 
 @media (max-width: 759px) {

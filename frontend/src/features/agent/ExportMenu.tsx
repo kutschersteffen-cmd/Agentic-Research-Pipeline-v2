@@ -71,7 +71,7 @@ export function ExportMenu({ turn }: { turn: AgentTurn }) {
     <span className="ag-export" ref={box}>
       <button ref={button} type="button" className="secondary ag-btn" aria-expanded={open} aria-controls={menu} disabled={state.busy || scanTurnDisclosure(turn).hasBlock} aria-busy={state.busy}
         onClick={() => { setState({}); setOpen((v) => !v); }}>
-        {state.note ?? "Export"}
+        <Icon name="Download" />{state.note ?? "Export"}
       </button>
       {open && (
         <span className="ag-pop" id={menu} role="group" aria-label="Export as">

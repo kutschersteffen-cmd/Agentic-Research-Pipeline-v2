@@ -11,7 +11,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from arp.db.json_document_repo import JsonDocumentRepo
-from arp.db.postgres_models import VoteMeetingFreezeModel, VoteMeetingModel, VoteRecommendationEventModel, VoteRecommendationModel
+from arp.db.postgres_models import (
+    VoteItemModel,
+    VoteMeetingFreezeModel,
+    VoteMeetingModel,
+    VoteRecommendationEventModel,
+    VoteRecommendationModel,
+)
 from arp.domains.stewardiq import vote_builder, vote_context, vote_filings, vote_reviews, vote_views
 from arp.stewardship import voting_policies
 from arp.stewardship.config_store import PolicyStore
@@ -36,6 +42,12 @@ class _Entries:
             meeting = self.s.get(VoteMeetingModel, meeting_id)
             self.names[meeting_id] = vote_views.company_of(self.s, meeting)["company"] if meeting else None
         return self.names[meeting_id]
+
+    def item(self, item_id: str) -> str:
+        """`Item 3, Elect director A. Smith`: what a person reads in place of the item's id."""
+        item = self.s.get(VoteItemModel, item_id)
+        parts = [f"Item {item.item_number}" if item and item.item_number else None, item.description if item else None]
+        return ", ".join(p for p in parts if p) or "Item"
 
     def add(self, at: datetime | str | None, by: str | None, action: str, meeting_id: str | None, detail: str, key: str) -> None:
         self.rows.append({"at": _iso(at), "by": by or "", "action": action, "company": self.company(meeting_id), "detail": detail, "_id": f"{action}:{key}"})
@@ -67,9 +79,9 @@ def _evaluations(e: _Entries) -> None:
 def _ratings(e: _Entries, dsn: str) -> None:
     for item_id, doc in vote_reviews.ratings(dsn).list_items():
         for r in vote_reviews._all(doc):
-            e.add(r["at"], r["by"], "RATED", doc["meeting_id"], f"Item {item_id}: {r['direction']}" + (f". {r['reason']}" if r.get("reason") else ""), f"{item_id}:{r['at']}")
+            e.add(r["at"], r["by"], "RATED", doc["meeting_id"], f"{e.item(item_id)}: {r['direction']}" + (f". {r['reason']}" if r.get("reason") else ""), f"{item_id}:{r['at']}")
         for n, r in enumerate(doc.get("removed", [])):
-            e.add(r["at"], r["by"], "RATING_REMOVED", doc["meeting_id"], f"Item {item_id}: the rating {r['direction']} was withdrawn", f"{item_id}:{n}:{r['at']}")
+            e.add(r["at"], r["by"], "RATING_REMOVED", doc["meeting_id"], f"{e.item(item_id)}: the rating was withdrawn (it said {r['direction']})", f"{item_id}:{n}:{r['at']}")
     for fact_id, doc in vote_reviews.fact_checks(dsn).list_items():
         for n, h in enumerate(doc.get("history") or [doc]):  # a check stored before the history existed is one entry
             e.add(h["at"], h["by"], "FACT_CHECKED", doc["meeting_id"], f"Fact {fact_id} marked as {h['verdict'] or 'cleared'}", f"{fact_id}:{n}")

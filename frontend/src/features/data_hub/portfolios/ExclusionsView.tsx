@@ -90,7 +90,7 @@ function AddRule({ positions, onAdd }: { positions: Position[]; onAdd: (rule: Ru
     onAdd({ criterion, value: flag ? true : usual === undefined ? value : Number(value) });
   };
   return (
-    <form data-box="card" onSubmit={submit}>
+    <form onSubmit={submit}>
       <label className="pf-field">Exclude by
         <select value={criterion} onChange={(e) => pick(e.target.value as Rule["criterion"])}>
           {Object.entries(CRITERIA).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
