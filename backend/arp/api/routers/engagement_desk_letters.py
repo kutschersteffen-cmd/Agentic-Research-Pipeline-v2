@@ -49,14 +49,24 @@ class ReplyIn(BaseModel):
 
 
 class LetterDesk(act.CampaignDesk):
-    """The campaigns of the signed-in user; every change answers with the campaign as `page` gives it."""
+    """The campaigns of the signed-in user."""
 
     def __init__(self, user: DeskUser = Depends()) -> None:
         super().__init__(user.dsn, user.actor)
         self.user = user
 
-    def page(self, campaign_id: str) -> CampaignOut:
-        return campaign_page(self.campaigns, campaign_id, self.actor)
+
+class ChangeDesk(LetterDesk):
+    """Every change answers with the campaign as `GET` gives it. With `changed_only` its `letters` are only those the change can
+    have touched, because there can be thousands."""
+
+    def __init__(self, user: DeskUser = Depends(), changed_only: bool = False) -> None:
+        super().__init__(user)
+        self.changed_only = changed_only
+
+    def page(self, campaign_id: str, touched: set[str] | None = None) -> CampaignOut:
+        """`touched`: the companies of those letters; None: all."""
+        return campaign_page(self.campaigns, campaign_id, self.actor, touched if self.changed_only else None)
 
 
 @router.get("")
@@ -71,7 +81,7 @@ def start_campaign(body: act.NewCampaign, desk: LetterDesk = Depends()) -> Campa
 
 @router.get(ONE)
 def get_campaign(campaign_id: str, desk: LetterDesk = Depends()) -> CampaignOut:
-    return desk.page(campaign_id)
+    return campaign_page(desk.campaigns, campaign_id, desk.actor)
 
 
 @router.get(f"{ONE}/letters/{{company_uuid}}")
@@ -81,53 +91,50 @@ def get_letter_text(campaign_id: str, company_uuid: str, desk: LetterDesk = Depe
 
 
 @router.put(ONE)
-def edit_campaign(campaign_id: str, body: act.EditCampaign, desk: LetterDesk = Depends()) -> CampaignOut:
-    desk.edit(campaign_id, body)
-    return desk.page(campaign_id)
+def edit_campaign(campaign_id: str, body: act.EditCampaign, desk: ChangeDesk = Depends()) -> CampaignOut:
+    return desk.page(campaign_id, desk.edit(campaign_id, body))
 
 
 @router.post(f"{ONE}/legal-check")
-def record_campaign_check(campaign_id: str, body: act.CompanyLegalCheck, desk: LetterDesk = Depends()) -> CampaignOut:
-    desk.record_check(campaign_id, body)
-    return desk.page(campaign_id)
+def record_campaign_check(campaign_id: str, body: act.CompanyLegalCheck, desk: ChangeDesk = Depends()) -> CampaignOut:
+    return desk.page(campaign_id, desk.record_check(campaign_id, body))
 
 
 @router.post(f"{ONE}/review")
-def send_for_reading(campaign_id: str, body: act.VersionIn, desk: LetterDesk = Depends()) -> CampaignOut:
+def send_for_reading(campaign_id: str, body: act.VersionIn, desk: ChangeDesk = Depends()) -> CampaignOut:
     desk.send_for_reading(campaign_id, body.version, desk.user.held())
     return desk.page(campaign_id)
 
 
 @router.post(f"{ONE}/read")
-def tick_texts(campaign_id: str, body: act.ReadIn, desk: LetterDesk = Depends()) -> CampaignOut:
-    desk.read(campaign_id, body)
-    return desk.page(campaign_id)
+def tick_texts(campaign_id: str, body: act.ReadIn, desk: ChangeDesk = Depends()) -> CampaignOut:
+    return desk.page(campaign_id, desk.read(campaign_id, body))
 
 
 @router.post(f"{ONE}/approve")
-def approve_campaign(campaign_id: str, body: act.VersionIn, desk: LetterDesk = Depends()) -> CampaignOut:
+def approve_campaign(campaign_id: str, body: act.VersionIn, desk: ChangeDesk = Depends()) -> CampaignOut:
     desk.approve(campaign_id, body.version)
-    return desk.page(campaign_id)
+    return desk.page(campaign_id, set())
 
 
 @router.post(f"{ONE}/send-back")
-def send_campaign_back(campaign_id: str, body: act.CampaignSendBack, desk: LetterDesk = Depends()) -> CampaignOut:
+def send_campaign_back(campaign_id: str, body: act.CampaignSendBack, desk: ChangeDesk = Depends()) -> CampaignOut:
     desk.send_back(campaign_id, body)
     return desk.page(campaign_id)
 
 
 @router.post(f"{ONE}/sent")
 def mark_campaign_sent(
-    campaign_id: str, body: SentOn, desk: LetterDesk = Depends(), store: PostgresEngagementStore = Depends(get_engagement_store),
+    campaign_id: str, body: SentOn, desk: ChangeDesk = Depends(), store: PostgresEngagementStore = Depends(get_engagement_store),
 ) -> CampaignOut:
     mark_sent(desk.campaigns, Desk(store, desk.actor.name), campaign_id, body.sent_on)
     return desk.page(campaign_id)
 
 
 @router.post(f"{ONE}/reply")
-def set_campaign_reply(campaign_id: str, body: ReplyIn, desk: LetterDesk = Depends()) -> CampaignOut:
+def set_campaign_reply(campaign_id: str, body: ReplyIn, desk: ChangeDesk = Depends()) -> CampaignOut:
     set_reply(desk.campaigns, campaign_id, body.company_uuid, body.reply)
-    return desk.page(campaign_id)
+    return desk.page(campaign_id, {body.company_uuid})
 
 
 @router.post(f"{ONE}/remind", status_code=201)
