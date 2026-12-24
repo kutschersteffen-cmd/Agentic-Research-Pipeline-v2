@@ -26,6 +26,7 @@ def test_docx_stays_local(monkeypatch, tmp_path):  # AC-15
 @pytest.mark.usefixtures("pg")
 def test_cloud_result_is_cached(monkeypatch, tmp_path):  # AC-39
     calls = []
+    monkeypatch.setattr(local_files, "_plain_pdf", False)  # an earlier test in this process may have left it on
     monkeypatch.setattr(compute_client, "parse_pdf", lambda p, v: calls.append(v) or ("T", [0], []))
     path = tmp_path / "x.pdf"
     path.write_bytes(b"%PDF-1.4 cached")
