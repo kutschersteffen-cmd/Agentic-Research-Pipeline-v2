@@ -34,3 +34,8 @@
   .seg > :is(button, a)::after { position: absolute; inset: -3px 0; content: ""; } /* with the track, 44px for a finger */
   :root:root:root .chips > button, :root:root:root .tabs > :is(button, a) { height: 44px; min-height: 44px; }
 }
+
+/* A framed button in a table row: 28 px, so the rows stay close. On a touch screen it keeps its 44 px. */
+@media (pointer: fine) and (min-width: 701px) {
+  #main :is(.dh-table td, td.dk-act, .ag-pd-main table tr td) :is(a.button-link, a.wg-button, .btn-ghost, button:not([class])) { display: inline-flex; align-items: center; box-sizing: border-box; height: 28px; min-height: 0; padding-block: 0; font-size: 13px; }
+}

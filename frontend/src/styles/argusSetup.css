@@ -45,7 +45,7 @@
 /* A list with many unmatched companies names them all, one button each: two lines and two rows of buttons, so the table stays in view. */
 .stp-rail .argus-ask > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; margin: 0; color: var(--arp-ink2); font-size: 13px; }
 .stp-rail .argus-ask .row-actions { max-height: 58px; margin: 0 -3px; padding: 3px; overflow-y: auto; } /* the second row shows its top: there is more */
-.stp-rail .argus-ask .row-actions button.secondary { margin: 0; padding: 7px 12px; border: 1px solid var(--arp-amber); border-radius: var(--r-sm); background: none; color: var(--arp-ink); font-size: 14px; font-weight: 400; }
+.stp-rail .argus-ask .row-actions button.secondary { margin: 0; padding: 7px 12px; border: 1px solid var(--arp-amber); border-radius: var(--r-sm); background: none; color: var(--arp-ink); font-size: 13px; font-weight: 400; }
 .stp-rail .argus-ask .row-actions button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
 /* The companies held in a portfolio span the band; the other sources share its columns below: a saved study, a list, a saved universe. */
 .stp-rail .argus-add { display: contents; }
