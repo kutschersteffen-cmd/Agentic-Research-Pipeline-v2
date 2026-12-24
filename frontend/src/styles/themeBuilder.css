@@ -17,7 +17,7 @@
 
 /* Every control stands in a row with others: one height, and none of the app's form margin. */
 :is(.tb-page, .tb-pane) :is(button:where(:not(.tb-link, .tg-card)), a.button-link) { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; min-height: 32px; margin: 0; padding: 0 12px; border: 1px solid transparent; border-radius: var(--r-lg); background: var(--arp-btn); color: var(--arp-onBtn); font: 500 13px/1.2 var(--font-sans); text-decoration: none; white-space: nowrap; }
-:is(.tb-page, .tb-pane) :is(button:where(:not(.tb-link, .tg-card)), a.button-link):hover:not(:disabled) { background: var(--arp-btn); filter: brightness(1.08); }
+:is(.tb-page, .tb-pane) :is(button:where(:not(.tb-link, .tg-card)), a.button-link):hover:not(:disabled) { background: var(--arp-btn); filter: brightness(0.92); }
 :is(.tb-page, .tb-pane) :is(button, a.button-link).secondary { border-color: var(--arp-ghostEdge); background: transparent; color: var(--arp-ink); }
 :is(.tb-page, .tb-pane) :is(button, a.button-link).secondary:hover:not(:disabled) { background: var(--arp-hover); filter: none; }
 :is(.tb-page, .tb-pane) button:disabled { border: 1px solid var(--arp-line); background: var(--arp-band); color: var(--arp-ink3); }

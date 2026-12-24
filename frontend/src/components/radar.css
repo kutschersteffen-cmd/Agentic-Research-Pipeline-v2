@@ -23,9 +23,9 @@
 /* A flag's colour reaches its dot and its tail. Amber stays for what waits on a person, so accelerating takes the status yellow. */
 .radar-theme { --radar-colour: var(--neutral); }
 .radar-theme[data-tone="accelerating"] { --radar-colour: var(--mid); }
-.radar-theme[data-tone="rising"] { --radar-colour: var(--accent); }
+.radar-theme[data-tone="rising"] { --radar-colour: var(--arp-fill); }
 .radar-theme[data-tone="new"] { --radar-colour: var(--run); }
-.radar-theme[data-tone="cooling"] { --radar-colour: color-mix(in srgb, var(--accent) 45%, var(--neutral)); }
+.radar-theme[data-tone="cooling"] { --radar-colour: color-mix(in srgb, var(--arp-fill) 45%, var(--neutral)); }
 .radar-tail { fill: none; stroke: var(--radar-colour); stroke-opacity: 0.5; stroke-width: 1.5; }
 .radar-dot { fill: var(--radar-colour); fill-opacity: 0.85; stroke: var(--bg); stroke-width: 1.5; cursor: pointer; }
 .radar-dot:hover { stroke: var(--text); }
@@ -43,9 +43,9 @@
 .radar-flag { font-family: var(--font-mono); font-size: var(--text-xs); }
 .radar-flag::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--radar-colour, var(--neutral)); }
 .radar-flag[data-tone="accelerating"] { --radar-colour: var(--mid); color: var(--mid); }
-.radar-flag[data-tone="rising"] { --radar-colour: var(--accent); }
+.radar-flag[data-tone="rising"] { --radar-colour: var(--arp-fill); }
 .radar-flag[data-tone="new"] { --radar-colour: var(--run); }
-.radar-flag[data-tone="cooling"] { --radar-colour: color-mix(in srgb, var(--accent) 45%, var(--neutral)); }
+.radar-flag[data-tone="cooling"] { --radar-colour: color-mix(in srgb, var(--arp-fill) 45%, var(--neutral)); }
 .radar-review { color: var(--text); font-weight: 600; }
 
 .radar-panel { background: var(--panel); border: 1px solid var(--panel-border-strong); border-radius: var(--r-lg); padding: var(--s-4); min-width: 0; overflow-wrap: anywhere; }

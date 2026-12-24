@@ -3,8 +3,8 @@ version: alpha
 name: Agentic Research Platform
 description: "A Linear-style research workbench in two palettes, Marine (dark, default) and Schneeweiß (light): one sidebar, calm ink on a quiet ground, and amber only where a person must act."
 colors:
-  primary: "#A9D8E2"
-  on-primary: "#071426"
+  primary: "#2B6CD9"
+  on-primary: "#FFFFFF"
   ground: "#0B0E14"
   rail: "#11151D"
   wash: "#07090D"
@@ -19,7 +19,7 @@ colors:
   ghost-edge: "#323C50"
   card: "#131824"
   card-edge: "#2A3345"
-  teal: "#73C4CA"
+  teal: "#5C9BF5"
   amber: "#F0A06E"
   amber-dot: "#EC844A"
   red: "#F06A7D"
@@ -34,7 +34,7 @@ colors:
   paper-ink: "#1b1a17"
   paper-mark: "#f6ecd6"
   light:
-    primary: "#071426"
+    primary: "#2B6CD9"
     on-primary: "#FFFFFF"
     ground: "#FFFFFF"
     rail: "#F2F2F4"
@@ -50,7 +50,7 @@ colors:
     ghost-edge: "#C1D1DE"
     card: "#F7FAFC"
     card-edge: "#C1D1DE"
-    teal: "#1C5E63"
+    teal: "#1F66D1"
     amber: "#9A5218"
     amber-dot: "#D2731F"
     red: "#C8281E"
@@ -297,9 +297,10 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 - **Secondary text** (`--text-2`): page intros and descriptions on older screens.
 
 ### Actions
-- **Primary button** (`--arp-btn` with `--arp-onBtn`): pale blue with navy text in Marine, navy with white text in Schneeweiß.
+- **Primary button** (`--arp-btn` with `--arp-onBtn`): mid blue #2B6CD9 with white text in both palettes. White text belongs on this fill only; text on an amber, red or data fill is `--arp-ground`.
 - **Ghost button** (`--arp-ghost`, `--arp-ghostEdge`, ink text).
-- **Teal** (`--arp-teal` = `--accent`): links and done steps, on every screen. Never a button fill.
+- **Accent** (`--arp-teal` = `--accent`; mid blue, #5C9BF5 in Marine and #1F66D1 in Schneeweiß, the token name is older): links and done steps, on every screen. Never a button fill. It stands near the agent blue (`--arp-run`), so running work always carries its word or moving icon, never the colour alone.
+- **Petrol** is a data colour only: `--cat-1` in charts, and `--arp-fill` for rising and cooling themes on the radar, where new themes take the agent blue.
 - **Focus** (`--arp-navy`): a 2px solid outline with 2px offset on every link and button on `:focus-visible`.
 
 ### Signal and status
@@ -423,7 +424,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 ## Components
 
 ### Buttons
-- **Primary:** `--arp-btn` fill, `--arp-onBtn` text, 36px high, 16px side padding, 6px corners, weight 500; hover brightens slightly. No screen has a second primary colour.
+- **Primary:** `--arp-btn` fill, `--arp-onBtn` text, 36px high, 16px side padding, 6px corners, weight 500; hover darkens slightly, so the white text stays readable. No screen has a second primary colour.
 - **Ghost:** `--arp-ghost` fill, `--arp-ghostEdge` border, ink text; hover `--arp-hover`.
 - **Focus:** a 2px `--arp-navy` outline, 2px offset.
 - **In tables:** per-row actions are compact outlined buttons, never a column of solid primaries.

@@ -14,7 +14,7 @@
 .rs-evidence { margin: 0; padding-left: 18px; font-size: 14px; }
 .rs-effect { margin-top: 6px; color: var(--arp-ink); }
 .rs-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.rs-buttons button.rs-primary { border-color: var(--arp-amber); background: var(--arp-amber); color: var(--arp-onBtn); }
+.rs-buttons button.rs-primary { border-color: var(--arp-amber); background: var(--arp-amber); color: var(--arp-ground); }
 .rs-state { margin-top: 6px; color: var(--arp-ink3); font-size: 14px; }
 .rs-looked, .rs-costs { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
 .rs-looked li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--arp-line); }

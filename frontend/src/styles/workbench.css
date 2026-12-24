@@ -111,6 +111,7 @@
 .wb-list-note { margin: 0 0 8px; padding: 0 8px; color: var(--arp-ink3); font-size: 13px; }
 .wb-list-sub { margin: 10px 0 2px; padding: 0 8px; color: var(--arp-ink3); font-size: 12px; }
 .wb-list-action { margin: 0 8px; padding: 4px 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; font-size: 13px; }
+.wb-list-action:hover { background: var(--arp-hover); }
 .wb-count-text { margin-left: auto; padding-left: 8px; color: var(--arp-ink3); font: 12px var(--font-mono); }
 .wb-list li a { gap: 8px; }
 .wb-list a > .icon { margin-right: 0; }
@@ -266,6 +267,7 @@
 .plain-table tbody tr[tabindex]:focus-visible { outline: 2px solid var(--arp-navy); outline-offset: -2px; }
 .show-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .show-chips button { height: 28px; margin: 0; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; background: transparent; color: var(--arp-ink2); font-size: 13px; cursor: pointer; }
+.show-chips button:hover { background: var(--arp-hover); }
 .show-chips button[aria-pressed="true"] { border-color: var(--arp-navy); color: var(--arp-ink); font-weight: 600; }
 .run-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
 .run-tools .list-search { flex: 1 1 320px; margin: 0; }
