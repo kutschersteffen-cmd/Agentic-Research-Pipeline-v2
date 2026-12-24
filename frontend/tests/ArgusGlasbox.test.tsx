@@ -7,6 +7,7 @@ import { api } from "../src/api/client";
 import type { CompanyProgress, StageStatus } from "../src/lib/runTrace";
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.restoreAllMocks();
 });
@@ -140,7 +141,6 @@ describe("ArgusGlasbox", () => {
     expect(await screen.findByText("· 1 done")).toBeTruthy();
     await act(() => vi.advanceTimersByTimeAsync(20_000));
     expect(read.mock.calls.length).toBeGreaterThan(2); // it reads on its interval again
-    vi.useRealTimers();
   });
 
   it("keeps Restart run working until the worker has taken the run, then offers Stop run", async () => {

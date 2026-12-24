@@ -9,7 +9,7 @@
 .va-wait { padding: 56px 0; color: var(--arp-ink2); text-align: center; }
 
 /* The app's `button` is a filled one with a top margin, on some screens under two classes; `:root:root` outranks them all. */
-:root:root .va-button { display: inline-flex; align-items: center; gap: 8px; height: 32px; margin: 0; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 400 14px/1 var(--font-sans); white-space: nowrap; }
+:root:root .va-button { display: inline-flex; align-items: center; gap: 8px; height: 32px; margin: 0; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 400 13px/1 var(--font-sans); white-space: nowrap; }
 :root:root .va-button:hover:not(:disabled) { background: var(--arp-hover); }
 :root:root .va-button[aria-pressed="true"] { background: var(--arp-sel); }
 :root:root .va-button.va-main { border-color: var(--arp-btn); background: var(--arp-btn); color: var(--arp-onBtn); font-weight: 500; }

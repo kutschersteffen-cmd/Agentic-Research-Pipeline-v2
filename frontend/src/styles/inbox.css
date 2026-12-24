@@ -53,7 +53,7 @@
 /* Buttons of Home, the Inbox and its panel: one filled, the rest outlined. */
 .ibx-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .ibx-buttons button { flex: 1 1 auto; }
-:is(.ibx-buttons, .ibx-steps) button, button.ibx-ghost, .ibx-link { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 32px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid var(--arp-btn); border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font: 500 14px var(--font-sans); text-decoration: none; white-space: nowrap; cursor: pointer; }
+:is(.ibx-buttons, .ibx-steps) button, button.ibx-ghost, .ibx-link { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 32px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid var(--arp-btn); border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font: 500 13px var(--font-sans); text-decoration: none; white-space: nowrap; cursor: pointer; }
 :is(.ibx-buttons, .ibx-steps) button.ibx-ghost, button.ibx-ghost, .ibx-link:not(.ibx-primary) { border-color: var(--arp-ghostEdge); background: var(--arp-ghost); color: var(--arp-ink); }
 :is(.ibx-buttons, .ibx-steps) button.ibx-ghost:hover:not(:disabled), button.ibx-ghost:hover:not(:disabled), .ibx-link:not(.ibx-primary):hover { background: var(--arp-hover); }
 .ibx-buttons button:not(.ibx-ghost, :disabled):hover { background: color-mix(in srgb, var(--arp-btn) 90%, black); }

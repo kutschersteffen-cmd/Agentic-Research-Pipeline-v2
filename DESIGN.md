@@ -138,7 +138,7 @@ components:
     textColor: "{colors.on-primary}"
     rounded: "{rounded.sm}"
     height: 32px
-    padding: 0 14px
+    padding: 0 12px
   button-primary-light:
     backgroundColor: "{colors.light.primary}"
     textColor: "{colors.light.on-primary}"
@@ -431,10 +431,10 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 ## Components
 
 ### Buttons
-- **Primary:** `--arp-btn` fill, `--arp-onBtn` text, 32px high, 14px side padding, 8px corners, 14px text, weight 500 (44px high on touch); hover darkens slightly, so the white text stays readable. No screen has a second primary colour.
+- **Primary:** `--arp-btn` fill, `--arp-onBtn` text, 32px high, 12px side padding, 8px corners, 13px text, weight 500 (44px high on touch): one size for every button on every screen, only the colour ranks them; hover darkens slightly, so the white text stays readable. No screen has a second primary colour.
 - **Ghost:** `--arp-ghost` fill, `--arp-ghostEdge` border, ink text; hover `--arp-hover`.
 - **Focus:** a 2px `--arp-navy` outline, 2px offset.
-- **In tables:** per-row actions are compact outlined buttons, never a column of solid primaries.
+- **In tables:** per-row actions are compact outlined buttons (28px, the same text), never a column of solid primaries.
 - **Disabled:** well fill and muted text; readable, never louder than live controls.
 
 ### Chips and Badges

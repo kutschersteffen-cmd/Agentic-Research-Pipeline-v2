@@ -38,7 +38,7 @@
 .ask-composer textarea { width: 100%; min-height: 68px; box-sizing: border-box; margin: 0; padding: 12px; resize: none; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--bg); color: var(--text); font: inherit; font-size: 15px; line-height: 22px; }
 .ask-composer textarea:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
 .ask-composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--arp-ink3); font-size: 12px; }
-.ask-composer-foot button { height: 32px; padding: 0 16px; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-size: 14px; font-weight: 500; }
+.ask-composer-foot button { height: 32px; padding: 0 12px; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-size: 13px; font-weight: 500; }
 .ask-composer-foot button:hover:not(:disabled) { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
 .ask-composer-foot button:disabled { opacity: 0.5; cursor: default; }
 

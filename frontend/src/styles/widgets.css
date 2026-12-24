@@ -9,7 +9,7 @@
 .wg-note { margin: 8px 0; color: var(--arp-ink2); font-size: 14px; }
 
 /* The app's `button` is a filled one with a top margin, on some screens under two classes; `:root:root` outranks them all. */
-:root:root :is(.wg-button, .wg-types button) { margin: 0; background: var(--arp-ground); color: var(--arp-ink); font: 400 14px/1.2 var(--font-sans); }
+:root:root :is(.wg-button, .wg-types button) { margin: 0; background: var(--arp-ground); color: var(--arp-ink); font: 400 13px/1.2 var(--font-sans); }
 :root:root :is(.wg-button, .wg-types button):hover:not(:disabled) { background: var(--arp-hover); }
 :root:root :is(.wg-button, .wg-types button)[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); }
 :root:root .wg-button { min-height: 0; height: 32px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); }

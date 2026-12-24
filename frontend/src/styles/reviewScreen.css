@@ -48,7 +48,7 @@
 .rv-source { padding: 16px; }
 .ctx-body .rv-ask { margin: 16px 16px 0; }
 .rv-actions, .rv-override { display: flex; flex-wrap: wrap; gap: 8px; }
-.rv-actions button, .rv-override button, .rv-open { height: 32px; margin: 0; padding: 0 16px; border: 1px solid var(--arp-btn); border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-size: 14px; cursor: pointer; }
+.rv-actions button, .rv-override button, .rv-open { height: 32px; margin: 0; padding: 0 12px; border: 1px solid var(--arp-btn); border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-size: 13px; cursor: pointer; }
 .rv-actions .rv-ghost, .rv-override .rv-ghost, .rv-open { border-color: var(--arp-ghostEdge); background: var(--arp-ghost); color: var(--arp-ink); }
 .rv-actions .rv-reject { color: var(--arp-red); }
 :is(.rv-actions, .rv-override) button:not(.rv-ghost, :disabled):hover { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
@@ -62,7 +62,7 @@
 .rv-source-bar a { flex: none; color: var(--arp-navy); font: 13px var(--font-sans); }
 .rv-source-zoom { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; white-space: nowrap; }
 .rv-source-doc { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-source-bar button { width: 26px; height: 26px; margin: 0; padding: 0; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-ghost); color: var(--arp-ink2); cursor: pointer; }
+.rv-source-bar button { width: 32px; height: 32px; margin: 0; padding: 0; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-ghost); color: var(--arp-ink2); cursor: pointer; }
 .rv-source-bar button:hover:not(:disabled, [aria-pressed="true"]) { background: var(--arp-hover); }
 .rv-source-bar button:disabled { opacity: 0.4; cursor: default; }
 /* The view switch has words, not a glyph: wide enough for them, so Passage and Full PDF do not print over each other (F2-15). */

@@ -139,7 +139,7 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
 
 /* More menu */
 .pe-more { position: relative; }
-.pe-more > summary { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); color: var(--arp-ink); cursor: pointer; list-style: none; }
+.pe-more > summary { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); color: var(--arp-ink); font-size: 13px; cursor: pointer; list-style: none; }
 @media (pointer: coarse) { .pe-more > summary { min-height: 44px; } }
 .pe-more > summary::-webkit-details-marker { display: none; }
 .pe-more[open] > summary, .pe-more > summary:hover { background: var(--arp-hover); }
