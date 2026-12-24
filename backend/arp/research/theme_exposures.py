@@ -9,7 +9,7 @@ import uuid
 from dataclasses import dataclass
 from decimal import Decimal
 
-from sqlalchemy import delete, insert, select
+from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
 from arp.db.company_merge import merged_into
@@ -131,10 +131,16 @@ def sync_run_exposures(session: Session, run_store, run_id: str) -> SyncResult:
                                  _lookup(session, run_store, run_id, taxonomy))
     exposure = CompanyThemeExposureModel
     stored = session.scalars(select(exposure).where(exposure.run_id == run_id)).all()
-    kept = [s for s in stored if any(_same_values(s, row) for row in rows)]
-    session.execute(delete(exposure).where(exposure.run_id == run_id, exposure.id.not_in([s.id for s in kept])))
-    if new := [row for row in rows if not any(_same_values(s, row) for s in kept)]:
-        session.execute(insert(exposure), new)
+    changed = {(row["company_id"], row["node_id"]): row for row in rows}
+    for old in stored:
+        key = (old.company_id, old.node_id)
+        if key in changed and _same_values(old, changed[key]):
+            del changed[key]
+        else:
+            session.delete(old)
+    session.flush()
+    if changed:
+        session.execute(insert(exposure), list(changed.values()))
     return counts
 
 
