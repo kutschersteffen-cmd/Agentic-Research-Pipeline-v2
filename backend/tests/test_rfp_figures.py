@@ -176,8 +176,8 @@ def test_ac_68_the_year_of_a_figure_may_be_written(env, pg):  # noqa: F811
 
 
 @needs_pg
-def test_ac_26_a_question_without_the_words_shows_no_placeholder(env, pg):  # noqa: F811
-    _seed(pg), _import(pg and __import__("pathlib").Path("/tmp/t"))
+def test_ac_26_a_question_without_the_words_shows_no_placeholder(env, pg, tmp_path):  # noqa: F811
+    _seed(pg), _import(tmp_path)
     one_question(env, "Please describe your firm.", DraftOut(use_entry=_entries()[0].id))
     assert all("{{" not in p for p in env.llm.shown)
 

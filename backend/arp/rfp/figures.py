@@ -80,10 +80,16 @@ def offerer(today: date, holdings: bool) -> Offer:
         logger.exception("RFP figures could not be set up")
         return lambda question, used=(): []
 
+    failed = False
+
     def safe(question: str, used: Iterable[Key] = ()) -> list[Figure]:
+        nonlocal failed
+        if failed:  # read once per run: the other questions are drafted without figures
+            return []
         try:
             return offer(question, used)
         except Exception:  # noqa: BLE001 - the question is drafted without figures
+            failed = True
             logger.exception("RFP figures could not be read")
             return []
 
