@@ -19,6 +19,7 @@ import { when } from "../lib/runs";
 import { docTypeLabel } from "../lib/argusFlow";
 import { decodeEntities } from "../lib/entities";
 import { WorkButton } from "./WorkButton";
+import { Icon } from "./Icon";
 
 function decisionBadgeClass(decision: string): string {
   if (decision === "approve") return "badge badge-high";
@@ -445,7 +446,7 @@ function ItemDecision({
       {!compact && <ItemStatus item={item} first={first} alone={me?.approves_own} />}
       <div className="toolbar decision-bar">
         {agree && (
-          <button onClick={() => void submit(agree)} disabled={busy} aria-busy={busy}>
+          <button onClick={() => void submit(agree)} disabled={busy} aria-busy={busy}><Icon name="Approve" />
             Agree
           </button>
         )}
@@ -647,7 +648,7 @@ function ItemDecision({
       {stale && (
         <p className="error-text" role="alert">
           {stale}{" "}
-          <WorkButton className="secondary" onClick={() => loadContext()}>
+          <WorkButton className="secondary" onClick={() => loadContext()}><Icon name="Refresh" />
             Reload
           </WorkButton>
         </p>

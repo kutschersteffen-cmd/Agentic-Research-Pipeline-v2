@@ -11,6 +11,7 @@ import { usePoll } from "../lib/poll";
 import { STATUS_BADGE } from "../lib/rfp";
 import { useChartWidth } from "../lib/useChartWidth";
 import type { RefineDocument, RefineThread, RefineTurn, RefineTurnOut, ReportManifest, RfpProject } from "../types";
+import { Icon } from "./Icon";
 
 const RUNNING_MS = 1000; // while a turn runs: the turn and the document
 const IDLE_MS = 3000; // otherwise: the document and the turn list, so other people's edits show
@@ -260,7 +261,7 @@ export function RefineStage({ refine, canEdit, idPrefix }: { refine: Refine; can
     <>
       {doc && canEdit && (
         <div className="refine-undo">
-          <button type="button" className="secondary" disabled={undoing || running !== null || turns === null} aria-busy={undoing || running !== null} onClick={() => void refine.undo()}>
+          <button type="button" className="secondary" disabled={undoing || running !== null || turns === null} aria-busy={undoing || running !== null} onClick={() => void refine.undo()}><Icon name="Undo" />
             Undo last turn
           </button>
           {undoError && <p className="error-text" role="alert">{undoError}</p>}
@@ -279,7 +280,7 @@ export function RefineStage({ refine, canEdit, idPrefix }: { refine: Refine; can
                   <div className="refine-export">
                     <p className="muted">Preview changed since last export</p>
                     {canEdit && (
-                      <button type="button" disabled={exporting || running !== null} aria-busy={exporting || running !== null} onClick={() => void refine.exportDeck()}>
+                      <button type="button" disabled={exporting || running !== null} aria-busy={exporting || running !== null} onClick={() => void refine.exportDeck()}><Icon name="Download" />
                         Export .pptx
                       </button>
                     )}

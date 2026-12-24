@@ -9,6 +9,7 @@ import { useEngagements } from "./engagementApi";
 import { yearOf } from "./engagementList";
 import { teamOf } from "./standards";
 import { useControlSettings, useSaveControl } from "./trackerApi";
+import { Icon } from "../../../components/Icon";
 
 type Member = S["TeamMember"];
 type Row = Member & { key: string };
@@ -49,10 +50,10 @@ function Form({ settings, leads }: { settings: S["ControlSettings"]; leads: stri
         </div>
         {team.length === 0 && <p className="muted">None yet.</p>}
         <p className="muted">The name is the one of the lead in ARP. People without an e-mail address are not stored.</p>
-        {mayChange && <button type="button" className="wg-button" onClick={() => setTeam((all) => [...all, row({})])}>Add person</button>}
+        {mayChange && <button type="button" className="wg-button" onClick={() => setTeam((all) => [...all, row({})])}><Icon name="Add" />Add person</button>}
       </section>
       {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
-      {mayChange && <div className="dk-actions"><button type="submit" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending}>Save</button>{save.isSuccess && <span className="muted" role="status">Saved</span>}</div>}
+      {mayChange && <div className="dk-actions"><button type="submit" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>{save.isSuccess && <span className="muted" role="status">Saved</span>}</div>}
     </form>
   );
 }

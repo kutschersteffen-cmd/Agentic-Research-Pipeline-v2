@@ -16,6 +16,7 @@ import { LoadStatus } from "./Loads";
 import { Parts } from "./LoadParts";
 import { NoAccess } from "./parts";
 import { useDenied } from "./useOverview";
+import { Icon } from "../../../components/Icon";
 
 /** `#/feeds/loads/<load_id>`: what one load brought, and the way to take it out again while its state collects. */
 export function LoadPage({ loadId }: { loadId: string }) {
@@ -45,7 +46,7 @@ function Content({ load }: { load: LoadDetail }) {
         </div>
         <span className="wg-actions">
           {load.rows > 0 && <FileLink className="button-link secondary" url={`${API_BASE}/api/data-hub/loads/${encodeURIComponent(load.load_id)}.csv`} name={`load-${load.load_id}.csv`}>Export rows</FileLink>}
-          {mayPrepare && collects && <button type="button" className="secondary" onClick={() => setAsking(true)}>Undo this load</button>}
+          {mayPrepare && collects && <button type="button" className="secondary" onClick={() => setAsking(true)}><Icon name="Undo" />Undo this load</button>}
         </span>
       </div>
       {load.parts.length > 0 && <Section title="What it brought"><Parts feed={load.feed} parts={load.parts} /></Section>}
@@ -61,7 +62,7 @@ function AskUndo({ load, onClose }: { load: LoadDetail; onClose: () => void }) {
     <Modal title="Undo this load?" onClose={onClose} compact noClose>
       <p>{load.rows === 1 ? "1 row leaves" : `${counted(load.rows, "row")} leave`} the new state. The data in use does not change. The load stays in the history, and the file can be loaded again.</p>
       <span className="wg-actions">
-        <button type="button" className="btn-primary" disabled={undo.isPending} aria-busy={undo.isPending} onClick={() => undo.mutate()}>Undo load</button>
+        <button type="button" className="btn-primary" disabled={undo.isPending} aria-busy={undo.isPending} onClick={() => undo.mutate()}><Icon name="Undo" />Undo load</button>
         <button type="button" className="secondary" onClick={onClose}>Keep it</button>
       </span>
       {undo.isError && <p className="error-text" role="alert">{refusalOf(undo.error)}</p>}

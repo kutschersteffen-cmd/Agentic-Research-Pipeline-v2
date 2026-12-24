@@ -11,6 +11,7 @@ import { useDeskSettings } from "../standardsApi";
 import { downloadReport, send, useReportChange, useReportDelete } from "./api";
 import { CasePicks } from "./CasePicks";
 import { figureRows, pointsOpen, reportPath, REPORTS, type Format, type Report } from "./reports";
+import { Icon } from "../../../../components/Icon";
 
 type Change = ReturnType<typeof useReportChange>;
 type SectionProps = { report: Report; section: S["DeskReportSection"]; change: Change; mayChange: boolean };
@@ -30,7 +31,7 @@ function Section({ report, section, change, mayChange }: SectionProps) {
         <form onSubmit={(e) => { e.preventDefault(); store(draft ?? ""); }}>
           <textarea rows={4} required={!!point} aria-label={section.title} value={draft ?? ""} onChange={(e) => setDraft(e.target.value)} />
           <span className="wg-actions">
-            <button type="submit" className="wg-button" disabled={change.isPending}>Save</button>
+            <button type="submit" className="wg-button" disabled={change.isPending}><Icon name="Save" />Save</button>
             {!point && <button type="button" className="wg-button" onClick={() => setDraft(null)}>Cancel</button>}
           </span>
         </form>
@@ -68,9 +69,9 @@ function NextStep({ report, change, mayChange }: { report: Report; change: Chang
       <p><b className={open && report.state === "draft" ? "dk-amber" : undefined}>{line}</b>{note && <small>{note}</small>}</p>
       {mayChange && (
         <span className="wg-actions">
-          {report.state === "draft" && <button type="button" className="btn-primary" disabled={open > 0 || change.isPending} onClick={() => run(() => send.forReading(report))}>Send for reading</button>}
+          {report.state === "draft" && <button type="button" className="btn-primary" disabled={open > 0 || change.isPending} onClick={() => run(() => send.forReading(report))}><Icon name="Send" />Send for reading</button>}
           {report.state === "in_review" && <button type="button" className="wg-button" onClick={() => setSendingBack(true)}>Send back</button>}
-          {report.state === "in_review" && mayApprove && <button type="button" className="btn-primary" disabled={change.isPending} onClick={() => run(() => send.approval(report))}>Approve</button>}
+          {report.state === "in_review" && mayApprove && <button type="button" className="btn-primary" disabled={change.isPending} onClick={() => run(() => send.approval(report))}><Icon name="Approve" />Approve</button>}
           {report.state === "approved" && <button type="button" className="wg-button" disabled={change.isPending} onClick={() => change.mutate(() => send.newVersion(report), { onSuccess: (r) => void navigate(reportPath(r.id).slice(1)) })}>Make a new version</button>}
         </span>
       )}
@@ -85,7 +86,7 @@ function Download({ report }: { report: Report }) {
   return (
     <span className="wg-actions">
       {report.kind !== "icswg" && <Switch label="Format" options={{ pdf: "PDF", docx: "Word" }} value={text} onChange={setText} />}
-      <button type="button" className="wg-button" disabled={file.isPending} aria-busy={file.isPending} onClick={() => file.mutate()}>Download</button>
+      <button type="button" className="wg-button" disabled={file.isPending} aria-busy={file.isPending} onClick={() => file.mutate()}><Icon name="Download" />Download</button>
       {file.isError && <span className="error-text" role="alert">{detailOf(file.error)}</span>}
     </span>
   );
@@ -104,7 +105,7 @@ function Delete({ report }: { report: Report }) {
   return (
     <div className="dk-delete">
       <p>Delete this draft and the texts written in it?</p>
-      <span className="wg-actions"><button type="button" className="wg-button" disabled={remove.isPending} onClick={() => remove.mutate()}>Delete</button><button type="button" className="wg-button" onClick={() => setAsking(false)}>Cancel</button></span>
+      <span className="wg-actions"><button type="button" className="wg-button" disabled={remove.isPending} onClick={() => remove.mutate()}><Icon name="Remove" />Delete</button><button type="button" className="wg-button" onClick={() => setAsking(false)}>Cancel</button></span>
       {remove.isError && <p className="error-text" role="alert">{detailOf(remove.error)}</p>}
     </div>
   );

@@ -1,6 +1,7 @@
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { dateText } from "../../../lib/runs";
 import { needsHoldings, readAgain, reason, undoChange, type Change } from "./queries";
+import { Icon } from "../../../components/Icon";
 
 const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 export const euros = (value: number | null) => (value === null ? "–" : `EUR ${WHOLE.format(value)}`);
@@ -17,7 +18,7 @@ export function NotRead({ query, what }: { query: { isPending: boolean; error: E
   return (
     <div role="alert">
       <p className="error-text">{`ARP could not read ${what}. Nothing was changed.`}</p>
-      <button type="button" onClick={() => void query.refetch()}>Try again</button>
+      <button type="button" onClick={() => void query.refetch()}><Icon name="Refresh" />Try again</button>
     </div>
   );
 }

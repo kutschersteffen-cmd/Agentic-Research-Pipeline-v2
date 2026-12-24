@@ -27,6 +27,7 @@ import { useMe } from "../lib/reviewer";
 import { SignedInAs } from "../components/SignedInAs";
 import { rowWalkthroughHref } from "../lib/walkthrough";
 import { passageLabel, passageSummary } from "../lib/passages";
+import { Icon } from "../components/Icon";
 
 /** What read the file, out of the list of tools a parser version names: "docling 2.140.0". The whole list is the cell's tooltip. */
 const parserName = (version: string) => (/\b(docling|esef|trafilatura)=([\d.]+)/.exec(version)?.slice(1, 3).join(" ")) ?? version;
@@ -120,7 +121,7 @@ function RunResultsView() {
         {listed?.length === 0 && <p className="muted">No extraction runs recorded yet.</p>}
         {runId && (
           <div className="toolbar">
-            <button onClick={() => loadResults()}>Refresh</button>
+            <button onClick={() => loadResults()}><Icon name="Refresh" />Refresh</button>
             <FileLink url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>
               Export CSV
             </FileLink>

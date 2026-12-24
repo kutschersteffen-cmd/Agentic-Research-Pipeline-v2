@@ -14,6 +14,7 @@ import { brokenCount, type Answers } from "./testTexts";
 import type { Arrival } from "./useArrival";
 import { useMayEdit } from "./useSchemaWork";
 import { WideSplit } from "./WideSplit";
+import { Icon } from "../../../components/Icon";
 
 const RUNS_LISTED = 50; // the runs endpoint names no more
 
@@ -130,8 +131,8 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
       {me && me.role !== "approver" && <p className="muted">An approver releases schemas.</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="toolbar">
-        {me?.role === "approver" && <button type="button" disabled={busy || waiting.reading || waiting.rules.length > 0} aria-busy={busy} onClick={() => void submit()}>Release</button>}
-        <button type="button" className="secondary" disabled={busy} onClick={() => back()}>Back to the draft</button>
+        {me?.role === "approver" && <button type="button" disabled={busy || waiting.reading || waiting.rules.length > 0} aria-busy={busy} onClick={() => void submit()}><Icon name="Approve" />Release</button>}
+        <button type="button" className="secondary" disabled={busy} onClick={() => back()}><Icon name="Back" />Back to the draft</button>
       </div>
     </WideSplit>
   );

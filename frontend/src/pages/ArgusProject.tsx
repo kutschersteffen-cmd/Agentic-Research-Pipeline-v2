@@ -18,6 +18,7 @@ import { ArgusReview } from "./ArgusReview";
 import { ArgusProjectCalibration } from "./ArgusProjectCalibration";
 import { ArgusProjectResults } from "./ArgusProjectResults";
 import { ArgusProjectWorkbench } from "./ArgusProjectWorkbench";
+import { Icon, PageIcon } from "../components/Icon";
 
 /** Pages that moved: their old addresses still open. */
 const MOVED: Record<string, string> = { settings: "setup", rules: "setup" };
@@ -32,7 +33,7 @@ function ProjectHead({ project, tab, open, phone, started }: { project: Project;
       <ScreenHead title={project.name} />
       <nav className="aprj-tabs" aria-label={`${project.name} pages`}>
         {PROJECT_TABS.filter(([t]) => !phone || PHONE_TABS.includes(t)).map(([t, text]) => (
-          <a key={t} href={projectHref(project.project_id, t)} aria-current={t === tab ? "page" : undefined} data-later={!started && !FIRST_TABS.includes(t) ? "" : undefined}>{text}{t === "review" && open > 0 && <span className="aprj-open"> {open.toLocaleString("en-US")}</span>}</a>
+          <a key={t} href={projectHref(project.project_id, t)} aria-current={t === tab ? "page" : undefined} data-later={!started && !FIRST_TABS.includes(t) ? "" : undefined}><PageIcon page={text} />{text}{t === "review" && open > 0 && <span className="aprj-open"> {open.toLocaleString("en-US")}</span>}</a>
         ))}
       </nav>
     </>
@@ -79,7 +80,7 @@ function NewProject() {
         </label>
         <p className="muted">You choose its companies, settings and schema on the project's own pages.</p>
         {create.isError && <p className="error-text" role="alert">{errorDetail(create.error)}</p>}
-        <button type="submit" disabled={!name.trim() || create.isPending} aria-busy={create.isPending}>Create project</button>
+        <button type="submit" disabled={!name.trim() || create.isPending} aria-busy={create.isPending}><Icon name="Add" />Create project</button>
       </form>
     </section>
   );

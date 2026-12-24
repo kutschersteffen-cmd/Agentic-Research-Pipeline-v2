@@ -6,6 +6,7 @@ import { setLeaveGuard } from "../../lib/leaveGuard";
 import { go, graphHref, stepHref } from "./address";
 import { Failure, Field, FileDrop, Note, Pill, Section, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { aboutOf, refOf, saveDescription, useThemeAction, type Description, type ThemeState } from "./themeApi";
+import { Icon } from "../../components/Icon";
 
 type Source = ThemeState["sources"][number];
 type Activity = { name: string; belongs: boolean };
@@ -49,7 +50,7 @@ export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; sig
       title="Theme Graph" theme={theme ?? undefined} name={name || undefined}
       intro="Every theme starts from a theme graph. Say what it is about and what does not belong. ARP builds the graph from this."
       actions={<>
-        {!theme && <a className="button-link secondary" href={graphHref("choose", { signal: signal?.radar_id })}>Back</a>}
+        {!theme && <a className="button-link secondary" href={graphHref("choose", { signal: signal?.radar_id })}><Icon name="Back" />Back</a>}
         <button
           type="button" className={built && !changed ? "secondary" : undefined} disabled={!ready || uploading || build.isPending} aria-busy={uploading || build.isPending}
           onClick={() => build.mutate({ name: name.trim(), description: description.trim(), sources, activities: all, signal_id: theme?.signal_id ?? signal?.radar_id ?? null })}
@@ -86,15 +87,15 @@ function Sources({ name, sources, onAdd, onRemove, onUpload }: { name: string; s
   const found = (find.data ?? []).filter((c) => !sources.some((s) => s.url === c.url));
   return (
     <Section title="Sources" actions={<>
-      <button type="button" className="secondary" disabled={!name.trim() || find.isPending} aria-busy={find.isPending} onClick={() => find.mutate()}>Find sources</button>
-      <button type="button" className="secondary" onClick={onUpload}>Upload PDF</button>
+      <button type="button" className="secondary" disabled={!name.trim() || find.isPending} aria-busy={find.isPending} onClick={() => find.mutate()}><Icon name="Search" />Find sources</button>
+      <button type="button" className="secondary" onClick={onUpload}><Icon name="Upload" />Upload PDF</button>
     </>}>
       <Failure of={find.error} />
       {sources.length === 0 && <p className="muted">No sources yet. They are optional: ARP can find official documents for you, or you upload a PDF.</p>}
-      {sources.length > 0 && <SourceTable label="Sources" rows={sources} action={(s) => <button type="button" className="secondary" aria-label={`Remove ${s.title}`} onClick={() => onRemove(s)}>Remove</button>} />}
+      {sources.length > 0 && <SourceTable label="Sources" rows={sources} action={(s) => <button type="button" className="secondary" aria-label={`Remove ${s.title}`} onClick={() => onRemove(s)}><Icon name="Remove" />Remove</button>} />}
       {find.data && (found.length > 0
         ? <>
-            <SourceTable label="Documents found" rows={found.map((c) => ({ title: c.name, publisher: hostOf(c.url), url: c.url }))} action={(s) => <button type="button" className="secondary" aria-label={`Add ${s.title}`} onClick={() => onAdd(s)}>Add</button>} />
+            <SourceTable label="Documents found" rows={found.map((c) => ({ title: c.name, publisher: hostOf(c.url), url: c.url }))} action={(s) => <button type="button" className="secondary" aria-label={`Add ${s.title}`} onClick={() => onAdd(s)}><Icon name="Add" />Add</button>} />
             <p className="muted">ARP proposes, you decide. Only added documents are kept with the theme.</p>
           </>
         : <p className="muted">No other documents found.</p>)}
@@ -135,7 +136,7 @@ export function Activities({ rows, onRemove }: { rows: Activity[]; onRemove?: (a
             <tr key={a.name}>
               <td>{a.name}</td>
               <td>{a.belongs ? <Pill tone="good">Yes</Pill> : <Pill>No</Pill>}</td>
-              {onRemove && <td><button type="button" className="secondary" aria-label={`Remove ${a.name}`} onClick={() => onRemove(a)}>Remove</button></td>}
+              {onRemove && <td><button type="button" className="secondary" aria-label={`Remove ${a.name}`} onClick={() => onRemove(a)}><Icon name="Remove" />Remove</button></td>}
             </tr>
           ))}
         </tbody>
@@ -152,7 +153,7 @@ function AddActivity({ typed, onType, canAdd, onAdd }: { typed: Activity; onType
     <div className="tb-fields">
       <Field label="Activity"><input value={typed.name} onChange={(e) => onType({ ...typed, name: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (canAdd) onAdd(); } }} placeholder="For example: makes electrolysers" maxLength={200} /></Field>
       <Field label="Belongs to the theme"><select value={typed.belongs ? "yes" : "no"} onChange={(e) => onType({ ...typed, belongs: e.target.value === "yes" })}><option value="yes">Yes</option><option value="no">No</option></select></Field>
-      <button type="button" className="secondary" disabled={!canAdd} onClick={onAdd}>Add activity</button>
+      <button type="button" className="secondary" disabled={!canAdd} onClick={onAdd}><Icon name="Add" />Add activity</button>
     </div>
   );
 }
@@ -172,7 +173,7 @@ function UploadSource({ onAdd, onClose }: { onAdd: (s: Source) => void; onClose:
       <Field label="Publisher"><input value={publisher} onChange={(e) => setPublisher(e.target.value)} placeholder="For example: IEA" maxLength={200} /></Field>
       <Failure of={send.error} />
       <div className="tb-actions">
-        <button type="button" disabled={!file || send.isPending} aria-busy={send.isPending} onClick={() => file && send.mutate(file)}>Add source</button>
+        <button type="button" disabled={!file || send.isPending} aria-busy={send.isPending} onClick={() => file && send.mutate(file)}><Icon name="Add" />Add source</button>
         <button type="button" className="secondary" onClick={onClose}>Cancel</button>
       </div>
     </SidePanel>

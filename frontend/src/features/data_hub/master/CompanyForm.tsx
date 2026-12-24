@@ -4,6 +4,7 @@ import { COUNTRY_NAMES } from "../../../lib/country";
 import { SCHEMES, companiesQuery, createCompany, readAgain, schemeName, type Scheme } from "./queries";
 import type { Done } from "./SecurityMasterPage";
 import { Failure } from "./Shared";
+import { Icon } from "../../../components/Icon";
 
 /** A new company: a name and at least one identifier. With `securityId` that security is matched to it. */
 export function CompanyForm({ securityId, submit, isin = "", onDone, onCancel }: { securityId?: string; submit: string; isin?: string; onDone: Done; onCancel: () => void }) {
@@ -39,7 +40,7 @@ export function CompanyForm({ securityId, submit, isin = "", onDone, onCancel }:
       <Failure error={create.error} />
       <div className="wg-actions sm-actions">
         {exists
-          ? <button type="button" className="wg-button" disabled={create.isPending} aria-busy={create.isPending} onClick={() => create.mutate(true)}>Create a second one</button>
+          ? <button type="button" className="wg-button" disabled={create.isPending} aria-busy={create.isPending} onClick={() => create.mutate(true)}><Icon name="Add" />Create a second one</button>
           : <button type="submit" className="wg-done" disabled={!ready || create.isPending} aria-busy={create.isPending}>{submit}</button>}
         <button type="button" className="wg-button" onClick={onCancel}>Cancel</button>
       </div>

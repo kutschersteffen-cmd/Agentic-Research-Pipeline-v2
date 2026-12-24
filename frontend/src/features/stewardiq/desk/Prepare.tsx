@@ -5,6 +5,7 @@ import { dayMonth } from "../../../lib/issuer360";
 import { downloadBrief } from "./engagementApi";
 import { engagementPath, lastContact, metaText, type OnePage } from "./engagements";
 import { valueText } from "./standards";
+import { Icon } from "../../../components/Icon";
 
 type Format = "docx" | "pdf";
 
@@ -20,7 +21,7 @@ export function Prepare({ page }: { page: OnePage }) {
         <a href={engagementPath(page.engagement_id)}>Back to the engagement</a>
         <span className="pf-end wg-actions">
           <select aria-label="Format" value={format} onChange={(e) => setFormat(e.target.value as Format)}><option value="docx">Word</option><option value="pdf">PDF</option></select>
-          <button type="button" className="wg-button" disabled={file.isPending} aria-busy={file.isPending} onClick={() => file.mutate()}>Export</button>
+          <button type="button" className="wg-button" disabled={file.isPending} aria-busy={file.isPending} onClick={() => file.mutate()}><Icon name="Download" />Export</button>
         </span>
       </div>
       {file.isError && <p className="error-text" role="alert">{detailOf(file.error)}</p>}

@@ -11,6 +11,7 @@ import { OneCompany } from "./OneCompany";
 import { changesQuery, toMatchQuery, twiceQuery, type Change } from "./queries";
 import { ChangeTable, Failure, NotRead, count, useUndo } from "./Shared";
 import { ToMatch } from "./ToMatch";
+import { Icon } from "../../../components/Icon";
 
 const TABS = [["match", "To match"], ["twice", "Listed twice"], ["companies", "All companies"], ["changes", "Changes"]] as const;
 /** What a tab may tell the page: the changes just made, which it can take back. */
@@ -35,7 +36,7 @@ export function SecurityMasterPage() {
   const message = (
     <div className="sm-message">
       {done && <span role="status">{done.text}</span>}
-      {done && done.changes.length > 0 && <button type="button" disabled={undo.isPending} aria-busy={undo.isPending} onClick={() => undo.mutate(done.changes.map((c) => c.change_id))}>Undo</button>}
+      {done && done.changes.length > 0 && <button type="button" disabled={undo.isPending} aria-busy={undo.isPending} onClick={() => undo.mutate(done.changes.map((c) => c.change_id))}><Icon name="Undo" />Undo</button>}
       <Failure error={undo.error} />
     </div>
   );

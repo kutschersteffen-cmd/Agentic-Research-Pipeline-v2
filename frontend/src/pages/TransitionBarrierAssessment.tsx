@@ -8,6 +8,7 @@ import { useRunOutcome } from "../lib/poll";
 import { BarrierCellDetail } from "./BarrierCellDetail";
 import type { BarrierCriterionDetail, BarrierMatrix, BarrierRating } from "../types";
 import "../styles/barriersPlans.css";
+import { Icon } from "../components/Icon";
 
 type Pillar = BarrierMatrix["criteria"][number]["category"];
 const PILLARS: Pillar[] = ["Technology", "Regulation", "Demand & Economics"];
@@ -380,7 +381,7 @@ function SourceRefresh() {
     <div className="card">
       <div className="section-heading">
         <h2>Source refresh</h2>
-        <button type="button" onClick={startRefresh}>
+        <button type="button" onClick={startRefresh}><Icon name="Refresh" />
           Re-check legal sources
         </button>
       </div>

@@ -7,6 +7,7 @@ import { taxonomyOfSchemaId } from "../../data_hub/definitions/schemaEdit";
 import { FieldTable } from "./FieldTable";
 import { useEarlier, useRuns, useVersions } from "./queries";
 import { changesText, choosable } from "./tables";
+import { Icon } from "../../../components/Icon";
 
 /** `completed` reads `Finished`, as on Argus View; the other states read as they are called. */
 function runState(run: SchemaRun): string {
@@ -69,9 +70,9 @@ export function SchemaVersions({ latest, mayEdit, generated, onEdit, onBack, onR
         <Runs schemaId={latest.schema_id} />
         {regenerate.isError && <p className="error-text" role="alert">{apiMessage(regenerate.error)}</p>}
         <div className="toolbar">
-          {mayEdit && <button type="button" className="secondary" disabled={!shown} onClick={() => shown && onEdit(shown)}>Edit as a new version</button>}
-          {mayEdit && theme && <button type="button" className="secondary" disabled={regenerate.isPending} aria-busy={regenerate.isPending} onClick={() => regenerate.mutate()}>New version from the theme</button>}
-          <button type="button" className="secondary" onClick={onBack}>Back</button>
+          {mayEdit && <button type="button" className="secondary" disabled={!shown} onClick={() => shown && onEdit(shown)}><Icon name="Edit" />Edit as a new version</button>}
+          {mayEdit && theme && <button type="button" className="secondary" disabled={regenerate.isPending} aria-busy={regenerate.isPending} onClick={() => regenerate.mutate()}><Icon name="Add" />New version from the theme</button>}
+          <button type="button" className="secondary" onClick={onBack}><Icon name="Back" />Back</button>
         </div>
       </section>
       <section className="swb-right" aria-label="Fields of the version">

@@ -426,6 +426,26 @@ describe("Rule editor", () => {
     expect(api.save.mock.calls[0][0].content.positions.at(-1)).toMatchObject({ issue_id: "own.serious_controversy", required: false });
   });
 
+  it("gives a rule written from scratch without a reason its sentence, because a position needs one", async () => { // AC-100
+    mount();
+    await screen.findByRole("button", { name: "Severance" });
+    fireEvent.click(await screen.findByRole("button", { name: "New rule" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Start from scratch/ }));
+    const editor = await screen.findByRole("dialog", { name: "New rule" });
+    fireEvent.change(within(editor).getByLabelText("Rule name"), { target: { value: "Low attendance" } });
+    fireEvent.change(within(editor).getAllByLabelText("Criterion")[0], { target: { value: "attendance_pct" } });
+    fireEvent.change(within(editor).getByLabelText("Comparison"), { target: { value: "<" } });
+    fireEvent.change(within(editor).getByLabelText("Value"), { target: { value: "80" } });
+    fireEvent.click(within(editor).getByRole("button", { name: "Add rule" }));
+    await waitFor(() => expect(screen.getByText(/1 rule changed/)).toBeTruthy());
+    click("Save version");
+    await waitFor(() => expect(api.save).toHaveBeenCalled());
+    const content = api.save.mock.calls[0][0].content;
+    const rule = (content.rules as Rule[]).at(-1) as Rule;
+    expect(rule.rationale).toMatch(/80/);
+    expect(content.positions.at(-1).rationale).toBe(rule.rationale);
+  });
+
   it("starts a rule from scratch", async () => {
     mount();
     await screen.findByRole("button", { name: "Severance" });

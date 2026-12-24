@@ -1,3 +1,4 @@
+import { Icon, PageIcon } from "../../components/Icon";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { usePresentations } from "../../components/PresentThread";
@@ -37,12 +38,12 @@ export function AgentList({ hash, search, chat, onPick }: { hash: string; search
   // An RFP's changes stand on its own page.
   const hrefOf = (r: (typeof rows)[number]) => (r.kind === "refine" && r.id.startsWith("rfp/") ? `#/agent?mode=rfp&project=${r.id.slice(4)}` : agentHref({ kind: r.kind, id: r.id }));
   const failed = [inbox, rfps, chats, plans, asks, explorations].some((q) => q.isError) || refines.error || presentations.error;
-  const link = (href: string, text: string, on: boolean) => <li><a href={href} aria-current={on ? "page" : undefined}><span>{text}</span></a></li>;
+  const link = (href: string, text: string, on: boolean) => <li><a href={href} aria-current={on ? "page" : undefined}><PageIcon page={text} /><span>{text}</span></a></li>;
 
   return (
     <aside className="wb-list ag-list" aria-label="Agent ARP" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
       <h2>Agent ARP</h2>
-      {chat.canAsk && <a className="button-link secondary ag-new" href="#/agent" onClick={() => { chat.newChat(); chat.setDraft(""); }}>New chat</a>}
+      {chat.canAsk && <a className="button-link secondary ag-new" href="#/agent" onClick={() => { chat.newChat(); chat.setDraft(""); }}><Icon name="Add" />New chat</a>}
       {failed && <p className="error-text wb-note" role="alert">Some chats could not be loaded. Reload the page to try again.</p>}
       <h3>Waiting for you</h3>
       {waiting.length === 0 ? <p className="wb-note">Nothing is waiting.</p> : (

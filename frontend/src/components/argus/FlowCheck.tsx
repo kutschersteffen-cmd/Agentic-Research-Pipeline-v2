@@ -8,6 +8,7 @@ import { rulesLine } from "../../lib/argusFlowRules";
 import { versioned } from "../../lib/argusStart";
 import { SETTING_ROWS, settingText } from "../../lib/argusProjects";
 import type { ArgusFlow as Flow, ArgusProfile, DataPointSchema } from "../../types";
+import { Icon } from "../Icon";
 
 const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -116,7 +117,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
           </dl>
         </div>
       </div>
-      <StartBar flow={flow} busy={busy} onSaved={onSaved} start={!started ? <button type="button" className="flow-start-go" disabled={busy || missing.length > 0} aria-busy={busy} onClick={onStart}>Start</button>
+      <StartBar flow={flow} busy={busy} onSaved={onSaved} start={!started ? <button type="button" className="flow-start-go" disabled={busy || missing.length > 0} aria-busy={busy} onClick={onStart}><Icon name="Start" />Start</button>
         : flow.run_id && <a className="button-link secondary" href={`#/argus/glasbox/${encodeURIComponent(flow.run_id)}`}>Open progress</a>}>
           {started ? (
             <>

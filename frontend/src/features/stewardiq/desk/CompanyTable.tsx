@@ -5,6 +5,7 @@ import { useListChange } from "./api";
 import { engagedText, isPastYear, millions, resultText, themesText, type Listed } from "./engagementList";
 import { StageDots } from "./StageDots";
 import { useThemeNames } from "./standardsApi";
+import { Icon } from "../../../components/Icon";
 
 const ROWS_DRAWN = 300; // of the many held companies; search and filters bring up the rest
 const SEARCH_FROM = 10; // rows; counted before the filters, so that the search field stays where it is
@@ -30,7 +31,7 @@ function WhyNot({ year, company: c, mayChange }: { year: number; company: Listed
     <form className="dk-reason" onSubmit={(e) => { e.preventDefault(); save.mutate({ kind: "not-engaged", company: c.company_uuid, reason }, { onSuccess: () => setEditing(false) }); }}>
       {!c.not_engaged_reason && <span className="dk-amber">Reason missing</span>}
       {mayChange && <input aria-label={`Why ${c.name} was not engaged`} value={reason} onChange={(e) => setReason(e.target.value)} />}
-      {mayChange && <button type="submit" className="wg-button" disabled={!reason.trim() || save.isPending}>Save</button>}
+      {mayChange && <button type="submit" className="wg-button" disabled={!reason.trim() || save.isPending}><Icon name="Save" />Save</button>}
       {c.not_engaged_reason && <button type="button" className="link-button" onClick={() => setEditing(false)}>Cancel</button>}
       {save.isError && <span className="error-text" role="alert">{detailOf(save.error)}</span>}
     </form>

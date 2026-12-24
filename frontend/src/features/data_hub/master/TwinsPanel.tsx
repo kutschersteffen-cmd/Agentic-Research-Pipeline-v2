@@ -4,6 +4,7 @@ import { SidePanel } from "../../../components/workbench/SidePanel";
 import { keepApart, mergeInto, mergePreviewQuery, readAgain, schemeName, type Change, type TwinEntry, type TwinGroup } from "./queries";
 import type { Done } from "./SecurityMasterPage";
 import { Failure, NotRead, count, euros } from "./Shared";
+import { Icon } from "../../../components/Icon";
 
 const about = (e: TwinEntry): [string, string][] => [
   ...e.identifiers.map((i): [string, string] => [schemeName(i.scheme), i.value]),
@@ -32,7 +33,7 @@ export function TwinsPanel({ group, onDone, onClose }: { group: TwinGroup; onDon
     onSettled: () => readAgain(queryClient),
   });
   const preview = useQuery({ ...mergePreviewQuery(main, drops), enabled: step === "merge" && save.isIdle }); // not again once they are merged
-  const back = <button type="button" className="wg-button" onClick={() => { save.reset(); setStep("compare"); }}>Back</button>;
+  const back = <button type="button" className="wg-button" onClick={() => { save.reset(); setStep("compare"); }}><Icon name="Back" />Back</button>;
   const first = (advice: TwinGroup["advice"]) => (group.advice === advice ? "wg-done" : "wg-button");
   return (
     <SidePanel title={group.name} tab="Compare" onClose={onClose}>

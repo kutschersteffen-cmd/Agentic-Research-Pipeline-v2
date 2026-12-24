@@ -7,6 +7,7 @@ import { RdLabHead } from "../components/RdLabHead";
 import { KINDS, STAGES, driverHash, linksText } from "../lib/drivers";
 import { errorDetail } from "../lib/themeLayers";
 import { useMe } from "../lib/reviewer";
+import { Icon } from "../components/Icon";
 
 const EMPTY = "No drivers yet. Import a folder with arp drivers import.";
 
@@ -27,7 +28,7 @@ export function Drivers() {
   return (
     <div className="page scr-page drv-page">
       <RdLabHead title="Drivers" purpose="Laws, policies and technology steps that move themes, and the activities and companies they reach."
-        actions={canWrite && !creating ? <button type="button" onClick={() => setCreating(true)}>New driver</button> : undefined} />
+        actions={canWrite && !creating ? <button type="button" onClick={() => setCreating(true)}><Icon name="Add" />New driver</button> : undefined} />
       {creating ? <NewDriver onCancel={() => setCreating(false)} /> : (
         <>
           <div className="drv-bar">
@@ -113,7 +114,7 @@ function NewDriver({ onCancel }: { onCancel: () => void }) {
       <Field label="Search words"><input name="keywords" placeholder="comma separated" /></Field>
       {error && <p className="error-text drv-wide" role="alert">{error}</p>}
       <p className="drv-actions drv-wide">
-        <button type="submit" disabled={create.isPending} aria-busy={create.isPending}>Save driver</button>
+        <button type="submit" disabled={create.isPending} aria-busy={create.isPending}><Icon name="Save" />Save driver</button>
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
       </p>
     </form>

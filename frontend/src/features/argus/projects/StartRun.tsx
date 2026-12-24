@@ -8,6 +8,7 @@ import { dollars } from "../../../lib/runReview";
 import type { Project, RunPlan } from "../../../types";
 import { usePhone } from "./Missing";
 import { useCanEdit } from "./useCanEdit";
+import { Icon } from "../../../components/Icon";
 
 type Scope = "new" | "all" | "failed";
 const SCOPES: [Scope, string][] = [["new", "Companies with a new report"], ["all", "All companies"], ["failed", "Only failed companies"]];
@@ -75,7 +76,7 @@ function StartRunDialog({ project, onClose }: { project: Project; onClose: () =>
         <p className="muted">Approved values stay until a person decides a new one.</p>
         {start.isError && <p className="error-text" role="alert">{errorDetail(start.error)}</p>}
         <div className="row-actions">
-          <button type="button" className="primary-button" disabled={!plan || plan.blocked.length > 0 || count === 0 || start.isPending} aria-busy={start.isPending} onClick={() => start.mutate()}>Start</button>
+          <button type="button" className="primary-button" disabled={!plan || plan.blocked.length > 0 || count === 0 || start.isPending} aria-busy={start.isPending} onClick={() => start.mutate()}><Icon name="Start" />Start</button>
           <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
         </div>
       </div>
@@ -92,7 +93,7 @@ export function StartRun({ project }: { project: Project }) {
   return (
     <div className="aprj-start">
       {missing && (phone ? <span className="muted">{missing}</span> : <a href={projectHref(project.project_id, "setup")}>{missing}</a>)}
-      <button type="button" className="primary-button" disabled={!!missing} onClick={() => setOpen(true)}>Start a run</button>
+      <button type="button" className="primary-button" disabled={!!missing} onClick={() => setOpen(true)}><Icon name="Start" />Start a run</button>
       {open && <StartRunDialog project={project} onClose={() => setOpen(false)} />}
     </div>
   );

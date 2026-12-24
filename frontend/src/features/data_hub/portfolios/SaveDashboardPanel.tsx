@@ -4,6 +4,7 @@ import { SidePanel } from "../../../components/workbench/SidePanel";
 import { detailOf } from "../../../lib/board";
 import { READY_MADE, dashboardsQuery, deleteDashboard, isReadyMade, opened, saveDashboard, type OpenDashboard } from "./dashboards";
 import { titleOf } from "./widgets";
+import { Icon } from "../../../components/Icon";
 
 /** Saves the open dashboard under a name. The name decides which saved dashboard it is: a new name makes a new one. */
 export function SaveDashboardPanel({ dashboard, onOpen, onClose }: { dashboard: OpenDashboard; onOpen: (dashboard: OpenDashboard) => void; onClose: () => void }) {
@@ -46,15 +47,15 @@ export function SaveDashboardPanel({ dashboard, onOpen, onClose }: { dashboard: 
         </p>
         {taken && <p className="error-text" role="alert">A ready-made dashboard has this name. Choose another one.</p>}
         {same && !save.isSuccess && <p className="muted">{`This replaces the saved dashboard "${same.name}".`}</p>}
-        <button type="submit" className="wg-done" disabled={save.isPending || taken || !name.trim()} aria-busy={save.isPending}>Save dashboard</button>
+        <button type="submit" className="wg-done" disabled={save.isPending || taken || !name.trim()} aria-busy={save.isPending}><Icon name="Save" />Save dashboard</button>
         {save.isSuccess && <p role="status">{`Saved as "${save.data.name}". You find it under My dashboards.`}</p>}
         {failure && <p className="error-text" role="alert">{`That did not work. ${detailOf(failure)}`}</p>}
-        {dashboard.id && !deleting && <button type="button" className="wg-button" onClick={() => setDeleting(true)}>Delete this dashboard</button>}
+        {dashboard.id && !deleting && <button type="button" className="wg-button" onClick={() => setDeleting(true)}><Icon name="Remove" />Delete this dashboard</button>}
         {dashboard.id && deleting && (
           <>
             <p>{`Delete "${dashboard.name}" for everybody?`}</p>
             <div className="wg-actions">
-              <button type="button" className="wg-button" disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => remove.mutate(dashboard.id!)}>Delete</button>
+              <button type="button" className="wg-button" disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => remove.mutate(dashboard.id!)}><Icon name="Remove" />Delete</button>
               <button type="button" className="wg-button" onClick={() => setDeleting(false)}>Keep</button>
             </div>
           </>

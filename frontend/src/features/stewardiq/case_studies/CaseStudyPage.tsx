@@ -11,6 +11,7 @@ import { errorDetail } from "../proxybeacon/votes";
 import { CaseStudyPanel } from "./CaseStudyPanel";
 import { FigureBox } from "./FigureBox";
 import { Changed, LIMITS, caseStudyApi, caseStudyKeys, day, isEditor, isOfLastContact, periodText, type CaseStudyState, type Content, type Entry, type Part } from "./caseStudies";
+import { Icon } from "../../../components/Icon";
 
 type Save = (value: string | null, done: () => void) => void;
 /** What a person may do with a part: `value` is the text with the company's name, which is the one to edit. */
@@ -47,7 +48,7 @@ function PartForm({ part, label, editing, onClose }: { part: Part; label: string
       <span className="muted cs-count">{value.length} / {LIMITS[part]}</span>
       {editing.value !== base && <p className="cs-gap" role="note">Someone saved this part first. Their text: {editing.value || "(empty)"}</p>}
       <span className="cs-actions">
-        <button type="submit" disabled={editing.saving} aria-busy={editing.saving}>Save</button>
+        <button type="submit" disabled={editing.saving} aria-busy={editing.saving}><Icon name="Save" />Save</button>
         <button type="button" className="secondary" onClick={onClose}>Cancel</button>
       </span>
     </form>
@@ -66,8 +67,8 @@ function TextPart({ part, label, isTitled = false, text, editing, gapHref }: { p
           {editing?.writtenBefore && <Outdated editing={editing} />}
           {editing && (
             <span className="cs-actions">
-              <button type="button" className="wg-button" aria-label={`Edit ${label}`} onClick={() => setOpen(true)}>Edit</button>
-              {editing.overridden && !editing.writtenBefore && <button type="button" className="wg-button" disabled={editing.saving} onClick={() => editing.onSave(null, () => undefined)}>Back to the record</button>}
+              <button type="button" className="wg-button" aria-label={`Edit ${label}`} onClick={() => setOpen(true)}><Icon name="Edit" />Edit</button>
+              {editing.overridden && !editing.writtenBefore && <button type="button" className="wg-button" disabled={editing.saving} onClick={() => editing.onSave(null, () => undefined)}><Icon name="Back" />Back to the record</button>}
             </span>
           )}
         </>
@@ -153,7 +154,7 @@ export function CaseStudyPage({ companyId, issueId }: { companyId: string; issue
       <Waiting query={study} />
       {state && (
         <article className="dk-engagement cs-page">
-          {!docked && <span><button type="button" className="wg-button" onClick={showPanel}>Versions and release</button></span>}
+          {!docked && <span><button type="button" className="wg-button" onClick={showPanel}><Icon name="History" />Versions and release</button></span>}
           {notice && <p className="cs-gap" role="alert">{notice}</p>}
           {picked === null ? <Parts key={state.naming} content={state[state.naming].content} state={state} companyId={companyId} issueId={issueId} onChanged={setNotice} /> : (
             <>

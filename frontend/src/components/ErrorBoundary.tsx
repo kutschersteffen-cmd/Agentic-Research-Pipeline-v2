@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Icon } from "./Icon";
 
 interface State { error: Error | null }
 
@@ -63,7 +64,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <p>{this.props.root
           ? "Something went wrong while showing it. Try again, or reload the page."
           : "Something went wrong while showing it. The rest of the app still works: try again, or open another screen."}</p>
-        <button type="button" onClick={this.reset}>Try again</button>
+        <button type="button" onClick={this.reset}><Icon name="Refresh" />Try again</button>
         <details>
           <summary>Error details</summary>
           <pre>{error.message}</pre>

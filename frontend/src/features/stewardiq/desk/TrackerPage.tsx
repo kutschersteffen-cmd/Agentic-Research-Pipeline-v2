@@ -9,6 +9,7 @@ import { engagementPath, newEngagementPath } from "./engagements";
 import { hours, mailText, meetingsOf, NONE, OPEN, ORDER, REMINDERS_PAGE, STATES, whenText, type Meeting, type State } from "./tracker";
 import { TrackerForm, type Act } from "./TrackerForms";
 import { tracker, useTracker, useTrackerChange } from "./trackerApi";
+import { Icon } from "../../../components/Icon";
 
 type Open = (act: Act, meeting: Meeting) => void;
 type Change = ReturnType<typeof useTrackerChange>;
@@ -16,7 +17,7 @@ type Change = ReturnType<typeof useTrackerChange>;
 function Actions({ m, open, change }: { m: Meeting; open: Open; change: Change }) {
   const link = (act: Act, text: string) => <button type="button" className="link-button" onClick={() => open(act, m)}>{text}</button>;
   if (m.state === "missing")
-    return <><button type="button" className="wg-button" onClick={() => open("create", m)}>Create entry</button>{link("link", "Link entry")}{link("dismiss", "Not an engagement")}</>;
+    return <><button type="button" className="wg-button" onClick={() => open("create", m)}><Icon name="Add" />Create entry</button>{link("link", "Link entry")}{link("dismiss", "Not an engagement")}</>;
   if (m.state === "to_check") return <><button type="button" className="wg-button" onClick={() => open("assign", m)}>Is an engagement</button>{link("dismiss", "Not an engagement")}</>;
   if (m.state === "upcoming") {
     if (!m.company_uuid) return <button type="button" className="wg-button" onClick={() => open("assign", m)}>Choose company</button>;
