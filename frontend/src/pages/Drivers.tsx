@@ -10,7 +10,7 @@ import { useMe } from "../lib/reviewer";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
 
-const EMPTY = "No drivers yet. Add the first one with New driver.";
+const EMPTY = "No drivers yet. Import a folder with arp drivers import.";
 
 /** `#/drivers`: the drivers (spec theme-drivers, slice 3), filtered by kind and stage, and the form for a new one. */
 export function Drivers() {

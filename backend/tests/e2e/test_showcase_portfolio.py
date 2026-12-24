@@ -86,7 +86,6 @@ def test_drafting_shows_a_running_status_line_and_a_draft_can_be_opened_and_disc
     page.route("**/api/reports", reports)
     page.route("**/api/reports/rpt_draft0000000", one)
     page.route("**/api/reports/rpt_draft0000000/plan", lambda route: route.fulfill(json=PLAN))
-    page.on("dialog", lambda dialog: dialog.accept())
     page.goto(f"{URL}/#/reporting")
     page.get_by_text("Build the plan by hand").click()  # steps 1 and 2 are folded under the deck brief
     page.get_by_label("Title", exact=True).fill("My draft")
@@ -108,6 +107,7 @@ def test_drafting_shows_a_running_status_line_and_a_draft_can_be_opened_and_disc
     row.get_by_role("button", name="My draft").click()  # its title opens it
     page.get_by_role("heading", name="3. Review & render").wait_for()
     row.get_by_role("button", name="Discard").click()
+    page.get_by_role("dialog", name="Discard this draft?").get_by_role("button", name="Discard").click()  # the app's own question
     page.get_by_text("No presentations yet. Start one in the box below.").wait_for()
     assert state["deleted"] and page.get_by_role("heading", name="3. Review & render").count() == 0
 
@@ -233,9 +233,9 @@ def test_focus_goes_to_the_reports_heading_after_discarding_a_draft(page):
 
     page.route("**/api/reports", lambda route: route.fulfill(json={"reports": state["reports"]}))
     page.route("**/api/reports/rpt_draft0000000", one)
-    page.on("dialog", lambda dialog: dialog.accept())
     page.goto(f"{URL}/#/reporting")
     page.get_by_role("row").filter(has_text="My draft").get_by_role("button", name="Discard").focus()
     page.keyboard.press("Enter")
+    page.get_by_role("dialog", name="Discard this draft?").get_by_role("button", name="Discard").click()  # the app's own question
     page.get_by_text("No presentations yet. Start one in the box below.").wait_for()
     assert focused(page) == ["H2", "All presentations"]
