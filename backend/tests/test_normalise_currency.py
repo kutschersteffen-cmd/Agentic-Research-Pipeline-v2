@@ -38,6 +38,10 @@ def _typed(text: str, *, raw="39,968", unit="In millions", quote="Net sales $ 39
     (CANADIAN + "Foreign operations are translated into U.S. dollars.", "CAD"),
     ("The statements are presented in euros. For convenience they are translated into U.S. dollars.", "EUR"),
     (CANADIAN + "Senior notes (US$ in millions)", None),
+    (COVER_10K + "The Canadian dollar is our reporting currency.", "CAD"),
+    (COVER_10K + "The Canadian dollar is our currency. Notes (US$ in millions)", None),  # one table's header against another dollar
+    (COVER_10K + "Prices are stated in U.S. dollars per barrel. ($Cdn in millions)", None),
+    (COVER_10K + "All dollars are Canadian.", None),
     ("Our bonds are denominated in U.S. dollars.", None),  # says nothing about the report's own amounts
     ("x" * 6000 + "see our Form 10-K", None),
     ("", None),
