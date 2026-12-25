@@ -111,7 +111,7 @@ export function CompaniesPage() {
       {saved && <p className="muted">{saved.name}</p>}
       {error && <LoadError what={onServer || shown === "held" ? "The companies" : "The company groups"} error={error} />}
       {!error && rows.length === 0 && (onServer ? list.isSuccess : true) && (
-        scope === "all" && !saved && !typed && !nace && !country && !list.isPlaceholderData
+        scope === "all" && !saved && !typed && !q && !nace && !country && !list.isPlaceholderData
           ? <EmptyCard title="No companies loaded yet" text="They come in with the files you load in Feeds."><a className="button-link btn-primary" href="#/feeds"><Icon name="Upload" />Open Feeds</a></EmptyCard>
           : <p className="muted">{typed || nace || country || saved || scope === "all" ? "No company matches." : EMPTY[scope]}</p>
       )}

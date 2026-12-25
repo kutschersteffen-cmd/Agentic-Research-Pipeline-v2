@@ -92,6 +92,17 @@ describe("the company list (AC-21..24)", () => {
     expect(screen.queryByText("No companies loaded yet")).toBeNull();
   });
 
+  it("does not call the list empty while a cleared search without a hit is read again", async () => {
+    listAnswer = (q) => (q.get("q") ? page(0, 0, 0) : page(1, 3, 3));
+    renderPage("/companies?scope=all");
+    await screen.findByRole("table");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzqq" } });
+    await screen.findByText("No company matches.");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    expect(screen.queryByText("No companies loaded yet")).toBeNull();
+    await screen.findByRole("table");
+  });
+
   it("AC-22: reaching the end of the table asks for the next 100 rows, once", async () => {
     let reachEnd: () => void = () => undefined;
     vi.stubGlobal("IntersectionObserver", class {
