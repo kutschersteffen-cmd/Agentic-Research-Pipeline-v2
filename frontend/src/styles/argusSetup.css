@@ -200,7 +200,7 @@
 .flow-check-head > span { font-size: 13px; }
 .flow-check-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
 .flow-check-tools .list-search { flex: 1 1 160px; min-width: 0; margin: 0; }
-#main .flow-check-tools .list-search input { flex-basis: 190px; width: 100%; }
+#main .flow-check-tools .list-search input { flex-basis: 215px; width: 100%; }
 .flow-check-tools .chips { margin: 0; }
 #main .flow-check-tools .list-search + *, #main .gb-overview .list-search + * { height: auto; } /* scroll.css gives the element after a search the height of a list window */
 .flow-check-tools .button-link { margin: 0 0 0 auto; }
