@@ -68,10 +68,12 @@ function RefusedReport({ error }: { error: Error & { misses?: ReportMiss[] } }) 
   );
 }
 
-/** What a report asks for, for the table: `Year, fund (optional)`. The add-on and the sector come from a link, never from the person. */
-const needs = (r: Report): string => {
-  const text = r.scope.filter((f) => f.name !== "addon" && f.name !== "sector").map((f) => (f.required ? f.label : `${f.label} (optional)`)).join(", ").toLowerCase();
-  return text.charAt(0).toUpperCase() + text.slice(1);
+/** What each report is for, and its icon, on the card that picks it. */
+const ABOUT: Record<string, { icon: "Engagement" | "Review" | "Company" | "Results"; text: string }> = {
+  stewardship: { icon: "Engagement", text: "Engagements, votes and results of one year" },
+  "voting-season": { icon: "Review", text: "All votes of one season, for one fund or all" },
+  company: { icon: "Company", text: "Everything about one company on a few pages" },
+  "project-results": { icon: "Results", text: "The reviewed values of one Argus project" },
 };
 type Made = { report: string; name: string; at: string; blob: Blob };
 
@@ -101,37 +103,35 @@ export function StandardReports({ onSelection }: { onSelection?: (selection: Pan
   if (!reports.data) return <p className="ag-lead loading" role="status">Loading the reports…</p>;
   return (
     <>
-      <p className="ag-lead">Fixed layout, filled with current data. The figures come from the data, not from a model.</p>
-      <div className="ag-rows">
-        <table aria-label="Standard reports">
-          <thead><tr><th>Report</th><th>Needs</th></tr></thead>
-          <tbody>
-            {reports.data.map((r) => (
-              <tr key={r.id} aria-current={r === report ? "true" : undefined}>
-                <td><button type="button" onClick={() => setPicked(r.id)}>{r.title}</button></td>
-                <td>{needs(r)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <p className="ag-lead">Fixed layout with the current data. The figures come from the data, not from a model.</p>
+      <div className="sr-cards" role="group" aria-label="Standard reports">
+        {reports.data.map((r) => (
+          <button key={r.id} type="button" className="secondary sr-card" data-box="card" aria-label={r.title} aria-describedby={`sr-${r.id}`} aria-pressed={r === report} onClick={() => setPicked(r.id)}>
+            <strong>{ABOUT[r.id] && <Icon name={ABOUT[r.id].icon} />}{r.title}</strong>
+            <span id={`sr-${r.id}`}>{ABOUT[r.id]?.text}</span>
+          </button>
+        ))}
       </div>
       {report && <ReportForm key={`${report.id}${search}`} report={report} initial={initialScope(report.id, search)} onMade={(m) => setMade((all) => [m, ...all])} />}
-      {made.length > 0 && (
-        <div className="ag-rows ag-picker">
-          <table aria-label="Files">
-            <thead><tr><th>File</th><th>Created</th><th><span className="visually-hidden">Download</span></th></tr></thead>
-            <tbody>
-              {made.map((m, i) => (
-                <tr key={made.length - i}>
-                  <td className="ag-file">{m.name}</td>
-                  <td>{m.at}</td>
-                  <td className="ag-num"><button type="button" onClick={() => saveBlob(m.blob, m.name)}><Icon name="Download" />Download</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <section className="sr-made" aria-labelledby="sr-made-title">
+        <h2 id="sr-made-title">Created here</h2>
+        {made.length === 0 ? <p className="muted">Your reports appear here with a download button.</p> : (
+          <div className="ag-rows ag-picker">
+            <table aria-label="Files">
+              <thead><tr><th>File</th><th>Created</th><th><span className="visually-hidden">Download</span></th></tr></thead>
+              <tbody>
+                {made.map((m, i) => (
+                  <tr key={made.length - i}>
+                    <td className="ag-file">{m.name}</td>
+                    <td>{m.at}</td>
+                    <td className="ag-num"><button type="button" onClick={() => saveBlob(m.blob, m.name)}><Icon name="Download" />Download</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </>
   );
 }
@@ -161,10 +161,12 @@ function ReportForm({ report, initial, onMade }: { report: Report; initial: Scop
       <h2>{report.title}</h2>
       <form onSubmit={(e) => { e.preventDefault(); build.mutate({ f: format, scope: Object.fromEntries(Object.entries(scope).filter(([, v]) => v)) }); }}>
         {report.scope.map((f) => <Field key={f.name} name={f.name} label={f.label} value={scope[f.name] ?? ""} onChange={(v) => setScope((s) => ({ ...s, [f.name]: v }))} />)}
-        <label>File
-          <Select value={format} onChange={setFormat} options={FORMATS.map(([value, text]) => ({ value, label: text }))} />
-        </label>
-        <button className="ag-btn" disabled={missing || build.isPending} aria-busy={build.isPending}><Icon name="Add" />Create report</button>
+        <div className="sr-file"><span id="sr-file">File</span>
+          <div className="seg" role="group" aria-labelledby="sr-file">
+            {FORMATS.map(([value, text]) => <button key={value} type="button" aria-pressed={format === value} onClick={() => setFormat(value)}>{text}</button>)}
+          </div>
+        </div>
+        <button className="ag-btn" disabled={missing || build.isPending} aria-busy={build.isPending}><Icon name="Report" />Create report</button>
       </form>
       {build.isError && <RefusedReport error={build.error} />}
     </section>

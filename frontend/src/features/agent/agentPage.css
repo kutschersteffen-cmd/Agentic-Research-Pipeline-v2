@@ -315,3 +315,13 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ba-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .ba-field > span { min-width: 120px; color: var(--arp-ink); }
 .ba-part > button { justify-self: start; }
+
+/* Standard reports: four cards to choose from, the form of the chosen one, the files made on this visit. */
+.sr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 20px; }
+.sr-card { display: grid; align-content: start; justify-items: start; gap: 4px; height: auto; padding: 12px 14px; text-align: left; white-space: normal; }
+.sr-card strong { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.sr-card span { color: var(--arp-ink2); font-size: 13px; font-weight: 400; }
+:root:root .sr-card[aria-pressed="true"] { border-color: var(--run); background: var(--arp-sel); }
+.sr-file { display: grid; gap: 4px; }
+.sr-file > span { color: var(--arp-ink2); font-size: 13px; }
+.sr-made { margin-top: 24px; }
