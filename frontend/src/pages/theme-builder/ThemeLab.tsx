@@ -8,6 +8,7 @@ import { FindTheme } from "./FindTheme";
 import { GraphStep } from "./GraphStep";
 import { Failure, Loading } from "./parts";
 import { OverviewPage } from "./OverviewPage";
+import type { SendUniverse } from "../../components/SendPanel";
 import { ResultsStep } from "./ResultsStep";
 import { SchemaStep } from "./SchemaStep";
 import { ThemeLabNav } from "./ThemeLabNav";
@@ -16,7 +17,7 @@ import { useThemeState } from "./themeApi";
 
 /** Theme Lab: Themes & Radar and the five steps from a theme graph to approved ratings. The address says which step of which theme.
  * `shown` is the address the app has let through: while a form with unsaved changes asks before leaving, it is still the form's. */
-export function ThemeLab({ shown }: { shown?: { pathname: string; search: string } }) {
+export function ThemeLab({ shown, onSendUniverse }: { shown?: { pathname: string; search: string }; onSendUniverse: SendUniverse }) {
   const here = useLocation();
   const { pathname, search } = shown ?? here;
   const address = parseAddress(pathname, search);
@@ -35,7 +36,7 @@ export function ThemeLab({ shown }: { shown?: { pathname: string; search: string
         : address.screen === "activities" ? <ActivitiesStep key={key} theme={theme} />
         : address.screen === "schema" ? <SchemaStep key={key} theme={theme} />
         : address.screen === "companies" ? <CompaniesStep key={key} theme={theme} />
-        : <ResultsStep key={key} theme={theme} />}
+        : <ResultsStep key={key} theme={theme} onSendUniverse={onSendUniverse} />}
     </>
   );
 }

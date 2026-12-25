@@ -6276,6 +6276,14 @@
       "minLength": 1,
       "title": "Name",
       "type": "string"
+     },
+     "names": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "The name of a company by the id sent. A company the portfolio data does not know is kept with its own id and this name; without a name it is skipped.",
+      "title": "Names",
+      "type": "object"
      }
     },
     "required": [

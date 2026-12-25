@@ -75,7 +75,7 @@ afterEach(() => {
 
 const open = (hash: string) => {
   window.location.hash = hash;
-  render(<HashRouter><QueryClientProvider client={createQueryClient()}><PanelHost><ThemeLab /></PanelHost></QueryClientProvider></HashRouter>);
+  render(<HashRouter><QueryClientProvider client={createQueryClient()}><PanelHost><ThemeLab onSendUniverse={() => undefined} /></PanelHost></QueryClientProvider></HashRouter>);
 };
 const button = (name: string | RegExp) => screen.findByRole("button", { name });
 const press = async (name: string | RegExp) => fireEvent.click(await button(name));
@@ -661,6 +661,33 @@ describe("step 5, Results", () => {
     await screen.findByText(/Alpha is now Significant, before it was Pure play/);
     await press("Undo");
     await waitFor(() => expect(calls.at(-1)?.body).toMatchObject({ rating: "High" }));
+  });
+  it("saves the exposed companies as a universe: three boxes with counts, None and undecided left out, locked with nothing ticked (AC-76, AC-77, AC-80)", async () => {
+    answers[`GET ${T}/ratings`] = [...rows.slice(0, 2), { ...RATING, company_id: "m", name: "Mu", rating: "Medium" as const }, { ...RATING, company_id: "n", name: "Nu", rating: "None" as const }, { ...RATING, company_id: "o", name: "Omicron", decision: "open" as const }];
+    answers["POST /api/design-studio/universe"] = { path: "runs/_universes/x.json", company_count: 2, skipped: [] };
+    open("#/rdLab/results/t1/1");
+    await press("Save or send");
+    const to = (await screen.findByLabelText("To")) as HTMLSelectElement;
+    expect([to.value, to.options[0].text]).toEqual(["universe", "A saved universe"]);
+    expect(screen.getByText("1 company still waits for a decision and is left out.")).toBeTruthy();
+    expect(await screen.findByText("These ratings are not approved yet.")).toBeTruthy();
+    expect(["High exposure", "Medium exposure", "Low exposure"].map((l) => (screen.getByLabelText(new RegExp(l)) as HTMLInputElement).checked)).toEqual([true, true, true]);
+    expect(screen.getByLabelText(/High exposure/).closest("label")!.textContent).toContain("1"); // Omicron waits for a decision, Nu is rated None
+    expect((screen.getByLabelText("Name of the universe") as HTMLInputElement).value).toBe("Electrolyser makers, version 1");
+    fireEvent.click(screen.getByLabelText(/Low exposure/));
+    type("Name of the universe", "Exposed");
+    await press("Save 2 companies");
+    expect(await sent("POST /api/design-studio/universe")).toMatchObject({ company_ids: ["a", "m"], name: "Exposed", names: { a: "Alpha", m: "Mu" } }); // the names travel, so a company that no portfolio holds is kept
+    expect((await screen.findByRole("link", { name: "Open in Data Library" })).getAttribute("href")).toBe("#/library?kind=lists");
+    cleanup();
+    answers["POST /api/design-studio/universe"] = new Refused(422, "None of these companies has a universe id.");
+    open("#/rdLab/results/t1/1");
+    await press("Save or send");
+    await press(/Save 3 companies/);
+    expect(await screen.findByText(/The companies were not saved\./)).toBeTruthy();
+    expect(await button("Save or send")).toHaveProperty("className", "secondary"); // Submit ratings is the filled button here
+    for (const l of ["High exposure", "Medium exposure", "Low exposure"]) fireEvent.click(await screen.findByLabelText(new RegExp(l)));
+    expect(isOff(await button(/Save 0 companies/))).toBe(true);
   });
   it("shows verdict, exposure and confidence in words, and filters by them", async () => {
     answers[`GET ${T}/ratings`] = [RATING, { ...RATING, company_id: "b", name: "Beta", rating: "Low", confidence: 0.6, decision: "open" }, { ...RATING, company_id: "c", name: "Gamma", rating: "None", verdict: "uncertain", confidence: 0, decision: "open" }, { ...RATING, company_id: "d", name: "Delta", rating: "None", confidence: 0.8 }];
