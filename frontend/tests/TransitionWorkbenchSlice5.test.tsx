@@ -138,6 +138,15 @@ describe("Evidence & Action-Barriers, as tabs of the company page", () => {
     expect(screen.getByText("56.9%")).toBeTruthy();
   });
 
+  it("opens the tab Questions and the tab Money from the two cards of the Overview", async () => {
+    renderAt("/transition/company/iss_volt?tab=overview");
+    fireEvent.click(await screen.findByRole("button", { name: "See the questions" }));
+    expect((await screen.findByRole("tab", { name: "Questions" })).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open" }));
+    expect((await screen.findByRole("tab", { name: "Money" })).getAttribute("aria-selected")).toBe("true");
+  });
+
   it("says in the panel that a talk question counts as what the company says, with its guideline", async () => {
     renderAt("/transition/company/iss_volt?tab=questions");
     fireEvent.click(await screen.findByRole("button", { name: "Question tp_g_1" }));
