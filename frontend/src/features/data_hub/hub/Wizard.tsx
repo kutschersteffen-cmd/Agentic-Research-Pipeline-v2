@@ -119,7 +119,7 @@ const STEPS = ["File", "Check", "Release"];
 /** Where the person is: the file is chosen, then checked, then released with the new state. */
 function StepsBar({ at }: { at: number }) {
   return (
-    <ol className="dh-steps" aria-label="Steps">
+    <ol className="dh-load-steps" aria-label="Steps">
       {STEPS.map((name, i) => <li key={name} aria-current={i === at ? "step" : undefined} data-done={i <= at}>{name}</li>)}
     </ol>
   );

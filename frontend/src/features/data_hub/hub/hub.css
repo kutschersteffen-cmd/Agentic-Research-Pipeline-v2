@@ -94,10 +94,10 @@ td .dh-axis::before { content: ""; position: absolute; inset: 50% 0 auto; border
 }
 
 /* the way through a load: file, check, release */
-.dh-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; padding: 0; list-style: none; }
-.dh-steps li { padding-bottom: 8px; border-bottom: 4px solid var(--arp-line); border-radius: 2px; color: var(--arp-ink2); font-size: 13px; }
-.dh-steps li[data-done="true"] { border-bottom-color: var(--run); }
-.dh-steps li[aria-current="step"] { color: var(--arp-ink); font-weight: 500; }
+.dh-load-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; padding: 0; list-style: none; }
+.dh-load-steps li { padding-bottom: 8px; border-bottom: 4px solid var(--arp-line); border-radius: 2px; color: var(--arp-ink2); font-size: 13px; }
+.dh-load-steps li[data-done="true"] { border-bottom-color: var(--run); }
+.dh-load-steps li[aria-current="step"] { color: var(--arp-ink); font-weight: 500; }
 .dh-drop { position: relative; display: grid; justify-items: center; gap: 8px; margin: 16px 0; padding: 32px 16px; border: 1px dashed var(--arp-line); border-radius: 12px; text-align: center; }
 .dh-drop[data-over] { border-color: var(--arp-ink2); background: color-mix(in srgb, var(--arp-ink) 4%, transparent); }
 .dh-drop p { margin: 0; color: var(--arp-ink2); }
