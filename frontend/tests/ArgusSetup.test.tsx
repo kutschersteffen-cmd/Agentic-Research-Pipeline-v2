@@ -233,8 +233,8 @@ describe("New extraction setup", () => {
     const remove = vi.spyOn(api, "removeFlowCompany").mockResolvedValue(flow(READY) as never);
     mount("check");
     fireEvent.click(await screen.findByRole("button", { name: "Actions for Acme" }));
-    expect(screen.getByRole("link", { name: /^Extracted/ }).getAttribute("href")).toBe("#/review/extraction/rOld");
-    fireEvent.click(screen.getByRole("button", { name: "Skip Acme" }));
+    expect((await screen.findByRole("menuitem", { name: /^Extracted/ })).getAttribute("href")).toBe("#/review/extraction/rOld");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Skip" }));
     await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { repeat: { c1: "skip" } }));
     fireEvent.click(screen.getByRole("button", { name: "Remove Beta" }));
     await waitFor(() => expect(remove).toHaveBeenCalledWith("F", "c2"));

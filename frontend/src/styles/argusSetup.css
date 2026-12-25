@@ -209,8 +209,6 @@
 .flow-check-table td.flow-check-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 #main .ag-pd-main .flow-check-actions .link-button { display: inline-flex; align-items: center; margin: 0; color: var(--arp-ink3); }
 #main .ag-pd-main .flow-check-actions .link-button:hover:not(:disabled) { color: var(--arp-ink); }
-.flow-row-menu-body { position: fixed; top: auto; left: auto; z-index: 60; } /* its own top and right come from the button */
-.flow-row-menu-body :is(a, button) { display: flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: var(--r-sm); font-size: 13px; }
 .flow-check-side { display: grid; gap: 12px; }
 .flow-check-card h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 600 14px/20px var(--font-sans); }
 .flow-check-card p { margin: 0 0 8px; font-size: 13px; line-height: 20px; }

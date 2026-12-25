@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { companiesConfirmed, companiesLocked, draftHint, flowHref, newestVersions, priorDay } from "../../lib/argusFlow";
 import { NO_OVERRIDES, effectiveSettings, nextOverrides, pickedProfile } from "../../lib/argusProfiles";
@@ -10,35 +10,13 @@ import { SETTING_ROWS, settingText } from "../../lib/argusProjects";
 import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, DataPointSchema } from "../../types";
 import { Icon } from "../Icon";
 import { Fold } from "../workbench/Fold";
+import { Menu, MenuItem, MenuLink } from "../ui/Menu";
 import { useListSearch } from "../../lib/useListSearch";
-import { useAway } from "../../lib/useAway";
 
 const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Companies in the page at first; more load when the list is scrolled to its end (spec new-screens, Many companies). */
 const PAGE = 200;
-
-/** The menu of one row: it lies over the page (fixed), because the list around it scrolls and would cut it off. */
-function RowMenu({ label, children }: { label: string; children: React.ReactNode }) {
-  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
-  const box = useRef<HTMLSpanElement>(null);
-  useAway(at !== null, box, (open) => !open && setAt(null));
-  useEffect(() => {
-    if (!at) return;
-    const close = () => setAt(null);
-    window.addEventListener("scroll", close, true);
-    return () => window.removeEventListener("scroll", close, true);
-  }, [at]);
-  return (
-    <span className="flow-row-menu" ref={box}>
-      <button type="button" className="link-button" aria-label={label} aria-haspopup="true" aria-expanded={at !== null} onClick={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        setAt(at ? null : { top: r.bottom + 4, right: window.innerWidth - r.right });
-      }}>…</button>
-      {at && <span className="wb-filter-menu wb-more flow-row-menu-body" role="group" aria-label={label} style={at} onClick={() => setAt(null)}>{children}</span>}
-    </span>
-  );
-}
 
 /** The Check step of an extraction: an overview of its companies, whether each has its documents, and every setting. Only
  * a company extracted before can be skipped here; the bar at the bottom says whether the run can start, and starts it (Steffen 2026-12-22). */
@@ -168,12 +146,10 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
                     <td data-label="Report" className={r.documents ? undefined : "await-text"}>{r.documents ? (r.skipped ? "On file, skipped" : "On file") : "None"}</td>
                     <td className="flow-check-actions" data-do>
                       {r.before && !started && (
-                        <RowMenu label={`Actions for ${r.name}`}>
-                          <a href={`#/review/extraction/${encodeURIComponent(r.before.run_id)}`} title={`${r.before.approved} approved, ${r.before.waiting} waiting`}>Extracted {priorDay(r.before)}</a>
-                          <button type="button" className="link-button" disabled={busy} aria-label={`${r.skipped ? "Run again" : "Skip"} ${r.name}`} onClick={() => onRepeat(r.id, r.skipped ? "run" : "skip")}>
-                            {r.skipped ? "Run again" : "Skip"}
-                          </button>
-                        </RowMenu>
+                        <Menu label="…" name={`Actions for ${r.name}`} className="link-button" align="right" disabled={busy}>
+                          <MenuLink href={`#/review/extraction/${encodeURIComponent(r.before.run_id)}`}>Extracted {priorDay(r.before)}</MenuLink>
+                          <MenuItem onClick={() => onRepeat(r.id, r.skipped ? "run" : "skip")}>{r.skipped ? "Run again" : "Skip"}</MenuItem>
+                        </Menu>
                       )}
                       {r.before && started && <a href={`#/review/extraction/${encodeURIComponent(r.before.run_id)}`} className="muted">Extracted {priorDay(r.before)}</a>}
                       {!started && <button type="button" className="link-button" disabled={busy} aria-busy={busy} aria-label={`Remove ${r.name}`} title={`Remove ${r.name}`} onClick={() => onRemove(r.id)}><Icon name="Reject" /></button>}
