@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from arp.domains.argus.green_bonds.calculation import calculate, why_not_counted
+from arp.domains.argus.green_bonds.calculation import calculate, not_counted, why_not_counted
 from arp.domains.argus.green_bonds.comparison import compare
 from arp.domains.argus.green_bonds.list_file import rates_from_prices, read_list
 from arp.domains.argus.green_bonds.model import BondPool, CalculationInput, Figure, Pool, Position, Rules
@@ -48,12 +48,33 @@ def test_amounts_in_other_currencies_are_converted_on_both_sides():
     ({"whole_project": None}, "The report does not say which part of the project is financed"),
     ({"reference_currency": "SEK"}, "No exchange rate for SEK"),
     ({"allocated_amount": 0.1e6}, "More than 3,000 t per EUR 1 million"),
+    ({"allocated_amount": None, "value": 400_000}, "More than 3,000 t per EUR 1 million"),
+    ({"value": 60_000, "label": "Green buildings"}, "More than 500 t per EUR 1 million"),
 ])
 def test_a_figure_that_must_not_count_names_its_reason(changes, reason):
     figure = _figure(**changes)
     assert why_not_counted(figure, Rules(), RATES) == reason
     result = calculate(_input([figure]))
     assert result.totals["ghg_avoided"].amount == 0 and result.bonds[0].state == "not_usable"
+
+
+def _two_projects(reference: float, **changes) -> list[Figure]:
+    return [_figure(ref=ref, allocated_amount=60e6, reference_amount=reference, **changes) for ref in ("wind", "sun")]
+
+
+def test_projects_that_cost_more_than_the_amount_of_the_figures_do_not_count():
+    data = _input(_two_projects(100e6))  # a pool of EUR 120 million over the EUR 100 million of bonds outstanding
+    assert set(not_counted(data.pools["p"], Rules(), RATES).values()) == {"The projects cost more than the amount the figure relates to"}
+    assert calculate(data).bonds[0].state == "not_usable"
+    assert calculate(_input(_two_projects(119e6))).totals["ghg_avoided"].bonds == 1  # rounding
+
+
+def test_the_use_of_proceeds_stands_in_for_amounts_the_projects_do_not_name():
+    uses = _figure("use_of_proceeds", 120e6, ref="use", unit="EUR", category="Wind")
+    figure = _figure(allocated_amount=None)
+    assert calculate(_input([figure, uses])).bonds[0].state == "not_usable"
+    other_bond = _figure("re_capacity", 5, ref="mw", reference_amount=50e6, allocated_amount=50e6)
+    assert calculate(_input([figure, uses, other_bond])).bonds[0].state == "counted"  # the uses can belong to the other amount
 
 
 def test_the_financed_part_of_a_whole_project_counts():

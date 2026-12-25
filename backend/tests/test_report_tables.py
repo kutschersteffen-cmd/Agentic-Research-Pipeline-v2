@@ -10,7 +10,8 @@ import pytest
 from arp.extraction import object_reading, page_evidence
 from arp.extraction.extractor_agent import PeriodValue
 from arp.extraction.object_reading import FactDraft, ObjectDraft, ObjectQuestion
-from arp.extraction.page_evidence import with_picture_pages
+from arp.extraction.page_evidence import with_picture_pages, with_wide_reading
+from arp.extraction.table_sums import misread_rows, printed_numbers
 from arp.normalise.currency import report_currency
 from arp.normalise.units import convert
 from arp.normalise.value import typed_value
@@ -102,6 +103,41 @@ async def test_a_row_copied_from_the_image_is_found_by_its_words(fake_llm, pg):
     assert row.grounded and row.citations[0].page == 2 and row.citations[0].span_text == "1,250"
 
 
+async def test_a_number_its_table_does_not_add_up_with_waits_for_a_person(fake_llm, pg):
+    table = _document([_page("Contents"), _page("Allocated amount by use, EUR million", "Wind 20321\nSun 843\nHeat 113\nTotal 2,988")])
+    uses = [_use(name, value, f"{name} {printed}") for name, value, printed in (("Wind", 20321, "20321"), ("Sun", 843, "843"), ("Heat", 113, "113"))]
+    llm = fake_llm(_script(uses, uses))
+    rows = [r for r in await _run(llm, _emissions_schema(_money(), types=(USE,)), table) if r.value is not None]
+    assert [(r.object_name, "adds up to its printed total only with 2,032" in r.verifier_notes and bool(r.review_reasons)) for r in rows] == [("Wind", True), ("Sun", False), ("Heat", False)]
+
+
+async def test_a_category_copied_from_the_image_is_found_by_its_words(fake_llm, pg):
+    category = FieldDefinition(field_id="category", name="category", description="d", data_type="string", extraction_instructions="i", object_type="use",
+                               allowed_values=["wind", "sun"])
+    row = f"{ISIN} Bond 2.5% 2030 allocated EUR million"
+    use = ObjectDraft(name="Bond 2030", facts=[FactDraft(field_id="category", value="wind", page=2, quote=row)])
+    [read] = [r for r in await _run(fake_llm(_script([use], [use])), _emissions_schema(category, types=(USE,)), TABLE) if r.value]
+    assert read.grounded and not read.review_reasons
+
+
+async def test_a_short_quote_counts_when_its_value_stands_on_the_page_once(fake_llm, pg):
+    [row] = await _amounts(fake_llm, _use("Bond 2030", quote="1,250"), _use("Bond 2030", quote="1,250"))
+    assert row.grounded and row.citations[0].span_text == "1,250"
+
+
+async def test_a_total_beside_its_own_parts_is_no_conflict(fake_llm, pg):
+    table = _document([_page("Contents"), _page("Allocated amount by country, EUR million", "Alphaland total 1,250\nAlphaland wind 1,000\nAlphaland sun 250")])
+
+    def read(*lines):
+        return ObjectDraft(name="Alphaland", facts=[_use("", value, f"Alphaland {name}").facts[0] for name, value in lines])
+
+    total, wind, sun = ("total 1,250", 1250), ("wind 1,000", 1000), ("sun 250", 250)
+    for others, codes in (((wind, sun), []), ((wind,), ["conflict"])):
+        llm = fake_llm(_script([read(total, *others)], [read(total, *others)]))
+        [row] = [r for r in await _run(llm, _emissions_schema(_money(), types=(USE,)), table) if r.value is not None]
+        assert row.value == 1250 and [r.value for r in row.review_reasons] == codes and len(row.alternatives) >= len(others)
+
+
 async def test_a_value_that_is_not_on_the_page_is_not_grounded_by_words(fake_llm, pg):
     made_up = f"{ISIN} 1,999 Bond 2.5% 2030 allocated EUR million"
     [row] = await _amounts(fake_llm, _use("Bond 2030", 1999, made_up), _use("Bond 2030", 1999, made_up))
@@ -128,6 +164,29 @@ def test_picture_pages_next_to_a_page_found_are_read_too(tmp_path, monkeypatch):
     found = [page_evidence._page(doc, 2)]
     assert [c.page for c in with_picture_pages(found, [doc])] == [2, 3]
     assert with_picture_pages([], [doc]) == []  # nothing found: no page tells where to look
+
+
+def test_wide_reading_adds_the_pages_beside_a_page_found_and_those_with_figures():
+    doc = _document([f"page {n}" for n in range(1, 8)] + ["Wind 2,032 MW, sun 843 MW", "Year 2025"])
+    found = [page_evidence._page(doc, n) for n in (1, 2, 5)]
+    assert [c.page for c in with_wide_reading(found, [doc])] == [1, 2, 5, 3, 4, 6, 8]
+    assert with_wide_reading([], [doc]) == []
+
+
+# --- a table against its printed total ---
+
+PRINTED = printed_numbers("Wind 2,032\nSun 843\nHeat 113\nTotal 2,988")
+
+
+@pytest.mark.parametrize(("rows", "found"), [
+    ([2032, 843, 113], {}),
+    ([2.032, 843, 113], {0: 2032}),  # the comma read as a decimal point
+    ([2032, 8431, 113], {1: 843}),  # with the mark of a footnote
+    ([2032, 843, 500], {}),  # nothing makes it fit: the total may cover rows that were not read
+    ([2.032, 843], {}),
+])
+def test_a_misread_number_is_the_one_that_makes_the_table_add_up(rows, found):
+    assert misread_rows(rows, PRINTED) == found
 
 
 def test_a_reading_that_takes_too_long_is_split(monkeypatch):

@@ -76,6 +76,7 @@ class Rules(BaseModel):
 
     count_older_bonds: bool = Field(default=False, description="Whether a report of an older bond counts for a newer bond of the same framework.")
     highest_avoided_per_million: float = Field(default=3000, description="Tonnes per year and EUR 1 million allocated above which a figure is not believed.")
+    highest_avoided_per_million_buildings: float = Field(default=500, description="The same limit for buildings, which save far less per euro: it notices a unit read a thousand times too large.")
 
 
 class CalculationInput(BaseModel):

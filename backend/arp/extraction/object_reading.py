@@ -12,7 +12,14 @@ from pydantic import BaseModel, Field
 from arp.config import Settings
 from arp.extraction.extractor_agent import format_evidence
 from arp.extraction.field_graph import document_evidence
-from arp.extraction.page_evidence import image_option, passages_wanted, ranked_pages, with_images, with_picture_pages
+from arp.extraction.page_evidence import (
+    image_option,
+    passages_wanted,
+    ranked_pages,
+    with_images,
+    with_picture_pages,
+    with_wide_reading,
+)
 from arp.planning.doc_routing import same_kind
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocumentChunk, SourceDocument
@@ -103,6 +110,8 @@ def object_evidence(object_type: ObjectType, documents: list[SourceDocument], se
     unpaged = [d for d in wanted if not d.page_breaks]
     pages = settings.model_copy(update={"evidence_max_pages": object_type.max_pages})
     found = ranked_pages(_search(object_type, paged, pages, passages_wanted(pages)), paged, pages)
+    if object_type.read_wide:
+        found = with_wide_reading(found, paged)
     found = with_picture_pages(found, paged)
     return with_images([*found, *_search(object_type, unpaged, settings, MAX_UNPAGED_PASSAGES)], wanted)
 

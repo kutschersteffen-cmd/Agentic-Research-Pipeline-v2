@@ -6,6 +6,7 @@ not reported, never as zero."""
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 
 from arp.domains.argus.green_bonds.model import (
@@ -28,6 +29,8 @@ from arp.domains.argus.green_bonds.model import (
 from arp.domains.argus.green_bonds.shares import regions_of, uses_of
 
 MILLION = 1e6
+ROUNDING = 1.02  # printed amounts of projects add up to a little more than their printed total
+_BUILDINGS = re.compile(r"building|housing|residential|office|homes?\b|real estate|mortgage", re.I)
 
 
 def why_not_counted(figure: Figure, rules: Rules, eur_per_unit: dict[str, float]) -> str | None:
@@ -43,8 +46,29 @@ def why_not_counted(figure: Figure, rules: Rules, eur_per_unit: dict[str, float]
     if figure.reference_currency not in eur_per_unit:
         return f"No exchange rate for {figure.reference_currency}"
     if _above_belief(figure, rules, eur_per_unit):
-        return f"More than {rules.highest_avoided_per_million:,.0f} t per EUR 1 million"
+        return f"More than {_highest(figure, rules):,.0f} t per EUR 1 million"
     return None
+
+
+def not_counted(pool: Pool, rules: Rules, eur_per_unit: dict[str, float]) -> dict[str, str]:
+    """Figure ref -> why it stays out of the sum, for the impact figures of a pool that do. Beside each figure's own reason,
+    the figures must fit together: a report whose projects cost more than the amount the figures are divided by is about a
+    larger pool than that amount."""
+    reasons = {f.ref: why for f in pool.figures if f.field in MEASURES and (why := why_not_counted(f, rules, eur_per_unit))}
+    one_amount = len({f.reference_amount for f in pool.figures if f.reference_amount}) == 1  # else the uses can belong to another one
+    related: dict[tuple, list[Figure]] = defaultdict(list)
+    for f in pool.figures:
+        if f.field in MEASURES and f.ref not in reasons:
+            related[f.field, f.reference_amount, f.reference_currency].append(f)
+    for (_, reference, currency), figures in related.items():
+        projects = sum(f.allocated_amount or 0 for f in figures) or (_spent(pool, currency) if one_amount else 0)
+        if projects > ROUNDING * reference:
+            reasons |= {f.ref: "The projects cost more than the amount the figure relates to" for f in figures}
+    return reasons
+
+
+def _spent(pool: Pool, currency: str) -> float:
+    return sum(f.value or 0 for f in pool.figures if f.field == "use_of_proceeds" and f.unit == currency)
 
 
 def _financed(figure: Figure) -> float:
@@ -52,17 +76,23 @@ def _financed(figure: Figure) -> float:
 
 
 def _above_belief(figure: Figure, rules: Rules, eur_per_unit: dict[str, float]) -> bool:
-    if figure.field != "ghg_avoided" or not figure.allocated_amount or figure.reference_currency is None:
+    amount = figure.allocated_amount or figure.reference_amount  # without an amount of its own, the whole one it relates to
+    if figure.field != "ghg_avoided" or not amount or figure.reference_currency is None:
         return False
-    allocated = figure.allocated_amount * eur_per_unit[figure.reference_currency]
-    return _financed(figure) / allocated * MILLION > rules.highest_avoided_per_million
+    return _financed(figure) / (amount * eur_per_unit[figure.reference_currency]) * MILLION > _highest(figure, rules)
+
+
+def _highest(figure: Figure, rules: Rules) -> float:
+    buildings = _BUILDINGS.search(f"{figure.category or ''} {figure.label or ''}")
+    return rules.highest_avoided_per_million_buildings if buildings else rules.highest_avoided_per_million
 
 
 def _measure(pool: Pool, field: Measure, held_eur: float, data: CalculationInput) -> MeasureOfBond | None:
     amount = low = high = 0.0
     found = False
+    left_out = not_counted(pool, data.rules, data.eur_per_unit)
     for f in pool.figures:
-        if f.field != field or why_not_counted(f, data.rules, data.eur_per_unit) or not f.reference_amount or not f.reference_currency:
+        if f.field != field or f.ref in left_out or not f.reference_amount or not f.reference_currency:
             continue
         amount += _financed(f) * held_eur / (f.reference_amount * data.eur_per_unit[f.reference_currency])
         part = (f.allocated_amount or 0) / f.reference_amount

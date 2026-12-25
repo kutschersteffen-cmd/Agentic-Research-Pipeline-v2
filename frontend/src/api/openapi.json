@@ -31288,6 +31288,12 @@
       "description": "Tonnes per year and EUR 1 million allocated above which a figure is not believed.",
       "title": "Highest Avoided Per Million",
       "type": "number"
+     },
+     "highest_avoided_per_million_buildings": {
+      "default": 500,
+      "description": "The same limit for buildings, which save far less per euro: it notices a unit read a thousand times too large.",
+      "title": "Highest Avoided Per Million Buildings",
+      "type": "number"
      }
     },
     "title": "Rules",
@@ -68130,6 +68136,12 @@
      "name": {
       "title": "Name",
       "type": "string"
+     },
+     "read_wide": {
+      "default": false,
+      "description": "Also read the pages beside each page found and those with the most figures: about two thirds more pages.",
+      "title": "Read Wide",
+      "type": "boolean"
      },
      "search_queries": {
       "items": {

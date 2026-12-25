@@ -26726,6 +26726,12 @@ export interface components {
              * @default 3000
              */
             highest_avoided_per_million: number;
+            /**
+             * Highest Avoided Per Million Buildings
+             * @description The same limit for buildings, which save far less per euro: it notices a unit read a thousand times too large.
+             * @default 500
+             */
+            highest_avoided_per_million_buildings: number;
         };
         /** StateCount */
         StateCount: {
@@ -39577,6 +39583,12 @@ export interface components {
             max_pages: number;
             /** Name */
             name: string;
+            /**
+             * Read Wide
+             * @description Also read the pages beside each page found and those with the most figures: about two thirds more pages.
+             * @default false
+             */
+            read_wide: boolean;
             /** Search Queries */
             search_queries: string[];
             /**

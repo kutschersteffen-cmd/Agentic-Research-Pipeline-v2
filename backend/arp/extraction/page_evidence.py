@@ -4,6 +4,7 @@ stand on, each as text and image. Quotes are checked against the page's text, as
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 
 from pydantic import Field
@@ -21,6 +22,10 @@ MAX_PICTURE_PAGES = 6  # per document and object type
 SPARSE_CHARS = 300  # of text on a page: a heading and a footnote
 PICTURE_SHARE = 0.2  # of the page's area
 CHART_STROKES = 100
+FIGURE_PAGES = 10  # per document
+MAX_UNITS = 5  # units on a page beyond which more of them say nothing new
+_FIGURE = re.compile(r"\d[\d.,]{2,}")
+_UNIT = re.compile(r"CO2|CO₂|tonnes|avoided|\b[kMG]Wh?\b|TWh|[€$£]|\b(?:EUR|USD|GBP)\b|million|\bmn\b", re.I)
 
 
 class PageChunk(DocumentChunk):
@@ -65,6 +70,25 @@ def _page(doc: SourceDocument, page: int) -> PageChunk:
     return PageChunk(
         chunk_id=f"page:{doc.doc_id}:{page}", doc_id=doc.doc_id, company_id=doc.company_id, doc_type=doc.doc_type,
         page=page, page_start=page, page_end=page, text=doc.full_text[start:end], char_start=start, char_end=end)
+
+
+def with_wide_reading(found: list[DocumentChunk], documents: list[SourceDocument]) -> list[DocumentChunk]:
+    """`found` plus the pages a search by words misses: the page before and after each page found, since a table often runs on
+    or stands beside the text that names it, and the pages of each document with the most figures."""
+    taken = {(c.doc_id, c.page) for c in found if isinstance(c, PageChunk)}
+    extra = []
+    for doc in documents:
+        near = {p + step for doc_id, p in taken if doc_id == doc.doc_id for step in (-1, 1)}
+        if near:
+            extra += [_page(doc, p) for p in sorted(near | _figure_pages(doc)) if (doc.doc_id, p) not in taken and 1 <= p <= len(page_starts(doc)) + 1]
+    return [*found, *extra]
+
+
+def _figure_pages(doc: SourceDocument) -> set[int]:
+    bounds = [0, *page_starts(doc), len(doc.full_text)]
+    texts = {p: doc.full_text[bounds[p - 1]:bounds[p]] for p in range(1, len(bounds))}
+    weight = {p: len(_FIGURE.findall(t)) * min(MAX_UNITS, len(_UNIT.findall(t))) for p, t in texts.items()}
+    return set(sorted((p for p in weight if weight[p]), key=lambda p: -weight[p])[:FIGURE_PAGES])
 
 
 def with_picture_pages(found: list[DocumentChunk], documents: list[SourceDocument]) -> list[DocumentChunk]:

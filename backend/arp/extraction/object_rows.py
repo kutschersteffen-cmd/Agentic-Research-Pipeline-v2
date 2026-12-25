@@ -13,6 +13,7 @@ from pathlib import Path
 
 from arp.checks.numeric import candidates
 from arp.extraction.object_reading import FactDraft, ObjectDraft
+from arp.extraction.table_sums import misread_rows, printed_numbers
 from arp.grounding import ground_citations
 from arp.normalise.currency import printed_currency
 from arp.normalise.locale import citation_decimal
@@ -76,6 +77,7 @@ class _Row:
     note: str
     confirmed: bool = False
     others: list[tuple[Fact, str]] = field(default_factory=list)  # (fact with another value, the reading it is from)
+    fits_as: float | None = None  # the number with which its table adds up to the printed total, when the one read does not
 
 
 def slug_of(name: str, same_as: str | None, known: list[str]) -> str:
@@ -102,7 +104,22 @@ def rows_of(first: list[ObjectDraft], second: list[ObjectDraft], ctx: RowContext
         else:
             only_second.append(fact)
     rows += _merged(only_second, "Only the second reading found this.", "verifier")
+    _check_sums(rows, ctx.evidence)
     return [_extracted(row, provenance(row.fact.field)) for row in rows]
+
+
+def _check_sums(rows: list[_Row], evidence: list[DocumentChunk]) -> None:
+    """Sets `fits_as` on the rows whose table adds up to its printed total only with another reading of their number."""
+    pages = {b.chunk_id: b for b in evidence if b.page}
+    tables: dict[tuple, dict[str, _Row]] = {}
+    for row in rows:
+        f = row.fact
+        if f.grounded and f.citation.passage_id in pages and type(f.typed.value) in (int, float):
+            tables.setdefault((f.citation.passage_id, f.field.field_id, f.typed.period_end, tuple(f.answers.items())), {}).setdefault(f.slug, row)
+    for (page, *_), table in tables.items():
+        found = list(table.values())
+        for i, value in misread_rows([abs(float(r.fact.typed.value)) for r in found], printed_numbers(pages[page].text)).items():
+            found[i].fits_as = value
 
 
 def _facts(objects: list[ObjectDraft], ctx: RowContext) -> list[Fact]:
@@ -159,14 +176,22 @@ def _located(draft: FactDraft, ctx: RowContext) -> Citation:
 
 def _by_words(cite: Citation, draft: FactDraft, block: DocumentChunk, doc: SourceDocument) -> Citation | None:
     """A table row whose cells the page's text holds in another order: the model copied the row from the image. It counts when
-    the printed value and nearly every word of the quote stand on the named page; the citation then points at the value."""
-    words = {w.casefold() for w in _WORD.findall(draft.quote)}
-    on_page = {m[0].casefold(): m for m in _WORD.finditer(block.text)}
+    the printed value and nearly every word of the quote stand on the named page; the citation then points at the value, or
+    at the longest word when the value is no number. A shorter quote counts only when the page prints its value just once."""
+    quoted = _WORD.findall(draft.quote)
+    words = {w.casefold() for w in quoted}
+    on_page: dict[str, list[re.Match]] = {}
+    for m in _WORD.finditer(block.text):
+        on_page.setdefault(m[0].casefold(), []).append(m)
     share = len(words & on_page.keys()) / len(words) if words else 0.0
-    if len(words) < MIN_ROW_WORDS or share < ROW_WORDS_SHARE or not isinstance(draft.value, (int, float)):
-        return None
-    printed = next((w for w in _WORD.findall(draft.quote) if any(math.isclose(abs(float(draft.value)), abs(n), rel_tol=1e-9) for n in candidates(w))), None)
-    at = on_page.get(printed.casefold()) if printed else None
+    number = isinstance(draft.value, (int, float)) and not isinstance(draft.value, bool)
+    if number:
+        pointer = next((w for w in quoted if any(math.isclose(abs(float(draft.value)), abs(n), rel_tol=1e-9) for n in candidates(w))), None)
+    else:
+        pointer = max(quoted, key=len, default=None)
+    places = on_page.get(pointer.casefold(), []) if pointer else []
+    enough = share >= ROW_WORDS_SHARE if len(words) >= MIN_ROW_WORDS else number and share == 1 and len(places) == 1
+    at = places[0] if places and enough else None
     if at is None:
         return None
     start = block.char_start + at.start()
@@ -262,23 +287,35 @@ def _same_amount(a: tuple[float | None, str | None], b: tuple[float | None, str 
     return a[0] is not None and b[0] is not None and a[1] == b[1] and math.isclose(a[0], b[0], rel_tol=1e-6)
 
 
+def _are_parts(row: _Row) -> bool:
+    """The other values are the parts the row's own value is the sum of: a country's total beside its lines by category."""
+    parts: list[Fact] = []
+    for other, _ in row.others:
+        if not any(_same_value(other, p) for p in parts):
+            parts.append(other)
+    numbers = [f.typed.canonical_value for f in (row.fact, *parts)]
+    return len(parts) > 1 and all(n is not None and n > 0 for n in numbers) and math.isclose(numbers[0], sum(numbers[1:]), rel_tol=1e-6)
+
+
 def _extracted(row: _Row, provenance: ProvenanceInfo) -> ExtractedField:
     fact, tv = row.fact, row.fact.typed
+    conflict = bool(row.others) and not _are_parts(row)
     problems = [
         (ReasonCode.UNVERIFIED_LIST_ITEM, not row.confirmed, None),
-        (ReasonCode.CONFLICT, bool(row.others), None),
+        (ReasonCode.CONFLICT, conflict, None),
         (ReasonCode.NOT_GROUNDED, not fact.grounded, "The quote was not found or does not contain the value."),
         (ReasonCode.CITES_EXCLUDED_KEYWORD, contains_phrase(fact.citation.quote, fact.field.exclusion_keywords), None),
         (ReasonCode.CHECK_FAILED, bool(fact.unanswered), f"The report does not say: {', '.join(fact.unanswered)}."),
+        (ReasonCode.CHECK_FAILED, row.fits_as is not None, f"The table adds up to its printed total only with {row.fits_as:,g} here." if row.fits_as is not None else None),
     ]
-    reasons = [code for code, applies, _ in problems if applies]
+    reasons = list(dict.fromkeys(code for code, applies, _ in problems if applies))
     notes = [row.note, *(note for _, applies, note in problems if applies and note), *tv.notes]
     return ExtractedField(
         field_id=fact.field.field_id, field_name=fact.field.name, value=tv.value, raw_value_text=fact.printed.raw_value_text,
         citations=[fact.citation], confidence=1.0 if row.confirmed else 0.5, grounded=fact.grounded,
         alternatives=[Alternative(value=o.typed.value, raw_value_text=o.printed.raw_value_text, source=source, citations=[o.citation])
                       for o, source in row.others],
-        verifier_notes=" ".join(notes), conflicting_sources=bool(row.others),
+        verifier_notes=" ".join(notes), conflicting_sources=conflict,
         review_reasons=[*reasons, *(r for r in tv.reasons if r not in reasons)], provenance=provenance,
         value_state=tv.value_state, unit=tv.unit, canonical_value=tv.canonical_value, canonical_unit=tv.canonical_unit,
         scale_applied=tv.scale_applied, period_text=tv.period_text, period_start=tv.period_start, period_end=tv.period_end,

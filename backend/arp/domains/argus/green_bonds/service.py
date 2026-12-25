@@ -13,10 +13,10 @@ from arp.db.models import Company
 from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
 from arp.db.session import transaction
 from arp.domains.argus.green_bonds import intake, reading
-from arp.domains.argus.green_bonds.calculation import calculate, why_not_counted
+from arp.domains.argus.green_bonds.calculation import calculate, not_counted
 from arp.domains.argus.green_bonds.comparison import ListComparison, compare
 from arp.domains.argus.green_bonds.list_file import rates_from_prices, read_list
-from arp.domains.argus.green_bonds.model import MEASURES, Figure, ImpactResult, Level, Relation, ReportState, Rules
+from arp.domains.argus.green_bonds.model import Figure, ImpactResult, Level, Pool, Relation, ReportState, Rules
 from arp.domains.argus.green_bonds.package import ListEntry, Package
 from arp.domains.argus.projects.sources import bond_issuers
 from arp.domains.argus.projects.store import NotFound
@@ -104,9 +104,9 @@ def changes(portfolio_id: str, before: str, after: str) -> ListComparison:
     return compare(impact(portfolio_id, before), impact(portfolio_id, after))
 
 
-def _reported(figure: Figure, rates: dict[str, float]) -> ReportedFigure:
-    measured = figure.field in MEASURES
-    return ReportedFigure(**figure.model_dump(), not_counted=why_not_counted(figure, Rules(), rates) if measured else None)
+def _reported(pool: Pool, rates: dict[str, float]) -> list[ReportedFigure]:
+    left_out = not_counted(pool, Rules(), rates)
+    return [ReportedFigure(**f.model_dump(), not_counted=left_out.get(f.ref)) for f in pool.figures]
 
 
 def bond(security_id: str) -> BondDetail:
@@ -135,7 +135,7 @@ def bond(security_id: str) -> BondDetail:
                   for h, name, _ in held],
             pools=[PoolOfBond(
                 **pools[link.pool_id].model_dump(include={"name", "level", "report_state"}), relation=link.relation,
-                figures=[_reported(f, rates) for f in pools[link.pool_id].figures]) for link in links.get(security_id, [])])
+                figures=_reported(pools[link.pool_id], rates)) for link in links.get(security_id, [])])
 
 
 def add_list(new: NewList, sheet: list[tuple[int, dict]], by: str) -> AddedList:

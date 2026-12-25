@@ -240,7 +240,8 @@
      ]
     }
    ],
-   "max_pages": 20
+   "max_pages": 20,
+   "read_wide": true
   },
   {
    "type_id": "use",
@@ -326,7 +327,8 @@
      ]
     }
    ],
-   "max_pages": 20
+   "max_pages": 20,
+   "read_wide": true
   },
   {
    "type_id": "region",
@@ -383,7 +385,8 @@
      }
     }
    ],
-   "max_pages": 12
+   "max_pages": 12,
+   "read_wide": true
   },
   {
    "type_id": "impact",
@@ -518,7 +521,8 @@
      }
     }
    ],
-   "max_pages": 20
+   "max_pages": 20,
+   "read_wide": true
   },
   {
    "type_id": "sdg",
