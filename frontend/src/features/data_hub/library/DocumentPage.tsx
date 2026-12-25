@@ -9,7 +9,8 @@ import { toCsv } from "../../../lib/board";
 import { useContextSelection } from "../../../lib/contextPanel";
 import type { S } from "../../../types";
 import { harmless } from "../portfolios/exportFile";
-import { findInDocument, libraryDocument, setHidden } from "./api";
+import { findInDocument, libraryDocument, libraryValue, setHidden } from "./api";
+import { CutText } from "./CutText";
 import { counted, LIBRARY } from "./format";
 import { Marked } from "./LibraryTables";
 import { DetailsButton, DocumentPane } from "./panes";
@@ -34,7 +35,11 @@ export function DocumentPage({ docId }: { docId: string }) {
   const page = Math.max(1, Number(params.get("page")) || 1);
   const mark = params.get("mark") ?? undefined;
   const goTo = (to: number, text?: string) => setParams({ page: String(to), ...(text && { mark: text }) }, { replace: true });
-  const selection = useMemo(() => doc ? { title: doc.title, panes: [{ id: "document", label: "Document", content: <DocumentPane doc={doc} /> }], tabs: {} } : null, [doc]);
+  const jump = async (factId: number, at: number | null) => {
+    const quote = await libraryValue(factId).then((v) => v.quote ?? undefined, () => undefined); // without its quote the page alone opens
+    goTo(at ?? page, quote);
+  };
+  const selection = useMemo(() => doc ? { title: doc.title, panes: [{ id: "document", label: "Document", content: <DocumentPane doc={doc} onJump={(id, at) => void jump(id, at)} /> }], tabs: {} } : null, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
   useContextSelection(selection);
 
   return (
@@ -51,6 +56,7 @@ export function DocumentPage({ docId }: { docId: string }) {
       {doc?.hidden && <p className="muted">This document is hidden from search. It stays readable behind its values.</p>}
       {doc && doc.read && <FindInDocument docId={docId} onPick={goTo} />}
       {doc && <PageReader doc={doc} page={page} mark={mark} onPage={(to) => goTo(to)} />}
+      {doc?.read && <CutText title={doc.title} fileUrl={doc.file_url} pdf={doc.format === "PDF"} />}
     </div>
   );
 }

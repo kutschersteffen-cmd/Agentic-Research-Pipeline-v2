@@ -27,7 +27,7 @@ function UsedBy({ uses }: { uses: Use[] }) {
 }
 
 /** The right panel of a document: what it is, the values from it, and what uses it. */
-export function DocumentPane({ doc }: { doc: S["LibraryDocumentPage"] }) {
+export function DocumentPane({ doc, onJump }: { doc: S["LibraryDocumentPage"]; onJump: (factId: number, page: number | null) => void }) {
   return (
     <div className="lib-pane">
       <dl className="lib-facts">
@@ -41,15 +41,19 @@ export function DocumentPane({ doc }: { doc: S["LibraryDocumentPage"] }) {
       <section className="wb-section">
         <h3>Values from it ({doc.value_rows.length})</h3>
         {doc.value_rows.length === 0 ? <p className="muted">No value quotes this document yet.</p> : (
-          <ul className="wb-lines lib-values">
-            {doc.value_rows.map((v) => (
-              <li key={v.fact_id}>
-                <a href={valueHref(v.fact_id)}>{v.field}{v.year ? `, ${v.year}` : ""}</a>
-                <span>{shownValue(v.value, v.unit)}</span>
-                {v.page && <span className="muted">p. {v.page}</span>}
-              </li>
-            ))}
-          </ul>
+          <>
+            <p className="muted">Press one and the text shows its place.</p>
+            <ul className="wb-lines lib-values">
+              {doc.value_rows.map((v) => (
+                <li key={v.fact_id}>
+                  <button type="button" className="link-button" onClick={() => onJump(v.fact_id, v.page)}>{v.field}{v.year ? `, ${v.year}` : ""}</button>
+                  <span>{shownValue(v.value, v.unit)}</span>
+                  {v.page && <span className="muted">p. {v.page}</span>}
+                  <a href={valueHref(v.fact_id)} aria-label={`Value page: ${v.field}${v.year ? `, ${v.year}` : ""}`}>Details</a>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
       <UsedBy uses={doc.used_by} />

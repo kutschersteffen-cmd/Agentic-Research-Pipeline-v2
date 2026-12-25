@@ -28,6 +28,7 @@ import { findingText, reviewSlide } from "../lib/findings";
 import { draftingLine } from "../lib/progress";
 import { WorkButton } from "../components/WorkButton";
 import { StatusPill } from "../components/StatusPill";
+import { EmptyCard } from "../components/EmptyCard";
 import { Icon } from "../components/Icon";
 import { useConfirm } from "../lib/useConfirm";
 import { LoadError } from "../components/LoadError";
@@ -217,6 +218,8 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
   const [busy, setBusy] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const reportsHeading = useRef<HTMLHeadingElement>(null);
+  const byHand = useRef<HTMLDetailsElement>(null);
+  const openByHand = () => { if (byHand.current) { byHand.current.open = true; byHand.current.scrollIntoView?.({ block: "start" }); } };
   const wanted = useRef(openId); // the report the address names: a late answer for another one, or for a discarded one, is dropped
   const [error, setError] = useState<string | null>(null);
   const [unread, setUnread] = useState<Error | null>(null); // why the list could not be read
@@ -573,7 +576,11 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
       <h2 ref={reportsHeading} tabIndex={-1} className="visually-hidden">All presentations</h2>
       {unread ? <LoadError what="The presentations" error={unread} onRetry={refreshReports} />
         : !reports ? <p className="ag-lead loading" role="status">Loading the presentations…</p>
-        : <p className="ag-lead">{reports.length === 0 ? "No presentations yet. Start one in the box below." : "Start a new one in the box below, or open one of these."}</p>}
+        : reports.length === 0 ? (
+          <EmptyCard title="No presentations yet" text="Describe it below. ARP writes the storyline first, you approve it, then the slides are made.">
+            <button type="button" className="secondary" onClick={openByHand}><Icon name="Edit" />Build the plan by hand</button>
+          </EmptyCard>
+        ) : <p className="ag-lead">Start a new one in the box below, or open one of these.</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
       {reports && reports.length > 0 && (
         <div className={openId ? "ag-rows ag-picker" : "ag-rows"} tabIndex={0} role="region" aria-label="All presentations">
@@ -610,7 +617,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
     <div className="page scr-page scr-flat">
     <div className="page-body">
 
-      <details className="plan-by-hand">
+      <details className="plan-by-hand" ref={byHand}>
       <summary>Build the plan by hand</summary>
       <section className="card">
         <h2>1. Content</h2>

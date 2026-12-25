@@ -305,3 +305,23 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
   .ag-conv { container-type: normal; min-height: 200px; overflow: visible; mask-image: none; }
   .ag-turn + .ag-turn:last-child { min-height: 0; }
 }
+
+/* Background agents: one card per agent; inside it plain parts, never a card in a card. */
+.ba-page { display: grid; gap: 16px; align-content: start; }
+.ba-card h2 { margin: 0 0 4px; font-size: 16px; }
+.ba-card .help-text { max-width: 70ch; }
+.ba-part { display: grid; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--arp-line); }
+.ba-part > h3, .ba-part .section-heading h2 { margin: 0; font-size: 14px; }
+.ba-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.ba-field > span { min-width: 120px; color: var(--arp-ink); }
+.ba-part > button { justify-self: start; }
+
+/* Standard reports: four cards to choose from, the form of the chosen one, the files made on this visit. */
+.sr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 20px; }
+.sr-card { display: grid; align-content: start; justify-items: start; gap: 4px; height: auto; padding: 12px 14px; text-align: left; white-space: normal; }
+.sr-card strong { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.sr-card span { color: var(--arp-ink2); font-size: 13px; font-weight: 400; }
+:root:root .sr-card[aria-pressed="true"] { border-color: var(--run); background: var(--arp-sel); }
+.sr-file { display: grid; gap: 4px; }
+.sr-file > span { color: var(--arp-ink2); font-size: 13px; }
+.sr-made { margin-top: 24px; }

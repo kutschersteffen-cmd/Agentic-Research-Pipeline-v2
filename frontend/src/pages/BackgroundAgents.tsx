@@ -2,7 +2,6 @@ import { when } from "../lib/runs";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { RunProgress } from "../components/RunProgress";
-import { ScreenHead } from "../components/ScreenHead";
 import { ConfidenceBadge, VerdictBadge, YesNoBadge } from "../components/ConfidenceBadge";
 import type {
   CalibrationScheduleConfig,
@@ -13,14 +12,11 @@ import type {
   TaxonomyResearchFinding,
 } from "../types";
 import { StatusPill } from "../components/StatusPill";
+import { Select } from "../components/ui/Select";
+import { Switch } from "../components/ui/Switch";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
 import { apiMessage } from "../lib/apiError";
-
-const SUB_TABS = [
-  { id: "taxonomyResearcher", label: "Taxonomy Researcher" },
-  { id: "calibration", label: "Calibration Agent" },
-] as const;
 
 /** An interval below 1 hour would run the agent back to back; the API refuses it too. */
 function intervalProblem(hours: number): string | null {
@@ -38,24 +34,32 @@ function useRefreshWhileRunning(runs: RunManifest[], reload: () => void) {
   }, [runs, unfinished]);
 }
 
-export function BackgroundAgents() {
-  const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>("taxonomyResearcher");
+const EVERY: { value: string; label: string }[] = [
+  { value: "1", label: "Every hour" }, { value: "6", label: "Every 6 hours" }, { value: "12", label: "Every 12 hours" },
+  { value: "24", label: "Every day" }, { value: "168", label: "Every week" },
+];
 
+/** The switch and the interval of one agent's schedule; a stored interval that is not in the list stands in it as it is. */
+function ScheduleFields({ enabled, hours, error, onEnabled, onHours }: {
+  enabled: boolean; hours: number; error: string | null; onEnabled: (on: boolean) => void; onHours: (hours: number) => void;
+}) {
+  const options = EVERY.some((o) => o.value === String(hours)) ? EVERY : [{ value: String(hours), label: `Every ${hours} hours` }, ...EVERY];
   return (
-    <div className="page scr-page scr-flat">
-      <ScreenHead
-        title="Background Agents"
-        lead="Two standing agents that run continuously. Both only propose: a Taxonomy Researcher proposal and a Calibration Agent drift flag each wait for a person to decide."
-      />
-      <div className="seg" role="tablist" aria-label="Background agents">
-        {SUB_TABS.map((t) => (
-          <button key={t.id} className={t.id === sub ? "nav-tab active" : "nav-tab"} role="tab" aria-selected={t.id === sub} onClick={() => setSub(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-      {sub === "taxonomyResearcher" && <TaxonomyResearcherPanel />}
-      {sub === "calibration" && <CalibrationPanel />}
+    <>
+      <div className="ba-field"><span>Runs by itself</span><Switch on={enabled} label="Runs by itself" onChange={onEnabled} /></div>
+      <div className="ba-field"><span>How often</span><Select name="How often" value={String(hours)} options={options} onChange={(v) => onHours(Number(v))} /></div>
+      {error && <p className="error-text">{error}</p>}
+    </>
+  );
+}
+
+/** Two standing agents, one card each: what it does, whether it runs by itself and how often, a scan on request, and the scans so far. */
+export function BackgroundAgents() {
+  return (
+    <div className="page scr-page scr-flat ba-page">
+      <p className="help-text">Two agents that run by themselves. Both only propose: a Taxonomy Researcher proposal and a Calibration Agent drift flag each wait for a person to decide.</p>
+      <section className="card ba-card" data-box="card" aria-label="Taxonomy Researcher"><TaxonomyResearcherPanel /></section>
+      <section className="card ba-card" data-box="card" aria-label="Calibration Agent"><CalibrationPanel /></section>
     </div>
   );
 }
@@ -149,6 +153,7 @@ function TaxonomyResearcherPanel() {
 
   return (
     <div>
+      <h2>Taxonomy Researcher</h2>
       <p className="help-text">
         Re-derives each ratified taxonomy from current authority sources and proposes a new draft when new
         activities appear. It never ratifies: review its proposals in <a href="#/rdLab">Themes &amp; Radar</a> before a run uses them.
@@ -157,30 +162,12 @@ function TaxonomyResearcherPanel() {
       {error && <p className="error-text" role="alert">{error}</p>}
 
       {schedule && (
-        <section className="card">
-          <h2>Automatic schedule</h2>
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={schedule.enabled}
-              onChange={(e) => setSchedule({ ...schedule, enabled: e.target.checked })}
-            />
-            Enabled
-          </label>
-          <label className="field-label">
-            Interval (hours)
-            <input
-              type="number"
-              min={1}
-              value={schedule.interval_hours}
-              onChange={(e) => {
-                setSchedule({ ...schedule, interval_hours: Number(e.target.value) });
-                setSaved(false);
-                setIntervalError(null);
-              }}
-            />
-            {intervalError && <span className="error-text">{intervalError}</span>}
-          </label>
+        <div className="ba-part">
+          <ScheduleFields
+            enabled={schedule.enabled} hours={schedule.interval_hours} error={intervalError}
+            onEnabled={(enabled) => { setSchedule({ ...schedule, enabled }); setSaved(false); }}
+            onHours={(interval_hours) => { setSchedule({ ...schedule, interval_hours }); setSaved(false); setIntervalError(null); }}
+          />
           <label className="checkbox-label">
             <input type="checkbox" checked={scopeAll} onChange={(e) => setScopeAll(e.target.checked)} />
             Scan all ratified taxonomies
@@ -209,12 +196,12 @@ function TaxonomyResearcherPanel() {
           </button>
           {saved && <span className="status-text" role="status"> Saved.</span>}
           {schedule.last_run_id && <p className="muted">Last scheduled run: {schedule.last_run_id}</p>}
-        </section>
+        </div>
       )}
 
-      <section className="card">
+      <div className="ba-part">
         <div className="section-heading">
-          <h2>Runs</h2>
+          <h2>Scans</h2>
           <button onClick={runNow} disabled={busy} aria-busy={busy}><Icon name="Start" />
             Scan now
           </button>
@@ -253,7 +240,7 @@ function TaxonomyResearcherPanel() {
             </table>
           </div>
         )}
-        <h3>Past runs</h3>
+        <h3>Past scans</h3>
         {runsRead && !unread && pastRuns.length === 0 && <p className="muted">No taxonomy research runs yet.</p>}
         {pastRuns.length > 0 && (
           <div className="table-wrap">
@@ -281,7 +268,7 @@ function TaxonomyResearcherPanel() {
             </table>
           </div>
         )}
-      </section>
+      </div>
     </div>
   );
 }
@@ -361,6 +348,7 @@ function CalibrationPanel() {
 
   return (
     <div>
+      <h2>Calibration Agent</h2>
       <p className="help-text">
         Flags a thematic-universe verdict as possibly stale when a document for that company is dated after the
         verdict was made (its publication date, or a fetch time its source reports). A flag doesn't mean the verdict is wrong, and the agent never re-classifies or edits a match.
@@ -369,41 +357,23 @@ function CalibrationPanel() {
       {error && <p className="error-text" role="alert">{error}</p>}
 
       {schedule && (
-        <section className="card">
-          <h2>Automatic schedule</h2>
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={schedule.enabled}
-              onChange={(e) => setSchedule({ ...schedule, enabled: e.target.checked })}
-            />
-            Enabled
-          </label>
-          <label className="field-label">
-            Interval (hours)
-            <input
-              type="number"
-              min={1}
-              value={schedule.interval_hours}
-              onChange={(e) => {
-                setSchedule({ ...schedule, interval_hours: Number(e.target.value) });
-                setSaved(false);
-                setIntervalError(null);
-              }}
-            />
-            {intervalError && <span className="error-text">{intervalError}</span>}
-          </label>
+        <div className="ba-part">
+          <ScheduleFields
+            enabled={schedule.enabled} hours={schedule.interval_hours} error={intervalError}
+            onEnabled={(enabled) => { setSchedule({ ...schedule, enabled }); setSaved(false); }}
+            onHours={(interval_hours) => { setSchedule({ ...schedule, interval_hours }); setSaved(false); setIntervalError(null); }}
+          />
           <button className="secondary" onClick={saveSchedule} disabled={busy} aria-busy={busy}><Icon name="Save" />
             Save schedule
           </button>
           {saved && <span className="status-text" role="status"> Saved.</span>}
           {schedule.last_run_id && <p className="muted">Last scheduled run: {schedule.last_run_id}</p>}
-        </section>
+        </div>
       )}
 
-      <section className="card">
+      <div className="ba-part">
         <div className="section-heading">
-          <h2>Runs</h2>
+          <h2>Scans</h2>
           <button onClick={runNow} disabled={busy} aria-busy={busy}>
             Check now
           </button>
@@ -448,7 +418,7 @@ function CalibrationPanel() {
             </table>
           </div>
         )}
-        <h3>Past runs</h3>
+        <h3>Past scans</h3>
         {runsRead && !unread && pastRuns.length === 0 && <p className="muted">No calibration runs yet.</p>}
         {pastRuns.length > 0 && (
           <div className="table-wrap">
@@ -476,7 +446,7 @@ function CalibrationPanel() {
             </table>
           </div>
         )}
-      </section>
+      </div>
     </div>
   );
 }

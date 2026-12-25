@@ -106,7 +106,6 @@ export type PresentationRow = Served<S["PresentationRow"]>;
 export type PresentationSources = Served<S["PresentationSources"]>;
 /** The body of `POST /api/agent/presentations`. */
 export type PresentationIn = S["PresentationIn"];
-export type RefineDocument = Served<S["RefineDocument"]>;
 export type RefineHistoryItem = Served<S["RefineHistoryItem"]>;
 /** Research Desk (spec research-desk-wave1): chats, their scope, companies and turns under `/api/desk`. */
 export type DeskChatSummary = Served<S["DeskChatListItem"]>;

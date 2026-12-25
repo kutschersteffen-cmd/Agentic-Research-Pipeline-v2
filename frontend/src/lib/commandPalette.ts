@@ -29,7 +29,7 @@ const OLD_NAMES: { name: string; to: string }[] = [
   { name: "Presentations & Reports", to: "#/agent?mode=presentation" },
   { name: "RFP Answers", to: "#/agent?mode=rfp" },
   { name: "Agent ARP", to: "#/agent" },
-  { name: "Background Agents", to: "#/backgroundAgents" },
+  { name: "Background agents", to: "#/backgroundAgents" },
 ];
 
 // The actions that open the palette's list.
