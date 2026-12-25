@@ -216,11 +216,123 @@ describe("New extraction setup", () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
     mount("check");
     const table = within(await screen.findByRole("region", { name: "Companies in this run" }));
-    expect(table.getAllByRole("row").slice(1).map((r) => [...r.children].map((c) => c.textContent))).toEqual([["Acme", "1", "Yes"], ["Beta", "None", "No"]]);
-    await screen.findByText("Capex v1");
+    expect(table.getAllByRole("row").slice(1).map((r) => [...r.children].slice(0, 3).map((c) => c.textContent))).toEqual([["Acme", "", "On file"], ["Beta", "", "None"]]);
+    expect((await screen.findAllByText("Capex v1")).length).toBeGreaterThan(0); // in the card and in All settings
+    fireEvent.click(screen.getByText("All settings"));
     expect((await screen.findByText("Quality")).nextElementSibling?.textContent).toBeTruthy(); // the settings of the profile, one per line
     expect(screen.getByText("Settings template").nextElementSibling?.textContent).toBe("Standard");
     expect(screen.getByRole("group", { name: "Start the run" }).textContent).toContain("1 company, 1 document · 1 company has no document and is left out");
+    expect(screen.getByText("2 companies · 1 without a report yet")).toBeTruthy();
+  });
+
+  it("Check keeps Skip and Run again in the row's menu with the link to the earlier extraction, and Remove beside it", async () => {
+    stubSettings();
+    const before = { kind: "same", company_id: "c1", run_id: "rOld", approved: 3, waiting: 1, extracted_at: "2026-12-01T10:00:00Z" };
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ ...READY, repeat_rows: [before] }) as never);
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow({ ...READY, repeat_rows: [before], repeat: { c1: "skip" } }) as never);
+    const remove = vi.spyOn(api, "removeFlowCompany").mockResolvedValue(flow(READY) as never);
+    mount("check");
+    fireEvent.click(await screen.findByRole("button", { name: "Actions for Acme" }));
+    expect((await screen.findByRole("menuitem", { name: /^Extracted/ })).getAttribute("href")).toBe("#/review/extraction/rOld");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Skip" }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { repeat: { c1: "skip" } }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Beta" }));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith("F", "c2"));
+  });
+
+  it("Check lists 200 companies first, more when the list is scrolled to its end, and the search covers all", async () => {
+    stubSettings();
+    const companies = Array.from({ length: 450 }, (_, i) => ({ company_id: `c${i}`, name: i === 449 ? "SAP SE" : `Firm ${i}`, sector: "Industrials" }));
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ ...READY, companies }) as never);
+    mount("check");
+    const box = await screen.findByRole("region", { name: "Companies in this run" });
+    expect(box.querySelectorAll("tbody tr")).toHaveLength(200);
+    Object.defineProperty(box, "scrollHeight", { configurable: true, value: 1000 });
+    Object.defineProperty(box, "clientHeight", { configurable: true, value: 480 });
+    fireEvent.scroll(box, { target: { scrollTop: 520 } });
+    await waitFor(() => expect(box.querySelectorAll("tbody tr")).toHaveLength(400));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search company or sector" }), { target: { value: "sap" } });
+    expect(box.querySelectorAll("tbody tr")).toHaveLength(1); // SAP was not among the first 200
+    expect(screen.getByRole("button", { name: "No report yet" })).toBeTruthy();
+  });
+
+  it("Check saves the cost limit typed into its card as an override of the settings template", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow(READY) as never);
+    mount("check");
+    const field = await screen.findByRole("spinbutton");
+    await waitFor(() => expect((field as HTMLInputElement).value).toBe("25"));
+    fireEvent.change(field, { target: { value: "30" } });
+    fireEvent.blur(field);
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { settings: expect.objectContaining({ overrides: expect.objectContaining({ cost_limit_usd: 30 }) }) }));
+  });
+
+  it("Check: a limit typed and Start pressed once start the run with that limit; the limit is stored first and Start never locks for it", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    const order: string[] = [];
+    let stored: (f: unknown) => void = () => undefined;
+    vi.spyOn(api, "patchArgusFlow").mockImplementation((() => { order.push("limit"); return new Promise((resolve) => { stored = resolve; }); }) as never);
+    vi.spyOn(api, "startArgusFlow").mockImplementation((async () => { order.push("start"); return flow({ run_id: "R9" }); }) as never);
+    mount("check");
+    const field = await screen.findByRole("spinbutton");
+    await waitFor(() => expect((field as HTMLInputElement).value).toBe("25"));
+    fireEvent.change(field, { target: { value: "30" } });
+    fireEvent.blur(field); // the press on Start takes the focus from the field first
+    const start = screen.getByRole("button", { name: "Start" }) as HTMLButtonElement;
+    expect(start.disabled).toBe(false);
+    expect((field as HTMLInputElement).value).toBe("30");
+    fireEvent.click(start);
+    expect(order).toEqual(["limit"]); // the start waits for the limit
+    stored(flow({ ...READY, settings: { mode: "normal", batch: false, profile: "Standard", overrides: { ...NO, cost_limit_usd: 30 } } }));
+    await waitFor(() => expect(order).toEqual(["limit", "start"]));
+  });
+
+  it("Check says why an amount is not allowed, and keeps it in the field", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    const patch = vi.spyOn(api, "patchArgusFlow");
+    mount("check");
+    const field = (await screen.findByRole("spinbutton")) as HTMLInputElement;
+    await waitFor(() => expect(field.value).toBe("25"));
+    fireEvent.change(field, { target: { value: "-5" } });
+    fireEvent.blur(field);
+    expect((await screen.findByRole("alert")).textContent).toBe("The limit must be at least 0.01");
+    expect(field.value).toBe("-5");
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("Check does not start with another limit than the one typed: not when it is not allowed, not when it could not be stored", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    const start = vi.spyOn(api, "startArgusFlow").mockResolvedValue(flow({ run_id: "R9" }) as never);
+    const patch = vi.spyOn(api, "patchArgusFlow").mockRejectedValue(new Error("500: broken"));
+    mount("check");
+    const field = (await screen.findByRole("spinbutton")) as HTMLInputElement;
+    await waitFor(() => expect(field.value).toBe("25"));
+    fireEvent.change(field, { target: { value: "0" } });
+    fireEvent.blur(field);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect((await screen.findAllByText("The limit must be at least 0.01")).length).toBeGreaterThan(0);
+    fireEvent.change(field, { target: { value: "5" } });
+    fireEvent.blur(field);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect((await screen.findAllByText("The limit could not be saved. Try again.")).length).toBeGreaterThan(0);
+    expect(patch).toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
+    expect(field.value).toBe("5");
+  });
+
+  it("Check: removing a company from a confirmed list leaves the list confirmed", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ ...READY, companies_confirmed: true }) as never);
+    vi.spyOn(api, "removeFlowCompany").mockResolvedValue(flow({ ...READY, companies_confirmed: false, companies: [{ company_id: "c1", name: "Acme" }] }) as never);
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow({ ...READY, companies_confirmed: true, companies: [{ company_id: "c1", name: "Acme" }] }) as never);
+    mount("check");
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Beta" }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { companies_confirmed: true }));
+    expect((await screen.findByRole("group", { name: "Start the run" })).textContent).toContain("Ready to start");
   });
 
   it("Start is locked and working until the run is there, and ready again when it failed", async () => {

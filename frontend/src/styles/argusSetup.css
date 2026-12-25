@@ -194,16 +194,36 @@
 .argus-schema-fields .xbrl-sub { display: block; margin: 2px 0 0; color: var(--arp-ink3); font: 12px var(--font-mono); }
 @media (max-width: 1100px) and (min-width: 561px) { .argus-flow .argus-schema-fields .data-table { min-width: 720px; } }
 /* The Check step: two columns to read, then the bar that starts the run. */
-.flow-check-cols { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 24px; }
+.flow-check-cols { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: start; gap: 24px; margin-top: 16px; }
 .flow-check-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 8px; }
-.flow-check-head h2 { margin: 0; font: 600 13px/20px var(--font-sans); }
-.flow-check-head a { font-size: 13px; }
+.flow-check-head h2 { margin: 0; font: 600 14px/20px var(--font-sans); }
+.flow-check-head > span { font-size: 13px; }
+.flow-check-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.flow-check-tools .list-search { flex: 1 1 160px; min-width: 0; margin: 0; }
+#main .flow-check-tools .list-search input { flex-basis: 215px; width: 100%; }
+.flow-check-tools .chips { margin: 0; }
+#main .flow-check-tools .list-search + *, #main .gb-overview .list-search + * { height: auto; } /* scroll.css gives the element after a search the height of a list window */
+.flow-check-tools .button-link { margin: 0 0 0 auto; }
+.flow-check-table { --scroll-h: 480px; } /* at most 480px high, spec new-screens */
 .flow-check-table table.plain-table.plain-table td:last-child { white-space: normal; } /* a narrow laptop wraps it: no sideways scroll */
-.flow-check-settings { margin: 0; border-top: 1px solid var(--arp-line); }
+.flow-check-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+#main .ag-pd-main .flow-check-actions .link-button { display: inline-flex; align-items: center; margin: 0; color: var(--arp-ink3); }
+#main .ag-pd-main .flow-check-actions .link-button:hover:not(:disabled) { color: var(--arp-ink); }
+.flow-check-side { display: grid; gap: 12px; }
+.flow-check-card h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 600 14px/20px var(--font-sans); }
+.flow-check-card p { margin: 0 0 8px; font-size: 13px; line-height: 20px; }
+.flow-check-card p.flow-check-name { color: var(--arp-ink); font-weight: 600; }
+.flow-check-card-buttons { display: flex; gap: 8px; padding-top: 12px; }
+.flow-check-card-buttons :is(button, .button-link) { margin: 0; }
+.flow-check > .wb-fold { margin-top: 16px; }
+.flow-check-cost { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; font-size: 13px; }
+.flow-check-cost input { width: 120px; margin: 0; }
+.flow-check-settings { margin: 0 0 4px; border-top: 1px solid var(--arp-line); }
 .flow-check-settings > div { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; border-bottom: 1px solid var(--arp-line); font-size: 13px; line-height: 18px; }
 .flow-check-settings dt { color: var(--arp-ink3); }
 .flow-check-settings dd { margin: 0; color: var(--arp-ink); text-align: right; overflow-wrap: anywhere; }
 .flow-start { position: sticky; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 20px; min-height: 76px; margin-top: 24px; padding: 10px 0; border-top: 1px solid var(--arp-line); background: var(--arp-ground); font-size: 13px; }
+.flow-check > .flow-start { position: static; margin-top: 0; border-top: 0; } /* on Check the bar stands first, then the lists */
 .flow-start [role="status"] { display: grid; gap: 2px; min-width: 0; color: var(--arp-ink2); }
 .flow-start strong { font-weight: 600; color: var(--arp-ink); }
 .flow-start :is(button, .button-link) { flex: none; margin: 0; }
@@ -222,7 +242,8 @@
 .argus-saved-profile button { min-height: 32px; margin: 0; }
 @media (max-width: 760px) {
   .flow-check-cols { grid-template-columns: minmax(0, 1fr); }
-  .flow-check-table { height: auto; }
   .flow-start-buttons { flex-wrap: wrap; }
   .flow-start { bottom: 56px; grid-template-columns: minmax(0, 1fr); margin-top: 40px; } /* above the phone's bottom bar */
 }
+#main .ag-pd-main .flow-check-card .error-text { margin: 0 0 8px; color: var(--low); }
+.flow-check-cost input[aria-invalid="true"] { border-color: var(--low); }
