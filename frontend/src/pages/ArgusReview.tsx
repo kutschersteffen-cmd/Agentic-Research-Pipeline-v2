@@ -15,7 +15,7 @@ import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { isNumeric } from "../lib/fieldValue";
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { useRuns } from "../lib/hubData";
-import { plainKey } from "../lib/keys";
+import { modalOpen, plainKey } from "../lib/keys";
 import { queryKeys } from "../lib/queryClient";
 import { useMe } from "../lib/reviewer";
 import { approveValue, useItemDecision } from "../lib/useItemDecision";
@@ -89,7 +89,8 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const { runs } = useRuns();
   const [chip, setChip] = useState("needs"); // `all`, `needs`, or the name of a reason chip
   const [ticked, setTicked] = useState<Set<string>>(new Set());
-  const [approving, setApproving] = useState(false);
+  const [progress, setProgress] = useState<[number, number] | null>(null); // which of how many ticked values `Approve n selected` is on
+  const approving = progress !== null;
   const [refused, setRefused] = useState<string | null>(null);
   const [show, setShow] = useState(needsYou?.pendingReview ? `${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}` : "");
   const [picked, setPicked] = useState<string | null>(itemKey ? `${runId}/${itemKey}` : null);
@@ -172,11 +173,11 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     setRefused(null);
   }
   async function approveSelected() {
-    setApproving(true);
     setRefused(null);
     const reasons: string[] = [];
     const approved: DecidedAs[] = [];
-    for (const r of picks) {
+    for (const [at, r] of picks.entries()) {
+      setProgress([at + 1, picks.length]);
       try {
         const as = await approveValue(r.item);
         approved.push(as);
@@ -186,7 +187,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
         reasons.push(apiMessage(err)); // it stays in the list, ticked
       }
     }
-    setApproving(false);
+    setProgress(null);
     if (reasons.length) setRefused(`${reasons.length} of ${picks.length} could not be approved: ${[...new Set(reasons)].join(" ")}`);
     if (approved.length) setLast(`You approved ${approved.length} value${approved.length === 1 ? "" : "s"}${approved.some((a) => a.state === "first_done") ? ", a second person confirms" : ""}`);
     requestAnimationFrame(() => table.current?.querySelector<HTMLElement>('.rv-row[aria-current="true"]')?.focus()); // the button that had the focus is gone
@@ -245,7 +246,8 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
 
   // In the table only: ↓ ↑ or J K choose; A approves, R rejects, E opens Override on a value of an Argus run; on any other item A, C, R open its choice.
   function onQueueKey(e: KeyboardEvent<HTMLDivElement>) {
-    if (!plainKey(e.nativeEvent)) return;
+    const onBox = e.target instanceof HTMLInputElement && e.target.type === "checkbox"; // a tick is no typing: the keys work from it too
+    if (onBox ? e.ctrlKey || e.altKey || e.metaKey || modalOpen() : !plainKey(e.nativeEvent)) return;
     const k = e.key.toLowerCase();
     if (["arrowdown", "arrowup", "j", "k"].includes(k)) {
       e.preventDefault();
@@ -298,12 +300,12 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
               <span className={need > 0 ? "rv-need" : undefined}>{!list.data ? <>&nbsp;</> : `${need.toLocaleString("en-US")} ${all ? "item" : "value"}${need === 1 ? " needs" : "s need"} a decision`}</span>
               {runId && <RunName runId={runId} />}
             </p>
-            {(picks.length > 0 || runId) && <div className="scr-actions">
-              {picks.length > 0 && <button type="button" onClick={() => void approveSelected()} disabled={approving} aria-busy={approving}><Icon name="Approve" />Approve {picks.length} selected</button>}
-              {runId && <a className="button-link" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a>}
+            {(picks.length > 0 || approving || runId) && <div className="scr-actions">
+              {(picks.length > 0 || approving) && <button type="button" onClick={() => void approveSelected()} disabled={approving} aria-busy={approving}><Icon name="Approve" />{progress ? `Approving ${progress[0]} of ${progress[1]}` : `Approve ${picks.length} selected`}</button>}
+              {runId && <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a>}
             </div>}
           </div>
-          {refused && <p className="rv-error" role="alert">{refused}</p>}
+          {refused && <p className="rv-error rv-refused" role="alert">{refused}</p>}
           {all && (
             <>
               <p className="help-text">Low-confidence verdicts, ungrounded citations and uncertain calls wait here, lowest confidence first. Nothing flagged reaches an export until a named person approves it.</p>

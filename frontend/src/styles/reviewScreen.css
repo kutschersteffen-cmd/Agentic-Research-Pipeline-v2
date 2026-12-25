@@ -11,12 +11,19 @@
 .rv-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 16px 24px 24px; }
 .rv-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .rv-tools .list-search { flex: 0 1 420px; margin: 0; }
+#main .rv-tools .list-search + .rv-last { height: auto; } /* scroll.css gives the element after a search the height of a list window */
+.ag-pd-main p.rv-refused { margin: 0; color: var(--arp-red); }
+.rv-tools .chips { min-width: 0; max-width: 100%; }
+:root:root:root .rv-tools .chips > button { height: auto; max-width: 100%; padding-block: 5px; white-space: normal; text-align: left; } /* a long reason wraps in its chip */
 .rv-last { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
 
 /* The table scrolls sideways when narrow; its lines and rules come from .plain-table. */
 .rv-table { overflow-x: auto; }
 .rv-grid td { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
-@media (min-width: 701px) { .rv-grid td:first-child { min-width: 220px; } }
+/* Three columns that always fit beside the panel: the year is never out of view. */
+.rv-grid { table-layout: fixed; }
+.rv-grid thead th:nth-child(2) { width: 34%; }
+.rv-grid thead th:nth-child(3) { width: 76px; }
 .rv-company { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .rv-grid :is(td, th) small { display: block; color: var(--arp-ink3); font: 400 13px/1.4 var(--font-sans); }
 /* One heading row per company, or per object of a list field, over its values. */

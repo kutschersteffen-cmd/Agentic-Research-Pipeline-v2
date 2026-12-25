@@ -322,6 +322,34 @@ describe("Review: several values at once", () => {
     expect(screen.queryByRole("checkbox", { name: /Field a/ })).toBeNull(); // approved: no longer offered, says it waits for a second person
   });
 
+  it("says which value it is on, and a value that changed since the list was loaded is not approved unseen", async () => {
+    const changed = (i: ReviewItem) => ({ ...context(i), item: i.item_key === "b" ? { ...i, payload: { ...i.payload, field: { ...(i.payload.field as object), value: 99 } } } : i }) as unknown as ItemContext;
+    stub(ITEMS, changed);
+    let release: (v: never) => void = () => undefined;
+    const sent = vi.spyOn(api, "decideItem").mockImplementationOnce(() => new Promise((resolve) => { release = resolve as never; })).mockResolvedValue(final);
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    fireEvent.click(tickOf("Field a"));
+    fireEvent.click(tickOf("Field b"));
+    fireEvent.click(screen.getByRole("button", { name: "Approve 2 selected" }));
+    const working = await screen.findByRole("button", { name: "Approving 1 of 2" });
+    expect((working as HTMLButtonElement).disabled).toBe(true);
+    release(final);
+    expect((await screen.findByRole("alert")).textContent).toBe("1 of 2 could not be approved: The value changed after the list was loaded. Open it and decide it there.");
+    expect(sent).toHaveBeenCalledTimes(1); // the changed value was never sent
+    expect(tickOf("Field b").checked).toBe(true);
+  });
+
+  it("the keys still move the choice while a checkbox has the focus", async () => {
+    stub();
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    fireEvent.click(tickOf("Field c"));
+    tickOf("Field c").focus();
+    fireEvent.keyDown(tickOf("Field c"), { key: "j" });
+    await waitFor(() => expect(within(chosen()).getByText("Field b")).toBeTruthy());
+  });
+
   it("AC-59: with sign-in my first approval waits for a second reviewer and the row has no checkbox; only values offer one", async () => {
     const mine = (key: string) => ({ ...value(key, []), state: "first_done", decision: { mine: true } }) as unknown as ReviewItem;
     stub([mine("a"), value("b", []), { ...value("c", []), kind: "conflict" } as ReviewItem]);
