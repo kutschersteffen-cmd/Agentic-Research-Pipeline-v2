@@ -1,7 +1,7 @@
 import { ScreenHead } from "../components/ScreenHead";
 import { Fold } from "../components/workbench/Fold";
 import { Select } from "../components/ui/Select";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
@@ -187,7 +187,9 @@ function useConditionPanel(m: Matrix | undefined, c: Criterion | null, refreshEn
   }, [m, c, navigate, refreshEnabled]);
   useContextSelection(selection);
   const code = c?.code;
-  useEffect(() => { if (code) show(); }, [code, show]);
+  const showRef = useRef(show); // `show` is a new function each time the panel opens or closes: depending on it would open the panel again right after `Close panel`
+  showRef.current = show;
+  useEffect(() => { if (code) showRef.current(); }, [code]);
 }
 
 function ConditionRatings({ matrix, criterion }: { matrix: Matrix; criterion: Criterion }) {
