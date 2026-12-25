@@ -207,9 +207,6 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
       </div>
       <Fold title="All settings" summary="What the run uses, in words">
         <dl className="flow-check-settings">
-          <div><dt>Schema</dt><dd>{schema ? versioned(schema.name, version) : choice ? "—" : "Not chosen yet"}</dd></div>
-          {choice && <div><dt>Fields</dt><dd>{schema ? schema.fields?.length ?? 0 : "—"}</dd></div>}
-          {choice && <div><dt>Rules</dt><dd>{rulesLine(flow)}</dd></div>}
           <div><dt>Settings template</dt><dd>{picked?.name ?? flow.settings.profile ?? "Standard"}</dd></div>
           <div><dt>Speed</dt><dd>{flow.settings.batch ? "Batch" : "Live"}</dd></div>
           {SETTING_ROWS.map((row) => <div key={row.key}><dt>{row.label}{row.key === "cost_limit_usd" && " (USD)"}</dt><dd>{settings ? settingText(row, settings[row.key], appSettings) : "—"}</dd></div>)}
