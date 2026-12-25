@@ -7,6 +7,7 @@ import * as reviewer from "../src/lib/reviewer";
 import { createQueryClient } from "../src/lib/queryClient";
 import { DriverPage } from "../src/pages/DriverPage";
 import { Drivers } from "../src/pages/Drivers";
+import { kindText, placeText, stageLabel } from "../src/lib/drivers";
 import { WORKSPACES, workspaceOfRoute } from "../src/lib/processes";
 import { sidebarGroups } from "../src/lib/sidebar";
 
@@ -90,13 +91,21 @@ afterEach(() => {
 const renderIn = (ui: React.ReactElement) => render(<QueryClientProvider client={createQueryClient()}>{ui}</QueryClientProvider>);
 const rowsOf = (table: HTMLElement) => within(table).getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("td")].map((c) => c.textContent));
 
+describe("the words of the driver screens", () => {
+  it("says kinds, places and stages in words", () => {
+    expect([kindText("regulation"), kindText("technology")]).toEqual(["Law", "Technology"]);
+    expect([placeText("EU"), placeText("US"), placeText("DE"), placeText("global")]).toEqual(["European Union", "United States", "Germany", "Global"]);
+    expect([stageLabel("in_effect"), stageLabel("adopted")]).toEqual(["In force", "Adopted"]);
+  });
+});
+
 describe("the Drivers list (AC-30, AC-31b, AC-34)", () => {
   it("lists title, kind, jurisdiction, stage, the link counts and the trend, the title linking to the driver", async () => {
     renderIn(<Drivers />);
     const table = await screen.findByRole("table");
     expect(rowsOf(table)).toEqual([
-      ["CBAM", "regulation", "EU", "in force", "1 approved · 1 proposed", "new"],
-      ["IRA", "policy", "EU", "adopted", "2 approved", "—"],
+      ["CBAM", "Law", "European Union", "In force", "1 approved · 1 proposed to approve · Trend: new"],
+      ["IRA", "Policy", "European Union", "Adopted", "2 approved"],
     ]);
     expect(within(table).getByRole("link", { name: "CBAM" }).getAttribute("href")).toBe("#/drivers/drv_cbam");
     expect(document.querySelector(".page-bar")!.textContent).toMatch(/^Drivers/); // the title only, no breadcrumb
@@ -105,7 +114,7 @@ describe("the Drivers list (AC-30, AC-31b, AC-34)", () => {
   it("filters by kind through the API", async () => {
     renderIn(<Drivers />);
     await screen.findByText("CBAM");
-    fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "policy" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Kind" })).getByRole("button", { name: "Policy" }));
     await waitFor(() => expect(screen.queryByText("CBAM")).toBeNull());
     expect(screen.getByText("IRA")).toBeTruthy();
     expect(calls.some((c) => c.search.includes("kind=policy"))).toBe(true);
@@ -114,21 +123,22 @@ describe("the Drivers list (AC-30, AC-31b, AC-34)", () => {
   it("says how to import when there are no drivers, and that a filter matched none", async () => {
     drivers = [];
     renderIn(<Drivers />);
-    expect(await screen.findByText("No drivers yet. Import a folder with arp drivers import.")).toBeTruthy();
+    expect(await screen.findByText("No drivers yet")).toBeTruthy();
+    expect(screen.getByText("Add one, or import a folder with arp drivers import.")).toBeTruthy();
     cleanup();
     drivers = DRIVERS;
     renderIn(<Drivers />);
     await screen.findByText("CBAM");
-    fireEvent.change(screen.getByLabelText("Stage"), { target: { value: "ended" } });
-    fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "technology" } });
-    expect(await screen.findByText("No drivers match these filters.")).toBeTruthy();
+    fireEvent.click(within(screen.getByRole("group", { name: "Stage" })).getByRole("button", { name: "Ended" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Kind" })).getByRole("button", { name: "Technology" }));
+    expect(await screen.findByText("No driver of this kind")).toBeTruthy();
   });
 
   it("New driver opens the form, posts the fields and goes to the new driver (AC-33b)", async () => {
     window.location.hash = "#/drivers";
     renderIn(<Drivers />);
     fireEvent.click(await screen.findByRole("button", { name: "New driver" }));
-    expect(screen.getAllByLabelText("Kind")).toHaveLength(1); // the filters are gone while the form is open
+    expect(screen.queryByRole("group", { name: "Kind" })).toBeNull(); // the filters are gone while the form is open
     fireEvent.change(screen.getByLabelText("Key"), { target: { value: "nzia2" } });
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "NZIA 2" } });
     fireEvent.change(screen.getByLabelText("Jurisdiction"), { target: { value: "EU" } });

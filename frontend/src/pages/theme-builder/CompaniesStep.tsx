@@ -103,21 +103,18 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
   );
 }
 
-/** Several values of one kind: a closed list that says how many are chosen; none chosen means all. */
+/** Several values of one kind as a short list to tick; none ticked means all. */
 function Filter({ label, all, options, chosen, disabled, onChange }: { label: string; all: string; options: string[]; chosen: string[]; disabled: boolean; onChange: (next: string[]) => void }) {
   return (
-    <div className="tb-field">
-      <span>{label}</span>
-      <details className="tb-filter" aria-disabled={disabled}>
-        <summary aria-label={`${label}: ${chosen.length ? chosen.join(", ") : all}`}>{chosen.length === 0 ? all : chosen.length === 1 ? chosen[0] : `${chosen.length} chosen`}</summary>
-        <div>
-          {options.map((o) => (
-            <label key={o}><input type="checkbox" disabled={disabled} checked={chosen.includes(o)} onChange={(e) => onChange(e.target.checked ? [...chosen, o] : chosen.filter((x) => x !== o))} />{o}</label>
-          ))}
-          {options.length === 0 && <p className="muted">Choose an index or portfolio first.</p>}
-        </div>
-      </details>
-    </div>
+    <fieldset className="tb-field tb-ticks" disabled={disabled}>
+      <legend>{label} <small className="muted">{chosen.length === 0 ? all : `${chosen.length} chosen`}</small></legend>
+      <div className="scroll-box">
+        {options.map((o) => (
+          <label key={o}><input type="checkbox" checked={chosen.includes(o)} onChange={(e) => onChange(e.target.checked ? [...chosen, o] : chosen.filter((x) => x !== o))} />{o}</label>
+        ))}
+        {options.length === 0 && <p className="muted">Choose an index or portfolio first.</p>}
+      </div>
+    </fieldset>
   );
 }
 

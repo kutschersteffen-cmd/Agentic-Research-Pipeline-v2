@@ -55,15 +55,27 @@ afterEach(() => {
 });
 
 describe("Theme Radar page", () => {
-  it("lists the themes in API order with their cells", async () => {  // AC-30, AC-31, AC-46
+  it("lists the themes by jump, the highest first, with their cells", async () => {  // AC-30, AC-31, AC-46
     setup();
     await screen.findByRole("heading", { name: "Theme Radar" });
-    await waitFor(() => expect(rowIds()).toEqual(["r1", "r2", "r3", "r4", "r5"]));
+    await waitFor(() => expect(rowIds()).toEqual(["r1", "r3", "r2", "r4", "r5"]));
     const cells = Array.from(document.querySelectorAll("tr[data-radar-id=r1] td")).map((c) => c.textContent);
-    expect(cells).toEqual(["Sodium-ion batteries", "Accelerating", "5 · 5 · 5 · 5 · 6 · 20", "73.6", "news 10 · filings 6 · regulators 4", "9", "Not a candidate"]);
+    expect(cells).toEqual(["Sodium-ion batteries", "Accelerating", "5 · 5 · 5 · 5 · 6 · 20", "73.6", "10", "4", "6", "9", "Not a candidate"]);
     expect(screen.queryByRole("button", { name: "View candidates" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Run a scan now" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Automatic schedule" })).toBeTruthy();
+    expect(screen.getByText("Run a scan now")).toBeTruthy(); // closed folds
+    expect(await screen.findByText("Automatic schedule")).toBeTruthy();
+  });
+
+  it("searches by name and sorts by jump or by mentions in the last scan", async () => {
+    setup();
+    await screen.findByText("Sodium-ion batteries", { selector: "td" });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search theme" }), { target: { value: "sodium" } });
+    expect(rowIds()).toEqual(["r1"]);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search theme" }), { target: { value: "" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Sort by" })).getByRole("button", { name: "Mentions" }));
+    const last = (id: string) => R.themes.find((t) => t.radar_id === id)!.history.at(-1)!.mention_count;
+    const ids = rowIds();
+    expect(ids.map(last)).toEqual([...ids.map(last)].sort((a, b) => b - a));
   });
 
   it("counts every flag and status button over all themes", async () => {  // AC-32
@@ -125,8 +137,13 @@ describe("Theme Radar page", () => {
   });
 
   it("decides a candidate from the panel and loads the radar again", async () => {  // AC-40, AC-41
-    const { load } = setup();
-    const reject = vi.spyOn(api, "rejectEmergingThemeCandidate").mockResolvedValue({ theme_id: "e2", status: "rejected" });
+    const { load, candidates } = setup();
+    const rejectedRadar = { ...R, themes: R.themes.map((t) => (t.radar_id === "r2" ? { ...t, status: "rejected" as const } : t)) };
+    const reject = vi.spyOn(api, "rejectEmergingThemeCandidate").mockImplementation(async () => {
+      load.mockResolvedValue(rejectedRadar);
+      candidates.mockResolvedValue({ total: 1, candidates: [{ ...CANDIDATE, status: "rejected", decision_reason: "noise" }] } as never);
+      return { theme_id: "e2", status: "rejected" };
+    });
     await screen.findByText("Small modular reactors", { selector: "td" });
     fireEvent.click(document.querySelector("tr[data-radar-id=r2]")!);
     await screen.findByText("Two utilities placed firm orders.");
@@ -135,6 +152,9 @@ describe("Theme Radar page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Not a candidate" }));
     await waitFor(() => expect(reject).toHaveBeenCalledWith("et1", "e2", "noise"));
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    // AC-75: after the reload the status is Rejected and the panel shows the reason.
+    await waitFor(() => expect(document.querySelector("tr[data-radar-id=r2]")!.textContent).toContain("Rejected"));
+    expect(await screen.findByText('Rejected — "noise"')).toBeTruthy();
   });
 
   it("says once when the radar or a candidate cannot be loaded", async () => {  // AC-42, AC-45
@@ -165,7 +185,7 @@ describe("Theme Radar page", () => {
     render(<QueryClientProvider client={qc}><ErrorBoundary onReset={() => dropRadar(qc)}><EmergingThemesDetector /></ErrorBoundary></QueryClientProvider>);
     await screen.findByText("This screen stopped working");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(rowIds()).toEqual(["r1", "r2", "r3", "r4", "r5"]));
+    await waitFor(() => expect(rowIds()).toEqual(["r1", "r3", "r2", "r4", "r5"]));
     expect(load).toHaveBeenCalledTimes(2);
     expect(screen.queryByText("This screen stopped working")).toBeNull();
   });

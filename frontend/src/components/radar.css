@@ -57,3 +57,7 @@
 .radar-panel-detail { font-size: var(--text-sm); line-height: 1.5; }
 .radar-panel-detail p, .radar-panel-detail li { overflow-wrap: anywhere; }
 .radar-panel-detail details { max-width: 100%; overflow-x: auto; }
+.radar-find { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 8px; }
+.radar-find input[type="search"] { min-width: 200px; }
+.radar-sort { display: inline-flex; align-items: center; gap: 8px; }
+.radar-table th.r, .radar-table td.r { text-align: right; }

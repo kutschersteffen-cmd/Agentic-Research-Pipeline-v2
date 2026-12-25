@@ -34,3 +34,7 @@
 }
 .drv-field { display: flex; flex-direction: column; gap: 4px; }
 .drv-field > label { font-size: 13px; color: var(--arp-ink2); }
+.drv-wait { color: var(--arp-amber); white-space: nowrap; }
+.drv-wait .icon { margin: 0 4px 0 6px; vertical-align: -3px; }
+.drv-bar .list-search { margin: 0; }
+#main .drv-bar .list-search + * { height: auto; } /* scroll.css gives the element after a search the height of a list window */

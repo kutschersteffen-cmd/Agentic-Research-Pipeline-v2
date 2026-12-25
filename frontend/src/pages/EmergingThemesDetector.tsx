@@ -10,10 +10,11 @@ import { UniversePicker } from "../components/UniversePicker";
 import { activatable } from "../lib/activatable";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { Sparkline } from "../components/workbench/Sparkline";
-import { countBy, filterThemes, FLAGS, flagLabel, flagLine, historyText, one, sourceMixText, statusGroup, statusLabel, STATUSES, type StatusGroup } from "../lib/radar";
+import { countBy, filterThemes, FLAGS, flagLabel, flagLine, historyText, one, statusGroup, statusLabel, STATUSES, type StatusGroup } from "../lib/radar";
 import { intervalError, SCHEDULE_SAVED } from "../lib/emergingThemes";
 import { useRadar } from "../lib/useRadar";
-import type { EmergingThemesScheduleConfig, RadarFlag } from "../types";
+import type { EmergingThemesScheduleConfig, RadarFlag, RadarTheme } from "../types";
+import { Fold } from "../components/workbench/Fold";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
 import { apiMessage } from "../lib/apiError";
@@ -38,6 +39,9 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
   const [error, setError] = useState<string | null>(null);
   const [scheduleError, setScheduleError] = useState<Error | null>(null);
   const [schedule, setSchedule] = useState<EmergingThemesScheduleConfig | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [find, setFind] = useState("");
+  const [sort, setSort] = useState<"jump" | "mentions">("jump");
   const [scheduleStatus, setScheduleStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
   const radar = useRadar();
@@ -48,7 +52,11 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
   const [flags, setFlags] = useState<Set<RadarFlag>>(new Set());
   const [statuses, setStatuses] = useState<Set<StatusGroup>>(new Set());
   const themes = radar.data?.themes ?? [];
-  const shown = filterThemes(themes, flags, statuses);
+  const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+  const mentions = (t: RadarTheme) => t.history[t.history.length - 1]?.mention_count ?? 0;
+  const shown = filterThemes(themes, flags, statuses)
+    .filter((t) => words.every((w) => t.label.toLowerCase().includes(w)))
+    .sort((a, b) => (sort === "jump" ? b.burst - a.burst : mentions(b) - mentions(a)));
   const flagCounts = countBy(themes, (t) => t.flag);
   const statusCounts = countBy(themes, (t) => statusGroup(t.status));
   const selected = themes.find((t) => t.radar_id === selectedId) ?? null;
@@ -102,13 +110,13 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
 
   return (
     <div className="page scr-page">
-      <RdLabHead title="Theme Radar" purpose="Themes companies are starting to put money behind, across your last six scans. A theme keeps one id from scan to scan; its flag compares its share of mentions with its own last four scans."
-        actions={<a className="button-link secondary" href="#/drivers">Drivers</a>} />
+      <RdLabHead title="Theme Radar" purpose="Topics that news, regulators and filings suddenly write about more often. A theme keeps one id from scan to scan; its trend compares its share of mentions with its own last four scans."
+        actions={<><a className="button-link secondary" href="#/drivers"><Icon name="Policy" />Drivers</a><button type="button" className="secondary" onClick={() => { setScanOpen(true); document.getElementById("radar-scan")?.scrollIntoView?.({ block: "start" }); }}><Icon name="Refresh" />Scan now</button></>} />
 
       <div className="radar-layout" aria-busy={radar.isPending}>
-        <section className="card radar-card">
+        <section className="radar-card">
           <div className="radar-head">
-            <h2>Themes on the radar</h2>
+            <h2>How often, and how sudden</h2>
             <button className="secondary" onClick={() => radar.refetch()} disabled={radar.isFetching} aria-busy={radar.isFetching}><Icon name="Refresh" />Refresh</button>
           </div>
           {radar.isError ? (
@@ -119,6 +127,15 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
             <p className="muted">No themes yet. Run a scan below, or turn on the automatic schedule.</p>
           ) : (
             <>
+              <div className="radar-find">
+                <input type="search" aria-label="Search theme" placeholder="Search theme" value={find} onChange={(e) => setFind(e.target.value)} />
+                <span className="radar-sort"><span className="muted">Sort by</span>
+                  <span className="seg" role="group" aria-label="Sort by">
+                    <button type="button" aria-pressed={sort === "jump"} onClick={() => setSort("jump")}>Jump</button>
+                    <button type="button" aria-pressed={sort === "mentions"} onClick={() => setSort("mentions")}>Mentions</button>
+                  </span>
+                </span>
+              </div>
               <div className="radar-filters">
                 <div className="chips" role="group" aria-label="Flag">
                   <span className="radar-group-name" aria-hidden="true">Flag</span>
@@ -145,7 +162,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
                   <div className="radar-table-wrap">
                     <table className="data-table radar-table" aria-label="Themes on the radar">
                       <thead>
-                        <tr><th>Theme</th><th>Flag</th><th>Last 6 scans</th><th>Burst</th><th>Sources</th><th>Companies</th><th>Status</th></tr>
+                        <tr><th>Theme</th><th>Trend</th><th>Last 6 scans</th><th className="r">Jump</th><th className="r">News</th><th className="r">Regulators</th><th className="r">Filings</th><th className="r">Companies</th><th>Status</th></tr>
                       </thead>
                       <tbody>
                         {shown.map((t) => (
@@ -153,9 +170,11 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
                             <td>{t.label}</td>
                             <td><span className="radar-flag" data-tone={t.flag}>{flagLabel(t.flag)}</span></td>
                             <td className="mono radar-history"><Sparkline counts={t.history.map((h) => h.mention_count)} /><span className="visually-hidden">{historyText(t)}</span></td>
-                            <td className="mono">{one(t.burst)}</td>
-                            <td className="mono muted">{sourceMixText(t.source_mix)}</td>
-                            <td className="mono">{t.company_count}</td>
+                            <td className="mono r">{one(t.burst)}</td>
+                            <td className="mono r">{t.source_mix.news || "—"}</td>
+                            <td className="mono r">{t.source_mix.regulators || "—"}</td>
+                            <td className="mono r">{t.source_mix.filings || "—"}</td>
+                            <td className="mono r">{t.company_count}</td>
                             <td className={statusGroup(t.status) === "review" ? "radar-review" : "muted"}>{statusLabel(t.status)}</td>
                           </tr>
                         ))}
@@ -169,8 +188,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
         </section>
       </div>
 
-      <section className="card radar-form">
-        <h2>Run a scan now</h2>
+      <Fold id="radar-scan" title="Run a scan now" summary="Read the news, regulators and filings for your companies" open={scanOpen} onToggle={setScanOpen}>
         <UniversePicker
           onResolved={(path, count) => {
             setUniversePath(path);
@@ -182,17 +200,13 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
         </button>
         {error && <p className="error-text" role="alert">{error}</p>}
         {runId && <RunProgress runId={runId} runType="emerging_themes" onFinish={() => radar.refetch()} />}
-      </section>
+      </Fold>
 
       {scheduleError && !schedule && (
-        <section className="card radar-form">
-          <h2>Automatic schedule</h2>
-          <LoadError what="The schedule" error={scheduleError} onRetry={loadSchedule} />
-        </section>
+        <Fold title="Automatic schedule"><LoadError what="The schedule" error={scheduleError} onRetry={loadSchedule} /></Fold>
       )}
       {schedule && (
-        <section className="card radar-form">
-          <h2>Automatic schedule</h2>
+        <Fold title="Automatic schedule" summary={schedule.enabled ? `Every ${schedule.interval_hours} hours` : "Off"}>
           <label className="checkbox-label">
             <input
               type="checkbox"
@@ -229,7 +243,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
             </p>
           )}
           {schedule.last_run_id && <p className="muted">Last scheduled run: {schedule.last_run_id}</p>}
-        </section>
+        </Fold>
       )}
     </div>
   );

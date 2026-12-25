@@ -6,6 +6,19 @@ export const KINDS = ["regulation", "policy", "technology", "market"] as const;
 export const STAGES = ["proposed", "adopted", "in_effect", "ended"] as const;
 /** `in_effect` as `in force`; the other stages are words already. */
 export const stageText = (stage: string): string => (stage === "in_effect" ? "in force" : stage);
+/** The kind of a driver as the screens say it: `regulation` is a law. */
+export const kindText = (kind: string): string => (kind === "regulation" ? "Law" : kind.charAt(0).toUpperCase() + kind.slice(1));
+/** The stage as a sentence start: `In force`. */
+export const stageLabel = (stage: string): string => stageText(stage).replace(/^./, (c) => c.toUpperCase());
+const REGIONS = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+/** Where a driver applies: a two-letter code as the country or union (`EU`, `US`), else the words as stored (`global` as `Global`). */
+export function placeText(jurisdiction: string): string {
+  if (/^[A-Z]{2}$/.test(jurisdiction)) {
+    try { return REGIONS?.of(jurisdiction) ?? jurisdiction; } catch { return jurisdiction; }
+  }
+  return jurisdiction.charAt(0).toUpperCase() + jurisdiction.slice(1);
+}
+
 export const MECHANISMS = ["demand", "cost", "supply", "ban", "subsidy", "competition"] as const;
 export const BANDS = ["weak", "medium", "strong"] as const;
 export const DIRECTIONS = ["positive", "negative"] as const;
