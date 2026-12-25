@@ -898,6 +898,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/green-bonds/calculations/{calculation_id}/package": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Package
+         * @description A saved result for a person who checks it: Excel file, inputs, list of the reports and checksums, as one zip file.
+         */
+        get: operations["get_package_api_argus_green_bonds_calculations__calculation_id__package_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/green-bonds/changes": {
         parameters: {
             query?: never;
@@ -930,6 +950,26 @@ export interface paths {
          * @description What the bonds of one list achieve, calculated now from the current figures.
          */
         get: operations["get_impact_api_argus_green_bonds_impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/impact/workbook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Workbook
+         * @description The result of a list as an Excel file whose totals are formulas over the reported figures.
+         */
+        get: operations["get_workbook_api_argus_green_bonds_impact_workbook_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -26606,6 +26646,12 @@ export interface components {
         BondResult: {
             /** Currency */
             currency: string;
+            /**
+             * Doubtful
+             * @description Counted figures that do not fit together, for a person to look at again.
+             * @default 0
+             */
+            doubtful: number;
             /** Isin */
             isin: string | null;
             /** Issuer */
@@ -26625,6 +26671,11 @@ export interface components {
             name: string;
             /** Nominal */
             nominal: number;
+            /**
+             * Pool Id
+             * @description The report the measures come from.
+             */
+            pool_id?: string | null;
             /**
              * Regions
              * @default {}
@@ -26889,6 +26940,8 @@ export interface components {
         };
         /** PoolOfBond */
         PoolOfBond: {
+            /** Allocated Share */
+            allocated_share: number;
             /** Figures */
             figures: components["schemas"]["ReportedFigure"][];
             /**
@@ -26926,6 +26979,11 @@ export interface components {
             document: string;
             /** Document Url */
             document_url?: string | null;
+            /**
+             * Doubt
+             * @description Why the figure does not fit the others of the report; it counts all the same.
+             */
+            doubt: string | null;
             /** Field */
             field: string;
             /** Figure Id */
@@ -46578,6 +46636,35 @@ export interface operations {
             };
         };
     };
+    get_package_api_argus_green_bonds_calculations__calculation_id__package_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_changes_api_argus_green_bonds_changes_get: {
         parameters: {
             query: {
@@ -46631,6 +46718,36 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ImpactResult"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_workbook_api_argus_green_bonds_impact_workbook_get: {
+        parameters: {
+            query: {
+                portfolio_id: string;
+                as_of_date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

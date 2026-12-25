@@ -9,18 +9,21 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from arp.db.green_bond_models import BondList, BondTerms
+from arp.db.green_bond_models import BondList, BondTerms, ImpactCalculation
 from arp.db.models import Company
 from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.green_bonds import intake, reading
+from arp.domains.argus.green_bonds.audit_package import audit_package
 from arp.domains.argus.green_bonds.calculation import calculate, not_counted
+from arp.domains.argus.green_bonds.checks import doubts
 from arp.domains.argus.green_bonds.comparison import ListComparison, compare
 from arp.domains.argus.green_bonds.from_reading import HeldBond, package_of
 from arp.domains.argus.green_bonds.list_file import rates_from_prices, read_list
 from arp.domains.argus.green_bonds.model import Figure, ImpactResult, Level, Pool, Relation, ReportState, Rules
 from arp.domains.argus.green_bonds.package import ListEntry, Package
+from arp.domains.argus.green_bonds.workbook import workbook
 from arp.domains.argus.projects.sources import bond_issuers
 from arp.domains.argus.projects.store import Invalid, NotFound
 from arp.extraction.run_outputs import page_field
@@ -39,11 +42,13 @@ class SavedCalculations(BaseModel):
 
 class ReportedFigure(Figure):
     not_counted: str | None = Field(description="Why the figure stays out of the calculation; null when it counts or is no measure of impact.")
+    doubt: str | None = Field(description="Why the figure does not fit the others of the report; it counts all the same.")
 
 
 class PoolOfBond(BaseModel):
     name: str
     level: Level
+    allocated_share: float
     report_state: ReportState
     relation: Relation
     figures: list[ReportedFigure]
@@ -156,8 +161,8 @@ def changes(portfolio_id: str, before: str, after: str) -> ListComparison:
 
 
 def _reported(pool: Pool, rates: dict[str, float]) -> list[ReportedFigure]:
-    left_out = not_counted(pool, Rules(), rates)
-    return [ReportedFigure(**f.model_dump(), not_counted=left_out.get(f.ref)) for f in pool.figures]
+    left_out, doubted = not_counted(pool, Rules(), rates), doubts(pool, rates)
+    return [ReportedFigure(**f.model_dump(), not_counted=left_out.get(f.ref), doubt=doubted.get(f.ref)) for f in pool.figures]
 
 
 def bond(security_id: str) -> BondDetail:
@@ -185,7 +190,7 @@ def bond(security_id: str) -> BondDetail:
             held=[HeldOn(portfolio_id=h.portfolio_id, portfolio=name, as_of_date=h.as_of_date, nominal=h.quantity, market_value_eur=h.market_value_eur)
                   for h, name, _ in held],
             pools=[PoolOfBond(
-                **pools[link.pool_id].model_dump(include={"name", "level", "report_state"}), relation=link.relation,
+                **pools[link.pool_id].model_dump(include={"name", "level", "allocated_share", "report_state"}), relation=link.relation,
                 figures=_reported(pools[link.pool_id], rates)) for link in links.get(security_id, [])])
 
 
@@ -214,3 +219,14 @@ def saved_calculations(portfolio_id: str) -> SavedCalculations:
 def checked_calculation(calculation_id: uuid.UUID) -> reading.CheckedCalculation:
     with transaction() as session:
         return reading.checked_calculation(session, calculation_id)
+
+
+def impact_workbook(portfolio_id: str, as_of_date: str) -> bytes:
+    with transaction() as session:
+        data = reading.calculation_input(session, portfolio_id, as_of_date)
+    return workbook(data, calculate(data))
+
+
+def calculation_package(calculation_id: uuid.UUID) -> bytes:
+    with transaction() as session:
+        return audit_package(reading.checked_calculation(session, calculation_id), session.get_one(ImpactCalculation, calculation_id).inputs)

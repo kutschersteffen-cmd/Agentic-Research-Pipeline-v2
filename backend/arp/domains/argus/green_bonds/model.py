@@ -49,7 +49,7 @@ class Pool(BaseModel):
     name: str
     level: Level
     report_state: ReportState
-    allocated_share: float = 1.0
+    allocated_share: float = Field(default=1.0, description="Part of the proceeds that is allocated; the amounts of the figures are then the allocated ones.")
     figures: list[Figure] = []
 
 
@@ -109,6 +109,8 @@ class BondResult(BaseModel):
     share_of_volume: float
     state: BondState
     level: Level | None = None
+    pool_id: str | None = Field(default=None, description="The report the measures come from.")
+    doubtful: int = Field(default=0, description="Counted figures that do not fit together, for a person to look at again.")
     measures: dict[Measure, MeasureOfBond] = {}
     uses: dict[str, float] = {}
     regions: dict[str, float] = {}

@@ -29,7 +29,7 @@ function Figures({ figures }: { figures: ReportedFigure[] }) {
             {shown.map((f) => (
               <tr key={f.ref}>
                 <td>{fieldName(f.field)}<small className="muted gbo-under">{about(f)}</small></td>
-                <td className="gbo-num"><span className="mono">{valueText(f)}</span>{measured(f) && <small className="muted gbo-under">{f.not_counted ? `Not counted: ${f.not_counted}` : `Counted, for ${f.reference_currency} ${millions(f.reference_amount!)}`}</small>}</td>
+                <td className="gbo-num"><span className="mono">{valueText(f)}</span>{measured(f) && <small className="muted gbo-under">{f.not_counted ? `Not counted: ${f.not_counted}` : `Counted, for ${f.reference_currency} ${millions(f.reference_amount!)}`}</small>}{f.doubt && !f.not_counted && <small className="gbo-under" data-need>Look again: {f.doubt}</small>}</td>
                 <td>{f.document_url ? <a href={f.document_url} target="_blank" rel="noreferrer">Page {f.page}</a> : `Page ${f.page}`}<small className="muted gbo-under">{f.quote ? `“${f.quote}”` : "Read from a picture on the page"}</small></td>
               </tr>
             ))}
@@ -90,7 +90,7 @@ export function ImpactBond({ project, chosen, securityId }: { project: Project; 
       {bond.pools.filter((p) => p.figures.length > 0).map((p) => (
         <section key={p.name} aria-label={p.name}>
           <h2 className="aprj-sub">{p.name}</h2>
-          <p className="muted">{p.relation === "older_bond" ? "This report covers an older bond of the issuer, so nothing in it counts here." : `Covers: ${LEVELS[p.level].toLowerCase()}.`} {p.figures[0].document}</p>
+          <p className="muted">{p.relation === "older_bond" ? "This report covers an older bond of the issuer, so nothing in it counts here." : `Covers: ${LEVELS[p.level].toLowerCase()}.${p.allocated_share < 1 ? ` ${shareText(p.allocated_share)} of the proceeds are allocated, so its figures count for that part.` : ""}`} {p.figures[0].document}</p>
           <Figures figures={p.figures} />
         </section>
       ))}

@@ -1,13 +1,10 @@
-import { useMutation } from "@tanstack/react-query";
-import { Icon } from "../../../../../components/Icon";
 import { LoadError } from "../../../../../components/LoadError";
-import { apiMessage } from "../../../../../lib/apiError";
-import { downloadRows } from "../../../../../lib/turnExport";
 import type { Project } from "../../../../../types";
 import { SearchList } from "../../SearchList";
 import { Changes } from "./Changes";
 import { ImpactBond } from "./ImpactBond";
-import { useImpact, type BondImpact, type BondState, type Impact, type Portfolio } from "./impactApi";
+import { DownloadFile } from "./DownloadFile";
+import { fileUrl, useImpact, type BondState, type Portfolio } from "./impactApi";
 import { ListPicker, listHref, useChosen, type Chosen } from "./ListPicker";
 import { SavedResults } from "./SavedResults";
 import { amountText, LEVELS, millions, shareText, STATES } from "./words";
@@ -15,21 +12,6 @@ import "./impact.css";
 
 type View = "bonds" | "changes" | "saved";
 const VIEWS: [View, string][] = [["bonds", "By bond"], ["changes", "Changes"], ["saved", "Saved results"]];
-
-const fileRow = (b: BondImpact) => ({
-  ISIN: b.isin, Bond: b.name, Issuer: b.issuer, Currency: b.currency, Nominal: b.nominal, "Market value EUR": b.market_value_eur, "Share of portfolio %": Number((100 * b.share_of_volume).toFixed(3)),
-  "Avoided t CO2e a year": b.measures.ghg_avoided ? Number(b.measures.ghg_avoided.amount.toFixed(1)) : null, "Report covers": b.level ? LEVELS[b.level] : null, Status: STATES[b.state].name,
-});
-
-function DownloadExcel({ data }: { data: Impact }) {
-  const download = useMutation({ mutationFn: () => downloadRows(`${data.portfolio}, ${data.as_of_date}`, data.bonds.map(fileRow), `green-bonds-${data.as_of_date}`, "xlsx") });
-  return (
-    <>
-      <button type="button" className="btn-ghost" disabled={download.isPending} aria-busy={download.isPending} onClick={() => download.mutate()}><Icon name="Download" />Export Excel</button>
-      {download.isError && <span className="error-text" role="alert">{apiMessage(download.error)}</span>}
-    </>
-  );
-}
 
 function ByBond({ project, chosen, state }: { project: Project; chosen: Chosen; state: BondState | null }) {
   const at = { portfolio: chosen.portfolio.portfolio_id, day: chosen.day };
@@ -46,7 +28,7 @@ function ByBond({ project, chosen, state }: { project: Project; chosen: Chosen; 
             {data.by_state.map((s) => <option key={s.state} value={s.state}>{STATES[s.state].name} ({s.bonds})</option>)}
           </select>
         </label>
-        <div className="scr-actions"><DownloadExcel data={data} /></div>
+        <div className="scr-actions"><DownloadFile label="Export Excel" url={fileUrl.workbook(at.portfolio, at.day)} name={`green-bonds-${at.day}.xlsx`} /></div>
       </div>
       <SearchList label="Bonds" items={bonds} text={(b) => `${b.name} ${b.issuer ?? ""} ${b.isin ?? ""}`}>
         {(shown) => (
@@ -65,7 +47,7 @@ function ByBond({ project, chosen, state }: { project: Project; chosen: Chosen; 
                   <td className="mono gbo-num aprj-wide-only">{shareText(b.share_of_volume)}</td>
                   <td className="mono gbo-num">{b.measures.ghg_avoided ? amountText(b.measures.ghg_avoided.amount) : "–"}</td>
                   <td className="aprj-wide-only">{b.level ? LEVELS[b.level] : "–"}</td>
-                  <td><span data-need={STATES[b.state].need}>{STATES[b.state].name}</span></td>
+                  <td><span data-need={STATES[b.state].need}>{STATES[b.state].name}</span>{b.doubtful > 0 && <small className="gbo-under" data-need>Look at the figures again</small>}</td>
                 </tr>
               ))}
             </tbody>

@@ -1,0 +1,124 @@
+"""Green Bonds: unallocated proceeds, figures that do not fit together, the Excel file and the package for auditors. Invented data."""
+
+# ruff: noqa: F811 - the fixtures are imported
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+import re
+import zipfile
+
+import pytest
+from openpyxl import load_workbook
+
+from arp.domains.argus.green_bonds import service
+from arp.domains.argus.green_bonds.calculation import calculate
+from arp.domains.argus.green_bonds.checks import doubts
+from arp.domains.argus.green_bonds.workbook import workbook
+from tests.test_argus_projects_api import client, run_store, settings  # noqa: F401 - fixtures
+from tests.test_green_bond_calculation import RATES, _figure, _input
+from tests.test_green_bonds_api import API, DAY, _package
+
+
+def test_only_the_allocated_part_of_the_proceeds_counts():
+    (bond,) = calculate(_input([_figure()], allocated_share=0.4)).bonds
+    assert bond.measures["ghg_avoided"].model_dump() == {"amount": 40, "covered_low": 0.4, "covered_high": 0.4}
+
+
+def _doubts(*figures) -> dict[str, str]:
+    return doubts(_input(list(figures)).pools["p"], RATES)
+
+
+def _plant(co2: float = 40_000, energy: float = 100_000, power: float = 40, **of_co2) -> list:
+    return [_figure(value=co2, ref="co2", label="Wind", **of_co2), _figure("re_generation", energy, ref="mwh", label="Wind"), _figure("re_capacity", power, ref="mw", label="wind")]
+
+
+def test_figures_that_fit_raise_no_doubt():
+    assert _doubts(*_plant()) == {}
+
+
+@pytest.mark.parametrize(("changes", "doubted", "why"), [
+    ({"co2": 40}, {"co2", "mwh"}, "0.0004 t of CO2 for each MWh"), ({"co2": 40e6}, {"co2", "mwh"}, "4e+02 t of CO2 for each MWh"),
+    ({"power": 40_000}, {"mwh", "mw"}, "0.0% of full power"), ({"power": 0.04}, {"mwh", "mw"}, "of full power")])
+def test_a_unit_read_a_thousand_times_wrong_is_noticed(changes, doubted, why):
+    found = _doubts(*_plant(**changes))
+    assert set(found) == doubted and all(why in w for w in found.values())
+
+
+def test_the_financed_part_beside_the_energy_of_whole_plants_may_look_small():
+    assert _doubts(*_plant(co2=2000, whole_project=True, financing_share=0.5)) == {}
+
+
+def test_a_field_named_twice_for_a_project_is_not_compared():
+    assert _doubts(*_plant(co2=40, allocated_amount=1e6), _figure("re_generation", 1, ref="more", label="Wind"), _figure("re_capacity", 1, ref="mw2", label="Wind")) == {}
+
+
+def test_almost_no_tonnes_for_the_money_are_a_doubt_and_still_count():
+    figure = _figure(value=4)
+    assert _doubts(figure) == {"f": "Less than 0.05 t per EUR 1 million"}
+    (bond,) = calculate(_input([figure])).bonds
+    assert (bond.state, bond.doubtful) == ("counted", 1)
+
+
+def _held_part(book, row) -> float:
+    """What the formula of a row in `Figures` gives, following its references to the other sheets."""
+    def number(cell) -> float:
+        if isinstance(cell.value, str) and (found := re.fullmatch(r"='?([\w ]+)'?!([A-Z]+\d+)", cell.value)):
+            return number(book[found[1]][found[2]])
+        return cell.value
+    sheet, formula = book["Figures"], book["Figures"][f"N{row}"].value
+    up, down = formula.removeprefix("=").split("/")
+    product = [1.0, 1.0]
+    for n, cells in enumerate((up, down)):
+        for cell in re.findall(r"[A-Z]\d+", cells):
+            product[n] *= number(sheet[cell])
+    return product[0] / product[1]
+
+
+def test_the_excel_file_leads_from_the_total_to_the_reported_figure():
+    data = _input([_figure(value=500, reference_currency="USD", financing_share=0.5), _figure(ref="old", yearly=False)], currency="USD", allocated_share=0.4)
+    result = calculate(data)
+    book = load_workbook(io.BytesIO(workbook(data, result)))
+    assert _held_part(book, 2) == pytest.approx(result.totals["ghg_avoided"].amount) == pytest.approx(10)
+    assert book["Bonds"]["I2"].value.startswith("=SUMIFS(Figures!$N$2:$N$2") and book["Summary"]["B7"].value == "=SUM(Bonds!I2:I2)"
+    assert book["Summary"]["E7"].value == pytest.approx(10) and book["Bonds"]["J2"].value is None  # not reported is empty, not zero
+    assert [c.value for c in book["Not counted"][2]][6] == "The figure covers several years"
+
+
+def test_a_quote_from_a_report_never_becomes_a_formula():
+    data = _input([_figure(quote='=HYPERLINK("http://x")\x0b')])
+    cell = load_workbook(io.BytesIO(workbook(data, calculate(data))))["Figures"]["R2"]
+    assert (cell.value, cell.data_type) == ('=HYPERLINK("http://x")', "s")
+
+
+def test_the_result_of_a_list_downloads_as_excel(client):
+    service.import_package(_package(), "ana")
+    answer = client.get(f"{API}/impact/workbook", params={"portfolio_id": "P", "as_of_date": DAY})
+    assert answer.headers["content-disposition"] == f'attachment; filename="green-bonds-{DAY}.xlsx"'
+    assert load_workbook(io.BytesIO(answer.content))["Figures"]["E2"].value == 1000
+    assert client.get(f"{API}/impact/workbook", params={"portfolio_id": "P", "as_of_date": "2020-01-01"}).status_code == 404
+
+
+def test_the_package_for_auditors_holds_what_was_saved_with_checksums(client):
+    service.import_package(_package(), "ana")
+    saved = client.post(f"{API}/calculations", json={"portfolio_id": "P", "as_of_date": DAY}).json()["calculation_id"]
+    service.import_package(_package(value=2000), "ana")  # a later correction does not reach the saved result
+    archive = zipfile.ZipFile(io.BytesIO(client.get(f"{API}/calculations/{saved}/package").content))
+    files = {name: archive.read(name) for name in archive.namelist()}
+    sums = dict(reversed(line.split("  ")) for line in files.pop("checksums.txt").decode().splitlines())
+    assert sums == {name: hashlib.sha256(content).hexdigest() for name, content in files.items()}
+    assert json.loads(files["result.json"])["totals"]["ghg_avoided"]["amount"] == 100
+    assert list(json.loads(files["inputs.json"])["pools"]) == ["alpha-1"] and "gives the same result" in files["README.txt"].decode()
+    assert list(csv.reader(io.StringIO(files["sources.csv"].decode("utf-8-sig"))))[1] == ["alpha.pdf", "", "7"]
+
+
+def test_a_bond_shows_which_figure_to_look_at_again(client):
+    service.import_package(_package(value=4), "ana")
+    pool = client.get(f"{API}/bonds/{_bond_id(client)}").json()["pools"][0]
+    assert (pool["allocated_share"], pool["figures"][0]["not_counted"], pool["figures"][0]["doubt"]) == (1, None, "Less than 0.05 t per EUR 1 million")
+
+
+def _bond_id(client) -> str:
+    return client.get(f"{API}/impact", params={"portfolio_id": "P", "as_of_date": DAY}).json()["bonds"][0]["security_id"]

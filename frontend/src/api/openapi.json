@@ -30997,6 +30997,12 @@
       "title": "Currency",
       "type": "string"
      },
+     "doubtful": {
+      "default": 0,
+      "description": "Counted figures that do not fit together, for a person to look at again.",
+      "title": "Doubtful",
+      "type": "integer"
+     },
      "isin": {
       "anyOf": [
        {
@@ -31062,6 +31068,18 @@
      "nominal": {
       "title": "Nominal",
       "type": "number"
+     },
+     "pool_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The report the measures come from.",
+      "title": "Pool Id"
      },
      "regions": {
       "additionalProperties": {
@@ -31728,6 +31746,10 @@
    },
    "PoolOfBond": {
     "properties": {
+     "allocated_share": {
+      "title": "Allocated Share",
+      "type": "number"
+     },
      "figures": {
       "items": {
        "$ref": "#/components/schemas/ReportedFigure"
@@ -31769,6 +31791,7 @@
     "required": [
      "name",
      "level",
+     "allocated_share",
      "report_state",
      "relation",
      "figures"
@@ -31841,6 +31864,18 @@
        }
       ],
       "title": "Document Url"
+     },
+     "doubt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Why the figure does not fit the others of the report; it counts all the same.",
+      "title": "Doubt"
      },
      "field": {
       "title": "Field",
@@ -32033,7 +32068,8 @@
      "document",
      "page",
      "quote",
-     "not_counted"
+     "not_counted",
+     "doubt"
     ],
     "title": "ReportedFigure",
     "type": "object"
@@ -84535,6 +84571,43 @@
     ]
    }
   },
+  "/api/argus/green-bonds/calculations/{calculation_id}/package": {
+   "get": {
+    "description": "A saved result for a person who checks it: Excel file, inputs, list of the reports and checksums, as one zip file.",
+    "operationId": "get_package_api_argus_green_bonds_calculations__calculation_id__package_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Package",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/green-bonds/changes": {
    "get": {
     "description": "New, gone and changed bonds between two lists, and what each group does to avoided CO2.",
@@ -84646,6 +84719,52 @@
      }
     },
     "summary": "Get Impact",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/impact/workbook": {
+   "get": {
+    "description": "The result of a list as an Excel file whose totals are formulas over the reported figures.",
+    "operationId": "get_workbook_api_argus_green_bonds_impact_workbook_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "portfolio_id",
+      "required": true,
+      "schema": {
+       "title": "Portfolio Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "as_of_date",
+      "required": true,
+      "schema": {
+       "format": "date",
+       "title": "As Of Date",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Workbook",
     "tags": [
      "argus"
     ]

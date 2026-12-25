@@ -46,6 +46,7 @@ def package_of(rows: list[ExtractedField], issuer: str, bonds: list[HeldBond], s
         if pool_id not in pools:
             pools[pool_id] = PoolEntry(pool_id=pool_id, issuer=issuer, name=f"Green bond report of {issuer}", level=level, note=note)
             lines[pool_id] = _rows_at(rows, level, bond)
+            pools[pool_id].allocated_share = _allocated_share(lines[pool_id])
         pools[pool_id].bonds.append(_covered(rows, bond))
     return Package(pools=list(pools.values()), figures=[f for pool_id, own in lines.items() for f in _figures(own, pool_id)])
 
@@ -131,6 +132,17 @@ def _reference(rows: list[ExtractedField], uses: list[ExtractedField]) -> Extrac
         if found := _newest(r for r in rows if r.field_id == field):
             return max(found, key=lambda r: (currencies.count(r.canonical_unit), _amount(r) or 0))
     return None
+
+
+def _allocated_share(rows: list[ExtractedField]) -> float:
+    """The part of the proceeds that is spent, where the report states the rest and does not divide by both together."""
+    sure = [r for r in rows if not r.review_reasons]
+    spent, rest = (_newest(r for r in sure if r.field_id == f) for f in ("gbf_allocated", "gbf_unallocated"))
+    reference = _reference(rows, [r for r in rows if r.field_id == "gbf_use_amount"])
+    if len(spent) != 1 or len(rest) != 1 or reference is None or not (rest[0].canonical_unit == spent[0].canonical_unit == reference.canonical_unit):
+        return 1
+    allocated, proceeds = _amount(spent[0]) or 0, (_amount(spent[0]) or 0) + (_amount(rest[0]) or 0)
+    return allocated / proceeds if allocated and abs((_amount(reference) or 0) - allocated) <= SAME_SUM * allocated else 1
 
 
 def _left_out(row: ExtractedField, answers: dict[str, str]) -> str | None:

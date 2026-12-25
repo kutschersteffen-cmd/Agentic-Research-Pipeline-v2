@@ -71,6 +71,13 @@ def test_a_person_answers_once_for_the_whole_report():
     assert counted == [(900, 100e6)] and "share = financed" in pool.note  # what the report says itself is not overruled
 
 
+@pytest.mark.parametrize(("reference", "share"), [(None, 0.4), (250e6, 1)])  # figures divided by all proceeds already say it
+def test_proceeds_that_are_not_spent_yet_lower_the_allocated_share(reference, share):
+    rows = [_co2(900.0), _amount(100e6), _amount(150e6, "gbf_unallocated")]
+    (pool,), _, _ = _read(*rows, *([_amount(reference, "gbf_reference_amount")] if reference else []))
+    assert pool.allocated_share == share
+
+
 def test_a_total_and_its_parts_are_counted_once():
     parts = [_co2(600.0, "Wind"), _co2(200.0, "Onshore"), _co2(400.0, "Offshore"), _co2(300.0, "Sun")]
     assert _read(*parts, _amount(100e6))[1] == [(600, 100e6), (300, 100e6)]

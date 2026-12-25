@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { API_BASE } from "../../../../../api/client";
 import { typedApi, unwrap } from "../../../../../api/typedClient";
 import type { S, Served } from "../../../../../types";
 
@@ -35,6 +36,12 @@ export const impactApi = {
     form.append("file", file);
     return typedApi.POST("/api/argus/green-bonds/lists", { body: { portfolio, as_of_date: date, volume_eur: volume, file: "" }, bodySerializer: () => form }).then((r) => unwrap(r));
   },
+};
+
+/** Files the server makes; `downloadFile` fetches them with the sign-in. */
+export const fileUrl = {
+  workbook: (portfolio: string, day: string) => `${API_BASE}/api/argus/green-bonds/impact/workbook?${new URLSearchParams({ portfolio_id: portfolio, as_of_date: day })}`,
+  auditPackage: (calculationId: string) => `${API_BASE}/api/argus/green-bonds/calculations/${calculationId}/package`,
 };
 
 export const impactKey = ["argus", "green-bonds"] as const;

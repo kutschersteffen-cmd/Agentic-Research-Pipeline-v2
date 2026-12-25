@@ -21,7 +21,7 @@ const LISTS = [{ portfolio_id: "P", name: "Fund P", dates: [{ as_of_date: "2026-
 const COVERED = { covered_low: 0.5, covered_high: 0.5 };
 const total = (amount: number, bonds: number) => ({ amount, bonds, per_million: amount / 20, ...COVERED });
 const bond = (over: Partial<BondImpact>): BondImpact => ({ security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alpha", currency: "EUR", nominal: 10e6, market_value_eur: 10e6, share_of_volume: 0.5, state: "counted", level: "bond",
-  measures: { ghg_avoided: { amount: 100, ...COVERED } }, uses: {}, regions: {}, ...over });
+  measures: { ghg_avoided: { amount: 100, ...COVERED } }, uses: {}, regions: {}, doubtful: 0, ...over });
 const BLOCKED = bond({ security_id: "b", isin: "XS2", name: "Beta 2031", issuer: "Beta", state: "not_accessible", level: null, measures: {}, share_of_volume: 0.25 });
 const IMPACT: Impact = { portfolio: "Fund P", portfolio_id: "P", as_of_date: "2026-06-30", volume_eur: 20e6, rules: { count_older_bonds: false, highest_avoided_per_million: 3000 }, bonds: [bond({}), BLOCKED],
   totals: { ghg_avoided: total(100, 1), re_generation: total(0, 0), re_capacity: total(3, 1), energy_savings: total(0, 0) }, by_level: [{ level: "bond", bonds: 1, avoided: 100 }],
@@ -31,10 +31,10 @@ const CHANGES = { read_before: 0.4, read_after: 0.9, per_million_before: 0, per_
   bonds: [{ security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alpha", currency: "EUR", change: "new", nominal_before: null, nominal_after: 10e6, avoided_before: null, avoided_after: 100, state: "counted" },
     { security_id: "c", isin: "XS3", name: "Gamma 2027", issuer: "Gamma", currency: "EUR", change: "gone", nominal_before: 1e6, nominal_after: null, avoided_before: null, avoided_after: null, state: "not_read" }] } as unknown as Comparison;
 const figure = (over: Partial<ReportedFigure>): ReportedFigure => ({ ref: "f1", field: "ghg_avoided", value: 1000, value_text: null, unit: "tCO2e", category: null, region: null, label: null, reference_amount: 100e6, reference_currency: "EUR",
-  document: "alpha.pdf", document_url: "https://example.com/alpha.pdf#page=7", page: 7, quote: "1,000 t", not_counted: null, ...over }) as ReportedFigure;
+  document: "alpha.pdf", document_url: "https://example.com/alpha.pdf#page=7", page: 7, quote: "1,000 t", not_counted: null, doubt: null, ...over }) as ReportedFigure;
 const DETAIL = { security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alpha", currency: "EUR", coupon_pct: 4, maturity: "2030-05-01", issue_size: 100e6, green_label: null, source: "Prospectus",
   held: [{ portfolio_id: "P", portfolio: "Fund P", as_of_date: "2026-06-30", nominal: 10e6 }],
-  pools: [{ name: "Alpha report", level: "bond", relation: "covers", figures: [figure({}), figure({ ref: "f2", value: 9000, quote: "", not_counted: "a figure for several years" })] }] };
+  pools: [{ name: "Alpha report", level: "bond", relation: "covers", allocated_share: 0.35, figures: [figure({ doubt: "0.003 t of CO2 for each MWh" }), figure({ ref: "f2", value: 9000, quote: "", not_counted: "a figure for several years" })] }] };
 const SAVED = { calculation_id: "k1", portfolio_id: "P", as_of_date: "2026-06-30", avoided: 100, per_million: 5, saved_at: "2026-12-25T12:00:00Z", saved_by: "ana" };
 
 interface World { lists: unknown; listsStatus?: number; sameAgain: boolean; calls: { method: string; path: string }[] }
@@ -153,6 +153,15 @@ describe("results of a dated list", () => {
     expect(screen.getByText("Not counted: a figure for several years")).toBeTruthy();
     expect(screen.getByText("Read from a picture on the page")).toBeTruthy();
     expect(screen.getByText("Not confirmed")).toBeTruthy();
+    expect(screen.getByText("Look again: 0.003 t of CO2 for each MWh")).toBeTruthy();
+    expect(screen.getByText(/35.0 % of the proceeds are allocated/)).toBeTruthy();
+  });
+
+  it.each([["results", "Export Excel", `${G}/impact/workbook`], ["results?portfolio=P&day=2026-06-30&view=saved", "Download", `${G}/calculations/k1/package`]])("saves the file the server makes: %s", async (page, button, path) => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
+    const w = open(page);
+    fireEvent.click(await screen.findByRole("button", { name: button }));
+    await waitFor(() => expect(w.calls.some((c) => c.path === path)).toBe(true));
   });
 
   it.each([[true, "Same result again"], [false, "Gives another result now"]])("calculates a saved result again: %s", async (sameAgain, says) => {

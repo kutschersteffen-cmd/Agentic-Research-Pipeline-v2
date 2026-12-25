@@ -6,7 +6,7 @@ import asyncio
 import uuid
 from datetime import date
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel, ConfigDict
 
 from arp.api.auth import Principal, current_user, require_role
@@ -18,6 +18,7 @@ from arp.domains.argus.green_bonds.model import ImpactResult
 from arp.domains.argus.green_bonds.reading import CheckedCalculation, SavedCalculation
 from arp.holdings.file_source import Mapping, read_sheet
 
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 _AS_IT_IS = Mapping(provider="green_bonds", columns={})
 
 router = APIRouter(prefix="/api/argus/green-bonds", tags=["argus"], dependencies=[Depends(current_user)])
@@ -40,6 +41,12 @@ async def get_portfolios() -> service.Portfolios:
 async def get_impact(portfolio_id: str, as_of_date: date) -> ImpactResult:
     """What the bonds of one list achieve, calculated now from the current figures."""
     return await asyncio.to_thread(service.impact, portfolio_id, as_of_date.isoformat())
+
+
+@router.get("/impact/workbook", response_class=Response)
+async def get_workbook(portfolio_id: str, as_of_date: date) -> Response:
+    """The result of a list as an Excel file whose totals are formulas over the reported figures."""
+    return _file(await asyncio.to_thread(service.impact_workbook, portfolio_id, as_of_date.isoformat()), f"green-bonds-{as_of_date}.xlsx", XLSX)
 
 
 @router.get("/changes")
@@ -88,3 +95,13 @@ async def save_calculation(body: ListRef, principal: Principal = Depends(require
 async def get_calculation(calculation_id: uuid.UUID) -> CheckedCalculation:
     """A saved result, and whether its saved inputs still give it."""
     return await asyncio.to_thread(service.checked_calculation, calculation_id)
+
+
+@router.get("/calculations/{calculation_id}/package", response_class=Response)
+async def get_package(calculation_id: uuid.UUID) -> Response:
+    """A saved result for a person who checks it: Excel file, inputs, list of the reports and checksums, as one zip file."""
+    return _file(await asyncio.to_thread(service.calculation_package, calculation_id), "green-bonds-result.zip", "application/zip")
+
+
+def _file(content: bytes, name: str, media_type: str) -> Response:
+    return Response(content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{name}"'})

@@ -1,14 +1,16 @@
 """What a portfolio's bonds achieve on a date. It takes its data and reads nothing, so the same input gives the same result.
 
-A figure counts per EUR 1 of the amount its report relates it to, times the nominal held (rules decided on 2026-12-25):
-no estimate of our own, no figure of an older bond, no figure for several years, and a bond without a figure counts as
-not reported, never as zero."""
+A figure counts per EUR 1 of the amount its report relates it to, times the nominal held and the part of the proceeds that is
+allocated: money the issuer has not spent yet achieves nothing. Further rules, decided on 2026-12-25: no
+estimate of our own, no figure of an older bond, no figure for several years, and a bond without a figure counts as not
+reported, never as zero."""
 
 from __future__ import annotations
 
 import re
 from collections import defaultdict
 
+from arp.domains.argus.green_bonds.checks import MILLION, doubts, tonnes_per_million
 from arp.domains.argus.green_bonds.model import (
     MEASURES,
     BondResult,
@@ -28,7 +30,6 @@ from arp.domains.argus.green_bonds.model import (
 )
 from arp.domains.argus.green_bonds.shares import regions_of, uses_of
 
-MILLION = 1e6
 ROUNDING = 1.02  # printed amounts of projects add up to a little more than their printed total
 _BUILDINGS = re.compile(r"building|housing|residential|office|homes?\b|real estate|mortgage", re.I)
 
@@ -76,10 +77,8 @@ def _financed(figure: Figure) -> float:
 
 
 def _above_belief(figure: Figure, rules: Rules, eur_per_unit: dict[str, float]) -> bool:
-    amount = figure.allocated_amount or figure.reference_amount  # without an amount of its own, the whole one it relates to
-    if figure.field != "ghg_avoided" or not amount or figure.reference_currency is None:
-        return False
-    return _financed(figure) / (amount * eur_per_unit[figure.reference_currency]) * MILLION > _highest(figure, rules)
+    tonnes = tonnes_per_million(figure, eur_per_unit) if figure.field == "ghg_avoided" else None
+    return tonnes is not None and tonnes > _highest(figure, rules)
 
 
 def _highest(figure: Figure, rules: Rules) -> float:
@@ -87,19 +86,27 @@ def _highest(figure: Figure, rules: Rules) -> float:
     return rules.highest_avoided_per_million_buildings if buildings else rules.highest_avoided_per_million
 
 
+def counted_figures(pool: Pool, field: Measure, data: CalculationInput) -> list[Figure]:
+    left_out = not_counted(pool, data.rules, data.eur_per_unit)
+    return [f for f in pool.figures if f.field == field and f.ref not in left_out]
+
+
 def _measure(pool: Pool, field: Measure, held_eur: float, data: CalculationInput) -> MeasureOfBond | None:
     amount = low = high = 0.0
-    found = False
-    left_out = not_counted(pool, data.rules, data.eur_per_unit)
-    for f in pool.figures:
-        if f.field != field or f.ref in left_out or not f.reference_amount or not f.reference_currency:
-            continue
-        amount += _financed(f) * held_eur / (f.reference_amount * data.eur_per_unit[f.reference_currency])
+    figures = counted_figures(pool, field, data)
+    for f in figures:
+        amount += _financed(f) * pool.allocated_share * held_eur / (f.reference_amount * data.eur_per_unit[f.reference_currency])
         part = (f.allocated_amount or 0) / f.reference_amount
         low += part
         high += part if f.allocated_amount is not None else float(bool(f.value))
-        found = found or bool(f.value)
-    return MeasureOfBond(amount=amount, covered_low=min(low, 1), covered_high=min(high, 1)) if found else None
+    if not any(f.value for f in figures):
+        return None
+    return MeasureOfBond(amount=amount, covered_low=min(low, 1) * pool.allocated_share, covered_high=min(high, 1) * pool.allocated_share)
+
+
+def _doubtful(pool: Pool, data: CalculationInput) -> int:
+    doubted = doubts(pool, data.eur_per_unit)
+    return sum(f.ref in doubted for m in MEASURES for f in counted_figures(pool, m, data))
 
 
 def _state(pools: list[Pool], bond: Position, counted: bool) -> BondState:
@@ -128,7 +135,7 @@ def _bond(position: Position, data: CalculationInput) -> BondResult:
         for pool in pools:
             found = {m: v for m in MEASURES if (v := _measure(pool, m, held_eur, data))}
             if found and not result.measures:  # two reports about the same bond are never added up
-                result.measures, result.level = found, pool.level
+                result.measures, result.level, result.pool_id, result.doubtful = found, pool.level, pool.pool_id, _doubtful(pool, data)
     for pool in pools:
         if not result.uses and (uses := uses_of(pool)):
             result.uses = uses
