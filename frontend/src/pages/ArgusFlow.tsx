@@ -7,7 +7,7 @@ import { FlowCheck } from "../components/argus/FlowCheck";
 import { FlowCompanies } from "../components/argus/FlowCompanies";
 import { LoadError } from "../components/LoadError";
 import { ScreenHead } from "../components/argus/ScreenHead";
-import { canStart, checkHref, companiesConfirmed, companiesLocked, continueFilesLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, priorDay, setupTarget, typedCompany, withoutCompany } from "../lib/argusFlow";
+import { canStart, checkHref, companiesConfirmed, companiesLocked, continueFilesLabel, documentsText, extractedBeforeText, flowHref, flowStepOf, identifierList, identityPolls, identityStatus, lastRunText, matchedText, priorDay, setupTarget, typedCompany, withoutCompany } from "../lib/argusFlow";
 import { companiesSummary } from "../lib/argusStart";
 import { cloneStudyIntoFlow, savedStudyLabel } from "../lib/argusStudyDraft";
 import { errorDetail } from "../lib/barrier";
@@ -274,7 +274,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   if (!flow)
     return (
       <div className="page">
-        <ScreenHead title="New extraction" />
+        <ScreenHead title={SETUP_PAGES[flowStepOf(param)]} />
         {error ? <LoadError what="The extraction" error={error} onRetry={() => { setError(""); setReads((n) => n + 1); }} /> : <p className="muted loading" role="status">Loading…</p>}
       </div>
     );

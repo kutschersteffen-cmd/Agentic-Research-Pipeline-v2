@@ -125,7 +125,7 @@ describe("a page whose first read failed keeps its title", () => {
   const answer = (status: number, detail: string) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail }), { status, headers: { "content-type": "application/json" } })));
   const theme = (step: string) => <ThemeLab shown={{ pathname: `/rdLab/${step}/t1/1`, search: "" }} />;
   it.each<[string, ReactElement]>([
-    ["New extraction", <ArgusFlow flowId="f1" param="1" />],
+    ["Companies", <ArgusFlow flowId="f1" param="1" />], ["Extraction Profile", <ArgusFlow flowId="f1" param="3" />], ["Check", <ArgusFlow flowId="f1" param="check" />],
     ["Company", <CompanyTransition companyRef="isin_A" />],
     ["Overview", theme("overview")], ["Theme Graph", theme("graph")], ["Activities", theme("activities")], ["Schema", theme("schema")], ["Companies", theme("companies")], ["Results", theme("results")],
   ])("%s", async (title, page) => {
