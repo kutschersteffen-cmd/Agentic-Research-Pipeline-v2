@@ -2,7 +2,7 @@
 # Slim app stack for browser tests and the evaluator agent: the API on :8000, the built frontend
 # on :5173 (the default CORS origin) and the exploration sandbox on :8790, with demo data seeded, against Postgres
 # (the system of record).
-# No OpenSearch, MinIO or Superset. Auth runs in its default dev mode, so local requests are signed in.
+# No OpenSearch, MinIO or Superset. Auth runs in dev mode unless ARP_AUTH_MODE says otherwise, so local requests are signed in.
 # Postgres: the CI service, or `bash .claude/hooks/ensure-deps.sh postgres` in a cloud session.
 #
 #   bash backend/scripts/e2e_stack.sh up     # prints ARP_E2E_URL=... once both answer
@@ -19,6 +19,7 @@ export ARP_POSTGRES_DSN=${ARP_POSTGRES_DSN:-postgresql+psycopg://arp:arp@localho
 root=$(cd "$(dirname "$0")/../.." && pwd)
 # Bearer tokens t_analyst1, t_approver1, t_approver2 sign in as those users even in dev mode (spec transition-intel-workbench D25).
 export ARP_USERS_FILE=${ARP_USERS_FILE:-$root/config/users.e2e.json}
+export ARP_AUTH_MODE=${ARP_AUTH_MODE:-dev}  # the app's own default is local
 state=${TMPDIR:-/tmp}/arp-e2e
 mkdir -p "$state"
 # Test stand-ins (arp/standins.py): absolute, since the API resolves it from backend/.

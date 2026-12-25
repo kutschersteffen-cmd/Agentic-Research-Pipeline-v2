@@ -12,6 +12,10 @@ from arp.api.auth import Principal
 from arp.runtime.container import wire
 from arp.transition_barrier.fetching import fetch_sources as _REAL_FETCH_SOURCES  # before any test patches it
 
+# The app defaults to local sign-in, which refuses to start without a users file and a sandbox secret; most tests use the
+# loopback dev sign-in. A test that needs another mode sets it itself, and an explicit ARP_AUTH_MODE wins.
+os.environ.setdefault("ARP_AUTH_MODE", "dev")
+
 wire()  # the capability catalog is empty until wire() ran
 
 PRINCIPAL = Principal(user_id="u_test", name="Test", role="approver", roles=["holdings_reader"])  # as the dev sign-in: REST holdings routes need the grant

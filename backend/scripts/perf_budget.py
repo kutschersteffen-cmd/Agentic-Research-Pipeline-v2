@@ -54,6 +54,7 @@ def isolate(dsn: str) -> None:
     for name in DATA_DIR_SETTINGS:
         os.environ[name] = str(tmp / name.lower())
     os.environ["ARP_POSTGRES_DSN"] = dsn
+    os.environ["ARP_AUTH_MODE"] = "dev"  # the app defaults to local sign-in; these runs are the dev user
     os.chdir(tmp)
     sys.path.insert(0, str(BACKEND))
     sys.path.insert(0, str(BACKEND / "scripts"))

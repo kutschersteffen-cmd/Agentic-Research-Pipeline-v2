@@ -119,7 +119,9 @@ Every API route except `/api/health` needs a
 signed-in user, and every review, ratification and approval is recorded
 against that user.
 
-**Current default: dev mode** (`ARP_AUTH_MODE=dev`). Every request from
+**Default: local mode** (`ARP_AUTH_MODE=local`, see "Setting up local mode" below): every request needs a
+person's token, and the API refuses to start without `config/users.json` and `ARP_SANDBOX_SHARED_SECRET`.
+For your own machine you can opt out with **dev mode** (`ARP_AUTH_MODE=dev`). Every request from
 127.0.0.1/::1 is signed in as an approver named `ARP_DEV_USER` (default `dev`)
 without a token; the sidebar shows "Signed in as dev (approver)". Use it only on
 your own machine, or with the provided `docker-compose.yml`, which publishes the
@@ -141,7 +143,7 @@ steps (calibration approval, co-sign) need local mode. The API
 refuses to start with `ARP_AUTH_MODE=dev` and `"*"` in `ARP_ALLOWED_ORIGINS`: `"*"` would let any website open in
 the same browser act as the dev approver.
 
-**Switching to local mode** (real per-person sign-in):
+**Setting up local mode** (real per-person sign-in, the default):
 
 1. `cp config/users.example.json config/users.json` and give each person a long
    random token (`openssl rand -hex 24`), a unique `user_id`, a name and a role:
@@ -154,9 +156,9 @@ the same browser act as the dev approver.
    monitor, mandates, the holders list, the value-chain portfolio views, and the
    agent's holdings queries) also need the grant `"roles": ["holdings_reader"]` on the
    user; without it those screens answer 403 and say so. Dev mode users have every grant.
-2. Set `ARP_AUTH_MODE=local` in `backend/.env` (Docker: in the `backend`
-   service's `environment:` in `docker-compose.yml`, and remove
-   `ARP_DEV_TRUSTED_NETWORKS` there).
+2. Set `ARP_SANDBOX_SHARED_SECRET` in `backend/.env` (the API refuses to start in local mode without it; `scripts/launch_jupyter.sh up` makes one). Docker: in the `backend`
+   service's `environment:` in `docker-compose.yml`, replace `ARP_AUTH_MODE: dev`
+   with `local` and remove `ARP_DEV_TRUSTED_NETWORKS` there.
 3. Restart the API. Later edits of the users file take effect on the next request, no restart needed.
 4. Each person pastes their token into the sidebar; the UI keeps it in the
    browser's `localStorage` until they sign out (or the API rejects it).
