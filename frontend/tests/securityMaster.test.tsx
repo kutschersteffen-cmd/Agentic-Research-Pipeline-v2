@@ -206,6 +206,25 @@ describe("All companies", () => {
     expect(about.getByText("On the restricted list")).toBeTruthy();
   });
 
+  it("says what is not known, that nothing is held and that no changes exist (new-screens slice 8)", async () => {
+    answers[`${M}/companies/{company_id}`] = { company_id: "alpha", name: "Alpha", country: null, sector: null, identifiers: [], restricted: true, held_in: [] };
+    answers[`${M}/companies/{company_id}/changes`] = { changes: [] };
+    open("?tab=companies&company=alpha");
+    expect(await screen.findByText("Sector and country are not known")).toBeTruthy();
+    expect(screen.getByText("None yet.")).toBeTruthy();
+    expect(screen.getByText(/^No changes yet/)).toBeTruthy();
+    const about = within(screen.getByRole("complementary", { name: "About the company" }));
+    expect(about.getAllByText("Not known")).toHaveLength(2);
+    expect(about.getByText("Yes")).toBeTruthy(); // on the restricted list
+    expect(about.getByText("No portfolio holds it.")).toBeTruthy();
+  });
+
+  it("says that holdings need access when a person may not see them (new-screens slice 8)", async () => {
+    answers[`${M}/companies/{company_id}`] = { ...ROW, restricted: false, held_in: null };
+    open("?tab=companies&company=alpha");
+    expect(await screen.findByText("Needs holdings access.")).toBeTruthy();
+  });
+
   it("adds an identifier, and names the company that has it already", async () => {
     open("?tab=companies&company=alpha");
     await press("Add identifier");
