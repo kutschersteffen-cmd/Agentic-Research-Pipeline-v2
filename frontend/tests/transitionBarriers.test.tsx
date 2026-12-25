@@ -82,6 +82,16 @@ describe("Transition Barriers", () => {
     expect(calls.some((u) => u.includes("/api/design-studio/frameworks"))).toBe(false);
   });
 
+  it("says how many proposals are open above the matrix", async () => {
+    PROJECT_MATRIX.cells["CEM-R1"]["European Union"] = rated("CEM-R1", "European Union", "L", { proposed: { rating: "M", origin: "analyst_assessment", by: "analyst1", rationale: "r" } });
+    try {
+      await open();
+      expect(screen.getByText("2 of 2 · 1 open proposal")).toBeTruthy();
+    } finally {
+      PROJECT_MATRIX.cells["CEM-R1"]["European Union"] = rated("CEM-R1", "European Union", "L");
+    }
+  });
+
   it("filters the conditions by pillar and by sector and leaves the totals alone (AC-4)", async () => {
     await open();
     fireEvent.click(screen.getByRole("button", { name: "Regulation" }));
@@ -104,6 +114,7 @@ describe("Transition Barriers", () => {
     expect(within(panel).getAllByRole("link", { name: "Propose new rating" }).map((a) => a.getAttribute("href"))).toEqual([
       "#/transitionBarrier/propose/STL-T1/European%20Union", "#/transitionBarrier/propose/STL-T1/China",
     ]);
+    expect(within(panel).getAllByRole("link", { name: "Propose new rating" }).every((a) => a.classList.contains("secondary"))).toBe(true); // only Approve is the main button
     expect(within(panel).getAllByRole("link", { name: "How this rating is derived" })[1].getAttribute("href")).toBe("#/transitionBarrier/cell/STL-T1/China");
     fireEvent.click(within(panel).getByRole("tab", { name: "Condition" }));
     expect(await within(panel).findByText("Why text")).toBeTruthy();

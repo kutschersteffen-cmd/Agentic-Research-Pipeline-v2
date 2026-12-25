@@ -102,7 +102,7 @@ function Tile({ value, label }: { value: string; label: string }) {
 
 
 /** Two points on one line from 0 to 100 %: what the company does (filled) and what it says (open). */
-function Dumbbell({ does, says }: { does: number | null; says: number | null }) {
+export function Dumbbell({ does, says }: { does: number | null; says: number | null }) {
   if (does == null && says == null) return <span className="muted">Not answered yet</span>;
   const at = (v: number) => `${Math.max(0, Math.min(100, v))}%`;
   const [lo, hi] = does != null && says != null ? [Math.min(does, says), Math.max(does, says)] : [null, null];
