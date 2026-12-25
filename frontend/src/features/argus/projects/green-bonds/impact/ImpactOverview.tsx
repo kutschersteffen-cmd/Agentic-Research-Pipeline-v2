@@ -1,0 +1,159 @@
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Icon } from "../../../../../components/Icon";
+import { LoadError } from "../../../../../components/LoadError";
+import { errorDetail } from "../../../../../lib/barrier";
+import { dayMonth } from "../../../../../lib/issuer360";
+import type { Project } from "../../../../../types";
+import { Figure } from "../../ProjectOverview";
+import { useCanEdit } from "../../useCanEdit";
+import { AddList } from "./AddList";
+import { impactApi, impactKey, useChanges, useImpact, type Impact, type Measure, type Portfolio } from "./impactApi";
+import { ListPicker, listHref, useChosen, type Chosen } from "./ListPicker";
+import { amountText, LEVELS, MEASURES, partName, rangeText, shareText, signed, STATES } from "./words";
+import "./impact.css";
+
+const at = ({ portfolio, day }: Chosen) => ({ portfolio: portfolio.portfolio_id, day });
+
+/** Parts of the portfolio as bars; the longest fills its track. */
+function Shares({ id, title, parts, note }: { id: string; title: string; parts: Impact["uses"]; note: string }) {
+  const shown = parts.filter((p) => p.share_of_volume >= 0.0005);
+  const most = Math.max(...shown.map((p) => p.share_of_volume), 0);
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="aprj-sub">{title}</h2>
+      {shown.length === 0 ? <p className="muted">No report says it.</p> : (
+        <dl className="aprj-bars gbi-bars">
+          {shown.map((p) => (
+            <div key={p.name}>
+              <dt>{partName(p.name)}</dt>
+              <dd><span className="aprj-bar" aria-hidden="true"><i data-kind={p.name === "Unallocated" ? undefined : "approved"} style={{ width: `${(100 * p.share_of_volume) / most}%` }} /></span><span className="mono">{shareText(p.share_of_volume)}</span></dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className="muted">{note}</p>
+    </section>
+  );
+}
+
+function OtherMeasures({ totals }: { totals: Impact["totals"] }) {
+  const others = (Object.keys(MEASURES) as Measure[]).filter((m) => m !== "ghg_avoided");
+  return (
+    <section aria-labelledby="gbi-others">
+      <h2 id="gbi-others" className="aprj-sub">Energy</h2>
+      <table className="plain-table">
+        <thead><tr><th scope="col">Measure</th><th scope="col" className="gbo-num">Portfolio</th><th scope="col" className="gbo-num">Bonds</th></tr></thead>
+        <tbody>
+          {others.map((m) => {
+            const total = totals[m]!;
+            return <tr key={m}><td>{MEASURES[m].name}</td><td className="gbo-num">{total.bonds ? <><span className="mono">{amountText(total.amount)}</span> {MEASURES[m].unit}</> : "Not reported"}</td><td className="mono gbo-num">{total.bonds}</td></tr>;
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+/** How closely the counted reports speak about the bond that is held. */
+function Levels({ levels }: { levels: Impact["by_level"] }) {
+  return (
+    <section aria-labelledby="gbi-levels">
+      <h2 id="gbi-levels" className="aprj-sub">What the counted reports speak about</h2>
+      <table className="plain-table">
+        <thead><tr><th scope="col">Report covers</th><th scope="col" className="gbo-num">Bonds</th><th scope="col" className="gbo-num">t a year</th></tr></thead>
+        <tbody>{levels.map((l) => <tr key={l.level}><td>{LEVELS[l.level]}</td><td className="mono gbo-num">{l.bonds}</td><td className="mono gbo-num">{amountText(l.avoided)}</td></tr>)}</tbody>
+      </table>
+    </section>
+  );
+}
+
+function Gaps({ project, chosen, states }: { project: Project; chosen: Chosen; states: Impact["by_state"] }) {
+  const gaps = states.filter((s) => s.state !== "counted");
+  if (gaps.length === 0) return null;
+  return (
+    <section aria-labelledby="gbi-gaps">
+      <h2 id="gbi-gaps" className="aprj-sub">Why the other bonds have no CO₂ figure</h2>
+      <table className="plain-table">
+        <thead><tr><th scope="col">Reason</th><th scope="col" className="gbo-num">Bonds</th><th scope="col" className="gbo-num">Of portfolio</th></tr></thead>
+        <tbody>
+          {gaps.map((g) => (
+            <tr key={g.state}>
+              <td><a data-need={STATES[g.state].need} href={listHref(project, "results", at(chosen), { state: g.state })}>{STATES[g.state].name}</a><small className="muted gbo-under">{STATES[g.state].what}</small></td>
+              <td className="mono gbo-num">{g.bonds}</td><td className="mono gbo-num">{shareText(g.share_of_volume)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function SinceLast({ project, chosen, before }: { project: Project; chosen: Chosen; before: string }) {
+  const { data } = useChanges(chosen.portfolio.portfolio_id, before, chosen.day);
+  if (!data) return null;
+  const count = (change: string) => data.groups.find((g) => g.change === change)?.bonds ?? 0;
+  return (
+    <p className="gbi-since">
+      Since {dayMonth(before)}: <span className="mono">{count("new")}</span> new, <span className="mono">{count("gone")}</span> gone, <span className="mono">{count("changed")}</span> held in another amount, <span className="mono">{signed(data.avoided_after - data.avoided_before)}</span> t a year.{" "}
+      <a href={listHref(project, "results", at(chosen), { view: "changes", before })}>See the changes</a>
+    </p>
+  );
+}
+
+function SaveResult({ chosen }: { chosen: Chosen }) {
+  const queryClient = useQueryClient();
+  const save = useMutation({ mutationFn: () => impactApi.save(chosen.portfolio.portfolio_id, chosen.day), onSuccess: () => queryClient.invalidateQueries({ queryKey: impactKey }) });
+  return (
+    <>
+      <button type="button" className="btn-ghost" disabled={save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}><Icon name="Save" />Save result</button>
+      {save.isSuccess && <span role="status" className="muted">Saved</span>}
+      {save.isError && <span className="error-text" role="alert">{errorDetail(save.error)}</span>}
+    </>
+  );
+}
+
+function Result({ project, chosen }: { project: Project; chosen: Chosen }) {
+  const { data, error } = useImpact(chosen.portfolio.portfolio_id, chosen.day);
+  if (error) return <LoadError what="The result" error={error} />;
+  if (!data) return <p className="muted loading" role="status">Loading…</p>;
+  const avoided = data.totals.ghg_avoided!;
+  const source = chosen.portfolio.dates.find((d) => d.as_of_date === chosen.day)?.source;
+  return (
+    <>
+      <dl className="aprj-figures" aria-label="Key figures">
+        <Figure label="Avoided CO₂, t a year" value={amountText(avoided.amount)} href={listHref(project, "results", at(chosen))} />
+        <Figure label="Per EUR 1 million, t a year" value={amountText(avoided.per_million)} />
+        <Figure label="Bonds with a figure" value={`${avoided.bonds} of ${data.bonds.length}`} />
+        <Figure label="Portfolio covered" value={rangeText(avoided.covered_low, avoided.covered_high)} />
+      </dl>
+      <p className="muted">EUR {amountText(data.volume_eur / 1e6)} million, cash included. {source ? `${source}. ` : ""}Only figures the issuers report count: yearly, for this bond or a pool it belongs to, in proportion to the amount held.</p>
+      {chosen.before && <SinceLast project={project} chosen={chosen} before={chosen.before} />}
+      <div className="gbi-two">
+        <Gaps project={project} chosen={chosen} states={data.by_state} />
+        <div className="gbi-stack"><Levels levels={data.by_level} /><OtherMeasures totals={data.totals} /></div>
+      </div>
+      <div className="gbi-two">
+        <Shares id="gbi-uses" title="Use of proceeds" parts={data.uses} note="Share of the portfolio. Bonds whose report gives no split are left out." />
+        <Shares id="gbi-regions" title="Regions" parts={data.regions} note="Share of the portfolio, by where the projects are." />
+      </div>
+    </>
+  );
+}
+
+/** `#/argus/projects/green-bonds[?portfolio=&day=]`: what one portfolio's bonds achieve on one day. */
+export function ImpactOverview({ project, portfolios, search }: { project: Project; portfolios: Portfolio[]; search: string }) {
+  const chosen = useChosen(portfolios, search);
+  const [adding, setAdding] = useState(false);
+  const canEdit = useCanEdit();
+  return (
+    <div className="aprj-body">
+      <div className="aprj-results-head">
+        <ListPicker portfolios={portfolios} chosen={chosen} onChoose={(portfolio, day) => { window.location.hash = listHref(project, "", { portfolio, day }); }} />
+        {canEdit && <div className="scr-actions"><SaveResult key={`${chosen.portfolio.portfolio_id} ${chosen.day}`} chosen={chosen} />{!adding && <button type="button" onClick={() => setAdding(true)}><Icon name="Add" />Add a list</button>}</div>}
+      </div>
+      {adding && <AddList project={project} portfolios={portfolios} onClose={() => setAdding(false)} />}
+      <Result project={project} chosen={chosen} />
+    </div>
+  );
+}

@@ -1,0 +1,154 @@
+"""The typed values Green Bonds calculates with: positions of a dated list, pools a report speaks about, their figures."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+Level = Literal["bond", "issue_year", "portfolio"]
+ReportState = Literal["read", "not_accessible", "not_found"]
+Relation = Literal["covers", "older_bond"]
+Measure = Literal["ghg_avoided", "re_capacity", "re_generation", "energy_savings"]
+BondState = Literal["counted", "not_usable", "not_reported", "older_bond_only", "not_accessible", "not_found", "not_read"]
+
+MEASURES: tuple[Measure, ...] = ("ghg_avoided", "re_capacity", "re_generation", "energy_savings")
+
+
+class Figure(BaseModel):
+    """The current version of one reported figure."""
+
+    figure_id: int
+    ref: str
+    version: int
+    field: str
+    value: float | None = None
+    value_text: str | None = None
+    unit: str | None = None
+    currency: str | None = None
+    year: int | None = None
+    yearly: bool | None = None
+    timing: str | None = None
+    label: str | None = None
+    category: str | None = None
+    region: str | None = None
+    whole_project: bool | None = Field(default=None, description="The figure covers the whole project, not only the financed part; null when the report does not say.")
+    financing_share: float | None = None
+    allocated_amount: float | None = None
+    reference_amount: float | None = Field(default=None, description="The amount the report relates its figures to.")
+    reference_currency: str | None = None
+    left_out: str | None = Field(default=None, description="Why the figure must not be counted.")
+    document: str
+    document_url: str | None = None
+    page: int
+    quote: str
+
+
+class Pool(BaseModel):
+    pool_id: str
+    name: str
+    level: Level
+    report_state: ReportState
+    allocated_share: float = 1.0
+    figures: list[Figure] = []
+
+
+class BondPool(BaseModel):
+    pool_id: str
+    relation: Relation
+
+
+class Position(BaseModel):
+    """One bond of a dated list."""
+
+    security_id: str
+    isin: str | None
+    name: str
+    issuer: str | None
+    currency: str
+    nominal: float
+    market_value_eur: float
+    pools: list[BondPool] = []
+
+
+class Rules(BaseModel):
+    """The rules a result was made with. They are saved with it."""
+
+    count_older_bonds: bool = Field(default=False, description="Whether a report of an older bond counts for a newer bond of the same framework.")
+    highest_avoided_per_million: float = Field(default=3000, description="Tonnes per year and EUR 1 million allocated above which a figure is not believed.")
+
+
+class CalculationInput(BaseModel):
+    """Everything a result is made from."""
+
+    portfolio_id: str
+    portfolio: str
+    as_of_date: str
+    volume_eur: float
+    eur_per_unit: dict[str, float]
+    positions: list[Position]
+    pools: dict[str, Pool]
+    rules: Rules = Rules()
+
+
+class MeasureOfBond(BaseModel):
+    amount: float
+    covered_low: float = Field(description="Part of the proceeds the figure is stated for; what the report leaves open counts as not covered.")
+    covered_high: float
+
+
+class BondResult(BaseModel):
+    security_id: str
+    isin: str | None
+    name: str
+    issuer: str | None
+    currency: str
+    nominal: float
+    market_value_eur: float
+    share_of_volume: float
+    state: BondState
+    level: Level | None = None
+    measures: dict[Measure, MeasureOfBond] = {}
+    uses: dict[str, float] = {}
+    regions: dict[str, float] = {}
+
+
+class Total(BaseModel):
+    amount: float
+    per_million: float = Field(description="Per EUR 1 million of the whole portfolio, bonds without a figure included.")
+    bonds: int
+    covered_low: float
+    covered_high: float
+
+
+class LevelTotal(BaseModel):
+    level: Level
+    bonds: int
+    avoided: float
+
+
+class StateCount(BaseModel):
+    state: BondState
+    bonds: int
+    share_of_volume: float
+
+
+class PortfolioPart(BaseModel):
+    name: str
+    share_of_volume: float
+
+
+class ImpactResult(BaseModel):
+    """What a portfolio's green bonds achieve on one date."""
+
+    portfolio_id: str
+    portfolio: str
+    as_of_date: str
+    volume_eur: float
+    rules: Rules
+    totals: dict[Measure, Total]
+    by_level: list[LevelTotal]
+    by_state: list[StateCount]
+    uses: list[PortfolioPart]
+    regions: list[PortfolioPart]
+    bonds: list[BondResult]

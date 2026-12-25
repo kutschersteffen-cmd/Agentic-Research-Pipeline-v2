@@ -68,6 +68,7 @@ from arp.api.routers import (
     engagement_desk_voice,
     engagement_tracker,
     extraction,
+    green_bonds,
     holdings,
     identity,
     inbox,
@@ -243,6 +244,7 @@ app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
 app.include_router(argus_project_meetings.router, dependencies=[Depends(authorize)])
 app.include_router(argus_project_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus_projects.router, dependencies=[Depends(authorize)])
+app.include_router(green_bonds.router, dependencies=[Depends(authorize)])
 app.include_router(argus_saved.router, dependencies=[Depends(authorize)])
 app.include_router(benchmarks.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])

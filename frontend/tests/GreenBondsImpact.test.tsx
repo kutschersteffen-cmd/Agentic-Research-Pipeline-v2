@@ -1,0 +1,169 @@
+// Green Bonds with a dated list: the overview, the bonds, the changes, one bond, saved results and adding a list. All data is invented.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { PanelHost } from "./PanelHost";
+import { SETUP } from "./projectSetup";
+import { setMe } from "../src/lib/auth";
+import { createQueryClient } from "../src/lib/queryClient";
+import { ArgusProject } from "../src/pages/ArgusProject";
+import type { BondImpact, Comparison, Impact, ReportedFigure } from "../src/features/argus/projects/green-bonds/impact/impactApi";
+import { rangeText, signed } from "../src/features/argus/projects/green-bonds/impact/words";
+import type { ArgusProfileOverrides, Project } from "../src/types";
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const P = "/api/argus/projects/green-bonds";
+const G = "/api/argus/green-bonds";
+const project: Project = { project_id: "green-bonds", name: "Green Bonds", universe: [], document_kinds: [], settings: {} as ArgusProfileOverrides, setup: SETUP,
+  schema_ref: { schema_id: "gb__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, addons: [], rev: 1 };
+const LISTS = [{ portfolio_id: "P", name: "Fund P", dates: [{ as_of_date: "2026-06-30", volume_eur: 20e6, source: "June report" }, { as_of_date: "2025-12-31", volume_eur: 20e6, source: null }] }];
+
+const COVERED = { covered_low: 0.5, covered_high: 0.5 };
+const total = (amount: number, bonds: number) => ({ amount, bonds, per_million: amount / 20, ...COVERED });
+const bond = (over: Partial<BondImpact>): BondImpact => ({ security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alpha", currency: "EUR", nominal: 10e6, market_value_eur: 10e6, share_of_volume: 0.5, state: "counted", level: "bond",
+  measures: { ghg_avoided: { amount: 100, ...COVERED } }, uses: {}, regions: {}, ...over });
+const BLOCKED = bond({ security_id: "b", isin: "XS2", name: "Beta 2031", issuer: "Beta", state: "not_accessible", level: null, measures: {}, share_of_volume: 0.25 });
+const IMPACT: Impact = { portfolio: "Fund P", portfolio_id: "P", as_of_date: "2026-06-30", volume_eur: 20e6, rules: { count_older_bonds: false, highest_avoided_per_million: 3000 }, bonds: [bond({}), BLOCKED],
+  totals: { ghg_avoided: total(100, 1), re_generation: total(0, 0), re_capacity: total(3, 1), energy_savings: total(0, 0) }, by_level: [{ level: "bond", bonds: 1, avoided: 100 }],
+  by_state: [{ state: "counted", bonds: 1, share_of_volume: 0.5 }, { state: "not_accessible", bonds: 1, share_of_volume: 0.25 }], uses: [{ name: "Green Building", share_of_volume: 0.5 }], regions: [] };
+const CHANGES = { read_before: 0.4, read_after: 0.9, per_million_before: 0, per_million_after: 5, avoided_before: 0, avoided_after: 100, to_read: 1,
+  groups: [{ change: "new", bonds: 1, avoided: 100 }, { change: "gone", bonds: 1, avoided: 0 }, { change: "changed", bonds: 0, avoided: 0 }, { change: "same", bonds: 0, avoided: 0 }],
+  bonds: [{ security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alpha", currency: "EUR", change: "new", nominal_before: null, nominal_after: 10e6, avoided_before: null, avoided_after: 100, state: "counted" },
+    { security_id: "c", isin: "XS3", name: "Gamma 2027", issuer: "Gamma", currency: "EUR", change: "gone", nominal_before: 1e6, nominal_after: null, avoided_before: null, avoided_after: null, state: "not_read" }] } as unknown as Comparison;
+const figure = (over: Partial<ReportedFigure>): ReportedFigure => ({ ref: "f1", field: "ghg_avoided", value: 1000, value_text: null, unit: "tCO2e", category: null, region: null, label: null, reference_amount: 100e6, reference_currency: "EUR",
+  document: "alpha.pdf", document_url: "https://example.com/alpha.pdf#page=7", page: 7, quote: "1,000 t", not_counted: null, ...over }) as ReportedFigure;
+const DETAIL = { security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alpha", currency: "EUR", coupon_pct: 4, maturity: "2030-05-01", issue_size: 100e6, green_label: null, source: "Prospectus",
+  held: [{ portfolio_id: "P", portfolio: "Fund P", as_of_date: "2026-06-30", nominal: 10e6 }],
+  pools: [{ name: "Alpha report", level: "bond", relation: "covers", figures: [figure({}), figure({ ref: "f2", value: 9000, quote: "", not_counted: "a figure for several years" })] }] };
+const SAVED = { calculation_id: "k1", portfolio_id: "P", as_of_date: "2026-06-30", avoided: 100, per_million: 5, saved_at: "2026-12-25T12:00:00Z", saved_by: "ana" };
+
+interface World { lists: unknown; listsStatus?: number; sameAgain: boolean; calls: { method: string; path: string }[] }
+
+function open(page: string, over: Partial<World> = {}): World {
+  const w: World = { lists: { portfolios: LISTS }, sameAgain: true, calls: [], ...over };
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const req = input instanceof Request ? input : null;
+    const path = new URL(req ? req.url : String(input), "http://x").pathname;
+    const method = (req?.method ?? init?.method ?? "GET").toUpperCase();
+    w.calls.push({ method, path });
+    if (path === "/api/me") return json({ user_id: "u1", role: "analyst", name: "Alice" });
+    if (path === "/api/argus/projects") return json({ projects: [{ project_id: "green-bonds", name: "Green Bonds", runs: 0, open_review: 0, companies: 0, covered: 0, rev: 1 }] });
+    if (path === P) return json(project);
+    if (path === `${G}/portfolios`) return json(w.lists, w.listsStatus);
+    if (path === `${G}/impact`) return json(IMPACT);
+    if (path === `${G}/changes`) return json(CHANGES);
+    if (path === `${G}/bonds/a`) return json(DETAIL);
+    if (path === `${G}/calculations`) return method === "POST" ? json(SAVED, 201) : json({ calculations: [SAVED] });
+    if (path === `${G}/calculations/k1`) return json({ ...SAVED, same_again: w.sameAgain });
+    if (path === `${G}/lists`) return json({ detail: "Row 2, isin: wrong check digit" }, 422);
+    if (path === "/api/runs") return json({ runs: [] });
+    return json({});
+  }));
+  const [address, search = ""] = page.split("?");
+  render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusProject params={["green-bonds", ...address.split("/").filter(Boolean)]} search={search && `?${search}`} /></PanelHost></QueryClientProvider>);
+  return w;
+}
+
+afterEach(() => {
+  setMe(null);
+  cleanup();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
+
+describe("overview of a dated list", () => {
+  it("shows the result, why bonds have no figure and what changed", async () => {
+    open("");
+    const figures = await screen.findByLabelText("Key figures");
+    expect(figures.textContent).toContain("Avoided CO₂, t a year100");
+    expect(figures.textContent).toContain("1 of 2");
+    const gap = screen.getByRole("link", { name: "Report blocked" });
+    expect(gap.getAttribute("href")).toContain("state=not_accessible");
+    expect(await screen.findByRole("link", { name: "See the changes" })).toBeTruthy();
+  });
+
+  it("says a measure no report gives is not reported, never zero", async () => {
+    open("");
+    const row = (await screen.findByText("Energy saved")).closest("tr")!;
+    expect(within(row).getByText("Not reported")).toBeTruthy();
+  });
+
+  it("saves the result", async () => {
+    const w = open("");
+    fireEvent.click(await screen.findByRole("button", { name: "Save result" }));
+    expect(await screen.findByText("Saved")).toBeTruthy();
+    expect(w.calls.some((c) => c.method === "POST" && c.path === `${G}/calculations`)).toBe(true);
+  });
+
+  it("names the wrong row of a refused file and keeps the form", async () => {
+    open("");
+    fireEvent.click(await screen.findByRole("button", { name: "Add a list" }));
+    const form = screen.getByRole("region", { name: "Add a list of bonds" });
+    fireEvent.change(within(form).getByLabelText("Holdings of"), { target: { value: "2026-09-30" } });
+    fireEvent.change(within(form).getByLabelText("Whole portfolio, EUR million"), { target: { value: "20" } });
+    fireEvent.submit(form.querySelector("form")!);
+    expect((await within(form).findByRole("alert")).textContent).toContain("Row 2, isin: wrong check digit");
+  });
+
+  it("says when the lists cannot be loaded instead of looking empty", async () => {
+    open("", { lists: { detail: "no database" }, listsStatus: 422 });
+    expect(await screen.findByText(/no database/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add a list of bonds" })).toBeNull();
+  });
+
+  it("offers a list where there is none", async () => {
+    open("", { lists: { portfolios: [] } });
+    expect(await screen.findByRole("button", { name: "Add a list of bonds" })).toBeTruthy();
+  });
+});
+
+describe("results of a dated list", () => {
+  it("lists the bonds; a bond without a counted figure has a dash", async () => {
+    open("results");
+    const row = (await screen.findByRole("link", { name: "Beta 2031" })).closest("tr")!;
+    expect(row.textContent).toContain("–");
+    expect(within(row).getByText("Report blocked")).toBeTruthy();
+  });
+
+  it("filters by the status in the address", async () => {
+    open("results?portfolio=P&day=2026-06-30&state=not_accessible");
+    expect(await screen.findByRole("link", { name: "Beta 2031" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Alpha 2030" })).toBeNull();
+  });
+
+  it("shows new and gone bonds and warns when much was never read", async () => {
+    open("results?portfolio=P&day=2026-06-30&view=changes");
+    expect(await screen.findByRole("link", { name: "Alpha 2030" })).toBeTruthy();
+    expect(screen.getByText(/Compare with care/).textContent).toContain("40.0 %");
+    fireEvent.click(screen.getByRole("button", { name: "Gone" }));
+    expect(await screen.findByRole("link", { name: "Gamma 2027" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Alpha 2030" })).toBeNull();
+  });
+
+  it("has nothing to compare on the first day", async () => {
+    open("results?portfolio=P&day=2025-12-31&view=changes");
+    expect(await screen.findByText(/no list before/)).toBeTruthy();
+  });
+
+  it("shows every figure of a bond with page, quote and why it does not count", async () => {
+    open("results?portfolio=P&day=2026-06-30&bond=a");
+    const [page] = await screen.findAllByRole("link", { name: "Page 7" });
+    expect(page.getAttribute("href")).toBe("https://example.com/alpha.pdf#page=7");
+    expect(screen.getByText("“1,000 t”")).toBeTruthy();
+    expect(screen.getByText("Not counted: a figure for several years")).toBeTruthy();
+    expect(screen.getByText("Read from a picture on the page")).toBeTruthy();
+    expect(screen.getByText("Not confirmed")).toBeTruthy();
+  });
+
+  it.each([[true, "Same result again"], [false, "Gives another result now"]])("calculates a saved result again: %s", async (sameAgain, says) => {
+    open("results?portfolio=P&day=2026-06-30&view=saved", { sameAgain });
+    fireEvent.click(await screen.findByRole("button", { name: "Calculate again" }));
+    await waitFor(() => expect(screen.getByText(says)).toBeTruthy());
+  });
+});
+
+describe("words", () => {
+  it("writes ranges and changes", () => {
+    expect([rangeText(0.221, 0.255), rangeText(0.5, 0.501), signed(-379), signed(0.01), signed(34.9)]).toEqual(["22 to 26 %", "50 %", "−379", "0", "+34.9"]);
+  });
+});

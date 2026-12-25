@@ -17,6 +17,7 @@ from arp.cli.drivers import drivers_app
 from arp.cli.evidence import evidence_app
 from arp.cli.extraction import extract_app
 from arp.cli.golden_set import golden_set_app
+from arp.cli.green_bonds import green_bonds_app
 from arp.cli.holdings import holdings_app
 from arp.cli.identity import identity_app
 from arp.cli.io_tables import io_app
@@ -148,6 +149,7 @@ app.add_typer(golden_set_app, name="golden-set")
 app.add_typer(db_app, name="db")
 app.add_typer(reporting_app, name="report")
 app.add_typer(publish_app, name="publish")
+app.add_typer(green_bonds_app, name="green-bonds")
 app.add_typer(holdings_app, name="holdings")
 app.add_typer(xbrl_app, name="xbrl")
 app.add_typer(plan_app, name="plan")

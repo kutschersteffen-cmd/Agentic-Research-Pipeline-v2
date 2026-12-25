@@ -1,0 +1,99 @@
+import { LoadError } from "../../../../../components/LoadError";
+import { dayMonth } from "../../../../../lib/issuer360";
+import type { Project } from "../../../../../types";
+import { Figure } from "../../ProjectOverview";
+import { SearchList } from "../../SearchList";
+import { useBond, useImpact, type BondDetail, type ReportedFigure } from "./impactApi";
+import { listHref, type Chosen } from "./ListPicker";
+import { amountText, fieldName, LEVELS, MEASURES, millions, partName, shareText, STATES } from "./words";
+
+const isMoney = (f: ReportedFigure) => /^[A-Z]{3}$/.test(f.unit ?? "");
+function valueText(f: ReportedFigure): string {
+  if (f.field === "sdg_link") return `SDG ${f.value}`;
+  if (f.value === null) return f.value_text ?? "–";
+  if (isMoney(f)) return `${f.unit} ${millions(f.value)}`;
+  return `${amountText(f.value)} ${f.unit === "pct" ? "%" : (f.unit ?? "")}`;
+}
+/** What the figure is about, beside its field. */
+const about = (f: ReportedFigure) => [f.category && partName(f.category), f.region && partName(f.region), f.label].filter(Boolean).join(", ");
+
+function Figures({ figures }: { figures: ReportedFigure[] }) {
+  const measured = (f: ReportedFigure) => f.field in MEASURES;
+  const sorted = [...figures].sort((a, b) => Number(measured(b)) - Number(measured(a)));
+  return (
+    <SearchList label="Reported figures" items={sorted} text={(f) => `${fieldName(f.field)} ${about(f)} ${f.quote}`}>
+      {(shown) => (
+        <table className="plain-table gbi-figures">
+          <thead><tr><th scope="col">Figure</th><th scope="col" className="gbo-num">Value</th><th scope="col">In the report</th></tr></thead>
+          <tbody>
+            {shown.map((f) => (
+              <tr key={f.ref}>
+                <td>{fieldName(f.field)}<small className="muted gbo-under">{about(f)}</small></td>
+                <td className="gbo-num"><span className="mono">{valueText(f)}</span>{measured(f) && <small className="muted gbo-under">{f.not_counted ? `Not counted: ${f.not_counted}` : `Counted, for ${f.reference_currency} ${millions(f.reference_amount!)}`}</small>}</td>
+                <td>{f.document_url ? <a href={f.document_url} target="_blank" rel="noreferrer">Page {f.page}</a> : `Page ${f.page}`}<small className="muted gbo-under">{f.quote ? `“${f.quote}”` : "Read from a picture on the page"}</small></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </SearchList>
+  );
+}
+
+function Terms({ bond }: { bond: BondDetail }) {
+  const newest = bond.held[0];
+  const facts: [string, string | null | undefined][] = [
+    ["Issuer", bond.issuer], ["Coupon", bond.coupon_pct === null ? null : `${bond.coupon_pct} %`], ["Matures", bond.maturity === "perpetual" || bond.maturity?.startsWith("9999") ? "No fixed date" : bond.maturity && dayMonth(bond.maturity)],
+    ["Issue size", bond.issue_size === null ? null : `${bond.currency} ${millions(bond.issue_size)}`],
+    ["Held of the issue", newest?.nominal && bond.issue_size ? shareText(newest.nominal / bond.issue_size) : null],
+    ["Green label", bond.green_label ?? "Not confirmed"], ["Source of the terms", bond.source],
+  ];
+  return <dl className="aprj-facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k} className="gbi-fact"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
+}
+
+function Held({ held }: { held: BondDetail["held"] }) {
+  return (
+    <section aria-labelledby="gbi-held">
+      <h2 id="gbi-held" className="aprj-sub">Held</h2>
+      <table className="plain-table">
+        <thead><tr><th scope="col">Holdings of</th><th scope="col">Portfolio</th><th scope="col" className="gbo-num">Nominal</th></tr></thead>
+        <tbody>{held.map((h) => <tr key={`${h.portfolio_id} ${h.as_of_date}`}><td className="mono">{dayMonth(h.as_of_date)}</td><td>{h.portfolio}</td><td className="mono gbo-num">{h.nominal === null ? "–" : millions(h.nominal)}</td></tr>)}</tbody>
+      </table>
+    </section>
+  );
+}
+
+/** One bond: its share of the reported figures on the chosen day, its terms, and every reported figure with page and quote. */
+export function ImpactBond({ project, chosen, securityId }: { project: Project; chosen: Chosen; securityId: string }) {
+  const at = { portfolio: chosen.portfolio.portfolio_id, day: chosen.day };
+  const { data: bond, error } = useBond(securityId);
+  const { data: impact } = useImpact(at.portfolio, at.day);
+  const back = <a href={listHref(project, "results", at)}>← All bonds</a>;
+  if (error) return <><p className="aprj-back">{back}</p><LoadError what="The bond" error={error} /></>;
+  if (!bond) return <p className="muted loading" role="status">Loading…</p>;
+  const row = impact?.bonds.find((b) => b.security_id === securityId);
+  const avoided = row?.measures.ghg_avoided;
+  return (
+    <>
+      <div className="aprj-back">{back} <strong>{bond.name}</strong> <span className="mono muted">{bond.isin}</span></div>
+      {row ? (
+        <>
+          <dl className="aprj-figures" aria-label="Key figures">
+            <Figure label="Avoided CO₂, t a year" value={avoided ? amountText(avoided.amount) : "–"} />
+            <Figure label="Nominal held" value={`${row.currency} ${millions(row.nominal)}`} />
+            <Figure label="Of portfolio" value={shareText(row.share_of_volume)} />
+          </dl>
+          <p><span data-need={STATES[row.state].need}>{STATES[row.state].name}.</span> {row.level ? `Report covers: ${LEVELS[row.level].toLowerCase()}.` : `${STATES[row.state].what}.`}</p>
+        </>
+      ) : impact && <p>{chosen.portfolio.name} did not hold this bond on {dayMonth(chosen.day)}.</p>}
+      <div className="gbi-two"><section aria-labelledby="gbi-terms"><h2 id="gbi-terms" className="aprj-sub">Terms</h2><Terms bond={bond} /></section><Held held={bond.held} /></div>
+      {bond.pools.filter((p) => p.figures.length > 0).map((p) => (
+        <section key={p.name} aria-label={p.name}>
+          <h2 className="aprj-sub">{p.name}</h2>
+          <p className="muted">{p.relation === "older_bond" ? "This report covers an older bond of the issuer, so nothing in it counts here." : `Covers: ${LEVELS[p.level].toLowerCase()}.`} {p.figures[0].document}</p>
+          <Figures figures={p.figures} />
+        </section>
+      ))}
+    </>
+  );
+}

@@ -1,0 +1,41 @@
+import type { BondState, Level, Measure } from "./impactApi";
+
+// How the pages of Green Bonds name and write what the API sends.
+
+export const MEASURES: Record<Measure, { name: string; unit: string }> = {
+  ghg_avoided: { name: "Avoided CO₂", unit: "t a year" },
+  re_generation: { name: "Renewable energy generated", unit: "MWh a year" },
+  re_capacity: { name: "Renewable capacity installed", unit: "MW" },
+  energy_savings: { name: "Energy saved", unit: "MWh a year" },
+};
+
+/** `need`: a person has to do something before the bond can have a figure. */
+export const STATES: Record<BondState, { name: string; what: string; need?: true }> = {
+  counted: { name: "Counted", what: "The report covers the bond and gives a yearly figure" },
+  not_usable: { name: "Figure cannot be used", what: "A figure for several years, for grids, or without the amount it relates to" },
+  not_reported: { name: "No CO₂ figure reported", what: "The report gives none; it is not zero" },
+  older_bond_only: { name: "Report on an older bond only", what: "Its figures do not count for this bond" },
+  not_accessible: { name: "Report blocked", what: "The issuer's website refuses; download the report by hand", need: true },
+  not_found: { name: "No report found", what: "The issuer seems to have published none yet" },
+  not_read: { name: "Not read yet", what: "Nobody has looked for a report of this bond", need: true },
+};
+
+export const LEVELS: Record<Level, string> = { bond: "This bond", issue_year: "All bonds of the issue year", portfolio: "The issuer's whole green portfolio" };
+
+const FIELDS: Record<string, string> = {
+  pool_amount: "Total amount", use_of_proceeds: "Use of proceeds", project_region: "Region of the projects", eu_taxonomy: "EU taxonomy", sdg_link: "UN goal (SDG)",
+  water_saved_m3: "Water saved", water_treated_m3: "Water treated", waste_avoided_t: "Waste avoided", waste_treated_t: "Waste treated", material_recycled_t: "Material recycled",
+  households_supplied: "Households supplied", people_served: "People served", passengers: "Passengers", ev_financed: "Electric vehicles financed", certified_area_m2: "Certified floor area",
+  homes_financed: "Homes financed", network_km: "Network length", land_hectares: "Land area", absolute_emissions_t: "Emissions of the projects", ghg_captured: "CO₂ captured", other: "Other figure",
+};
+export const fieldName = (field: string) => MEASURES[field as Measure]?.name ?? FIELDS[field] ?? field.replaceAll("_", " ");
+
+const PARTS: Record<string, string> = { Unallocated: "Not allocated yet", Mixed: "Not split", "Other/Mixed": "Not split" };
+export const partName = (name: string) => PARTS[name] ?? name;
+
+export const amountText = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: Math.abs(value) < 100 ? 1 : 0 });
+export const shareText = (share: number) => `${(100 * share).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+export const millions = (value: number) => `${(value / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 })} m`;
+export const signed = (value: number) => (Math.abs(value) < 0.05 ? "0" : `${value > 0 ? "+" : "−"}${amountText(Math.abs(value))}`);
+/** `22 to 26 %`, or one figure where both ends round to the same. */
+export const rangeText = (low: number, high: number) => (Math.round(100 * low) === Math.round(100 * high) ? `${Math.round(100 * low)} %` : `${Math.round(100 * low)} to ${Math.round(100 * high)} %`);

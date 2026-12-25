@@ -39,6 +39,7 @@ function open(page: string, over: Partial<World> = {}): World {
     if (path === "/api/me") return json({ user_id: "u1", role: w.role, name: "Alice" });
     if (path === "/api/argus/projects") return json({ projects: [{ project_id: "green-bonds", name: "Green Bonds", runs: 0, open_review: 0, companies: 1, covered: w.covered, rev: 1 }] });
     if (path === P) return json(w.current);
+    if (path === "/api/argus/green-bonds/portfolios") return json({ portfolios: [] });
     if (path === `${P}/setup` && method === "PUT") { w.current = { ...w.current, setup: { ...w.current.setup, ...w.calls.at(-1)!.body } }; return json(w.current); }
     if (path === `${P}/bonds`) return json({ bonds: w.bonds });
     if (path === `${P}/bonds/on-offer`) return json({ bonds: [bond(), bond({ security_id: "b2", name: "City 2029", company_id: null, issuer: null, portfolios: [{ id: "P1", name: "Euro Credit", held_eur: 1 }] })] });

@@ -834,6 +834,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/green-bonds/bonds/{security_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Bond
+         * @description One bond: terms, where it is held, and every reported figure with its page and quote.
+         */
+        get: operations["get_bond_api_argus_green_bonds_bonds__security_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/calculations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calculations
+         * @description The saved results of a portfolio, newest first.
+         */
+        get: operations["get_calculations_api_argus_green_bonds_calculations_get"];
+        put?: never;
+        /**
+         * Save Calculation
+         * @description Saves the result of a list with everything it was made from.
+         */
+        post: operations["save_calculation_api_argus_green_bonds_calculations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/calculations/{calculation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calculation
+         * @description A saved result, and whether its saved inputs still give it.
+         */
+        get: operations["get_calculation_api_argus_green_bonds_calculations__calculation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Changes
+         * @description New, gone and changed bonds between two lists, and what each group does to avoided CO2.
+         */
+        get: operations["get_changes_api_argus_green_bonds_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Impact
+         * @description What the bonds of one list achieve, calculated now from the current figures.
+         */
+        get: operations["get_impact_api_argus_green_bonds_impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add List
+         * @description Stores a dated list from a CSV or Excel file; a stored list is never changed.
+         */
+        post: operations["add_list_api_argus_green_bonds_lists_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/portfolios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Portfolios
+         * @description The portfolios with their dated lists.
+         */
+        get: operations["get_portfolios_api_argus_green_bonds_portfolios_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/held-companies": {
         parameters: {
             query?: never;
@@ -19847,6 +19991,16 @@ export interface components {
             /** Universe Path */
             universe_path?: string | null;
         };
+        /** ListRef */
+        ListRef: {
+            /**
+             * As Of Date
+             * Format: date
+             */
+            as_of_date: string;
+            /** Portfolio Id */
+            portfolio_id: string;
+        };
         /** HolderUpdate */
         HolderUpdate: {
             /**
@@ -26338,6 +26492,466 @@ export interface components {
              *     }
              */
             settings: components["schemas"]["FlowSettings"];
+        };
+        /** BondChange */
+        BondChange: {
+            /** Avoided After */
+            avoided_after: number | null;
+            /**
+             * Avoided Before
+             * @description Null when the bond has no figure that counts.
+             */
+            avoided_before: number | null;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "new" | "gone" | "changed" | "same";
+            /** Currency */
+            currency: string;
+            /** Isin */
+            isin: string | null;
+            /** Issuer */
+            issuer: string | null;
+            /** Name */
+            name: string;
+            /** Nominal After */
+            nominal_after: number | null;
+            /** Nominal Before */
+            nominal_before: number | null;
+            /** Security Id */
+            security_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "counted" | "not_usable" | "not_reported" | "older_bond_only" | "not_accessible" | "not_found" | "not_read";
+        };
+        /** ChangeGroup */
+        ChangeGroup: {
+            /**
+             * Avoided
+             * @description What these bonds add to avoided CO2; negative when they take away.
+             */
+            avoided: number;
+            /** Bonds */
+            bonds: number;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "new" | "gone" | "changed" | "same";
+        };
+        /** ListComparison */
+        ListComparison: {
+            /** After Date */
+            after_date: string;
+            /** Avoided After */
+            avoided_after: number;
+            /** Avoided Before */
+            avoided_before: number;
+            /** Before Date */
+            before_date: string;
+            /** Bonds */
+            bonds: components["schemas"]["BondChange"][];
+            /** Groups */
+            groups: components["schemas"]["ChangeGroup"][];
+            /** Per Million After */
+            per_million_after: number;
+            /** Per Million Before */
+            per_million_before: number;
+            /** Portfolio */
+            portfolio: string;
+            /** Portfolio Id */
+            portfolio_id: string;
+            /** Read After */
+            read_after: number;
+            /**
+             * Read Before
+             * @description Part of the volume whose issuers' reports somebody has looked for; the rest may hide figures.
+             */
+            read_before: number;
+            /**
+             * To Read
+             * @description New bonds whose issuer's report nobody has read yet.
+             */
+            to_read: number;
+        };
+        /** BondResult */
+        BondResult: {
+            /** Currency */
+            currency: string;
+            /** Isin */
+            isin: string | null;
+            /** Issuer */
+            issuer: string | null;
+            /** Level */
+            level?: ("bond" | "issue_year" | "portfolio") | null;
+            /** Market Value Eur */
+            market_value_eur: number;
+            /**
+             * Measures
+             * @default {}
+             */
+            measures: {
+                [key: string]: components["schemas"]["MeasureOfBond"];
+            };
+            /** Name */
+            name: string;
+            /** Nominal */
+            nominal: number;
+            /**
+             * Regions
+             * @default {}
+             */
+            regions: {
+                [key: string]: number;
+            };
+            /** Security Id */
+            security_id: string;
+            /** Share Of Volume */
+            share_of_volume: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "counted" | "not_usable" | "not_reported" | "older_bond_only" | "not_accessible" | "not_found" | "not_read";
+            /**
+             * Uses
+             * @default {}
+             */
+            uses: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * ImpactResult
+         * @description What a portfolio's green bonds achieve on one date.
+         */
+        ImpactResult: {
+            /** As Of Date */
+            as_of_date: string;
+            /** Bonds */
+            bonds: components["schemas"]["BondResult"][];
+            /** By Level */
+            by_level: components["schemas"]["LevelTotal"][];
+            /** By State */
+            by_state: components["schemas"]["StateCount"][];
+            /** Portfolio */
+            portfolio: string;
+            /** Portfolio Id */
+            portfolio_id: string;
+            /** Regions */
+            regions: components["schemas"]["PortfolioPart"][];
+            rules: components["schemas"]["Rules"];
+            /** Totals */
+            totals: {
+                [key: string]: components["schemas"]["Total"];
+            };
+            /** Uses */
+            uses: components["schemas"]["PortfolioPart"][];
+            /** Volume Eur */
+            volume_eur: number;
+        };
+        /** LevelTotal */
+        LevelTotal: {
+            /** Avoided */
+            avoided: number;
+            /** Bonds */
+            bonds: number;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "bond" | "issue_year" | "portfolio";
+        };
+        /** MeasureOfBond */
+        MeasureOfBond: {
+            /** Amount */
+            amount: number;
+            /** Covered High */
+            covered_high: number;
+            /**
+             * Covered Low
+             * @description Part of the proceeds the figure is stated for; what the report leaves open counts as not covered.
+             */
+            covered_low: number;
+        };
+        /** PortfolioPart */
+        PortfolioPart: {
+            /** Name */
+            name: string;
+            /** Share Of Volume */
+            share_of_volume: number;
+        };
+        /**
+         * Rules
+         * @description The rules a result was made with. They are saved with it.
+         */
+        Rules: {
+            /**
+             * Count Older Bonds
+             * @description Whether a report of an older bond counts for a newer bond of the same framework.
+             * @default false
+             */
+            count_older_bonds: boolean;
+            /**
+             * Highest Avoided Per Million
+             * @description Tonnes per year and EUR 1 million allocated above which a figure is not believed.
+             * @default 3000
+             */
+            highest_avoided_per_million: number;
+        };
+        /** StateCount */
+        StateCount: {
+            /** Bonds */
+            bonds: number;
+            /** Share Of Volume */
+            share_of_volume: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "counted" | "not_usable" | "not_reported" | "older_bond_only" | "not_accessible" | "not_found" | "not_read";
+        };
+        /** Total */
+        Total: {
+            /** Amount */
+            amount: number;
+            /** Bonds */
+            bonds: number;
+            /** Covered High */
+            covered_high: number;
+            /** Covered Low */
+            covered_low: number;
+            /**
+             * Per Million
+             * @description Per EUR 1 million of the whole portfolio, bonds without a figure included.
+             */
+            per_million: number;
+        };
+        /** CheckedCalculation */
+        CheckedCalculation: {
+            /** As Of Date */
+            as_of_date: string;
+            /** Avoided */
+            avoided: number;
+            /**
+             * Calculation Id
+             * Format: uuid
+             */
+            calculation_id: string;
+            /** Per Million */
+            per_million: number;
+            result: components["schemas"]["ImpactResult"];
+            /**
+             * Same Again
+             * @description Calculating again from the saved inputs gives exactly the saved result.
+             */
+            same_again: boolean;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /** Saved By */
+            saved_by: string;
+        };
+        /** FollowedPortfolio */
+        FollowedPortfolio: {
+            /**
+             * Dates
+             * @description Newest first.
+             */
+            dates: components["schemas"]["ListDate"][];
+            /** Name */
+            name: string;
+            /** Portfolio Id */
+            portfolio_id: string;
+        };
+        /** ListDate */
+        ListDate: {
+            /** As Of Date */
+            as_of_date: string;
+            /** Bonds */
+            bonds: number;
+            /** Source */
+            source: string | null;
+            /** Volume Eur */
+            volume_eur: number;
+        };
+        /** SavedCalculation */
+        SavedCalculation: {
+            /** As Of Date */
+            as_of_date: string;
+            /** Avoided */
+            avoided: number;
+            /**
+             * Calculation Id
+             * Format: uuid
+             */
+            calculation_id: string;
+            /** Per Million */
+            per_million: number;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /** Saved By */
+            saved_by: string;
+        };
+        /** AddedList */
+        AddedList: {
+            /** Already There */
+            already_there: boolean;
+            /** As Of Date */
+            as_of_date: string;
+            /** New Bonds */
+            new_bonds: number;
+            /** New Issuers */
+            new_issuers: number;
+            /** Portfolio Id */
+            portfolio_id: string;
+        };
+        /** BondDetail */
+        BondDetail: {
+            /** Coupon Pct */
+            coupon_pct?: number | null;
+            /** Currency */
+            currency: string;
+            /** Green Label */
+            green_label?: string | null;
+            /** Held */
+            held: components["schemas"]["HeldOn"][];
+            /** Isin */
+            isin: string | null;
+            /** Issue Size */
+            issue_size?: number | null;
+            /** Issue Year */
+            issue_year?: number | null;
+            /** Issuer */
+            issuer: string | null;
+            /** Maturity */
+            maturity?: string | null;
+            /** Name */
+            name: string;
+            /** Pools */
+            pools: components["schemas"]["PoolOfBond"][];
+            /** Security Id */
+            security_id: string;
+            /** Source */
+            source?: string | null;
+        };
+        /** HeldOn */
+        HeldOn: {
+            /** As Of Date */
+            as_of_date: string;
+            /** Market Value Eur */
+            market_value_eur: number | null;
+            /** Nominal */
+            nominal: number | null;
+            /** Portfolio */
+            portfolio: string;
+            /** Portfolio Id */
+            portfolio_id: string;
+        };
+        /** PoolOfBond */
+        PoolOfBond: {
+            /** Figures */
+            figures: components["schemas"]["ReportedFigure"][];
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "bond" | "issue_year" | "portfolio";
+            /** Name */
+            name: string;
+            /**
+             * Relation
+             * @enum {string}
+             */
+            relation: "covers" | "older_bond";
+            /**
+             * Report State
+             * @enum {string}
+             */
+            report_state: "read" | "not_accessible" | "not_found";
+        };
+        /** Portfolios */
+        Portfolios: {
+            /** Portfolios */
+            portfolios: components["schemas"]["FollowedPortfolio"][];
+        };
+        /** ReportedFigure */
+        ReportedFigure: {
+            /** Allocated Amount */
+            allocated_amount?: number | null;
+            /** Category */
+            category?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Document */
+            document: string;
+            /** Document Url */
+            document_url?: string | null;
+            /** Field */
+            field: string;
+            /** Figure Id */
+            figure_id: number;
+            /** Financing Share */
+            financing_share?: number | null;
+            /** Label */
+            label?: string | null;
+            /**
+             * Left Out
+             * @description Why the figure must not be counted.
+             */
+            left_out?: string | null;
+            /**
+             * Not Counted
+             * @description Why the figure stays out of the calculation; null when it counts or is no measure of impact.
+             */
+            not_counted: string | null;
+            /** Page */
+            page: number;
+            /** Quote */
+            quote: string;
+            /** Ref */
+            ref: string;
+            /**
+             * Reference Amount
+             * @description The amount the report relates its figures to.
+             */
+            reference_amount?: number | null;
+            /** Reference Currency */
+            reference_currency?: string | null;
+            /** Region */
+            region?: string | null;
+            /** Timing */
+            timing?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Value */
+            value?: number | null;
+            /** Value Text */
+            value_text?: string | null;
+            /** Version */
+            version: number;
+            /**
+             * Whole Project
+             * @description The figure covers the whole project, not only the financed part; null when the report does not say.
+             */
+            whole_project?: boolean | null;
+            /** Year */
+            year?: number | null;
+            /** Yearly */
+            yearly?: boolean | null;
+        };
+        /** SavedCalculations */
+        SavedCalculations: {
+            /** Calculations */
+            calculations: components["schemas"]["SavedCalculation"][];
         };
         /** AcceptedYear */
         AcceptedYear: {
@@ -43614,6 +44228,25 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** Body_add_list_api_argus_green_bonds_lists_post */
+        Body_add_list_api_argus_green_bonds_lists_post: {
+            /**
+             * As Of Date
+             * Format: date
+             */
+            as_of_date: string;
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Portfolio */
+            portfolio: string;
+            /** Portfolio Id */
+            portfolio_id?: string | null;
+            /** Volume Eur */
+            volume_eur: number;
+        };
         /** Body_check_document_api_data_hub_library_documents_check_post */
         Body_check_document_api_data_hub_library_documents_check_post: {
             /** File */
@@ -45516,6 +46149,250 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bond_api_argus_green_bonds_bonds__security_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                security_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BondDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calculations_api_argus_green_bonds_calculations_get: {
+        parameters: {
+            query: {
+                portfolio_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedCalculations"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_calculation_api_argus_green_bonds_calculations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListRef"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedCalculation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calculation_api_argus_green_bonds_calculations__calculation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckedCalculation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_changes_api_argus_green_bonds_changes_get: {
+        parameters: {
+            query: {
+                portfolio_id: string;
+                before: string;
+                after: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_impact_api_argus_green_bonds_impact_get: {
+        parameters: {
+            query: {
+                portfolio_id: string;
+                as_of_date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpactResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_list_api_argus_green_bonds_lists_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_list_api_argus_green_bonds_lists_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddedList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_portfolios_api_argus_green_bonds_portfolios_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Portfolios"];
                 };
             };
         };

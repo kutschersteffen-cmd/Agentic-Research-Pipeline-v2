@@ -1010,5 +1010,6 @@ Index("ix_company_facts_decision_id", CompanyFact.decision_id)
 
 
 import arp.db.agent_models  # noqa: E402,F401  (registers the explorations and agent board tables on Base)
+import arp.db.green_bond_models  # noqa: E402,F401  (registers the Green Bonds tables on Base)
 import arp.db.plan_models  # noqa: E402,F401  (registers the research plan tables on Base)
 import arp.db.trace_models  # noqa: E402,F401  (registers the run trace and scheduled run tables on Base)

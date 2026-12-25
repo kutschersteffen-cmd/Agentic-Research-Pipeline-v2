@@ -1,0 +1,23 @@
+/* Green Bonds: what a portfolio's bonds achieve. */
+.gbi-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px; }
+.gbi-picker + .scr-actions { margin-left: auto; }
+
+.gbi-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 28px 40px; }
+.gbi-stack { display: grid; gap: 28px; min-width: 0; }
+.gbi-two table { width: 100%; }
+
+.gbi-since { margin: 0; }
+.gbi-add form { display: grid; gap: 12px; }
+
+#main .aprj .gbi-bars > div { grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); }
+#main .aprj .gbi-bars dd { grid-template-columns: minmax(0, 1fr) 52px; }
+.gbi-bars dd .mono { text-align: right; }
+
+.gbi-fact { display: contents; }
+.gbi-figures td { vertical-align: top; }
+.gbi-figures small { overflow-wrap: anywhere; }
+#main .aprj :is(a, span)[data-need] { color: var(--arp-amber); }
+
+@media (max-width: 900px) {
+  .gbi-two { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,148 @@
+"""Reads what a calculation needs from the database, and the saved calculations."""
+
+from __future__ import annotations
+
+import uuid
+from collections import defaultdict
+from datetime import datetime
+
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from arp.db.green_bond_models import BondList, ImpactCalculation, ImpactFigure, ImpactPool, ImpactPoolBond
+from arp.db.models import Company
+from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
+from arp.domains.argus.green_bonds.calculation import calculate
+from arp.domains.argus.green_bonds.model import BondPool, CalculationInput, Figure, ImpactResult, Pool, Position, Rules
+from arp.domains.argus.projects.sources import bond_issuers
+from arp.domains.argus.projects.store import NotFound
+from arp.normalise import fx
+
+
+class ListDate(BaseModel):
+    as_of_date: str
+    bonds: int
+    volume_eur: float
+    source: str | None
+
+
+class FollowedPortfolio(BaseModel):
+    portfolio_id: str
+    name: str
+    dates: list[ListDate] = Field(description="Newest first.")
+
+
+class SavedCalculation(BaseModel):
+    calculation_id: uuid.UUID
+    as_of_date: str
+    saved_by: str
+    saved_at: datetime
+    avoided: float
+    per_million: float
+
+
+class CheckedCalculation(SavedCalculation):
+    result: ImpactResult
+    same_again: bool = Field(description="Calculating again from the saved inputs gives exactly the saved result.")
+
+
+def followed_portfolios(session: Session) -> list[FollowedPortfolio]:
+    """The portfolios with at least one dated list, by name."""
+    counted = select(HoldingModel.portfolio_id, HoldingModel.as_of_date, func.count().label("bonds")).where(
+        HoldingModel.kind == "portfolio").group_by(HoldingModel.portfolio_id, HoldingModel.as_of_date).subquery()
+    rows = session.execute(
+        select(BondList, PortfolioModel.name, counted.c.bonds)
+        .join(PortfolioModel, PortfolioModel.portfolio_id == BondList.portfolio_id)
+        .join(counted, (counted.c.portfolio_id == BondList.portfolio_id) & (counted.c.as_of_date == BondList.as_of_date))
+        .order_by(PortfolioModel.name, BondList.as_of_date.desc()))
+    found: dict[str, FollowedPortfolio] = {}
+    for entry, name, bonds in rows:
+        portfolio = found.setdefault(entry.portfolio_id, FollowedPortfolio(portfolio_id=entry.portfolio_id, name=name, dates=[]))
+        portfolio.dates.append(ListDate(as_of_date=entry.as_of_date, bonds=bonds, volume_eur=entry.volume_eur, source=entry.source))
+    return list(found.values())
+
+
+def current_figures(session: Session, pool_ids: set[str]) -> dict[str, list[Figure]]:
+    """Pool id -> the newest version of each of its figures."""
+    newest = select(ImpactFigure).where(ImpactFigure.pool_id.in_(pool_ids)).distinct(ImpactFigure.ref).order_by(ImpactFigure.ref, ImpactFigure.version.desc())
+    found: dict[str, list[Figure]] = defaultdict(list)
+    for row in sorted(session.scalars(newest), key=lambda f: f.figure_id):
+        found[row.pool_id].append(Figure.model_validate(row, from_attributes=True))
+    return found
+
+
+def pools_of(session: Session, security_ids: list[str]) -> tuple[dict[str, list[BondPool]], dict[str, Pool]]:
+    """The pools of each bond, and those pools with their current figures."""
+    links: dict[str, list[BondPool]] = defaultdict(list)
+    for link in session.scalars(select(ImpactPoolBond).where(ImpactPoolBond.security_id.in_(security_ids)).order_by(ImpactPoolBond.pool_id)):
+        links[link.security_id].append(BondPool(pool_id=link.pool_id, relation=link.relation))
+    ids = {link.pool_id for of_bond in links.values() for link in of_bond}
+    figures = current_figures(session, ids)
+    rows = session.scalars(select(ImpactPool).where(ImpactPool.pool_id.in_(ids)))
+    return links, {p.pool_id: Pool(
+        pool_id=p.pool_id, name=p.name, level=p.level, report_state=p.report_state, allocated_share=p.allocated_share, figures=figures.get(p.pool_id, []))
+        for p in rows}
+
+
+def with_average_rates(stated: dict[str, float], needed: set[str], year: int) -> dict[str, float]:
+    """The list's own rates; a currency only a report uses falls back to the ECB's average of the year, or of the year before."""
+    rates = {"EUR": 1.0, **stated}
+    for currency in sorted(needed - set(rates)):
+        average = fx.rate(currency, "EUR", year) or fx.rate(currency, "EUR", year - 1)
+        if average:
+            rates[currency] = average.rate
+    return rates
+
+
+def calculation_input(session: Session, portfolio_id: str, as_of_date: str, rules: Rules | None = None) -> CalculationInput:
+    entry = session.get(BondList, (portfolio_id, as_of_date))
+    if entry is None:
+        raise NotFound(f"ARP has no list of this portfolio for {as_of_date}.")
+    rows = session.execute(
+        select(HoldingModel, SecurityModel).join(SecurityModel, SecurityModel.security_id == HoldingModel.security_id)
+        .where(HoldingModel.kind == "portfolio", HoldingModel.portfolio_id == portfolio_id, HoldingModel.as_of_date == as_of_date)
+        .order_by(HoldingModel.market_value_eur.desc(), SecurityModel.name, HoldingModel.security_id)).all()
+    ids = [s.security_id for _, s in rows]
+    issuers = bond_issuers(session, ids)
+    names = dict(session.execute(select(Company.id, Company.name).where(Company.id.in_(set(issuers.values())))).all())
+    links, pools = pools_of(session, ids)
+    needed = {s.currency for _, s in rows} | {f.reference_currency for p in pools.values() for f in p.figures if f.reference_currency}
+    return CalculationInput(
+        portfolio_id=portfolio_id, portfolio=session.get_one(PortfolioModel, portfolio_id).name, as_of_date=as_of_date, volume_eur=entry.volume_eur,
+        eur_per_unit=with_average_rates(entry.eur_per_unit, needed, int(as_of_date[:4])), pools=pools, rules=rules or Rules(),
+        positions=[Position(
+            security_id=s.security_id, isin=s.isin, name=s.name, issuer=names.get(issuers.get(s.security_id)), currency=s.currency,
+            nominal=h.quantity or 0, market_value_eur=h.market_value_eur or 0, pools=links.get(s.security_id, [])) for h, s in rows])
+
+
+def _saved(row: ImpactCalculation) -> SavedCalculation:
+    total = row.result["totals"]["ghg_avoided"]
+    return SavedCalculation(
+        calculation_id=row.calculation_id, as_of_date=row.as_of_date, saved_by=row.saved_by, saved_at=row.saved_at,
+        avoided=total["amount"], per_million=total["per_million"])
+
+
+def save_calculation(session: Session, portfolio_id: str, as_of_date: str, by: str) -> SavedCalculation:
+    data = calculation_input(session, portfolio_id, as_of_date)
+    row = ImpactCalculation(
+        portfolio_id=portfolio_id, as_of_date=as_of_date, inputs=data.model_dump(mode="json"), result=calculate(data).model_dump(mode="json"), saved_by=by)
+    session.add(row)
+    session.flush()
+    session.refresh(row)
+    return _saved(row)
+
+
+def saved_calculations(session: Session, portfolio_id: str) -> list[SavedCalculation]:
+    rows = session.scalars(select(ImpactCalculation).where(ImpactCalculation.portfolio_id == portfolio_id).order_by(ImpactCalculation.saved_at.desc()))
+    return [_saved(r) for r in rows]
+
+
+def checked_calculation(session: Session, calculation_id: uuid.UUID) -> CheckedCalculation:
+    """A saved calculation, calculated once more from its saved inputs."""
+    row = session.get(ImpactCalculation, calculation_id)
+    if row is None:
+        raise NotFound("ARP has no such calculation.")
+    again = calculate(CalculationInput.model_validate(row.inputs))
+    result = ImpactResult.model_validate(row.result)
+    return CheckedCalculation(**_saved(row).model_dump(), result=result, same_again=again == result)

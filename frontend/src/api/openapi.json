@@ -9839,6 +9839,26 @@
     "title": "RunRequest",
     "type": "object"
    },
+   "ListRef": {
+    "additionalProperties": false,
+    "properties": {
+     "as_of_date": {
+      "format": "date",
+      "title": "As Of Date",
+      "type": "string"
+     },
+     "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "as_of_date"
+    ],
+    "title": "ListRef",
+    "type": "object"
+   },
    "HolderUpdate": {
     "properties": {
      "name": {
@@ -30737,6 +30757,1295 @@
      "saved_by"
     ],
     "title": "SavedProfile",
+    "type": "object"
+   },
+   "BondChange": {
+    "properties": {
+     "avoided_after": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avoided After"
+     },
+     "avoided_before": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null when the bond has no figure that counts.",
+      "title": "Avoided Before"
+     },
+     "change": {
+      "enum": [
+       "new",
+       "gone",
+       "changed",
+       "same"
+      ],
+      "title": "Change",
+      "type": "string"
+     },
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "issuer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "nominal_after": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nominal After"
+     },
+     "nominal_before": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nominal Before"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "counted",
+       "not_usable",
+       "not_reported",
+       "older_bond_only",
+       "not_accessible",
+       "not_found",
+       "not_read"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "security_id",
+     "isin",
+     "name",
+     "issuer",
+     "currency",
+     "change",
+     "nominal_before",
+     "nominal_after",
+     "avoided_before",
+     "avoided_after",
+     "state"
+    ],
+    "title": "BondChange",
+    "type": "object"
+   },
+   "ChangeGroup": {
+    "properties": {
+     "avoided": {
+      "description": "What these bonds add to avoided CO2; negative when they take away.",
+      "title": "Avoided",
+      "type": "number"
+     },
+     "bonds": {
+      "title": "Bonds",
+      "type": "integer"
+     },
+     "change": {
+      "enum": [
+       "new",
+       "gone",
+       "changed",
+       "same"
+      ],
+      "title": "Change",
+      "type": "string"
+     }
+    },
+    "required": [
+     "change",
+     "bonds",
+     "avoided"
+    ],
+    "title": "ChangeGroup",
+    "type": "object"
+   },
+   "ListComparison": {
+    "properties": {
+     "after_date": {
+      "title": "After Date",
+      "type": "string"
+     },
+     "avoided_after": {
+      "title": "Avoided After",
+      "type": "number"
+     },
+     "avoided_before": {
+      "title": "Avoided Before",
+      "type": "number"
+     },
+     "before_date": {
+      "title": "Before Date",
+      "type": "string"
+     },
+     "bonds": {
+      "items": {
+       "$ref": "#/components/schemas/BondChange"
+      },
+      "title": "Bonds",
+      "type": "array"
+     },
+     "groups": {
+      "items": {
+       "$ref": "#/components/schemas/ChangeGroup"
+      },
+      "title": "Groups",
+      "type": "array"
+     },
+     "per_million_after": {
+      "title": "Per Million After",
+      "type": "number"
+     },
+     "per_million_before": {
+      "title": "Per Million Before",
+      "type": "number"
+     },
+     "portfolio": {
+      "title": "Portfolio",
+      "type": "string"
+     },
+     "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+     },
+     "read_after": {
+      "title": "Read After",
+      "type": "number"
+     },
+     "read_before": {
+      "description": "Part of the volume whose issuers' reports somebody has looked for; the rest may hide figures.",
+      "title": "Read Before",
+      "type": "number"
+     },
+     "to_read": {
+      "description": "New bonds whose issuer's report nobody has read yet.",
+      "title": "To Read",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "portfolio",
+     "before_date",
+     "after_date",
+     "per_million_before",
+     "per_million_after",
+     "avoided_before",
+     "avoided_after",
+     "read_before",
+     "read_after",
+     "groups",
+     "to_read",
+     "bonds"
+    ],
+    "title": "ListComparison",
+    "type": "object"
+   },
+   "BondResult": {
+    "properties": {
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "issuer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "enum": [
+         "bond",
+         "issue_year",
+         "portfolio"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "market_value_eur": {
+      "title": "Market Value Eur",
+      "type": "number"
+     },
+     "measures": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/MeasureOfBond"
+      },
+      "default": {},
+      "propertyNames": {
+       "enum": [
+        "ghg_avoided",
+        "re_capacity",
+        "re_generation",
+        "energy_savings"
+       ]
+      },
+      "title": "Measures",
+      "type": "object"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "nominal": {
+      "title": "Nominal",
+      "type": "number"
+     },
+     "regions": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "default": {},
+      "title": "Regions",
+      "type": "object"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     },
+     "share_of_volume": {
+      "title": "Share Of Volume",
+      "type": "number"
+     },
+     "state": {
+      "enum": [
+       "counted",
+       "not_usable",
+       "not_reported",
+       "older_bond_only",
+       "not_accessible",
+       "not_found",
+       "not_read"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "uses": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "default": {},
+      "title": "Uses",
+      "type": "object"
+     }
+    },
+    "required": [
+     "security_id",
+     "isin",
+     "name",
+     "issuer",
+     "currency",
+     "nominal",
+     "market_value_eur",
+     "share_of_volume",
+     "state"
+    ],
+    "title": "BondResult",
+    "type": "object"
+   },
+   "ImpactResult": {
+    "description": "What a portfolio's green bonds achieve on one date.",
+    "properties": {
+     "as_of_date": {
+      "title": "As Of Date",
+      "type": "string"
+     },
+     "bonds": {
+      "items": {
+       "$ref": "#/components/schemas/BondResult"
+      },
+      "title": "Bonds",
+      "type": "array"
+     },
+     "by_level": {
+      "items": {
+       "$ref": "#/components/schemas/LevelTotal"
+      },
+      "title": "By Level",
+      "type": "array"
+     },
+     "by_state": {
+      "items": {
+       "$ref": "#/components/schemas/StateCount"
+      },
+      "title": "By State",
+      "type": "array"
+     },
+     "portfolio": {
+      "title": "Portfolio",
+      "type": "string"
+     },
+     "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+     },
+     "regions": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioPart"
+      },
+      "title": "Regions",
+      "type": "array"
+     },
+     "rules": {
+      "$ref": "#/components/schemas/Rules"
+     },
+     "totals": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Total"
+      },
+      "propertyNames": {
+       "enum": [
+        "ghg_avoided",
+        "re_capacity",
+        "re_generation",
+        "energy_savings"
+       ]
+      },
+      "title": "Totals",
+      "type": "object"
+     },
+     "uses": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioPart"
+      },
+      "title": "Uses",
+      "type": "array"
+     },
+     "volume_eur": {
+      "title": "Volume Eur",
+      "type": "number"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "portfolio",
+     "as_of_date",
+     "volume_eur",
+     "rules",
+     "totals",
+     "by_level",
+     "by_state",
+     "uses",
+     "regions",
+     "bonds"
+    ],
+    "title": "ImpactResult",
+    "type": "object"
+   },
+   "LevelTotal": {
+    "properties": {
+     "avoided": {
+      "title": "Avoided",
+      "type": "number"
+     },
+     "bonds": {
+      "title": "Bonds",
+      "type": "integer"
+     },
+     "level": {
+      "enum": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ],
+      "title": "Level",
+      "type": "string"
+     }
+    },
+    "required": [
+     "level",
+     "bonds",
+     "avoided"
+    ],
+    "title": "LevelTotal",
+    "type": "object"
+   },
+   "MeasureOfBond": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "covered_high": {
+      "title": "Covered High",
+      "type": "number"
+     },
+     "covered_low": {
+      "description": "Part of the proceeds the figure is stated for; what the report leaves open counts as not covered.",
+      "title": "Covered Low",
+      "type": "number"
+     }
+    },
+    "required": [
+     "amount",
+     "covered_low",
+     "covered_high"
+    ],
+    "title": "MeasureOfBond",
+    "type": "object"
+   },
+   "PortfolioPart": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "share_of_volume": {
+      "title": "Share Of Volume",
+      "type": "number"
+     }
+    },
+    "required": [
+     "name",
+     "share_of_volume"
+    ],
+    "title": "PortfolioPart",
+    "type": "object"
+   },
+   "Rules": {
+    "description": "The rules a result was made with. They are saved with it.",
+    "properties": {
+     "count_older_bonds": {
+      "default": false,
+      "description": "Whether a report of an older bond counts for a newer bond of the same framework.",
+      "title": "Count Older Bonds",
+      "type": "boolean"
+     },
+     "highest_avoided_per_million": {
+      "default": 3000,
+      "description": "Tonnes per year and EUR 1 million allocated above which a figure is not believed.",
+      "title": "Highest Avoided Per Million",
+      "type": "number"
+     }
+    },
+    "title": "Rules",
+    "type": "object"
+   },
+   "StateCount": {
+    "properties": {
+     "bonds": {
+      "title": "Bonds",
+      "type": "integer"
+     },
+     "share_of_volume": {
+      "title": "Share Of Volume",
+      "type": "number"
+     },
+     "state": {
+      "enum": [
+       "counted",
+       "not_usable",
+       "not_reported",
+       "older_bond_only",
+       "not_accessible",
+       "not_found",
+       "not_read"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state",
+     "bonds",
+     "share_of_volume"
+    ],
+    "title": "StateCount",
+    "type": "object"
+   },
+   "Total": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "bonds": {
+      "title": "Bonds",
+      "type": "integer"
+     },
+     "covered_high": {
+      "title": "Covered High",
+      "type": "number"
+     },
+     "covered_low": {
+      "title": "Covered Low",
+      "type": "number"
+     },
+     "per_million": {
+      "description": "Per EUR 1 million of the whole portfolio, bonds without a figure included.",
+      "title": "Per Million",
+      "type": "number"
+     }
+    },
+    "required": [
+     "amount",
+     "per_million",
+     "bonds",
+     "covered_low",
+     "covered_high"
+    ],
+    "title": "Total",
+    "type": "object"
+   },
+   "CheckedCalculation": {
+    "properties": {
+     "as_of_date": {
+      "title": "As Of Date",
+      "type": "string"
+     },
+     "avoided": {
+      "title": "Avoided",
+      "type": "number"
+     },
+     "calculation_id": {
+      "format": "uuid",
+      "title": "Calculation Id",
+      "type": "string"
+     },
+     "per_million": {
+      "title": "Per Million",
+      "type": "number"
+     },
+     "result": {
+      "$ref": "#/components/schemas/ImpactResult"
+     },
+     "same_again": {
+      "description": "Calculating again from the saved inputs gives exactly the saved result.",
+      "title": "Same Again",
+      "type": "boolean"
+     },
+     "saved_at": {
+      "format": "date-time",
+      "title": "Saved At",
+      "type": "string"
+     },
+     "saved_by": {
+      "title": "Saved By",
+      "type": "string"
+     }
+    },
+    "required": [
+     "calculation_id",
+     "as_of_date",
+     "saved_by",
+     "saved_at",
+     "avoided",
+     "per_million",
+     "result",
+     "same_again"
+    ],
+    "title": "CheckedCalculation",
+    "type": "object"
+   },
+   "FollowedPortfolio": {
+    "properties": {
+     "dates": {
+      "description": "Newest first.",
+      "items": {
+       "$ref": "#/components/schemas/ListDate"
+      },
+      "title": "Dates",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "name",
+     "dates"
+    ],
+    "title": "FollowedPortfolio",
+    "type": "object"
+   },
+   "ListDate": {
+    "properties": {
+     "as_of_date": {
+      "title": "As Of Date",
+      "type": "string"
+     },
+     "bonds": {
+      "title": "Bonds",
+      "type": "integer"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "volume_eur": {
+      "title": "Volume Eur",
+      "type": "number"
+     }
+    },
+    "required": [
+     "as_of_date",
+     "bonds",
+     "volume_eur",
+     "source"
+    ],
+    "title": "ListDate",
+    "type": "object"
+   },
+   "SavedCalculation": {
+    "properties": {
+     "as_of_date": {
+      "title": "As Of Date",
+      "type": "string"
+     },
+     "avoided": {
+      "title": "Avoided",
+      "type": "number"
+     },
+     "calculation_id": {
+      "format": "uuid",
+      "title": "Calculation Id",
+      "type": "string"
+     },
+     "per_million": {
+      "title": "Per Million",
+      "type": "number"
+     },
+     "saved_at": {
+      "format": "date-time",
+      "title": "Saved At",
+      "type": "string"
+     },
+     "saved_by": {
+      "title": "Saved By",
+      "type": "string"
+     }
+    },
+    "required": [
+     "calculation_id",
+     "as_of_date",
+     "saved_by",
+     "saved_at",
+     "avoided",
+     "per_million"
+    ],
+    "title": "SavedCalculation",
+    "type": "object"
+   },
+   "AddedList": {
+    "properties": {
+     "already_there": {
+      "title": "Already There",
+      "type": "boolean"
+     },
+     "as_of_date": {
+      "title": "As Of Date",
+      "type": "string"
+     },
+     "new_bonds": {
+      "title": "New Bonds",
+      "type": "integer"
+     },
+     "new_issuers": {
+      "title": "New Issuers",
+      "type": "integer"
+     },
+     "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "as_of_date",
+     "already_there",
+     "new_bonds",
+     "new_issuers"
+    ],
+    "title": "AddedList",
+    "type": "object"
+   },
+   "BondDetail": {
+    "properties": {
+     "coupon_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coupon Pct"
+     },
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "green_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Green Label"
+     },
+     "held": {
+      "items": {
+       "$ref": "#/components/schemas/HeldOn"
+      },
+      "title": "Held",
+      "type": "array"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "issue_size": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issue Size"
+     },
+     "issue_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issue Year"
+     },
+     "issuer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer"
+     },
+     "maturity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Maturity"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pools": {
+      "items": {
+       "$ref": "#/components/schemas/PoolOfBond"
+      },
+      "title": "Pools",
+      "type": "array"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     }
+    },
+    "required": [
+     "security_id",
+     "isin",
+     "name",
+     "issuer",
+     "currency",
+     "held",
+     "pools"
+    ],
+    "title": "BondDetail",
+    "type": "object"
+   },
+   "HeldOn": {
+    "properties": {
+     "as_of_date": {
+      "title": "As Of Date",
+      "type": "string"
+     },
+     "market_value_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Value Eur"
+     },
+     "nominal": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nominal"
+     },
+     "portfolio": {
+      "title": "Portfolio",
+      "type": "string"
+     },
+     "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "portfolio",
+     "as_of_date",
+     "nominal",
+     "market_value_eur"
+    ],
+    "title": "HeldOn",
+    "type": "object"
+   },
+   "PoolOfBond": {
+    "properties": {
+     "figures": {
+      "items": {
+       "$ref": "#/components/schemas/ReportedFigure"
+      },
+      "title": "Figures",
+      "type": "array"
+     },
+     "level": {
+      "enum": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ],
+      "title": "Level",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "relation": {
+      "enum": [
+       "covers",
+       "older_bond"
+      ],
+      "title": "Relation",
+      "type": "string"
+     },
+     "report_state": {
+      "enum": [
+       "read",
+       "not_accessible",
+       "not_found"
+      ],
+      "title": "Report State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "level",
+     "report_state",
+     "relation",
+     "figures"
+    ],
+    "title": "PoolOfBond",
+    "type": "object"
+   },
+   "Portfolios": {
+    "properties": {
+     "portfolios": {
+      "items": {
+       "$ref": "#/components/schemas/FollowedPortfolio"
+      },
+      "title": "Portfolios",
+      "type": "array"
+     }
+    },
+    "required": [
+     "portfolios"
+    ],
+    "title": "Portfolios",
+    "type": "object"
+   },
+   "ReportedFigure": {
+    "properties": {
+     "allocated_amount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Allocated Amount"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currency"
+     },
+     "document": {
+      "title": "Document",
+      "type": "string"
+     },
+     "document_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Url"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "figure_id": {
+      "title": "Figure Id",
+      "type": "integer"
+     },
+     "financing_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financing Share"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "left_out": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Why the figure must not be counted.",
+      "title": "Left Out"
+     },
+     "not_counted": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Why the figure stays out of the calculation; null when it counts or is no measure of impact.",
+      "title": "Not Counted"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "ref": {
+      "title": "Ref",
+      "type": "string"
+     },
+     "reference_amount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The amount the report relates its figures to.",
+      "title": "Reference Amount"
+     },
+     "reference_currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference Currency"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "timing": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timing"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "value_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Text"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "whole_project": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The figure covers the whole project, not only the financed part; null when the report does not say.",
+      "title": "Whole Project"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     },
+     "yearly": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Yearly"
+     }
+    },
+    "required": [
+     "figure_id",
+     "ref",
+     "version",
+     "field",
+     "document",
+     "page",
+     "quote",
+     "not_counted"
+    ],
+    "title": "ReportedFigure",
+    "type": "object"
+   },
+   "SavedCalculations": {
+    "properties": {
+     "calculations": {
+      "items": {
+       "$ref": "#/components/schemas/SavedCalculation"
+      },
+      "title": "Calculations",
+      "type": "array"
+     }
+    },
+    "required": [
+     "calculations"
+    ],
+    "title": "SavedCalculations",
     "type": "object"
    },
    "AcceptedYear": {
@@ -79447,6 +80756,51 @@
     "title": "Body_add_fact_api_transition_barrier_cells__code___region__facts_post",
     "type": "object"
    },
+   "Body_add_list_api_argus_green_bonds_lists_post": {
+    "properties": {
+     "as_of_date": {
+      "format": "date",
+      "title": "As Of Date",
+      "type": "string"
+     },
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     },
+     "portfolio": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Portfolio",
+      "type": "string"
+     },
+     "portfolio_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolio Id"
+     },
+     "volume_eur": {
+      "exclusiveMinimum": 0.0,
+      "title": "Volume Eur",
+      "type": "number"
+     }
+    },
+    "required": [
+     "portfolio",
+     "as_of_date",
+     "volume_eur",
+     "file"
+    ],
+    "title": "Body_add_list_api_argus_green_bonds_lists_post",
+    "type": "object"
+   },
    "Body_check_document_api_data_hub_library_documents_check_post": {
     "properties": {
      "file": {
@@ -82446,6 +83800,356 @@
      }
     },
     "summary": "Use Saved Study",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/bonds/{security_id}": {
+   "get": {
+    "description": "One bond: terms, where it is held, and every reported figure with its page and quote.",
+    "operationId": "get_bond_api_argus_green_bonds_bonds__security_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "security_id",
+      "required": true,
+      "schema": {
+       "title": "Security Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BondDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Bond",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/calculations": {
+   "get": {
+    "description": "The saved results of a portfolio, newest first.",
+    "operationId": "get_calculations_api_argus_green_bonds_calculations_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "portfolio_id",
+      "required": true,
+      "schema": {
+       "title": "Portfolio Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedCalculations"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Calculations",
+    "tags": [
+     "argus"
+    ]
+   },
+   "post": {
+    "description": "Saves the result of a list with everything it was made from.",
+    "operationId": "save_calculation_api_argus_green_bonds_calculations_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ListRef"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedCalculation"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Calculation",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/calculations/{calculation_id}": {
+   "get": {
+    "description": "A saved result, and whether its saved inputs still give it.",
+    "operationId": "get_calculation_api_argus_green_bonds_calculations__calculation_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CheckedCalculation"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Calculation",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/changes": {
+   "get": {
+    "description": "New, gone and changed bonds between two lists, and what each group does to avoided CO2.",
+    "operationId": "get_changes_api_argus_green_bonds_changes_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "portfolio_id",
+      "required": true,
+      "schema": {
+       "title": "Portfolio Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "before",
+      "required": true,
+      "schema": {
+       "format": "date",
+       "title": "Before",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "after",
+      "required": true,
+      "schema": {
+       "format": "date",
+       "title": "After",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ListComparison"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Changes",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/impact": {
+   "get": {
+    "description": "What the bonds of one list achieve, calculated now from the current figures.",
+    "operationId": "get_impact_api_argus_green_bonds_impact_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "portfolio_id",
+      "required": true,
+      "schema": {
+       "title": "Portfolio Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "as_of_date",
+      "required": true,
+      "schema": {
+       "format": "date",
+       "title": "As Of Date",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImpactResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Impact",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/lists": {
+   "post": {
+    "description": "Stores a dated list from a CSV or Excel file; a stored list is never changed.",
+    "operationId": "add_list_api_argus_green_bonds_lists_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_add_list_api_argus_green_bonds_lists_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AddedList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add List",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/portfolios": {
+   "get": {
+    "description": "The portfolios with their dated lists.",
+    "operationId": "get_portfolios_api_argus_green_bonds_portfolios_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Portfolios"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Portfolios",
     "tags": [
      "argus"
     ]

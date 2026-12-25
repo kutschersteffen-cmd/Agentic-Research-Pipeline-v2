@@ -1,0 +1,49 @@
+import { useQuery } from "@tanstack/react-query";
+import { typedApi, unwrap } from "../../../../../api/typedClient";
+import type { S, Served } from "../../../../../types";
+
+export type Portfolio = Served<S["FollowedPortfolio"]>;
+export type Impact = Served<S["ImpactResult"]>;
+export type BondImpact = Impact["bonds"][number];
+export type Measure = "ghg_avoided" | "re_capacity" | "re_generation" | "energy_savings";
+export type BondState = BondImpact["state"];
+export type Level = NonNullable<BondImpact["level"]>;
+export type Comparison = Served<S["ListComparison"]>;
+export type BondChange = Comparison["bonds"][number];
+export type BondDetail = Served<S["BondDetail"]>;
+export type ReportedFigure = BondDetail["pools"][number]["figures"][number];
+export type NewList = { portfolio: string; portfolioId?: string; date: string; volume: number; file: File };
+
+const get = {
+  portfolios: () => typedApi.GET("/api/argus/green-bonds/portfolios").then((r) => unwrap(r).portfolios as Portfolio[]),
+  impact: (portfolio_id: string, as_of_date: string) => typedApi.GET("/api/argus/green-bonds/impact", { params: { query: { portfolio_id, as_of_date } } }).then((r) => unwrap(r) as Impact),
+  changes: (portfolio_id: string, before: string, after: string) =>
+    typedApi.GET("/api/argus/green-bonds/changes", { params: { query: { portfolio_id, before, after } } }).then((r) => unwrap(r) as Comparison),
+  bond: (security_id: string) => typedApi.GET("/api/argus/green-bonds/bonds/{security_id}", { params: { path: { security_id } } }).then((r) => unwrap(r) as BondDetail),
+  saved: (portfolio_id: string) => typedApi.GET("/api/argus/green-bonds/calculations", { params: { query: { portfolio_id } } }).then((r) => unwrap(r).calculations as Served<S["SavedCalculation"]>[]),
+  savedOne: (calculation_id: string) => typedApi.GET("/api/argus/green-bonds/calculations/{calculation_id}", { params: { path: { calculation_id } } }).then((r) => unwrap(r) as Served<S["CheckedCalculation"]>),
+};
+
+export const impactApi = {
+  save: (portfolio_id: string, as_of_date: string) => typedApi.POST("/api/argus/green-bonds/calculations", { body: { portfolio_id, as_of_date } }).then((r) => unwrap(r)),
+  addList: ({ portfolio, portfolioId, date, volume, file }: NewList) => {
+    const form = new FormData();
+    form.append("portfolio", portfolio);
+    if (portfolioId) form.append("portfolio_id", portfolioId);
+    form.append("as_of_date", date);
+    form.append("volume_eur", String(volume));
+    form.append("file", file);
+    return typedApi.POST("/api/argus/green-bonds/lists", { body: { portfolio, as_of_date: date, volume_eur: volume, file: "" }, bodySerializer: () => form }).then((r) => unwrap(r));
+  },
+};
+
+export const impactKey = ["argus", "green-bonds"] as const;
+const own = (...key: string[]) => [...impactKey, ...key];
+
+export const usePortfolios = () => useQuery({ queryKey: own("portfolios"), queryFn: get.portfolios });
+export const useImpact = (portfolio: string, day: string) => useQuery({ queryKey: own("impact", portfolio, day), queryFn: () => get.impact(portfolio, day) });
+export const useChanges = (portfolio: string, before: string, after: string) =>
+  useQuery({ queryKey: own("changes", portfolio, before, after), queryFn: () => get.changes(portfolio, before, after) });
+export const useBond = (securityId: string) => useQuery({ queryKey: own("bond", securityId), queryFn: () => get.bond(securityId) });
+export const useSaved = (portfolio: string) => useQuery({ queryKey: own("saved", portfolio), queryFn: () => get.saved(portfolio) });
+export const useSavedOne = (id: string) => useQuery({ queryKey: own("saved-one", id), queryFn: () => get.savedOne(id) });
