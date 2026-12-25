@@ -65,7 +65,8 @@ describe("Outlook & Tracker", () => {
   it("shows what is open and only counts what is settled", async () => { // TC-25
     open();
     await row("Alpha call");
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Missing in tracker", "To check", "Upcoming"]);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Matched meetings"]);
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Missing in tracker", "To check", "Upcoming"]);
     expect(within(screen.getByRole("group", { name: "State" })).getAllByRole("button").map((b) => b.textContent)).toEqual(["2Missing in tracker", "1To check", "2Upcoming", "1In tracker", "1Not an engagement"]);
     expect(screen.getByText("Reminder 1 on 8 Dec 2026, then reminder 2 from 15 Dec 2026")).toBeTruthy();
     await pick(/In tracker/);
@@ -74,6 +75,18 @@ describe("Outlook & Tracker", () => {
     await pick(/Not an engagement/);
     click("Take back");
     await waitFor(() => expect(sent[0]).toMatchObject({ path: "/meetings/m6/reopen" }));
+  });
+
+  it("shows Outlook, Aladdin and the reminders as cards, and keeps the server settings in a closed fold (AC-27)", async () => {
+    shown = page({ meetings: [], connections: [{ name: "Outlook", needs: ["ARP_OUTLOOK_TENANT"], reading: { at: null, error: null } }, { name: "Aladdin", needs: ["ARP_ALADDIN_URL"], reading: { at: null, error: null } }], reminders_on: false });
+    open();
+    expect(await screen.findByText("No meetings yet")).toBeTruthy();
+    expect(screen.getAllByText("Not connected").length).toBe(2);
+    expect(within(screen.getByRole("region", { name: "Reminders" })).getByText("Off")).toBeTruthy();
+    const fold = screen.getByText("For the administrator").closest("details")!;
+    expect(fold.open).toBe(false);
+    fireEvent.click(fold.querySelector("summary")!);
+    expect(fold.open).toBe(true);
   });
 
   it("leads an upcoming meeting to its preparation", async () => { // TC-25

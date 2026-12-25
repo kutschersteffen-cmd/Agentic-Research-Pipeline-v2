@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { EmptyCard } from "../../../components/EmptyCard";
 import { dateText, when } from "../../../lib/runs";
 import type { S } from "../../../types";
 import { useHubAccess } from "./access";
@@ -24,6 +25,13 @@ export function NewState() {
 
 function NoNewState({ inUse }: { inUse: HubState | null }) {
   const { mayPrepare } = useHubAccess();
+  if (!inUse) {
+    return (
+      <EmptyCard title="No new data to release" text="Load a file first. ARP then shows what changes before anyone uses it.">
+        {mayPrepare && <a className="button-link btn-primary" href="#/feeds/load/holdings">Load holdings</a>}
+      </EmptyCard>
+    );
+  }
   return (
     <div className="dr-status">
       <div>

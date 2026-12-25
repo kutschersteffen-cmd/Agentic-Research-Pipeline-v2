@@ -23,8 +23,10 @@ const PAGE = {
 let page: Record<string, unknown>;
 let sent: [method: string, path: string, body: Record<string, unknown>][];
 let refuse: [body: unknown, status: number] | null;
+let meetingDate = "2099-05-12";
 
 beforeEach(() => {
+  meetingDate = "2099-05-12";
   [page, sent, refuse] = [PAGE, [], null];
   setMe({ user_id: "u", name: "Ana", role: "analyst", roles: ["holdings_reader"], entitled_sources: null, wall_id: null, approves_own: false } as Parameters<typeof setMe>[0]);
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -37,7 +39,8 @@ beforeEach(() => {
     if (pathname.endsWith("/desk/engagements")) return json({ engagements: searchParams.get("state") === "closed" ? [{ ...PAGE, engagement_id: "e9", company: "Omega", result: "not_reached", our_part: "not_known", closed_on: "2026-12-01" }] : [PAGE, { ...PAGE, engagement_id: "e2", company: "Beta Power", lead: "Ben", no_reply_days: 61 }] });
     if (pathname.endsWith("/desk/engagements/e1")) return json(page);
     if (pathname.includes("/desk/lists/")) return json({ year: YEAR, version: 1, holdings_as_of: null, held_companies: null, history: [], companies: [{ company_uuid: "c-a", themes: ["nature"], individual_theme: null, lead: "Ben" }] });
-    if (pathname.endsWith("/meetings")) return json({ meetings: [{ meeting_id: "m", meeting_date: "2099-05-12", meeting_type: "Annual", source: "vds", items: [] }] });
+    if (pathname.endsWith("/meetings")) return json({ meetings: [{ meeting_id: "m", meeting_date: meetingDate, meeting_type: "Annual", source: "vds", items: [] }] });
+    if (pathname.endsWith("/analysis")) return json({ tiles: {}, sectors: [], companies: [{ issuer_ref: "isin_A", company: "Alpha Steel", walk_talk: { walk_pct: 45.8, talk_pct: 65.2 }, capex: { gap_pp: -1 } }] });
     if (pathname.endsWith("/stewardship")) return json({ programmes: [], engagements: [], contacts: [] });
     if (pathname === "/api/companies/c-a") return json({ id: "c-a", name: "Alpha Steel", identifiers: [] });
     return json({}, 404);
@@ -197,6 +200,29 @@ describe("the page of an engagement", () => {
     expect(screen.getByText("Internal")).toBeTruthy();
     expect(screen.getByText("Publish the audits")).toBeTruthy();
     expect(screen.getByText(/Suppliers are audited/).textContent).toBe("Suppliers are audited. Found: 40 %, Annual report, page 12");
+  });
+
+  it("says none on file when the last meeting is past, and links to logging this meeting", async () => {
+    meetingDate = "2025-04-30";
+    open("/e1/prepare");
+    const meeting = within(await screen.findByRole("region", { name: "Shareholder meeting" }));
+    expect(await meeting.findByText("None on file")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Log this meeting" }).getAttribute("href")).toBe("#/stewardiq/log");
+  });
+
+  it("shows the holding, the plan against action and the shareholder meeting beside the page (AC-28)", async () => {
+    page = { ...PAGE, held_eur: 2_700_000, portfolios: 3 };
+    open("/e1/prepare");
+    const holding = within(await screen.findByRole("region", { name: "Our holding" }));
+    expect(holding.getByText("€2.7m")).toBeTruthy();
+    expect(holding.getByText("3")).toBeTruthy();
+    const plan = within(await screen.findByRole("region", { name: "Plan against action" }));
+    expect(plan.getByText("45.8 %")).toBeTruthy();
+    expect(plan.getByText("−1 pp")).toBeTruthy();
+    expect(plan.getByRole("link", { name: "Open plan assessment" }).getAttribute("href")).toBe("#/transition/company/isin_A");
+    const meeting = within(screen.getByRole("region", { name: "Shareholder meeting" }));
+    expect(await meeting.findByText("12 May 2099")).toBeTruthy();
+    expect(meeting.getByText("Stage 1, Private Engagement")).toBeTruthy();
   });
 });
 
