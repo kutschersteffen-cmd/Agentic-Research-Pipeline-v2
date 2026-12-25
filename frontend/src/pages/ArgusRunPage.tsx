@@ -15,7 +15,7 @@ import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/c
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { useStopRun } from "../lib/useStopRun";
 import { reviewHref } from "../lib/argusFlow";
-import { distinctionText, needsReview, objectRows, objectTypes } from "../lib/objectFacts";
+import { distinctionText, needsReview, objectRows, objectTypes, shownValue } from "../lib/objectFacts";
 import { fieldItemKey } from "../lib/reviewKeys";
 import { fieldTitle } from "../lib/fieldNames";
 import { useOpenValues } from "../lib/useOpenValues";
@@ -117,7 +117,7 @@ function ObjectDetails({ runId, field, record, onPick, onClose }: { runId: strin
         {record.fields.filter(same).map((f) => (
           <div key={`${f.field_id}|${f.basis}`}>
             <dt><button type="button" className="link-button" aria-pressed={f.field_id === field.field_id && f.basis === field.basis} onClick={() => onPick(f)}>{fieldTitle(f.field_name)}</button>{distinctionText(f.basis) && <span className="muted"> {distinctionText(f.basis)}</span>}</dt>
-            <dd>{hasValue(f) ? valueLabel(f) : "—"}</dd>
+            <dd>{hasValue(f) ? shownValue(f) : "—"}</dd>
           </div>
         ))}
       </dl>

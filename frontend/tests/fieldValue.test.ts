@@ -32,6 +32,9 @@ test("valueLabel separates thousands and keeps years and decimals", () => {
   assert.equal(found(2038), "2038");
   assert.equal(found(2038, "tCO2e"), "2,038 tCO2e");
   assert.equal(found(12000), "12,000");
+  assert.equal(found(1, "years"), "1 year"); // one of a time unit is not plural
+  assert.equal(found("1", "years"), "1 year");
+  assert.equal(found(3, "years"), "3 years");
 });
 
 test("valueLabel legacy field without value_state", () => {
