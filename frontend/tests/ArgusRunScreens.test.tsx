@@ -239,7 +239,7 @@ describe("the run page (AC-41, AC-42)", () => {
     mount(<ArgusRunPage runId="rA" />);
     fireEvent.click(await screen.findByRole("button", { name: "Company c1, Field f0" }));
     const tab = await screen.findByRole("tabpanel", { name: "Value" });
-    for (const word of ["As written", "5,0", "Normalised", "5,000,000 EUR", "2025-01-01 to 2025-12-31", "restated, Fiscal year end assumed", "To a reviewer", "Sources disagree", "too high", "no"]) expect(tab.textContent).toContain(word);
+    for (const word of ["As written", "5,0", "Normalised", "5,000,000 EUR", "2025-01-01 to 2025-12-31", "restated, fiscal year end assumed", "Sent to a reviewer", "Sources disagree", "too high", "no"]) expect(tab.textContent).toContain(word);
     expect(tab.textContent).not.toContain("unit:");
     expect(tab.textContent).toContain("ar.pdf");
     fireEvent.click(screen.getByRole("button", { name: "Company c1, Field f1" }));
@@ -255,6 +255,7 @@ describe("the run page (AC-41, AC-42)", () => {
     const tab = await screen.findByRole("tabpanel", { name: "Value" });
     expect(within(tab).getAllByText(/^Note:/).map((e) => e.textContent)).toEqual(["Note: A is not larger than B."]);
     expect(within(tab).getByText("Checks failed").nextSibling?.textContent).toBe("Too high.");
+    expect(within(tab).getByTitle("Too high.")).toBeTruthy(); // the check's stored detail, on hover
   });
 
   it("a company still running sits under the stored ones; one failed company reads in the singular; an empty run says so", async () => {
