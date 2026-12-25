@@ -1,4 +1,5 @@
 import { sameInAll } from "../../lib/columns";
+import { LoadError } from "../../components/LoadError";
 import { Icon } from "../../components/Icon";
 import { ScreenHead } from "../../components/ScreenHead";
 import { Fold } from "../../components/workbench/Fold";
@@ -16,7 +17,7 @@ import { PanelShowContext, type PanelSelection } from "../../lib/contextPanel";
 import { useSourceViewer } from "./DocViewer";
 import { useListSearch } from "../../lib/useListSearch";
 import { RatingMark, SegBar, StatusMark } from "./marks";
-import { apiMessage } from "../../lib/apiError";
+import { apiMessage, isNotFound } from "../../lib/apiError";
 import "../../styles/barriersPlans.css";
 
 /** The company page of Plan Assessments (`#/transition/company/<ref>?tab=<key>`): one company across five tabs. The old tab ids
@@ -45,7 +46,7 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
           <a className="button-link secondary ti-all" href="#/transition/plans">All companies</a>
         </div>
       )}
-      {q.isError && <p className="error-text" role="alert">{apiMessage(q.error)}</p>}
+      {q.isError && (isNotFound(q.error) ? <p className="error-text" role="alert">There is no plan assessment for this company.</p> : <LoadError what="The plan assessment" error={q.error} />)}
       {q.isPending && <p className="muted loading" role="status">Loading…</p>}
       {d && (
         <>
