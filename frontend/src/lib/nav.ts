@@ -134,6 +134,22 @@ function schemasMoved(path: string, query: string): string | null {
   return `#/transition/workbench${kept || (/[?&](draft|theme)=/.test(query) ? "/new" : "")}${query}`;
 }
 
+/** The Design Studio pages spec new-screens (slice 6) took away: the start page is the Schema Workbench, Policies & Pathways is Transition
+ * Barriers (its cell and sector pages became the change pages there), Evidence & Action-Barriers is a tab of the company page.
+ * Segments are kept as they were written. */
+function designStudioMoved(path: string): string | null {
+  const [, head, second, third, fourth] = path.split("/");
+  if (head === "transitionIntel") return "#/transition/workbench";
+  if (head !== "transition") return null;
+  if (second === "pathways") {
+    if (third === "cell" && fourth) return `#/transitionBarrier/propose/${path.split("/").slice(4).join("/")}`;
+    if (third === "sector" && fourth) return `#/transitionBarrier/pathways/${fourth}`;
+    return third === "sectors" ? "#/transitionBarrier?tab=pathways" : "#/transitionBarrier";
+  }
+  if (second === "evidence") return third ? `#/transition/company/${third}?tab=questions` : "#/transition/plans";
+  return null;
+}
+
 /** The pages of the Data Hub before spec data-hub, decision 37. Both searches are the Data Library's, with what was searched for. */
 function dataHubMoved(path: string, query: string): string | null {
   const root = path.split("/")[1];
@@ -178,6 +194,8 @@ export function redirectHash(full: string): string | null {
   if (themeLab) return themeLab;
   const schemas = schemasMoved(hash, query);
   if (schemas) return schemas;
+  const designStudio = designStudioMoved(hash);
+  if (designStudio) return designStudio;
   const portfolios = portfoliosMoved(hash, query);
   if (portfolios) return portfolios;
   const dataHub = dataHubMoved(hash, query);

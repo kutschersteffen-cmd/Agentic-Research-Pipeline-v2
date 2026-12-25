@@ -33,8 +33,7 @@ import { EmergingThemesDetector } from "../src/pages/EmergingThemesDetector";
 import { DraftingStudio } from "../src/pages/steward/drafting";
 import { VersionsPanel } from "../src/pages/steward/common";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
-import { EvidenceAudit } from "../src/pages/transition/EvidenceAudit";
-import { PolicyPathways } from "../src/pages/transition/PolicyPathways";
+import { TransitionBarrierAssessment } from "../src/pages/TransitionBarrierAssessment";
 import type { Project } from "../src/types";
 
 const WHY = "The store is down";
@@ -155,9 +154,8 @@ it.each<[string, () => ReactElement, (() => unknown) | null, Record<string, unkn
   ["outreach drafts", () => <DraftingStudio />, null],
   ["saving a policy version", () => <VersionsPanel policyId={"weights" as never} info={POLICY} workingCopy={{}} dirty actor="Ada" onSaved={nothing} onLoad={nothing} onActivated={nothing} />, () => click(/Save as new version/)],
   ["activating a policy version", () => <VersionsPanel policyId={"weights" as never} info={POLICY} workingCopy={{}} dirty={false} actor="Ada" onSaved={nothing} onLoad={nothing} onActivated={nothing} />, () => click(/Activate/)],
-  ["the evidence audit", () => <EvidenceAudit params={[]} />, null],
-  ["a barrier cell", () => <PolicyPathways params={["cell", "S1", "EU"]} />, null],
-  ["a sector pathway", () => <PolicyPathways params={["sector", "Steel"]} />, null],
+  ["a barrier cell", () => <TransitionBarrierAssessment params={["propose", "S1", "EU"]} />, null],
+  ["a sector pathway", () => <TransitionBarrierAssessment params={["pathways", "Steel"]} />, null],
   ["marking a draft as sent", () => <DraftingStudio />, () => click("Mark as sent"), { "GET /api/stewardship/drafts": { drafts: [{ draft_id: "d", company: "Oxy", theme: "climate", type: "letter", interaction_type: "letter", style_flags: [], status: "approved", history: [] }] }, "GET /api/engagement/records": { records: [] } }],
   ["the values of a run", () => <DataLibrary />, async () => { await screen.findByRole("option", { name: /r1/ }); type("Run", "r1"); }, { "GET /api/runs?": { runs: [RUN] } }],
   ["the values of one company", () => <DataLibrary initialTab="by_company" />, async () => { await screen.findByRole("option", { name: /Oxy/ }); type("Company", "c1"); }, { "GET /api/runs/known-companies": { companies: [{ company_id: "c1", name: "Oxy" }] } }],
