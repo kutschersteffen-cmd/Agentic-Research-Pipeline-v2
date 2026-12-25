@@ -415,10 +415,12 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
       <div className="ag-foot">
         {scroll.jump && <button type="button" className="secondary ag-btn ag-jump" onClick={scroll.toLatest}>Jump to latest</button>}
         {[boxError, chat.missed, elsewhere].map((text, i) => text && <p key={i} className="error-text ag-box-error" role="alert">{text}</p>)}
-        <Composer copy={copy} compact={rfp !== null} mode={fixed ? null : mode} onMode={(m) => { setMode(m); setSeed(null); }} input={input} text={chat.draft} onText={chat.setDraft}
-          maxLength={changed !== null ? 2000 : fixed ? undefined : MAX_LENGTH[mode]} readOnly={readOnly} closed={closed} sending={sending} canSend={canSend} onSend={() => void send()}
-          onStop={asking ? () => void chat.stop() : undefined}
-          options={!fixed && mode === "Present" && !readOnly ? <PresentOptions draft={draft} onChange={setDraft} disabled={sending} /> : undefined} />
+        {document !== "agents" && (
+          <Composer copy={copy} compact={rfp !== null} mode={fixed ? null : mode} onMode={(m) => { setMode(m); setSeed(null); }} input={input} text={chat.draft} onText={chat.setDraft}
+            maxLength={changed !== null ? 2000 : fixed ? undefined : MAX_LENGTH[mode]} readOnly={readOnly} closed={closed} sending={sending} canSend={canSend} onSend={() => void send()}
+            onStop={asking ? () => void chat.stop() : undefined}
+            options={!fixed && mode === "Present" && !readOnly ? <PresentOptions draft={draft} onChange={setDraft} disabled={sending} /> : undefined} />
+        )}
       </div>
       <PanelPortal id="agent-steps"><ErrorBoundary resetKey={address}>{steps}</ErrorBoundary></PanelPortal>
       <PanelPortal id="agent-sources">

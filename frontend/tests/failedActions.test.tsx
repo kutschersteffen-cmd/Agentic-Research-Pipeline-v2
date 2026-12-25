@@ -78,13 +78,12 @@ it.each([["Taxonomy", /Scan now/, "No taxonomy research runs yet."], ["Calibrati
     "GET /api/calibration/schedule": { enabled: false, interval_hours: 24 },
   });
   show(<BackgroundAgents />);
-  const pick = screen.queryAllByRole("button", { name: new RegExp(tab) })[0] ?? screen.queryAllByRole("tab", { name: new RegExp(tab) })[0];
-  if (pick) fireEvent.click(pick);
-  expect(await screen.findByText(empty)).toBeTruthy();
-  await click(/Save schedule/);
+  const card = within(await screen.findByRole("region", { name: tab === "Taxonomy" ? "Taxonomy Researcher" : "Calibration Agent" })); // both agents stand on the page, one card each
+  expect(await card.findByText(empty)).toBeTruthy();
+  fireEvent.click(await card.findByRole("button", { name: /Save schedule/ }));
   await says();
-  await click(start);
-  await waitFor(() => expect((screen.getByRole("button", { name: start }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(card.getByRole("button", { name: start }));
+  await waitFor(() => expect((card.getByRole("button", { name: start }) as HTMLButtonElement).disabled).toBe(false));
   await says();
 });
 

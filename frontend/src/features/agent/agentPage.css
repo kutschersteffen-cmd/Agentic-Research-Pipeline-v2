@@ -305,3 +305,13 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
   .ag-conv { container-type: normal; min-height: 200px; overflow: visible; mask-image: none; }
   .ag-turn + .ag-turn:last-child { min-height: 0; }
 }
+
+/* Background agents: one card per agent; inside it plain parts, never a card in a card. */
+.ba-page { display: grid; gap: 16px; align-content: start; }
+.ba-card h2 { margin: 0 0 4px; font-size: 16px; }
+.ba-card .help-text { max-width: 70ch; }
+.ba-part { display: grid; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--arp-line); }
+.ba-part > h3, .ba-part .section-heading h2 { margin: 0; font-size: 14px; }
+.ba-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.ba-field > span { min-width: 120px; color: var(--arp-ink); }
+.ba-part > button { justify-self: start; }
