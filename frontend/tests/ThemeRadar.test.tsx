@@ -37,8 +37,8 @@ const CANDIDATE = {
   status: "candidate", cluster_id: "k2", run_id: "et1", created_at: "2026-11-11T09:00:00Z",
 };
 
-function setup(radar: RadarResponse | Error = R, radarId: string | null = null) {
-  vi.spyOn(api, "getEmergingThemesSchedule").mockResolvedValue({ enabled: false, interval_hours: 168, universe_path: null });
+function setup(radar: RadarResponse | Error = R, radarId: string | null = null, schedule = { enabled: false, interval_hours: 168, universe_path: null }) {
+  vi.spyOn(api, "getEmergingThemesSchedule").mockResolvedValue(schedule);
   const load = vi.spyOn(api, "getEmergingThemesRadar").mockImplementation(() => (radar instanceof Error ? Promise.reject(radar) : Promise.resolve(radar)));
   const candidates = vi.spyOn(api, "getEmergingThemesCandidates").mockResolvedValue({ total: 1, candidates: [CANDIDATE] } as never);
   vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [] } as never);
@@ -76,6 +76,28 @@ describe("Theme Radar page", () => {
     const last = (id: string) => R.themes.find((t) => t.radar_id === id)!.history.at(-1)!.mention_count;
     const ids = rowIds();
     expect(ids.map(last)).toEqual([...ids.map(last)].sort((a, b) => b - a));
+  });
+
+  it("orders by jump again after mentions, and shows a dash where a source brought nothing", async () => {
+    setup({ ...R, themes: [...R.themes, theme({ radar_id: "r6", label: "No news theme", burst: 1, source_mix: { filings: 2 }, counts: [0, 0, 0, 0, 0, 1] })] });
+    await screen.findByText("Sodium-ion batteries", { selector: "td" });
+    const sort = within(screen.getByRole("group", { name: "Sort by" }));
+    fireEvent.click(sort.getByRole("button", { name: "Mentions" }));
+    expect(sort.getByRole("button", { name: "Mentions" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(sort.getByRole("button", { name: "Jump" }));
+    expect(sort.getByRole("button", { name: "Jump" }).getAttribute("aria-pressed")).toBe("true");
+    expect(rowIds()[0]).toBe("r1");
+    const cells = Array.from(document.querySelectorAll("table[aria-label='Themes on the radar'] tbody tr[data-radar-id='r6'] td.mono.r")).map((c) => c.textContent);
+    expect(cells).toContain("—");
+  });
+
+  it("opens the scan form from Scan now, links to Drivers, and says how often the schedule runs when it is on", async () => {
+    setup(R, null, { enabled: true, interval_hours: 24, universe_path: null });
+    expect(await screen.findByText("Every 24 hours")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Drivers" }).getAttribute("href")).toBe("#/drivers");
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    fireEvent.click(screen.getByRole("button", { name: "Scan now" }));
+    expect(await screen.findByText(/Company universe/)).toBeTruthy();
   });
 
   it("counts every flag and status button over all themes", async () => {  // AC-32

@@ -120,6 +120,28 @@ describe("the Drivers list (AC-30, AC-31b, AC-34)", () => {
     expect(calls.some((c) => c.search.includes("kind=policy"))).toBe(true);
   });
 
+  it("takes a kind and a stage back with All and Any stage, and a second press on the same chip does the same", async () => {
+    renderIn(<Drivers />);
+    await screen.findByText("CBAM");
+    const kind = within(screen.getByRole("group", { name: "Kind" }));
+    const stage = within(screen.getByRole("group", { name: "Stage" }));
+    fireEvent.click(kind.getByRole("button", { name: "Policy" }));
+    await waitFor(() => expect(screen.queryByText("CBAM")).toBeNull());
+    fireEvent.click(kind.getByRole("button", { name: "All" }));
+    expect(await screen.findByText("CBAM")).toBeTruthy();
+    fireEvent.click(kind.getByRole("button", { name: "Policy" }));
+    fireEvent.click(kind.getByRole("button", { name: "Policy" }));
+    expect(await screen.findByText("CBAM")).toBeTruthy();
+    expect(kind.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(stage.getByRole("button", { name: "Adopted" }));
+    expect(stage.getByRole("button", { name: "Adopted" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(stage.getByRole("button", { name: "Any stage" }));
+    expect(stage.getByRole("button", { name: "Any stage" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(stage.getByRole("button", { name: "Adopted" }));
+    fireEvent.click(stage.getByRole("button", { name: "Adopted" }));
+    expect(stage.getByRole("button", { name: "Any stage" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("says how to import when there are no drivers, and that a filter matched none", async () => {
     drivers = [];
     renderIn(<Drivers />);
