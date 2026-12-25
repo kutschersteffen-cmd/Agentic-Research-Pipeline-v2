@@ -303,3 +303,18 @@ it("the left pane has five pages, what waits on them, and the state in use", asy
 it.each([
   ["#/issues", "#/dataHub"], ["#/outputs", "#/library?kind=results"], ["#/smartSearch?q=RWE", "#/library?q=RWE"], ["#/search?q=RWE%20AG", "#/library?q=RWE+AG"], ["#/portfolios/load", "#/feeds/load/holdings"],
 ])("%s goes to %s (AC-68)", (from, to) => expect(redirectHash(from)).toBe(to));
+
+describe("Load holdings: the steps and the drop area (new-screens slice 8)", () => {
+  it("shows File, Check and Release with a drop area and the template; a dropped file is checked, and Check is the step then", async () => {
+    feeds("load/holdings", "?source=P1&date=2026-11-30");
+    expect(await screen.findByText("Drop the file here")).toBeTruthy();
+    const steps = () => within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem");
+    expect(steps().map((s) => [s.textContent, s.getAttribute("aria-current")])).toEqual([["File", "step"], ["Check", null], ["Release", null]]);
+    expect(screen.queryByRole("button", { name: "Use example file" })).toBeNull(); // the template holds only its headers, so an example made from it would be empty
+    expect(screen.getByRole("link", { name: "Download template" })).toBeTruthy();
+    fireEvent.drop(screen.getByText("Drop the file here").closest(".dh-drop")!, { dataTransfer: { files: [new File(["x"], "dropped.csv")] } });
+    await waitFor(() => expect(typed.POST).toHaveBeenCalledWith(expect.stringContaining("/loads/check"), expect.anything()));
+    expect(screen.getByText("dropped.csv")).toBeTruthy();
+    await waitFor(() => expect(steps()[1].getAttribute("aria-current")).toBe("step"));
+  });
+});

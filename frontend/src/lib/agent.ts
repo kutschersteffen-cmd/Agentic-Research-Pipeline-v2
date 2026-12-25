@@ -96,8 +96,8 @@ export const MODE_LABEL: Record<Mode, string> = { Ask: "Answer", Plan: "Research
 
 /** `?mode=` of `#/agent`: a mode of the chat box, or a document page (RFP answers, Standard reports). An old `explore` link asks: ARP writes code itself when a
  * question needs it. */
-export type DocumentPage = "rfp" | "reports";
-const MODE_PARAM: Record<string, Mode | DocumentPage> = { ask: "Ask", research: "Plan", explore: "Ask", presentation: "Present", rfp: "rfp", reports: "reports" };
+export type DocumentPage = "rfp" | "reports" | "agents";
+const MODE_PARAM: Record<string, Mode | DocumentPage> = { ask: "Ask", research: "Plan", explore: "Ask", presentation: "Present", rfp: "rfp", reports: "reports", agents: "agents" };
 
 /** The query's mode of an `#/agent` address (`?mode=research&id=…`), null when it has none or an unknown one. */
 export const modeOfSearch = (search: string): Mode | DocumentPage | null => MODE_PARAM[new URLSearchParams(search).get("mode") ?? ""] ?? null;
@@ -107,7 +107,7 @@ export const modeOfSearch = (search: string): Mode | DocumentPage | null => MODE
 export function addressMode(selected: Selection, search: string): Mode {
   if (selected) return selected.kind === "plan" ? "Plan" : selected.kind === "presentation" ? "Present" : "Ask";
   const param = modeOfSearch(search);
-  return param && param !== "rfp" && param !== "reports" ? param : "Ask";
+  return param && param !== "rfp" && param !== "reports" && param !== "agents" ? param : "Ask";
 }
 
 /** The chat box per mode: its label, placeholder, submit button and the one line of help. */

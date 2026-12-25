@@ -6,13 +6,12 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "../../backend/tests/fixtures/rule_formulas.json";
 import { api } from "../src/api/client";
-import { FieldDetail } from "../src/components/ExtractionResults";
 import {
   holders, inFormula, listName, inputOfRule, inputProblem, matching, NEW_FORMULA, piecesOf, releaseProblem, ruleOf, valueOf, withField, withReady, type Checked, type Problem,
 } from "../src/features/transition/workbench/formulaForm";
 import { READY_RULES } from "../src/features/transition/workbench/readyRules";
 import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
-import type { DataPointSchema, ExtractedField, FieldDefinition, FormulaRule, FormulaTree } from "../src/types";
+import type { DataPointSchema, FieldDefinition, FormulaRule, FormulaTree } from "../src/types";
 
 let role = "analyst";
 vi.mock("../src/lib/reviewer", async (importOriginal) => ({
@@ -137,16 +136,6 @@ describe("the formula form", () => {
     expect(releaseProblem(["kept", "broken"], results("kept", "not_checked"))).toBe(": example 2 gives not checked, not broken.");
     expect(releaseProblem(["kept", "broken"], results("kept", "broken"))).toBeNull();
   });
-});
-
-it("a broken rule that only leaves a note stands under the value, not among the failed checks", () => { // AC-59b, AC-59c
-  const check = (severity: string, check_id = "rule.r1") => ({ check_id, outcome: "fail", severity, detail: "A is not larger than B. Failed. Found A = 6 EUR (p. 88), B = 1 EUR (p. 2)." });
-  const value = { field_id: "a", field_name: "A", value: 6, value_state: "found", citations: [], confidence: 0.9, grounded: true, checks: [check("info"), check("info", "numeric.x"), { ...check("warn", "rule.r2"), detail: "Too high." }] } as unknown as ExtractedField;
-  render(<MemoryRouter><FieldDetail field={value} onOpenSource={() => {}} /></MemoryRouter>);
-  expect(screen.getAllByText(/^Note:/).map((e) => e.textContent)).toEqual(["Note: A is not larger than B."]);
-  expect(screen.getByText("rule.r2: Too high.")).toBeTruthy();
-  expect(screen.queryByText(/rule\.r1/)).toBeNull();
-  cleanup();
 });
 
 // --- the screens ---------------------------------------------------------------------------------------------------

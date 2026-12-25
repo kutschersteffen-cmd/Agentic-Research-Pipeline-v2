@@ -129,30 +129,6 @@ def kept(store, page):
 
 # --- Elsewhere ------------------------------------------------------------------------------------------------------
 
-def test_the_company_link_opens_the_central_record(page, store):  # AC-127
-    api = page.request
-    fid = api.post(f"{API}/api/argus/flows").json()["flow_id"]
-    name, isin = f"Apple {TAG}", f"XS{int(TAG, 16) % 10**10:010d}"  # its own company: the register is shared by every test
-    r = api.post(f"{API}/api/argus/flows/{fid}/companies", data={"company": {"name": name, "isin": isin}})
-    assert r.ok, r.text()
-    central = r.json()["companies"][0]["entity_id"]
-    assert central
-    cid = f"apple-list-{TAG}"  # a key that names no register record
-    run_id = _run(store, {cid: name})
-    store.put_input(run_id, "start_request",
-                    {"profile": "custom", "companies": [{"company_id": cid, "name": name, "entity_id": central}]})
-    _result(store, run_id, cid, name, [_field("capex", 1, "auto_accept")])
-    page.goto(f"{URL}/#/argus/docs")
-    page.get_by_role("button", name="Run results").click()
-    page.locator(f"select:has(option[value='{run_id}'])").select_option(run_id)
-    link = page.get_by_role("link", name=name, exact=True)
-    link.wait_for()
-    page.wait_for_function(f"() => document.querySelector('a[href=\"#/companies/{central}\"]')")
-    link.click()
-    page.get_by_role("heading", name=name).first.wait_for()
-    page.get_by_text(isin).first.wait_for()  # under "At a glance"
-
-
 # --- Review round 1 (code and UI review on #446) --------------------------------------------------------------------
 
 def _active(page):
@@ -169,26 +145,3 @@ def failed(store):
     _result(store, run_id, a, "Alder", [_field("capex", 1, "auto_accept")])
     store.append_error(run_id, {"key": b, "error": "The model call timed out"})
     return _flow(run_id, 4)
-
-
-
-
-
-
-
-
-def test_the_unit_note_reads_as_a_sentence_in_the_data_library(page, store):  # code review 1 (AC-116 on screen)
-    a = f"steel{TAG}"
-    run_id = _run(store, {a: "Steelco"})
-    f = {**_field("emissions", 12.5, "review"),
-         "verifier_notes": "No grounded citation supports this value. cannot convert 'short tons' to 'tCO2e' (unknown_unit)"}
-    _result(store, run_id, a, "Steelco", [f])
-    page.goto(f"{URL}/#/argus/docs")
-    page.get_by_role("button", name="Run results").click()
-    page.locator(f"select:has(option[value='{run_id}'])").select_option(run_id)
-    page.get_by_role("link", name="Steelco", exact=True).wait_for()
-    page.locator("tr.clickable-row").filter(has_text="Steelco").locator("td").nth(1).click()
-    page.get_by_text('The unit "short tons" could not be converted to tCO2e.', exact=False).wait_for()
-    assert "cannot convert" not in page.locator(".field-detail").first.inner_text()
-
-

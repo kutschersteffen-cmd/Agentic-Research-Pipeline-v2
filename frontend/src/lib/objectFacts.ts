@@ -1,4 +1,5 @@
 import type { ExtractedField, ExtractionRecord, ObjectFields } from "../types";
+import { valueLabel } from "./fieldValue";
 
 /** The facts of one object, such as one climate target, in the order of the run's schema, latest period first. */
 interface ObjectFacts {
@@ -74,4 +75,12 @@ export function objectRows(record: ExtractionRecord, type: string, objectFields:
     }
     return [...rows.values()].sort((a, b) => (b.year ?? "").localeCompare(a.year ?? ""));
   });
+}
+
+/** A value as the results table and the panel write it: a word the model wrote in lower case (`base`, `cash`, `cfo`) stands with a capital, a short one as the letters it is. */
+export function shownValue(f: ExtractedField): string {
+  const v = valueLabel(f);
+  if (typeof f.value !== "string" || !/^[a-z]/.test(v)) return v;
+  const text = v.replace(/_/g, " ");
+  return /^[a-z]{1,3}$/.test(text) ? text.toUpperCase() : text[0].toUpperCase() + text.slice(1);
 }

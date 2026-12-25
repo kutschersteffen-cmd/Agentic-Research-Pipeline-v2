@@ -1,33 +1,34 @@
-# New layouts for the old screens, and ten screens fewer
+# New layouts for the old screens, and nine screens fewer
 
 Status: Approved 25 Dec 2026 under the owner's standing approval for specs and merges (22 and 23 Dec); the owner decided the screens one by one in the prototype
 Slug: `new-screens`
-Risk: `risk:normal`, all nine slices. No database change and no change to stored data.
-Size: `L`, nine slices, one PR each. Each PR says `Spec: new-screens` and a `Rows:` line with single ids.
+Risk: `risk:normal`, all slices. No database change and no change to stored data.
+Size: `L`, ten slices, one PR each. Each PR says `Spec: new-screens` and a `Rows:` line with single ids.
 Prototype: https://claude.ai/artifact/D9j5mBsECVcRriRaEzbZ7o (every screen can be clicked; `Heute neben neu` shows both). One picture per screen: `docs/superpowers/specs/assets/new-screens/<id>.webp`.
 
 ## Summary
 
 The prototype has 32 entries: 24 screens in a new layout, 6 places that take over functions of removed screens, and 2 icons.
 The 24 screens still look and read like the old app: bare tables, field codes, browser controls. They get the layout of the prototype the owner went through screen by screen.
-Ten more screens have a newer successor. They go away, and what only they could do moves to the successor in the same slice, with two exceptions that end (rule 2).
+Nine more screens have a newer successor. They go away, and what only they could do moves to the successor in the same slice, with one exception that ends (rule 2).
 The icons and a visible handle on the edge of the panes complete it. For analysts and portfolio managers the functions stay the same; the screens become easier to read.
 
 ## Decided by the owner (25 Dec 2026)
 
 | # | Topic | Decision |
 |---|---|---|
-| 1 | Go away | Issuer 360, Drafting, Reporting (Layer A and B), Thematic universes, the old voting policy pages, Policies & Pathways, Evidence & Action-Barriers, the start page of Design Studio, Argus Documents, Refine a document |
+| 1 | Go away | Issuer 360, Drafting, Reporting (Layer A and B), the old voting policy pages, Policies & Pathways, Evidence & Action-Barriers, the start page of Design Studio, Argus Documents, Refine a document |
 | 2 | Stays as it is | Reference Library |
 | 3 | New layout | all 32 entries of the prototype: 30 as shown, 2 with a change (4 and 5) |
 | 4 | Check | the companies can be hundreds: they stand in a scroll window with a search |
 | 5 | Review | the side panel stays exactly as it is today, with the view into the original document; nothing in it is derived. Everything else as in the prototype |
 | 6 | Pane edges | a small handle on the line shows that the width can be changed |
+| 7 | Thematic universes and results of Theme Lab | they can be saved (25 Dec, 21:12, replaces the earlier choice to drop Thematic universes): the page Thematic universes stays, and the step Results gets `Save or send` (slice 10) |
 
 ## Rules for every slice
 
 1. **What the prototype fixes.** Layout, order, wording of heads, buttons and empty pages. This spec wins over the prototype, and `DESIGN.md` (as the `shadcn-look` slices change it) wins over both for buttons, fields, table heads, menus, windows, the title bar and corners. Texts in the prototype that start with `Prototype:`, `New here:` or `Example` are notes to the owner and are not built.
-2. **No function is lost.** Every action, link, filter, keyboard key, locked state and error message a screen has today is still there afterwards, also where the prototype does not show it; what does not fit the first view goes into the panel, a `More` menu or a fold. The PR lists today's functions of each screen with their new place. Two things end with their page, because no part of the app uses them any more: defining and confirming a universe (`#/engagements/universes`; the engagement list of StewardIQ took its place, stored universes stay) and the head links from one old page to another.
+2. **No function is lost.** Every action, link, filter, keyboard key, locked state and error message a screen has today is still there afterwards, also where the prototype does not show it; what does not fit the first view goes into the panel, a `More` menu or a fold. The PR lists today's functions of each screen with their new place. One thing ends with its page: the head links from one old page to another.
 3. **Real data only.** Numbers in the prototype are examples. Screens use the endpoints they use today. New endpoints or parameters are only those named here. A value that is not stored shows `—`; nothing is calculated or worded that no endpoint gives.
 4. **Shared parts first.** `EmptyCard`, `components/workbench/Fold`, `StepTabs`, `FilterButton`, `useListSearch`, `.scroll-box`, `.scroll-page`, `.page-sub`, `PanelHost` and, once `shadcn-look` has built them, the parts in `components/ui` are used where they fit. The prototype's own CSS is not copied.
 5. **Long lists** follow the Shell rule of `DESIGN.md`: a window that scrolls, a search from 10 rows on.
@@ -101,7 +102,7 @@ Order, agreed with the `shadcn-look` thread: 1 can start at once. Slice 2 comes 
 - **Refine goes away as a screen** (menu entry, palette entry, picker). RFP answers and presentations already change their document by chat through the same turns. A deck that is not a presentation (made in the report builder) has no such place, so `Refine in Agent` on the finished report keeps opening its thread at `#/agent/refine/deck/<id>`, and decks with turns stay in the list of Agent ARP as today.
 - **Addresses:** `#/argus/docs` → `#/library?kind=documents`; `#/agent/refine` → `#/agent`; `#/agent/refine/rfp/<id>` → `#/agent?mode=rfp&project=<id>`; `#/agent/refine/deck/<id>` of a presentation → `#/agent/presentation/<id>`.
 
-### 9. StewardIQ without Issuer 360, Drafting, Reporting, universes and the old policy pages
+### 9. StewardIQ without Issuer 360, Drafting, Reporting and the old policy pages
 
 - **Company page, tab Stewardship** (`m-company`): the fold `Engagement Programme` becomes the card `Programmes` with label and state of each programme (from `.../warroom`), and `Stage gap briefing` downloads the same file as today (`.../brief`). The link `Open in Issuer 360` goes. The other blocks of Issuer 360 are already there: meetings and votes filed in the shareholder meetings and the timeline, commitments and objectives under `Topics`, identifiers on the company's first tab. VOICE assessments and sector barriers become two closed folds with today's content. The filter `Engaged` / `Not engaged` of the list goes to StewardIQ Companies.
 
@@ -109,10 +110,21 @@ Order, agreed with the `shadcn-look` thread: 1 can start at once. Slice 2 comes 
 - **Drafting goes away.** Letters are written, checked for wording, approved and marked as sent on the engagement (`#/engagements/<id>/letter`), as today. Two things move there: the letter's `Interaction type` can be changed before approval (`updateDraft`), and the page Letters shows the count of sent letters by interaction type in a fold. An open draft of the old page is a draft of its engagement and opens there; one without an engagement opens from the Review Queue, where after the approval `Mark as sent` stands (`markDraftSent`).
 - **Settings** gets, on `Data`, the switch `Companies covered` (`Synthetic sample` / `Portfolio holdings`, `setHouseUniverse`) that stood in the head of Drafting and Reporting, and the tab `Wording` (`wording`, `#/stewardiq/settings/wording`): the list of blocked phrases with versions, as `BlocklistEditor` does it today.
 - **Voting Policy Engine** (`m-policy`) gets tabs in place of the menu `More`: `Rules` (today's page with `Rules` and `Criteria`), `Positions` (the guideline table with its panel: parameters, preview, save, versions, live check), `Client mandates`, `Season test` (today's `view=seasons`) and `Rule tests` (today's `view=rules`). They stand in the address as `?tab=positions|mandates|seasons|tests`, and `version` is kept. The question before unsaved changes are lost comes on every change of tab, for changes in `Rules` and in `Positions`. The comparison of policies (`?view=backtest`) stays.
-- **Addresses:** `#/issuer360` → `#/stewardiq/companies`; `#/issuer360/<company>` → `#/companies/<company>/stewardship`; `#/stewardship/drafting` → `#/engagements/letters`; `#/stewardship/reporting` → `#/stewardiq/reports/ledger`; `#/engagements/universes` → `#/stewardiq/companies`; `?view=guidelines` → `?tab=positions`, `?view=seasons` → `?tab=seasons`, `?view=rules` → `?tab=tests`, `?view=whatif` → `#/whatif`, each with its `version`; `?view=guidelines&meeting=<id>` → `?tab=mandates&meeting=<id>`; `#/stewardship/mandates` and `#/stewardiq/overlay` → `#/proxybeacon/policy?tab=mandates`; `#/issuerWarRoom/<company>` and `#/stewardiq/war-room/<company>` → `#/companies/<company>/stewardship`, without a company `#/stewardiq/companies`. The older addresses in `RETIRED` and `MOVED` that pointed to removed pages go straight to the new place, in one hop.
+- **Addresses:** `#/issuer360` → `#/stewardiq/companies`; `#/issuer360/<company>` → `#/companies/<company>/stewardship`; `#/stewardship/drafting` → `#/engagements/letters`; `#/stewardship/reporting` → `#/stewardiq/reports/ledger`; `?view=guidelines` → `?tab=positions`, `?view=seasons` → `?tab=seasons`, `?view=rules` → `?tab=tests`, `?view=whatif` → `#/whatif`, each with its `version`; `?view=guidelines&meeting=<id>` → `?tab=mandates&meeting=<id>`; `#/stewardship/mandates` and `#/stewardiq/overlay` → `#/proxybeacon/policy?tab=mandates`; `#/issuerWarRoom/<company>` and `#/stewardiq/war-room/<company>` → `#/companies/<company>/stewardship`, without a company `#/stewardiq/companies`. The older addresses in `RETIRED` and `MOVED` that pointed to removed pages go straight to the new place, in one hop; those that pointed to `#/engagements/universes` keep doing so.
+- **Thematic universes stays** (`#/engagements/universes`) with all it does today: define, take the suggestions, propose, confirm, `Union` and `Intersection`. The page and its code are not touched.
+
+### 10. Theme Lab: save the results
+
+- **Results** (`tlresults`) gets the button `Save or send` as soon as the run has ratings and is no longer running, in every approval state, for everyone who may edit. It opens the existing `SendPanel` (`features/data_hub/portfolios`) with the title `Save or send`; the panel is moved to a shared place, not copied, and stays as it is in Portfolio Analytics.
+- **Which companies:** three boxes `High exposure`, `Medium exposure`, `Low exposure`, each with its count, all ticked at first. Left out are companies rated `None`, companies still waiting for a decision and companies a person excluded. The filter and the search of the table do not change the choice. With nothing ticked the button is locked.
+- **To:** `A saved universe` first and preselected here, then `StewardIQ programme`, `Argus extraction`, `Transition plan assessment`, as the panel has them today. The proposed name is `<theme>, version <n>`; it can be changed.
+- **Button and answer:** `Save <n> companies`, for the other targets `Send <n> companies`. The panel's answer stays as today and names how many companies were left out and why. After saving a universe the link `Open in Data Library` leads to `#/library?kind=lists`.
+- **What is saved** is the list of companies. The ratings, reasons and sources stay with the version of the theme, as today. A later correction of a rating does not change a saved universe. If the ratings are not approved, the panel says `These ratings are not approved yet.` and saving still works.
+- `Export CSV` and `Send to project Themes` stay. No new endpoint: `POST /api/design-studio/universe` and `/handoff`.
 
 ## Non-goals
 
+- Storing exposure ratings in a saved universe; updating a saved universe when its theme changes.
 - Reference Library, Voting Analytics, Portfolio Analytics and every screen not named here.
 - New endpoints beyond the `run` filter; removing endpoints; deleting stored universes, drafts or programmes.
 - The controls that `shadcn-look` builds.
@@ -124,7 +136,7 @@ Earlier acceptance rows that name an address or page this spec removes. Their hi
 
 - Slice 6: `transition-intel-linear` AC-1, 3, 18, 27, 28, 43; `transition-intel-workbench` AC-64; `barriers-plan-pages` AC-17; `design-studio-redesign` AC-1, 9; `design-studio-part2` AC-247; `design-studio-linear` AC-14.
 - Slice 8: `refine-chat-design` AC-62, 62c, 73, 73b, 73c.
-- Slice 9: `stewardiq-stewardos` AC-78, 78b, 80 to 83b, 85, 90, 92, 95, 100, 103b, 182; `stewardiq-issuer-war-room-design` AC-28, 31, 40, 41; `stewardiq-reporting-design` AC-36, 37, 54; `stewardiq-client-overlay-design` AC-41; `stewardiq-navigation-design` AC-6, 7, 16, 18, 25; `stewardship-house-universe-cache` AC-4; `one-voting-store` AC-31; `engagement-desk` AC-140; `voice-influence` AC-51.
+- Slice 9: `stewardiq-stewardos` AC-78, 78b, 80 to 83b, 85, 100, 103b, 182 (90, 92 and 95 stay: they check Thematic universes); `stewardiq-issuer-war-room-design` AC-28, 31, 40, 41; `stewardiq-reporting-design` AC-36, 37, 54; `stewardiq-client-overlay-design` AC-41; `stewardiq-navigation-design` AC-6, 7, 16, 18, 25; `stewardship-house-universe-cache` AC-4; `one-voting-store` AC-31; `engagement-desk` AC-140, only its second address; `voice-influence` AC-51.
 - Layout and navigation, checked in each of the slices 6, 8 and 9: `workbench-shell` AC-1, 3, 4, 17; `research-workbench` AC-2, 12, 66; `app-layout-linear` AC-9, 10, 30, 46; `app-a1b-layout` AC-22, 49, 75; `ui-trim-workspaces` AC-11, 24, 26b, 34f; `company-page` AC-29; `linear-a-brand` AC-19, 29.
 
 ## Acceptance
@@ -207,6 +219,12 @@ Earlier acceptance rows that name an address or page this spec removes. Their hi
 | AC-71 | 8 | `#/agent/refine/deck/<id>` of a deck without a presentation that the test created with one turn | it is opened | its thread with the turn shows, not `Not found` | holdout |
 | AC-72 | 5 | a case study of the pack | `Edit` is pressed, one sentence added, saved and the page reloaded | the sentence shows | holdout |
 | AC-73 | 9 | the pack before and after slice 9 | stored universes, programmes and drafts are counted | the same numbers | holdout |
+| AC-76 | 10 | a theme of the test with a finished run, companies rated High, Medium, Low and None, not approved | `Save or send` is pressed on Results | the target is `A saved universe`, the three boxes are ticked with the counts of the ratings, None is not offered, and `These ratings are not approved yet.` shows | holdout |
+| AC-77 | 10 | as AC-76, all companies known to the portfolio data | `Low exposure` is unticked, a new name typed, `Save` pressed, and `#/library?kind=lists` opened and reloaded | a list with that name holds exactly the companies rated High and Medium | holdout |
+| AC-78 | 10 | the universe saved in AC-77 | Companies of a new Argus extraction is opened and that universe chosen under the saved universes | exactly its companies are chosen | holdout |
+| AC-79 | 10 | as AC-76, companies of the house universe | they are sent to `New programme` with a name, and `#/engagements/universes` is opened | the programme is there and its companies are proposed, not confirmed | holdout |
+| AC-80 | 10 | as AC-76 | all three boxes are unticked | the button is locked | holdout |
+| AC-81 | 10 | the ratings of a theme before and after AC-77 | they are compared | the same ratings, reasons and sources | holdout |
 | AC-74 | 1 to 9 | `#/transition/reference` | it is compared with `main` before the slices | no difference except from `shadcn-look` and slice 1 | evaluator |
 
-Must not change: the review panel (AC-16, AC-17), the keys of the review (AC-20), who may approve (AC-32, AC-59, AC-60), stored drafts, universes and programmes (AC-73), the Reference Library (AC-74), what a run does once it is started (AC-56).
+Must not change: the review panel (AC-16, AC-17), the keys of the review (AC-20), who may approve (AC-32, AC-59, AC-60), stored drafts, universes and programmes (AC-73), the page Thematic universes (`stewardiq-stewardos` AC-90, 92, 95), the ratings of a theme (AC-81), the Reference Library (AC-74), what a run does once it is started (AC-56).

@@ -84,6 +84,7 @@ def search_library(
     q: Annotated[str, Query(max_length=200)] = "",
     kind: Kind | None = None,
     company: str | None = None,
+    run: str | None = None,
     status: str | None = None,
     offset: Offset = 0,
     limit: Annotated[int | None, Query(ge=1, le=ROWS_OF_ONE)] = None,
@@ -97,7 +98,9 @@ def search_library(
 ) -> LibraryAnswer:
     """One search over the four kinds, newest first; every word must be found. Without `kind` each holds its first 10 rows,
     with it up to 100 from `offset`. `status` filters `values`, `results` and, with `Hidden`, `documents` when `kind`
-    names them. A list belongs to no company, so `company` leaves none."""
+    names them. A list belongs to no company, so `company` leaves none. `run` (a run id) keeps what that run produced or
+    cites: the documents a value of it quotes, its values and itself as the only result, with no lists and no passages;
+    an unknown run is a 404."""
     words = q.split()
 
     def rows(of: Kind) -> int:
@@ -109,17 +112,19 @@ def search_library(
     if kind is None:
         offset = 0
     runs, links = run_store.list_runs(), cache(lambda: catalog.used_by(run_store, reports))
-    sources = collections.Sources() if company else collections.Sources(
+    if run is not None and not any(r.run_id == run for r in runs):
+        raise HTTPException(404, "Run not found")
+    sources = collections.Sources() if company or run else collections.Sources(
         universes=catalog.universes(settings.runs_dir), taxonomies=taxonomies.list_all(), datasets=_datasets(settings),
         portfolios=portfolios.list_portfolios() if "holdings_reader" in user.roles else [])
     with transaction(require_dsn(settings)) as session:
         cid = _company(session, company)
         return LibraryAnswer(
-            passages=passages.passages(session, content, q, company=cid) if words and kind in (None, "documents") and wanted("documents") is None else None,
-            documents=search.documents(session, words, company=cid, hidden=wanted("documents") == search.HIDDEN, offset=offset, limit=rows("documents")),
-            values=search.values(session, words, company=cid, status=wanted("values"), offset=offset, limit=rows("values")),
-            results=collections.results(session, runs, links, words, company=cid, status=wanted("results"), offset=offset, limit=rows("results")),
-            lists=collections.LibraryLists(total=0, rows=[]) if cid else collections.lists(
+            passages=passages.passages(session, content, q, company=cid) if words and kind in (None, "documents") and wanted("documents") is None and run is None else None,
+            documents=search.documents(session, words, company=cid, hidden=wanted("documents") == search.HIDDEN, offset=offset, limit=rows("documents"), run=run),
+            values=search.values(session, words, company=cid, status=wanted("values"), offset=offset, limit=rows("values"), run=run),
+            results=collections.results(session, runs, links, words, company=cid, status=wanted("results"), offset=offset, limit=rows("results"), run=run),
+            lists=collections.LibraryLists(total=0, rows=[]) if cid or run else collections.lists(
                 session, sources, runs, links, words, offset=offset, limit=rows("lists")))
 
 

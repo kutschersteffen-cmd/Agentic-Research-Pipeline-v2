@@ -10,7 +10,7 @@ export type Reading = S["DocumentReading"];
 
 const PAGE_ROWS = 50;
 
-export const searchLibrary = async (query: { q: string; kind?: Kind; status?: string; offset?: number }, signal?: AbortSignal) =>
+export const searchLibrary = async (query: { q: string; kind?: Kind; status?: string; company?: string; run?: string; offset?: number }, signal?: AbortSignal) =>
   unwrap(await typedApi.GET("/api/data-hub/library", { params: { query: { ...query, limit: query.kind ? PAGE_ROWS : undefined } }, signal }));
 
 const doc = (doc_id: string) => ({ params: { path: { doc_id } } });

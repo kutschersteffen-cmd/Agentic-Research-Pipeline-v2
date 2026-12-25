@@ -13,7 +13,6 @@ import { ArgusReview } from "../src/pages/ArgusReview";
 import { ArgusRunSuggestions } from "../src/pages/ArgusRunSuggestions";
 import { ArgusView } from "../src/pages/ArgusView";
 import { BackgroundAgents } from "../src/pages/BackgroundAgents";
-import { DataLibrary } from "../src/pages/DataLibrary";
 import { Drivers } from "../src/pages/Drivers";
 import { EmergingThemesDetector } from "../src/pages/EmergingThemesDetector";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
@@ -53,7 +52,6 @@ const PAGES: [string, () => ReactElement][] = [
   ["Inspector", () => <ArgusInspector runId={null} companyId={null} fieldId={null} />],
   ["Run history", () => <RunHistory search="" />],
   ["Open reviews", () => <ArgusReview runId={null} itemKey={null} />],
-  ["Documents", () => <DataLibrary initialTab="parsed" />],
   ["Presentations", () => <ReportBuilder openId={null} onOpen={nothing} onSelection={nothing} />],
   ["RFP answers", () => <RfpAnswers projectId={null} onOpen={nothing} onSelection={nothing} />],
   ["Background Agents", () => <BackgroundAgents />],

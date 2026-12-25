@@ -35,7 +35,6 @@ import type {
   RfpLibraryEntry,
   RfpProject,
   RfpProjectSummary,
-  RefineDocument,
   RefineThread,
   RefineTurn,
   RefineTurnOut,
@@ -414,7 +413,6 @@ export const api = {
     }
   },
   listRefineThreads: () => request<RefineThread[]>("/api/refine/threads"),
-  listRefineDocuments: () => request<RefineDocument[]>("/api/refine/documents"),
   listRefineTurns: (kind: string, docId: string) => request<RefineTurn[]>(`/api/refine/${kind}/${encodeURIComponent(docId)}/turns`),
   getRefineTurn: (turnId: number) => request<RefineTurnOut>(`/api/refine/turns/${turnId}`),
   getDeckHtml: async (reportId: string) => (await authFetch(`${API_BASE}/api/reports/${encodeURIComponent(reportId)}/deck/html`)).text(),

@@ -10,7 +10,7 @@ import { PanelHost } from "./PanelHost";
 
 const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const doc = (n: number) => ({ doc_id: `d${n}`, title: `Report ${n}`, company_id: "RWE", company: "RWE AG", kind: "annual_report", format: "HTML", published_at: "2025-03-20", added_at: "2025-04-01T08:00:00Z", values: n, hidden: false, read: true });
-const value = { fact_id: 7, company_id: "RWE", company: "RWE AG", field: "Scope 3 emissions", value: 41, unit: "Mt", year: 2024, status: "To review", source: null, doc_id: "d1", page: 2, updated_at: "2025-04-01T08:00:00Z" };
+const value = { fact_id: 7, company_id: "RWE", company: "RWE AG", field: "Scope 3 emissions", value: 41, unit: "Mt", year: 2024, status: "To review", source: null, doc_id: "d1", page: 2, basis: "", updated_at: "2025-04-01T08:00:00Z" };
 const answer = (over: object = {}) => ({
   passages: null,
   documents: { total: 12, rows: Array.from({ length: 10 }, (_, i) => doc(i + 1)) },
@@ -28,6 +28,7 @@ let library: (q: URLSearchParams) => unknown;
 let check: unknown;
 let readings: unknown[];
 let hiddenDoc = false;
+let pageOne = "First page.";
 let sentForm: Record<string, unknown> = {};
 
 beforeEach(() => {
@@ -40,6 +41,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; this.dispatchEvent(new Event("close")); };
   library = () => answer();
   hiddenDoc = false;
+  pageOne = "First page.";
   readings = [{ doc_id: "new", status: "ready", pages_read: 3, pages: 3, error: null }];
   check = { name: "report.pdf", company_id: "RWE", company: "RWE AG", kind: "annual_report", year: 2024, existing: null, problem: null };
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
@@ -49,11 +51,12 @@ beforeEach(() => {
     const method = req?.method ?? init?.method ?? "GET";
     const path = url.pathname.replace("/api/data-hub/library", "");
     calls.push({ method, path, search: url.searchParams, form: sentForm });
+    if (url.pathname === "/api/companies/c-1") return json({ id: "c-1", name: "RWE AG" });
     if (url.pathname === "/api/company-list") return json({ total: 1, rows: [{ id: "EON", name: "E.ON SE" }], countries: [] });
     if (path === "") return json(library(url.searchParams));
     if (path === "/documents/d1/hide") { hiddenDoc = true; return json(null, 204); }
     if (path === "/documents/d1") return json({ ...doc(1), hidden: hiddenDoc, pages: 3, source_url: null, file_url: null, value_rows: [value], used_by: [{ kind: "run", id: "r1", label: "Capex run" }, { kind: "company", id: "c-1", label: "RWE AG" }] });
-    if (path === "/documents/d1/text") return json({ page: Number(url.searchParams.get("page")), text: url.searchParams.get("page") === "2" ? TEXT : "First page." });
+    if (path === "/documents/d1/text") return json({ page: Number(url.searchParams.get("page")), text: url.searchParams.get("page") === "2" ? TEXT : pageOne });
     if (path === "/documents/d1/find") return json({ matches: [{ page: 2, text: "Scope 3 emissions were reduced" }] });
     if (path === "/values/7") return json({ ...value, document: "Report 1", quote: QUOTE, withdrawn: false, current_fact_id: null, review: { run_id: "r1", item_key: "a b" }, used_by: [{ kind: "company", id: "c-1", label: "RWE AG" }] });
     if (path === "/documents/check") return json(check);
@@ -94,11 +97,21 @@ describe("the search (AC-60, AC-61, AC-63)", () => {
   it("one kind alone asks for that kind and offers its statuses", async () => {
     open("/library?kind=values");
     expect(await screen.findByText(/Checked by a person: 3 · Taken over by ARP: 2 · To review: 1/)).toBeTruthy();
-    expect(calls[0].search.get("kind")).toBe("values");
+    expect(calls.some((c) => c.search.get("kind") === "values")).toBe(true);
     expect(screen.getAllByRole("table")).toHaveLength(1);
     fireEvent.click(screen.getByRole("radio", { name: /^Results/ }));
     await waitFor(() => expect(calls.at(-1)!.search.get("kind")).toBe("results"));
     expect(where().get("kind")).toBe("results");
+  });
+
+  it("filters by company and by result, keeps both in the address and asks the server for them (new-screens AC-40)", async () => {
+    open("/library?kind=documents&company=c-1&run=r1");
+    expect(await screen.findByText("Company: RWE AG")).toBeTruthy();
+    const asked = calls.find((c) => c.search.get("kind") === "documents")!;
+    expect([asked.search.get("company"), asked.search.get("run")]).toEqual(["c-1", "r1"]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Company: RWE AG" }));
+    await waitFor(() => expect(where().get("company")).toBeNull());
+    expect(where().get("run")).toBe("r1");
   });
 
   it("says how much was searched when nothing is found, and clears the search", async () => {
@@ -123,11 +136,65 @@ describe("a document and a value (AC-62, AC-66)", () => {
     open(`/library/document/d1?${new URLSearchParams({ page: "2", mark: QUOTE })}`);
     await waitFor(() => expect(document.querySelector(".lib-text mark")?.textContent).toBe("Scope 3 emissions\nwere reduced by 10.6%."));
     const pane = screen.getByRole("tabpanel", { name: "Document" });
-    expect(within(pane).getByRole("link", { name: "Scope 3 emissions, 2024" }).getAttribute("href")).toBe("#/library/value/7");
+    expect(within(pane).getByRole("link", { name: "Value page: Scope 3 emissions, 2024" }).getAttribute("href")).toBe("#/library/value/7");
     expect(within(pane).getByRole("link", { name: "Capex run" }).getAttribute("href")).toBe("#/argus/runs?run=r1");
     fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
     expect(await screen.findByText("First page.")).toBeTruthy();
     expect(where().get("page")).toBe("1");
+  });
+
+  it("a value in the panel shows its place in the text (new-screens AC-38)", async () => {
+    open("/library/document/d1");
+    fireEvent.click(await screen.findByRole("button", { name: /Scope 3 emissions/ }));
+    await waitFor(() => expect(where().get("page")).toBe("2"));
+    expect(where().get("mark")).toBe(QUOTE);
+    await waitFor(() => expect(document.querySelector(".lib-text mark")?.textContent).toBe("Scope 3 emissions\nwere reduced by 10.6%."));
+  });
+
+  it("closes the file header of a filing and starts the text with the cover (new-screens AC-37)", async () => {
+    pageOne = "0001234567 ACCESSION 2026\nUNITED STATES SECURITIES AND EXCHANGE COMMISSION\nWashington, D.C.";
+    open("/library/document/d1");
+    const fold = (await screen.findByText("File header")).closest("details")!;
+    expect(fold.open).toBe(false);
+    expect(fold.textContent).toContain("0001234567 ACCESSION 2026");
+    expect(document.querySelector(".lib-text")!.textContent!.startsWith("UNITED STATES SECURITIES AND EXCHANGE COMMISSION")).toBe(true);
+  });
+
+  it("a value row shows the value in bold with its field and entry below, marks the pressed row and says when the quote is not on the page (new-screens AC-54)", async () => {
+    const row = { ...value, field: "severance_cap", value: "cash" };
+    const rows = [{ ...row, fact_id: 7, basis: "Base Salary" }, { ...row, fact_id: 8, basis: "Bonus" }, { ...row, fact_id: 9, field: "Paid in", value: "short_term", basis: "object:pay_component:base-salary" }, { ...row, fact_id: 10, field: "Risk factor", value: "eu_taxonomy", basis: "r10" }, { ...row, fact_id: 11, field: "Target", value: 25, basis: "Absolute Scope 1 and 2 target: 25% reduction by 2030" }];
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL((input instanceof Request ? input.url : String(input)), "http://localhost");
+      if (url.pathname === "/api/data-hub/library/documents/d1") return json({ ...doc(1), pages: 3, source_url: null, file_url: null, value_rows: rows, used_by: [] });
+      if (url.pathname === "/api/data-hub/library/values/8") return json({ ...rows[1], document: "Report 1", quote: "This sentence is not on the page.", withdrawn: false, current_fact_id: null, review: null, used_by: [] });
+      return base(input, init);
+    });
+    open("/library/document/d1");
+    const pane = within(await screen.findByRole("tabpanel", { name: "Document" }));
+    const first = await pane.findByRole("button", { name: /Base Salary/ });
+    expect(first.querySelector("strong")?.textContent).toBe("cash");
+    expect(first.textContent).toContain("Severance cap, Base Salary"); // words, not the code
+    expect(first.getAttribute("aria-pressed")).toBe("false");
+    expect(pane.getByRole("button", { name: /Paid in, Base salary/ }).querySelector("strong")?.textContent).toBe("Short term"); // the object's name and the value as words, no keys
+    expect(pane.getByRole("button", { name: /Risk factor/ }).textContent).toContain("EU taxonomyRisk factor"); // a bare key such as r10 is left out
+    expect(pane.getByRole("button", { name: /Absolute Scope 1 and 2 target/ }).querySelector(".lib-entry")?.textContent).toBe("Target, Absolute Scope 1 and 2 target: 25% reduction by 2030"); // a sentence with a colon keeps its beginning
+    const second = pane.getByRole("button", { name: /Bonus/ });
+    fireEvent.click(second);
+    await waitFor(() => expect(second.getAttribute("aria-pressed")).toBe("true"));
+    expect(first.getAttribute("aria-pressed")).toBe("false");
+    expect(await screen.findByText("The passage was not found word for word on this page.")).toBeTruthy();
+  });
+
+  it("opens the file header when the marked passage is inside it, and shows all text without the cover words", async () => {
+    pageOne = "0001234567 ACCESSION 2026\nUNITED STATES SECURITIES AND EXCHANGE COMMISSION";
+    open(`/library/document/d1?${new URLSearchParams({ page: "1", mark: "ACCESSION 2026" })}`);
+    expect(((await screen.findByText("File header")).closest("details"))!.open).toBe(true);
+    cleanup();
+    pageOne = "Just a letter.";
+    open("/library/document/d1");
+    await screen.findByText("Just a letter.");
+    expect(screen.queryByText("File header")).toBeNull();
   });
 
   it("searches in the document and goes to the hit", async () => {

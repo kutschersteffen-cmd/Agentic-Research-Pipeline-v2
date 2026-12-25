@@ -57,7 +57,7 @@ export const writtenAmount = (f: Amount): string | null => (fieldAmount(f) ? `${
 export function valueLabel(f: Amount & Pick<ExtractedField, "value_state" | "not_found_reason">): string {
   const text = isNumeric(f.value) ? grouped(valueText(f.value), f.unit) : codeText(valueText(f.value));
   // Only a number takes the unit: the extractor may leave "%" on a yes/no answer or "USD million" on a category.
-  const withUnit = (v: string) => (f.unit && isNumeric(f.value) ? `${v} ${f.unit}` : v);
+  const withUnit = (v: string) => (f.unit && isNumeric(f.value) ? `${v} ${Number(f.value) === 1 ? f.unit.replace(/^(years|months|weeks|days|quarters)$/i, (u) => u.slice(0, -1)) : f.unit}` : v);
   switch (f.value_state) {
     case "not_found": return EXCLUDED_LABEL[f.not_found_reason ?? ""] ?? "not disclosed";
     case "not_applicable": return "not applicable";

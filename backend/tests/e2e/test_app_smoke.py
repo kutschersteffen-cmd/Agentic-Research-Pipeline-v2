@@ -120,8 +120,8 @@ def test_list_pane_on_argus(page):
     assert pane.get_by_role("heading", level=2).first.text_content() == "Argus View"  # shown in capitals
     links = pane.get_by_role("link")
     got = {links.nth(i).inner_text().split("\n")[0].strip(): links.nth(i).get_attribute("href") for i in range(links.count())}
-    assert [got[k] for k in ("Overview", "Run history", "Research Desk", "Documents", "ESG")] == [
-        "#/argus", "#/argus/runs", "#/argus/desk", "#/argus/docs", "#/argus/projects/esg"]
+    assert [got[k] for k in ("Overview", "Run history", "Research Desk", "ESG")] == [
+        "#/argus", "#/argus/runs", "#/argus/desk", "#/argus/projects/esg"]
     assert pane.get_by_role("link", name="New extraction").get_attribute("href") == "#/argus/new"
     assert pane.get_by_role("link", name="New project").get_attribute("href") == "#/argus/projects/new"
     assert next(href for name, href in got.items() if name.startswith("Open reviews")) == "#/argus/review"  # its count may follow the name
