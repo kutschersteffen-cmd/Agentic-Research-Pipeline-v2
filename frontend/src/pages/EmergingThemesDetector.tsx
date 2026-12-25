@@ -203,7 +203,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
       </Fold>
 
       {scheduleError && !schedule && (
-        <Fold title="Automatic schedule"><LoadError what="The schedule" error={scheduleError} onRetry={loadSchedule} /></Fold>
+        <Fold title="Automatic schedule" open><LoadError what="The schedule" error={scheduleError} onRetry={loadSchedule} /></Fold>
       )}
       {schedule && (
         <Fold title="Automatic schedule" summary={schedule.enabled ? `Every ${schedule.interval_hours} hours` : "Off"}>
