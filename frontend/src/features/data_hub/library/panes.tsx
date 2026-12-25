@@ -27,6 +27,8 @@ function UsedBy({ uses }: { uses: Use[] }) {
   );
 }
 
+const entryLine = (v: S["LibraryDocumentPage"]["value_rows"][number]) => [fieldWords(v.field), entryWords(v.basis)].filter(Boolean).join(", ");
+
 /** The right panel of a document: what it is, the values from it, and what uses it. */
 export function DocumentPane({ doc, onJump }: { doc: S["LibraryDocumentPage"]; onJump: (factId: number, page: number | null) => void }) {
   const [pressed, setPressed] = useState<number | null>(null);
@@ -49,8 +51,8 @@ export function DocumentPane({ doc, onJump }: { doc: S["LibraryDocumentPage"]; o
               {doc.value_rows.map((v) => (
                 <li key={v.fact_id} data-pressed={pressed === v.fact_id || undefined}>
                   <button type="button" className="lib-value" aria-pressed={pressed === v.fact_id} onClick={() => { setPressed(v.fact_id); onJump(v.fact_id, v.page); }}>
-                    <strong title={shownValue(v.value, v.unit)}>{typeof v.value === "string" ? valueWords(shownValue(v.value, v.unit)) : shownValue(v.value, v.unit)}</strong>
-                    <span>{[fieldWords(v.field), entryWords(v.basis)].filter(Boolean).join(", ")}</span>
+                    <strong>{typeof v.value === "string" ? valueWords(shownValue(v.value, v.unit)) : shownValue(v.value, v.unit)}</strong>
+                    <span className="lib-entry" title={entryLine(v)}>{entryLine(v)}</span>
                     <span className="muted">{[v.year, v.page && `p. ${v.page}`].filter(Boolean).join(" · ")}</span>
                   </button>
                   <a href={valueHref(v.fact_id)} aria-label={`Value page: ${v.field}${v.year ? `, ${v.year}` : ""}`}>Details</a>

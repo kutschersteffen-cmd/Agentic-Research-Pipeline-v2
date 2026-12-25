@@ -99,9 +99,10 @@ const SLUG = /^[a-z0-9]+([_-][a-z0-9]+)+$/;
 /** A stored text value as words (`eu_taxonomy` → `EU taxonomy`); a sentence stays as it is. */
 export const valueWords = (text: string): string => (SLUG.test(text) ? slugWords(text) : text);
 
-/** What a value is about within its field, as words: `object:pay_component:base-salary` is `Base salary`; a bare key such as `r10` says nothing and is left out. */
+/** What a value is about within its field, as words: `object:pay_component:base-salary` is `Base salary`; a bare key such as `r10` says nothing and is left out.
+ * Any other text, a sentence with a colon in it too, stays as it is. */
 export function entryWords(basis: string): string {
-  const named = basis.split(":").pop() ?? "";
+  const named = basis.startsWith("object:") ? basis.slice("object:".length).split(":").pop() ?? "" : basis;
   if (/^[a-z]{1,2}\d+$/i.test(named)) return "";
-  return SLUG.test(named) ? slugWords(named) : named;
+  return basis.startsWith("object:") && SLUG.test(named) ? slugWords(named) : named;
 }

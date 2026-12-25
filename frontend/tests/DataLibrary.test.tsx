@@ -162,7 +162,7 @@ describe("a document and a value (AC-62, AC-66)", () => {
 
   it("a value row shows the value in bold with its field and entry below, marks the pressed row and says when the quote is not on the page (new-screens AC-54)", async () => {
     const row = { ...value, field: "severance_cap", value: "cash" };
-    const rows = [{ ...row, fact_id: 7, basis: "Base Salary" }, { ...row, fact_id: 8, basis: "Bonus" }, { ...row, fact_id: 9, field: "Paid in", value: "short_term", basis: "object:pay_component:base-salary" }, { ...row, fact_id: 10, field: "Risk factor", value: "eu_taxonomy", basis: "r10" }];
+    const rows = [{ ...row, fact_id: 7, basis: "Base Salary" }, { ...row, fact_id: 8, basis: "Bonus" }, { ...row, fact_id: 9, field: "Paid in", value: "short_term", basis: "object:pay_component:base-salary" }, { ...row, fact_id: 10, field: "Risk factor", value: "eu_taxonomy", basis: "r10" }, { ...row, fact_id: 11, field: "Target", value: 25, basis: "Absolute Scope 1 and 2 target: 25% reduction by 2030" }];
     const base = vi.mocked(fetch).getMockImplementation()!;
     vi.mocked(fetch).mockImplementation(async (input, init) => {
       const url = new URL((input instanceof Request ? input.url : String(input)), "http://localhost");
@@ -178,6 +178,7 @@ describe("a document and a value (AC-62, AC-66)", () => {
     expect(first.getAttribute("aria-pressed")).toBe("false");
     expect(pane.getByRole("button", { name: /Paid in, Base salary/ }).querySelector("strong")?.textContent).toBe("Short term"); // the object's name and the value as words, no keys
     expect(pane.getByRole("button", { name: /Risk factor/ }).textContent).toContain("EU taxonomyRisk factor"); // a bare key such as r10 is left out
+    expect(pane.getByRole("button", { name: /Absolute Scope 1 and 2 target/ }).querySelector(".lib-entry")?.textContent).toBe("Target, Absolute Scope 1 and 2 target: 25% reduction by 2030"); // a sentence with a colon keeps its beginning
     const second = pane.getByRole("button", { name: /Bonus/ });
     fireEvent.click(second);
     await waitFor(() => expect(second.getAttribute("aria-pressed")).toBe("true"));
