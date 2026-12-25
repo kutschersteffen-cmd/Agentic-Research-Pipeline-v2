@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
+import { EmptyCard } from "../../../components/EmptyCard";
 import { Icon } from "../../../components/Icon";
 import { PageBar } from "../../../components/PageBar";
 import { SortHead, sortedAs } from "../../../components/ui/SortHead";
@@ -16,7 +17,7 @@ import { LoadError } from "../../../components/LoadError";
 
 const SEARCH_DELAY_MS = 300;
 const SORTED = [["name", "Company"], ["sector", "Sector"], ["country", "Country"]] as const;
-const EMPTY: Record<Scope, string> = { coverage: "No companies in your coverage yet.", held: "No portfolio holds a company yet.", all: "No company matches." };
+const EMPTY = { coverage: "No companies in your coverage yet.", held: "No portfolio holds a company yet." };
 
 /** `#/companies` (spec research-workbench, slice 3): one table of companies, scoped to My coverage, Held or All companies, with search and
  * one Filter button. All companies reads the server a page at a time as the table is scrolled; the other scopes are loaded whole. */
@@ -109,7 +110,11 @@ export function CompaniesPage() {
       </header>
       {saved && <p className="muted">{saved.name}</p>}
       {error && <LoadError what={onServer || shown === "held" ? "The companies" : "The company groups"} error={error} />}
-      {!error && rows.length === 0 && (onServer ? list.isSuccess : true) && <p className="muted">{typed || nace || country ? "No company matches." : EMPTY[shown ?? "all"]}</p>}
+      {!error && rows.length === 0 && (onServer ? list.isSuccess : true) && (
+        scope === "all" && !saved && !typed && !q && !nace && !country && !list.isPlaceholderData
+          ? <EmptyCard title="No companies loaded yet" text="They come in with the files you load in Feeds."><a className="button-link btn-primary" href="#/feeds"><Icon name="Upload" />Open Feeds</a></EmptyCard>
+          : <p className="muted">{typed || nace || country || saved || scope === "all" ? "No company matches." : EMPTY[scope]}</p>
+      )}
       {rows.length > 0 && (
         <div className="scroll-box scroll-page">
           <table className="co-table co-list">
