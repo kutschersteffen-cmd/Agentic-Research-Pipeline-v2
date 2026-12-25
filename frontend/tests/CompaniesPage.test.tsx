@@ -82,6 +82,16 @@ describe("the company list (AC-21..24)", () => {
     expect(listCalls().filter((c) => c.search.get("q") && c.search.get("q") !== "RWE")).toHaveLength(0);
   });
 
+  it("with no company loaded it names the next step; a search without a hit says so", async () => {
+    listAnswer = () => page(0, 0, 0);
+    renderPage("/companies?scope=all");
+    expect(await screen.findByText("No companies loaded yet")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Feeds" }).getAttribute("href")).toBe("#/feeds");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "xyz" } });
+    expect(screen.getByText("No company matches.")).toBeTruthy();
+    expect(screen.queryByText("No companies loaded yet")).toBeNull();
+  });
+
   it("AC-22: reaching the end of the table asks for the next 100 rows, once", async () => {
     let reachEnd: () => void = () => undefined;
     vi.stubGlobal("IntersectionObserver", class {
