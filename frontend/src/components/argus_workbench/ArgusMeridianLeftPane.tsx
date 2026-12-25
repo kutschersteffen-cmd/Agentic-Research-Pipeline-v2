@@ -23,7 +23,6 @@ const ALL_EXTRACTIONS: [string, string][] = [
   ["#/argus/review", "Open reviews"],
   ["#/argus/runs", "Run history"],
   ["#/argus/desk", "Research Desk"],
-  ["#/argus/docs", "Documents"],
 ];
 
 /** The extraction page a run address stands for. */

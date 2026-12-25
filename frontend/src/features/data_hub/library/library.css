@@ -86,3 +86,5 @@
   .lib-confirm { grid-template-columns: minmax(0, 1fr); }
   .lib-text { max-height: none; }
 }
+.lib-head { max-height: 240px; margin: 0; overflow: auto; color: var(--arp-ink2); font: 12px/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.lib-values li > button { text-align: left; }

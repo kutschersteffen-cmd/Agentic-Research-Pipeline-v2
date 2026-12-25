@@ -39,7 +39,6 @@ export const ARGUS_GROUPS: SidebarGroup[] = [
       ["#/argus/runs", "Run history"],
       ["#/argus/inspector", "Inspector"],
       ["#/argus/desk", "Research Desk"],
-      ["#/argus/docs", "Documents"],
     ],
   },
 ];
