@@ -1,9 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { scanTurnDisclosure } from "../../lib/disclosureGuard";
 import { copyTurnToClipboard, downloadTurnFile, type TurnFileFormat } from "../../lib/turnExport";
 import type { AgentTurn } from "../../types";
 import { markPressed } from "../../lib/pressedButton";
 import { Icon } from "../../components/Icon";
+import { Menu, MenuItem } from "../../components/ui/Menu";
 import { apiMessage } from "../../lib/apiError";
 
 const FILES: { fmt: TurnFileFormat; label: string }[] = [
@@ -22,39 +23,13 @@ export function DisclosureNote({ turn }: { turn: AgentTurn }) {
   );
 }
 
-/** Export of one answer: Excel, PowerPoint, Word, PDF, or the text on the clipboard. The menu lies over the page and moves nothing. */
+/** Export of one answer: Excel, PowerPoint, Word, PDF, or the text on the clipboard. */
 export function ExportMenu({ turn }: { turn: AgentTurn }) {
-  const [open, setOpen] = useState(false);
   const [state, setState] = useState<{ busy?: boolean; note?: string; error?: string }>({});
   const box = useRef<HTMLSpanElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const menu = useId();
-  // Under an answer the menu opens upwards, except where the conversation has no room above: there it opens below, and scrolls into view.
-  useLayoutEffect(() => {
-    const pop = open && box.current?.querySelector<HTMLElement>(".ag-pop");
-    if (!pop) return;
-    const top = box.current!.closest(".ag-conv")?.getBoundingClientRect().top ?? 0;
-    if (pop.getBoundingClientRect().top < top) pop.dataset.below = "";
-    pop.scrollIntoView?.({ block: "nearest" });
-  }, [open]);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setOpen(false);
-      button.current?.focus();
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
-  }, [open]);
 
   async function run(work: () => Promise<unknown>, note?: string) {
-    setOpen(false);
-    button.current?.focus();
-    markPressed(button.current!); // the choice was made in the menu, which is closed now
+    markPressed(box.current!.querySelector("button")!); // the choice was made in the menu
     setState({ busy: true });
     try {
       await work();
@@ -70,18 +45,12 @@ export function ExportMenu({ turn }: { turn: AgentTurn }) {
   }, [state.note]);
   return (
     <span className="ag-export" ref={box}>
-      <button ref={button} type="button" className="secondary ag-btn" aria-expanded={open} aria-controls={menu} disabled={state.busy || scanTurnDisclosure(turn).hasBlock} aria-busy={state.busy}
-        onClick={() => { setState({}); setOpen((v) => !v); }}>
-        <Icon name="Download" />{state.note ?? "Export"}
-      </button>
-      {open && (
-        <span className="ag-pop" id={menu} role="group" aria-label="Export as">
-          {FILES.map(({ fmt, label }) => <button key={fmt} type="button" onClick={() => void run(() => downloadTurnFile(turn, fmt))}>{label}</button>)}
-          <button type="button" onClick={() => void run(() => copyTurnToClipboard(turn), "Copied")}><Icon name="Copy" />Copy the text</button>
-        </span>
-      )}
+      <Menu className="secondary ag-btn" label={<><Icon name="Download" />{state.note ?? "Export"}</>} align="right" disabled={scanTurnDisclosure(turn).hasBlock} busy={state.busy}>
+        {FILES.map(({ fmt, label }) => <MenuItem key={fmt} onClick={() => void run(() => downloadTurnFile(turn, fmt))}>{label}</MenuItem>)}
+        <MenuItem onClick={() => void run(() => copyTurnToClipboard(turn), "Copied")}><Icon name="Copy" />Copy the text</MenuItem>
+      </Menu>
       <span className="visually-hidden" role="status">{state.note}</span>
-      {state.error && <span className="ag-pop error-text" role="alert">{state.error}</span>}
+      {state.error && <span className="ag-export-error error-text" role="alert">{state.error}</span>}
     </span>
   );
 }

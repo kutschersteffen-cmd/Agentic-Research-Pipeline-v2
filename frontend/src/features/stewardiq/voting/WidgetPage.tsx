@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Toast, type Said } from "../../../components/ui/Toast";
 import { paletteStyle } from "../../../components/charts/palettes";
 import { ShowSwitch } from "../../../components/charts/widget/Widget";
 import { moved } from "../../../components/charts/widget/grid";
@@ -27,7 +28,6 @@ import { MOST_WIDGETS, useLayout } from "./useLayout";
 import { useAddress } from "./useAddress";
 import { PANEL, useRightPanel } from "./useRightPanel";
 import { VotesFile } from "./VotesFile";
-import { useToast } from "./useToast";
 import type { ChartStyle } from "./useChartStyle";
 import type { NameOf } from "./names";
 
@@ -73,7 +73,8 @@ export function WidgetPage({ page, votes, names, style, onStyle, onOpenPage }: {
   const { draft } = layout;
 
   const { panel, setPanel, open, close: closePanel, edited, detail, votesOf, openDetail } = useRightPanel(page, company, draft?.widgets);
-  const [said, setSaid] = useToast();
+  /** `removed`: the widget that was taken away, where it stood and from which layout. */
+  const [said, setSaid] = useState<(Said & { removed?: { widget: Widget; at: number; from: string } }) | null>(null);
   const [looks, setLooks] = useState<Record<string, Look>>({});
   const lookOf = (id: string) => looks[id] ?? FIRST_LOOK;
   const changeLook = useStableCallback((id: string, change: Partial<Look>) => setLooks({ ...looks, [id]: { ...lookOf(id), ...change } }));
@@ -111,7 +112,7 @@ export function WidgetPage({ page, votes, names, style, onStyle, onOpenPage }: {
   const remove = (w: Widget) => {
     layout.remove(w);
     if (panel?.kind === "widget" && panel.id === w.id) closePanel();
-    setSaid({ text: "Widget removed.", of: draft.key, undo: () => { layout.change(widgets); setSaid(null); } });
+    setSaid({ text: "Widget removed.", removed: { widget: w, at: widgets.indexOf(w), from: draft.key } });
   };
   const move = (w: Widget, by: number) => layout.change(moved(widgets, w.id, widgets.indexOf(w) + by));
   const makeFile = file ? null : (format: FileFormat, title: string, of: Widget[]) => { setFile({ format, title, widgets: of }); setSaid({ text: "The file is being made.", lasting: true }); };
@@ -123,6 +124,9 @@ export function WidgetPage({ page, votes, names, style, onStyle, onOpenPage }: {
     return saveFile(file!.format, { title: file!.title, scope_text: [draft.title, scope(filters.year)].join(". "), widgets: sheets, color }).then(() => endFile("The file is saved."), (e: Error) => endFile(apiMessage(e)));
   };
   const endFile = (text: string) => { setFile(null); setSaid({ text }); };
+  const gone = said?.removed;
+  const mayUndo = gone?.from === draft.key && widgets.length < MOST_WIDGETS; // else another layout was opened, or the place is taken
+  const shownMessage = !gone ? said : mayUndo ? { text: said.text, undo: () => layout.change(widgets.toSpliced(gone.at, 0, gone.widget)) } : null;
   const withTables = widgets.filter((w) => hasChart(w.kind));
   const allTables = withTables.length > 0 && withTables.every((w) => w.table);
   const actions = (w: Widget) => ({
@@ -173,7 +177,7 @@ export function WidgetPage({ page, votes, names, style, onStyle, onOpenPage }: {
       </PanelPortal>
       {file && !file.read && <VotesFile widgets={file.widgets} format={file.format} aboutOf={aboutOf} palette={style.palette} lookOf={lookOf} onDrawn={(sheets) => void sendFile(sheets)} onFailed={endFile}
         votes={votes} selected={current} filters={filters} names={names} values={style.values} company={company} comparing={comparing} />}
-      <div className="va-toast" role="status" data-shown={said !== null || undefined}>{said?.text}{said?.undo && said.of === draft.key && <button type="button" onClick={said.undo}>Undo</button>}</div>
+      <Toast said={shownMessage} onGone={() => setSaid(null)} />
     </div>
     </DetailsContext.Provider>
     </OpenPageContext.Provider>

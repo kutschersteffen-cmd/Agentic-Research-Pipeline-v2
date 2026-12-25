@@ -76,7 +76,7 @@ describe("?", () => {
     const kbds = [...dialog.querySelectorAll("kbd")].map((k) => k.textContent);
     for (const k of ["⌘K", "G", "I", "J", "K", "A", "O", "R", "/"]) expect(kbds).toContain(k);
     expect(kbds).not.toContain("E");
-    fireEvent(dialog, new Event("close"));
+    fireEvent.keyDown(dialog, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

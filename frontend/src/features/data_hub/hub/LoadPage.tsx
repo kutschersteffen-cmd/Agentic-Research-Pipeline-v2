@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { API_BASE } from "../../../api/client";
 import { FileLink } from "../../../components/FileLink";
-import { Modal } from "../../../components/Modal";
+import { Question } from "../../../components/ui/Modal";
 import { isNotFound } from "../../../lib/apiError";
 import { when } from "../../../lib/runs";
 import { useHubAccess } from "../release/access";
@@ -59,13 +59,14 @@ function Content({ load }: { load: LoadDetail }) {
 function AskUndo({ load, onClose }: { load: LoadDetail; onClose: () => void }) {
   const undo = useStep(() => undoLoad(load.load_id), onClose);
   return (
-    <Modal title="Undo this load?" onClose={onClose} compact noClose>
-      <p>{load.rows === 1 ? "1 row leaves" : `${counted(load.rows, "row")} leave`} the new state. The data in use does not change. The load stays in the history, and the file can be loaded again.</p>
-      <span className="wg-actions">
-        <button type="button" className="btn-primary" disabled={undo.isPending} aria-busy={undo.isPending} onClick={() => undo.mutate()}><Icon name="Undo" />Undo load</button>
+    <Question title="Undo this load?" onNo={onClose} foot={(
+      <>
         <button type="button" className="secondary" onClick={onClose}>Keep it</button>
-      </span>
+        <button type="button" className="btn-primary" disabled={undo.isPending} aria-busy={undo.isPending} onClick={() => undo.mutate()}><Icon name="Undo" />Undo load</button>
+      </>
+    )}>
+      <p>{load.rows === 1 ? "1 row leaves" : `${counted(load.rows, "row")} leave`} the new state. The data in use does not change. The load stays in the history, and the file can be loaded again.</p>
       {undo.isError && <p className="error-text" role="alert">{refusalOf(undo.error)}</p>}
-    </Modal>
+    </Question>
   );
 }

@@ -8,6 +8,7 @@ import { usePoll } from "../lib/poll";
 import { useQueryClient } from "@tanstack/react-query";
 import { runListQuery } from "../lib/sharedQueries";
 import { attachKind, imageName, presentTurnKind } from "../lib/present";
+import { Popover } from "./ui/Popover";
 import type {
   Finding, PresentationIn, PresentationRow, PresentationSources, QuantitativeDataset, RefineTurn, ReportManifest, RunManifest, Storyline,
   TemplateStyleProfile,
@@ -226,29 +227,12 @@ export const EMPTY_DRAFT: PresentDraft = {};
 const PROFILES = ["executive", "client_pitch", "committee", "workshop"] as const;
 const PURPOSES = ["recommendation", "review", "process", "briefing"] as const;
 
-/** The controls behind one line in the composer: they open over the page, and Escape or a press outside folds them again. The
- * line counts the attachments, so they are known while it is folded. */
+/** The controls behind one button in the composer, which counts the attachments. */
 export function PresentOptions(props: { draft: PresentDraft; onChange: (d: PresentDraft) => void; disabled: boolean }) {
-  const box = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const close = () => { if (box.current) box.current.open = false; };
-    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) close(); };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (box.current?.contains(document.activeElement)) box.current.querySelector("summary")?.focus(); // not lost with the folded field
-      close();
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
-  }, []);
   const { run_refs, datasets, images } = props.draft;
   const attached = (run_refs?.length ?? 0) + (datasets?.length ?? 0) + (images?.length ?? 0);
   return (
-    <details ref={box} className="present-options">
-      <summary>Options{attached > 0 && ` (${attached})`}</summary>
-      <PresentControls {...props} />
-    </details>
+    <Popover keep className="secondary present-options" label={`Options${attached > 0 ? ` (${attached})` : ""}`}><PresentControls {...props} /></Popover>
   );
 }
 

@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useRef, useState } from "react";
-import { Modal } from "./Modal";
+import { Fragment, useState } from "react";
+import { Modal } from "./ui/Modal";
 import type { KeyHints } from "../lib/keys";
 
 import type { PaletteItem } from "../lib/commandPalette";
@@ -12,9 +12,6 @@ export type { PaletteItem };
 export function CommandPalette({ items, onClose, onAsk, keys = [] }: { items: PaletteItem[]; onClose: () => void; onAsk?: (question: string) => void; keys?: KeyHints }) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
-  const input = useRef<HTMLInputElement>(null);
-  // After Modal's showModal(), which would otherwise focus its Close button.
-  useEffect(() => input.current?.focus(), []);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const found = items.filter((it) => {
     const hay = ` ${it.label} ${it.hint ?? ""}`.toLowerCase().replace(/[^a-z0-9]+/g, " ");
@@ -43,7 +40,7 @@ export function CommandPalette({ items, onClose, onAsk, keys = [] }: { items: Pa
     <Modal title={onAsk ? "Search or ask" : "Jump to a screen or run"} onClose={onClose} compact>
       <input
         className="palette-input"
-        ref={input}
+        autoFocus
         role="combobox"
         aria-label={onAsk ? "Search or ask" : "Jump to a screen or run"}
         aria-expanded="true"

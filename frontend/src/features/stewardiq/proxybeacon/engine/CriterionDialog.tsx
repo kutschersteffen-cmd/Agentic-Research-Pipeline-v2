@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Icon } from "../../../../components/Icon";
-import { Modal } from "../../../../components/Modal";
+import { Modal } from "../../../../components/ui/Modal";
 import { errorDetail } from "../votes";
 import { engineApi, type CriterionIn } from "./api";
 import { OP_SIGNS, SOURCE_WORDS, criterionName, type CriterionRow } from "./labels";
@@ -14,6 +14,7 @@ const SOURCES: [CriterionIn["source"], "Edit" | "Document" | "Criterion"][] = [[
 
 export function CriterionDialog({ rows, onClose, onDone, offerRule }: Props) {
   const [x, setX] = useState<CriterionIn>({ name: "", type: "number", unit: "", level: "company", source: "analyst", form: "DEF 14A", question: "", a: null, op: "-", b: null });
+  const form = useId();
   const calculated = x.source === "calculated";
   const parts = rows.filter((r) => r.type === "number" && r.source !== "calculated" && r.level === x.level);
   const taken = rows.some((r) => criterionName(r.key, r).toLowerCase() === x.name.trim().toLowerCase());
@@ -31,8 +32,14 @@ export function CriterionDialog({ rows, onClose, onDone, offerRule }: Props) {
   });
   const up = (patch: Partial<CriterionIn>) => setX((v) => ({ ...v, ...patch }));
   return (
-    <Modal title="New criterion" onClose={onClose} compact noClose>
-      <form className="pe-dialog" onSubmit={(e) => { e.preventDefault(); if (ok) add.mutate(false); }}>
+    <Modal title="New criterion" onClose={onClose} compact foot={(
+      <>
+        <button type="button" className="secondary" onClick={onClose}>Cancel</button>
+        {offerRule && <button type="button" className="secondary" disabled={!ok || add.isPending} onClick={() => add.mutate(true)}>Add and use in a rule</button>}
+        <button type="submit" form={form} disabled={!ok || add.isPending} aria-busy={add.isPending}>Add criterion</button>
+      </>
+    )}>
+      <form id={form} className="pe-dialog" onSubmit={(e) => { e.preventDefault(); if (ok) add.mutate(false); }}>
         <Labelled label="Name" wide>
           <input type="text" autoFocus aria-label="Criterion name" maxLength={80} value={x.name} placeholder="For example: Climate expertise on the board" onChange={(e) => up({ name: e.target.value })} />
         </Labelled>
@@ -65,11 +72,6 @@ export function CriterionDialog({ rows, onClose, onDone, offerRule }: Props) {
           </div>
         )}
         {add.error && <p className="error-text" role="alert">{errorDetail(add.error)}</p>}
-        <div className="pd-dockrow">
-          <button type="button" className="secondary" onClick={onClose}>Cancel</button>
-          {offerRule && <button type="button" className="secondary" disabled={!ok || add.isPending} onClick={() => add.mutate(true)}>Add and use in a rule</button>}
-          <button type="submit" disabled={!ok || add.isPending} aria-busy={add.isPending}>Add criterion</button>
-        </div>
       </form>
     </Modal>
   );

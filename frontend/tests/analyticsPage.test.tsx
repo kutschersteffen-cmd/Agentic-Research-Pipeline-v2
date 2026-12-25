@@ -149,7 +149,7 @@ describe("dashboards", () => {
     fireEvent.keyDown(screen.getByRole("button", { name: "Move Regional allocation" }), { key: "ArrowLeft" });
     const choose = () => fireEvent.change(screen.getByLabelText("Dashboard"), { target: { value: "ready:Concentration" } });
     choose();
-    expect(screen.getByRole("dialog", { name: "Discard the changes to Overview?" })).toBeTruthy();
+    expect(screen.getByRole("alertdialog", { name: "Discard the changes to Overview?" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     unmount();
     render(page);

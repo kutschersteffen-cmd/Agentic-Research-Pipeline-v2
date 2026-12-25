@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Modal } from "../../../components/Modal";
+import { Modal } from "../../../components/ui/Modal";
 import { errorDetail } from "../../../lib/barrier";
 import { missingCompanies, missingSchema, projectApi, projectHref, projectKeys, runPlanQuery, runSchemas } from "../../../lib/argusProjects";
 import { queryKeys } from "../../../lib/queryClient";
@@ -45,7 +45,12 @@ function StartRunDialog({ project, onClose }: { project: Project; onClose: () =>
     },
   });
   return (
-    <Modal title="Start a run" onClose={onClose} compact noClose>
+    <Modal title="Start a run" onClose={onClose} compact foot={(
+      <>
+        <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
+        <button type="button" className="primary-button" disabled={!plan || plan.blocked.length > 0 || count === 0 || start.isPending} aria-busy={start.isPending} onClick={() => start.mutate()}><Icon name="Start" />Start</button>
+      </>
+    )}>
       <div className="aprj aprj-dialog">
         {project.addons.length > 0 && (
           <label className="field-label">
@@ -75,10 +80,6 @@ function StartRunDialog({ project, onClose }: { project: Project; onClose: () =>
         )}
         <p className="muted">Approved values stay until a person decides a new one.</p>
         {start.isError && <p className="error-text" role="alert">{errorDetail(start.error)}</p>}
-        <div className="row-actions">
-          <button type="button" className="primary-button" disabled={!plan || plan.blocked.length > 0 || count === 0 || start.isPending} aria-busy={start.isPending} onClick={() => start.mutate()}><Icon name="Start" />Start</button>
-          <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
-        </div>
       </div>
     </Modal>
   );

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Modal } from "../../../components/Modal";
+import { Modal } from "../../../components/ui/Modal";
 import { factName, reviewKeys, reviewsApi } from "./reviews";
 import { errorDetail, voteKeys, votesApi, type MeetingFact } from "./votes";
 

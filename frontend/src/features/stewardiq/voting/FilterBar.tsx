@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Modal } from "../../../components/Modal";
+import { Menu, MenuCheck, MenuItem } from "../../../components/ui/Menu";
+import { Modal } from "../../../components/ui/Modal";
 import { apiMessage } from "../../../lib/apiError";
 import { toggledList } from "../../../lib/toggledList";
 import { votingApi, votingKeys } from "./api";
 import { FILED, showsFiled, type Votes } from "./cube";
 import { BESIDE_CHIPS, FILTER_KEYS, cleared, type Filters } from "./filters";
-import { Caret, Menu, MenuItem } from "./Menu";
+import { Caret } from "./Caret";
 import { INDEX_FUND, type NameOf } from "./names";
 
 export type Change = (filters: Filters) => void;
@@ -28,27 +29,20 @@ export function FundMenu({ votes, filters, onChange, onSay }: { votes: Votes; fi
   return (
     <>
       <Menu className="va-button va-wide" name={`Votes of: ${label}`} label={<><b>{label}</b><Caret /></>}>
-        {(close) => (
+        <p>Votes of</p>
+        {votes.hasOwn && <MenuItem on={!filed && !chosen.length && !entity} onClick={() => choose({})}>All own funds</MenuItem>}
+        {votes.hasOwn && groups.map((g) => <MenuItem key={g.name} on={!filed && group === g} hint={`own group, ${g.fund_ids.length} funds`} onClick={() => choose({ fund: g.fund_ids })}>{g.name}</MenuItem>)}
+        {entities.length > 1 && entities.map((e) => <MenuItem key={e} on={entity === e} hint="legal entity" onClick={() => choose({ legal_entity: [e] })}>{e}</MenuItem>)}
+        {votes.hasFiled && <MenuItem on={filed} hint="N-PX filing" onClick={() => choose(votes.hasOwn ? { source: [FILED] } : {})}>{INDEX_FUND}</MenuItem>}
+        {votes.hasOwn && votes.funds.length > 0 && (
           <>
-            <p>Votes of</p>
-            {votes.hasOwn && <MenuItem on={!filed && !chosen.length && !entity} onClick={() => { close(); choose({}); }}>All own funds</MenuItem>}
-            {votes.hasOwn && groups.map((g) => <MenuItem key={g.name} on={!filed && group === g} hint={`own group, ${g.fund_ids.length} funds`} onClick={() => { close(); choose({ fund: g.fund_ids }); }}>{g.name}</MenuItem>)}
-            {entities.length > 1 && entities.map((e) => <MenuItem key={e} on={entity === e} hint="legal entity" onClick={() => { close(); choose({ legal_entity: [e] }); }}>{e}</MenuItem>)}
-            {votes.hasFiled && <MenuItem on={filed} hint="N-PX filing" onClick={() => { close(); choose(votes.hasOwn ? { source: [FILED] } : {}); }}>{INDEX_FUND}</MenuItem>}
-            {votes.hasOwn && votes.funds.length > 0 && (
-              <>
-                <hr />
-                <p>Choose funds</p>
-                {votes.funds.map((f) => (
-                  <label key={f.fund_id} className="va-check">
-                    <input type="checkbox" checked={chosen.includes(f.fund_id)} onChange={() => choose({ fund: toggledList(chosen, f.fund_id) })} />
-                    {f.name}
-                  </label>
-                ))}
-                <hr />
-                <MenuItem disabled={!chosen.length} onClick={() => { close(); setNaming(true); }}>Save the selection as fund group</MenuItem>
-              </>
-            )}
+            <hr />
+            <p>Choose funds</p>
+            {votes.funds.map((f) => (
+              <MenuCheck key={f.fund_id} checked={chosen.includes(f.fund_id)} onChange={() => choose({ fund: toggledList(chosen, f.fund_id) })}>{f.name}</MenuCheck>
+            ))}
+            <hr />
+            <MenuItem disabled={!chosen.length} onClick={() => setNaming(true)}>Save the selection as fund group</MenuItem>
           </>
         )}
       </Menu>
@@ -64,6 +58,7 @@ export function FundMenu({ votes, filters, onChange, onSay }: { votes: Votes; fi
 }
 
 function GroupForm({ funds, taken, onSave, onClose }: { funds: string[]; taken: string[]; onSave: (name: string) => Promise<void>; onClose: () => void }) {
+  const form = useId();
   const [name, setName] = useState("My fund group");
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
@@ -78,15 +73,16 @@ function GroupForm({ funds, taken, onSave, onClose }: { funds: string[]; taken: 
     }
   };
   return (
-    <Modal title="Save fund group" compact noClose onClose={onClose}>
-      <form className="va-form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+    <Modal title="Save fund group" compact onClose={onClose} foot={(
+      <>
+        <button type="button" className="secondary" onClick={onClose}>Cancel</button>
+        <button type="submit" form={form}>Save group</button>
+      </>
+    )}>
+      <form id={form} className="va-form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <p>{funds.join(", ")}</p>
         <label className="va-field">Name of the group<input type="text" value={name} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => { setName(e.target.value); setError(null); }} /></label>
         {error && <p className="error-text" role="alert">{error}</p>}
-        <div className="va-actions">
-          <button type="submit" className="va-button va-main">Save group</button>
-          <button type="button" className="va-button" onClick={onClose}>Cancel</button>
-        </div>
       </form>
     </Modal>
   );

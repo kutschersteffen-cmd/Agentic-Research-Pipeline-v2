@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
 import { Icon } from "../../../../components/Icon";
 import { LoadError } from "../../../../components/LoadError";
-import { Modal } from "../../../../components/Modal";
+import { Modal } from "../../../../components/ui/Modal";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../../../../lib/contextPanel";
 import { useMe } from "../../../../lib/reviewer";
 import { Analysis } from "../Analysis";

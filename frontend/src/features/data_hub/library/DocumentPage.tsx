@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { API_BASE, saveBlob } from "../../../api/client";
 import { FileLink } from "../../../components/FileLink";
-import { Modal } from "../../../components/Modal";
+import { Question } from "../../../components/ui/Modal";
 import { toCsv } from "../../../lib/board";
 import { useContextSelection } from "../../../lib/contextPanel";
 import type { S } from "../../../types";
@@ -78,15 +78,16 @@ function Actions({ doc }: { doc: Doc }) {
       {doc.hidden ? <button type="button" className="secondary" onClick={() => void change(false)}>Show in search</button>
         : <button type="button" className="secondary" onClick={() => setAsking(true)}>Hide from search</button>}
       {asking && (
-        <Modal title="Hide this document?" compact noClose onClose={() => setAsking(false)}>
+        <Question title="Hide this document?" onNo={() => setAsking(false)} foot={(
+          <>
+            <button type="button" className="secondary" onClick={() => setAsking(false)}>Cancel</button>
+            <button type="button" className="btn-primary" onClick={() => void change(true)}>Hide from search</button>
+          </>
+        )}>
           <p>
             {counted.values(doc.value_rows.length)} and {doc.used_by.length === 1 ? "1 place" : `${doc.used_by.length} places`} use it. It is hidden from search, but stays readable behind these values.
           </p>
-          <div className="toolbar">
-            <button type="button" onClick={() => void change(true)}>Hide from search</button>
-            <button type="button" className="secondary" onClick={() => setAsking(false)}>Cancel</button>
-          </div>
-        </Modal>
+        </Question>
       )}
     </div>
   );

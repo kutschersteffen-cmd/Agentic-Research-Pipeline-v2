@@ -315,7 +315,7 @@ describe("step 1, Theme Graph", () => {
     expect(canLeave()).toBe(true);
     type("What is this theme about?", "Something else.");
     expect(canLeave()).toBe(false);
-    expect(await screen.findByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    expect(await screen.findByRole("alertdialog", { name: "Discard your changes?" })).toBeTruthy();
     await press("Keep editing");
     await press("Build the graph again");
     await sent(`PUT ${T}`);

@@ -133,11 +133,11 @@ describe("add-on schemas on Setup", () => {
     expect(calls(w, "PUT", "/api/argus/projects/esg/schema/rules")).toHaveLength(0); // the main schema is untouched
     await waitFor(() => expect((within(screen.getByRole("region", { name: "Checks per field, Allocation" })).getByLabelText("Maximum for Green share") as HTMLInputElement).value).toBe("80"));
     fireEvent.click(screen.getByRole("button", { name: "Remove Allocation" }));
-    const question = screen.getByRole("dialog", { name: "Remove Allocation?" });
+    const question = screen.getByRole("alertdialog", { name: "Remove Allocation?" });
     fireEvent.click(within(question).getByRole("button", { name: "Keep" }));
     expect(w.project.addons).toHaveLength(1); // nothing is removed before the answer
     fireEvent.click(screen.getByRole("button", { name: "Remove Allocation" }));
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Remove Allocation?" })).getByRole("button", { name: "Remove" }));
+    fireEvent.click(within(screen.getByRole("alertdialog", { name: "Remove Allocation?" })).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(screen.queryByRole("row", { name: /^Allocation/ })).toBeNull());
   });
 

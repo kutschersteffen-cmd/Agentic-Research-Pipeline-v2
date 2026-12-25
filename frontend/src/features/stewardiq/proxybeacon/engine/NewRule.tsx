@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "../../../../components/Icon";
-import { Modal } from "../../../../components/Modal";
+import { Modal } from "../../../../components/ui/Modal";
 import type { ResearchedMeeting } from "../reviews";
 import type { Position, Rule } from "../votes";
 import { engineApi, engineKeys } from "./api";

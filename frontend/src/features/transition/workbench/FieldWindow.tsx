@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { Modal } from "../../../components/Modal";
+import { Modal } from "../../../components/ui/Modal";
 import { useKeepFocus } from "./useKeepFocus";
 
 /** The window over the list that shows one field: to read it, to change it, or to add one. */
@@ -13,12 +13,6 @@ export function FieldWindow({ title, editing, place, onStep, onClose, children }
   onClose: () => void;
   children: ReactNode;
 }) {
-  const pane = useKeepFocus(children); // a button that had the focus may be gone or locked after any change
-  useEffect(() => {
-    const first = editing ? pane.current?.querySelector<HTMLElement>("input") : null;
-    (first ?? pane.current)?.focus({ preventScroll: true });
-  }, [editing, pane]);
-
   const step = (by: 1 | -1, label: string, sign: string, last: boolean) => (
     <button type="button" className="link-button" aria-label={label} title={label} disabled={last} onClick={() => onStep(by)}>{sign}</button>
   );
@@ -33,8 +27,18 @@ export function FieldWindow({ title, editing, place, onStep, onClose, children }
         </div>
       )}
     >
-      {/* A new element per field, so each one starts at its top. */}
-      <section key={place?.at} className="swb-field" aria-label="Field" ref={pane} tabIndex={-1}>{children}</section>
+      <Pane editing={editing} at={place?.at}>{children}</Pane>
     </Modal>
   );
+}
+
+/** Inside the window, so its effects run once the window is there. */
+function Pane({ editing, at, children }: { editing: boolean; at: number | undefined; children: ReactNode }) {
+  const pane = useKeepFocus(children); // a button that had the focus may be gone or locked after any change
+  useEffect(() => {
+    const first = editing ? pane.current?.querySelector<HTMLElement>("input") : null;
+    (first ?? pane.current)?.focus({ preventScroll: true });
+  }, [editing, pane]);
+  // A new element per field, so each one starts at its top.
+  return <section key={at} className="swb-field" aria-label="Field" ref={pane} tabIndex={-1}>{children}</section>;
 }

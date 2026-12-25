@@ -1,5 +1,6 @@
 import { memo, useMemo, type ComponentType, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Menu, MenuItem } from "../../../components/ui/Menu";
 import { ShowSwitch, WidgetFrame } from "../../../components/charts/widget/Widget";
 import { WidgetChart } from "../../../components/charts/widget/WidgetChart";
 import { WIDTH_LABEL } from "../../../components/charts/widget/grid";
@@ -18,7 +19,6 @@ import { both, type Filters } from "./filters";
 import { KeyFigures } from "./KeyFigures";
 import { KINDS, hasChart, subtitle, widthsOf, type Widget } from "./layouts";
 import type { Look } from "./look";
-import { Menu, MenuItem } from "./Menu";
 import type { NameOf } from "./names";
 import { useOpenPage } from "./openDetails";
 import { Proposals, SEARCHING, useProposalHeading } from "./Proposals";
@@ -40,32 +40,28 @@ export function WidgetTitle({ widget: w, filters, selected, comparing }: Pick<Sh
 export function PageWidget({ widget: w, grip, editing, votes, selected, filters, names, values, company, comparing, onCompared, look, onLook, ...act }: ShownProps) {
   const show = (table: boolean) => act.change({ ...w, table });
   const roomForSwitch = w.size > 2;
+  const item = (text: string, go: () => void, more: { on?: boolean; disabled?: boolean } = {}) => <MenuItem key={text} {...more} onClick={go}>{text}</MenuItem>;
   const controls = (
     <>
       <WidgetSwitches kind={w.kind} table={w.table} onTable={show} look={look} onLook={(change) => onLook(w.id, change)} company={company} year={filters.year} />
       {hasChart(w.kind) && w.kind !== "timeline" && roomForSwitch && <ShowSwitch show={w.table ? "table" : "chart"} onShow={(s) => show(s === "table")} />}
-      {roomForSwitch && <Menu className="wg-button" name={`Export ${w.title}`} label="Export" align="right">{(close) => <FileItems save={act.save} close={close} />}</Menu>}
-      <Menu className="wg-button va-dots" name={`Options of ${w.title}`} label="⋯" align="right">
-        {(close) => {
-          const item = (text: string, go: () => void, more: { on?: boolean; disabled?: boolean } = {}) => <MenuItem key={text} {...more} onClick={() => { close(); go(); }}>{text}</MenuItem>;
-          return (
-            <>
-              {item("Edit widget", act.edit)}
-              {hasChart(w.kind) && !roomForSwitch && item(w.table ? "Show as chart" : "Show as table", () => show(!w.table))}
-              {item("Duplicate", act.duplicate, { disabled: act.full })}
-              <hr />
-              <p>Width</p>
-              {widthsOf(w.kind).map((size) => item(WIDTH_LABEL[size], () => act.change({ ...w, size }), { on: w.size === size }))}
-              <hr />
-              {item("Move forward", () => act.earlier?.(), { disabled: !act.earlier })}
-              {item("Move back", () => act.later?.(), { disabled: !act.later })}
-              <hr />
-              {!roomForSwitch && <><p>Export</p><FileItems save={act.save} close={close} /><hr /></>}
-              {item("Remove", act.remove)}
-            </>
-          );
-        }}
-      </Menu>
+      <span className="wg-group">
+        {roomForSwitch && <Menu className="wg-button" name={`Export ${w.title}`} label="Export" align="right"><FileItems save={act.save} /></Menu>}
+        <Menu className="wg-button va-dots" name={`Options of ${w.title}`} label="⋯" align="right">
+          {item("Edit widget", act.edit)}
+          {hasChart(w.kind) && !roomForSwitch && item(w.table ? "Show as chart" : "Show as table", () => show(!w.table))}
+          {item("Duplicate", act.duplicate, { disabled: act.full })}
+          <hr />
+          <p>Width</p>
+          {widthsOf(w.kind).map((size) => item(WIDTH_LABEL[size], () => act.change({ ...w, size }), { on: w.size === size }))}
+          <hr />
+          {item("Move forward", () => act.earlier?.(), { disabled: !act.earlier })}
+          {item("Move back", () => act.later?.(), { disabled: !act.later })}
+          <hr />
+          {!roomForSwitch && <><p>Export</p><FileItems save={act.save} /><hr /></>}
+          {item("Remove", act.remove)}
+        </Menu>
+      </span>
     </>
   );
   return (

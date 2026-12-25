@@ -5,12 +5,9 @@
 @container (max-width: 760px) {
   .pf-filters.dk-bar { gap: 6px; }
   .pf-filters.dk-bar .wg-actions { gap: 4px; }
-  .page.pf-page.dk-page .dk-bar :is(button, select) { padding: 0 6px; }
 }
 .page.dk-page .dk-bar select { flex: none; width: auto; }
 .dk-filter { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 0; }
-.dk-filter .wb-filter-menu { font-size: 13px; }
-.page.dk-page .dk-filter .wb-filter-menu input { height: auto; min-height: 0; margin: 0; }
 .dk-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 30px; margin: 0 0 12px; font-size: 14px; }
 .dk-lead b { font-weight: 600; }
 .dk-lead > .seg { margin-left: auto; }

@@ -23,7 +23,7 @@
 :root:root .pe-policy-foot button.pe-icon { width: 28px; }
 
 /* Round icon buttons and the switch */
-.pe-rule-actions { display: inline-flex; flex: none; align-items: center; margin-left: auto; }
+.pe-rule-actions { display: inline-flex; flex: none; align-items: center; gap: 4px; margin-left: auto; }
 :root:root button.pe-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--arp-ink2); cursor: pointer; }
 :root:root button.pe-icon .icon { margin: 0; }
 :root:root button.pe-icon:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
@@ -46,7 +46,6 @@
 .pe-list { max-height: clamp(320px, 62vh, 760px); overflow: auto; padding-right: 4px; }
 .pe-group + .pe-group { margin-top: 20px; }
 .pe-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; margin-top: 8px; }
-.pe-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--arp-ink2); font-size: 14px; }
 
 /* Rule card */
 .pe-rule { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; min-width: 0; }
@@ -72,11 +71,10 @@
 .pe-dialog, .pe-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .pe-dialog fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; }
 .pe-dialog legend { padding: 0; margin-bottom: 6px; color: var(--arp-ink2); font-size: 13px; }
-dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: min(88vh, 100% - 32px); }
+.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: min(88vh, 100% - 32px); }
 .pe-editor { flex: 1 1 auto; min-height: 0; overflow: auto; padding-top: 8px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .pe-form { padding-right: 4px; }
 .pe-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding-left: 20px; border-left: 1px solid var(--arp-line); }
-.pe-foot { flex: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--arp-line); justify-content: flex-end; }
 .pe-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pe-field > span, .pe-label { color: var(--arp-ink2); font-size: 13px; }
 .pe-field :is(input, select, textarea) { width: 100%; box-sizing: border-box; }
@@ -133,16 +131,6 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
 .pe-value-meeting { display: flex; flex-direction: column; gap: 4px; }
 .pe-value { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; }
 
-/* More menu */
-.pe-more { position: relative; }
-.pe-more > summary { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); color: var(--arp-ink); font-size: var(--text-control); font-weight: 500; cursor: pointer; list-style: none; }
-@media (pointer: coarse) { .pe-more > summary { min-height: 44px; } }
-.pe-more > summary::-webkit-details-marker { display: none; }
-.pe-more[open] > summary, .pe-more > summary:hover { background: var(--arp-hover); }
-.pe-more > :not(summary) { position: absolute; z-index: 5; left: 0; min-width: 220px; margin-top: 4px; padding: 6px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-card); display: flex; flex-direction: column; }
-.pe-more a { padding: 8px 10px; border-radius: var(--r-sm); color: var(--arp-ink); text-decoration: none; }
-.pe-more a:hover { background: var(--arp-hover); }
-
 /* Narrow screens: the editor stacks, the test goes below the form */
 @media (max-width: 760px) {
   .pe-editor { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -154,12 +142,12 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
 .pe-editor section + section, .pe-form > section { margin-top: 4px; }
 
 /* New criterion: wide enough for the three sources on one line */
-dialog.modal-panel.modal-compact:has(.pe-sources) { width: min(660px, 100% - 32px); }
+.modal-panel.modal-compact:has(.pe-sources) { width: min(660px, 100% - 32px); }
 .pe-sources { min-width: 0; }
 @media (max-width: 700px) { .pe-sources .seg { flex-direction: column; width: 100%; border-radius: 22px; } } /* three long names: one under the other */
 
 /* New rule: the dialog ends below its last row */
-dialog.modal-panel:has(.pe-templates) { height: fit-content; max-height: calc(100% - 48px); }
+.modal-panel:has(.pe-templates) { height: fit-content; max-height: calc(100% - 48px); }
 
 /* Results by colour, as the direction marks of Proxy Desk: against red, a person must decide amber */
 .pe-rule-line [data-result]:is([data-result="against"], [data-result="withhold"]) { color: var(--arp-red); }
