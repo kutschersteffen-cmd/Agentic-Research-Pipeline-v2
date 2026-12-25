@@ -10,7 +10,7 @@ import * as reviewer from "../src/lib/reviewer";
 import { useItemDecision } from "../src/lib/useItemDecision";
 import { useResume } from "../src/lib/useResume";
 import { FailureDetails } from "../src/components/FailureDetails";
-import { RefinePicker, useRefineThreads } from "../src/components/RefineThread";
+import { useRefineThreads } from "../src/components/RefineThread";
 import { ReviewControls } from "../src/components/ReviewControls";
 import { RunProgress } from "../src/components/RunProgress";
 import { UniversePicker } from "../src/components/UniversePicker";
@@ -28,7 +28,6 @@ import { ArgusGlasbox } from "../src/pages/ArgusGlasbox";
 import { BackgroundAgents } from "../src/pages/BackgroundAgents";
 import { Company } from "../src/pages/Company";
 import { SimulatedEsg } from "../src/pages/company/SimulatedEsg";
-import { DataLibrary } from "../src/pages/DataLibrary";
 import { EmergingThemesDetector } from "../src/pages/EmergingThemesDetector";
 import { DraftingStudio } from "../src/pages/steward/drafting";
 import { VersionsPanel } from "../src/pages/steward/common";
@@ -137,7 +136,6 @@ const Builder = () => <ReportBuilder openId="d1" onOpen={nothing} onSelection={n
 
 it.each<[string, () => ReactElement, (() => unknown) | null, Record<string, unknown>?]>([
   ["failure details", () => <FailureDetails runId="r1" />, null],
-  ["the documents to refine", () => <RefinePicker />, null],
   ["an uploaded universe", () => <UniversePicker onResolved={nothing} />, () => pickFile(/Company universe/)],
   ["the results as a file", () => <ResultsActions project={PROJECT} hasRows hasValues />, () => click(/Export CSV/)],
   ["a gap", () => <AcknowledgeGap companyRef="c1" companyId="c1" vote={VOTE} topics={[]} next={null} onClose={nothing} />, () => { type("Reason", "r"); return click("Save"); }],
@@ -159,15 +157,12 @@ it.each<[string, () => ReactElement, (() => unknown) | null, Record<string, unkn
   ["a barrier cell", () => <PolicyPathways params={["cell", "S1", "EU"]} />, null],
   ["a sector pathway", () => <PolicyPathways params={["sector", "Steel"]} />, null],
   ["marking a draft as sent", () => <DraftingStudio />, () => click("Mark as sent"), { "GET /api/stewardship/drafts": { drafts: [{ draft_id: "d", company: "Oxy", theme: "climate", type: "letter", interaction_type: "letter", style_flags: [], status: "approved", history: [] }] }, "GET /api/engagement/records": { records: [] } }],
-  ["the values of a run", () => <DataLibrary />, async () => { await screen.findByRole("option", { name: /r1/ }); type("Run", "r1"); }, { "GET /api/runs?": { runs: [RUN] } }],
-  ["the values of one company", () => <DataLibrary initialTab="by_company" />, async () => { await screen.findByRole("option", { name: /Oxy/ }); type("Company", "c1"); }, { "GET /api/runs/known-companies": { companies: [{ company_id: "c1", name: "Oxy" }] } }],
   ["saving a plan", () => <Builder />, () => click(/Save plan changes/), PLANNED],
   ["rendering a plan", () => <Builder />, () => click(/Render pptx/), PLANNED],
   ["saving a storyline", () => <Builder />, () => click("Save"), OUTLINED],
   ["approving a storyline", () => <Builder />, () => click(/Approve/), OUTLINED],
   ["discarding a draft report", () => <Builder />, async () => { await click("Discard"); fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard" })); }, { ...PLANNED, "GET /api/reports$": { reports: [REPORT] } }],
   ["the data for a report", () => <Builder />, () => pickFile(/dataset/i)],
-  ["the parsed results", () => <DataLibrary initialTab="parsed" />, null],
   ["the disclosure text", () => <StewardReporting />, async () => { fireEvent.click(await screen.findByRole("button", { name: /Layer B/ })); await click(/Generate/); }],
   ["saving the disclosure text", () => <StewardReporting />, async () => { fireEvent.click(await screen.findByRole("button", { name: /Layer B/ })); await click(/Generate/); await waitFor(() => expect((screen.getByRole("button", { name: /^Save/ }) as HTMLButtonElement).disabled).toBe(false)); await click(/^Save/); }, { "POST /api/stewardship/reporting/layer-b$": { markdown: "Text", framework: "fir", toggles: {}, e8_flags: [] } }],
   ["a decision", () => <ReviewControls runId="r1" itemKey="k" onDone={nothing} submitFn={() => Promise.reject(new Error(`500: ${WHY}`))} />, () => click(/Approve/)],
