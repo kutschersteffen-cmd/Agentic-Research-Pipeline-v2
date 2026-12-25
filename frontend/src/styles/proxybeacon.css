@@ -108,3 +108,4 @@
 .pb-count { margin-left: auto; }
 .pb-cat { display: block; color: var(--arp-ink3); font-size: 12px; }
 .pb-limits { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.pb-dir, .pb-dir .pb-amber { text-transform: capitalize; } /* the stored words for, against, refer read as words */

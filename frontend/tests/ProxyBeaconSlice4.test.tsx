@@ -52,7 +52,7 @@ describe("Policy and backtest", () => {
     vi.spyOn(votesApi, "ruleCheck").mockResolvedValue({ issue_id: "board.attendance", parameter: "min_attendance_pct", limit: 75, fires: true });
     mount(<ProxyBeacon sub="policy" search="?tab=positions" />);
     expect(await screen.findByText("In force")).toBeTruthy(); // the head above the tabs, with the way to the What-If Simulator
-    expect(screen.getByText("Bundled draft")).toBeTruthy();
+    expect(screen.getByText("Bundled draft, not an approved house policy")).toBeTruthy();
     expect(document.querySelector(".pb-head a")?.getAttribute("href")).toBe("#/whatif");
     expect(screen.getByRole("status").textContent).toBe("3 of 3");
     fireEvent.change(screen.getByLabelText("Search position"), { target: { value: "over" } }); // the search and the category chips narrow the list
@@ -198,7 +198,7 @@ describe("Policy and backtest actions", () => {
     expect((within(panel).getByLabelText("Flag") as HTMLInputElement).checked).toBe(true);
     fireEvent.click(within(panel).getByLabelText("Flag"));
     expect((within(panel).getByLabelText("Note") as HTMLInputElement).readOnly).toBe(true);
-    expect((within(panel).getByLabelText("List") as HTMLInputElement).value).toBe("[1]");
+    expect((within(panel).getByLabelText("List") as HTMLInputElement).value).toBe("1");
     cleanup();
     mount(<ProxyBeacon sub="policy" search="?tab=positions" />, { user_id: "viewer1", name: "viewer1", role: "viewer" as never });
     await positionRow("Overboarding").catch(() => null);

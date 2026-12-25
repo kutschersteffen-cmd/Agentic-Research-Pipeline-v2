@@ -87,7 +87,7 @@ export function LayerA() {
             {d.row_count} rows, {d.column_count} columns in the file{d.masked_l3_count > 0 && ` · ${d.masked_l3_count} held back`}{d.excluded_dialogues_count > 0 && ` · ${d.excluded_dialogues_count} ${d.excluded_dialogues_count === 1 ? "dialogue" : "dialogues"} left out`}
           </span>
         )}
-        <button className="secondary" onClick={() => download(`/layer-a.csv?audience=${audience}`, `voice_layer_a_${audience}.csv`, setError)}><Icon name="Download" />
+        <button className="secondary rep-csv" onClick={() => download(`/layer-a.csv?audience=${audience}`, `voice_layer_a_${audience}.csv`, setError)}><Icon name="Download" />
           CSV
         </button>
         <button className="secondary" onClick={() => download(`/layer-a.pdf?audience=${audience}`, `voice_layer_a_${audience}.pdf`, setError)}><Icon name="Download" />

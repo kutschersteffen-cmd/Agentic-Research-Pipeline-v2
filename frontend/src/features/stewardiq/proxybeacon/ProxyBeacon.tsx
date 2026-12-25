@@ -58,7 +58,7 @@ function PolicyHead() {
   return (
     <div className="pb-head">
       <p className="pb-force">House policy
-        {p && <><span className="pb-ok"><Icon name="Done" />In force</span><small className="muted">{p.active_version === 0 || !last ? "Bundled draft" : `Version ${p.active_version}, activated by ${last.approved_by}`}</small></>}
+        {p && <><span className="pb-ok"><Icon name="Done" />In force</span><small className="muted">{p.active_version === 0 || !last ? "Bundled draft, not an approved house policy" : `Version ${p.active_version}, activated by ${last.approved_by}`}</small></>}
       </p>
       <a className="button-link secondary" href="#/whatif"><Icon name="Analytics" />What-If Simulator</a>
     </div>

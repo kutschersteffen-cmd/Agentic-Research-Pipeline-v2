@@ -149,10 +149,10 @@ function SplitMatrix({ meetingParam }: { meetingParam: string | null }) {
               {matrix.data.items.map((i) => (
                 <tr key={i.item_id}>
                   <td title={description.get(i.item_id)}>{i.item_number}</td>
-                  <td>{i.house}</td>
+                  <td className="pb-dir">{i.house}</td>
                   {matrix.data.mandates.map((m) => {
                     const d = i.directions[m.mandate_id];
-                    return <td key={m.mandate_id}>{d !== i.house ? <span className="pb-amber"><i className="pb-dot" aria-hidden="true" />{d}</span> : d}</td>;
+                    return <td key={m.mandate_id} className="pb-dir">{d !== i.house ? <span className="pb-amber"><i className="pb-dot" aria-hidden="true" />{d}</span> : d}</td>;
                   })}
                 </tr>
               ))}

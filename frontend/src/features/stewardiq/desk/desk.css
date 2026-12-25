@@ -288,3 +288,5 @@
 .rep-line { display: grid; gap: 12px; margin: 0; }
 .rep-line dt { color: var(--arp-ink3); font-size: 13px; }
 .rep-line dd { margin: 2px 0 0; }
+.toolbar .rep-csv { margin-left: auto; }
+@media (max-width: 760px) { .toolbar .rep-csv { margin-left: 0; } }

@@ -60,7 +60,7 @@ export function Policy({ meetingParam, initialView, rulesVersion }: { meetingPar
     const content = (
       <PolicyPane
         policy={p} position={position} base={base ?? null} title={title} canEdit={canWrite} onChange={onChange} preview={previewData ?? null}
-        words={position ? titles.get(position.issue_id)?.parameters : undefined} unused={(name) => !!used && !!position && !isUsed(used, position.issue_id, name)}
+        titleOf={(id) => titles.get(id)?.title ?? id} words={position ? titles.get(position.issue_id)?.parameters : undefined} unused={(name) => !!used && !!position && !isUsed(used, position.issue_id, name)}
         actions={draft && (
           <div className="pb-bar2">
             <button type="button" className="secondary" disabled={!canWrite || previewing} aria-busy={previewing} onClick={() => runPreview(draft)}>Preview</button>
@@ -133,11 +133,11 @@ type PolicyPaneProps = {
   position: Position | null; base: Position | null; title: string; canEdit: boolean; onChange: (name: string, value: unknown) => void;
   preview: Awaited<ReturnType<typeof votesApi.preview>> | null;
   mayActivateFor: (createdBy: string) => boolean; onActivate: (version: number) => void; activating: boolean; activateError: unknown;
-  words?: Record<string, ParameterWords>; unused: (parameter: string) => boolean; actions: ReactNode;
+  words?: Record<string, ParameterWords>; unused: (parameter: string) => boolean; titleOf: (id: string) => string; actions: ReactNode;
 };
 
 /** The panel's Position tab: the picked guideline, the live check, what a preview changes and the versions with Activate. */
-function PolicyPane({ policy, position, base, title, canEdit, onChange, preview, mayActivateFor, onActivate, activating, activateError, words, unused, actions }: PolicyPaneProps) {
+function PolicyPane({ policy, position, base, title, canEdit, onChange, preview, mayActivateFor, onActivate, activating, activateError, words, unused, titleOf, actions }: PolicyPaneProps) {
   return (
     <>
       {position && base ? (
@@ -147,7 +147,7 @@ function PolicyPane({ policy, position, base, title, canEdit, onChange, preview,
           {actions}
         </section>
       ) : <p className="muted">Pick a position to see its guideline.</p>}
-      {!policy.active.rules && <LiveCheck key={position?.issue_id ?? "none"} initial={position && NUMERIC.some(([id]) => id === position.issue_id) ? position.issue_id : null} />}
+      {!policy.active.rules && <LiveCheck key={position?.issue_id ?? "none"} titleOf={titleOf} initial={position && NUMERIC.some(([id]) => id === position.issue_id) ? position.issue_id : null} />}
       <section aria-label="What changes">
         <h3>What changes</h3>
         {!preview ? <p className="muted">Edit a position and choose Preview.</p> : preview.changed.length === 0 ? <p>No recommendation changes.</p> : (
@@ -192,7 +192,7 @@ function PositionDetail({ position, base, canEdit, onChange, words, unused }: { 
       )}
       {canEdit && params.length > 0 && (
         <div className="pb-paramform">
-          {params.map(([name, value]) => <ParamField key={name} label={parameterLabel(name, words?.[name])} value={value} base={base.parameters[name]} onChange={(v) => onChange(name, v)} note={unused(name) ? "Not used by a rule" : null} />)}
+          {params.map(([name, value]) => <ParamField key={name} label={parameterLabel(name, words?.[name])} text={parameterText(name, value, words?.[name]).split(": ").slice(1).join(": ")} value={value} base={base.parameters[name]} onChange={(v) => onChange(name, v)} note={unused(name) ? "Not used by a rule" : null} />)}
         </div>
       )}
     </div>
@@ -200,17 +200,17 @@ function PositionDetail({ position, base, canEdit, onChange, words, unused }: { 
 }
 
 /** A field follows the JSON type the active version has: number or null, boolean, or read-only text. */
-function ParamField({ label, value, base, onChange, note }: { label: string; value: unknown; base: unknown; onChange: (v: unknown) => void; note: string | null }) {
+function ParamField({ label, text, value, base, onChange, note }: { label: string; text: string; value: unknown; base: unknown; onChange: (v: unknown) => void; note: string | null }) {
   const hint = note && <small className="muted">{note}</small>;
   if (typeof base === "number" || base === null)
     return <label>{label}<input type="number" value={value === null ? "" : String(value)} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />{hint}</label>;
   if (typeof base === "boolean")
     return <label className="pb-check-field"><input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />{label}{hint}</label>;
-  return <label>{label}<input type="text" readOnly value={typeof value === "string" ? value : JSON.stringify(value)} />{hint}</label>;
+  return <label>{label}<input type="text" readOnly value={text} />{hint}</label>;
 }
 
 /** The live check of one threshold: pick a position, type a value. */
-function LiveCheck({ initial }: { initial: string | null }) {
+function LiveCheck({ initial, titleOf }: { initial: string | null; titleOf: (id: string) => string }) {
   const [issue, setIssue] = useState(initial ?? NUMERIC[0][0]);
   const [value, setValue] = useState("");
   const check = useQuery({
@@ -227,7 +227,7 @@ function LiveCheck({ initial }: { initial: string | null }) {
       <div className="pb-bar2">
         <div className="pb-field">
           <label htmlFor="pb-live-issue">Position</label>
-          <select id="pb-live-issue" value={issue} onChange={(e) => setIssue(e.target.value)}>{NUMERIC.map(([id]) => <option key={id} value={id}>{id}</option>)}</select>
+          <select id="pb-live-issue" value={issue} onChange={(e) => setIssue(e.target.value)}>{NUMERIC.map(([id]) => <option key={id} value={id}>{titleOf(id)}</option>)}</select>
         </div>
         <div className="pb-field">
           <label htmlFor="pb-live-value">Value</label>

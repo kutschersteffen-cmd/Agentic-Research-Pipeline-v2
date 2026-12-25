@@ -55,6 +55,10 @@
 .wd-add input { width: 150px; margin: 0; }
 #main .wd-table :is(input, select) { width: 100%; box-sizing: border-box; border-color: transparent; background: transparent; }
 #main .wd-table :is(input, select):is(:hover, :focus-visible) { border-color: var(--field-border); }
+.wd-table { table-layout: fixed; }
+.wd-table th:nth-child(1) { width: 22%; }
+.wd-table th:nth-child(2) { width: 21%; }
+.wd-table th:last-child { width: 44px; }
 #main .wd-remove { display: inline-flex; align-items: center; justify-content: center; width: 28px; min-height: 28px; padding: 0; border: 0; background: transparent; color: var(--arp-ink3); }
 #main .wd-remove:hover { color: var(--arp-ink); }
 @media (max-width: 760px) {

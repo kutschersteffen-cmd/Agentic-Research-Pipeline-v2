@@ -1,6 +1,6 @@
 // new-screens slice 9 (AC-47, AC-46, AC-65): the wording list in Settings, the two tabs of Reports and the letters that wait to be sent.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
 import { api } from "../src/api/client";
 import * as reviewer from "../src/lib/reviewer";
@@ -33,6 +33,29 @@ describe("Settings, tab Wording (AC-47)", () => {
     expect(save.mock.calls[0][1].content).toEqual({ phrases: [{ phrase: "we secured", category: "overclaiming", suggestion: "" }, { phrase: "test phrase", category: "other", suggestion: "" }] });
     fireEvent.click(screen.getByRole("button", { name: /Activate/ }));
     await waitFor(() => expect(activate).toHaveBeenCalledWith("phrase_blocklist", { version: 2 }));
+  });
+});
+
+describe("Wording, a row stays while it is edited", () => {
+  it("keeps the row in the list when the corrected phrase no longer matches the search, and the chip", async () => {
+    vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "a", name: "Ada", role: "approver" });
+    const phrases = [{ phrase: "risk-free", category: "unsupported_claim", suggestion: "" }, { phrase: "guarantee", category: "unsupported_claim", suggestion: "" }];
+    vi.spyOn(api, "getStewardPolicy").mockResolvedValue({ active_version: 1, active: { phrases }, versions: [{ version: 1, note: "", created_by: "Bo", created_at: null }], activations: [] } as never);
+    vi.spyOn(api, "getStewardPolicyVersion").mockResolvedValue({ phrases } as never);
+    render(<Wording />);
+    fireEvent.change(await screen.findByLabelText("Search phrase"), { target: { value: "risk-free" } });
+    expect(screen.getAllByLabelText("Phrase")).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText("Phrase"), { target: { value: "risk-fre" } });
+    expect((screen.getByLabelText("Phrase") as HTMLInputElement).value).toBe("risk-fre"); // still there, not matching the search any more
+    fireEvent.change(screen.getByRole("combobox", { name: "Category" }), { target: { value: "legal_risk" } });
+    expect(screen.getAllByLabelText("Phrase")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(screen.getByText("No phrase matches.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search phrase"), { target: { value: "" } }); // a new search starts from the list as it is
+    fireEvent.click(within(screen.getByRole("group", { name: "Category" })).getByRole("button", { name: "All" }));
+    expect(screen.getAllByLabelText("Phrase")).toHaveLength(1);
+    fireEvent.click(within(screen.getByRole("group", { name: "Category" })).getByRole("button", { name: "No evidence" }));
+    expect(screen.getAllByLabelText("Phrase")).toHaveLength(1);
   });
 });
 
