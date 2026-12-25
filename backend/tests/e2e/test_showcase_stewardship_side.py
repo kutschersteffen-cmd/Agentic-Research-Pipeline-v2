@@ -29,23 +29,17 @@ def page():
         browser.close()
 
 
-# --- Steward Workflow: four-eyes (AC-144) ---
+# --- Review Queue: four-eyes (AC-144) ---
 
 
-def test_outreach_draft_by_the_signed_in_author_says_a_second_person_is_needed(page):  # AC-144
-    item = {"draft_id": "dr1", "company_id": "ACME", "company": "Acme", "issue_id": "i1", "theme": "climate", "type": "letter",
-            "interaction_type": "informational", "proposed_interaction_type": "informational", "proposed_because": "x",
-            "text": "Dear board", "style_flags": [], "status": "draft", "created_by": "Ana",
-            "created_at": "2026-11-12T00:00:00+00:00", "history": [{"at": "2026-11-12T00:00:00+00:00", "by": "Ana", "action": "created"}]}
-    page.route("**/api/stewardship/drafts", lambda r: r.fulfill(json={"drafts": [item]}))
-    page.goto(f"{URL}/#/stewardship/drafting")
-    page.get_by_role("button", name="Acme · climate").click()  # the draft opens in the panel (research-workbench slice 7)
-    button = page.get_by_role("button", name="Approve for sending")
-    button.wait_for()
-    assert button.is_disabled()
-    page.get_by_text(
-        "A second person is needed: this draft was written by Ana, and someone who did not write it approves it."
-    ).wait_for()
+def test_outreach_draft_by_the_signed_in_author_says_a_second_person_is_needed(page):  # AC-144; the draft is decided in the Review Queue since new-screens slice 9
+    item = {"kind": "outreach_draft", "ref": "dr1", "title": "Dear board", "company": "Acme", "category_label": None, "authors": ["u_ana"],
+            "staged_by": "u_ana", "staged_at": "2026-11-12T00:00:00+00:00", "mandate_id": None, "engagement_id": None}
+    page.route("**/api/stewardship/review-queue", lambda r: r.fulfill(json={"items": [item], "ballots": 0, "to_decide": 0}))
+    page.goto(f"{URL}/#/stewardship/review")
+    page.get_by_text("Needs an approver other than u_ana").first.wait_for()
+    buttons = page.get_by_role("button", name="Approve")
+    assert buttons.count() == 0 or all(buttons.nth(i).is_disabled() for i in range(buttons.count()))
 
 
 # --- RFP four-eyes (AC-145) ---
