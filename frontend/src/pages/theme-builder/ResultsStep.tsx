@@ -53,7 +53,7 @@ const SHOWS: [Show, string, (r: CompanyRating) => boolean][] = [
 ];
 
 /** The companies the panel Save or send offers, by their exposure: not those rated None, still waiting for a decision, or left out by a person. */
-const SEND_TIERS: [Tier, string][] = [["High", "High exposure"], ["Medium", "Medium exposure"], ["Low", "Low exposure"]];
+const SEND_TIERS: [Tier, string][] = (["High", "Medium", "Low"] as const).map((t) => [t, `${t} exposure (${EXPOSURE[t]})`]);
 const sendable = (r: CompanyRating) => r.decision !== "open" && r.decision !== "left_out" && r.rating !== "None";
 
 /** `old`: the rows are of the submit before, the new ones are on their way. */

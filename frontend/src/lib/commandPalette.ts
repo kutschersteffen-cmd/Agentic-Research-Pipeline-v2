@@ -38,6 +38,7 @@ const ACTIONS: { name: string; to: string }[] = [
   { name: "New theme", to: "#/rdLab/graph" },
   { name: "Match companies", to: "#/rdLab/companies" },
   { name: "New note", to: "#/agent" },
+  { name: "Thematic universes", to: "#/engagements/universes" },
 ];
 
 /** The palette's list: the actions, then the old screen names (each going where its job is done now), then `pages` that no old name
