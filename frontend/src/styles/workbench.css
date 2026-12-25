@@ -246,8 +246,8 @@
 
 /* Argus (slice 5). Tables: plain horizontal lines, no fills (decision 7); the chosen row is marked by a rule at its left and bold text. */
 .wb-scroll { max-width: 100%; overflow-x: auto; }
-/* A table of a fixed size: --rows rows of 37 px under a head that stays; the rest scrolls inside, so nothing below it moves. */
-.wb-fixed { height: calc(var(--rows, 12) * 37px + 32px); overflow-y: scroll; }
+/* A table of a fixed size: --rows rows of 37 px under a 40 px head that stays; the rest scrolls inside, so nothing below it moves. */
+.wb-fixed { height: calc(var(--rows, 12) * 37px + 40px); overflow-y: scroll; }
 .wb-fixed table.plain-table.plain-table td { box-sizing: border-box; height: 37px; padding: 0 8px; white-space: nowrap; }
 .wb-fixed table.plain-table.plain-table th { padding-inline: 8px; }
 .plain-table { width: 100%; border-collapse: collapse; border-spacing: 0; font-size: 14px; }
@@ -280,6 +280,24 @@
 .run-value-facts > div { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--arp-line); }
 .run-value-facts dt { color: var(--arp-ink3); }
 .run-value-facts dd { margin: 0; color: var(--arp-ink); overflow-wrap: anywhere; }
+/* The results of a schema with lists: one line per object and year, the picked line marked, the object's fields in the panel. */
+.object-results { display: grid; gap: 12px; margin-top: 12px; }
+.object-results tbody tr { cursor: pointer; }
+#main .ag-pd-main .object-results tbody tr[aria-current="true"] > :is(th, td) { background: var(--arp-sel); }
+.object-results .run-cell { display: inline; }
+#main .ag-pd-main .object-results thead th { min-width: 88px; white-space: normal; vertical-align: bottom; }
+#main .ag-pd-main .object-results thead th:first-child { min-width: 180px; }
+.run-object .run-value-facts > div { align-items: baseline; }
+.run-object .run-value-facts dt .link-button { height: auto; min-height: 0; margin: 0; padding: 0; text-align: left; }
+.run-object > .button-link { margin-bottom: 12px; }
+/* The Inspector: the step and company chips under the figures, one low line per call. */
+.ins-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0 0 12px; }
+.ins-tools .chips { margin: 0; }
+.ins-calls td { white-space: nowrap; }
+.ins-calls td > .link-button { display: inline; height: auto; min-height: 0; padding: 0; vertical-align: baseline; line-height: inherit; }
+.ins-calls .num { text-align: right; font-variant-numeric: tabular-nums; }
+.ins-calls td > .muted { color: var(--arp-ink3); }
+.ins-done { display: inline-flex; align-items: center; gap: 6px; color: var(--arp-ink2); }
 
 /* The run page: a company's facts by object, below the grid. */
 .object-facts { margin-top: 32px; }
@@ -342,7 +360,7 @@
   .page.pf-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select) { min-height: 44px; }
 }
 /* A list of portfolios shows about 7.5 rows (the cut row says there is more), then scrolls under its fixed column heads. */
-.pf-page .pf-scroll { max-height: calc(33px + 7.5 * 36px); overflow: auto; scroll-padding-top: 33px; }
+.pf-page .pf-scroll { max-height: calc(40px + 7.5 * 36px); overflow: auto; scroll-padding-top: 40px; }
 .pf-scroll .pf-table { margin-top: 0; border-collapse: separate; border-spacing: 0; }
 .pf-page .pf-scroll .pf-table thead th { position: sticky; top: 0; z-index: 1; background: var(--arp-ground); }
 

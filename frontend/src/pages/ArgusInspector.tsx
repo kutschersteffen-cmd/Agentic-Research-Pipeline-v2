@@ -16,9 +16,16 @@ import { when } from "../lib/runs";
 import { StatusPill } from "../components/StatusPill";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
+import { Fold } from "../components/workbench/Fold";
+import { KeyFigures } from "../components/workbench/KeyFigures";
+import { Select } from "../components/ui/Select";
 
 const SHOWN = 300;
 type RoleFilter = "all" | "extractor" | "verifier" | "adjudicator" | "errors";
+/** What each role does, as the screen says it. */
+const STEP_WORD: Record<string, string> = { extractor: "Reads values", verifier: "Checks values", adjudicator: "Decides" };
+const SWITCH_UP_TO = 6; // up to this many companies they are chips, more are a list
+const compact = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` : n >= 1e3 ? `${Math.round(n / 1e3)} k` : String(n));
 
 /** `#/argus/inspector[/<run>[/<company>[/<field>]]]`: the stages each company went through, and the run's model calls
  * with role filters, token/cost telemetry, retries/fallbacks, and prompt/answer/chunks inspection in the right panel. */
@@ -70,7 +77,9 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   const [picked, setPicked] = useState<number | null>(null);
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
   const [all, setAll] = useState(false);
-  const names = new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]));
+  const companies = progress.data?.companies ?? [];
+  const names = new Map(companies.map((c) => [c.company_id, c.name]));
+  const goCompany = (id: string) => { window.location.hash = `#/argus/inspector/${encodeURIComponent(runId)}${id ? `/${encodeURIComponent(id)}` : ""}`; };
 
   const scoped = useMemo(
     () => (calls.data ?? [])
@@ -86,21 +95,32 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   const visible = all ? ordered : ordered.slice(0, SHOWN);
   const pickedCall = ordered.find((c) => c.call_id === picked) ?? null;
 
+  const pickedTitle = pickedCall ? STEP_WORD[(pickedCall.role ?? "").toLowerCase()] ?? STAGE_LABEL[pickedCall.stage] ?? pickedCall.stage : "Model call";
+  const pickedWhere = pickedCall ? [names.get(pickedCall.company_id), pickedCall.field_id && (fieldNames.get(pickedCall.field_id) ?? pickedCall.field_id)].filter(Boolean).join(" · ") : "";
   const selection = useMemo<PanelSelection | null>(() => picked === null ? null : {
-    title: pickedCall ? `${STAGE_LABEL[pickedCall.stage] ?? pickedCall.stage}${pickedCall.role ? ` · ${pickedCall.role}` : ""}` : "Model call",
-    detail: `call ${picked}${pickedCall?.attempt_no != null ? ` · attempt ${pickedCall.attempt_no}` : ""}`,
+    title: pickedTitle,
+    detail: `${pickedWhere ? `${pickedWhere} · ` : ""}call ${picked}${pickedCall?.attempt_no != null ? ` · attempt ${pickedCall.attempt_no}` : ""}`,
     tabs: {},
     panes: [{ id: "step", label: "Step", content: <StepDetail callId={picked} /> }],
-  }, [picked, pickedCall]);
+  }, [picked, pickedCall?.attempt_no, pickedTitle, pickedWhere]);
   useContextSelection(selection);
 
   return (
     <section className="scr">
       <ScreenHead title="Inspector" what={<RunName runId={runId} />}>
-        <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}><Icon name="Results" />Run</a>
-        <a className="button-link secondary" href={reviewHref(runId)}>Open in review</a>
+        <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}><Icon name="Results" />Open results</a>
+        <a className="button-link secondary" href={reviewHref(runId)}><Icon name="Review" />Open review</a>
       </ScreenHead>
+      {calls.isSuccess && (
+        <KeyFigures figures={[
+          { label: "questions to a model", value: scoped.length.toLocaleString("en-US") },
+          { label: "cost", value: `$${scoped.reduce((sum, c) => sum + (c.cost_usd ?? 0), 0).toFixed(2)}` },
+          { label: "tokens", value: compact(scoped.reduce((sum, c) => sum + (c.input_tokens ?? 0) + (c.output_tokens ?? 0), 0)) },
+          { label: "failed", value: scoped.filter((c) => c.error).length.toLocaleString("en-US") },
+        ]} />
+      )}
       {progress.isError && <p className="muted" role="status">The stages of this run are not available.</p>}
+      <Fold title="Stages per company" summary="Where each company is in the run">
       <div className="wb-scroll ins-stages" role="region" aria-label="Stages per company" aria-busy={progress.isPending} tabIndex={0}>
         <table className="plain-table">
           <thead>
@@ -116,35 +136,52 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
           </tbody>
         </table>
       </div>
+      </Fold>
 
-      <h2>Walkthrough</h2>
-      {companyId && <p className="muted">Only the calls of {names.get(companyId) ?? companyId}{fieldId ? `, ${fieldNames.get(fieldId) ?? fieldId}` : ""}. <a href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Show every call</a></p>}
-      {scoped.some((c) => c.role || c.error) && (
-        <div className="chips" role="group" aria-label="Filter model calls by role">
-          {([
-            ["all", `All (${scoped.length})`],
-            ["extractor", "Extractor"],
-            ["verifier", "Verifier"],
-            ["adjudicator", "Adjudicator"],
-            ["errors", "Errors / Retries"],
-          ] as [RoleFilter, string][]).map(([id, text]) => (
-            <button key={id} type="button" aria-pressed={roleFilter === id} onClick={() => setRoleFilter(id)}>{text}</button>
-          ))}
-        </div>
-      )}
+      {companyId && (fieldId || companies.length <= 1) && <p className="muted">Only the calls of {names.get(companyId) ?? companyId}{fieldId ? `, ${fieldNames.get(fieldId) ?? fieldId}` : ""}. <a href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Show every call</a></p>}
+      <div className="ins-tools">
+        {scoped.some((c) => c.role || c.error) && (
+          <div className="chips" role="group" aria-label="Filter model calls by step">
+            {([
+              ["all", "All"],
+              ["extractor", STEP_WORD.extractor],
+              ["verifier", STEP_WORD.verifier],
+              ["adjudicator", STEP_WORD.adjudicator],
+              ["errors", "Errors / Retries"],
+            ] as [RoleFilter, string][]).map(([id, text]) => (
+              <button key={id} type="button" aria-pressed={roleFilter === id} onClick={() => setRoleFilter(id)}>{text}</button>
+            ))}
+          </div>
+        )}
+        {companies.length > 1 && (companies.length <= SWITCH_UP_TO ? (
+          <div className="chips" role="group" aria-label="Company">
+            {[{ company_id: "", name: "All companies" }, ...companies].map((c) => (
+              <button key={c.company_id} type="button" aria-pressed={(companyId ?? "") === c.company_id} onClick={() => goCompany(c.company_id)}>{c.name}</button>
+            ))}
+          </div>
+        ) : (
+          <label className="field-label inline-label">
+            Company
+            <Select value={companyId ?? ""} onChange={goCompany} options={[{ value: "", label: "All companies" }, ...companies.map((c) => ({ value: c.company_id, label: c.name }))]} />
+          </label>
+        ))}
+      </div>
       {calls.isError && <LoadError what="The model calls" error={calls.error} />}
-      {calls.isSuccess && ordered.length === 0 && <><p className="scr-empty">No model calls for this run yet.</p><p className="muted">Answers reused from an earlier run need no new call.</p></>}
+      {calls.isSuccess && ordered.length === 0 && (scoped.length > 0 && roleFilter !== "all" && roleFilter !== "errors"
+        ? <p className="scr-empty">{roleFilter === "adjudicator" ? "The two readings agreed or went to review, so no model had to decide." : "No call of this step."}</p>
+        : <><p className="scr-empty">No model calls for this run yet.</p><p className="muted">Answers reused from an earlier run need no new call.</p></>)}
       {visible.length > 0 && (
         <div className="wb-scroll" role="region" aria-label="Model calls" tabIndex={0}>
-          <table className="plain-table">
+          <table className="plain-table ins-calls phone-rows">
             <thead>
               <tr>
-                <th scope="col">Call</th>
-                <th scope="col">Role</th>
+                <th scope="col">Step</th>
+                <th scope="col">Company</th>
                 <th scope="col">Model</th>
-                <th scope="col">Tokens</th>
-                <th scope="col">Cost</th>
-                <th scope="col">Time</th>
+                <th scope="col" className="num">Tokens read</th>
+                <th scope="col" className="num">Tokens written</th>
+                <th scope="col" className="num">Cost</th>
+                <th scope="col" className="num">Time</th>
                 <th scope="col">Status</th>
               </tr>
             </thead>
@@ -152,11 +189,8 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
               {visible.map((c) => {
                 const isSel = c.call_id === picked;
                 const openCall = () => { setPicked(c.call_id); showPanel("step"); };
-                const callLabel = [
-                  STAGE_LABEL[c.stage] ?? c.stage,
-                  names.get(c.company_id) ?? c.company_id,
-                  c.field_id && (fieldNames.get(c.field_id) ?? c.field_id),
-                ].filter(Boolean).join(" · ");
+                const callLabel = STEP_WORD[(c.role ?? "").toLowerCase()] ?? STAGE_LABEL[c.stage] ?? c.stage;
+                const field = c.field_id && (fieldNames.get(c.field_id) ?? c.field_id);
                 return (
                   <tr
                     key={c.call_id}
@@ -165,23 +199,21 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
                     onClick={openCall}
                     onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), openCall())}
                   >
-                    <td>
+                    <td data-name>
                       <button type="button" className="link-button" onClick={(e) => { e.stopPropagation(); openCall(); }}>{callLabel}</button>
+                      {field && <span className="muted"> {field}</span>}
                     </td>
-                    <td className="mono">{c.role ?? "—"}</td>
-                    <td className="mono">{c.model ?? "—"}</td>
-                    <td className="mono">
-                      {c.input_tokens != null || c.output_tokens != null
-                        ? `${c.input_tokens ?? 0}/${c.output_tokens ?? 0}${(c.cache_read_tokens ?? 0) > 0 ? ` (${c.cache_read_tokens} cache)` : ""}`
-                        : "—"}
-                    </td>
-                    <td className="mono">{c.cost_usd != null ? `$${c.cost_usd.toFixed(4)}` : "—"}</td>
-                    <td className="mono">{c.seconds != null ? `${c.seconds.toFixed(1)}s` : "—"}</td>
-                    <td className="mono">
+                    <td data-label="Company">{names.get(c.company_id) ?? c.company_id}</td>
+                    <td className="mono" data-label="Model">{c.model ?? "—"}</td>
+                    <td className="mono num" data-label="Tokens read" title={(c.cache_read_tokens ?? 0) > 0 ? `${c.cache_read_tokens} read from the cache` : undefined}>{c.input_tokens?.toLocaleString("en-US") ?? "—"}</td>
+                    <td className="mono num" data-label="Tokens written">{c.output_tokens?.toLocaleString("en-US") ?? "—"}</td>
+                    <td className="mono num" data-label="Cost">{c.cost_usd != null ? `$${c.cost_usd.toFixed(4)}` : "—"}</td>
+                    <td className="mono num" data-label="Time">{c.seconds != null ? `${c.seconds.toFixed(1)}s` : "—"}</td>
+                    <td className="mono" data-label="Status">
                       {c.error ? <span className="error-text">Failed</span>
                         : c.fallback_from ? `Fallback (${c.fallback_from})`
                           : (c.retry_no ?? 0) > 0 ? `Retry #${c.retry_no}`
-                            : "OK"}
+                            : <span className="ins-done"><Icon name="Done" />Done</span>}
                     </td>
                   </tr>
                 );
