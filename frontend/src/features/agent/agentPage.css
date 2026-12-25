@@ -210,7 +210,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 /* A narrower column: the box is higher everywhere and its foot has two rows, so the modes, the options, the help and the button never meet. */
 @container ag (max-width: 760px) {
   .ag-box form { grid-template-rows: minmax(0, 1fr) 76px; height: 168px; }
-  .ag-box-foot { display: grid; grid-template: 30px 36px / minmax(0, 1fr) 74px 78px; gap: 10px 8px; } /* 74 + 8 + 78 = the button's 160 px */
+  .ag-box-foot { display: grid; grid-template: 30px 36px / minmax(0, 1fr) 62px 90px; gap: 10px 8px; } /* 62 + 8 + 90 = the button's 160 px */
   .ag-box-foot > .seg { grid-area: 1 / 1 / 2 / 4; }
   .ag-box-foot:has(.present-options) > .seg { grid-column-end: 3; }
   :root:root:root .ag-box-foot > .seg > button { padding: 0 9px; }
@@ -222,10 +222,10 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 @container ag (max-width: 420px) {
   .ag-mid { display: none; }
   .ag-box form { grid-template-rows: minmax(0, 1fr) 94px; height: 186px; }
-  .ag-box-foot { grid-template-rows: 44px 44px; gap: 6px 8px; }
+  .ag-box-foot { grid-template: 44px 44px / minmax(0, 1fr) 72px 80px; gap: 6px 8px; }
   .ag-box-foot > .seg { gap: 0; }
   :root:root:root .ag-box-foot > .seg > button { padding: 0 5px; }
-  .ag-box-foot > .present-options { height: 44px; padding: 0 8px; }
+  .ag-box-foot > .present-options { height: 44px; padding: 0 4px; }
 }
 @container ag (max-width: 560px) {
   .ag-start button { grid-template-columns: minmax(0, 1fr); }

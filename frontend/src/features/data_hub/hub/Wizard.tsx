@@ -12,13 +12,13 @@ import { Section } from "../release/parts";
 import { checkFile, loadFile, type FileFeed, type Load, type LoadOptions, type Overview, type Upload } from "./api";
 import { CheckResult, Columns } from "./CheckResult";
 import { FIELDS, stillNeeded } from "./columns";
-import { counted, FILE_FEEDS, loadHref } from "./hubText";
+import { counted, FEEDS, FILE_FEEDS, loadHref } from "./hubText";
 import { NextStep, NoRole, WithOverview } from "./parts";
 
 /** `#/feeds/load/<feed>?source=&date=`: choose a file, answer what ARP cannot read from it, see what it changes, load it. */
 export function Wizard({ feed }: { feed: FileFeed }) {
   const { search } = useLocation(); // after a load the next step leads here again with another portfolio: a new start
-  return <WithOverview title={`Load ${FILE_FEEDS[feed]}`}>{(overview) => <Steps key={search} feed={feed} overview={overview} />}</WithOverview>;
+  return <WithOverview title={`Load ${FILE_FEEDS[feed]}`} above={[FEEDS]}>{(overview) => <Steps key={search} feed={feed} overview={overview} />}</WithOverview>;
 }
 
 const ELSEWHERE = " other";
@@ -45,11 +45,11 @@ function Steps({ feed, overview }: { feed: FileFeed; overview: Overview }) {
   const chosen = columns ?? (asks && Object.fromEntries(asks.columns.map((c) => [c.header, c.field])));
   const checkButton = <button type="submit" form={formId} className={asks ? "btn-primary" : "secondary"} disabled={!file || check.isPending || load.isPending || (!!asks && stillNeeded(feed, chosen!).length > 0)} aria-busy={check.isPending}>Check file</button>;
 
-  if (!mayPrepare) return <><Back /><NoRole /></>;
+  if (!mayPrepare) return <NoRole />;
   if (loaded) return <Loaded loads={loaded} overview={overview} onAgain={again} />;
   return (
     <>
-      <Back><Template feed={feed} /></Back>
+      <p className="page-what"><Template feed={feed} /></p>
       <form id={formId} className="dh-file" onSubmit={(e) => { e.preventDefault(); start(file, chosen); }}>
         <div className="pf-filters">
           {feed === "holdings" && <PortfolioSource fields={fields} onChange={change} />}
@@ -81,8 +81,6 @@ function Steps({ feed, overview }: { feed: FileFeed; overview: Overview }) {
     </>
   );
 }
-
-const Back = ({ children }: { children?: React.ReactNode }) => <p className="dh-back"><a href="#/feeds">Back to Feeds</a>{children}</p>;
 
 /** The date asked for in the address, else the one of the new state, else the one the feed should reach. Positions of a day to come do not exist. */
 function firstDate(feed: FileFeed, asked: string | null, overview: Overview): string {

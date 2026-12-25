@@ -9,6 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { runListQuery } from "../lib/sharedQueries";
 import { attachKind, imageName, presentTurnKind } from "../lib/present";
 import { Popover } from "./ui/Popover";
+import { Attachment } from "./ui/Attachment";
 import { Select } from "./ui/Select";
 import type {
   Finding, PresentationIn, PresentationRow, PresentationSources, QuantitativeDataset, RefineTurn, ReportManifest, RunManifest, Storyline,
@@ -246,6 +247,7 @@ function PresentControls({ draft, onChange, disabled }: { draft: PresentDraft; o
   const [attaching, setAttaching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   useEffect(() => {
     api.listReportTemplates().then((r) => setTemplates(r.templates), () => setTemplates([]));
@@ -284,8 +286,12 @@ function PresentControls({ draft, onChange, disabled }: { draft: PresentDraft; o
 
   const pick = <K extends keyof PresentDraft>(key: K) => (value: string) =>
     onChange({ ...draft, [key]: value || null });
+  const remove = (rest: Partial<PresentDraft>) => () => {
+    onChange({ ...draft, ...rest });
+    box.current?.focus(); // the pressed button goes with its card
+  };
   return (
-    <div className="present-controls">
+    <div className="present-controls" ref={box} tabIndex={-1}>
       <label>Profile
         <Select value={draft.profile ?? ""} disabled={disabled} onChange={pick("profile")} options={[DEFAULT, ...PROFILES.map((v) => ({ value: v, label: v.replace("_", " ") }))]} />
       </label>
@@ -314,11 +320,10 @@ function PresentControls({ draft, onChange, disabled }: { draft: PresentDraft; o
         )}
       </details>
       {(runRefs.length > 0 || datasets.length > 0 || images.length > 0) && (
-        <ul className="present-attached" aria-label="Attached">
-          {runRefs.map((r) => <li key={`r:${r.ref_id}`}>Run {r.ref_id}</li>)}
-          {datasets.map((d) => <li key={`d:${d.dataset_id}`}>{d.name}</li>)}
-          {images.map((i) => <li key={`i:${i.image_id}`}>{i.name}</li>)}
-          <li><button type="button" className="link-button" disabled={disabled} onClick={() => onChange({ ...draft, run_refs: [], datasets: [], images: [] })}>Clear</button></li>
+        <ul className="ui-attachments" aria-label="Attached">
+          {runRefs.map((r) => <Attachment key={`r:${r.ref_id}`} icon="History" name={r.ref_id} kind="Completed run" disabled={disabled || attaching} onRemove={remove({ run_refs: runRefs.filter((x) => x !== r) })} />)}
+          {datasets.map((d) => <Attachment key={`d:${d.dataset_id}`} icon="Results" name={d.name} kind="Table" disabled={disabled || attaching} onRemove={remove({ datasets: datasets.filter((x) => x !== d) })} />)}
+          {images.map((i) => <Attachment key={`i:${i.image_id}`} icon="Image" name={i.name} kind="Image" disabled={disabled || attaching} onRemove={remove({ images: images.filter((x) => x !== i) })} />)}
         </ul>
       )}
       {attaching && <p className="muted loading" role="status">Attaching…</p>}

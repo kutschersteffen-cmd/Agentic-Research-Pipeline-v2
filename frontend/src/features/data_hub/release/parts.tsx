@@ -1,15 +1,16 @@
 import type { ReactNode } from "react";
+import { PageBar, type Crumb } from "../../../components/PageBar";
 import { NO_HOLDINGS_ACCESS, lacksHoldingsAccess } from "../portfolios/queries";
 import { useListSearch } from "../../../lib/useListSearch";
 import type { S } from "../../../types";
 import { WorkButton } from "../../../components/WorkButton";
 import { Icon } from "../../../components/Icon";
 
-/** The frame of every Release page: the fixed bar with only the title, then the page. */
-export function HubPage({ title, children }: { title: string; children: ReactNode }) {
+/** The frame of every Release page: the fixed bar with the title and the pages `above` it, then the page. */
+export function HubPage({ title, above, children }: { title: string; above?: Crumb[]; children: ReactNode }) {
   return (
     <div className="page wb-page pf-page dr-page">
-      <header><div className="page-bar"><h1>{title}</h1></div></header>
+      <header><PageBar title={title} above={above} /></header>
       {children}
     </div>
   );

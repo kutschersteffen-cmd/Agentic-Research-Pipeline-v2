@@ -10,7 +10,7 @@ import { refusalOf, useStep } from "../release/api";
 import { dayText } from "../release/format";
 import { HubPage, NotRead, Section } from "../release/parts";
 import { loadQuery, undoLoad, type LoadDetail } from "./api";
-import { counted } from "./hubText";
+import { counted, FEED_NAMES, FEEDS, feedHref } from "./hubText";
 import { Jumps } from "./Jumps";
 import { LoadStatus } from "./Loads";
 import { Parts } from "./LoadParts";
@@ -22,8 +22,9 @@ import { Icon } from "../../../components/Icon";
 export function LoadPage({ loadId }: { loadId: string }) {
   const denied = useDenied();
   const read = useQuery({ ...loadQuery(loadId), enabled: !denied });
+  const feed = read.data?.feed;
   return (
-    <HubPage title="Load">
+    <HubPage title="Load" above={[FEEDS, ...(feed ? [{ label: FEED_NAMES[feed], href: feedHref(feed) }] : [])]}>
       {denied ? <NoAccess />
         : read.data ? <Content load={read.data} />
         : <NotRead read={read} failed={isNotFound(read.error) ? "There is no such load." : "ARP could not read this load. What is in use has not changed."} />}
@@ -37,7 +38,6 @@ function Content({ load }: { load: LoadDetail }) {
   const collects = load.status === "new";
   return (
     <>
-      <p><a href={`#/feeds/${load.feed}`}>Back to all loads of this feed</a></p>
       <div className="dr-status">
         <div>
           <h2>{load.name || load.file_name || "File"}{load.as_of && ` of ${dayText(load.as_of)}`}</h2>

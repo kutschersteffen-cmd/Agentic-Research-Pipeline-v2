@@ -4,7 +4,7 @@ import { dateText, when } from "../../../lib/runs";
 import type { S } from "../../../types";
 import { useHubAccess } from "./access";
 import { approveGoingBack, askToGoBack, compareQuery, neverGoesBack, refusalOf, refuseGoingBack, stateQuery, statesQuery, useStep, withdrawGoingBack, type HubState } from "./api";
-import { dayText } from "./format";
+import { dayText, RELEASE } from "./format";
 import { LoadedData } from "./LoadedData";
 import { HubPage, NotRead } from "./parts";
 import { ReasonPanel } from "./ReasonPanel";
@@ -15,8 +15,7 @@ export function StatePage({ id }: { id: string }) {
   const query = useQuery(stateQuery(id));
   const state = query.data;
   return (
-    <HubPage title={state?.name ?? "State"}>
-      <p className="page-what"><a href="#/release/states">Back to Earlier states</a></p>
+    <HubPage title={state?.name ?? "State"} above={[RELEASE, { label: "Earlier states", href: "#/release/states" }]}>
       {state ? <State state={state} /> : <NotRead read={query} failed="The state could not be loaded. The data in use has not changed." />}
     </HubPage>
   );

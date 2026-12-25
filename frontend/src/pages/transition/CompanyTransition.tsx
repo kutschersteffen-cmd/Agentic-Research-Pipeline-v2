@@ -22,18 +22,17 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
   const d = q.data;
   return (
     <div className="page ti-page scr-page ds-page">
-      <ScreenHead reportTitle title={d?.company ?? "Company"} />
-      <div className="page-sub">
-        <p className="page-what"><a href="#/transition/plans">Back to Plan Assessments</a></p>
-        {d && d.companies.length > 1 && (
+      <ScreenHead reportTitle title={d?.company ?? "Company"} above={[{ label: "Plan Assessments", href: "#/transition/plans" }]} />
+      {d && d.companies.length > 1 && (
+        <div className="page-sub">
           <label className="scr-aside ti-check">
             Company
             <select value={companyRef} onChange={(e) => go(e.target.value, tab)}>
               {d.companies.map((c) => <option key={c.issuer_ref} value={c.issuer_ref}>{c.company}</option>)}
             </select>
           </label>
-        )}
-      </div>
+        </div>
+      )}
       {d && <p className="scr-id">{[d.sector, d.region, d.issuer_ref.startsWith("isin_") ? `ISIN ${d.issuer_ref.slice(5)}` : null].filter(Boolean).join(" · ")}</p>}
       {q.isError && <p className="error-text" role="alert">{apiMessage(q.error)}</p>}
       {q.isPending && <p className="muted loading" role="status">Loading…</p>}

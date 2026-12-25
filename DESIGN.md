@@ -346,7 +346,7 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 - Company amounts read in billions from one billion up and in millions below, always with the unit (`716.9 USD bn`, `512 USD m`); amounts side by side in a row share one unit, the company list always uses billions, a table of extracted values always uses millions (`8,500 EUR m`; a bare `$` stays as the report prints it), and the tooltip holds the stored amount. Use `valueText()` in `features/data_hub/companies/ledgerFormat.ts`.
 
 ### Named Rules
-**The Page Bar Rule.** Every page starts with one 44px bar (`.page-bar`, `--topbar-h`) that holds the title of the screen and nothing else: no button, no breadcrumb, no drawing, no ids or counts. The bar and its line never change and never move, on any screen, also while the page scrolls. The same bar heads the left pane (the workspace name: the workspace's icon, 16px, then Geist 600, 10.5px capitals) and the right panel (the title of what it shows, with its expand and close buttons), so one line crosses all three, as in Theme Lab. Everything else is the first row under the line (`.page-sub`): what the screen shows (a run, an as-of date, a way back) at the left (`.page-what`), its buttons and filters at the right. The title sits at the same place on every page, so nothing that loads later can move it; while a page loads, its empty bar is already there.
+**The Page Bar Rule.** Every page starts with one 44px bar (`.page-bar`, `--topbar-h`) that holds the title of the screen, on a page inside another one with the links to the pages above it in front (`PageBar`, `above`), and nothing else: no button, no drawing, no ids or counts. The links are Geist 14px in `--arp-ink2` with a small arrow after each; on a phone only the nearest one shows, and a long title is cut with an ellipsis. The bar and its line never change and never move, on any screen, also while the page scrolls. The same bar heads the left pane (the workspace name: the workspace's icon, 16px, then Geist 600, 10.5px capitals) and the right panel (the title of what it shows, with its expand and close buttons), so one line crosses all three, as in Theme Lab. Everything else is the first row under the line (`.page-sub`): what the screen shows (a run, an as-of date) at the left (`.page-what`), its buttons and filters at the right. The title sits at the same place on every page, so nothing that loads later can move it; while a page loads, its empty bar is already there.
 
 **The Serif Means Source Rule.** The serif is for text quoted from a source document (the evidence paper). Nothing else uses it.
 
@@ -419,7 +419,7 @@ One meaning, one icon, on every page. The list is `frontend/src/lib/icons.ts`: a
 - **Form:** 16px, 1.5px lines, in the colour of its word and always beside it. Colour comes only from a status; amber still means that a person must act. On a phone, tab bars and the row of buttons over a page show words only. An icon is hidden from screen readers; a button without a word needs `aria-label` and `title`.
 
 ### Status markers
-Status markers may be circles or icons. A progress track is one thin bar (4 to 8px) in the run colour or the accent on the well, with its figure beside it.
+Status markers may be circles or icons. A progress track is one thin bar (4 to 8px) in the run colour or the accent on the well (`--arp-hover` in a table), with its figure beside it. In a table it is `Progress`, 72 × 4px in front of the count.
 
 ### The Needs-You Shape
 Anything that waits on a person has a shape as well as a colour, so it reads in grayscale.
@@ -496,6 +496,7 @@ They come from `components/ui`; a new screen never builds its own.
 - **List to pick from** (`Select`): looks like a field with an arrow; the list is the box of a menu, the picked row has a tick, headings in 12px. New screens use it instead of a native select.
 - **List to type in** (`Combobox`): shows what matches while typing; while the text is not a name of the list, nothing is chosen, and it goes when the field is left. `Suggest` is the same with free text allowed.
 - **Switch** (`ui/Switch`): 32 × 18px with a white knob, button blue when on. **Slider** (`Slider`): a 4px track, filled in button blue up to a white 14px knob.
+- **Search over a list:** the search icon at the left and the number of rows it finds at the right, both inside the edge of the field (`.wb-find`).
 - **Questions:** before work is lost, ask with `useConfirm` or `useLeaveQuestion`, never with `window.confirm`.
 
 ### Keys, folds, empty pages
@@ -504,6 +505,10 @@ They come from `components/ui`; a new screen never builds its own.
 - **Empty page** (`EmptyCard`): a dashed edge without a fill, an icon, what is missing, what it is for and the next step.
 - **Foot of a card:** where a card ends in its commands, they stand on a grey band (`--arp-hover`) under a hairline.
 - **Scrollbar:** 10px wide with a round 6px thumb, stated once in `styles/scroll.css`.
+
+### People and attachments
+- **Avatar** (`Avatar`): the initials in a round 32px mark, 24px in a table, 12px text, in front of the written name of a person or company; never alone.
+- **Attachment** (`Attachment`): a small card with an icon, the name, its kind in 12px (`Table`, `Image`, `Completed run`) and an X that takes it out.
 
 ### Failed reads
 - `LoadError` says what could not be read, in words, with a "Try again" button; never a status code. A figure that is still loading or could not be read is "—", never 0, and a list says it is empty only once it was read.

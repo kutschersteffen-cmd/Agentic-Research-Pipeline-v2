@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { PageBar } from "../../../components/PageBar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDebounced } from "../../../lib/useDebounced";
 import { companyListPage } from "../companies/api";
 import { addDocument, checkDocument, documentReading, type Check, type Reading, type Source } from "./api";
-import { documentHref, KINDS } from "./format";
+import { documentHref, KINDS, LIBRARY } from "./format";
 import "./library.css";
 
 const ACCEPT = ".pdf,.docx,.xlsx,.html,.htm";
@@ -55,8 +56,7 @@ export function AddPage() {
   const busy = entries.some((e) => e.adding);
   return (
     <div className="page wb-page lib-page">
-      <header><div className="page-bar"><h1>Add document</h1></div></header>
-      <p className="page-what"><a href="#/library">Back to Data Library</a></p>
+      <header><PageBar title="Add document" above={[LIBRARY]} /></header>
       <fieldset className="seg co-scope lib-from">
         <legend className="visually-hidden">Where the document comes from</legend>
         <label><input type="radio" name="library-from" checked={from === "file"} onChange={() => setFrom("file")} />File</label>

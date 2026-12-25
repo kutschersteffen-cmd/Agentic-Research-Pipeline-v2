@@ -109,8 +109,8 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
 
   const head = (
     <>
-      <ScreenHead reportTitle title={cell ? `${cell.criterion}, ${region}` : "Transition Barriers"} />
-      <p className="page-what"><a href="#/transitionBarrier">Back to Transition Barriers</a>{cell ? ` · ${cell.sector} / ${cell.category} · ${code}` : ` · ${code}, ${region}`}</p>
+      <ScreenHead reportTitle title={cell ? `${cell.criterion}, ${region}` : `${code}, ${region}`} above={[{ label: "Transition Barriers", href: "#/transitionBarrier" }]} />
+      <p className="page-what">{cell && `${cell.sector} / ${cell.category} · ${code}`}</p>
     </>
   );
   if (error) return <div className="page scr-page ds-page">{head}<p className="error-text" role="alert">{error}</p></div>;

@@ -16,7 +16,6 @@
 
 /* The right panel */
 .dk-guideline .row-actions { flex-wrap: wrap; }
-.dk-guideline a.wg-button { display: inline-flex; align-items: center; text-decoration: none; }
 .dk-guideline section > p + p { margin-top: 8px; }
 .dk-guideline .dk-pairs + p { margin-top: 10px; }
 .dk-pairs { display: grid; gap: 8px; margin: 0; font-size: 14px; }

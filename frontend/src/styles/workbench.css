@@ -121,6 +121,17 @@
 .co-scope label { position: relative; }
 .co-scope input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .app-main .wb-page input.wb-search { box-sizing: border-box; flex: 1 1 200px; width: 100%; max-width: 360px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); }
+/* The search of a list with its icon and how many rows it finds, both inside the edge of the field. */
+.wb-find { position: relative; display: flex; flex: 1 1 200px; align-items: center; max-width: 360px; }
+.wb-find > .icon { position: absolute; left: 10px; margin: 0; color: var(--arp-ink3); pointer-events: none; }
+.wb-find > span { position: absolute; right: 10px; color: var(--arp-ink3); font-size: 13px; pointer-events: none; }
+.wb-find > span > i { font-style: normal; }
+.app-main .wb-page .wb-find > input.wb-search { padding-left: 34px; }
+.app-main .wb-page .wb-find:has(> span) > input.wb-search { padding-right: 126px; }
+@media (max-width: 759px) { /* the number alone, or the hint in the field is cut */
+  .wb-find > span > i { display: none; }
+  .app-main .wb-page .wb-find:has(> span) > input.wb-search { padding-right: 60px; }
+}
 .co-table { width: 100%; border-collapse: collapse; background: none; font-size: 14px; }
 .co-caption { padding: 0 0 8px; color: var(--arp-ink3); font-size: 13px; text-align: left; }
 .co-table th, .co-table td { padding: 6px 10px 6px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink); text-align: left; vertical-align: middle; }

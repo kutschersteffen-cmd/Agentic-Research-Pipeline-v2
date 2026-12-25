@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PageBar } from "../../../components/PageBar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { API_BASE, saveBlob } from "../../../api/client";
@@ -9,7 +10,7 @@ import { useContextSelection } from "../../../lib/contextPanel";
 import type { S } from "../../../types";
 import { harmless } from "../portfolios/exportFile";
 import { findInDocument, libraryDocument, setHidden } from "./api";
-import { counted } from "./format";
+import { counted, LIBRARY } from "./format";
 import { Marked } from "./LibraryTables";
 import { DetailsButton, DocumentPane } from "./panes";
 import { PageReader } from "./PageReader";
@@ -38,9 +39,9 @@ export function DocumentPage({ docId }: { docId: string }) {
 
   return (
     <div className="page wb-page lib-page">
-      <header><div className="page-bar"><h1>{doc?.title ?? "Document"}</h1></div></header>
+      <header><PageBar title={doc?.title ?? "Document"} above={[LIBRARY]} /></header>
       <div className="page-sub">
-        <p className="page-what"><a href="#/library">Back to Data Library</a>{doc && <DetailsButton />}</p>
+        <p className="page-what">{doc && <DetailsButton />}</p>
         {doc && <Actions doc={doc} />}
       </div>
       {read.isPending && <p className="muted loading" role="status">Loading…</p>}

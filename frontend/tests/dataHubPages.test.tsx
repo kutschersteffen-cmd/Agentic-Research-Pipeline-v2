@@ -83,6 +83,8 @@ const wizard = async (columns?: (said: string | null) => Row) => {
 };
 const panel = () => within(screen.getByRole("complementary", { name: "Panel" }));
 const region = async (name: string) => within(await screen.findByRole("region", { name }));
+/** The links in the title bar to the pages above. */
+const path = () => within(screen.getByRole("navigation", { name: "Breadcrumb" })).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]);
 const press = async (name: string | RegExp) => fireEvent.click(await screen.findByRole("button", { name }));
 const heading = (name: string | RegExp) => screen.findByRole("heading", { level: 2, name });
 
@@ -192,6 +194,7 @@ describe("Feeds", () => {
 
   it("asks before a load is undone", async () => {
     feeds("loads/l1");
+    await waitFor(() => expect(path()).toEqual([["Feeds", "#/feeds"], ["Holdings", "#/feeds/holdings"]]));
     await press("Undo this load");
     expect(sent("/undo")).toEqual([]);
     await press("Undo load");

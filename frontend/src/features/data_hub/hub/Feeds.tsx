@@ -8,10 +8,11 @@ import { refusalOf, useStep } from "../release/api";
 import { dayText } from "../release/format";
 import { Section } from "../release/parts";
 import { loadsQuery, pullEsg, pullNews, type Feed, type Overview } from "./api";
-import { CHANNEL, feedHref, isFileFeed, wizardHref } from "./hubText";
+import { CHANNEL, FEEDS, feedHref, isFileFeed, wizardHref } from "./hubText";
 import { LoadPage } from "./LoadPage";
 import { Loads } from "./Loads";
 import { FeedStatus, NoRole, WithOverview } from "./parts";
+import { useOverview } from "./useOverview";
 import { Wizard } from "./Wizard";
 import { Icon } from "../../../components/Icon";
 
@@ -19,7 +20,7 @@ import { Icon } from "../../../components/Icon";
 export function Feeds({ params: [first, second] }: { params: string[] }) {
   if (first === "load" && isFileFeed(second ?? "")) return <Wizard key={second} feed={second as Parameters<typeof Wizard>[0]["feed"]} />;
   if (first === "loads" && second) return <LoadPage key={second} loadId={second} />;
-  if (first) return <WithOverview title="Feeds">{(overview) => <OneFeed key={first} feed={overview.feeds.find((f) => f.feed === first)} />}</WithOverview>;
+  if (first) return <FeedPage key={first} name={first} />;
   return <WithOverview title="Feeds">{(overview) => <AllFeeds overview={overview} />}</WithOverview>;
 }
 
@@ -53,22 +54,24 @@ function AllFeeds({ overview }: { overview: Overview }) {
   );
 }
 
+function FeedPage({ name }: { name: string }) {
+  const feed = useOverview().query.data?.feeds.find((f) => f.feed === name);
+  return <WithOverview title={feed?.name ?? "Feed"} above={[FEEDS]}>{() => <OneFeed feed={feed} />}</WithOverview>;
+}
+
 function OneFeed({ feed }: { feed: Feed | undefined }) {
   const { mayPrepare } = useHubAccess();
-  if (!feed) return <><Back /><p>There is no such feed.</p></>;
+  if (!feed) return <p>There is no such feed.</p>;
   return (
     <>
-      <Back />
       <div className="dr-status">
-        <div><h2>{feed.name}</h2><p>{feed.in_use_as_of ? `In use: ${dayText(feed.in_use_as_of)}. ` : ""}{feed.new_as_of ? `Loaded: ${dayText(feed.new_as_of)}. ` : ""}<FeedStatus feed={feed} /></p></div>
+        <div><p>{feed.in_use_as_of ? `In use: ${dayText(feed.in_use_as_of)}. ` : ""}{feed.new_as_of ? `Loaded: ${dayText(feed.new_as_of)}. ` : ""}<FeedStatus feed={feed} /></p></div>
         {mayPrepare && <FeedStep feed={feed} />}
       </div>
       <Section title="All loads"><Loads feed={feed.feed} /></Section>
     </>
   );
 }
-
-const Back = () => <p><a href="#/feeds">Back to Feeds</a></p>;
 
 /** `Pull now` for a feed with a provider, else the way to load a file. ESG data can come both ways. */
 function FeedStep({ feed }: { feed: Feed }) {

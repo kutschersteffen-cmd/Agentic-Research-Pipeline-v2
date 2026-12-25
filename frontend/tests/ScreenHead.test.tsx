@@ -1,6 +1,6 @@
 // Spec transition-intel-linear, item 1: the head with the way back, and the loading and error states that keep it.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
@@ -48,16 +48,16 @@ describe("Barriers keeps its head while loading and on error", () => {
   it("cell page: loading", () => {
     pending();
     render(<TransitionBarrierAssessment params={["cell", "PWR-T1", "European Union"]} />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Transition Barriers");
-    expect(screen.getByRole("link", { name: "Back to Transition Barriers" }).getAttribute("href")).toBe("#/transitionBarrier");
-    expect(screen.getByText(/PWR-T1, European Union/)).toBeTruthy();
-    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("PWR-T1, European Union");
+    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Transition Barriers" }).getAttribute("href")).toBe("#/transitionBarrier");
+    expect(screen.queryByText(/Back to/)).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).closest(".page-bar")?.textContent).toBe("Transition BarriersPWR-T1, European Union");
   });
 
   it("cell page: error", async () => {
     failing();
     render(<TransitionBarrierAssessment params={["cell", "PWR-T1", "European Union"]} />);
     await screen.findByRole("alert");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Transition Barriers");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("PWR-T1, European Union");
   });
 });

@@ -91,8 +91,7 @@
 .dk-profile p { margin: 4px 0 0; }
 .dk-profile small { display: block; color: var(--arp-ink2); font-size: 13px; }
 .dk-profile section > button { margin-top: 10px; }
-.dk-who { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
-.dk-who > span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-sm); background: var(--arp-sel); font-weight: 600; }
+.dk-who { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 .dk-who p { margin: 0; line-height: 1.4; }
 .dk-who a { align-self: start; }
 .dk-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 10px 0; border-block: 1px solid var(--arp-line); }
@@ -132,7 +131,6 @@
 .dk-page h2.dk-goal { margin: 0 0 4px; color: var(--arp-ink); font: 500 20px/1.35 var(--font-display); text-wrap: pretty; }
 .dk-page .wg-actions { flex: none; }
 .dk-page .dk-next .wg-actions { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; }
-.dk-page a.wg-button { display: inline-flex; align-items: center; text-decoration: none; }
 .dk-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 0; border-block: 1px solid var(--arp-line); }
 .dk-next + .dk-next { margin-top: -23px; }
 .dk-next b { font-weight: 600; }

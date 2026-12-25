@@ -4,7 +4,7 @@ import { WorkButton } from "../../../components/WorkButton";
 import { useDebounced } from "../../../lib/useDebounced";
 import { formatCount } from "../portfolios/format";
 import { compareQuery, exportPositions, positionsPage, refusalOf, type HubState, type PositionKind } from "./api";
-import { dayText, percent } from "./format";
+import { dayText, percent, RELEASE } from "./format";
 import { HubPage, NotRead } from "./parts";
 import { useShownState } from "./useShownState";
 import { datesBefore } from "./StateComparison";
@@ -16,10 +16,9 @@ const SEARCH_DELAY_MS = 250;
 /** `#/release/positions?state=<id>`: positions that are new, sold, or changed by more than 0.1 points. */
 export function ChangedPositions({ stateId }: { stateId: string | null }) {
   const { state, read } = useShownState(stateId);
-  const back = state?.released_at ? `#/release/states/${encodeURIComponent(state.state_id)}` : "#/release";
+  const released = state?.released_at ? [{ label: state.name, href: `#/release/states/${encodeURIComponent(state.state_id)}` }] : [];
   return (
-    <HubPage title="Changes by position">
-      <p className="page-what"><a href={back}>{state?.released_at ? `Back to ${state.name}` : "Back to Release"}</a></p>
+    <HubPage title="Changes by position" above={[RELEASE, ...released]}>
       {state ? <Positions state={state} /> : read.data !== undefined ? <p className="muted">There is no new state.</p> : <NotRead read={read} failed="The positions could not be loaded. The data in use has not changed." />}
     </HubPage>
   );

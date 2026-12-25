@@ -1,8 +1,8 @@
 // One meaning, one icon, everywhere (DESIGN.md, "Icons"). The drawings come from Lucide; the main sidebar keeps its own (lineIcons.ts).
 // Add a meaning here rather than importing a drawing in a component.
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, AtSign, Ban, BookOpenText, Building2, CalendarClock, CalendarDays, ChartColumn, ChartPie, Check, ChevronsUp, CircleAlert, CircleCheck,
-  CircleDashed, CircleX, ClipboardCheck, ClockAlert, Coins, Copy, Download, ExternalLink, Eye, Factory, FileText, FlaskConical, Folder, Gavel, Globe, Handshake,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, AtSign, Ban, BookOpenText, Building2, CalendarClock, CalendarDays, ChartColumn, ChartPie, Check, ChevronRight, ChevronsUp, CircleAlert, CircleCheck,
+  CircleDashed, CircleX, ClipboardCheck, ClockAlert, Coins, Copy, Download, ExternalLink, Eye, Factory, FileText, FlaskConical, Image, Folder, Gavel, Globe, Handshake,
   History, Info, Landmark, LayoutDashboard, Leaf, ListChecks, ListFilter, LoaderCircle, Mail, MessagesSquare, Mic, Microscope, Minus, NotebookPen, Palette, Pencil,
   Phone, Play, Plus, RefreshCw, Route, Save, Scale, ScrollText, Search, Send, Shield, ShieldCheck, ShieldX, SlidersHorizontal, Square, Stamp, Table2, Target,
   TextSearch, Trash2, TrendingUp, TriangleAlert, Undo2, Upload, User, Users, UsersRound, Vote, Waypoints, X,
@@ -11,7 +11,7 @@ import {
 export const ICONS = {
   // Things
   Company: Building2, Document: FileText, Report: BookOpenText, Portfolio: ChartPie, Theme: Waypoints, Project: Folder, Person: User, Team: Users, Date: CalendarDays,
-  Policy: ScrollText, Rule: Gavel, Criterion: ListFilter, Exception: ShieldX, Standard: Scale, Target, Region: Globe, Committee: UsersRound, Auditor: Stamp, Vote,
+  Policy: ScrollText, Rule: Gavel, Criterion: ListFilter, Filter: ListFilter, Exception: ShieldX, Standard: Scale, Target, Region: Globe, Committee: UsersRound, Auditor: Stamp, Vote,
   // Contacts
   Engagement: Handshake, Call: Phone, Meeting: MessagesSquare, Letter: Mail, "E-mail": AtSign, "Shareholder meeting": Landmark, Escalation: ChevronsUp, Note: NotebookPen, Voice: Mic,
   // Topics
@@ -20,7 +20,7 @@ export const ICONS = {
   Overview: LayoutDashboard, Results: Table2, Analytics: ChartColumn, Review: ClipboardCheck, Progress: ListChecks, History, Research: Microscope, Simulation: FlaskConical,
   Source: TextSearch, Settings: SlidersHorizontal,
   // Actions
-  Add: Plus, Start: Play, Stop: Square, Next: ArrowRight, Back: ArrowLeft, Search, Upload, Download, Edit: Pencil, Copy, Undo: Undo2, Save, Send, Remove: Trash2, Refresh: RefreshCw,
+  Add: Plus, Start: Play, Stop: Square, Image, Next: ArrowRight, Deeper: ChevronRight, Back: ArrowLeft, Search, Upload, Download, Edit: Pencil, Copy, Undo: Undo2, Save, Send, Remove: Trash2, Refresh: RefreshCw,
   Approve: Check, Reject: X, Exclude: Ban, Style: Palette, Sort: ArrowUpDown, "Sorted up": ArrowUp, "Sorted down": ArrowDown, Check: ShieldCheck, Watch: Eye, "Open elsewhere": ExternalLink,
   // Status
   Done: CircleCheck, Running: LoaderCircle, "Waiting for you": CircleAlert, Planned: CalendarClock, "Not started": CircleDashed, Failed: CircleX, Stopped: Minus, Outdated: ClockAlert,
