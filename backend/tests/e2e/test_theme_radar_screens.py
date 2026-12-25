@@ -56,13 +56,13 @@ def page():
 def test_radar_lists_filters_and_opens_a_panel(page):  # AC-30, AC-33, AC-38
     page.goto(f"{URL}/#/emergingThemes")
     page.get_by_role("heading", name="Theme Radar").wait_for()
-    assert page.locator("table[aria-label='Themes on the radar'] tr[data-radar-id]").evaluate_all("rows => rows.map(r => r.dataset.radarId)") == ["r1", "r2", "r3", "r4", "r5"]
+    assert page.locator("table[aria-label='Themes on the radar'] tr[data-radar-id]").evaluate_all("rows => rows.map(r => r.dataset.radarId)") == ["r1", "r3", "r2", "r4", "r5"]  # by jump, the highest first
     page.locator("[data-flag=rising]").click()
     assert page.locator("circle[data-radar-id]").count() == 1
     page.locator("[data-flag=rising]").click()
     page.locator("tr[data-radar-id=r1]").click()
     panel = page.get_by_role("complementary", name="Context")
-    panel.get_by_text("Accelerating · burst 73.6 · share 20.0% vs 4.0% baseline").wait_for()
+    panel.get_by_text("Accelerating · jump 73.6 · share 20.0% vs 4.0% baseline").wait_for()
     assert panel.get_by_role("table", name="Scan history").locator("tbody tr").count() == 6
 
 

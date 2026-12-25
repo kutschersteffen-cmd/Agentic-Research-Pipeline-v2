@@ -20,7 +20,7 @@ export function ActivitiesStep({ theme }: { theme: ThemeState | null }) {
   if (!theme || theme.boxes === 0 || theme.build.state === "running") {
     return (
       <StepPage title="Activities" theme={theme ?? undefined} question={QUESTION} intro="Here you check the boxes of the graph and approve the theme.">
-        <Note action={<a className="button-link" href={stepHref("graph", theme && refOf(theme))}>Go to Theme Graph</a>}>
+        <Note action={<a className="button-link" href={stepHref("graph", theme && refOf(theme))}>{theme?.build.state === "running" ? "Go to Theme Graph" : "Build theme graph"}</a>}>
           {theme?.build.state === "running" ? "The graph is being built." : theme?.status === "approved" ? "This theme was approved without a graph." : "There is no graph yet."}
         </Note>
       </StepPage>

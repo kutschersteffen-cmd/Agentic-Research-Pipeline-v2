@@ -4,7 +4,7 @@ import type { RadarFlag, RadarStatus, RadarTheme } from "../types";
 export const FLAGS: { id: RadarFlag; label: string }[] = [
   { id: "accelerating", label: "Accelerating" },
   { id: "rising", label: "Rising" },
-  { id: "new", label: "New this scan" },
+  { id: "new", label: "New" },
   { id: "steady", label: "Steady" },
   { id: "cooling", label: "Cooling" },
 ];
@@ -46,7 +46,7 @@ export const percent = (share: number): string => `${(share * 100).toFixed(1)}%`
 /** The flag line of the side panel. */
 export function flagLine(t: RadarTheme): string {
   if (t.flag === "new") return "New this scan: no growth rate until its second scan.";
-  return `${flagLabel(t.flag)} · burst ${one(t.burst)} · share ${percent(t.share)} vs ${percent(t.baseline_share)} baseline`;
+  return `${flagLabel(t.flag)} · jump ${one(t.burst)} · share ${percent(t.share)} vs ${percent(t.baseline_share)} baseline`;
 }
 
 // --- chart geometry ---

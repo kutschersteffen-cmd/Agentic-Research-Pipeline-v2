@@ -42,6 +42,7 @@ def test_schedule_refuses_zero_and_says_saved(page):  # AC-58, AC-59
 
     page.route("**/api/emerging-themes/schedule", handle)
     page.goto(f"{URL}/#/emergingThemes")
+    page.get_by_text("Automatic schedule", exact=True).click()  # the schedule is a closed fold under the table
     interval = page.get_by_label("Interval (hours)")
     interval.fill("0")
     page.get_by_role("button", name="Save schedule").click()
