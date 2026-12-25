@@ -244,7 +244,10 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
       </ScreenHead>
       {error && <p className="error-text" role="alert">{error}</p>}
       {step === "check" ? (
-        <FlowCheck flow={flow} schema={schema} canRelease={role === "approver"} lastRun={lastRun} busy={busy} onSaved={setFlow} onStart={start} onRepeat={(cid, to) => void act(() => api.patchArgusFlow(flow.flow_id, { repeat: { ...flow.repeat, [cid]: to } }))} />
+        <FlowCheck flow={flow} schema={schema} canRelease={role === "approver"} lastRun={lastRun} busy={busy} onSaved={setFlow} onStart={start} onRepeat={(cid, to) => void act(() => api.patchArgusFlow(flow.flow_id, { repeat: { ...flow.repeat, [cid]: to } }))}
+          onRemove={(cid) => void act(() => api.removeFlowCompany(flow.flow_id, cid))}
+          onRemoveSchema={() => void act(() => api.patchArgusFlow(flow.flow_id, { schema_choice: null, repeat: {} }))}
+          onSettings={(profile, overrides) => void act(() => api.patchArgusFlow(flow.flow_id, { settings: { ...flow.settings, profile, overrides } }))} />
       ) : step === 3 ? (
         <ArgusSchema flow={flow} busy={busy} act={act} unsavedRules={unsavedRules} />
       ) : (

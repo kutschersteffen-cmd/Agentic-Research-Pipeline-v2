@@ -15,8 +15,10 @@ import { useStableCallback } from "../lib/useStableCallback";
 import "../styles/argusGlasbox.css";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
+import { Fold } from "../components/workbench/Fold";
+import { useListSearch } from "../lib/useListSearch";
 
-export type GlasboxMode = "flow" | "matrix";
+export type GlasboxMode = "overview" | "flow" | "matrix";
 
 export interface GlasboxBuckets {
   waiting: CompanyProgress[];
@@ -113,12 +115,61 @@ function stageTotals(companies: CompanyProgress[]) {
   }));
 }
 
+const STATE_WORD: Record<StageStatus, string> = { done: "Done", running: "Running", failed: "Failed", skipped: "Skipped", not_reached: "Waiting" };
+
+/** The first view of Progress (spec new-screens, slice 2): five steps with how many companies are through each, then one row per company. */
+function GlasboxOverview({ companies, streamList, onOpen, selectedId }: { companies: CompanyProgress[]; streamList: React.ReactNode; onOpen: (c: CompanyProgress) => void; selectedId: string | null }) {
+  const totals = stageTotals(companies);
+  const { shown, search } = useListSearch(companies, (c) => c.name, "Search company");
+  return (
+    <div className="gb-overview" data-testid="glasbox-overview">
+      <ol className="gb-steps" aria-label="Steps">
+        {totals.map((t) => (
+          <li key={t.stage}>
+            <strong>{STAGE_LABEL[t.stage]}</strong>
+            <div className="gb-wf-track"><div className={`gb-wf-bar gb-wf-${t.tone}`} style={{ width: `${t.total > 0 ? Math.round((t.done / t.total) * 100) : 0}%` }} /></div>
+            <span className="muted">{t.done} of {t.total} {t.total === 1 ? "company" : "companies"}{t.failed > 0 && ` · ${t.failed} failed`}</span>
+          </li>
+        ))}
+      </ol>
+      {search}
+      <div className="scroll-box gb-overview-table" role="region" aria-label="Companies" tabIndex={0}>
+        <table className="plain-table phone-rows">
+          <thead>
+            <tr>
+              <th scope="col">Company</th>
+              {STAGES.map((s) => <th key={s} scope="col">{STAGE_LABEL[s]}</th>)}
+              <th scope="col">Fields</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((c) => {
+              const fields = STAGES.map((s) => c.stages[s]).find((sp) => sp?.total_fields);
+              return (
+                <tr key={c.company_id} aria-selected={selectedId === c.company_id} tabIndex={0} onClick={() => onOpen(c)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(c))}>
+                  <td data-name>{c.name}</td>
+                  {STAGES.map((s) => {
+                    const st = c.stages[s]?.status ?? "not_reached";
+                    return <td key={s} data-label={STAGE_LABEL[s]} className={`gb-st gb-st-${st}`}><span aria-hidden="true">{GLYPH[st]}</span> {STATE_WORD[st]}</td>;
+                  })}
+                  <td data-label="Fields" className="mono">{fields ? `${fields.done_fields} of ${fields.total_fields}` : "—"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <Fold title="Log" summary="What the steps did, newest first">{streamList}</Fold>
+    </div>
+  );
+}
+
 /** `#/argus/glasbox[/<runId>]`: Glasbox v2 live extraction engine room.
  * Switches between LangGraph-style top-down Flow DAG (with live telemetry & pulsing active node/edge)
  * and a scalable GitHub Actions-style Matrix table (Company × 5 stages) with collapsible Engine Stream
  * and Right Panel Waterfall + Done list. */
 export function ArgusGlasbox({ runId }: { runId: string | null }) {
-  const [mode, setMode] = useState<GlasboxMode>("flow");
+  const [mode, setMode] = useState<GlasboxMode>("overview");
   const [pickedRunId, setPickedRunId] = useState<string | null>(runId);
   const [statusFilter, setStatusFilter] = useState<"all" | "running" | "failed" | "done">("all");
   const [streamOpen, setStreamOpen] = useState(true);
@@ -339,6 +390,26 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
     };
   }, [selected, currentRunId, companies, buckets, activeCompanies.length, failedCompanies.length, busyId, donePaneContent, runWaterfall, onRestart]);
 
+  const streamList = (
+    <ul className="gb-stream-list">
+      {streamEntries.length === 0 ? (
+        <li className="muted">
+          {currentRunId
+            ? activeRun?.status === "cancelled" ? "The run was stopped before a company was finished." : "Waiting for pipeline events…"
+            : "Ready — launch an extraction to stream parser, retrieval, model, and verifier events."}
+        </li>
+      ) : (
+        streamEntries.map((ev) => (
+          <li key={ev.key} className={`gb-st-${ev.status}`}>
+            <span className="gb-stream-stage">{STAGE_LABEL[ev.stage]}</span>
+            <span className="gb-stream-co">{ev.company}</span>
+            <span className="gb-stream-detail">{ev.detail}</span>
+          </li>
+        ))
+      )}
+    </ul>
+  );
+
   useContextSelection(panelSelection);
 
   return (
@@ -367,6 +438,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </div>
 
         <div className="seg" role="group" aria-label="Glasbox view mode">
+          <button type="button" aria-pressed={mode === "overview"} onClick={() => setMode("overview")}>Overview</button>
           <button type="button" aria-pressed={mode === "flow"} onClick={() => setMode("flow")}>Flow</button>
           <button type="button" aria-pressed={mode === "matrix"} onClick={() => setMode("matrix")}>Matrix</button>
         </div>
@@ -399,6 +471,8 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
       {!currentRunId && runsQuery.data && (
         <p className="scr-empty">No extraction runs yet. <a href="#/argus/new">Start extraction</a> to watch live companies flow through the 5 stages below.</p>
       )}
+
+      {mode === "overview" && read && <GlasboxOverview companies={companies} streamList={streamList} onOpen={openCompany} selectedId={selected?.kind === "company" ? selected.id : null} />}
 
       {mode === "flow" && read && (
         <div className="gb-flow-wrap" data-testid="glasbox-flow">
@@ -523,30 +597,12 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </div>
       )}
 
-      {read && <section className="gb-stream" aria-label="Engine stream" data-testid="glasbox-engine-drawer">
+      {read && mode !== "overview" && <section className="gb-stream" aria-label="Engine stream" data-testid="glasbox-engine-drawer">
         <button type="button" className="gb-stream-toggle" aria-label="Engine stream" aria-expanded={streamOpen} onClick={() => setStreamOpen((v) => !v)}>
           <span>Log</span>
           <span>{streamEntries.length} events · {streamOpen ? "Hide ▾" : "Show ▸"}</span>
         </button>
-        {streamOpen && (
-          <ul className="gb-stream-list">
-            {streamEntries.length === 0 ? (
-              <li className="muted">
-                {currentRunId
-                  ? activeRun?.status === "cancelled" ? "The run was stopped before a company was finished." : "Waiting for pipeline events…"
-                  : "Ready — launch an extraction to stream parser, retrieval, model, and verifier events."}
-              </li>
-            ) : (
-              streamEntries.map((ev) => (
-                <li key={ev.key} className={`gb-st-${ev.status}`}>
-                  <span className="gb-stream-stage">{STAGE_LABEL[ev.stage]}</span>
-                  <span className="gb-stream-co">{ev.company}</span>
-                  <span className="gb-stream-detail">{ev.detail}</span>
-                </li>
-              ))
-            )}
-          </ul>
-        )}
+        {streamOpen && streamList}
       </section>}
     </section>
   );
