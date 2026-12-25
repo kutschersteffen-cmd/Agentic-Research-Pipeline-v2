@@ -25,7 +25,7 @@ export function AggregationResultTable({ result, scale, unit }: { result: Aggreg
               <tr key={row.group_value}>
                 <td>{row.group_value}</td>
                 {weighted ? (
-                  <td>{row.weighted_avg_value != null ? row.weighted_avg_value.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "no data"}</td>
+                  <td>{row.weighted_avg_value != null ? row.weighted_avg_value.toLocaleString("en-US", { maximumFractionDigits: 4 }) : "no data"}</td>
                 ) : (
                   <td>{row.market_value_eur != null ? formatEur(row.market_value_eur, scale) : "--"}</td>
                 )}

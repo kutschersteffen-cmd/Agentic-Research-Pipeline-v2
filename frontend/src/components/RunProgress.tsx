@@ -156,7 +156,7 @@ export function RunProgress({
         ) : (
           <>
             <span>${manifest.estimated_cost_usd.toFixed(2)} est. cost{(manifest.batch_saved_usd ?? 0) > 0 ? ` · saved $${manifest.batch_saved_usd!.toFixed(2)} by batching` : ""}</span>
-            <span>{(manifest.input_tokens + manifest.output_tokens).toLocaleString()} tokens</span>
+            <span>{(manifest.input_tokens + manifest.output_tokens).toLocaleString("en-US")} tokens</span>
           </>
         )}
         {manifest.input_tokens > 0 && manifest.cache_read_tokens !== undefined && (

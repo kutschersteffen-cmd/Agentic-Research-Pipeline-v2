@@ -2,7 +2,7 @@ import type { AskResponse } from "../types";
 import { AggregationView } from "./ResultView";
 import { SmartSearchRows } from "./SmartSearchRows";
 
-const fmt = (v: number | null) => (v == null ? "—" : v.toLocaleString(undefined, { maximumFractionDigits: 2 }));
+const fmt = (v: number | null) => (v == null ? "—" : v.toLocaleString("en-US", { maximumFractionDigits: 2 }));
 
 function sourceLine(r: AskResponse): string | null {
   if (r.portfolio?.resolvable) return `Source: holdings engine · holdings as of ${String(r.portfolio.vintage.holdings_as_of ?? "—")}`;
