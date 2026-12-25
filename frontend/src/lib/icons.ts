@@ -41,7 +41,7 @@ export const PAGE_ICONS: Partial<Record<string, IconName>> = {
   "Reference Library": "Report", "Schema Workbench": "Settings", "Transition Barriers": "Exclude", "Plan Assessments": "Transition", Benchmarks: "Target",
   "Outlook & Tracker": "Meeting", "VOICE influence": "Voice", Feeds: "Refresh", "Security Master": "Security", Release: "Approve", "Data Library": "Report",
   Ledger: "Results", Transition: "Transition", Stewardship: "Engagement", "Log engagement": "Note", "Start engagement": "Start", "Use in RFP Q&A": "Letter", "Extract missing values": "Source", "Export fact sheet": "Download", Export: "Download",
-  "All companies": "Company", Presentations: "Analytics", "RFP answers": "Letter", "Standard reports": "Report",
+  "All companies": "Company", Presentations: "Analytics", "RFP answers": "Letter", "Standard reports": "Report", "Background agents": "Refresh",
 };
 
 /** The kind of a run, by its type. */

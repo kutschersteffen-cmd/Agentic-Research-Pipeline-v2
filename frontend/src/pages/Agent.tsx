@@ -19,6 +19,7 @@ import { SourceView } from "../features/agent/SourceView";
 import { NoSteps, SourceList, StepList } from "../features/agent/StepList";
 import { useConversationScroll } from "../features/agent/useConversationScroll";
 import { ReportBuilder, RfpAnswers, StandardReports } from "../features/stewardiq";
+import { BackgroundAgents } from "./BackgroundAgents";
 import {
   addressMode, COMPOSER_COPY, modeOfSearch, PLAN_CHANGE_COPY, PLAN_EDIT_COPY, PRESENT_TURN_COPY, REFINE_COPY, REFINE_PLACEHOLDER, refineControls, refineDoc, RFP_TURN_COPY, rfpId, rfpPlaceholder, sameThread, threadTitle, type Mode, type Selection,
 } from "../lib/agent";
@@ -78,7 +79,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const refineId = idOf("refine"); // "" is the picker
   const query = new URLSearchParams(search);
   const page = selected === null ? modeOfSearch(search) : null;
-  const document = page === "rfp" || page === "reports" || page === "Present" ? page : null; // a document page stands in the conversation's place
+  const document = page === "rfp" || page === "reports" || page === "agents" || page === "Present" ? page : null; // a document page stands in the conversation's place
   const rfp = page === "rfp" ? rfpId(query.get("project") ?? undefined) : null; // the RFP that is open: the chat box changes its answers
   const address = `${selected?.kind ?? ""}:${selected?.id ?? ""}:${selected ? "" : search}`;
 
@@ -294,7 +295,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const actions = { canAsk, onCite: cite, onNext: next, onRetry: (q: string) => void (isChat ? chat.retry(q) : (askNew(q), onSelect(null))) };
 
   const empty = isChat && turnCount === 0 && chatId === null;
-  const title = opened ? opened.title : rfp !== null ? refine.project?.investor ?? "RFP answers" : document === "rfp" ? "RFP answers" : document === "reports" ? "Standard reports" : document ? "Presentations"
+  const title = opened ? opened.title : rfp !== null ? refine.project?.investor ?? "RFP answers" : document === "rfp" ? "RFP answers" : document === "reports" ? "Standard reports" : document === "agents" ? "Background agents" : document ? "Presentations"
     : refineId !== null ? (refine.title ?? "Document")
     : presentId !== null ? present.manifest?.title || "Presentation"
     : shownPlan ? threadTitle(shownPlan.brief) : shownExploration ? threadTitle(shownExploration.question)
@@ -306,6 +307,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     : loadError ? <p className="error-text" role="alert">{askErrorText(loadError)}</p>
     : document === "rfp" ? <RfpAnswers projectId={rfp} refine={refine} onQuestion={setQuestion} focusQuestion={Number(query.get("question")) || null} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
     : document === "reports" ? <StandardReports onSelection={setPageSel} />
+    : document === "agents" ? <BackgroundAgents />
     : document ? <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
     : refineId !== null ? (refine.doc ? <RefineStream refine={refine} emptyLine={refineCtl.emptyLine} /> : null)
     : presentId !== null ? <PresentView key={presentId} p={present} canEdit={canAsk} onFix={(t) => { chat.setDraft(t); input.current?.focus(); }} />
@@ -361,6 +363,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const calculation = shownExploration ?? lastExploration;
   const steps = refineId !== null ? <RefineStage refine={refine} canEdit={refineCtl.undo} idPrefix="agent-stage" />
     : presentId !== null ? <PresentRecord p={present} canEdit={canAsk} onPick={() => { if (!window.matchMedia(PANEL_DOCKED).matches) hidePanel(); }} />
+    : document === "agents" ? <p className="ag-lead">Two agents that run by themselves. Each only proposes; a person decides.</p>
     : document ? <p className="ag-lead">Pick a presentation to see its slides here.</p>
     : shownPlan ? <><StepList steps={planSteps(shownPlan, changed !== null)} /><PlanRecord plan={shownPlan} /></>
     : making !== null ? <StepList steps={[{ mark: "run", text: making.mode === "Plan" ? "Draft the plan" : "Draft the storyline" }]} />

@@ -68,7 +68,7 @@ import {
   ThemeLab,
 } from "./features/rd_lab";
 import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, ContactPage, DataHubOverview, DataHubPane, DataLibrary, companyTabOf, Feeds, SecurityMaster, AlertsPage, PORTFOLIO_VIEWS, PortfolioListPage, ReleasePage } from "./features/data_hub";
-import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
+import { Agent, RunHistory } from "./features/agent";
 
 const TABS = [
   { id: "home", label: "Start" },
@@ -81,7 +81,7 @@ const TABS = [
   { id: "feeds", label: "Feeds" },
   { id: "release", label: "Release" },
   { id: "emergingThemes", label: "Theme Radar" },
-  { id: "backgroundAgents", label: "Background Agents" },
+  { id: "backgroundAgents", label: "Background agents" },
   { id: "transitionBarrier", label: "Transition Barriers" },
   { id: "portfolios", label: "Portfolios" },
   { id: "transition", label: "Plan Assessments" },
@@ -204,7 +204,7 @@ function App() {
   // The rail's Inbox count: the tasks for you, refreshed on every navigation, after every decision and every 30 s.
   const inbox = useInboxCount();
   const inboxCount = inbox.failed ? 0 : inbox.count; // a count nobody received is unknown, never zero: the badge goes
-  const openValues = useOpenValues(active === "argus" || active === "backgroundAgents");
+  const openValues = useOpenValues(active === "argus");
   const recentRunsData = useQuery({ ...runListQuery, select: newestRuns }).data;
   const recentRuns = useMemo(() => recentRunsData ?? [], [recentRunsData]);
 
@@ -232,7 +232,7 @@ function App() {
   // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
   const panel = useContextPanel(areaOf(`#${location.pathname}`) ?? "app");
   // The Agent page is the chat itself, so an ask there puts the cursor in its chat box instead of opening the Ask tab beside it.
-  const onAgent = active === "agent" || active === "reports"; // Standard reports (`#/reports?report=…`) is a page of it with an address of its own
+  const onAgent = active === "agent" || active === "reports" || active === "backgroundAgents"; // Standard reports (`#/reports?report=…`) and Background agents are pages of it with an address of their own
   const chat = useAskChat(canAsk, `#${location.pathname}${location.search}`, tabLabel, onAgent ? noPanel : panel.show);
   // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
   const list = listOf(areaOf(`#${location.pathname}`));
@@ -323,7 +323,7 @@ function App() {
     try { localStorage.setItem("arp.listW", String(clamped)); } catch { /* storage blocked */ }
   };
   // Argus and Theme Lab's own page keep their left pane's state: they render it into the shell's left column (`LeftPane`).
-  const pageOwnsLeftPane = active === "argus" || active === "backgroundAgents" || active === "rdLab";
+  const pageOwnsLeftPane = active === "argus" || active === "rdLab";
   const autoHideLeft = list?.workspace === "rdLab" && panel.shown && !panel.docked;
   const listShown = !!list && (phone || (!leftHidden && !autoHideLeft)); // a phone always has the pane to show: the hide switch is for wide screens
 
@@ -406,14 +406,13 @@ function App() {
         <Suspense fallback={<p className="muted loading" role="status">Loading…</p>}>
         {active === "home" && <HomePage />}
         {active === "inbox" && <Inbox search={location.search} />}
-        {(active === "argus" || active === "backgroundAgents") && (
+        {active === "argus" && (
           <ArgusMeridianShell
             hash={`#${location.pathname}`}
             search={location.search}
             inboxCount={openValues}
             onPick={() => setPicked(true)}
           >
-            {active === "backgroundAgents" ? <BackgroundAgents /> : <>
             {route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} search={location.search} />}
             {route.params[0] === "glasbox" && <ArgusGlasbox runId={route.params[1] ?? null} />}
             {route.params[0] === "desk" && <ResearchDesk view={route.params[1] ?? null} />}
@@ -424,7 +423,6 @@ function App() {
             {route.params[0] === "run-review" && route.params[1] && <ArgusRunSuggestions key={route.params[1]} runId={route.params[1]} />}
             {route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
             {!ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} run={route.params[4]} /> : <ArgusView search={location.search} />)}
-            </>}
           </ArgusMeridianShell>
         )}
         {active === "rdLab" && <ThemeLab shown={shown} />}
@@ -443,7 +441,7 @@ function App() {
         {active === "portfolios" && route.params[0] && route.params[0] !== "alerts" && <AnalyticsPage portfolioId={route.params[0]} view={route.params[1]} compare={new URLSearchParams(location.search).get("compare")} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {onAgent && (
           <Agent selected={agentSelection(route.params)} chat={chat} readOnly={me?.role === "viewer"} onList={() => setPhoneList(true)} focusToken={agentFocus} pendingAsk={agentAsk}
-            onPendingAskTaken={() => setAgentAsk(null)} search={active === "reports" ? "?mode=reports" : location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
+            onPendingAskTaken={() => setAgentAsk(null)} search={active === "reports" ? "?mode=reports" : active === "backgroundAgents" ? "?mode=agents" : location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
