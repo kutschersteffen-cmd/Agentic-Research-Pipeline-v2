@@ -100,11 +100,15 @@ def document_rows(session: Session, docs: list[m.Document]) -> list[LibraryDocum
             for d in docs]
 
 
-def documents(session: Session, words: list[str], *, company: UUID | None, hidden: bool, offset: int, limit: int) -> LibraryDocuments:
-    d = m.Document
+def documents(session: Session, words: list[str], *, company: UUID | None, hidden: bool, offset: int, limit: int,
+              run: str | None = None) -> LibraryDocuments:
+    """With `run`: the documents that at least one value of that run cites."""
+    d, c, o = m.Document, m.ValueCitation, m.FieldObservation
     where = [d.doc_id.in_(hidden_ids()) if hidden else d.doc_id.not_in(hidden_ids())]
     if company is not None:
         where.append(d.company_id == company)
+    if run is not None:
+        where.append(d.doc_id.in_(select(c.doc_id).join(o, o.id == c.observation_id).where(o.run_id == run)))
     where += [or_(d.title.ilike(like(w)), func.replace(d.doc_type, "_", " ").ilike(like(w)), d.company_id.in_(_companies_named(w)))
               for w in words]
     total = session.scalar(select(func.count()).select_from(d).where(*where)) or 0
@@ -152,11 +156,15 @@ def _value_matches(word: str):
     return or_(*tests)
 
 
-def values(session: Session, words: list[str], *, company: UUID | None, status: str | None, offset: int, limit: int) -> LibraryValues:
+def values(session: Session, words: list[str], *, company: UUID | None, status: str | None, offset: int, limit: int,
+           run: str | None = None) -> LibraryValues:
+    """With `run`: the values whose observation belongs to that run."""
     f, o = m.CompanyFact, m.FieldObservation
     where = [f.valid_to.is_(None), *(_value_matches(w) for w in words)]
     if company is not None:
         where.append(f.company_id == company)
+    if run is not None:
+        where.append(f.observation_id.in_(select(o.id).where(o.run_id == run)))
     by_status: dict[ValueStatus, int] = dict.fromkeys(STATUS_OF.values(), 0)
     for fact_status, n in session.execute(select(f.status, func.count()).where(and_(*where)).group_by(f.status)):
         by_status[STATUS_OF[fact_status]] += n
