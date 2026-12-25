@@ -58,8 +58,8 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-fig { margin: 0 0 12px; padding: 10px 0; border-block: 1px solid var(--arp-line); }
 .ag-fig-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .ag-fig-head h3 { flex: 1 1 200px; margin: 0; font-size: 15px; font-weight: 600; }
-.ag-fig-body { height: calc(var(--ag-rows) * 30px + 30px); overflow-y: auto; }
-.ag-bars { display: grid; grid-template-columns: fit-content(200px) minmax(0, 1fr) auto; gap: 0 12px; margin: 0; padding: 15px 8px 15px 0; font-size: 14px; list-style: none; }
+.ag-fig-body { height: calc(var(--ag-rows) * 30px + 41px); overflow-y: auto; }
+.ag-bars { display: grid; grid-template-columns: fit-content(200px) minmax(0, 1fr) auto; gap: 0 12px; margin: 0; padding: 20px 8px 21px 0; font-size: 14px; list-style: none; }
 .ag-turn .ag-bars li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; max-width: none; height: 30px; }
 .ag-bars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ag-bars i { display: block; min-width: 2px; height: 16px; background: var(--ag-bar); }
