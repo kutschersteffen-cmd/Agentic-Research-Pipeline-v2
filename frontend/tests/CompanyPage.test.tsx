@@ -144,6 +144,7 @@ beforeEach(() => {
     if (p.endsWith("/barriers/matrix")) return json(MATRIX);
     if (p.endsWith("/evidence-audit")) return json({ indicators: [{ id: "ind_0_0", evidence: { quote: "We will exit coal by 2030.", page: 12, doc_id: "d1", title: "RWE annual report", doc_type: "10-K", company_id: "c-rwe", filename: null, source_url: "https://sec.example/rwe.pdf" } }] });
     if (p === "/api/stewardship/issuers/c-rwe/warroom") return json(warRoom);
+    if (p === "/api/stewardship/issuers/c-rwe/brief") return new Response("# Stage gap briefing\nRWE AG", { headers: { "Content-Type": "text/markdown" } });
     if (p === "/api/stewardship/issuers/c-rwe/stewardship") return json(stewardship);
     if (p === "/api/stewardship/issuers/c-rwe/company-360") return json(company360);
     if (p === "/api/stewardship/issuers/c-rwe/history") return json({ items: contacts });
@@ -802,6 +803,7 @@ describe("the four tabs (AC-27)", () => {
   it("Stewardship: programmes, facts, goals, contacts and meetings in the order of the spec", async () => {
     signIn("analyst");
     const show = vi.fn();
+    warRoom = { ...WARROOM, programmes: [{ programme_id: "climate", label: "Climate", status: "engaged", objective_count: 2 }, { programme_id: "nature", label: "Nature", status: "none", objective_count: 0 }, { programme_id: "social", label: "Social", status: "monitoring", objective_count: 0 }] };
     stewardship = {
       programmes: [{ programme_id: "climate", label: "Climate", covered: true }, { programme_id: "nature", label: "Nature", covered: false }],
       engagements: [engagement({})],
@@ -845,14 +847,17 @@ describe("the four tabs (AC-27)", () => {
     expect(line.textContent).toBe("NatureNo objective yet Set objective");
     expect(screen.getByRole("tab", { name: "Topics, targets & escalations (1)" })).toBeTruthy();
 
-    // closed at first: the votes of every meeting, people, the holding and the programmes
+    // closed at first: the votes of every meeting, people, the holding, the VOICE assessments and the barriers of the sector
     const folds = [...document.querySelectorAll(".c3-folds > details")];
     expect(folds.map((d) => [d.hasAttribute("open"), d.querySelector("summary > b")?.textContent])).toEqual([
-      [false, "All votes per shareholder meeting"], [false, "People"], [false, "Holding per portfolio"], [false, "Engagement Programme"],
+      [false, "All votes per shareholder meeting"], [false, "People"], [false, "Holding per portfolio"], [false, "VOICE assessments"], [false, "Sector barriers"],
     ]);
     expect([...folds[1].querySelectorAll("tbody td:first-child")].map((td) => td.textContent)).toEqual(["JRJane Roe"]);
     expect(folds[1].querySelector(".ui-avatar")?.getAttribute("aria-hidden")).toBe("true");
-    expect([...document.querySelectorAll(".st-tag")].map((t) => t.textContent)).toEqual(["Climate", "Nature"]);
+    // the card Programmes lists each programme of the war room whose state is not none (new-screens AC-44)
+    const programmes = within(screen.getByRole("region", { name: "Programmes" }));
+    expect(programmes.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Climate · Engaged", "Social · Monitoring"]);
+    expect(programmes.getByRole("button", { name: "Stage gap briefing" })).toBeTruthy();
     const lines = [...folds[0].querySelectorAll("details")];
     expect(lines.map((d) => [d.open, d.querySelector("summary")?.textContent])).toEqual([
       [false, "1 May 2099Annual general meetingupcoming"], [true, "20 May 2026Annual general meeting1 of 2 against management"], [false, "21 May 2025Shareholder meeting, from the fund filing0 for"],
@@ -864,7 +869,7 @@ describe("the four tabs (AC-27)", () => {
 
     expect(screen.queryByRole("button", { name: "Extract missing values" })).toBeNull();
     expect(screen.getByText(/Some entries are example data/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open in Issuer 360" }).getAttribute("href")).toBe("#/issuerWarRoom/c-rwe");
+    expect(screen.queryByText(/Issuer 360/)).toBeNull(); // the page is the one place of the company (new-screens AC-67)
     expect(nameCount()).toBe(1);
   });
 
@@ -1048,6 +1053,19 @@ describe("the four tabs (AC-27)", () => {
     expect(detail.getByText("Promise overdue since 31 Dec 2025")).toBeTruthy();
   });
 
+  it("saves the Stage gap briefing as a file of the same text (new-screens AC-43)", async () => {
+    signIn("analyst");
+    const saved: { name: string; blob: Blob }[] = [];
+    URL.createObjectURL = vi.fn((b: Blob) => { saved.push({ name: "", blob: b }); return "blob:brief"; });
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { saved[saved.length - 1].name = this.download; });
+    renderPage("stewardship");
+    fireEvent.click(await screen.findByRole("button", { name: "Stage gap briefing" }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0].name).toBe("RWE AG briefing.md");
+    expect(await saved[0].blob.text()).toBe("# Stage gap briefing\nRWE AG");
+  });
+
   it("Stewardship without an engagement and a meeting says so", async () => {
     holdersReadable = false;
     company360 = { ...company360, holding: null };
@@ -1060,7 +1078,7 @@ describe("the four tabs (AC-27)", () => {
     expect(screen.queryByText("Portfolio weight")).toBeNull();
     expect(screen.queryByText("Financed emissions")).toBeNull();
     expect(screen.queryByText("Holding per portfolio")).toBeNull();
-    expect(screen.getByText("Engagement Programme")).toBeTruthy();
+    expect(screen.getByText("Not in a programme.")).toBeTruthy();
   });
 
   it.each([

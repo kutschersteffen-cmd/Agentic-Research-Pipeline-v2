@@ -32,7 +32,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
   });
 
   it("marks exactly one link as the current page, none on an unknown route, never the logo", () => {
-    for (const [hash, name] of [["#/home", "Home"], ["#/argus", "Argus View"], ["#/issuer360", "StewardIQ"], ["#/argus/runs", "Argus View"], ["#/emergingThemes", "Theme Lab"], ["#/transition/workbench", "Design Studio"]]) {
+    for (const [hash, name] of [["#/home", "Home"], ["#/argus", "Argus View"], ["#/stewardiq/companies", "StewardIQ"], ["#/argus/runs", "Argus View"], ["#/emergingThemes", "Theme Lab"], ["#/transition/workbench", "Design Studio"]]) {
       const { unmount } = rail(hash);
       const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
       expect(current.map((a) => a.getAttribute("aria-label")), hash).toEqual([name]);

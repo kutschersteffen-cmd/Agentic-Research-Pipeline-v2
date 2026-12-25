@@ -97,7 +97,7 @@ function Conflicts({ block }: { block: BacktestBlock }) {
 const statusText = (run: Backtest): string =>
   run.status === "done" ? `Done: ${run.total?.items ?? 0} items` : run.status === "failed" ? `Failed: ${run.error ?? "no reason given"}` : run.status === "queued" ? "Queued…" : "Running…";
 
-/** `#/proxybeacon/policy?view=seasons`: a guideline version run over past seasons, against another version. */
+/** `#/proxybeacon/policy?tab=seasons`: a guideline version run over past seasons, against another version. */
 export function BacktestView({ policy, canWrite }: { policy: PolicyState; canWrite: boolean }) {
   const qc = useQueryClient();
   const versions = useMemo(() => [...policy.versions.map((v) => v.version)].sort((a, b) => b - a), [policy.versions]);

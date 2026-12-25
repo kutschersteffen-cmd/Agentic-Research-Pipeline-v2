@@ -1,8 +1,8 @@
 import type { Condition, Guidelines, Leaf, Position, Rule } from "./votes";
 
-/** The views behind a policy: position texts and mandates, rules with their tests, a backtest by season, the What-If Simulator. */
-export const POLICY_VIEWS = ["guidelines", "rules", "seasons", "whatif"] as const;
-export type PolicyView = (typeof POLICY_VIEWS)[number];
+/** The tabs of the Voting Policy Engine beside `Rules`: the position table, the client mandates, the season test and the rule tests. */
+export const POLICY_TABS = ["positions", "mandates", "seasons", "tests"] as const;
+export type PolicyView = (typeof POLICY_TABS)[number];
 
 /** The positions the engine checks automatically (`CHECK_IDS` in arp/stewardship/voting.py). */
 export const CHECKED = new Set([

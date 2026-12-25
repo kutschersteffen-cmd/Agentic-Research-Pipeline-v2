@@ -1,5 +1,7 @@
 import "./standards.css";
 import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "../../../api/client";
 import { detailOf } from "../../../lib/board";
 import { dayMonth } from "../../../lib/issuer360";
 import { useMe } from "../../../lib/reviewer";
@@ -17,9 +19,10 @@ import { EmptyCard } from "../../../components/EmptyCard";
 import { standards, useDeskSettings, useStandardsChange } from "./standardsApi";
 import { Icon } from "../../../components/Icon";
 import { TargetsTab } from "./TargetsTab";
+import { Wording } from "./Wording";
 
 const PAGE = "#/stewardiq/settings";
-const TABS = [["checks", PAGE, "Escalation and checks"], ["team", `${PAGE}/team`, "Team"], ["reminders", `${PAGE}/reminders`, "Reminders"], ["targets", `${PAGE}/targets`, "Targets"], ["data", `${PAGE}/data`, "Data"]];
+const TABS = [["checks", PAGE, "Escalation and checks"], ["team", `${PAGE}/team`, "Team"], ["reminders", `${PAGE}/reminders`, "Reminders"], ["targets", `${PAGE}/targets`, "Targets"], ["data", `${PAGE}/data`, "Data"], ["wording", `${PAGE}/wording`, "Wording"]];
 
 const WHO: Partial<Record<EscalationStep, string>> = {
   private_engagement: "Lead", written_escalation_to_board: "Lead", escalation_to_chair: "Lead", vote_against_management: "Head of stewardship",
@@ -96,12 +99,44 @@ function Team() {
   );
 }
 
+const SOURCES = [["sample", "Synthetic sample"], ["portfolio", "Portfolio holdings"]] as const;
+
+/** `Companies covered`: which companies the house programme works on, the synthetic sample or what the portfolios hold. */
+export function CompaniesCovered() {
+  const cache = useQueryClient();
+  const reviewer = useMe()?.name ?? "";
+  const key = ["stewardiq", "house-universe"];
+  const info = useQuery({ queryKey: key, queryFn: () => api.getHouseUniverse() });
+  const choose = useMutation({
+    mutationFn: (source: "sample" | "portfolio") => api.setHouseUniverse({ source }),
+    onSuccess: () => cache.invalidateQueries({ queryKey: key }),
+  });
+  if (!info.data) return <Waiting query={info} />;
+  return (
+    <section className="dk-covered">
+      <h2>Companies covered</h2>
+      <div className="seg" role="group" aria-label="Companies covered">
+        {SOURCES.map(([source, label]) => (
+          <button key={source} type="button" aria-pressed={info.data.source === source} disabled={choose.isPending || (!reviewer.trim() && info.data.source !== source)} onClick={() => info.data.source !== source && choose.mutate(source)}>{label}</button>
+        ))}
+      </div>
+      <p className="muted">
+        {info.data.issuers} companies{info.data.set_by ? ` · set by ${info.data.set_by}` : ""}
+        {!reviewer.trim() && " · enter your name under Account on the left rail to change it"}
+      </p>
+      {choose.isError && <p className="error-text" role="alert">{detailOf(choose.error)}</p>}
+    </section>
+  );
+}
+
 function Data() {
   const list = useEngagementList(yearOf(null));
   if (!list.data) return <Waiting query={list} />;
   const { held_companies: held, holdings_as_of: day } = list.data;
   const holdings = held === null ? "You may not see holdings." : day ? `${held.toLocaleString("en")} companies, as of ${dayMonth(day)}` : "No holdings loaded";
   return (
+    <>
+    <CompaniesCovered />
     <table className="co-table dk-table dk-plain dk-sources">
       <thead><tr><th scope="col">Source</th><th scope="col">What it brings</th><th scope="col" aria-label="Action" /></tr></thead>
       <tbody>
@@ -110,20 +145,21 @@ function Data() {
         <tr><td>Facts for expectations</td><td className="dk-of">Published company values from Data Hub, with their source</td><td /></tr>
       </tbody>
     </table>
+    </>
   );
 }
 
 const NAME = String.raw`\s*[^,\s][^,]+[^,\s]\s*`;
 const NAMES = `${NAME}(,${NAME})*,?\\s*`;
 
-/** `#/stewardiq/settings[/team|/reminders|/targets|/data]` (spec engagement-desk, slice 4). */
+/** `#/stewardiq/settings[/team|/reminders|/targets|/data|/wording]` (spec engagement-desk, slice 4). */
 export function SettingsPage({ tab = "checks" }: { tab?: string }) {
   return (
     <Frame title="Settings">
       <nav className="tabs" aria-label="Settings">
         {TABS.map(([name, href, label]) => <a key={name} href={href} aria-current={name === tab ? "page" : undefined}>{label}</a>)}
       </nav>
-      {tab === "team" ? <Team /> : tab === "reminders" ? <RemindersTab /> : tab === "targets" ? <TargetsTab /> : tab === "data" ? <Data /> : <Checks />}
+      {tab === "team" ? <Team /> : tab === "reminders" ? <RemindersTab /> : tab === "targets" ? <TargetsTab /> : tab === "data" ? <Data /> : tab === "wording" ? <Wording /> : <Checks />}
     </Frame>
   );
 }

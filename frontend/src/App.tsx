@@ -7,7 +7,6 @@ import { Inbox } from "./pages/Inbox";
 import { singleFlight } from "./lib/argusFlow";
 import { projectKeys } from "./lib/argusProjects";
 import { workspaceOfProcess } from "./lib/processes";
-import { STAGE_TABS } from "./pages/steward/common";
 import { CommandPalette } from "./components/CommandPalette";
 import { KeyShortcuts } from "./components/KeyShortcuts";
 import { paletteItems, runItem, type PaletteItem } from "./lib/commandPalette";
@@ -44,12 +43,12 @@ import { Landing } from "./pages/Landing";
 import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusView, ResearchDesk, openNewFlow } from "./features/argus";
 import {
   Engagements,
-  Issuer360,
   ProxyBeacon,
   WhatIf,
   EngagementCompanies,
   EngagementVoice,
   EngagementCaseStudies,
+  DeskLedger,
   DeskReports,
   EngagementFigures,
   DeskStandards,
@@ -57,7 +56,7 @@ import {
   DeskToday,
   DeskTracker,
   DeskLogContact,
-  StewardWorkflow,
+  StewardReviewQueue,
 } from "./features/stewardiq";
 import { TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
 import {
@@ -92,17 +91,16 @@ const TABS = [
   { id: "library", label: "Data Library" },
   // Reached from company names elsewhere (#/companies/<ref>) and the palette; not in the sidebar.
   { id: "companies", label: "Company" },
-  { id: "issuer360", label: "Issuer 360" },
   { id: "proxybeacon", label: "Proxy Desk" },
   { id: "whatif", label: "What-If Simulator" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
 
-// The pages the command palette can jump to besides its actions and old names (lib/commandPalette): every screen, plus the Steward stages and the views of Portfolios.
+// The pages the command palette can jump to besides its actions and old names (lib/commandPalette): every screen, plus the Review Queue and the views of Portfolios.
 const PALETTE_ITEMS: PaletteItem[] = [
   ...TABS.map((t) => ({ label: t.label, href: `#/${t.id}` })),
-  ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
+  { label: "Review Queue", hint: "StewardIQ", href: "#/stewardship/review" },
   ...PORTFOLIO_VIEWS.map((v) => ({ label: v.label, hint: "Portfolios", href: `#/portfolios/all/${v.id}` })),
   { label: "Alerts & Rules", hint: "Portfolios", href: "#/portfolios/alerts" },
   { label: "Load holdings", hint: "Data Hub", href: "#/feeds/load/holdings" },
@@ -433,7 +431,7 @@ function App() {
         {active === "rdLab" && <ThemeLab shown={shown} />}
         {active === "dataHub" && <DataHubOverview />}
         {active === "stewardiq" && (route.params[0] === "companies" ? <EngagementCompanies view={route.params[1]} /> : route.params[0] === "voice" ? <EngagementVoice tab={route.params[1]} /> : route.params[0] === "standards" ? <DeskStandards params={route.params.slice(1)} />
-          : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? (route.params[1] === "reports" ? <DeskReports id={route.params[2]} /> : route.params[1] === "case-studies" ? <EngagementCaseStudies companyId={route.params[2]} issueId={route.params[3]} /> : <EngagementFigures view={route.params[2]} />) : route.params[0] === "log" ? <DeskLogContact /> : route.params[0] === "tracker" ? <DeskTracker /> : <DeskToday />)}
+          : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? (route.params[1] === "reports" ? <DeskReports id={route.params[2]} /> : route.params[1] === "ledger" || route.params[1] === "outcomes" ? <DeskLedger tab={route.params[1]} /> : route.params[1] === "case-studies" ? <EngagementCaseStudies companyId={route.params[2]} issueId={route.params[3]} /> : <EngagementFigures view={route.params[2]} />) : route.params[0] === "log" ? <DeskLogContact /> : route.params[0] === "tracker" ? <DeskTracker /> : <DeskToday />)}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds params={route.params} />}
         {active === "release" && <ReleasePage params={route.params} search={location.search} />}
@@ -448,12 +446,11 @@ function App() {
             onPendingAskTaken={() => setAgentAsk(null)} search={active === "reports" ? "?mode=reports" : location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
-        {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
+        {active === "stewardship" && <StewardReviewQueue />}
         {active === "engagements" && <Engagements sub={route.params[0]} rest={route.params.slice(1)} search={location.search} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
         {active === "library" && <DataLibrary params={route.params} />}
         {active === "companies" && (!route.params[0] ? <CompaniesPage /> : route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : route.params[1] === "stewardship" && route.params[2] ? <ContactPage companyRef={route.params[0]} contactId={route.params[2]} /> : <CompanyPage key={route.params[0]} companyRef={route.params[0]} tab={companyTabOf(route.params[1])} />)}
-        {active === "issuer360" && <Issuer360 params={route.params} />}
         {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={shown.search} />}
         {active === "whatif" && <WhatIf />}
         </Suspense>

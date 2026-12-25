@@ -17,6 +17,10 @@ export const useDrafts = (engagementId: string) =>
     queryFn: async () => unwrap(await typedApi.GET("/api/stewardship/drafts", { params: { query: { issue_id: engagementId } } })).drafts as Draft[],
   });
 
+/** Every letter of every engagement. */
+export const useAllDrafts = () =>
+  useQuery({ queryKey: [...DESK, "drafts", "all"], queryFn: async () => unwrap(await typedApi.GET("/api/stewardship/drafts", { params: { query: {} } })).drafts as Draft[] });
+
 /** What a person does to one letter. */
 export const drafts = {
   create: async (body: S["CreateDraftRequest"]) => unwrap(await typedApi.POST("/api/stewardship/drafts", { body })),

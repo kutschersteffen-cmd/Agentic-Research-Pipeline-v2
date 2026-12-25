@@ -7,9 +7,9 @@
 .cs-page .wb-section { margin-bottom: 24px; }
 .cs-page .wb-section p { margin: 0; }
 
-.st-programmes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 12px; }
-.st-programmes b { margin-right: 4px; font-weight: 500; }
-.st-tag:not(:last-child)::after { content: ","; }
+.st-programmes-card { display: grid; justify-items: start; gap: 8px; margin: 0 0 16px; }
+.st-programmes-card h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.st-programmes-card ul { margin: 0; padding: 0; list-style: none; }
 .st-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
 .st-head h2 { margin: 0; }
 

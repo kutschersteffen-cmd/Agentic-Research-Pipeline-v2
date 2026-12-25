@@ -10,9 +10,11 @@ import { useContextSelection, useRowPick, type PanelSelection } from "../../../l
 import { queryKeys } from "../../../lib/queryClient";
 import { useListSearch } from "../../../lib/useListSearch";
 import { useMe } from "../../../lib/reviewer";
+import { DESK } from "../desk/api";
 import { engagementPath } from "../desk/engagements";
 import { rulesPath } from "../proxybeacon/policies";
 import { errorDetail } from "../proxybeacon/votes";
+import { ApprovedLetters } from "./ApprovedLetters";
 import { KIND_ICONS, VERBS, beaconWaiting, decide, kindLabel, kindLine, kindName, mayPress, needsLine, reviewApi, reviewKey, stagedLine, titleOf, type ReviewItem, type ReviewQueue, type Verb } from "./review";
 import { LoadError } from "../../../components/LoadError";
 
@@ -48,6 +50,7 @@ export function StewardReviewQueue() {
       qc.setQueryData<ReviewQueue>(reviewKey, (old) => old && { ...old, items: old.items.filter((i) => rowKey(i) !== key) });
       void qc.invalidateQueries({ queryKey: reviewKey });
       void qc.invalidateQueries({ queryKey: queryKeys.waiting });
+      void qc.invalidateQueries({ queryKey: [...DESK, "drafts"] }); // an approved letter may wait to be sent
     } catch (e) {
       setErrors((all) => ({ ...all, [key]: errorDetail(e) }));
     } finally {
@@ -77,7 +80,7 @@ export function StewardReviewQueue() {
               <p>
                 <a href={`#${rulesPath(Number(item.ref))}`}>Read its rules</a>
                 {" · "}
-                <a href="#/proxybeacon/policy?view=seasons">See the backtest</a>
+                <a href="#/proxybeacon/policy?tab=seasons">See the backtest</a>
               </p>
             )}
             <div data-box="decision">
@@ -151,6 +154,7 @@ export function StewardReviewQueue() {
               </table></div>
             </>
           )}
+          <ApprovedLetters />
         </>
       )}
     </section>

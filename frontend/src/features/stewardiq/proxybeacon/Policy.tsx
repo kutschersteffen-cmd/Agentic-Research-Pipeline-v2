@@ -3,12 +3,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { needsOther } from "../../../lib/reviewKeys";
 import { useMe } from "../../../lib/reviewer";
-import { DISCARD, useConfirm } from "../../../lib/useConfirm";
+import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { actionText, CHECKED, checkedByRules, NUMERIC, parameterText, usedParameters, voteText, withParameters, type PolicyView } from "./guidelines";
 import { Mandates } from "./Mandates";
 import { BacktestView } from "./Backtest";
 import { RulesView } from "./Rules";
-import { WhatIfBody } from "./WhatIf";
 import { errorDetail, voteKeys, votesApi, type Guidelines, type PolicyState, type Position } from "./votes";
 import { LoadError } from "../../../components/LoadError";
 
@@ -16,31 +15,18 @@ import { LoadError } from "../../../components/LoadError";
 const isUsed = (used: Set<string>, issue: string, name: string) => [...used].some((u) => u === `${issue}.${name}` || u.startsWith(`${issue}.${name}.`));
 
 
-function ViewToggle({ view, onPick }: { view: PolicyView; onPick: (v: PolicyView) => void }) {
-  const views: [PolicyView, string][] = [["guidelines", "Guidelines & backtest"], ["rules", "Rules"], ["seasons", "Backtest"], ["whatif", "What-If Simulator"]];
-  return (
-    <div className="seg" role="group" aria-label="Policy view">
-      {views.map(([v, label]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => onPick(v)}>{label}</button>)}
-    </div>
-  );
-}
-
-/** `#/proxybeacon/policy?view=…`: the house voting guidelines as a table, the rules of `rulesVersion`, a backtest by season and the What-If Simulator. */
+/** `#/proxybeacon/policy?tab=…`: the house voting guidelines as a table (`positions`), the client mandates, the season test and the rule tests of `rulesVersion`. */
 export function Policy({ meetingParam, initialView, rulesVersion }: { meetingParam: string | null; initialView: PolicyView; rulesVersion: number | null }) {
   const me = useMe();
   const qc = useQueryClient();
-  const [view, setView] = useState<PolicyView>(initialView);
+  const view = initialView;
   const [rulesSelection, setRulesSelection] = useState<PanelSelection | null>(null);
   const [rulesDirty, setRulesDirty] = useState(false);
-  const { ask, dialog } = useConfirm();
-  const setSubView = (next: PolicyView) => {
-    const go = () => { setRulesDirty(false); setView(next); };
-    if (view === "rules" && rulesDirty) ask(DISCARD, go);
-    else go();
-  };
   const policy = useQuery({ queryKey: voteKeys.policy, queryFn: votesApi.policy });
   const catalogue = useQuery({ queryKey: [...voteKeys.policy, "catalogue"], queryFn: votesApi.catalogue });
   const [changes, setChanges] = useState<Record<string, Record<string, unknown>>>({});
+  // A change of tab, or of page, asks first while a parameter or a rule is changed and not saved.
+  const { question } = useLeaveQuestion(Object.keys(changes).length > 0 || rulesDirty, () => { setChanges({}); setRulesDirty(false); });
   const [picked, setPicked] = useState<string | null>(null);
   const pick = useRowPick();
   const p = policy.data;
@@ -62,7 +48,7 @@ export function Policy({ meetingParam, initialView, rulesVersion }: { meetingPar
   const activating = activate.isPending;
   const activateError = activate.error;
   const selection = useMemo<PanelSelection | null>(() => {
-    if (!p || view === "whatif" || view === "rules" || view === "seasons") return null;
+    if (!p || view !== "positions") return null;
     const onChange = (name: string, value: unknown) => position && setChanges((c) => ({ ...c, [position.issue_id]: { ...c[position.issue_id], [name]: value } }));
     const title = position ? (titles.get(position.issue_id)?.title ?? position.issue_id) : "House voting guidelines";
     const content = (
@@ -73,28 +59,12 @@ export function Policy({ meetingParam, initialView, rulesVersion }: { meetingPar
     );
     return { title, detail: position ? position.issue_id : `Version ${p.active_version}`, panes: [{ id: "position", label: "Position", content }], tabs: {} };
   }, [p, view, position, base, titles, canWrite, previewData, activateError, activating, mayActivateFor, onActivate]);
-  useContextSelection(view === "rules" ? rulesSelection : selection);
-  if (view === "whatif") {
+  useContextSelection(view === "tests" ? rulesSelection : selection);
+  if (view === "seasons" && p) return <div className="pb-policy"><BacktestView policy={p} canWrite={canWrite} /></div>;
+  if (view === "tests" && p) {
     return (
       <div className="pb-policy">
-        <ViewToggle view="whatif" onPick={setSubView} />
-        <WhatIfBody />
-      </div>
-    );
-  }
-  if (view === "seasons" && p) {
-    return (
-      <div className="pb-policy">
-        <ViewToggle view="seasons" onPick={setSubView} />
-        <BacktestView policy={p} canWrite={canWrite} />
-      </div>
-    );
-  }
-  if (view === "rules" && p) {
-    return (
-      <div className="pb-policy">
-        <ViewToggle view="rules" onPick={setSubView} />
-        {dialog}
+        {question}
         <RulesView
           policy={p} initialVersion={rulesVersion} canWrite={canWrite} categories={catalogue.data?.categories ?? []} categoryOf={(id) => titles.get(id)?.category}
           onSelection={setRulesSelection} onDirty={setRulesDirty} dirty={rulesDirty}
@@ -112,16 +82,17 @@ export function Policy({ meetingParam, initialView, rulesVersion }: { meetingPar
   const groups = (catalogue.data?.categories ?? []).map((c) => [c, draft.positions.filter((x) => titles.get(x.issue_id)?.category === c)] as const).filter(([, list]) => list.length > 0);
   const rowsFor = groups.length > 0 ? groups : ([["Positions", draft.positions]] as const);
 
+  if (view === "mandates") return <div className="pb-policy"><Mandates positions={p.active.positions} titles={new Map([...titles].map(([id, t]) => [id, t.title]))} meetingParam={meetingParam} /></div>;
+
   return (
     <div className="pb-policy">
-      <ViewToggle view="guidelines" onPick={setSubView} />
+      {question}
       <p>{subline}</p>
       <div className="pb-bar2">
         <button type="button" className="secondary" disabled={!canWrite || preview.isPending} aria-busy={preview.isPending} onClick={() => preview.mutate(draft)}>Preview</button>
         <button type="button" disabled={!canWrite || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate(draft)}>Save as version</button>
         {(preview.error ?? save.error) && <span className="error-text" role="alert">{errorDetail(preview.error ?? save.error)}</span>}
       </div>
-      <Mandates positions={p.active.positions} titles={new Map([...titles].map(([id, t]) => [id, t.title]))} meetingParam={meetingParam} />
       <h2>House voting guidelines</h2>
       <div className="scroll-box">
         <table className="pb-positions" aria-label="House voting guidelines">

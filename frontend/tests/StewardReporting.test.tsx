@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { StewardReporting } from "../src/features/stewardiq/reporting/StewardReporting";
+import { LayerA, LayerB } from "../src/features/stewardiq/reporting/StewardReporting";
 import { WithPanel } from "./panelHarness";
 import { canRatify, e8Label } from "../src/features/stewardiq/reporting/reporting";
 import { setMe } from "../src/lib/auth";
@@ -50,10 +50,10 @@ function stub(role: string, runs: object[] = [], userId = "u1") {
   return calls;
 }
 
-function mount() {
+function mount(layer: "a" | "b" = "a") {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <WithPanel><StewardReporting /></WithPanel>
+      <WithPanel>{layer === "a" ? <LayerA /> : <LayerB />}</WithPanel>
     </QueryClientProvider>,
   );
 }
@@ -92,7 +92,7 @@ describe("Layer A ledger", () => {
     expect(await screen.findByText("Alpha Steel")).toBeTruthy();
     expect(screen.getByText("50 columns · 2 rows · 1 held · 1 dialogue excluded")).toBeTruthy();
     expect(screen.getByText("withheld")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Download CSV" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "CSV" })).toBeTruthy();
   });
 });
 
@@ -114,8 +114,7 @@ describe("Layer A audience", () => {
 describe("Layer B narrative", () => {
   it("generates, re-checks E8 after an edit and saves the draft once", async () => {
     const calls = stub("analyst", [], "analyst1");
-    mount();
-    fireEvent.click(screen.getByRole("button", { name: "Layer B narrative" }));
+    mount("b");
     await screen.findByText("No saved reports yet.");
     await waitFor(() => expect((screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
@@ -138,8 +137,7 @@ describe("Layer B narrative", () => {
   it("lets a different approver ratify a draft and export a ratified run", async () => {
     const calls = stub("approver", [{ ...RUN, status: "draft" }, { ...RUN, report_run_id: "rep_2", status: "ratified", ratified_by: "approver1" }], "approver2");
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
-    mount();
-    fireEvent.click(screen.getByRole("button", { name: "Layer B narrative" }));
+    mount("b");
     await openFirstRun();
     const ratify = await screen.findByRole("button", { name: "Ratify" });
     await waitFor(() => expect((ratify as HTMLButtonElement).disabled).toBe(false));
@@ -151,8 +149,7 @@ describe("Layer B narrative", () => {
 
   it("sends one ratify for a double click and keeps the button off", async () => {
     const calls = stub("approver", [{ ...RUN, status: "draft" }], "approver2");
-    mount();
-    fireEvent.click(screen.getByRole("button", { name: "Layer B narrative" }));
+    mount("b");
     await openFirstRun();
     const ratify = (await screen.findByRole("button", { name: "Ratify" })) as HTMLButtonElement;
     await waitFor(() => expect(ratify.disabled).toBe(false));
@@ -175,8 +172,7 @@ describe("Layer B narrative", () => {
       }
       return routed(input, init);
     });
-    mount();
-    fireEvent.click(screen.getByRole("button", { name: "Layer B narrative" }));
+    mount("b");
     await openFirstRun();
     const ratify = (await screen.findByRole("button", { name: "Ratify" })) as HTMLButtonElement;
     await waitFor(() => expect(ratify.disabled).toBe(false));
@@ -187,8 +183,7 @@ describe("Layer B narrative", () => {
 
   it("disables ratify for the draft's own author", async () => {
     stub("approver", [{ ...RUN, status: "draft", generated_by: "approver1" }], "approver1");
-    mount();
-    fireEvent.click(screen.getByRole("button", { name: "Layer B narrative" }));
+    mount("b");
     await openFirstRun();
     const ratify = (await screen.findByRole("button", { name: "Ratify" })) as HTMLButtonElement;
     await new Promise((r) => setTimeout(r, 50));

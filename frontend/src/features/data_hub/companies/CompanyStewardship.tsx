@@ -4,7 +4,7 @@ import { Fold } from "../../../components/workbench/Fold";
 import type { OpenSource } from "./CompanyPage";
 import { Facts, MissingInTracker, NextShareholderMeeting, PlannedEngagement } from "./Company360Head";
 import { overdueCount, plural, topicsOf, voteCounts, type Vote } from "./company360";
-import { useCompany360, useHolders, useStewardshipPage } from "./companyQueries";
+import { useCompany360, useHolders, useStewardshipPage, useWarRoom } from "./companyQueries";
 import { dateText, lastMeeting } from "./companyStewardship";
 import { weightText } from "./ledgerFormat";
 import { AcknowledgeGap } from "./AcknowledgeGap";
@@ -12,7 +12,8 @@ import { DocumentEscalation } from "./DocumentEscalation";
 import { LogContact } from "./LogContact";
 import { SetObjective } from "./SetObjective";
 import { ShareholderMeetings } from "./ShareholderMeetings";
-import { people, type Contact, type Engagement, type Page, type ThemeWithoutObjective } from "./stewardshipPage";
+import { Programmes, VoiceAndBarriers } from "./StewardshipPanels";
+import { people, type Contact, type Engagement, type ThemeWithoutObjective } from "./stewardshipPage";
 import { TimelineView } from "./TimelineView";
 import { TopicsView } from "./TopicsView";
 import { apiMessage } from "../../../lib/apiError";
@@ -20,16 +21,6 @@ import "./companyStewardship.css";
 import "./company360.css";
 
 type Holder = ReturnType<typeof useHolders>["holders"][number];
-
-function Programmes({ programmes }: { programmes: Page["programmes"] }) {
-  return (
-    <Fold title="Engagement Programme" end={programmes.length || undefined}>
-      <p className="st-programmes">
-        {programmes.length ? programmes.map((p) => <span key={p.programme_id} className="st-tag">{p.label}</span>) : <span className="muted">Not in a programme.</span>}
-      </p>
-    </Fold>
-  );
-}
 
 function People({ contacts }: { contacts: Contact[] }) {
   const rows = people(contacts);
@@ -67,12 +58,13 @@ export function CompanyStewardship({ companyRef, companyId, mayAct, openSource }
   const { page, meetings } = useStewardshipPage(companyId);
   const data = useCompany360(companyId);
   const holding = useHolders(companyRef);
+  const room = useWarRoom(companyId);
   const [params, setParams] = useSearchParams();
   const error = page.error ?? meetings.error ?? data.error;
   if (error) return <p className="error-text" role="alert">{apiMessage(error)}</p>;
   if (!page.data || !meetings.data || !data.data || holding.isPending) return <p className="muted loading" role="status">Loading…</p>;
 
-  const { contacts, engagements, programmes } = page.data;
+  const { contacts, engagements } = page.data;
   const timeline = params.get("view") === "timeline";
   const topics = topicsOf(page.data);
   const overdue = topics.reduce((n, e) => n + overdueCount(e), 0);
@@ -105,6 +97,7 @@ export function CompanyStewardship({ companyRef, companyId, mayAct, openSource }
         <PlannedEngagement page={page.data} topics={topics} planned={data.data.planned} tracker={data.data.tracker} />
         <NextShareholderMeeting meeting={data.data.next_meeting} />
       </div>
+      {room.data && <Programmes companyId={companyId} room={room.data} />}
       <div className="tabs" role="tablist" aria-label="Stewardship views">
         <button type="button" role="tab" aria-selected={!timeline} onClick={() => show("topics")}>
           Topics, targets &amp; escalations ({topics.length}){overdue > 0 && <b className="st-late c3-count">{overdue} overdue</b>}
@@ -118,11 +111,9 @@ export function CompanyStewardship({ companyRef, companyId, mayAct, openSource }
         <ShareholderMeetings meetings={meetings.data} openSource={openSource} onLog={mayAct ? onLogMeeting : undefined} />
         <People contacts={contacts} />
         {holding.readable && <Holding holders={holding.holders} />}
-        <Programmes programmes={programmes} />
+        {room.data && <VoiceAndBarriers room={room.data} />}
       </div>
-      <p className="muted">
-        {[...engagements, ...contacts].some((row) => row.simulated) && <>Some entries are example data. </>}<a href={`#/issuerWarRoom/${encodeURIComponent(companyId)}`}>Open in Issuer 360</a>
-      </p>
+      {[...engagements, ...contacts].some((row) => row.simulated) && <p className="muted">Some entries are example data.</p>}
     </div>
   );
 }

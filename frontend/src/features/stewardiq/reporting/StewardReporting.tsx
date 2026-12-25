@@ -32,7 +32,9 @@ function download(path: string, name: string, setError: (e: string | null) => vo
   downloadFile(api.stewardshipReportingUrl(path), name).catch((e: Error) => setError(apiMessage(e)));
 }
 
-function LayerA({ role }: { role: string }) {
+/** `Engagement ledger`: the FIR VOICE lines of the engagements, for clients or for the internal audit. */
+export function LayerA() {
+  const role = useMe()?.role ?? "viewer";
   const [audience, setAudience] = useState<Audience>("external");
   const [error, setError] = useState<string | null>(null);
   const q = useQuery({
@@ -61,7 +63,7 @@ function LayerA({ role }: { role: string }) {
               <div><dt>Derivation</dt><dd>{line.voice_derivation_formula}</dd></div>
             </dl>
             <div data-box="decision">
-              <p>Layer A lines are derived from the engagement records and need no ratification. A person ratifies the saved Layer B narrative, in the Layer B tab of this page.</p>
+              <p>Layer A lines are derived from the engagement records and need no ratification. A person ratifies the saved outcome text, on the tab Outcome texts.</p>
             </div>
           </>
         ),
@@ -74,10 +76,9 @@ function LayerA({ role }: { role: string }) {
   return (
     <section aria-label="Layer A ledger">
       <div className="toolbar">
-        <span className="muted">Audience:</span>
         <div className="seg" role="group" aria-label="Audience">
           <button aria-pressed={audience === "external"} onClick={() => setAudience("external")}>
-            External
+            For clients
           </button>
           {RANK[role] >= 1 && (
             <button aria-pressed={audience === "internal_audit"} onClick={() => setAudience("internal_audit")}>
@@ -91,10 +92,10 @@ function LayerA({ role }: { role: string }) {
           </span>
         )}
         <button className="secondary" onClick={() => download(`/layer-a.csv?audience=${audience}`, `voice_layer_a_${audience}.csv`, setError)}><Icon name="Download" />
-          Download CSV
+          CSV
         </button>
         <button className="secondary" onClick={() => download(`/layer-a.pdf?audience=${audience}`, `voice_layer_a_${audience}.pdf`, setError)}><Icon name="Download" />
-          Download PDF
+          PDF
         </button>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
@@ -138,7 +139,8 @@ function LayerA({ role }: { role: string }) {
   );
 }
 
-function LayerB() {
+/** `Outcome texts`: the narrative per framework, written from the ledger, checked for wording, saved and approved by a second person. */
+export function LayerB() {
   const me = useMe();
   const qc = useQueryClient();
   const [framework, setFramework] = useState<Framework>("fir_voice");
@@ -358,24 +360,5 @@ function LayerB() {
         </div>
       )}
     </section>
-  );
-}
-
-/** StewardIQ Reporting: the FIR VOICE Layer A ledger and the Layer B narrative with four-eyes ratification. */
-export function StewardReporting() {
-  const me = useMe();
-  const [layer, setLayer] = useState<"a" | "b">("a");
-  return (
-    <div>
-      <nav className="tabs" aria-label="Reporting layers">
-        <button aria-current={layer === "a" ? "page" : undefined} onClick={() => setLayer("a")}>
-          Layer A ledger
-        </button>
-        <button aria-current={layer === "b" ? "page" : undefined} onClick={() => setLayer("b")}>
-          Layer B narrative
-        </button>
-      </nav>
-      {layer === "a" ? <LayerA role={me?.role ?? "viewer"} /> : <LayerB />}
-    </div>
   );
 }

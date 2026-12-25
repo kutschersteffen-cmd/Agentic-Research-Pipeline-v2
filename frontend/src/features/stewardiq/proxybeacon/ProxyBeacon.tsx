@@ -4,15 +4,13 @@ import "../../../styles/proxybeacon.css";
 import "../../../styles/proxydesk.css";
 import "../../../styles/policyengine.css";
 import "../../../styles/deskpages.css";
-import { useNavigate } from "react-router-dom";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
 import { Audit } from "./desk/Audit";
 import { DESK_TABS, DeskTabs } from "./DeskTabs";
 import { Overview } from "./desk/Overview";
 import { Research } from "./desk/Research";
-import { POLICY_VIEWS } from "./guidelines";
+import { POLICY_TABS } from "./guidelines";
 import { Policies } from "./Policies";
-import { policyPath } from "./policies";
 import { Policy } from "./Policy";
 import { VotingAnalytics } from "../voting/VotingAnalytics";
 
@@ -47,16 +45,28 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
   );
 }
 
-/** The policies; `?view=guidelines|rules|seasons|whatif` opens the details behind one: position texts, mandates, rules with their tests. */
+const POLICY_TAB_LABELS: [tab: string, label: string][] = [["rules", "Rules"], ["positions", "Positions"], ["mandates", "Client mandates"], ["seasons", "Season test"], ["tests", "Rule tests"]];
+
+/** The tabs of the Voting Policy Engine; the version of the address stays when a tab is changed. */
+function PolicyTabs({ tab, version }: { tab: string; version: number | null }) {
+  const href = (t: string) => `#/proxybeacon/policy${t === "rules" ? "" : `?tab=${t}`}${version === null ? "" : `${t === "rules" ? "?" : "&"}version=${version}`}`;
+  return (
+    <nav className="tabs pd-policy-tabs" aria-label="Voting Policy Engine">
+      {POLICY_TAB_LABELS.map(([t, label]) => <a key={t} href={href(t)} aria-current={t === tab ? "page" : undefined}>{label}</a>)}
+    </nav>
+  );
+}
+
+/** The policies: `Rules` (the cards and the rules engine) and, as `?tab=positions|mandates|seasons|tests`, the position table, the client mandates,
+ * the season test and the rule tests. `?view=backtest` is the comparison of policies. */
 function PolicyTab({ params, meeting }: { params: URLSearchParams; meeting: string | null }) {
-  const navigate = useNavigate();
   const version = params.has("version") ? Number(params.get("version")) : null;
-  const details = POLICY_VIEWS.find((v) => v === params.get("view"));
-  if (!details) return <div className="pd-page"><Policies version={version} view={params.get("view")} /></div>;
+  const tab = POLICY_TABS.find((v) => v === params.get("tab"));
+  if (params.get("view") === "backtest") return <div className="pd-page"><Policies version={version} view="backtest" /></div>;
   return (
     <>
-      <div className="pd-page"><div className="pd-bar"><button type="button" className="secondary" onClick={() => navigate(version === null ? "/proxybeacon/policy" : policyPath(version))}>{version === null ? "All policies" : "Back to the policy"}</button></div></div>
-      <Policy key={`${details} ${version}`} meetingParam={meeting} initialView={details} rulesVersion={version} />
+      <div className="pd-page"><PolicyTabs tab={tab ?? "rules"} version={version} /></div>
+      {tab ? <Policy key={`${tab} ${version}`} meetingParam={meeting} initialView={tab} rulesVersion={version} /> : <div className="pd-page"><Policies version={version} view={null} /></div>}
     </>
   );
 }

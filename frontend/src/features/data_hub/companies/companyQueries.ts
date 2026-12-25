@@ -46,6 +46,10 @@ export function useStewardshipPage(companyId: string | undefined) {
   return { page: useQuery(of("company-page", companyStewardship)), meetings: useIssuerMeetings(companyId) };
 }
 
+/** The programmes, the VOICE assessments and the sector barriers of one company. */
+export const useWarRoom = (companyId: string | undefined) =>
+  useQuery({ queryKey: stewardiqKey("warroom", companyId), queryFn: () => warRoom(companyId!), staleTime: FRESH_MS, enabled: !!companyId });
+
 /** The holding, the next shareholder meeting, our votes with their links to topics, and the planned engagements. */
 export const useCompany360 = (companyId: string | undefined) =>
   useQuery({ queryKey: stewardiqKey("company-360", companyId), queryFn: () => company360(companyId!), staleTime: FRESH_MS, enabled: !!companyId });
