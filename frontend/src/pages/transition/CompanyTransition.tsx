@@ -61,7 +61,7 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
             {tab === "questions" && <Questions d={d} audit={audit.data} auditError={audit.isError ? apiMessage(audit.error) : null} />}
             {tab === "money" && <Capex d={d} />}
             {tab === "redlines" && <Redlines d={d} />}
-            {tab === "actions" && <Actions d={d} audit={audit.data} />}
+            {tab === "actions" && <Actions d={d} audit={audit.data} auditError={audit.isError ? apiMessage(audit.error) : null} />}
           </section>
         </>
       )}
@@ -294,12 +294,13 @@ function Redlines({ d }: { d: CompanyDetail }) {
   );
 }
 
-function Actions({ d, audit }: { d: CompanyDetail; audit: EvidenceAudit | undefined }) {
+function Actions({ d, audit, auditError }: { d: CompanyDetail; audit: EvidenceAudit | undefined; auditError: string | null }) {
   const levers = audit?.levers ?? d.levers;
   const abatement = audit?.abatement_on_l_or_m_tech_pct ?? d.abatement_on_l_or_m_tech_pct;
   return (
     <div className="card ti-card">
       <h2>Levers against the tech barriers</h2>
+      {auditError && <p className="error-text" role="alert">{auditError}</p>}
       <p data-testid="abatement-at-risk"><span className="ti-figure ti-figure-sm">{abatement == null ? "—" : `${abatement.toFixed(1)}%`}</span> <span className="muted">of the promised abatement rests on technology with low or moderate feasibility</span></p>
       {levers.length === 0 ? <p className="muted">No levers recorded for this company.</p> : (
         <div className="table-wrap">

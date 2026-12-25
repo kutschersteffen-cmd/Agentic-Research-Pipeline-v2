@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
-import { RATING_WORD, cellHash } from "../lib/barrier";
+import { RATING_LABEL, RATING_WORD, cellHash } from "../lib/barrier";
 import { REGIONS, fmtPct, proposeCellHref, proposeSectorHref, useCanRatify, workbench, type Criterion, type HistoryEntry, type Matrix, type MatrixCell, type Pathway, type Rating } from "../lib/transitionWorkbench";
 import { apiMessage } from "../lib/apiError";
 import { BarrierCellDetail } from "./BarrierCellDetail";
@@ -27,6 +27,10 @@ const PATHWAY_KEY = ["transition", "pathways"] as const;
 function Mark({ rating }: { rating: Rating }) {
   return <span className={`tb-mark tb-mark-${rating}`}><i aria-hidden="true" />{RATING_WORD[rating]}</span>;
 }
+
+/** Hover text of a rating: its confidence, and when it was last verified if that is too long ago. */
+const cellTitle = (cell: MatrixCell, old: { stale?: boolean; last_verified?: string } | undefined) =>
+  `${RATING_LABEL[cell.rating]}, confidence ${cell.confidence ?? "—"}${old?.stale ? `, stale: last verified ${old.last_verified}` : ""}`;
 
 const cellsOf = (m: Matrix) => m.criteria.flatMap((c) => REGIONS.map((r) => m.cells[c.code]?.[r]).filter((x): x is MatrixCell => !!x));
 
@@ -118,7 +122,13 @@ function Conditions({ condition }: { condition: string | null }) {
                     const cell = m.cells[c.code]?.[r];
                     return (
                       <td key={r} data-label={r} data-testid={`cell-${c.code}-${r}`}>
-                        {cell ? <><Mark rating={cell.rating} />{cell.proposed && <span className="proposed-tag ti-proposed-mark">Proposed {RATING_WORD[cell.proposed.rating ?? cell.rating]}</span>}</> : <span className="muted">—</span>}
+                        {cell ? (
+                          <span title={cellTitle(cell, barriers.data?.cells?.[c.code]?.[r])}>
+                            <Mark rating={cell.rating} />
+                            {barriers.data?.cells?.[c.code]?.[r]?.stale && <span className="badge badge-neutral">stale</span>}
+                            {cell.proposed && <span className="proposed-tag ti-proposed-mark">Proposed {RATING_WORD[cell.proposed.rating ?? cell.rating]}</span>}
+                          </span>
+                        ) : <span className="muted">—</span>}
                       </td>
                     );
                   })}
@@ -281,7 +291,7 @@ function SectorPathways() {
         </table>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
-      <p className="muted">One person proposes, a second approves.</p>
+      <p className="muted">A new rating takes effect when someone approves the proposal.</p>
     </>
   );
 }

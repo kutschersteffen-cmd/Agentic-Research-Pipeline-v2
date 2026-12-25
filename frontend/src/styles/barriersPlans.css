@@ -38,9 +38,10 @@
 .ti-indicators th:nth-child(3) { width: 130px; }
 .ti-indicators th:nth-child(4) { width: 22%; }
 /* Side by side, these are columns, not sections one under the other: no line of their own, one top edge. */
-.scr-page :is(.ti-compare, .ti-cov-grid) > .card.ti-card { margin: 0; padding: 0; border: 0; }
+.scr-page .ti-cov-grid > .card.ti-card { margin: 0; padding: 0; border: 0; }
 .scr-page .ti-panel > .stat-tile-grid + .card.ti-card { padding-top: 0; border-top: 0; } /* the totals already end with a line */
 .ti-compare { margin-bottom: 20px; }
+.scr-page .ti-compare > .card.ti-card { margin-top: 0; padding-top: 18px; border-top: 1px solid var(--arp-line); } /* two cards side by side, each whole */
 .ti-cov-grid { gap: 28px 24px; }
 @media (max-width: 560px) { .tb-dist li { grid-template-columns: 1fr; gap: 4px; } }
 
@@ -94,3 +95,10 @@
 .tb-pathways td.num, .tb-pathways th.num { text-align: right; }
 .tb-pathways th:nth-child(2) { width: 40%; }
 .tb-row-actions { display: flex; gap: 8px; justify-content: flex-start; }
+
+/* A long question or condition wraps inside its column: the table never grows wider than its window. */
+.ti-indicators td, .tb-conditions td { white-space: normal; overflow-wrap: anywhere; }
+.ti-indicators td .link-button, .tb-conditions .tb-condition { display: inline; height: auto; min-height: 0; padding: 0; text-align: left; white-space: normal; }
+.tb-conditions td > span[title] { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.tb-conditions .badge { font-size: 12px; }
+@media (max-width: 759px) { .ti-indicators, .tb-conditions { min-width: 0; } }

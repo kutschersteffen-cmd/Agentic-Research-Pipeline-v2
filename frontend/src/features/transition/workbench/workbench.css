@@ -4,10 +4,10 @@
 .swb h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 26px; overflow-wrap: anywhere; }
 .swb .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .swb .toolbar > button { margin: 0; }
-.swb-top { display: flex; gap: 10px; margin-bottom: 8px; }
+.swb-top { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
 .swb-below[hidden] { display: none; }
 .swb-top .seg { flex: none; }
-.swb-top input { flex: 1 1 auto; min-width: 0; }
+.swb-top input { flex: 1 1 200px; min-width: 160px; }
 .swb-top button { flex: none; margin: 0; }
 
 /* Tables: the app's plain table with a chosen row over its full width. */
@@ -282,3 +282,4 @@
   .swb-ways span { grid-column: 2; }
   .swb-library :is(th, td):nth-child(2) { width: 110px; }
 }
+.swb > .swb-below[hidden], .swb-below[hidden] { display: none; }
