@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { stepHref } from "./address";
@@ -70,8 +70,8 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
               {(sources.data ?? []).map((s) => <option key={s.source_id} value={s.source_id}>{s.name}{s.company_count != null ? ` (${count(s.company_count, "company", "companies")})` : ""}</option>)}
             </select>
           </Field>
-          <Filter label="Regions" all="All regions" options={list.data.regions} chosen={scope.regions ?? []} disabled={!canEdit || !scope.source_id || choose.isPending} onChange={(regions) => choose.mutate({ ...scope, regions })} />
-          <Filter label="Sectors" all="All sectors" options={list.data.sectors} chosen={scope.sectors ?? []} disabled={!canEdit || !scope.source_id || choose.isPending} onChange={(sectors) => choose.mutate({ ...scope, sectors })} />
+          <Filter label="Regions" options={list.data.regions} chosen={scope.regions ?? []} disabled={!canEdit || !scope.source_id || choose.isPending} onChange={(regions) => choose.mutate({ ...scope, regions })} />
+          <Filter label="Sectors" options={list.data.sectors} chosen={scope.sectors ?? []} disabled={!canEdit || !scope.source_id || choose.isPending} onChange={(sectors) => choose.mutate({ ...scope, sectors })} />
         </div>
       )}
       {(list.isPending || choose.isPending) && <Loading />}
@@ -103,19 +103,26 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
   );
 }
 
-/** Several values of one kind: a closed list that says how many are chosen; none chosen means all. */
-function Filter({ label, all, options, chosen, disabled, onChange }: { label: string; all: string; options: string[]; chosen: string[]; disabled: boolean; onChange: (next: string[]) => void }) {
+/** Several values of one kind: a closed field that says `All` or `2 chosen` and opens a short list to tick; none ticked means all. */
+function Filter({ label, options, chosen, disabled, onChange }: { label: string; options: string[]; chosen: string[]; disabled: boolean; onChange: (next: string[]) => void }) {
+  const box = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (e: PointerEvent) => { if (box.current?.open && !box.current.contains(e.target as Node)) box.current.open = false; };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
   return (
-    <div className="tb-field">
+    <div className="tb-pick">
       <span>{label}</span>
-      <details className="tb-filter" aria-disabled={disabled}>
-        <summary aria-label={`${label}: ${chosen.length ? chosen.join(", ") : all}`}>{chosen.length === 0 ? all : chosen.length === 1 ? chosen[0] : `${chosen.length} chosen`}</summary>
-        <div>
+      <details ref={box} aria-disabled={disabled || undefined}>
+        <summary aria-label={label} onClick={(e) => disabled && e.preventDefault()}>{chosen.length === 0 ? "All" : `${chosen.length} chosen`}</summary>
+        <fieldset className="tb-pick-list" disabled={disabled}>
+          <legend className="visually-hidden">{label}</legend>
           {options.map((o) => (
-            <label key={o}><input type="checkbox" disabled={disabled} checked={chosen.includes(o)} onChange={(e) => onChange(e.target.checked ? [...chosen, o] : chosen.filter((x) => x !== o))} />{o}</label>
+            <label key={o}><input type="checkbox" checked={chosen.includes(o)} onChange={(e) => onChange(e.target.checked ? [...chosen, o] : chosen.filter((x) => x !== o))} />{o}</label>
           ))}
           {options.length === 0 && <p className="muted">Choose an index or portfolio first.</p>}
-        </div>
+        </fieldset>
       </details>
     </div>
   );

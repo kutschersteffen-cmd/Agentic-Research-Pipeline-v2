@@ -30,7 +30,7 @@ test("source mix lists the non-zero counts in key order", () => {
 });
 
 test("the flag line names the burst and the shares; a new theme says it has no growth rate yet", () => {
-  assert.equal(flagLine(theme("a", { flag: "accelerating", burst: 73.6362, share: 0.2, baseline_share: 0.05 })), "Accelerating · burst 73.6 · share 20.0% vs 5.0% baseline");
+  assert.equal(flagLine(theme("a", { flag: "accelerating", burst: 73.6362, share: 0.2, baseline_share: 0.05 })), "Accelerating · jump 73.6 · share 20.0% vs 5.0% baseline");
   assert.equal(flagLine(theme("a", { flag: "new" })), "New this scan: no growth rate until its second scan.");
 });
 

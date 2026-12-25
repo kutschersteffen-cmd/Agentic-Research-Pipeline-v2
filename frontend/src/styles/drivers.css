@@ -21,7 +21,6 @@
 .drv-word { white-space: nowrap; }
 .drv-more { margin: 8px 0 0; font-size: 13px; color: var(--arp-ink3); }
 @media (max-width: 640px) { .drv-form { grid-template-columns: 1fr; } .drv-bar .drv-field { flex: 1 1 140px; } }
-.drv-links td:nth-child(5) { min-width: 24ch; }
 .drv-links td:nth-child(1) { min-width: 14ch; white-space: normal; }
 .drv-links td:nth-child(1) .muted { display: block; }
 .drv-target { min-width: 0; }
@@ -34,3 +33,14 @@
 }
 .drv-field { display: flex; flex-direction: column; gap: 4px; }
 .drv-field > label { font-size: 13px; color: var(--arp-ink2); }
+.drv-wait { color: var(--arp-amber); white-space: nowrap; }
+.drv-wait .icon { margin: 0 4px 0 6px; vertical-align: -3px; }
+.drv-bar .list-search { margin: 0; }
+#main .drv-bar .list-search + * { height: auto; } /* scroll.css gives the element after a search the height of a list window */
+.drv-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; }
+.drv-head h2 { margin: 0; }
+.drv-page .key-figures { margin: 16px 0 0; }
+.drv-why { margin-top: 6px; font-size: 13px; color: var(--arp-ink2); }
+.drv-why > summary { cursor: pointer; color: var(--arp-ink3); }
+.drv-bar { align-items: center; }
+@media (max-width: 760px) { .drv-wait { white-space: normal; } }

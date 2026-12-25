@@ -67,7 +67,7 @@ export function ThemePanel({
       <h3>Scan history</h3>
       <table aria-label="Scan history">
         <thead>
-          <tr><th>Scan</th><th>Mentions</th><th>Share</th><th>Burst</th></tr>
+          <tr><th>Scan</th><th>Mentions</th><th>Share</th><th>Jump</th></tr>
         </thead>
         <tbody>
           {[...theme.history].reverse().map((h) => (

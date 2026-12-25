@@ -454,7 +454,12 @@ describe("step 2, Activities", () => {
     cleanup();
     answers[`GET ${T}`] = theme();
     open("#/rdLab/activities/t1/1");
-    expect((await screen.findByRole("link", { name: "Go to Theme Graph" })).getAttribute("href")).toBe("#/rdLab/graph/t1/1");
+    expect((await screen.findByRole("link", { name: "Build theme graph" })).getAttribute("href")).toBe("#/rdLab/graph/t1/1");
+    cleanup();
+    answers[`GET ${T}`] = theme({ build: { state: "running" } });
+    open("#/rdLab/activities/t1/1");
+    expect(await screen.findByRole("link", { name: "Go to Theme Graph" })).toBeTruthy();
+    expect(screen.getByText("The graph is being built.")).toBeTruthy();
   });
 });
 
@@ -494,8 +499,11 @@ describe("step 4, Companies", () => {
     answers[`POST ${T}/run`] = () => (answers[`GET ${T}/run`] = run("running", [{ status: "waiting" }]));
     open("#/rdLab/companies/t1/1");
     await screen.findByRole("option", { name: "World (2 companies)" });
+    expect(screen.queryByRole("table", { name: "Companies" })).toBeNull();
+    expect(isOff(await button("Start run"))).toBe(true);
     fireEvent.change(await screen.findByLabelText("Index or portfolio"), { target: { value: "p1" } });
     expect(await sent(`PUT ${T}/companies`)).toEqual({ source_id: "p1", regions: [], sectors: [] });
+    expect(await screen.findByRole("table", { name: "Companies" })).toBeTruthy();
     expect(await screen.findByText("3 companies in the list: 1 will be read, 1 has a result, 1 has no filing and is left out.")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Utilities"));
     await waitFor(() => expect(calls.filter((c) => c.what === `PUT ${T}/companies`).at(-1)?.body).toEqual({ source_id: "p1", regions: [], sectors: ["Utilities"] }));
@@ -503,6 +511,16 @@ describe("step 4, Companies", () => {
     await press("Start run");
     expect(await sent(`POST ${T}/run`)).toEqual({ company_ids: ["a"] });
     expect(await button("Stop run")).toBeTruthy();
+  });
+  it("tells where the filter lists come from, and counts the boxes ticked", async () => {
+    answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null;
+    answers[`GET ${T}/companies`] = list({ scope: { source_id: null, regions: [], sectors: [] }, regions: [], sectors: [], rows: [], total: 0 });
+    open("#/rdLab/companies/t1/1");
+    expect((await screen.findAllByText("Choose an index or portfolio first.")).length).toBe(2);
+    cleanup();
+    answers[`GET ${T}/companies`] = list({ scope: { source_id: "p1", regions: [], sectors: ["Utilities"] } });
+    open("#/rdLab/companies/t1/1");
+    expect(await screen.findByText("1 chosen")).toBeTruthy();
   });
   it("uploads the report of a company that has none", async () => {
     answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = list();

@@ -150,7 +150,7 @@ it.each<[string, () => ReactElement, (() => unknown) | null, Record<string, unkn
   ["the values of a company", () => <Company companyRef="c1" />, null, { "GET /api/companies/c1$": COMPANY }],
   ["simulated values", () => <SimulatedEsg companyRef="c1" />, null],
   ["the scan schedule", () => <EmergingThemesDetector />, () => click(/Save schedule/), { "GET /api/emerging-themes/schedule": { enabled: false, interval_hours: 24 } }],
-  ["a scan", () => <EmergingThemesDetector />, async () => { pickFile(/Company universe/); await screen.findByText(/Loaded 2 companies/); await click(/^(Run|Start|Scan)/); }, { "POST /api/universe": { path: "u.csv", company_count: 2 } }],
+  ["a scan", () => <EmergingThemesDetector />, async () => { pickFile(/Company universe/); await screen.findByText(/Loaded 2 companies/); await click(/^Scan for emerging themes/); }, { "POST /api/universe": { path: "u.csv", company_count: 2 } }],
   ["outreach drafts", () => <DraftingStudio />, null],
   ["saving a policy version", () => <VersionsPanel policyId={"weights" as never} info={POLICY} workingCopy={{}} dirty actor="Ada" onSaved={nothing} onLoad={nothing} onActivated={nothing} />, () => click(/Save as new version/)],
   ["activating a policy version", () => <VersionsPanel policyId={"weights" as never} info={POLICY} workingCopy={{}} dirty={false} actor="Ada" onSaved={nothing} onLoad={nothing} onActivated={nothing} />, () => click(/Activate/)],
