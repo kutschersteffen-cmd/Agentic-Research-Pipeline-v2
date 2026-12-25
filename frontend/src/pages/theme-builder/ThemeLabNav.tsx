@@ -1,3 +1,4 @@
+import { LineIcon } from "../../components/LineIcon";
 import "../../styles/themeLabNav.css";
 import { PageIcon } from "../../components/Icon";
 import { STEPS, overviewHref, stepHref, type Address, type Step } from "./address";
@@ -29,7 +30,7 @@ export function ThemeLabNav({ address, theme = null, onRadar = false, onPick }: 
   return (
     <nav className="wb-list" aria-label="Theme Lab" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick?.()}>
       <div className="wb-list-body tb-nav">
-        <h2>Theme Lab</h2>
+        <h2><LineIcon name="Theme Lab" size={16} />Theme Lab</h2>
         <h3>Workflow</h3>
         <a href="#/rdLab" aria-current={address?.screen === "start" ? "page" : onRadar || undefined}><PageIcon page="Themes & Radar" />Themes &amp; Radar</a>
         <h3>Theme Builder</h3>

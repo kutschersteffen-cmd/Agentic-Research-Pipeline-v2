@@ -1,3 +1,4 @@
+import { LineIcon } from "../../../components/LineIcon";
 import { Icon, PageIcon } from "../../../components/Icon";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -53,7 +54,7 @@ export function CompaniesListPane({ hash, onPick }: { hash: string; onPick: () =
   const [list, setList] = useState<"coverage" | "issuers">(STEWARDSHIP.test(hash) ? "issuers" : "coverage"); // stays when the tab changes
   return (
     <aside className="wb-list" aria-label="Companies" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
-      <h2>Companies</h2>
+      <h2><LineIcon name="Companies" size={16} />Companies</h2>
       <ul>
         <li><a href="#/companies?scope=all" aria-current={hash === "#/companies" ? "page" : undefined}><PageIcon page="All companies" />All companies{count.data != null && <span className="wb-count-text"> {count.data.toLocaleString("en-US")}</span>}</a></li>
       </ul>

@@ -1,3 +1,4 @@
+import { LineIcon } from "../../../components/LineIcon";
 import "./pane.css";
 import { PageIcon } from "../../../components/Icon";
 import { currentHref, DATA_HUB_GROUPS } from "../../../lib/sidebar";
@@ -20,7 +21,7 @@ export function DataHubPane({ hash, onPick }: { hash: string; onPick: () => void
   return (
     <aside className="wb-list" aria-label="Data Hub" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
       <div className="wb-list-body">
-        <h2>Data Hub</h2>
+        <h2><LineIcon name="Data Hub" size={16} />Data Hub</h2>
         <ul>
           {links.map(([href, label]) => {
             const waits = overview ? waitsOn(href, overview) : 0;
