@@ -60,7 +60,6 @@ test("old StewardIQ addresses redirect, keeping the rest of the path (AC-6, AC-7
     ["#/stewardiq/reporting", "#/stewardiq/reports/ledger"],
     ["#/stewardship/reporting", "#/stewardiq/reports/ledger"],
     ["#/stewardship/drafting", "#/engagements/letters"],
-    ["#/engagements/universes", "#/stewardiq/companies"],
   ];
   for (const [from, to] of cases) assert.equal(redirectHash(from), to, from);
   assert.equal(redirectHash("#/stewardiq"), null);
@@ -74,7 +73,7 @@ test("the Client overlay addresses land on Policy and backtest, whatever follows
 
 test("the Engagement page, the Priority worklist and the Selection Workbench land on Engagements (AC-92)", () => {
   for (const from of ["#/engagement", "#/stewardship/workbench"]) assert.equal(redirectHash(from), "#/engagements", from);
-  for (const from of ["#/selection", "#/stewardiq/selection"]) assert.equal(redirectHash(from), "#/stewardiq/companies", from);
+  for (const from of ["#/selection", "#/stewardiq/selection"]) assert.equal(redirectHash(from), "#/engagements/universes", from);
   assert.equal(redirectHash("#/engagements"), null);
 });
 

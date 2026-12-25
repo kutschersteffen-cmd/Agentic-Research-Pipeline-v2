@@ -73,7 +73,7 @@ export const WORKSPACES: Workspace[] = [
         outcome: "Every issue has an owner, a next step, and reviewed outreach.",
         steps: [
           { tab: "stewardiq", sub: "companies", label: "Companies", does: "One page per company: engagements, objectives, commitments and votes.", handsOn: "Company page", carried: true },
-          { tab: "engagements", label: "Engagements", does: "Open issues, who to engage next, and the letters written, approved and sent on each.", handsOn: "Open issues", carried: true },
+          { tab: "engagements", label: "Engagements", does: "Open issues, who to engage next, and the thematic universes engagement starts from.", handsOn: "Open issues", carried: true },
         ],
       },
       {

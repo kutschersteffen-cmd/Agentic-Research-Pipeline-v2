@@ -14,9 +14,9 @@ const RETIRED: [string, string][] = [
   // #63-style StewardIQ addresses (spec stewardiq-navigation-design D3); only pages on main.
   ["stewardiq/monitor", "#/stewardiq/companies"],
   ["stewardiq/triage", "#/stewardship/review"],
-  ["stewardiq/selection", "#/stewardiq/companies"],
+  ["stewardiq/selection", "#/engagements/universes"],
   // The Engagement page, the Priority worklist and the Selection Workbench became Engagements (spec stewardiq-stewardos, slice 7).
-  ["selection", "#/stewardiq/companies"],
+  ["selection", "#/engagements/universes"],
   ["engagement", "#/engagements"],
   ["stewardship/workbench", "#/engagements"],
   ["stewardiq/reporting", "#/stewardiq/reports/ledger"],
@@ -33,7 +33,7 @@ const MOVED: [string, string][] = [
   ["plans", "agent"],
 ];
 
-/** StewardIQ without Issuer 360, Drafting, Reporting and the universes (spec new-screens, slice 9). A company goes to its page, `Letters` and `Reports` are
+/** StewardIQ without Issuer 360, Drafting and Reporting (spec new-screens, slice 9). A company goes to its page, `Letters` and `Reports` are
  * where the work is now, and the old views of the policy are its tabs; the `version` stays. */
 function stewardiqMoved(hash: string, query: string): string | null {
   const [head, a, b] = hash.replace(/^#\//, "").split("/");
@@ -43,7 +43,6 @@ function stewardiqMoved(hash: string, query: string): string | null {
   }
   if (head === "stewardship" && a === "drafting") return "#/engagements/letters";
   if (head === "stewardship" && a === "reporting") return "#/stewardiq/reports/ledger";
-  if (head === "engagements" && a === "universes") return "#/stewardiq/companies";
   if (head !== "proxybeacon" || a !== "policy") return null;
   const params = new URLSearchParams(query);
   const view = params.get("view");
