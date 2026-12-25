@@ -245,3 +245,5 @@
   .flow-start-buttons { flex-wrap: wrap; }
   .flow-start { bottom: 56px; grid-template-columns: minmax(0, 1fr); margin-top: 40px; } /* above the phone's bottom bar */
 }
+#main .ag-pd-main .flow-check-card .error-text { margin: 0 0 8px; color: var(--low); }
+.flow-check-cost input[aria-invalid="true"] { border-color: var(--low); }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import { companiesConfirmed, companiesLocked, draftHint, flowHref, newestVersions, priorDay } from "../../lib/argusFlow";
 import { NO_OVERRIDES, effectiveSettings, nextOverrides, pickedProfile } from "../../lib/argusProfiles";
@@ -84,16 +84,31 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
   const [cost, setCost] = useState<string | null>(null); // what is typed in the cost field, until the answer to its save is there
   const [costError, setCostError] = useState("");
   const costNow = settings?.cost_limit_usd;
-  const saveCost = async () => {
+  const costSave = useRef<Promise<boolean>>(Promise.resolve(true));
+  /** Stores the typed limit; false when it is not allowed or could not be stored, then it stays in the field with its reason. */
+  const saveCost = () => {
     const n = Number(cost);
-    if (!picked || !settings || cost === null) return;
-    if (cost.trim() === "" || !Number.isFinite(n) || n < 0.01) {
-      setCostError("At least 0.01");
-      return;
-    }
-    setCostError("");
-    if (n !== costNow) await onSettings(picked.name, nextOverrides(picked.settings, flow.settings.overrides ?? NO_OVERRIDES, { cost_limit_usd: n }));
-    setCost(null);
+    const store = async () => {
+      if (cost === null || !picked || !settings) return true;
+      if (cost.trim() === "" || !Number.isFinite(n) || n < 0.01) {
+        setCostError("The limit must be at least 0.01");
+        return false;
+      }
+      setCostError("");
+      if (n !== costNow && !(await onSettings(picked.name, nextOverrides(picked.settings, flow.settings.overrides ?? NO_OVERRIDES, { cost_limit_usd: n })))) {
+        setCostError("The limit could not be saved. Try again.");
+        return false;
+      }
+      setCost(null);
+      return true;
+    };
+    costSave.current = store();
+    return costSave.current;
+  };
+  /** Start never runs with another limit than the one typed: it waits for the save, and stops when there was none. */
+  const go = async () => {
+    if (cost !== null && !(await costSave.current) && !(await saveCost())) return;
+    onStart();
   };
   const remove = async (id: string, next: string | undefined) => {
     if (!(await onRemove(id)) || !next) return;
@@ -102,7 +117,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
 
   return (
     <section aria-label="Check" className="flow-check">
-      <StartBar flow={flow} busy={busy} onSaved={onSaved} start={!started ? <button type="button" className="flow-start-go" disabled={busy || missing.length > 0} aria-busy={busy} onClick={onStart}><Icon name="Start" />Start</button>
+      <StartBar flow={flow} busy={busy} onSaved={onSaved} start={!started ? <button type="button" className="flow-start-go" disabled={busy || missing.length > 0} aria-busy={busy} onClick={() => void go()}><Icon name="Start" />Start</button>
         : flow.run_id && <a className="button-link secondary" href={`#/argus/glasbox/${encodeURIComponent(flow.run_id)}`}>Open progress</a>}>
           {started ? (
             <>

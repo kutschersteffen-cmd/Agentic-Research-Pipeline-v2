@@ -298,9 +298,30 @@ describe("New extraction setup", () => {
     await waitFor(() => expect(field.value).toBe("25"));
     fireEvent.change(field, { target: { value: "-5" } });
     fireEvent.blur(field);
-    expect((await screen.findByRole("alert")).textContent).toBe("At least 0.01");
+    expect((await screen.findByRole("alert")).textContent).toBe("The limit must be at least 0.01");
     expect(field.value).toBe("-5");
     expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("Check does not start with another limit than the one typed: not when it is not allowed, not when it could not be stored", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    const start = vi.spyOn(api, "startArgusFlow").mockResolvedValue(flow({ run_id: "R9" }) as never);
+    const patch = vi.spyOn(api, "patchArgusFlow").mockRejectedValue(new Error("500: broken"));
+    mount("check");
+    const field = (await screen.findByRole("spinbutton")) as HTMLInputElement;
+    await waitFor(() => expect(field.value).toBe("25"));
+    fireEvent.change(field, { target: { value: "0" } });
+    fireEvent.blur(field);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect((await screen.findAllByText("The limit must be at least 0.01")).length).toBeGreaterThan(0);
+    fireEvent.change(field, { target: { value: "5" } });
+    fireEvent.blur(field);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect((await screen.findAllByText("The limit could not be saved. Try again.")).length).toBeGreaterThan(0);
+    expect(patch).toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
+    expect(field.value).toBe("5");
   });
 
   it("Check: removing a company from a confirmed list leaves the list confirmed", async () => {
