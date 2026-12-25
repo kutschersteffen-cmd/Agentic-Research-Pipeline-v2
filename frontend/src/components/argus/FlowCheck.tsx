@@ -139,7 +139,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
         <div className="flow-check-list">
           <div className="flow-check-head">
             <h2>Companies</h2>
-            <span className="muted">{rows.length.toLocaleString("en-US")}{without.length > 0 && <>, {without.length.toLocaleString("en-US")} without a report yet</>}</span>
+            <span className="muted">{counted(rows.length, "company", "companies")}{without.length > 0 && <> · {without.length.toLocaleString("en-US")} without a report yet</>}</span>
           </div>
           <div className="flow-check-tools">
             {search}

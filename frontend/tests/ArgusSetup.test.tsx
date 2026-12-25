@@ -216,11 +216,56 @@ describe("New extraction setup", () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
     mount("check");
     const table = within(await screen.findByRole("region", { name: "Companies in this run" }));
-    expect(table.getAllByRole("row").slice(1).map((r) => [...r.children].map((c) => c.textContent))).toEqual([["Acme", "1", "Yes"], ["Beta", "None", "No"]]);
-    await screen.findByText("Capex v1");
+    expect(table.getAllByRole("row").slice(1).map((r) => [...r.children].slice(0, 3).map((c) => c.textContent))).toEqual([["Acme", "", "On file"], ["Beta", "", "None"]]);
+    expect((await screen.findAllByText("Capex v1")).length).toBeGreaterThan(0); // in the card and in All settings
+    fireEvent.click(screen.getByText("All settings"));
     expect((await screen.findByText("Quality")).nextElementSibling?.textContent).toBeTruthy(); // the settings of the profile, one per line
     expect(screen.getByText("Settings template").nextElementSibling?.textContent).toBe("Standard");
     expect(screen.getByRole("group", { name: "Start the run" }).textContent).toContain("1 company, 1 document · 1 company has no document and is left out");
+    expect(screen.getByText("2 companies · 1 without a report yet")).toBeTruthy();
+  });
+
+  it("Check keeps Skip and Run again in the row's menu with the link to the earlier extraction, and Remove beside it", async () => {
+    stubSettings();
+    const before = { kind: "same", company_id: "c1", run_id: "rOld", approved: 3, waiting: 1, extracted_at: "2026-12-01T10:00:00Z" };
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ ...READY, repeat_rows: [before] }) as never);
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow({ ...READY, repeat_rows: [before], repeat: { c1: "skip" } }) as never);
+    const remove = vi.spyOn(api, "removeFlowCompany").mockResolvedValue(flow(READY) as never);
+    mount("check");
+    fireEvent.click(await screen.findByRole("button", { name: "Actions for Acme" }));
+    expect(screen.getByRole("link", { name: /^Extracted/ }).getAttribute("href")).toBe("#/review/extraction/rOld");
+    fireEvent.click(screen.getByRole("button", { name: "Skip Acme" }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { repeat: { c1: "skip" } }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Beta" }));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith("F", "c2"));
+  });
+
+  it("Check lists 200 companies first, more when the list is scrolled to its end, and the search covers all", async () => {
+    stubSettings();
+    const companies = Array.from({ length: 450 }, (_, i) => ({ company_id: `c${i}`, name: i === 449 ? "SAP SE" : `Firm ${i}`, sector: "Industrials" }));
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ ...READY, companies }) as never);
+    mount("check");
+    const box = await screen.findByRole("region", { name: "Companies in this run" });
+    expect(box.querySelectorAll("tbody tr")).toHaveLength(200);
+    Object.defineProperty(box, "scrollHeight", { configurable: true, value: 1000 });
+    Object.defineProperty(box, "clientHeight", { configurable: true, value: 480 });
+    fireEvent.scroll(box, { target: { scrollTop: 520 } });
+    await waitFor(() => expect(box.querySelectorAll("tbody tr")).toHaveLength(400));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search company or sector" }), { target: { value: "sap" } });
+    expect(box.querySelectorAll("tbody tr")).toHaveLength(1); // SAP was not among the first 200
+    expect(screen.getByRole("button", { name: "No report yet" })).toBeTruthy();
+  });
+
+  it("Check saves the cost limit typed into its card as an override of the settings template", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow(READY) as never);
+    mount("check");
+    const field = await screen.findByRole("spinbutton");
+    await waitFor(() => expect((field as HTMLInputElement).value).toBe("25"));
+    fireEvent.change(field, { target: { value: "30" } });
+    fireEvent.blur(field);
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { settings: expect.objectContaining({ overrides: expect.objectContaining({ cost_limit_usd: 30 }) }) }));
   });
 
   it("Start is locked and working until the run is there, and ready again when it failed", async () => {

@@ -209,6 +209,8 @@ describe("ArgusGlasbox empty-state pipeline", () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
     wrap(<ArgusGlasbox runId={null} />);
 
+    expect(await screen.findByTestId("glasbox-overview")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Flow" }));
     expect(await screen.findByTestId("glasbox-flow")).toBeTruthy();
     expect(document.querySelectorAll(".gb-node")).toHaveLength(5);
 
@@ -238,6 +240,7 @@ describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
     } as never);
 
     wrap(<ArgusGlasbox runId={null} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Flow" })); // the Overview holds the log in a fold; the drawer belongs to Flow and Matrix
     const drawer = await screen.findByTestId("glasbox-engine-drawer");
     expect(drawer.textContent).toContain("Log");
     expect(within(drawer).getByRole("list")).toBeTruthy();

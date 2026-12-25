@@ -124,5 +124,5 @@
 .gb-steps li { display: grid; gap: 6px; min-width: 0; font-size: 13px; }
 .gb-steps strong { font-weight: 600; color: var(--arp-ink); }
 .gb-overview .list-search { margin: 0; }
-.gb-overview-table { max-height: 480px; }
+.gb-overview-table { --scroll-h: 480px; }
 @media (max-width: 760px) { .gb-steps { grid-template-columns: minmax(0, 1fr); gap: 10px; } }

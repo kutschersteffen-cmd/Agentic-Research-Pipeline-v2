@@ -199,13 +199,16 @@
 .flow-check-head h2 { margin: 0; font: 600 14px/20px var(--font-sans); }
 .flow-check-head > span { font-size: 13px; }
 .flow-check-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
-.flow-check-tools .list-search { flex: 1 1 280px; margin: 0; }
+.flow-check-tools .list-search { flex: 1 1 160px; min-width: 0; margin: 0; }
+#main .flow-check-tools .list-search input { flex-basis: 190px; width: 100%; }
 .flow-check-tools .chips { margin: 0; }
+#main .flow-check-tools .list-search + *, #main .gb-overview .list-search + * { height: auto; } /* scroll.css gives the element after a search the height of a list window */
 .flow-check-tools .button-link { margin: 0 0 0 auto; }
-.flow-check-table { max-height: 480px; }
+.flow-check-table { --scroll-h: 480px; } /* at most 480px high, spec new-screens */
 .flow-check-table table.plain-table.plain-table td:last-child { white-space: normal; } /* a narrow laptop wraps it: no sideways scroll */
 .flow-check-table td.flow-check-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-.flow-check-actions .link-button { display: inline-flex; align-items: center; margin: 0; }
+#main .ag-pd-main .flow-check-actions .link-button { display: inline-flex; align-items: center; margin: 0; color: var(--arp-ink3); }
+#main .ag-pd-main .flow-check-actions .link-button:hover:not(:disabled) { color: var(--arp-ink); }
 .flow-row-menu-body { position: fixed; top: auto; left: auto; z-index: 60; } /* its own top and right come from the button */
 .flow-row-menu-body :is(a, button) { display: flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: var(--r-sm); font-size: 13px; }
 .flow-check-side { display: grid; gap: 12px; }
