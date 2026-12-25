@@ -21,8 +21,7 @@ import { RunHistory } from "../src/pages/RunHistory";
 import { CompaniesPage } from "../src/features/data_hub/companies/CompaniesPage";
 import { Research } from "../src/features/stewardiq/proxybeacon/desk/Research";
 import { Engagements } from "../src/features/stewardiq/engagements/Engagements";
-import { Issuer360 } from "../src/features/stewardiq/Issuer360";
-import { StewardReporting } from "../src/features/stewardiq/reporting/StewardReporting";
+import { LayerA } from "../src/features/stewardiq/reporting/StewardReporting";
 import { StewardReviewQueue } from "../src/features/stewardiq/review/StewardReviewQueue";
 import { Analysis } from "../src/features/stewardiq/proxybeacon/Analysis";
 import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
@@ -57,9 +56,8 @@ const PAGES: [string, () => ReactElement][] = [
   ["RFP answers", () => <RfpAnswers projectId={null} onOpen={nothing} onSelection={nothing} />],
   ["Background Agents", () => <BackgroundAgents />],
   ["Companies", () => <CompaniesPage />],
-  ["Issuer 360", () => <Issuer360 params={[]} />],
   ["Universes", () => <Engagements sub="universes" />],
-  ["Reporting", () => <StewardReporting />],
+  ["Reporting", () => <LayerA />],
   ["Research & Ballot", () => <Research meetingId="m1" itemId={null} />],
   ["What-If", () => <WhatIfBody />],
   ["Drivers", () => <Drivers />],

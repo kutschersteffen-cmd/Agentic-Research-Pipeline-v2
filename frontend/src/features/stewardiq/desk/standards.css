@@ -46,3 +46,24 @@
   .co-table.dk-table.dk-versions tr { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 0 8px; }
   .co-table.dk-table.dk-steps tr { grid-template-columns: 24px minmax(0, 1fr) auto; }
 }
+
+/* Settings, Wording: search and category chips over the phrases, a new phrase at the right, the list as plain rows that are fields on a click. */
+.wd-note { max-width: 62ch; margin: 0 0 12px; }
+.wd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.wd-find { flex: 0 1 180px; min-width: 150px; margin: 0; }
+.wd-add { display: flex; gap: 8px; margin-left: auto; }
+.wd-add input { width: 150px; margin: 0; }
+#main .wd-table :is(input, select) { width: 100%; box-sizing: border-box; border-color: transparent; background: transparent; }
+#main .wd-table :is(input, select):is(:hover, :focus-visible) { border-color: var(--field-border); }
+.wd-table { table-layout: fixed; }
+.wd-table th:nth-child(1) { width: 22%; }
+.wd-table th:nth-child(2) { width: 21%; }
+.wd-table th:last-child { width: 44px; }
+#main .wd-remove { display: inline-flex; align-items: center; justify-content: center; width: 28px; min-height: 28px; padding: 0; border: 0; background: transparent; color: var(--arp-ink3); }
+#main .wd-remove:hover { color: var(--arp-ink); }
+@media (max-width: 760px) {
+  #main table.wd-table > tbody > tr > :is([data-name], [data-label]) { flex: 1 0 100%; }
+  #main table.wd-table > tbody > tr > [data-label]::before { display: block; margin-bottom: 2px; }
+  .wd-add { margin-left: 0; width: 100%; }
+  .wd-add input { flex: 1; width: auto; }
+}

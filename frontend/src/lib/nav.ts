@@ -12,20 +12,20 @@ const RETIRED: [string, string][] = [
   ["discovery", "#/argus/new"],
   ["transitionPlan", "#/argus/new/transition_plan"],
   // #63-style StewardIQ addresses (spec stewardiq-navigation-design D3); only pages on main.
-  ["stewardiq/monitor", "#/issuer360"],
+  ["stewardiq/monitor", "#/stewardiq/companies"],
   ["stewardiq/triage", "#/stewardship/review"],
   ["stewardiq/selection", "#/engagements/universes"],
   // The Engagement page, the Priority worklist and the Selection Workbench became Engagements (spec stewardiq-stewardos, slice 7).
   ["selection", "#/engagements/universes"],
   ["engagement", "#/engagements"],
   ["stewardship/workbench", "#/engagements"],
-  ["stewardiq/reporting", "#/stewardship/reporting"],
-  // Spec stewardiq-stewardos, slice 8: the Portfolio Monitor page is gone (Issuer 360 shows the company), and so is the Triage Inbox.
-  ["portfolioMonitor", "#/issuer360"],
+  ["stewardiq/reporting", "#/stewardiq/reports/ledger"],
+  // Spec stewardiq-stewardos, slice 8: the Portfolio Monitor page is gone (the company page shows the company), and so is the Triage Inbox.
+  ["portfolioMonitor", "#/stewardiq/companies"],
   ["triage", "#/stewardship/review"],
   // The Client overlay page is gone: its voting rules live under Policy and backtest (spec stewardiq-stewardos, slice 5).
-  ["stewardiq/overlay", "#/proxybeacon/policy?view=guidelines"],
-  ["stewardship/mandates", "#/proxybeacon/policy?view=guidelines"],
+  ["stewardiq/overlay", "#/proxybeacon/policy?tab=mandates"],
+  ["stewardship/mandates", "#/proxybeacon/policy?tab=mandates"],
   // Spec new-screens, slice 8: Argus Documents is gone; its list of documents is the Data Library's.
   ["argus/docs", "#/library?kind=documents"],
 ];
@@ -33,9 +33,27 @@ const RETIRED: [string, string][] = [
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
 const MOVED: [string, string][] = [
   ["plans", "agent"],
-  ["stewardiq/war-room", "issuer360"],
-  ["issuerWarRoom", "issuer360"],
 ];
+
+/** StewardIQ without Issuer 360, Drafting and Reporting (spec new-screens, slice 9). A company goes to its page, `Letters` and `Reports` are
+ * where the work is now, and the old views of the policy are its tabs; the `version` stays. */
+function stewardiqMoved(hash: string, query: string): string | null {
+  const [head, a, b] = hash.replace(/^#\//, "").split("/");
+  if (head === "issuer360" || head === "issuerWarRoom" || (head === "stewardiq" && a === "war-room")) {
+    const company = head === "stewardiq" ? b : a;
+    return company ? `#/companies/${company}/stewardship` : "#/stewardiq/companies";
+  }
+  if (head === "stewardship" && a === "drafting") return "#/engagements/letters";
+  if (head === "stewardship" && a === "reporting") return "#/stewardiq/reports/ledger";
+  if (head !== "proxybeacon" || a !== "policy") return null;
+  const params = new URLSearchParams(query);
+  const view = params.get("view");
+  const tab = view && ({ guidelines: params.has("meeting") ? "mandates" : "positions", seasons: "seasons", rules: "tests" } as Record<string, string>)[view];
+  if (view === "whatif") return params.has("version") ? `#/whatif?${new URLSearchParams({ version: params.get("version")! })}` : "#/whatif";
+  if (!tab) return null;
+  params.delete("view");
+  return `#/proxybeacon/policy?${new URLSearchParams({ tab, ...Object.fromEntries(params) })}`;
+}
 
 /** The Refine screen (spec new-screens, slice 8) is gone: its picker is Agent ARP, an RFP's thread is the RFP page. A deck's thread
  * (`#/agent/refine/deck/<id>`) stays; Agent ARP moves a deck that belongs to a presentation to the presentation's thread. */
@@ -211,6 +229,8 @@ export function redirectHash(full: string): string | null {
   if (portfolios) return portfolios;
   const dataHub = dataHubMoved(hash, query);
   if (dataHub) return dataHub;
+  const stewardiq = stewardiqMoved(hash, query);
+  if (stewardiq) return stewardiq;
   const review = reviewMoved(hash);
   if (review) return review;
   const refine = refineMoved(hash);

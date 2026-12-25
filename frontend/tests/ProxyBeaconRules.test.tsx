@@ -1,7 +1,7 @@
 // voting-rules-engine slice 2: the Rules view of the policy screen, against a mocked API.
 import { cloneElement, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
@@ -51,7 +51,7 @@ const CHECK = {
   tests: STARTER.tests!.map((t) => ({ rule_id: t.rule_id, name: t.name, expect: t.expect, got: t.expect, ok: true })),
 };
 
-function mount(stored: object = NONE, as: { user_id: string; name: string; role: "viewer" | "analyst" | "approver" } = ME, withRules = false, shell?: ReactElement) {
+function mount(stored: object = NONE, as: { user_id: string; name: string; role: "viewer" | "analyst" | "approver" } = ME, withRules = false, shell?: ReactElement, tab = "tests") {
   vi.spyOn(reviewer, "useMe").mockReturnValue(as);
   vi.spyOn(votesApi, "meetings").mockResolvedValue([]);
   vi.spyOn(votesApi, "providers").mockResolvedValue([]);
@@ -63,14 +63,14 @@ function mount(stored: object = NONE, as: { user_id: string; name: string; role:
   vi.spyOn(votesApi, "version").mockResolvedValue(STARTER);
   vi.spyOn(votesApi, "rulesStarter").mockResolvedValue(STARTER);
   vi.spyOn(votesApi, "rulesCheck").mockResolvedValue(CHECK as never);
-  const page = <WithPanel><ProxyBeacon sub="policy" search="?view=guidelines" /></WithPanel>;
+  const page = <WithPanel><ProxyBeacon sub="policy" search={`?tab=${tab}`} /></WithPanel>;
   return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter>{shell ? cloneElement(shell, {}, page) : page}</MemoryRouter></QueryClientProvider>);
 }
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
-const open = async () => { fireEvent.click(await screen.findByRole("button", { name: "Rules" })); };
+const open = async () => { await screen.findByRole("navigation", { name: "Voting Policy Engine" }); };
 const panel = () => screen.getByLabelText("Panel");
 const pickRule = async (id: string) => { fireEvent.click(await screen.findByRole("button", { name: id })); };
 
@@ -184,14 +184,15 @@ describe("Rules view", () => {
     mount(WITH, ME, true);
     await open();
     fireEvent.click(await screen.findByRole("button", { name: "New rule" }));
-    fireEvent.click(screen.getByRole("button", { name: "What-If Simulator" }));
+    window.location.hash = "#/proxybeacon/policy?tab=positions"; // a tab of the policy is another address, which the app checks with canLeave
+    act(() => { expect(canLeave()).toBe(false); });
     expect(screen.getByRole("alertdialog", { name: "Discard your changes?" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(screen.getByRole("button", { name: "Rules" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "What-If Simulator" }));
+    act(() => { canLeave(); });
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-    expect(await screen.findByText("Limits")).toBeTruthy();
+    expect(window.location.hash).toBe("#/proxybeacon/policy?tab=positions");
+    expect(canLeave()).toBe(true);
   });
 });
 
@@ -396,17 +397,19 @@ describe("Guidelines with rules", () => {
   it("does not mark a parameter that a rule reads inside, such as one market's threshold", async () => {
     const nested = { ...STARTER, positions: [{ ...STARTER.positions[0], parameters: { markets_with_higher_threshold: { EU: 40 }, other: { EU: 1 } } }],
       rules: [{ ...ATTENDANCE, fires_if: { fact: "attendance_pct", op: "<", value: { param: "markets_with_higher_threshold.EU" } } }] };
-    mount({ ...WITH, active: nested }, ME, true);
-    expect(await screen.findByText(/Other: EU 1 \(Not used by a rule\)/)).toBeTruthy();
-    expect(screen.queryByText(/Markets with higher threshold: EU 40 \(Not used/)).toBeNull();
+    mount({ ...WITH, active: nested }, ME, true, undefined, "positions");
+    fireEvent.click(await screen.findByRole("button", { name: "Attendance" }));
+    const panel = screen.getByRole("complementary", { name: "Panel" });
+    expect(within(panel).getAllByText("Not used by a rule")).toHaveLength(1); // only "Other": the threshold of one market is read by the rule
+    expect(within(panel).getByLabelText("Markets with higher threshold")).toBeTruthy();
   });
 
-  it("marks parameters no rule reads, counts positions with a rule and hides the live check", async () => {
-    mount(WITH, ME, true);
-    expect(await screen.findByText(/Max mandates non executive: 5 \(Not used by a rule\)/)).toBeTruthy();
+  it("marks parameters no rule reads, shows which positions a rule checks and hides the live check", async () => {
+    mount(WITH, ME, true, undefined, "positions");
+    fireEvent.click(await screen.findByRole("button", { name: "Overboarding" }));
+    expect(within(screen.getByRole("complementary", { name: "Panel" })).getByText("Not used by a rule")).toBeTruthy();
     expect(screen.queryByText(/min_attendance_pct 75 \(Not used/)).toBeNull();
-    expect(screen.getByText(/2 have a rule\./)).toBeTruthy();
-    fireEvent.click(screen.getByText("Attendance"));
+    expect(screen.getAllByText("By rule").length).toBeGreaterThanOrEqual(2); // the Checked column says which positions a rule reads
     expect(screen.queryByText("Live guideline check")).toBeNull();
   });
 });

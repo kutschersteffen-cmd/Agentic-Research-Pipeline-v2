@@ -5,7 +5,7 @@ import { typedApi, unwrap } from "../../../api/typedClient";
 import type { components } from "../../../api/schema.gen";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
-import { RANK, canRatify, e8Label } from "./reporting";
+import { RANK, canRatify, e8Label, ledgerGate, ledgerLevel, ledgerPart } from "./reporting";
 import { Icon } from "../../../components/Icon";
 import { LoadError } from "../../../components/LoadError";
 import { apiMessage } from "../../../lib/apiError";
@@ -21,6 +21,7 @@ const FRAMEWORKS: { id: Framework; label: string }[] = [
   { id: "srd2", label: "SRD II disclosure" },
   { id: "sfdr", label: "SFDR PAI brief" },
 ];
+const frameworkLabel = (id: string | null): string => !id ? "" : FRAMEWORKS.find((f) => f.id === id)?.label ?? id;
 const TOGGLE_LABELS: [keyof Toggles, string][] = [
   ["engagement", "Engagement objectives"],
   ["voting", "Proxy voting"],
@@ -32,7 +33,9 @@ function download(path: string, name: string, setError: (e: string | null) => vo
   downloadFile(api.stewardshipReportingUrl(path), name).catch((e: Error) => setError(apiMessage(e)));
 }
 
-function LayerA({ role }: { role: string }) {
+/** `Engagement ledger`: the FIR VOICE lines of the engagements, for clients or for the internal audit. */
+export function LayerA() {
+  const role = useMe()?.role ?? "viewer";
   const [audience, setAudience] = useState<Audience>("external");
   const [error, setError] = useState<string | null>(null);
   const q = useQuery({
@@ -50,20 +53,15 @@ function LayerA({ role }: { role: string }) {
       title: `${line.issuer_name}`,
       detail: `${line.objective_description ?? line.objective_id}`,
       panes: [{
-        id: "ratify",
-        label: "Ratify",
+        id: "derivation",
+        label: "Derivation",
         content: (
-          <>
-            <dl className="rep-line">
-              <div><dt>Level</dt><dd>{line.reportable_influence_level ?? "withheld"}</dd></div>
-              <div><dt>Category</dt><dd>{line.derived_voice_category}</dd></div>
-              <div><dt>Gate</dt><dd>{line.reporting_gate_status}</dd></div>
-              <div><dt>Derivation</dt><dd>{line.voice_derivation_formula}</dd></div>
-            </dl>
-            <div data-box="decision">
-              <p>Layer A lines are derived from the engagement records and need no ratification. A person ratifies the saved Layer B narrative, in the Layer B tab of this page.</p>
-            </div>
-          </>
+          <dl className="rep-line">
+            <div><dt>Influence level</dt><dd>{ledgerLevel(line)}</dd></div>
+            <div><dt>Our part</dt><dd>{ledgerPart(line)}</dd></div>
+            <div><dt>May it be reported?</dt><dd>{ledgerGate(line).text}</dd></div>
+            <div><dt>How it was worked out</dt><dd>{line.voice_derivation_formula}</dd></div>
+          </dl>
         ),
       }],
       tabs: {},
@@ -74,10 +72,9 @@ function LayerA({ role }: { role: string }) {
   return (
     <section aria-label="Layer A ledger">
       <div className="toolbar">
-        <span className="muted">Audience:</span>
         <div className="seg" role="group" aria-label="Audience">
           <button aria-pressed={audience === "external"} onClick={() => setAudience("external")}>
-            External
+            For clients
           </button>
           {RANK[role] >= 1 && (
             <button aria-pressed={audience === "internal_audit"} onClick={() => setAudience("internal_audit")}>
@@ -87,14 +84,14 @@ function LayerA({ role }: { role: string }) {
         </div>
         {d && (
           <span className="muted" role="status">
-            {d.column_count} columns · {d.row_count} rows · {d.masked_l3_count} held · {d.excluded_dialogues_count} {d.excluded_dialogues_count === 1 ? "dialogue" : "dialogues"} excluded
+            {d.row_count} rows, {d.column_count} columns in the file{d.masked_l3_count > 0 && ` · ${d.masked_l3_count} held back`}{d.excluded_dialogues_count > 0 && ` · ${d.excluded_dialogues_count} ${d.excluded_dialogues_count === 1 ? "dialogue" : "dialogues"} left out`}
           </span>
         )}
-        <button className="secondary" onClick={() => download(`/layer-a.csv?audience=${audience}`, `voice_layer_a_${audience}.csv`, setError)}><Icon name="Download" />
-          Download CSV
+        <button className="secondary rep-csv" onClick={() => download(`/layer-a.csv?audience=${audience}`, `voice_layer_a_${audience}.csv`, setError)}><Icon name="Download" />
+          CSV
         </button>
         <button className="secondary" onClick={() => download(`/layer-a.pdf?audience=${audience}`, `voice_layer_a_${audience}.pdf`, setError)}><Icon name="Download" />
-          Download PDF
+          PDF
         </button>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
@@ -105,28 +102,27 @@ function LayerA({ role }: { role: string }) {
       )}
       {d && d.rows.length > 0 && (
         <div className="table-wrap">
-          <table className="data-table stack-on-phone">
+          <table className="data-table phone-rows ledger-table">
             <thead>
               <tr>
-                <th>Issuer</th>
-                <th>Objective</th>
-                <th>Level</th>
-                <th>Category</th>
-                <th>Gate</th>
-                <th>Derivation</th>
+                <th>Company</th>
+                <th>Goal</th>
+                <th>Influence level</th>
+                <th>Our part</th>
+                <th>May it be reported?</th>
               </tr>
             </thead>
             <tbody>
               {d.rows.map((r) => {
                 const row = r as Record<string, string | number | null>;
+                const gate = ledgerGate(row);
                 return (
                   <tr key={lineKey(row)} data-row aria-selected={pickedLine === lineKey(row)} onClick={() => pick(pickedLine === lineKey(row), () => setPickedLine(lineKey(row)), () => setPickedLine(null))}>
-                    <td data-label="Issuer"><button type="button" className="row-pick" aria-expanded={pickedLine === lineKey(row)}>{row.issuer_name}</button></td>
-                    <td data-label="Objective">{row.objective_description ?? row.objective_id}</td>
-                    <td data-label="Level">{row.reportable_influence_level ?? "withheld"}</td>
-                    <td data-label="Category">{row.derived_voice_category}</td>
-                    <td data-label="Gate">{row.reporting_gate_status}</td>
-                    <td data-label="Derivation" className="muted">{row.voice_derivation_formula}</td>
+                    <td data-name><button type="button" className="row-pick" aria-expanded={pickedLine === lineKey(row)}>{row.issuer_name}</button></td>
+                    <td data-label="Goal">{row.objective_description ?? row.objective_id}</td>
+                    <td data-label="Influence level">{ledgerLevel(row)}</td>
+                    <td data-label="Our part">{ledgerPart(row)}</td>
+                    <td data-label="May it be reported?"><span className={`ledger-gate ledger-${gate.kind}`}><Icon name={gate.kind === "yes" ? "Done" : gate.kind === "person" ? "Waiting for you" : "Not started"} />{gate.text}</span></td>
                   </tr>
                 );
               })}
@@ -138,7 +134,8 @@ function LayerA({ role }: { role: string }) {
   );
 }
 
-function LayerB() {
+/** `Outcome texts`: the narrative per framework, written from the ledger, checked for wording, saved and approved by a second person. */
+export function LayerB() {
   const me = useMe();
   const qc = useQueryClient();
   const [framework, setFramework] = useState<Framework>("fir_voice");
@@ -230,7 +227,7 @@ function LayerB() {
   const selection = useMemo<PanelSelection | null>(() => {
     if (!run) return null;
     return {
-      title: `${run.framework} · ${run.created_at?.slice(0, 16).replace("T", " ") ?? ""}`,
+      title: `${frameworkLabel(run.framework)} · ${run.created_at?.slice(0, 16).replace("T", " ") ?? ""}`,
       detail: `${run.status} · written by ${run.generated_by}`,
       panes: [{
         id: "ratify",
@@ -241,7 +238,7 @@ function LayerB() {
               <div><dt>Status</dt><dd>{run.status}</dd></div>
               <div><dt>Written by</dt><dd>{run.generated_by}</dd></div>
               <div><dt>Ratified by</dt><dd>{run.ratified_by ?? "—"}</dd></div>
-              <div><dt>E8 style check</dt><dd>{run.e8_style_status}</dd></div>
+              <div><dt>Wording check</dt><dd>{run.e8_style_status}</dd></div>
             </dl>
             <div data-box="decision">
               {run.status === "draft" ? (
@@ -292,7 +289,7 @@ function LayerB() {
         placeholder="Generate a narrative, then edit it here."
       />
       <div className="toolbar">
-        <span role="status" className={flags.length ? "error-text" : "muted"}>E8 style check: {e8Label(flags)}</span>
+        <span role="status" className={flags.length ? "error-text" : "muted"}>Wording check: {e8Label(flags)}</span>
         <button disabled={!canWrite || !text.trim() || save.isPending || text === savedText} aria-busy={save.isPending} onClick={saveDraft}>
           {text === savedText ? "Saved" : "Save draft"}
         </button>
@@ -321,7 +318,7 @@ function LayerB() {
                 <th>Status</th>
                 <th>Written by</th>
                 <th>Ratified by</th>
-                <th>E8</th>
+                <th>Wording</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -329,11 +326,11 @@ function LayerB() {
               {runs.data.map((r) => (
                 <tr key={r.report_run_id} data-row aria-selected={pickedRun === r.report_run_id} onClick={() => pick(pickedRun === r.report_run_id, () => setPickedRun(r.report_run_id), () => setPickedRun(null))}>
                   <td data-label="Saved"><button type="button" className="row-pick" aria-expanded={pickedRun === r.report_run_id}>{r.created_at?.slice(0, 16).replace("T", " ")}</button></td>
-                  <td data-label="Framework">{r.framework}</td>
+                  <td data-label="Framework">{frameworkLabel(r.framework)}</td>
                   <td data-label="Status">{r.status}</td>
                   <td data-label="Written by">{r.generated_by}</td>
                   <td data-label="Ratified by">{r.ratified_by ?? "—"}</td>
-                  <td data-label="E8">{r.e8_style_status}</td>
+                  <td data-label="Wording">{r.e8_style_status}</td>
                   <td data-label="Actions">
                     <div className="toolbar">
                       {r.status === "ratified" &&
@@ -358,24 +355,5 @@ function LayerB() {
         </div>
       )}
     </section>
-  );
-}
-
-/** StewardIQ Reporting: the FIR VOICE Layer A ledger and the Layer B narrative with four-eyes ratification. */
-export function StewardReporting() {
-  const me = useMe();
-  const [layer, setLayer] = useState<"a" | "b">("a");
-  return (
-    <div>
-      <nav className="tabs" aria-label="Reporting layers">
-        <button aria-current={layer === "a" ? "page" : undefined} onClick={() => setLayer("a")}>
-          Layer A ledger
-        </button>
-        <button aria-current={layer === "b" ? "page" : undefined} onClick={() => setLayer("b")}>
-          Layer B narrative
-        </button>
-      </nav>
-      {layer === "a" ? <LayerA role={me?.role ?? "viewer"} /> : <LayerB />}
-    </div>
   );
 }

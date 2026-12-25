@@ -50,7 +50,7 @@ function mount(sub: string | undefined, as: { user_id: string; name: string; rol
   vi.spyOn(votesApi, "policy").mockResolvedValue({ active_version: 0, active: GUIDELINES, versions: [{ version: 0, note: "", created_by: "system", created_at: null }], activations: [] } as never);
   vi.spyOn(votesApi, "catalogue").mockResolvedValue({ categories: ["climate", "social"], issues: [
     { issue_id: "climate.shareholder_proposals", category: "climate", title: "Climate shareholder proposals" }, { issue_id: "social.shareholder_proposals", category: "social", title: "Social shareholder proposals" }] });
-  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel><ProxyBeacon sub={sub} search="?meeting=M1&view=guidelines" /></WithPanel></MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel><ProxyBeacon sub={sub} search="?meeting=M1&tab=mandates" /></WithPanel></MemoryRouter></QueryClientProvider>);
 }
 afterEach(() => {
   cleanup();
@@ -62,7 +62,7 @@ describe("Policy and backtest: client mandates and split voting", () => {
     mount("policy", ME, [rule({ decision: "adopt", status: "active" })]);
     const section = await screen.findByLabelText("Client mandates and split voting");
     const pfn = (await within(section).findByText("Pension fund North", { selector: "td" })).closest("tr")!;
-    expect(within(pfn).getByText("Climate shareholder proposals: against")).toBeTruthy();
+    expect(within(pfn).getByText("Climate shareholder proposals: Against")).toBeTruthy();
     expect(within(section.querySelector("tbody")!.querySelectorAll("tr")[0] as HTMLElement).getByText("House guidelines")).toBeTruthy();
     const matrix = await within(section).findByRole("table", { name: "Split decisions" });
     const row5 = within(matrix).getByText("5").closest("tr")!;

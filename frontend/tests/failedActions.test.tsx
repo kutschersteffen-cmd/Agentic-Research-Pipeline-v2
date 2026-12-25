@@ -23,13 +23,13 @@ import { CompanyPage } from "../src/features/data_hub/companies/CompanyPage";
 import { DocumentEscalation } from "../src/features/data_hub/companies/DocumentEscalation";
 import { ExportStewardship } from "../src/features/data_hub/companies/ExportStewardship";
 import { SetObjective } from "../src/features/data_hub/companies/SetObjective";
-import { StewardReporting } from "../src/features/stewardiq/reporting/StewardReporting";
+import { ApprovedLetters } from "../src/features/stewardiq/review/ApprovedLetters";
+import { LayerB } from "../src/features/stewardiq/reporting/StewardReporting";
 import { ArgusGlasbox } from "../src/pages/ArgusGlasbox";
 import { BackgroundAgents } from "../src/pages/BackgroundAgents";
 import { Company } from "../src/pages/Company";
 import { SimulatedEsg } from "../src/pages/company/SimulatedEsg";
 import { EmergingThemesDetector } from "../src/pages/EmergingThemesDetector";
-import { DraftingStudio } from "../src/pages/steward/drafting";
 import { VersionsPanel } from "../src/pages/steward/common";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
 import { TransitionBarrierAssessment } from "../src/pages/TransitionBarrierAssessment";
@@ -148,20 +148,19 @@ it.each<[string, () => ReactElement, (() => unknown) | null, Record<string, unkn
   ["simulated values", () => <SimulatedEsg companyRef="c1" />, null],
   ["the scan schedule", () => <EmergingThemesDetector />, () => click(/Save schedule/), { "GET /api/emerging-themes/schedule": { enabled: false, interval_hours: 24 } }],
   ["a scan", () => <EmergingThemesDetector />, async () => { pickFile(/Company universe/); await screen.findByText(/Loaded 2 companies/); await click(/^Scan for emerging themes/); }, { "POST /api/universe": { path: "u.csv", company_count: 2 } }],
-  ["outreach drafts", () => <DraftingStudio />, null],
   ["saving a policy version", () => <VersionsPanel policyId={"weights" as never} info={POLICY} workingCopy={{}} dirty actor="Ada" onSaved={nothing} onLoad={nothing} onActivated={nothing} />, () => click(/Save as new version/)],
   ["activating a policy version", () => <VersionsPanel policyId={"weights" as never} info={POLICY} workingCopy={{}} dirty={false} actor="Ada" onSaved={nothing} onLoad={nothing} onActivated={nothing} />, () => click(/Activate/)],
   ["a barrier cell", () => <TransitionBarrierAssessment params={["propose", "S1", "EU"]} />, null],
   ["a sector pathway", () => <TransitionBarrierAssessment params={["pathways", "Steel"]} />, null],
-  ["marking a draft as sent", () => <DraftingStudio />, () => click("Mark as sent"), { "GET /api/stewardship/drafts": { drafts: [{ draft_id: "d", company: "Oxy", theme: "climate", type: "letter", interaction_type: "letter", style_flags: [], status: "approved", history: [] }] }, "GET /api/engagement/records": { records: [] } }],
+  ["marking an approved letter as sent", () => <ApprovedLetters />, () => click("Mark as sent"), { "GET /api/stewardship/drafts": { drafts: [{ draft_id: "d", issue_id: "x", company: "Oxy", theme: "climate", type: "letter", interaction_type: "letter", style_flags: [], status: "approved", history: [] }] }, "GET /api/engagement/desk/engagements": { engagements: [] } }],
   ["saving a plan", () => <Builder />, () => click(/Save plan changes/), PLANNED],
   ["rendering a plan", () => <Builder />, () => click(/Render pptx/), PLANNED],
   ["saving a storyline", () => <Builder />, () => click("Save"), OUTLINED],
   ["approving a storyline", () => <Builder />, () => click(/Approve/), OUTLINED],
   ["discarding a draft report", () => <Builder />, async () => { await click("Discard"); fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard" })); }, { ...PLANNED, "GET /api/reports$": { reports: [REPORT] } }],
   ["the data for a report", () => <Builder />, () => pickFile(/dataset/i)],
-  ["the disclosure text", () => <StewardReporting />, async () => { fireEvent.click(await screen.findByRole("button", { name: /Layer B/ })); await click(/Generate/); }],
-  ["saving the disclosure text", () => <StewardReporting />, async () => { fireEvent.click(await screen.findByRole("button", { name: /Layer B/ })); await click(/Generate/); await waitFor(() => expect((screen.getByRole("button", { name: /^Save/ }) as HTMLButtonElement).disabled).toBe(false)); await click(/^Save/); }, { "POST /api/stewardship/reporting/layer-b$": { markdown: "Text", framework: "fir", toggles: {}, e8_flags: [] } }],
+  ["the disclosure text", () => <LayerB />, async () => { await click(/Generate/); }],
+  ["saving the disclosure text", () => <LayerB />, async () => { await click(/Generate/); await waitFor(() => expect((screen.getByRole("button", { name: /^Save/ }) as HTMLButtonElement).disabled).toBe(false)); await click(/^Save/); }, { "POST /api/stewardship/reporting/layer-b$": { markdown: "Text", framework: "fir", toggles: {}, e8_flags: [] } }],
   ["a decision", () => <ReviewControls runId="r1" itemKey="k" onDone={nothing} submitFn={() => Promise.reject(new Error(`500: ${WHY}`))} />, () => click(/Approve/)],
   ["the history of a decision", () => <ReviewControls runId="r1" itemKey="k" onDone={nothing} historyFn={() => Promise.reject(new Error(`500: ${WHY}`))} submitFn={async () => undefined} />, () => click(/History/i)],
 ])("%s", async (_name, page, act, answers) => {

@@ -37,5 +37,5 @@ export const HOUSE_DRAFT = "House policy, draft";
 export const inFlight = (c: PolicyComparison | null | undefined): boolean => c?.status === "queued" || c?.status === "running";
 
 export const policyPath = (version: number) => `/proxybeacon/policy?version=${version}`;
-export const rulesPath = (version: number) => `/proxybeacon/policy?view=rules&version=${version}`;
+export const rulesPath = (version: number) => `/proxybeacon/policy?tab=tests&version=${version}`;
 export const BACKTEST_PATH = "/proxybeacon/policy?view=backtest";
