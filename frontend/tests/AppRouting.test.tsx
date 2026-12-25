@@ -224,6 +224,26 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     expect(screen.getByTestId("at").textContent).toBe("/transition/workbench/new?theme=t1");
   });
 
+  it("keeps the page a refused Back would have gone to in the history", async () => {
+    let at = 0; // the browser knows the place of each entry (Navigation API), the memory router does not
+    vi.stubGlobal("navigation", { get currentEntry() { return { index: at }; } });
+    function Steps() { const nav = useNavigate(); return <button className="nav" onClick={() => { at -= 1; nav(-1); }}>Browser back</button>; }
+    function Forward() { const nav = useNavigate(); return <button className="nav" onClick={() => { at += 1; nav("/rdLab"); }}>Go RD</button>; }
+    renderEntry(["/home"], <><Forward /><Steps /><Address /></>);
+    await waitFor(() => expect(document.title).toContain("Start"));
+    fireEvent.click(screen.getByText("Go RD"));
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/rdLab"));
+    const guard = vi.fn(() => false);
+    setLeaveGuard(guard);
+    fireEvent.click(screen.getByText("Browser back"));
+    await waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/rdLab"));
+    at = 1; // the router stepped forward again: the entry behind is still there
+    guard.mockReturnValue(true); // the person agrees on the next Back
+    fireEvent.click(screen.getByText("Browser back"));
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/home"));
+  });
+
   it("opens command palette on Ctrl+K and navigates to Agent on Ctrl+J when allowed", async () => {
     renderEntry(["/home"]);
     await waitFor(() => expect(document.title).toContain("Start"));

@@ -67,6 +67,9 @@ class BatchMachine(RuleBasedStateMachine):
         job = self.runner.claim()
         if job is None:
             return
+        self.start_claimed(job)
+
+    def start_claimed(self, job) -> None:
         if self.jobs.start_if_pending(job["run_id"]):
             pass
         elif job["run_id"] in self.lost and self.store.load_manifest(job["run_id"]).status == JobStatus.RUNNING:
@@ -74,6 +77,22 @@ class BatchMachine(RuleBasedStateMachine):
         else:
             self.runner.finish(job["id"], "done", None)
         self.after_step()
+
+    @precondition(lambda self: self.queued_jobs() and self.pending())
+    @rule()
+    def cancel_requested_just_before_the_worker_claims(self):
+        """B5, aimed: the sub-run of the next job gets its cancel request after it was queued and before its worker starts it.
+        The worker ends it cancelled; left pending, no job would ever end it. A random cancel meets this order only by chance."""
+        job = self.runner.claim()
+        if job is None:
+            return
+        run_id = job["run_id"]
+        if self.store.load_manifest(run_id).status == JobStatus.PENDING:
+            self.note_cancel({run_id})
+            self.jobs.request_cancel(run_id)
+        self.start_claimed(job)
+        after = self.store.load_manifest(run_id).status
+        assert after != JobStatus.PENDING or "B5" in KNOWN_BROKEN, f"B5: sub-run {run_id} is still pending after its worker claimed it with a cancel request"
 
     @precondition(lambda self: any(m.run_id not in self.lost for m in self.running()))
     @rule()
