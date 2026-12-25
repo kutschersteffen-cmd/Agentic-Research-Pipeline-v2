@@ -240,7 +240,7 @@ const OWN_PLACE = new Set(["home", "review", "reporting", "agent"]);
 /** The workspace a route belongs to, for the workspace row: the longest screens href the hash equals or extends,
  * else the workspace whose overview the tab is, else a process step's screen. */
 export function workspaceOfRoute(hash: string): WorkspaceId | null {
-  const tab = hash.replace(/^#\/?/, "").split("/")[0];
+  const tab = hash.replace(/^#\/?/, "").split(/[/?]/)[0];
   if (OWN_PLACE.has(tab)) return null;
   // A listed screen wins over the tab: #/argus/new/transition_plan is Transition Intel's, though its tab is argus.
   let best: [WorkspaceId, number] | null = null;
