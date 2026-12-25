@@ -13,6 +13,14 @@ const REFUSED = {
   "a correction needs a citation": "This value has no passage, so a new value would have no source. Reject it and write the right value in the note.",
 };
 
+/** Approving a value without opening it: its context is read for the etag, then the approval goes the way `Approve` sends it. */
+export async function approveValue(item: ReviewItem): Promise<DecidedAs> {
+  const { etag } = await api.getItemContext(item.run_id, item.item_key);
+  const { state } = await api.decideItem(item.run_id, item.item_key, { decision: "approve", reason_code: "confirmed", corrected_value: null, correction_citation: null, comment: null, context_etag: etag });
+  announce(`Approved: ${itemTitle(item)}`);
+  return { decision: "approve", state };
+}
+
 /** Deciding one value of an Argus run through the review decision route. `decide` keeps its identity, so a selection that calls it
  * is not published again on every render; `note` is the text typed in the panel head, read when the decision is made. */
 export function useItemDecision(item: ReviewItem | null, ctx: ItemContext | undefined, onDone: (done: DecidedAs) => void) {

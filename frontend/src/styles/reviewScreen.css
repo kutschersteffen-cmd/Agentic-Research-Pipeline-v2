@@ -4,7 +4,7 @@
 .rv { --bar-x: 0px; --bar-y: 0px; }
 .rv-what { display: flex; gap: 16px; min-width: 0; margin: 0; }
 .rv-need { flex: none; }
-@media (max-width: 759px) { .rv-what .scr-run { min-width: 0; overflow: hidden; text-overflow: ellipsis; } }
+.rv-what .scr-run { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* beside the panel and the buttons the run name gives way */
 .rv-need { color: var(--arp-amber); font: 13px var(--font-mono); }
 
 .rv-body { min-width: 0; }
@@ -16,15 +16,18 @@
 /* The table scrolls sideways when narrow; its lines and rules come from .plain-table. */
 .rv-table { overflow-x: auto; }
 .rv-grid td { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
-@media (min-width: 701px) { .rv-grid td:first-child { min-width: 112px; } }
+@media (min-width: 701px) { .rv-grid td:first-child { min-width: 220px; } }
 .rv-company { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.rv-grid td small { display: block; color: var(--arp-ink3); font: 400 13px/1.4 var(--font-sans); }
+.rv-grid :is(td, th) small { display: block; color: var(--arp-ink3); font: 400 13px/1.4 var(--font-sans); }
+/* One heading row per company, or per object of a list field, over its values. */
+.ag-pd-main .rv-grid .rv-group th { position: static; padding: 20px 12px 6px; border-top: 0; color: var(--arp-ink); font-weight: 600; }
+.rv-group th small { display: inline; margin-left: 6px; font-weight: 400; }
+.rv-first { display: flex; align-items: baseline; gap: 10px; }
+.rv-first input[type="checkbox"], .rv-tick { flex: none; width: 16px; height: 16px; margin: 0; align-self: center; }
+.rv-field-name { min-width: 0; }
 .rv-dim { color: var(--arp-ink3); }
 .rv-num { font-family: var(--font-mono); text-align: right; }
 .rv-short { white-space: nowrap; }
-.rv-verifier { font-size: 13px; }
-.rv-agrees { color: var(--arp-green); }
-.rv-disagrees, .rv-failed { color: var(--arp-red); }
 .rv-empty { margin: 16px 8px; color: var(--arp-ink3); }
 .rv-error { margin: 0; color: var(--arp-red); }
 
@@ -105,15 +108,9 @@
 .rv-passages li button > span:first-child { white-space: nowrap; }
 .rv-passage-quote { overflow: hidden; font-family: var(--font-display); text-overflow: ellipsis; white-space: nowrap; }
 
-/* Beside a wide panel the table drops what the panel's Checks tab says anyway, so the reason stays in sight. */
-.rv-main { container-type: inline-size; }
-@container (max-width: 660px) { .rv-grid :is(th, td):is(:nth-child(5), :nth-child(6)) { display: none; } }
-
-/* Phone: the table keeps company (field and period under it), value and reason, and the page head gives way to the phone bar. */
+/* Phone: the page head gives way to the phone bar. */
 @media (max-width: 640px) {
   .rv-main { padding-inline: 16px; }
-  .rv-grid :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(5), :nth-child(6)) { display: none; }
-  .rv-grid td[data-under]::after { content: attr(data-under); display: block; color: var(--arp-ink3); font-size: 13px; }
   .ag-pd-main table.plain-table.rv-grid td { white-space: normal; overflow-wrap: anywhere; }
   .ag-pd-main table.plain-table.rv-grid td.rv-num { overflow-wrap: break-word; } /* a number stays whole */
   .rv-tools .list-search { flex: 1 0 100%; }
