@@ -1384,7 +1384,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .present-controls label { display: grid; min-width: 0; max-width: 100%; gap: 2px; font-size: 0.85rem; }
 .present-attach { flex-basis: 100%; min-width: 0; }
 .present-attach label { grid-template-columns: minmax(0, 1fr); margin-top: var(--s-1); }
-.present-attached { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; font-size: 0.85rem; }
 .present-findings { padding-left: var(--s-3); }
 .agent-link-card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-lg); }
 /* Long lines wrap under their own text, so the number column stays clear and nothing scrolls sideways. */

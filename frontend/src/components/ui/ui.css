@@ -70,14 +70,30 @@
 [aria-sort="ascending"] .ui-sort .icon, [aria-sort="descending"] .ui-sort .icon { color: inherit; }
 :root:root:root [data-number] > .ui-sort { margin: 0 -8px 0 0; }
 
+/* Initials, attachments, progress */
+.ui-avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; width: 32px; height: 32px; border: 1px solid var(--arp-line); border-radius: 50%; background: var(--arp-hover); color: var(--arp-ink2); font: 500 var(--text-2xs)/1 var(--font-sans); }
+td .ui-avatar { width: 24px; height: 24px; }
+.ui-attachments { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: 8px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.ui-attachment { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-width: 0; max-width: 100%; padding: 6px 6px 6px 8px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-card); }
+.ui-attachment > .icon { flex: none; margin: 0; color: var(--arp-ink2); }
+.ui-attachment > span { display: grid; min-width: 0; font-size: 14px; line-height: 1.3; }
+.ui-attachment b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.ui-attachment small { color: var(--arp-ink2); font-size: var(--text-2xs); }
+:root:root:root .ui-attachment button { flex: none; width: 28px; height: 28px; min-height: 28px; margin: 0; }
+.ui-progress { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.ui-progress > span { flex: none; width: 72px; height: 4px; overflow: hidden; border-radius: 2px; background: var(--arp-segEdge); }
+.ui-progress i { display: block; height: 100%; background: var(--arp-btn); }
+
 /* Short messages */
 .toasts { position: fixed; inset: auto 16px 16px auto; width: auto; height: auto; margin: 0; padding: 0; overflow: visible; border: 0; background: none; }
 .toast { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: min(360px, 100vw - 32px); padding: 12px 16px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-toast); background: var(--arp-card); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); }
 .toast > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .toast > button { flex: none; margin: 0; }
-:root:root:root .toast-x { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0 -8px 0 -8px; padding: 0; border: 0; background: none; color: var(--arp-ink2); }
-:root:root:root .toast-x:hover { background: var(--arp-hover); color: var(--arp-ink); }
-.toast-x .icon { margin: 0; }
+/* The X of a message and of an attachment */
+:root:root:root .toast-x { width: 32px; height: 32px; margin: 0 -8px; }
+:root:root:root :is(.toast-x, .ui-attachment button) { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--arp-ink2); }
+:root:root:root :is(.toast-x, .ui-attachment button):hover:enabled { background: var(--arp-hover); color: var(--arp-ink); }
+:is(.toast-x, .ui-attachment button) .icon { margin: 0; }
 
 /* Tooltip */
 .tooltip { position: fixed; inset: auto; align-items: center; gap: 8px; box-sizing: border-box; width: max-content; max-width: min(320px, 100vw - 12px); margin: 0; padding: 6px 10px; border: 0; border-radius: 6px; background: var(--arp-ink); color: var(--arp-ground); font: 400 var(--text-2xs)/1.35 var(--font-sans); overflow-wrap: anywhere; pointer-events: none; }
@@ -89,7 +105,7 @@
   :root:root:root .modal-x { top: 6px; right: 6px; width: 44px; height: 44px; }
   .ui-item { min-height: 44px; }
   :root:root:root .ui-select { height: 44px; font-size: 16px; }
-  :root:root:root .toast-x { width: 44px; height: 44px; }
+  :root:root:root :is(.toast-x, .ui-attachment button) { width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .modal-back, .modal-panel, .ui-pop:not([data-closed]), .toast { animation: ui-in 120ms ease-out; } /* a closed one goes at once, or two menus are there for a moment */

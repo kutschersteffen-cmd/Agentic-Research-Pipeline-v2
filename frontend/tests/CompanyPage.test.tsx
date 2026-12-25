@@ -850,6 +850,8 @@ describe("the four tabs (AC-27)", () => {
     expect(folds.map((d) => [d.hasAttribute("open"), d.querySelector("summary > b")?.textContent])).toEqual([
       [false, "All votes per shareholder meeting"], [false, "People"], [false, "Holding per portfolio"], [false, "Engagement Programme"],
     ]);
+    expect([...folds[1].querySelectorAll("tbody td:first-child")].map((td) => td.textContent)).toEqual(["JRJane Roe"]);
+    expect(folds[1].querySelector(".ui-avatar")?.getAttribute("aria-hidden")).toBe("true");
     expect([...document.querySelectorAll(".st-tag")].map((t) => t.textContent)).toEqual(["Climate", "Nature"]);
     const lines = [...folds[0].querySelectorAll("details")];
     expect(lines.map((d) => [d.open, d.querySelector("summary")?.textContent])).toEqual([

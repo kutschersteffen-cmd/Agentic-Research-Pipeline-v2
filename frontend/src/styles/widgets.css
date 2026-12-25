@@ -14,6 +14,7 @@
 :root:root :is(.wg-button, .wg-types button):hover:not(:disabled) { background: var(--arp-hover); }
 :root:root :is(.wg-button, .wg-types button)[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); }
 :root:root .wg-button { min-height: 0; height: 32px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); }
+a.wg-button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 
 .wg-chart svg { display: block; max-width: 100%; height: auto; overflow: visible; }
 .wg-chart text { fill: var(--arp-ink2); font: 400 14px/1 Geist, system-ui, sans-serif; pointer-events: none; }

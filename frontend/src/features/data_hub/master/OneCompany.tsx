@@ -1,4 +1,5 @@
 import { useContext, useState, type ReactNode } from "react";
+import { PageBar } from "../../../components/PageBar";
 import { useQuery } from "@tanstack/react-query";
 import { PanelHideContext } from "../../../lib/contextPanel";
 import { dateText } from "../../../lib/runs";
@@ -19,9 +20,8 @@ export function OneCompany({ companyId, message, onDone }: { companyId: string; 
   return (
     <>
       <header>
-        <div className="page-bar"><h1>{company?.name ?? "Security Master"}</h1></div>
+        <PageBar title={company?.name ?? "Company"} above={[{ label: "Companies", href: "#/securityMaster?tab=companies" }]} />
         <div className="page-sub">
-          <p className="page-what"><a href="#/securityMaster?tab=companies">Back to all companies</a></p>
           {company && <div className="scr-actions"><a className="wg-button" href={ledgerHref(company.company_id)}>Open in Companies</a><button type="button" onClick={() => setOpen("new")}><Icon name="Add" />Add identifier</button></div>}
         </div>
       </header>

@@ -8,6 +8,9 @@ export type Next = { title: string; text: string; ways: Way[] };
 
 export const FILE_FEEDS: Record<FileFeed, string> = { security_master: "Security Master", holdings: "holdings", index: "index weights", esg: "ESG data" };
 export const isFileFeed = (feed: string): feed is FileFeed => feed in FILE_FEEDS;
+/** The page above every feed, load and load wizard. */
+export const FEEDS = { label: "Feeds", href: "#/feeds" };
+export const FEED_NAMES: Record<FeedName, string> = { security_master: "Security Master", holdings: "Holdings", index: "Index weights", esg: "ESG data", news: "News", dataset: "Argus datasets" };
 export const feedHref = (feed: FeedName) => `#/feeds/${feed}`;
 export const loadHref = (load: Pick<Load, "load_id">) => `#/feeds/loads/${encodeURIComponent(load.load_id)}`;
 /** Loads recorded before the Data Hub kept states have no page of their own. */

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
+import { Icon } from "../../../components/Icon";
+import { PageBar } from "../../../components/PageBar";
 import { SortHead, sortedAs } from "../../../components/ui/SortHead";
 import { FilterButton } from "../../../components/workbench/FilterButton";
 import { companyListPage, heldIssuers } from "./api";
@@ -66,6 +68,7 @@ export function CompaniesPage() {
   const loadedRows = onServer ? (list.data?.pages ?? []).flatMap((p) => p.rows.map(fromList)) : null;
   const pool: CompanyRow[] = saved ? savedRows : scope === "held" ? heldRows : coverageRows;
   const rows = loadedRows ?? sortRows(filterRows(pool, { q: typed, country, nace }), sort);
+  const found = onServer ? total : rows.length;
   const countries = onServer ? list.data?.pages[list.data.pages.length - 1]?.countries ?? [] : [...new Set(pool.flatMap((r) => (r.country ? [r.country] : [])))].sort();
   const end = useNearEnd(() => void list.fetchNextPage(), onServer && list.hasNextPage && !list.isFetchingNextPage);
 
@@ -82,7 +85,7 @@ export function CompaniesPage() {
   return (
     <div className="page wb-page">
       <header>
-        <div className="page-bar"><h1>Companies</h1></div>
+        <PageBar title="Companies" />
         <div className="wb-toolbar">
           <fieldset className="seg co-scope">
             <legend className="visually-hidden">Scope</legend>
@@ -93,7 +96,11 @@ export function CompaniesPage() {
               </label>
             ))}
           </fieldset>
-          <input className="wb-search" type="search" aria-label="Search companies" placeholder="Name, ticker or ISIN" aria-busy={list.isPlaceholderData} value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <span className="wb-find">
+            <Icon name="Search" />
+            <input className="wb-search" type="search" aria-label="Search companies" placeholder="Name, ticker or ISIN" aria-busy={list.isPlaceholderData} value={typed} onChange={(e) => setTyped(e.target.value)} />
+            {found != null && <span>{found.toLocaleString("en-US")}<i> {found === 1 ? "company" : "companies"}</i></span>}
+          </span>
           <FilterButton groups={[
             { name: "Sector", options: NACE_SECTIONS, value: nace, onChange: setNace },
             { name: "Country", options: countries.map((c) => ({ value: c, label: c })), value: country, onChange: setCountry },

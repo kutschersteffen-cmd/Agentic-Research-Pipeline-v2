@@ -138,15 +138,25 @@ describe("Present mode", () => {
     expect(await screen.findByText("ARP is reading the sources and drafting the storyline.")).toBeTruthy();
   });
 
-  it("clears attachments, and a viewer gets the chat box switched off", async () => {
-    routeFetch(agentRoutes());
+  it("removes attachments, and a viewer gets the chat box switched off", async () => {
+    routeFetch(agentRoutes({
+      "POST /api/reports/datasets/upload": () => ({ dataset_id: "q3", name: "q3", columns: [], rows: [] }),
+      "POST /api/reports/images": () => ({ image_id: "img_1" }),
+    }));
+    const attached = () => within(composer().getByRole("list", { name: "Attached" })).getAllByRole("listitem").map((li) => li.textContent);
     const { unmount } = render(<Screen initial={null} />);
     fireEvent.click(await screen.findByRole("button", { name: "Presentation" }));
     fireEvent.click(composer().getByRole("button", { name: "Options" }));
     await pickIn(await composer().findByLabelText("Run"), /run_9/);
-    expect(screen.getByText("Run run_9")).toBeTruthy();
-    fireEvent.click(composer().getByRole("button", { name: "Clear" }));
-    expect(screen.queryByText("Run run_9")).toBeNull();
+    expect(attached()).toEqual(["run_9Completed run"]);
+    const files = composer().getByLabelText("Files (CSV, XLSX, PNG, JPEG)");
+    fireEvent.change(files, { target: { files: [new File(["a,b"], "q3.csv"), new File(["x"], "Logo.png")] } });
+    await waitFor(() => expect(attached()).toEqual(["run_9Completed run", "q3Table", "logoImage"]));
+    fireEvent.click(composer().getByRole("button", { name: "Remove run_9" }));
+    fireEvent.click(composer().getByRole("button", { name: "Remove q3" }));
+    expect(attached()).toEqual(["logoImage"]);
+    fireEvent.click(composer().getByRole("button", { name: "Remove logo" }));
+    expect(screen.queryByRole("list", { name: "Attached" })).toBeNull();
     unmount();
     render(<Screen initial={null} canAsk={false} />);
     await screen.findByPlaceholderText("You can read this chat. Asking needs the analyst role."); // the box stays where it is, but takes nothing

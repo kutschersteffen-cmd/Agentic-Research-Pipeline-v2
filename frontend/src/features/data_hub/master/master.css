@@ -13,7 +13,6 @@
 :root:root .sm-actions .wg-done { height: 32px; min-height: 0; padding: 0 10px; font: 500 var(--text-control)/1.2 var(--font-sans); }
 .sm-cut { display: inline-block; overflow: hidden; max-width: 170px; text-overflow: ellipsis; vertical-align: bottom; }
 .sm-changes .muted { font-size: inherit; }
-.sm-page a.wg-button { display: inline-flex; align-items: center; text-decoration: none; }
 :root:root .sm-page a.wg-button { height: 32px; border-radius: var(--r-sm); font: 500 var(--text-control)/1 var(--font-sans); }
 @media (pointer: coarse) { :root:root .sm-page a.wg-button { height: 44px; } }
 .sm-page .tabs { margin-bottom: 8px; }

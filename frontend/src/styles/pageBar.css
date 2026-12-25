@@ -1,5 +1,5 @@
 /* The one page head of the app, after Theme Lab: a 44 px bar at the top of every page, holding the title of the screen,
-   nothing else. Its line runs on under the name of the left pane and the title of the right panel, so one line crosses the page. It stays put
+   before it the links to the pages above, nothing else. Its line runs on under the name of the left pane and the title of the right panel, so one line crosses the page. It stays put
    while the page scrolls, and the title sits at the same place on every page. What belongs to the page's content (its buttons, scope,
    filters, a lead) comes below it, so nothing that loads later can move the title.
    --bar-x and --bar-y: how far the bar reaches over the padding around it; 0 where the page has none. */
@@ -29,13 +29,18 @@
   text-wrap: nowrap;
   white-space: nowrap;
 }
+.page-path { display: flex; flex: none; max-width: 50%; font-size: 14px; line-height: calc(var(--topbar-h) - 1px); }
+.page-path > span { display: flex; min-width: 0; align-items: center; }
+.page-path a { overflow: hidden; color: var(--arp-ink2); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.page-path a:hover { color: var(--arp-ink); }
+.page-path .icon { flex: none; margin: 0 4px; color: var(--arp-ink3); }
 #main .scr > .page-bar { margin-bottom: 0; } /* the page's own gap follows */
 /* A head that holds the bar and a lead: the bar sticks to the page, not to the head. */
 header:has(> .page-bar) { display: contents; }
 .scr-head > .page-bar + p, .page-bar + .scr-lead { margin-top: 0; }
 .scr-head > p:last-child { margin-bottom: 20px; }
-/* What the screen shows (a run, an as-of date, a way back): the first line of the content. */
-.page-what { margin: 0 0 12px; overflow: hidden; color: var(--arp-ink3); font-size: 13px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+/* What the screen shows (a run, an as-of date): the first line of the content. Its height is kept while it is still empty. */
+.page-what { min-height: 20px; margin: 0 0 12px; overflow: hidden; color: var(--arp-ink3); font-size: 13px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .scr > .page-what { margin: 0; }
 /* That line with the screen's buttons at its right end. */
 .page-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
@@ -69,6 +74,7 @@ header:has(> .page-bar) { display: contents; }
 .ag-pd-left.wb-list > h2 { margin: 0; }
 
 @media (max-width: 759px) {
+  .page-path > span:not(:last-child) { display: none; }
   .page-sub :is(button, .button-link, select) { min-height: 44px; height: auto; }
   /* The Back link stands above the bar, and both stay while the page scrolls. */
   .app-shell-list :is(.app-main:has(> .ag-pd), .ag-pd, .ag-pd-main) { overflow: visible; }

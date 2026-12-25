@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
+import { PageBar } from "../../../components/PageBar";
 import { useQuery } from "@tanstack/react-query";
 import { useContextSelection } from "../../../lib/contextPanel";
 import { libraryDocument, libraryValue } from "./api";
-import { documentHref, shownValue, valueHref } from "./format";
+import { documentHref, LIBRARY, shownValue, valueHref } from "./format";
 import { DetailsButton, ValuePane } from "./panes";
 import { PageReader } from "./PageReader";
 import "./library.css";
@@ -20,10 +21,9 @@ export function ValuePage({ factId }: { factId: number }) {
 
   return (
     <div className="page wb-page lib-page">
-      <header><div className="page-bar"><h1>{value ? `${value.field}, ${value.company}` : "Value"}</h1></div></header>
+      <header><PageBar title={value ? `${value.field}, ${value.company}` : "Value"} above={[{ ...LIBRARY, href: "#/library?kind=values" }]} /></header>
       <p className="page-what">
-        <a href="#/library?kind=values">Back to Data Library</a>
-        {value?.doc_id && <> · <a href={documentHref(value.doc_id, value.page, value.quote ?? undefined)}>Open the document</a></>}
+        {value?.doc_id && <a href={documentHref(value.doc_id, value.page, value.quote ?? undefined)}>Open the document</a>}
         {value && <DetailsButton />}
       </p>
       {read.isPending && <p className="muted loading" role="status">Loading…</p>}

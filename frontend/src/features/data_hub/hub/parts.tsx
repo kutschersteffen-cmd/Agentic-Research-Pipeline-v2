@@ -1,4 +1,5 @@
 import "../../../styles/widgets.css";
+import type { Crumb } from "../../../components/PageBar";
 import "../../../styles/portfolios.css";
 import "../../../styles/dataRelease.css";
 import "../library/library.css"; // `.lib-facts`
@@ -10,10 +11,10 @@ import type { Feed, Overview } from "./api";
 import { useOverview } from "./useOverview";
 
 /** The Data Hub's state, or why it cannot be shown: every page of the Overview and of Feeds stands on it. */
-export function WithOverview({ title, children }: { title: string; children: (overview: Overview) => ReactNode }) {
+export function WithOverview({ title, above, children }: { title: string; above?: Crumb[]; children: (overview: Overview) => ReactNode }) {
   const { denied, query } = useOverview();
   return (
-    <HubPage title={title}>
+    <HubPage title={title} above={above}>
       {denied ? <NoAccess />
         : query.data ? children(query.data)
         : <NotRead read={query} failed="ARP could not read the state of the data. What is in use has not changed." />}

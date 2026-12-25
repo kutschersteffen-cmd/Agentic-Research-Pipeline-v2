@@ -13,6 +13,8 @@ export const KINDS: [string, string][] = [
 ];
 export const kindLabel = (code: string): string => KINDS.find(([c]) => c === code)?.[1] ?? code;
 
+/** The page above a document or a value. */
+export const LIBRARY = { label: "Data Library", href: "#/library" };
 export const documentHref = (id: string, page?: number | null, mark?: string): string => {
   const query = new URLSearchParams();
   if (page) query.set("page", String(page));

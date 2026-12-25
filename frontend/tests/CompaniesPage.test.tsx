@@ -78,6 +78,7 @@ describe("the company list (AC-21..24)", () => {
     fireEvent.change(box, { target: { value: "RWE" } });
     await waitFor(() => expect(rowsOf()).toHaveLength(3), { timeout: 2000 });
     expect(listCalls().filter((c) => c.search.get("q") === "RWE")).toHaveLength(1);
+    expect(box.parentElement?.textContent).toMatch(/^[\d,]+ compan(y|ies)$/); // how many match, inside the field
     expect(listCalls().filter((c) => c.search.get("q") && c.search.get("q") !== "RWE")).toHaveLength(0);
   });
 

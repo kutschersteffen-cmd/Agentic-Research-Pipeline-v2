@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Avatar } from "../../../components/ui/Avatar";
 import { SidePanel } from "../../../components/workbench/SidePanel";
 import { detailOf } from "../../../lib/board";
 import { dayMonth } from "../../../lib/issuer360";
@@ -16,13 +17,12 @@ type Meeting = S["IssuerMeeting"];
 const MEETINGS_SHOWN = 3;
 
 const when = (c: Contact): string => [c.date && dayMonth(c.date), kindText(c).toLowerCase()].filter(Boolean).join(", ");
-const initials = (name: string): string => name.split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 
 function Head({ company: c }: { company: Listed }) {
   return (
     <>
       <div className="dk-who">
-        <span aria-hidden="true">{initials(c.name)}</span>
+        <Avatar name={c.name} />
         <p>{c.sector || "No sector"}<br /><span className="muted">{c.region}</span></p>
         <a href={`#/companies/${encodeURIComponent(c.company_uuid)}/stewardship`}>Stewardship page</a>
       </div>
