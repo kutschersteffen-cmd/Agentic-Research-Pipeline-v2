@@ -5,7 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
 import { Library } from "../src/features/data_hub/library/Library";
-import { bestSentence, listHref, markedParts, markedWords, plain, shownValue } from "../src/features/data_hub/library/format";
+import { bestSentence, hrefOf, listHref, markedParts, markedWords, plain, shownValue } from "../src/features/data_hub/library/format";
 import { PanelHost } from "./PanelHost";
 
 const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -278,5 +278,6 @@ describe("the words", () => {
     expect(bestSentence("One thing. Two things here. Three.", "two here")).toBe("Two things here.");
     expect([shownValue(null, null), shownValue([1, 2], null), shownValue({ a: 1 }, null), shownValue("severance_cap", null), shownValue("2025-12-31", null)]).toEqual(["Not found", "2 entries", "Several details", "Severance cap", "2025-12-31"]);
     expect(listHref({ id: "p1:3", kind: "Argus dataset", name: "", size: null, updated_at: null, used_by: [] })).toBe("#/argus/projects/p1");
+    expect(hrefOf({ kind: "report", id: "rep 1" })).toBe("#/agent?mode=presentation&id=rep%201"); // a report opens itself in the report builder
   });
 });
