@@ -83,11 +83,9 @@ export function ResearchDesk({ view }: { view: string | null }) {
 
   return (
     <div className="page desk-page scr-page">
-      <header className="scr-head page-bar">
-        <h1>Research Desk</h1>
-        {atStart && !panelShown && <button type="button" className="secondary" data-opens-panel="" onClick={() => showPanel()}>Steps and sources</button>}
-      </header>
+      <header className="scr-head page-bar"><h1>Research Desk</h1></header>
       <nav className="desk-nav" aria-label="Research Desk">
+        {atStart && !panelShown && <button type="button" className="secondary" data-opens-panel="" onClick={() => showPanel()}><Icon name="Source" />Steps and sources</button>}
         <a className="button-link" href="#/argus/desk/recent" aria-current={view === "recent" ? "page" : undefined}>Recent questions</a>
         <a className="button-link" href="#/argus/desk" onClick={reset}><Icon name="Add" />New question</a>
       </nav>

@@ -95,12 +95,14 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   const visible = all ? ordered : ordered.slice(0, SHOWN);
   const pickedCall = ordered.find((c) => c.call_id === picked) ?? null;
 
+  const pickedTitle = pickedCall ? STEP_WORD[(pickedCall.role ?? "").toLowerCase()] ?? STAGE_LABEL[pickedCall.stage] ?? pickedCall.stage : "Model call";
+  const pickedWhere = pickedCall ? [names.get(pickedCall.company_id), pickedCall.field_id && (fieldNames.get(pickedCall.field_id) ?? pickedCall.field_id)].filter(Boolean).join(" · ") : "";
   const selection = useMemo<PanelSelection | null>(() => picked === null ? null : {
-    title: pickedCall ? `${STAGE_LABEL[pickedCall.stage] ?? pickedCall.stage}${pickedCall.role ? ` · ${pickedCall.role}` : ""}` : "Model call",
-    detail: `call ${picked}${pickedCall?.attempt_no != null ? ` · attempt ${pickedCall.attempt_no}` : ""}`,
+    title: pickedTitle,
+    detail: `${pickedWhere ? `${pickedWhere} · ` : ""}call ${picked}${pickedCall?.attempt_no != null ? ` · attempt ${pickedCall.attempt_no}` : ""}`,
     tabs: {},
     panes: [{ id: "step", label: "Step", content: <StepDetail callId={picked} /> }],
-  }, [picked, pickedCall]);
+  }, [picked, pickedCall?.attempt_no, pickedTitle, pickedWhere]);
   useContextSelection(selection);
 
   return (
@@ -136,8 +138,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
       </div>
       </Fold>
 
-      <h2>Walkthrough</h2>
-      {companyId && <p className="muted">Only the calls of {names.get(companyId) ?? companyId}{fieldId ? `, ${fieldNames.get(fieldId) ?? fieldId}` : ""}. <a href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Show every call</a></p>}
+      {companyId && (fieldId || companies.length <= 1) && <p className="muted">Only the calls of {names.get(companyId) ?? companyId}{fieldId ? `, ${fieldNames.get(fieldId) ?? fieldId}` : ""}. <a href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Show every call</a></p>}
       <div className="ins-tools">
         {scoped.some((c) => c.role || c.error) && (
           <div className="chips" role="group" aria-label="Filter model calls by step">
@@ -166,19 +167,21 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
         ))}
       </div>
       {calls.isError && <LoadError what="The model calls" error={calls.error} />}
-      {calls.isSuccess && ordered.length === 0 && <><p className="scr-empty">No model calls for this run yet.</p><p className="muted">Answers reused from an earlier run need no new call.</p></>}
+      {calls.isSuccess && ordered.length === 0 && (scoped.length > 0 && roleFilter !== "all" && roleFilter !== "errors"
+        ? <p className="scr-empty">{roleFilter === "adjudicator" ? "The two readings agreed or went to review, so no model had to decide." : "No call of this step."}</p>
+        : <><p className="scr-empty">No model calls for this run yet.</p><p className="muted">Answers reused from an earlier run need no new call.</p></>)}
       {visible.length > 0 && (
         <div className="wb-scroll" role="region" aria-label="Model calls" tabIndex={0}>
-          <table className="plain-table ins-calls">
+          <table className="plain-table ins-calls phone-rows">
             <thead>
               <tr>
                 <th scope="col">Step</th>
                 <th scope="col">Company</th>
                 <th scope="col">Model</th>
-                <th scope="col">Tokens read</th>
-                <th scope="col">Tokens written</th>
-                <th scope="col">Cost</th>
-                <th scope="col">Time</th>
+                <th scope="col" className="num">Tokens read</th>
+                <th scope="col" className="num">Tokens written</th>
+                <th scope="col" className="num">Cost</th>
+                <th scope="col" className="num">Time</th>
                 <th scope="col">Status</th>
               </tr>
             </thead>
@@ -186,11 +189,8 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
               {visible.map((c) => {
                 const isSel = c.call_id === picked;
                 const openCall = () => { setPicked(c.call_id); showPanel("step"); };
-                const callLabel = [
-                  STAGE_LABEL[c.stage] ?? c.stage,
-                  c.field_id && (fieldNames.get(c.field_id) ?? c.field_id),
-                ].filter(Boolean).join(" · ");
-                const step = STEP_WORD[(c.role ?? "").toLowerCase()];
+                const callLabel = STEP_WORD[(c.role ?? "").toLowerCase()] ?? STAGE_LABEL[c.stage] ?? c.stage;
+                const field = c.field_id && (fieldNames.get(c.field_id) ?? c.field_id);
                 return (
                   <tr
                     key={c.call_id}
@@ -199,17 +199,17 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
                     onClick={openCall}
                     onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), openCall())}
                   >
-                    <td>
+                    <td data-name>
                       <button type="button" className="link-button" onClick={(e) => { e.stopPropagation(); openCall(); }}>{callLabel}</button>
-                      {step && <span className="muted"> {step}</span>}
+                      {field && <span className="muted"> {field}</span>}
                     </td>
-                    <td>{names.get(c.company_id) ?? c.company_id}</td>
-                    <td className="mono">{c.model ?? "—"}</td>
-                    <td className="mono" title={(c.cache_read_tokens ?? 0) > 0 ? `${c.cache_read_tokens} read from the cache` : undefined}>{c.input_tokens ?? "—"}</td>
-                    <td className="mono">{c.output_tokens ?? "—"}</td>
-                    <td className="mono">{c.cost_usd != null ? `$${c.cost_usd.toFixed(4)}` : "—"}</td>
-                    <td className="mono">{c.seconds != null ? `${c.seconds.toFixed(1)}s` : "—"}</td>
-                    <td className="mono">
+                    <td data-label="Company">{names.get(c.company_id) ?? c.company_id}</td>
+                    <td className="mono" data-label="Model">{c.model ?? "—"}</td>
+                    <td className="mono num" data-label="Tokens read" title={(c.cache_read_tokens ?? 0) > 0 ? `${c.cache_read_tokens} read from the cache` : undefined}>{c.input_tokens?.toLocaleString("en-US") ?? "—"}</td>
+                    <td className="mono num" data-label="Tokens written">{c.output_tokens?.toLocaleString("en-US") ?? "—"}</td>
+                    <td className="mono num" data-label="Cost">{c.cost_usd != null ? `$${c.cost_usd.toFixed(4)}` : "—"}</td>
+                    <td className="mono num" data-label="Time">{c.seconds != null ? `${c.seconds.toFixed(1)}s` : "—"}</td>
+                    <td className="mono" data-label="Status">
                       {c.error ? <span className="error-text">Failed</span>
                         : c.fallback_from ? `Fallback (${c.fallback_from})`
                           : (c.retry_no ?? 0) > 0 ? `Retry #${c.retry_no}`

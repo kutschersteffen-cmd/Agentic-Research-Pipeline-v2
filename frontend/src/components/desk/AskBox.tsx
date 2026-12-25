@@ -19,7 +19,7 @@ export function AskBox({ text, onText, canAsk, onAsk, onFile, input }: {
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (ready) onAsk(); } }}
           placeholder="Name the companies and ask, for example about a target or a figure" />
         <div className="desk-ask-foot">
-          <ReportPicker label="Attach a report" onFile={onFile} />
+          <ReportPicker label="Attach a report" icon onFile={onFile} />
           <button type="submit" disabled={!ready}><Icon name="Send" />Ask</button>
         </div>
       </form>
@@ -28,11 +28,11 @@ export function AskBox({ text, onText, canAsk, onAsk, onFile, input }: {
 }
 
 /** A button that opens the file chooser for one report. */
-export function ReportPicker({ label, onFile }: { label: string; onFile: (file: File) => void }) {
+export function ReportPicker({ label, icon, onFile }: { label: string; icon?: boolean; onFile: (file: File) => void }) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button type="button" className="secondary" title="PDF, Word or Excel" onClick={() => input.current?.click()}>{label}</button>
+      <button type="button" className="secondary" title="PDF, Word or Excel" onClick={() => input.current?.click()}>{icon && <Icon name="Upload" />}{label}</button>
       <input ref={input} type="file" hidden aria-label={label} accept=".pdf,.docx,.xlsx"
         onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) onFile(file); }} />
     </>

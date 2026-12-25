@@ -1,6 +1,6 @@
 // The results of a schema with list objects (spec new-screens, slice 4: AC-21, AC-22): one line per object, one tab per kind.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { ArgusRunPage } from "../src/pages/ArgusRunPage";
@@ -28,9 +28,9 @@ beforeEach(() => {
     record("c1", [
       fact("paid", "Pay component:Annual bonus", { value: 800, route: "review" }), fact("cap", "Pay component:Annual bonus", { value: 2 }),
       fact("paid", "Pay component:Annual bonus", { value: 700, period_end: "2024-12-31" }),
-      fact("goal", "Measure:Free cash flow", { period_end: null }),
+      fact("goal", "Measure:Free cash flow", { period_end: "2025-12-31", value: "cfo" }),
     ]),
-    record("c2", [fact("paid", "Pay component:Stock award")]),
+    record("c2", [fact("paid", "Pay component:Stock award", { value: "base" })]),
   ];
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
     const path = decodeURIComponent(new URL(input instanceof Request ? input.url : String(input), "http://x").pathname);
@@ -48,12 +48,12 @@ const objects = async () => within(await screen.findByRole("region", { name: "Ob
 it("opens on the first company's first kind of object: a table with lines without a click, one tab per kind", async () => { // AC-21
   mount();
   const shown = await objects();
-  expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Pay component", "Measure"]);
+  expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Pay components", "Measures"]);
   expect(shown.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Name", "Year", "Paid in", "Cap"]);
   const lines = shown.getAllByRole("row").filter((r) => r.querySelector("td"));
   expect(lines.map((r) => r.querySelector("th")?.textContent)).toEqual(["Annual bonus", "Annual bonus"]); // two years, the latest first
   expect(lines.map((r) => r.children[1].textContent)).toEqual(["2025", "2024"]);
-  fireEvent.click(screen.getByRole("tab", { name: "Measure" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Measures" }));
   expect(within(screen.getByRole("region", { name: "Objects" })).getByRole("rowheader", { name: "Free cash flow" })).toBeTruthy();
   expect(within(screen.getByRole("region", { name: "Objects" })).queryByRole("columnheader", { name: "Year" })).toBeNull(); // a measure has no reporting year
 });
@@ -63,7 +63,7 @@ it("switches the company; one without that kind of object says so", async () => 
   await objects();
   fireEvent.click(screen.getByRole("button", { name: "Company c2" }));
   expect(within(screen.getByRole("region", { name: "Objects" })).getByRole("rowheader", { name: "Stock award" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("tab", { name: "Measure" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Measures" }));
   expect(screen.getByText("Company c2 has no measure in this run.")).toBeTruthy();
 });
 
@@ -94,4 +94,28 @@ it("keeps the grid of every company and field in a fold, and a run without lists
 it("lists the kinds of object in schema order and a company's lines newest year first", () => {
   expect(objectTypes(OBJECT_FIELDS)).toEqual([{ type: "Pay component", dated: true, fieldIds: ["paid", "cap"] }, { type: "Measure", dated: false, fieldIds: ["goal"] }]);
   expect(objectRows(rows[0], "Pay component", OBJECT_FIELDS).map((r) => r.year)).toEqual(["2025", "2024"]);
+});
+
+it("a line's panel has the fields, then the source, then the stored attributes in a fold; a kind without years names none", async () => {
+  mount();
+  const shown = await objects();
+  fireEvent.click(shown.getAllByRole("rowheader", { name: "Annual bonus" })[0]);
+  const panel = await screen.findByRole("tabpanel", { name: "Value" });
+  const fold = within(panel).getByText("Details for checking").closest("details")!;
+  expect(fold.textContent).toContain("Field id"); // the codes are in the fold
+  const quote = await within(panel).findByText(/The bonus is paid in cash\./);
+  expect(fold.compareDocumentPosition(quote) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy(); // the quote stands above the fold
+  expect(screen.getByText("Company c1 · 2025")).toBeTruthy();
+  fireEvent.click(screen.getByRole("tab", { name: "Measures" }));
+  fireEvent.click(within(screen.getByRole("region", { name: "Objects" })).getByRole("rowheader", { name: "Free cash flow" }));
+  await waitFor(() => expect(document.querySelector(".ctx-head p")?.textContent).toBe("Company c1")); // a kind without years: no year beside the company, though the fact carries one
+});
+
+it("words of the model stand with a capital, a short one in capitals", async () => {
+  mount();
+  fireEvent.click(await screen.findByRole("tab", { name: "Measures" }));
+  expect((await objects()).getByText("CFO")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Company c2" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Pay components" }));
+  expect((await objects()).getByText("Base")).toBeTruthy();
 });

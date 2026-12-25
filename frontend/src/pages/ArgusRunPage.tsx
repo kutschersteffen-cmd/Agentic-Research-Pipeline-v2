@@ -88,16 +88,21 @@ function olderYear(f: ExtractedField, fields: ExtractedField[]): string | null {
 }
 
 /** The panel's `Value` tab: how the picked value is stored, then its source document at the cited page. */
-function ValueDetails({ field, company, onClose }: { field: ExtractedField; company: string; onClose: () => void }) {
+function ValueDetails({ field, company, onClose, folded }: { field: ExtractedField; company: string; onClose: () => void; /** The stored attributes go below the source, in a fold. */ folded?: boolean }) {
   const source = useMemo(() => citationSource(field.citations[0]), [field]);
-  return (
-    <div className="run-value">
-      <p className="muted">{company}</p>
+  const stored = (
+    <>
       <dl className="run-value-facts">
         {storedLines(field).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
       </dl>
       {ruleNotes(field).map((note) => <p key={note} className="muted">Note: {note}</p>)}
-      {source ? <SourcePanel source={source} onClose={onClose} inPanel /> : <p className="muted">No source document is cited for this value.</p>}
+    </>
+  );
+  const cited = source ? <SourcePanel source={source} onClose={onClose} inPanel /> : <p className="muted">No source document is cited for this value.</p>;
+  return (
+    <div className="run-value">
+      {!folded && <p className="muted">{company}</p>}
+      {folded ? <>{cited}<Fold title="Details for checking">{stored}</Fold></> : <>{stored}{cited}</>}
     </div>
   );
 }
@@ -117,7 +122,7 @@ function ObjectDetails({ runId, field, record, onPick, onClose }: { runId: strin
         ))}
       </dl>
       {needsReview(field) && <a className="button-link secondary" href={reviewHref(runId, fieldItemKey(record, field))}><Icon name="Review" />Open in review</a>}
-      <ValueDetails field={field} company={record.name} onClose={onClose} />
+      <ValueDetails field={field} company={record.name} onClose={onClose} folded />
     </div>
   );
 }
@@ -235,14 +240,16 @@ export function ArgusRunPage({ runId }: { runId: string }) {
     select: (d) => d.results[0],
   }).data;
   const pickedField = pickedRecord && at ? fullRecord?.fields.find(isPicked(at)) : undefined;
+  const pickedDated = !!pickedField && objectFields[pickedField.field_id]?.dated === true; // a kind without years shows none, though a year may have been assumed
   useOpenPanel(!!pickedField, undefined, true); // from 1101 px the value and its document open with the first cited value, below it on a click; no tab, so an open Ask stays open
   const selection = useMemo<PanelSelection>(() => {
     const log = { id: "log", label: "Log", content: <RunLog runId={runId} live={live} names={new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]))} fieldNames={new Map(fields)} /> };
     const company = pickedRecord?.name ?? "";
     const object = !!pickedField?.object_type && !!pickedField.object_name;
+    const year = pickedDated ? pickedField?.period_end?.slice(0, 4) : null;
     return {
       title: pickedField ? (object ? pickedField.object_name! : fieldTitle(pickedField.field_name)) : "Model calls",
-      detail: pickedField ? [company, object ? pickedField.period_end?.slice(0, 4) : null].filter(Boolean).join(" · ") : undefined,
+      detail: pickedField ? [company, object ? year : null].filter(Boolean).join(" · ") : undefined,
       tabs: {},
       panes: pickedField ? [{
         id: "value", label: "Value",
@@ -251,7 +258,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
           : <ValueDetails field={pickedField} company={company} onClose={() => setPicked(null)} />,
       }, log] : [log],
     };
-  }, [runId, live, pickedField, pickedRecord, fullRecord, progress.data, fields]);
+  }, [runId, live, pickedField, pickedDated, pickedRecord, fullRecord, progress.data, fields]);
   useContextSelection(selection);
 
   const allFields = (

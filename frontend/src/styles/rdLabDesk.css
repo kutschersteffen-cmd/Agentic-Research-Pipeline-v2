@@ -7,7 +7,6 @@
 .desk-page > .desk-body { grid-row: 3; }
 .desk-page:has(> .desk-report) .desk-ask { display: none; }
 #main .desk-page .page-bar { --bar-x: 0px; --bar-y: 0px; margin: 0; padding: 0 22px; }
-.desk-page .page-bar > button { margin-left: auto; }
 .desk-page.scr-page :is(button, a.button-link) { height: 32px; min-height: 32px; margin: 0; padding: 0 10px; font-size: var(--text-control); white-space: nowrap; }
 
 /* The Ask card sits at the foot of the page, as the chat box of Agent ARP does: it stays where it is whichever part is above it. */
@@ -17,7 +16,7 @@
 .desk-page .desk-ask textarea, .desk-page .desk-ask textarea:focus { box-sizing: border-box; width: 100%; height: 100%; min-height: 0; max-height: none; margin: 0; padding: 2px 4px; border: 0; outline: 0; background: none; box-shadow: none; color: var(--arp-ink); font-size: var(--text-control); field-sizing: fixed; resize: none; overflow-y: auto; }
 .desk-page .desk-ask textarea::placeholder { color: var(--arp-ink3); opacity: 1; }
 .desk-ask-foot { display: flex; align-items: center; gap: 10px; }
-.desk-ask-foot > button[type="submit"] { width: 88px; margin-left: auto; }
+.desk-page.scr-page .desk-ask-foot > button[type="submit"] { width: 88px; margin-left: auto; }
 
 .desk-tool { position: relative; z-index: 3; display: flex; grid-column: 1; align-items: center; gap: 8px; min-width: 0; padding: 0 8px 0 22px; }
 .desk-nav { display: flex; grid-column: 2; align-items: center; gap: 8px; padding: 0 22px 0 0; }
@@ -91,9 +90,10 @@
   .desk-ask form { grid-template-rows: minmax(0, 1fr) 52px; height: 136px; }
   .desk-page .desk-ask textarea { font-size: 16px; }
   .desk-examples th:last-child, .desk-examples td:last-child { width: 96px; }
+  .desk-body.desk-start { padding: 0 12px 12px; }
   .desk-tool { flex-wrap: wrap; align-content: center; min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
   .desk-tool > p { flex: 1 1 100%; white-space: normal; }
-  .desk-nav { padding: 8px 12px 0; }
+  .desk-nav { flex-wrap: wrap; padding: 8px 12px 0; }
   .desk-page.scr-page .desk-nav a.button-link { flex: 1; }
   .desk-body { min-height: 40vh; padding: 0 2px 12px; overflow: visible; }
   .desk-body.desk-report { height: 75vh; padding: 8px 12px; overflow: auto; }
