@@ -349,6 +349,7 @@ def _prepare_extraction(w):
 
     @w.step("add one company with its ISIN from a file")
     def _():
+        page.locator(".stp-rail").get_by_role("button", name="Upload", exact=True).click()
         page.locator('.stp-rail input[type="file"]').set_input_files({"name": "rwe.csv", "mimeType": "text/csv", "buffer": b"name,isin\nRWE AG,DE0007037129\n"})
         table = page.get_by_role("table", name="Companies")
         table.get_by_text("RWE").first.wait_for(timeout=15_000)

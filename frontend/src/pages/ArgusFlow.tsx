@@ -4,21 +4,25 @@ import { CompanyFields, CompanyPicker, type OneCompany } from "../components/Com
 import { AskArpCard } from "../components/argus/AskArpCard";
 import type { UnsavedRules } from "../components/argus/FlowRules";
 import { FlowCheck } from "../components/argus/FlowCheck";
+import { FlowCompanies } from "../components/argus/FlowCompanies";
 import { ScreenHead } from "../components/argus/ScreenHead";
-import { canStart, checkHref, companiesConfirmed, companiesLocked, continueFilesLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, priorDay, setupTarget, typedCompany } from "../lib/argusFlow";
+import { canStart, checkHref, companiesConfirmed, companiesLocked, continueFilesLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, priorDay, setupTarget, typedCompany, withoutCompany } from "../lib/argusFlow";
 import { companiesSummary } from "../lib/argusStart";
 import { cloneStudyIntoFlow, savedStudyLabel } from "../lib/argusStudyDraft";
 import { errorDetail } from "../lib/barrier";
 import { SETUP_PAGES } from "../components/workbench/flowSteps";
 import { useStableCallback } from "../lib/useStableCallback";
 import { useMe } from "../lib/reviewer";
-import { neighbour, useRowFocus } from "../lib/rowFocus";
+import { useRowFocus } from "../lib/rowFocus";
 import { ArgusDocuments } from "./ArgusDocuments";
 import { ArgusSource } from "./ArgusSource";
 import "../styles/argusSetup.css";
 import { ArgusSchema } from "./ArgusSchema";
 import type { ArgusDraft, ArgusFlow as Flow, ArgusProfileOverrides, DataPointSchema, RunManifest } from "../types";
 import { Icon } from "../components/Icon";
+
+/** Rows of the companies table in the page at first; more load when it is scrolled to its end (spec new-screens, Many companies). */
+const ROWS_AT_FIRST = 200;
 
 /** Step 1: one row's Name, Ticker, ISIN, LEI and CIK, open for a correction. Saving registers the row again. */
 function EditCompanyRow({ company, busy, onSave, onCancel }: {
@@ -73,6 +77,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   const [savedStudies, setSavedStudies] = useState<ArgusDraft[]>([]);
   const [studyPick, setStudyPick] = useState("");
   const [studyNotice, setStudyNotice] = useState("");
+  const [rowLimit, setRowLimit] = useState(ROWS_AT_FIRST); // rows of the check table in the page
   const starting = useRef(false); // one run per click, even before `busy` re-renders the button
   const role = useMe()?.role;
   const target = flow ? setupTarget(param, flow, itemKey) : null;
@@ -185,10 +190,46 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
     changes.current++;
     const save = api.patchArgusFlow(flow.flow_id, { settings: { ...flow.settings, profile, overrides } }).then(
       (f) => { setFlow(f); return true; },
-      (e) => { setError(errorDetail(e as Error)); return false; },
+      () => false, // Check says it beside the limit
     ).finally(() => { changes.current++; });
     settingsSave.current = save;
     return save;
+  });
+  // A company leaves the list at once; the server follows one removal after the other (and the confirmation that each one clears).
+  const removals = useRef<Promise<unknown>>(Promise.resolve());
+  const waiting = useRef(0); // removals not answered yet
+  const [removing, setRemoving] = useState(false);
+  const [refocus, setRefocus] = useState<{ id: string } | null>(null); // a removal that failed: the keyboard goes back to its button, as the company is back in the list
+  useEffect(() => {
+    if (refocus) document.querySelector<HTMLElement>(`[data-in-extraction="${CSS.escape(refocus.id)}"] [data-remove]`)?.focus();
+  }, [refocus]);
+  const removeCompany = useStableCallback((companyId: string): Promise<boolean> => {
+    if (!flow) return Promise.resolve(false);
+    const id = flow.flow_id;
+    const keepConfirmed = companiesConfirmed(flow); // the server clears the confirmation on every removal, and these pages have no way to confirm
+    changes.current++;
+    setError("");
+    setFlow((f) => f && withoutCompany(f, companyId));
+    waiting.current++;
+    setRemoving(true);
+    removals.current = removals.current.then(async () => {
+      let last: Flow | null = null;
+      let refused = false;
+      try {
+        last = await api.removeFlowCompany(id, companyId);
+        if (keepConfirmed) last = await api.patchArgusFlow(id, { companies_confirmed: true });
+      } catch (e) {
+        setError(errorDetail(e as Error));
+        last = await api.getArgusFlow(id).catch(() => null); // what the server holds, since the list shows a removal that did not happen
+        refused = true;
+      }
+      changes.current++;
+      waiting.current--;
+      if (waiting.current === 0 && last) setFlow(last); // an earlier answer would show a company again that a later removal takes out
+      setRemoving(waiting.current > 0);
+      if (refused) setRefocus({ id: companyId });
+    });
+    return Promise.resolve(true);
   });
   const start = useStableCallback(() => {
     if (starting.current || !flow) return;
@@ -196,6 +237,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
     void act(async () => {
       try {
         await settingsSave.current; // a limit typed just before is stored first
+        await removals.current; // and a company taken out just before is out on the server
         // a company extracted before runs again unless the Check step says Skip; the server wants that said for each one
         if (!canStart(flow.repeat_rows, flow.repeat))
           await api.patchArgusFlow(flow.flow_id, { repeat: { ...Object.fromEntries(flow.repeat_rows.filter((r) => r.kind === "same").map((r) => [r.company_id, "run" as const])), ...flow.repeat } });
@@ -224,6 +266,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   const n = flow.companies.length;
   const locked = companiesLocked(flow);
   const confirmed = locked || companiesConfirmed(flow);
+  const working = busy || removing; // a removal is answered by the server one after the other: what else changes the list waits for it
 
   if (showSource) return <ArgusSource flow={flow} itemKey={itemKey!} run={run} />;
   if (step === null) return <div className="page"><header className="page-bar" /><p className="muted loading" role="status">Loading…</p></div>;
@@ -251,111 +294,122 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
         {next && (
           <>
             {next.missing && <span id="argus-next-missing" className="muted">{next.missing}</span>}
-            <button type="button" disabled={busy || !!next.missing} aria-busy={busy} aria-describedby={next.missing ? "argus-next-missing" : undefined} onClick={() => void moveTo(next.to, next.href)}>{next.label}</button>
+            <button type="button" disabled={working || !!next.missing} aria-busy={working} aria-describedby={next.missing ? "argus-next-missing" : undefined} onClick={() => void moveTo(next.to, next.href)}>{next.label}</button>
           </>
         )}
       </ScreenHead>
       {error && <p className="error-text" role="alert">{error}</p>}
       {step === "check" ? (
         <FlowCheck flow={flow} schema={schema} canRelease={role === "approver"} lastRun={lastRun} busy={busy} onSaved={setFlow} onStart={start} onRepeat={(cid, to) => void act(() => api.patchArgusFlow(flow.flow_id, { repeat: { ...flow.repeat, [cid]: to } }))}
-          onRemove={(cid) => act(async () => {
-            const f = await api.removeFlowCompany(flow.flow_id, cid);
-            // the server clears the confirmation on every removal; a list that was confirmed stays confirmed, as Check has no way to confirm
-            return companiesConfirmed(flow) ? api.patchArgusFlow(flow.flow_id, { companies_confirmed: true }) : f;
-          })}
+          onRemove={removeCompany}
           onRemoveSchema={() => void act(() => api.patchArgusFlow(flow.flow_id, { schema_choice: null, repeat: {} }))}
           onSettings={saveSettings} />
       ) : step === 3 ? (
         <ArgusSchema flow={flow} busy={busy} act={act} unsavedRules={unsavedRules} />
       ) : (
         <>
-        <div className="stp">
+        <div className="stp" data-confirmed={confirmed || undefined}>
           <aside className="stp-rail" aria-label="Companies of this study">
-            {!confirmed && savedStudies.length > 0 && (
-              <div className="argus-study-loader">
-                <label className="field-label" htmlFor="argus-saved-study">
-                  Load saved study as draft
-                  <select
-                    id="argus-saved-study"
-                    value={studyPick}
-                    disabled={busy}
-                    onChange={(e) => setStudyPick(e.target.value)}
-                  >
-                    <option value="">Choose a prior study…</option>
-                    {[true, false].map((named) => savedStudies.some((d) => !!d.name === named) && (
-                      <optgroup key={String(named)} label={named ? "Saved studies" : "Other extractions"}>
-                        {savedStudies.filter((d) => !!d.name === named).map((d) => (
-                          <option key={d.flow_id} value={d.flow_id}>{savedStudyLabel(d)}</option>
+            {!confirmed && (
+            <>
+              <CompanyPicker
+                busy={working}
+                added={new Set(flow.companies.flatMap((c) => c.entity_id ?? []))}
+                onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
+                onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
+                onAddList={(list_id) => act(() => api.addFlowCompanies(flow.flow_id, { list_id }))}
+                onAddHeld={(company_ids) => act(() => api.addFlowCompanies(flow.flow_id, { company_ids }))}
+                earlier={savedStudies.length > 0 ? (
+                  <div className="argus-study-loader">
+                    <label className="field-label" htmlFor="argus-saved-study">
+                      Load saved study as draft
+                      <select
+                        id="argus-saved-study"
+                        value={studyPick}
+                        disabled={busy}
+                        onChange={(e) => setStudyPick(e.target.value)}
+                      >
+                        <option value="">Choose a prior study…</option>
+                        {[true, false].map((named) => savedStudies.some((d) => !!d.name === named) && (
+                          <optgroup key={String(named)} label={named ? "Saved studies" : "Other extractions"}>
+                            {savedStudies.filter((d) => !!d.name === named).map((d) => (
+                              <option key={d.flow_id} value={d.flow_id}>{savedStudyLabel(d)}</option>
+                            ))}
+                          </optgroup>
                         ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </label>
-                <div className="row-actions">
+                      </select>
+                    </label>
+                    <div className="row-actions">
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={working || !studyPick} aria-busy={working}
+                        onClick={() =>
+                          void act(async () => {
+                            const res = await cloneStudyIntoFlow(flow.flow_id, flow.companies, studyPick);
+                            setStudyNotice(
+                              `Loaded study settings${res.addedCompanies > 0 ? ` and ${res.addedCompanies} ${res.addedCompanies === 1 ? "company" : "companies"}` : ""} into this draft.`,
+                            );
+                            setStudyPick("");
+                            return res.flow;
+                          })
+                        }
+                      >
+                        Load draft
+                      </button>
+                      {studyNotice && <span role="status" className="muted">{studyNotice}</span>}
+                    </div>
+                  </div>
+                ) : null}
+              />
+              <AskArpCard
+                flowId={flow.flow_id}
+                step={1}
+                watch={flow.rows.map((r) => `${r.company_id}:${r.problem ?? ""}`).join("|")}
+                disabled={busy}
+                onAction={(a) => {
+                  const i = flow.rows.findIndex((r) => r.company_id === a.company_id);
+                  if (i >= 0) setEditing({ row: i, name: flow.rows[i].name, opened: a.company_id ?? "" });
+                }}
+              />
+              <div className="row-actions argus-flow-actions">
+                {identity && (
+                  <span role="status">
+                    {identity.text} <a href="#/argus/runs">Open identity runs</a>
+                  </span>
+                )}
+                {unmatched.length > 0 && (!identity || identity.again) && (
                   <button
                     type="button"
                     className="secondary"
-                    disabled={busy || !studyPick} aria-busy={busy}
+                    disabled={working} aria-busy={working}
                     onClick={() =>
-                      void act(async () => {
-                        const res = await cloneStudyIntoFlow(flow.flow_id, flow.companies, studyPick);
-                        setStudyNotice(
-                          `Loaded study settings${res.addedCompanies > 0 ? ` and ${res.addedCompanies} ${res.addedCompanies === 1 ? "company" : "companies"}` : ""} into this draft.`,
-                        );
-                        setStudyPick("");
-                        return res.flow;
+                      act(async () => {
+                        const run = await api.startIdentityRun({ companies: unmatchedCompanies });
+                        return api.patchArgusFlow(flow.flow_id, { identity_run_id: run.run_id });
                       })
                     }
                   >
-                    Load draft
+                    Resolve identities
                   </button>
-                  {studyNotice && <span role="status" className="muted">{studyNotice}</span>}
-                </div>
+                )}
               </div>
+            </>
             )}
-            {!confirmed && <CompanyPicker
-              busy={busy}
-              added={new Set(flow.companies.flatMap((c) => c.entity_id ?? []))}
-              onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
-              onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
-              onAddList={(list_id) => act(() => api.addFlowCompanies(flow.flow_id, { list_id }))}
-              onAddHeld={(company_ids) => act(() => api.addFlowCompanies(flow.flow_id, { company_ids }))}
-            />}
-            {!confirmed && <AskArpCard
-              flowId={flow.flow_id}
-              step={1}
-              watch={flow.rows.map((r) => `${r.company_id}:${r.problem ?? ""}`).join("|")}
-              disabled={busy}
-              onAction={(a) => {
-                const i = flow.rows.findIndex((r) => r.company_id === a.company_id);
-                if (i >= 0) setEditing({ row: i, name: flow.rows[i].name, opened: a.company_id ?? "" });
-              }}
-            />}
-            <div className="row-actions argus-flow-actions">
-              {!confirmed && identity && (
-                <span role="status">
-                  {identity.text} <a href="#/argus/runs">Open identity runs</a>
-                </span>
-              )}
-              {!confirmed && unmatched.length > 0 && (!identity || identity.again) && (
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={busy} aria-busy={busy}
-                  onClick={() =>
-                    act(async () => {
-                      const run = await api.startIdentityRun({ companies: unmatchedCompanies });
-                      return api.patchArgusFlow(flow.flow_id, { identity_run_id: run.run_id });
-                    })
-                  }
-                >
-                  Resolve identities
-                </button>
-              )}
-            </div>
           </aside>
+          <FlowCompanies
+            rows={flow.rows}
+            canRemove={!confirmed}
+            busy={busy}
+            onRemove={async (cid) => {
+              const i = flow.rows.findIndex((r) => r.company_id === cid);
+              const ok = await removeCompany(cid);
+              if (ok) setEditing((e) => (e && i < e.row ? { ...e, row: e.row - 1 } : e)); // a form open further down moves up with its row
+              return ok;
+            }}
+          />
           <div className="stp-main">
-            <div className="table-wrap">
+            <div className="table-wrap" onScroll={(e) => { const b = e.currentTarget; if (b.scrollTop + b.clientHeight >= b.scrollHeight - 80) setRowLimit((m) => (m < n ? m + ROWS_AT_FIRST : m)); }}>
               <table ref={companiesTable} tabIndex={-1} className="data-table stack-on-phone argus-companies" aria-label="Companies">
                 <thead>
                   <tr>
@@ -370,7 +424,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                   </tr>
                 </thead>
                 <tbody>
-                  {flow.rows.map((r, i) => !confirmed && editing?.row === i && editing.name === r.name && flow.companies.some((c) => c.company_id === r.company_id) ? (
+                  {flow.rows.slice(0, Math.max(rowLimit, (editing?.row ?? 0) + 1)).map((r, i) => !confirmed && editing?.row === i && editing.name === r.name && flow.companies.some((c) => c.company_id === r.company_id) ? (
                     <EditCompanyRow
                       key={`edit:${editing.opened}`}
                       company={flow.companies.find((c) => c.company_id === r.company_id)!}
@@ -405,20 +459,6 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                         <td>
                           <span className="row-actions">
                             <button type="button" className="link-button" aria-label={`Edit ${r.name}`} disabled={busy} onClick={() => setEditing({ row: i, name: r.name, opened: r.company_id })}>Edit</button>
-                            <button
-                              type="button"
-                              className="link-button"
-                              aria-label={`Remove ${r.name}`}
-                              aria-busy={busy}
-                              aria-disabled={busy} // as Save: the button keeps the focus while, and after, a Remove fails
-                              onClick={async () => {
-                                if (busy || !(await act(() => api.removeFlowCompany(flow.flow_id, r.company_id)))) return;
-                                setEditing((e) => (e && i < e.row ? { ...e, row: e.row - 1 } : e)); // a form open further down moves up with its row
-                                focusRow(neighbour(flow.rows, i)?.company_id);
-                              }}
-                            >
-                              Remove
-                            </button>
                           </span>
                         </td>
                       )}
@@ -439,7 +479,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
               ) : (
                 <button
                   type="button"
-                  disabled={busy || n === 0 || editing !== null} aria-busy={busy}
+                  disabled={working || n === 0 || editing !== null} aria-busy={working}
                   onClick={async () => {
                     if (await act(() => api.patchArgusFlow(flow.flow_id, { companies_confirmed: true }))) documentsHead.current?.focus();
                   }}

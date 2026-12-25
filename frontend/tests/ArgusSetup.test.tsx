@@ -316,10 +316,12 @@ describe("New extraction setup", () => {
     fireEvent.blur(field);
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     expect((await screen.findAllByText("The limit must be at least 0.01")).length).toBeGreaterThan(0);
+    await waitFor(() => expect(document.activeElement).toBe(field)); // Start stopped here: this is where to go on
     fireEvent.change(field, { target: { value: "5" } });
     fireEvent.blur(field);
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
-    expect((await screen.findAllByText("The limit could not be saved. Try again.")).length).toBeGreaterThan(0);
+    expect(await screen.findAllByText("The limit could not be saved. Try again.")).toHaveLength(1); // said once, beside the field
+    expect(screen.queryByText(/broken/)).toBeNull();
     expect(patch).toHaveBeenCalled();
     expect(start).not.toHaveBeenCalled();
     expect(field.value).toBe("5");
@@ -481,6 +483,7 @@ describe("New extraction setup", () => {
     fireEvent.click(await within(rail).findByRole("checkbox", { name: /Gamma/ }));
     fireEvent.click(within(rail).getByRole("button", { name: "Add 1 company" }));
     await waitFor(() => expect(add).toHaveBeenCalledWith("F", { company_ids: ["id-g"] }));
+    fireEvent.click(within(rail).getByRole("button", { name: "Upload" }));
     fireEvent.change(within(rail).getByLabelText("Upload a list"), { target: { files: [new File(["name\nZed"], "z.csv")] } });
     await waitFor(() => expect(upload).toHaveBeenCalled());
   });
@@ -498,7 +501,7 @@ describe("New extraction setup", () => {
     expect([acme.checked, acme.disabled]).toEqual([true, true]);
     expect((box.getByRole("button", { name: "Add 0 companies" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(box.getByRole("searchbox"), { target: { value: "de util" } });
-    expect(box.getAllByRole("listitem").map((r) => r.textContent)).toEqual(["RWE AGUtilities · DE", "E.ON SEUtilities · DE"]);
+    expect(box.getAllByRole("listitem").map((r) => r.textContent)).toEqual(["RWE AGUtilitiesDE", "E.ON SEUtilitiesDE"]);
     fireEvent.click(box.getByRole("checkbox", { name: "Select all 2" }));
     fireEvent.click(box.getByRole("button", { name: "Add 2 companies" }));
     await waitFor(() => expect(add).toHaveBeenCalledWith("F", { company_ids: ["id-r", "id-e"] }));
@@ -506,7 +509,8 @@ describe("New extraction setup", () => {
     fireEvent.click(box.getByRole("button", { name: "Add 2 companies" }));
     await box.findByRole("button", { name: "Add 0 companies" });
     fireEvent.change(box.getByRole("searchbox"), { target: { value: "nobody" } });
-    expect(box.getByRole("status").textContent).toBe("No company matches.");
+    expect(box.getByText("No company matches.")).toBeTruthy();
+    expect(box.getByText("0 shown of 4")).toBeTruthy();
   });
 
   it("a whole index, portfolio or saved universe is chosen in one list and added together", async () => {
@@ -519,6 +523,7 @@ describe("New extraction setup", () => {
     })) as never);
     const add = vi.spyOn(api, "addFlowCompanies").mockResolvedValue(flow() as never);
     mount("1");
+    fireEvent.click(await screen.findByRole("button", { name: "Portfolio or index" }));
     const select = await screen.findByLabelText("Index, portfolio or saved universe");
     await waitFor(() => expect(select.textContent).toBe("Choose one…"));
     fireEvent.click(select);
@@ -582,5 +587,79 @@ describe("New extraction setup", () => {
     mount("1");
     expect(await screen.findByRole("region", { name: "Add companies" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Resolve identities" })).toBeTruthy();
+  });
+
+  const row = (id: string, name: string) => ({ company_id: id, name, sector: "Steel", country: "US", problem: null, identifiers: {}, master_identifiers: {}, documents: 0, document_types: [], extracted_before: null });
+
+  it("Companies: one switch holds the ways to add companies, and Earlier extraction shows only when there is an earlier study", async () => {
+    stubSettings();
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
+    vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
+    heldCompanies([]);
+    mount("1");
+    const ways = within(await screen.findByRole("group", { name: "Way to add companies" }));
+    expect(ways.getAllByRole("button").map((b) => b.textContent)).toEqual(["Search", "Portfolio or index", "Upload"]);
+    expect(ways.getByRole("button", { name: "Search" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(ways.getByRole("button", { name: "Upload" }));
+    expect(screen.getByText("CSV or JSON with the company name. ISIN, LEI or ticker help to match it.")).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Single companies" })).toBeNull(); // one way at a time
+    cleanup();
+    vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [flow({ flow_id: "P", name: "Old study", run_id: "r1" })] } as never);
+    mount("1");
+    fireEvent.click(await screen.findByRole("button", { name: "Earlier extraction" }));
+    expect(await screen.findByLabelText(/Load saved study as draft/)).toBeTruthy();
+  });
+
+  it("Companies: 'In this extraction' counts the companies and a removal shows at once; what else changes the list waits for the server", async () => {
+    stubSettings();
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    const both = flow({ rows: [row("c1", "Acme"), row("c2", "Beta")] });
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(both as never);
+    heldCompanies([]);
+    let answer: (f: unknown) => void = () => undefined;
+    const remove = vi.spyOn(api, "removeFlowCompany").mockImplementation((() => new Promise((resolve) => { answer = resolve; })) as never);
+    mount("1");
+    const box = within(await screen.findByRole("region", { name: "In this extraction" }));
+    expect(box.getByText("2 companies")).toBeTruthy();
+    fireEvent.click(box.getByRole("button", { name: "Remove Acme" }));
+    expect(await box.findByText("1 company")).toBeTruthy(); // the server has not answered yet
+    expect(box.queryByRole("button", { name: "Remove Acme" })).toBeNull();
+    expect(remove).toHaveBeenCalledWith("F", "c1");
+    expect((screen.getByRole("button", { name: "Confirm 1 company" }) as HTMLButtonElement).disabled).toBe(true);
+    answer(flow({ companies: [{ company_id: "c2", name: "Beta" }], rows: [row("c2", "Beta")] }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Confirm 1 company" }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it("Companies: a removal the server refused brings the company back and says why", async () => {
+    stubSettings();
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ rows: [row("c1", "Acme"), row("c2", "Beta")] }) as never);
+    heldCompanies([]);
+    vi.spyOn(api, "removeFlowCompany").mockRejectedValue(new Error("409: has started"));
+    mount("1");
+    const box = within(await screen.findByRole("region", { name: "In this extraction" }));
+    fireEvent.click(box.getByRole("button", { name: "Remove Acme" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("has started");
+    expect(await box.findByRole("button", { name: "Remove Acme" })).toBeTruthy();
+    expect(box.getByText("2 companies")).toBeTruthy();
+  });
+
+  it("Companies: with 250 companies the page holds 200 rows of the list and of the table, more load at the end, and the search covers all", async () => {
+    stubSettings();
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    const rows = Array.from({ length: 250 }, (_, i) => row(`c${i}`, `Company ${i}`));
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ companies: rows.map((r) => ({ company_id: r.company_id, name: r.name })), rows }) as never);
+    heldCompanies([]);
+    mount("1");
+    const box = within(await screen.findByRole("region", { name: "In this extraction" }));
+    const list = box.getByRole("list", { name: "Companies in this extraction" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(200);
+    expect(within(screen.getByRole("table", { name: "Companies" })).getAllByRole("row")).toHaveLength(201); // the head and 200
+    fireEvent.scroll(list);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(250);
+    fireEvent.change(box.getByRole("searchbox", { name: "Search the companies" }), { target: { value: "company 249" } });
+    expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Company 249Steel · US"]);
+    expect(box.getByText("1 of 250")).toBeTruthy();
   });
 });
