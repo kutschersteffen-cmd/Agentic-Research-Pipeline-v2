@@ -244,6 +244,20 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/home"));
   });
 
+  it("puts a refused address back by replacing it when it took the place of the shown one", async () => {
+    vi.stubGlobal("navigation", { currentEntry: { index: 3 } }); // `location.replace` arrives as a pop that changes the address, not the place
+    function Moves() { const nav = useNavigate(); return <><button className="nav" onClick={() => nav("/rdLab")}>Go RD</button><button className="nav" onClick={() => nav(-1)}>Pop to the old address</button></>; }
+    renderEntry(["/home"], <><Moves /><Address /></>);
+    await waitFor(() => expect(document.title).toContain("Start"));
+    fireEvent.click(screen.getByText("Go RD"));
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/rdLab"));
+    const guard = vi.fn(() => false);
+    setLeaveGuard(guard);
+    fireEvent.click(screen.getByText("Pop to the old address"));
+    await waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/rdLab")); // stepping by 0 would reload the page and leave the old address
+  });
+
   it("opens command palette on Ctrl+K and navigates to Agent on Ctrl+J when allowed", async () => {
     renderEntry(["/home"]);
     await waitFor(() => expect(document.title).toContain("Start"));
