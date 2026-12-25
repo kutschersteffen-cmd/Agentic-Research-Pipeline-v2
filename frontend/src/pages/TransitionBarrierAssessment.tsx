@@ -1,7 +1,7 @@
 import { ScreenHead } from "../components/ScreenHead";
 import { Fold } from "../components/workbench/Fold";
 import { Select } from "../components/ui/Select";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
@@ -85,6 +85,7 @@ function Conditions({ condition }: { condition: string | null }) {
     return [...groups];
   }, [rows]);
   const picked = m?.criteria.find((c) => c.code === condition) ?? null;
+  const show = useContext(PanelShowContext);
   useConditionPanel(m, picked, barriers.data?.refresh_enabled ?? false);
   if (matrix.isError) return <LoadError what="The barriers" error={matrix.error} />;
   if (!m) return <p className="muted loading" role="status">Loading…</p>;
@@ -115,7 +116,7 @@ function Conditions({ condition }: { condition: string | null }) {
               {criteria.map((c) => (
                 <tr key={c.code} aria-selected={c.code === condition}>
                   <td>
-                    <a className="tb-condition" href={`#/transitionBarrier?condition=${encodeURIComponent(c.code)}`} title={c.code}>{c.criterion}</a>
+                    <a className="tb-condition" href={`#/transitionBarrier?condition=${encodeURIComponent(c.code)}`} title={c.code} onClick={c.code === condition ? () => show() : undefined}>{c.criterion}</a>
                     <div className="muted ti-sub">{c.category}</div>
                   </td>
                   {REGIONS.map((r) => {
@@ -187,7 +188,9 @@ function useConditionPanel(m: Matrix | undefined, c: Criterion | null, refreshEn
   }, [m, c, navigate, refreshEnabled]);
   useContextSelection(selection);
   const code = c?.code;
-  useEffect(() => { if (code) show(); }, [code, show]);
+  const showRef = useRef(show); // `show` is a new function each time the panel opens or closes: depending on it would open the panel again right after `Close panel`
+  showRef.current = show;
+  useEffect(() => { if (code) showRef.current(); }, [code]);
 }
 
 function ConditionRatings({ matrix, criterion }: { matrix: Matrix; criterion: Criterion }) {
