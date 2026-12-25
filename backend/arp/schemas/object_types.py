@@ -12,11 +12,13 @@ from arp.schemas.common import DocType
 
 BASIS_PREFIX = "object:"  # the basis of a fact: `object:<type_id>:<slug>[:<key>=<value>...]`
 DISTINGUISH: dict[str, tuple[str, ...]] = {  # key -> its allowed answers, in the order a basis states the keys
-    "level": ("group", "segment", "region", "country", "site", "product"),
+    "level": ("group", "segment", "region", "country", "site", "product", "bond", "issue_year", "portfolio"),
     "net": ("gross", "net"),
     "gas": ("co2", "co2e"),
     "per": (),  # what a rate is divided by: any id
     "s2": ("location", "market"),
+    "share": ("financed", "whole_project"),
+    "timing": ("expected", "measured"),
 }
 _FREE_ANSWER = re.compile(r"[a-z0-9_]+")
 Query = Annotated[str, StringConstraints(min_length=1)]

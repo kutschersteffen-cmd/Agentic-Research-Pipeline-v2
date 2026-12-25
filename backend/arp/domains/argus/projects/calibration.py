@@ -1,8 +1,9 @@
-"""The calibration agent of a project: rule based, propose only (spec argus-projects-extras, slice 9).
+"""The calibration agent of a project: propose only (spec argus-projects-extras, slice 9). This module holds the rule-based
+part and the stored analysis; `analysis.py` is the whole of the job's work.
 
-It reads the decisions of a project's reviewed runs, groups them by field and check, and proposes rule changes with their
-evidence. It uses no model call and changes nothing: a proposal is a workbench `variant`, tried in the workbench and
-adopted by a person. The analysis runs as the job `project_calibration`; its result is a document in `app_documents`."""
+The rules read the decisions of a project's reviewed runs, group them by field and check, and propose rule changes with
+their evidence. Nothing here changes a project: a proposal is a workbench `variant`, tried in the workbench and adopted by
+a person. The analysis runs as the job `project_calibration`; its result is a document in `app_documents`."""
 
 from __future__ import annotations
 
@@ -12,16 +13,17 @@ from datetime import UTC, datetime, timedelta
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from arp.config import Settings
-from arp.db.fields import SchemaRegistry
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.domains.argus.projects import store
+from arp.domains.argus.projects.measure import Measured
 from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.store import Conflict, NotFound
+from arp.domains.argus.projects.yardstick import Cause
 from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, enqueue, has_active_job, settings_patch
 from arp.job_runtime.review_queue import effective_decisions
 from arp.schemas.common import new_id
@@ -40,11 +42,32 @@ BOUNDS = ("min_value", "max_value")
 
 class Proposal(BaseModel):
     proposal_id: str
-    kind: Literal["widen_check", "always_review", "verifier_disagrees"]
-    field_id: str
+    kind: Literal["widen_check", "always_review", "verifier_disagrees", "unit_text", "instruction", "search_terms", "tools", "tools_to_try"]
+    field_id: str = Field(description="Empty for a change of the tools, which concerns every field.")
     sentence: str
     evidence: list[str]
     change: dict
+
+
+class OpenError(BaseModel):
+    """One error of the newest measured run and who can remove it."""
+
+    company: str
+    field_id: str
+    cause: Cause
+    expected: str
+    read: str | None
+    detail: str
+    fix: Literal["proposal", "wording", "person"] = Field(
+        description="`proposal`: one of this analysis may remove it; `wording`: an analysis that asks a model may; `person`: someone has to decide.")
+
+
+class CalibrationStart(BaseModel):
+    """`POST /api/argus/projects/{id}/calibration`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    wording: bool = Field(default=False, description="Also ask the check model for better instructions and search terms; this costs money.")
 
 
 class CalibrationStarted(BaseModel):
@@ -57,6 +80,9 @@ class Calibration(BaseModel):
     status: Literal["running", "done", "failed"]
     proposals: list[Proposal] = []
     runs_read: int = 0
+    measured: Measured | None = Field(default=None, description="Null when no finished run read a company with a checked value.")
+    errors: list[OpenError] = Field(default_factory=list, description="At most 200, of the learning values only.")
+    cost_usd: float = Field(default=0.0, description="Of the model calls the analysis itself made.")
     started_at: str
     finished_at: str | None = None
     error: str | None = None
@@ -185,13 +211,6 @@ def propose(project: Project, schema: DataPointSchema, values: list[Value], cid:
     return [Proposal(proposal_id=f"{cid}.p{n}", **p) for n, p in enumerate(found, start=1)]
 
 
-def analyse(project: Project, schema: DataPointSchema, run_store: RunStore, cid: str) -> tuple[list[Proposal], int]:
-    """(the proposals, the number of runs read)."""
-    run_ids = project_runs(project.project_id, run_store)
-    values = read_values(run_ids, {f.field_id for f in schema.fields}, run_store)
-    return propose(project, schema, values, cid), len(run_ids)
-
-
 # --- the stored analysis and its job ---------------------------------------------------------------------------------
 
 
@@ -203,7 +222,7 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def start(project_id: str, settings: Settings) -> CalibrationStarted:
+def start(project_id: str, settings: Settings, *, wording: bool = False) -> CalibrationStarted:
     """Stores a running analysis and queues its job."""
     project = store.get_project(project_id)
     if project.schema_ref is None:
@@ -212,14 +231,17 @@ def start(project_id: str, settings: Settings) -> CalibrationStarted:
     cid = new_id("cal")
     _repo(dsn).put(cid, {**Calibration(calibration_id=cid, status="running", started_at=_now()).model_dump(mode="json"), "project_id": project_id})
     try:
-        enqueue(dsn, KIND, {"project_id": project_id, "calibration_id": cid, "settings": settings_patch(settings)})
+        enqueue(dsn, KIND, {"project_id": project_id, "calibration_id": cid, "wording": wording, "settings": settings_patch(settings)})
     except Exception:  # no job: nothing would ever end the analysis
         finish(dsn, cid, error=INTERRUPTED)
         raise
     return CalibrationStarted(calibration_id=cid)
 
 
-def finish(dsn: str, cid: str, *, proposals: list[Proposal] | None = None, runs_read: int = 0, error: str | None = None) -> bool:
+def finish(
+    dsn: str, cid: str, *, proposals: list[Proposal] | None = None, runs_read: int = 0, measured: Measured | None = None,
+    errors: list[OpenError] | None = None, cost_usd: float = 0.0, error: str | None = None,
+) -> bool:
     """Stores the result of a running analysis; False when it is no longer running."""
     done = False
 
@@ -229,27 +251,14 @@ def finish(dsn: str, cid: str, *, proposals: list[Proposal] | None = None, runs_
             return cur or {}
         done = True
         return {**cur, "status": "failed" if error else "done", "finished_at": _now(), "error": error,
-                "proposals": [p.model_dump(mode="json") for p in proposals or []], "runs_read": runs_read}
+                "proposals": [p.model_dump(mode="json") for p in proposals or []], "runs_read": runs_read,
+                "measured": measured.model_dump(mode="json") if measured else None, "errors": [e.model_dump(mode="json") for e in errors or []],
+                "cost_usd": cost_usd}
 
     if _repo(dsn).get(cid) is None:  # `update` would create the document
         return False
     _repo(dsn).update(cid, change)
     return done
-
-
-def run_job(project_id: str, cid: str, settings: Settings, run_store: RunStore) -> None:
-    """The job's work. Never raises: a failure is stored on the analysis."""
-    dsn = require_dsn(settings)
-    try:
-        project = store.get_project(project_id)
-        if project.schema_ref is None:
-            raise Conflict("Copy a schema first.")
-        schema = SchemaRegistry(dsn).get(project.schema_ref.schema_id, project.schema_ref.version)
-        proposals, runs_read = analyse(project, schema, run_store, cid)
-    except Exception as exc:  # noqa: BLE001 - shown on the analysis; nobody awaits this job
-        finish(dsn, cid, error=f"{type(exc).__name__}: {exc}")
-        return
-    finish(dsn, cid, proposals=proposals, runs_read=runs_read)
 
 
 def sweep(dsn: str) -> int:

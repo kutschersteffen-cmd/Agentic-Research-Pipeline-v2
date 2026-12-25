@@ -118,6 +118,9 @@ class CheckConfig(BaseModel):
     ratio_of: list[str] = Field(default_factory=list, description="Share fields only: [numerator, denominator] field_ids; the share must be within 1 point of their ratio.")
     prior_change_max: float | None = Field(default=0.5, description="Relative jump vs. prior value that warns.")
     cross_source_tolerance: float = Field(default=0.01, description="Relative difference vs. another source that warns.")
+    unit_texts: dict[str, str] = Field(
+        default_factory=dict, description="What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount."
+    )
 
     @model_serializer(mode="wrap")
     def _omit_empty_ratio(self, handler):
@@ -127,6 +130,8 @@ class CheckConfig(BaseModel):
             out.pop("ratio_of", None)
         if not self.sum_partial:
             out.pop("sum_partial", None)
+        if not self.unit_texts:
+            out.pop("unit_texts", None)
         return out
 
 

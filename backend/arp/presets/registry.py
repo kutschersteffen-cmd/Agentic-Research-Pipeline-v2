@@ -8,7 +8,14 @@ from arp.db.fields import SchemaRegistry
 from arp.presets.company_profile import build_company_profile_schema
 from arp.presets.eu_taxonomy import SCHEMA_ID as EU_TAXONOMY_SCHEMA_ID
 from arp.presets.eu_taxonomy import build_eu_taxonomy_schema
-from arp.presets.fact_vocabulary import CEMENT_SCHEMA_ID, PAY_SCHEMA_ID, build_cement_facts_schema, build_pay_facts_schema
+from arp.presets.fact_vocabulary import (
+    CEMENT_SCHEMA_ID,
+    GREEN_BONDS_SCHEMA_ID,
+    PAY_SCHEMA_ID,
+    build_cement_facts_schema,
+    build_green_bond_facts_schema,
+    build_pay_facts_schema,
+)
 from arp.presets.green import SCHEMA_ID as GREEN_SCHEMA_ID
 from arp.presets.green import build_green_schema
 from arp.presets.green_bond_report import SCHEMA_ID as GREEN_BOND_REPORT_SCHEMA_ID
@@ -47,6 +54,7 @@ PRESETS: dict[str, Callable[[], DataPointSchema]] = {
     GREEN_BOND_REPORT_SCHEMA_ID: build_green_bond_report_schema,
     CEMENT_SCHEMA_ID: build_cement_facts_schema,
     PAY_SCHEMA_ID: build_pay_facts_schema,
+    GREEN_BONDS_SCHEMA_ID: build_green_bond_facts_schema,
 }
 
 

@@ -32368,6 +32368,12 @@
       "title": "Calibration Id",
       "type": "string"
      },
+     "cost_usd": {
+      "default": 0.0,
+      "description": "Of the model calls the analysis itself made.",
+      "title": "Cost Usd",
+      "type": "number"
+     },
      "error": {
       "anyOf": [
        {
@@ -32379,6 +32385,14 @@
       ],
       "title": "Error"
      },
+     "errors": {
+      "description": "At most 200, of the learning values only.",
+      "items": {
+       "$ref": "#/components/schemas/OpenError"
+      },
+      "title": "Errors",
+      "type": "array"
+     },
      "finished_at": {
       "anyOf": [
        {
@@ -32389,6 +32403,17 @@
        }
       ],
       "title": "Finished At"
+     },
+     "measured": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Measured"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null when no finished run read a company with a checked value."
      },
      "proposals": {
       "default": [],
@@ -32425,6 +32450,20 @@
     "title": "Calibration",
     "type": "object"
    },
+   "CalibrationStart": {
+    "additionalProperties": false,
+    "description": "`POST /api/argus/projects/{id}/calibration`.",
+    "properties": {
+     "wording": {
+      "default": false,
+      "description": "Also ask the check model for better instructions and search terms; this costs money.",
+      "title": "Wording",
+      "type": "boolean"
+     }
+    },
+    "title": "CalibrationStart",
+    "type": "object"
+   },
    "CalibrationStarted": {
     "properties": {
      "calibration_id": {
@@ -32444,6 +32483,73 @@
     "title": "CalibrationStarted",
     "type": "object"
    },
+   "OpenError": {
+    "description": "One error of the newest measured run and who can remove it.",
+    "properties": {
+     "cause": {
+      "enum": [
+       "page_not_found",
+       "picture_page",
+       "value_missed",
+       "wrong_answer",
+       "wrong_year",
+       "unit",
+       "wrong_value",
+       "unsure"
+      ],
+      "title": "Cause",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "expected": {
+      "title": "Expected",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "fix": {
+      "description": "`proposal`: one of this analysis may remove it; `wording`: an analysis that asks a model may; `person`: someone has to decide.",
+      "enum": [
+       "proposal",
+       "wording",
+       "person"
+      ],
+      "title": "Fix",
+      "type": "string"
+     },
+     "read": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read"
+     }
+    },
+    "required": [
+     "company",
+     "field_id",
+     "cause",
+     "expected",
+     "read",
+     "detail",
+     "fix"
+    ],
+    "title": "OpenError",
+    "type": "object"
+   },
    "Proposal": {
     "properties": {
      "change": {
@@ -32459,6 +32565,7 @@
       "type": "array"
      },
      "field_id": {
+      "description": "Empty for a change of the tools, which concerns every field.",
       "title": "Field Id",
       "type": "string"
      },
@@ -32466,7 +32573,12 @@
       "enum": [
        "widen_check",
        "always_review",
-       "verifier_disagrees"
+       "verifier_disagrees",
+       "unit_text",
+       "instruction",
+       "search_terms",
+       "tools",
+       "tools_to_try"
       ],
       "title": "Kind",
       "type": "string"
@@ -32800,6 +32912,81 @@
      "title"
     ],
     "title": "StoredDocument",
+    "type": "object"
+   },
+   "CheckedValues": {
+    "additionalProperties": false,
+    "description": "`PUT /api/argus/projects/{id}/checked-values`: replaces the whole list.",
+    "properties": {
+     "values": {
+      "items": {
+       "$ref": "#/components/schemas/CheckedFact"
+      },
+      "maxItems": 5000,
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "values"
+    ],
+    "title": "CheckedValues",
+    "type": "object"
+   },
+   "Measured": {
+    "description": "What one run got right. `learning` and `held_out` never mix: proposals may only come from the first.",
+    "properties": {
+     "causes": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "description": "Cause -> how many errors of the learning values it explains.",
+      "title": "Causes",
+      "type": "object"
+     },
+     "companies": {
+      "description": "Companies of the run that have a checked value.",
+      "title": "Companies",
+      "type": "integer"
+     },
+     "cost_usd": {
+      "title": "Cost Usd",
+      "type": "number"
+     },
+     "fields": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Tally"
+      },
+      "description": "Field id -> its counts, learning and held-out values together.",
+      "title": "Fields",
+      "type": "object"
+     },
+     "held_out": {
+      "$ref": "#/components/schemas/Tally"
+     },
+     "learning": {
+      "$ref": "#/components/schemas/Tally"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "seconds": {
+      "title": "Seconds",
+      "type": "number"
+     }
+    },
+    "required": [
+     "run_id",
+     "companies",
+     "learning",
+     "held_out",
+     "fields",
+     "causes",
+     "cost_usd",
+     "seconds"
+    ],
+    "title": "Measured",
     "type": "object"
    },
    "Addon": {
@@ -34045,6 +34232,12 @@
    },
    "CalibrationStatus": {
     "properties": {
+     "checked": {
+      "default": 0,
+      "description": "Values saved for the project to measure its runs against; one is enough for an analysis.",
+      "title": "Checked",
+      "type": "integer"
+     },
      "needed": {
       "default": 20,
       "title": "Needed",
@@ -34127,6 +34320,28 @@
     "title": "RunReviewShare",
     "type": "object"
    },
+   "DraftRules": {
+    "additionalProperties": false,
+    "description": "The rules of a workbench candidate: every change a proposal of the calibration can make to the schema.",
+    "properties": {
+     "fields": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/FieldWording"
+      },
+      "title": "Fields",
+      "type": "object"
+     },
+     "object_types": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/ObjectTypeChange"
+      },
+      "title": "Object Types",
+      "type": "object"
+     }
+    },
+    "title": "DraftRules",
+    "type": "object"
+   },
    "FieldChange": {
     "additionalProperties": false,
     "description": "What the rules save may change on one field. A key that is null keeps the field's value; the given keys of\n`check_config` are merged over the stored ones, and a null inside it clears that key.",
@@ -34202,6 +34417,159 @@
      }
     },
     "title": "FieldChange",
+    "type": "object"
+   },
+   "FieldWording": {
+    "additionalProperties": false,
+    "description": "What the workbench may also change on one field: the words the model reads.",
+    "properties": {
+     "auto_accept_min": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auto Accept Min"
+     },
+     "check_config": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Check Config"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "maxLength": 2000,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "extraction_instructions": {
+      "anyOf": [
+       {
+        "maxLength": 4000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Extraction Instructions"
+     },
+     "rules": {
+      "anyOf": [
+       {
+        "items": {
+         "discriminator": {
+          "mapping": {
+           "computed": "#/components/schemas/ComputedRule",
+           "formula": "#/components/schemas/FormulaRule",
+           "label": "#/components/schemas/LabelRule",
+           "requires": "#/components/schemas/RequiresRule",
+           "series": "#/components/schemas/SeriesRule",
+           "threshold": "#/components/schemas/ThresholdRule"
+          },
+          "propertyName": "kind"
+         },
+         "oneOf": [
+          {
+           "$ref": "#/components/schemas/RequiresRule"
+          },
+          {
+           "$ref": "#/components/schemas/ThresholdRule"
+          },
+          {
+           "$ref": "#/components/schemas/SeriesRule"
+          },
+          {
+           "$ref": "#/components/schemas/LabelRule"
+          },
+          {
+           "$ref": "#/components/schemas/ComputedRule"
+          },
+          {
+           "$ref": "#/components/schemas/FormulaRule"
+          }
+         ]
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rules"
+     }
+    },
+    "title": "FieldWording",
+    "type": "object"
+   },
+   "ObjectTypeChange": {
+    "additionalProperties": false,
+    "description": "What may change on how an object type is searched and explained; a null key keeps its value.",
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "maxLength": 2000,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "max_pages": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Pages"
+     },
+     "search_queries": {
+      "anyOf": [
+       {
+        "items": {
+         "minLength": 1,
+         "type": "string"
+        },
+        "maxItems": 8,
+        "minItems": 1,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Search Queries"
+     }
+    },
+    "title": "ObjectTypeChange",
     "type": "object"
    },
    "RulesBody": {
@@ -35156,7 +35524,7 @@
      "rules": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/RulesBody"
+        "$ref": "#/components/schemas/DraftRules"
        },
        {
         "type": "null"
@@ -35194,6 +35562,17 @@
       ],
       "description": "Null until both runs have finished."
      },
+     "measured": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Measured"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Against the project's checked values; left out without one."
+     },
      "run_id": {
       "title": "Run Id",
       "type": "string"
@@ -35224,6 +35603,161 @@
      "status"
     ],
     "title": "Started",
+    "type": "object"
+   },
+   "CheckedFact": {
+    "description": "One value a person looked up in the report. `right` False: a value ARP read that the report does not support.",
+    "properties": {
+     "answers": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "What the value stands for, e.g. level, share, timing.",
+      "title": "Answers",
+      "type": "object"
+     },
+     "checked_by": {
+      "title": "Checked By",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "held_out": {
+      "default": false,
+      "description": "Measured only: no proposal may be made from it.",
+      "title": "Held Out",
+      "type": "boolean"
+     },
+     "name": {
+      "default": "",
+      "description": "The object as the report calls it.",
+      "title": "Name",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
+     "right": {
+      "default": true,
+      "title": "Right",
+      "type": "boolean"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of a number: the canonical unit, the scale already applied.",
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Value"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "fact_id",
+     "company_id",
+     "field_id",
+     "value",
+     "checked_by"
+    ],
+    "title": "CheckedFact",
+    "type": "object"
+   },
+   "Tally": {
+    "description": "`found` and `missed` count checked values, `right`, `wrong` and `unchecked` count what the run read; the `sure_` ones\nonly the rows that would not go to a person.",
+    "properties": {
+     "found": {
+      "default": 0,
+      "title": "Found",
+      "type": "integer"
+     },
+     "missed": {
+      "default": 0,
+      "title": "Missed",
+      "type": "integer"
+     },
+     "right": {
+      "default": 0,
+      "title": "Right",
+      "type": "integer"
+     },
+     "sure_right": {
+      "default": 0,
+      "title": "Sure Right",
+      "type": "integer"
+     },
+     "sure_unchecked": {
+      "default": 0,
+      "title": "Sure Unchecked",
+      "type": "integer"
+     },
+     "sure_wrong": {
+      "default": 0,
+      "title": "Sure Wrong",
+      "type": "integer"
+     },
+     "unchecked": {
+      "default": 0,
+      "title": "Unchecked",
+      "type": "integer"
+     },
+     "wrong": {
+      "default": 0,
+      "title": "Wrong",
+      "type": "integer"
+     }
+    },
+    "title": "Tally",
     "type": "object"
    },
    "LibraryList": {
@@ -65485,6 +66019,14 @@
       "description": "Relative.",
       "title": "Sum Tolerance",
       "type": "number"
+     },
+     "unit_texts": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount.",
+      "title": "Unit Texts",
+      "type": "object"
      }
     },
     "title": "CheckConfig",
@@ -85290,7 +85832,7 @@
   },
   "/api/argus/projects/{project_id}/calibration": {
    "post": {
-    "description": "Reads the project's reviewed runs and proposes rule changes (no model call); poll `GET .../calibration/{id}`.",
+    "description": "Reads the project's reviewed runs and checked values and proposes changes; a model is asked only with `wording`. Poll\n`GET .../calibration/{id}`.",
     "operationId": "start_calibration_api_argus_projects__project_id__calibration_post",
     "parameters": [
      {
@@ -85303,6 +85845,23 @@
       }
      }
     ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/CalibrationStart"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
     "responses": {
      "202": {
       "content": {
@@ -85462,6 +86021,100 @@
      }
     },
     "summary": "Get Calibration",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/checked-values": {
+   "get": {
+    "description": "The values people looked up in the reports, which the project's runs are measured against.",
+    "operationId": "get_checked_values_api_argus_projects__project_id__checked_values_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CheckedValues"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Checked Values",
+    "tags": [
+     "argus"
+    ]
+   },
+   "put": {
+    "description": "Replaces the project's checked values.",
+    "operationId": "put_checked_values_api_argus_projects__project_id__checked_values_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CheckedValues"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CheckedValues"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Checked Values",
     "tags": [
      "argus"
     ]

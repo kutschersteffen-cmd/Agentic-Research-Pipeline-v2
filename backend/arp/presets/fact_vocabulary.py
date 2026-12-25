@@ -1,4 +1,4 @@
-"""The two fact vocabularies (spec page-reading-fact-vocabulary, slice 5): cement companies and executive pay. Each is a
+"""The fact vocabularies (spec page-reading-fact-vocabulary, slice 5): cement companies, executive pay and green bonds. Each is a
 data file under `data/`: object types, each with the features a report states about one object of it."""
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from arp.schemas.object_types import ObjectType
 
 CEMENT_SCHEMA_ID = "sch_facts_cement"
 PAY_SCHEMA_ID = "sch_facts_pay"
+GREEN_BONDS_SCHEMA_ID = "sch_facts_green_bonds"
 
 _DATA = Path(__file__).parent / "data"
 
@@ -21,6 +22,10 @@ def build_cement_facts_schema() -> DataPointSchema:
 
 def build_pay_facts_schema() -> DataPointSchema:
     return _schema("facts_pay.json")
+
+
+def build_green_bond_facts_schema() -> DataPointSchema:
+    return _schema("facts_green_bonds.json")
 
 
 def _schema(file_name: str) -> DataPointSchema:

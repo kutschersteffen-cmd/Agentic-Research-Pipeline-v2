@@ -113,6 +113,10 @@ def check_caption_scale(spec: FieldDefinition, field: ExtractedField, ctx) -> li
     if cap is None:
         return _result(cid, Severity.WARN, na)
     factor, text = cap
+    if spec.data_type != FieldDataType.CURRENCY_AMOUNT and (
+        spec.data_type not in NUMERIC_TYPES or spec.unit and _CURRENCY.search(text) and not _CURRENCY.search(spec.unit)
+    ):
+        return _result(cid, Severity.WARN, na)  # the scale of the table's amounts, not of its tonnes and names
     applied = field.scale_applied or 1.0
     if factor == applied:
         return _result(cid, Severity.WARN, CheckOutcome.PASS)
@@ -138,6 +142,7 @@ def check_row_label(spec: FieldDefinition, field: ExtractedField, ctx) -> list[C
     low = line.casefold()
     label = f"{spec.name} {field.object_name or ''}"  # a row of a site or project table is labelled with the object's name
     words = [k.casefold() for k in spec.seed_keywords] + [w.casefold() for w in re.findall(r"[^\W\d_]{4,}", label)]
+    words += [w.casefold() for w in re.findall(r"[A-Z]{2}[A-Z0-9]{9}\d", field.object_name or "")]  # a bond's row starts with its ISIN
     if any(w in low for w in words):
         return _result(cid, Severity.WARN, CheckOutcome.PASS)
     return _result(cid, Severity.WARN, CheckOutcome.FAIL, f"row {line.strip()!r} has no label matching {spec.name!r}")

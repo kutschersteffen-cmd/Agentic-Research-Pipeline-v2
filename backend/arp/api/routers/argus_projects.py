@@ -30,6 +30,7 @@ from arp.domains.argus.projects import (
     bonds,
     calibration,
     datasets,
+    measure,
     readiness,
     reviewed,
     rules,
@@ -386,10 +387,25 @@ async def create_project_flow(
 
 @router.post("/{project_id}/calibration", status_code=202)
 async def start_calibration(
-    project_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst")),
+    project_id: str, body: calibration.CalibrationStart | None = None, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst")),
 ) -> calibration.CalibrationStarted:
-    """Reads the project's reviewed runs and proposes rule changes (no model call); poll `GET .../calibration/{id}`."""
-    return await asyncio.to_thread(calibration.start, project_id, settings)
+    """Reads the project's reviewed runs and checked values and proposes changes; a model is asked only with `wording`. Poll
+    `GET .../calibration/{id}`."""
+    return await asyncio.to_thread(lambda: calibration.start(project_id, settings, wording=body is not None and body.wording))
+
+
+@router.get("/{project_id}/checked-values", dependencies=[Depends(current_user)])
+async def get_checked_values(project_id: str, settings: Settings = Depends(settings_dep)) -> measure.CheckedValues:
+    """The values people looked up in the reports, which the project's runs are measured against."""
+    return await asyncio.to_thread(lambda: measure.saved_values(store.get_project(project_id).project_id, settings))
+
+
+@router.put("/{project_id}/checked-values")
+async def put_checked_values(
+    project_id: str, body: measure.CheckedValues, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst")),
+) -> measure.CheckedValues:
+    """Replaces the project's checked values."""
+    return await asyncio.to_thread(measure.save_values, project_id, body, settings)
 
 
 @router.get("/{project_id}/calibration/latest", dependencies=[Depends(current_user)])
@@ -398,9 +414,11 @@ async def latest_calibration(project_id: str, settings: Settings = Depends(setti
 
 
 @router.get("/{project_id}/calibration/status", dependencies=[Depends(current_user)])
-async def get_calibration_status(project_id: str, run_store: RunStore = Depends(get_run_store)) -> reviewed.CalibrationStatus:
+async def get_calibration_status(
+    project_id: str, run_store: RunStore = Depends(get_run_store), settings: Settings = Depends(settings_dep),
+) -> reviewed.CalibrationStatus:
     """Whether enough values are reviewed for an analysis, and what share of each run's values went to a person."""
-    return await asyncio.to_thread(lambda: reviewed.calibration_status(store.get_project(project_id), run_store))
+    return await asyncio.to_thread(lambda: reviewed.calibration_status(store.get_project(project_id), run_store, settings))
 
 
 @router.get("/{project_id}/calibration/{calibration_id}", dependencies=[Depends(current_user)])

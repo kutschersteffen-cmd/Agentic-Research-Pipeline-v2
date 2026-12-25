@@ -27,6 +27,7 @@ _STATEMENTS = [re.compile(p, re.IGNORECASE) for p in (
     rf"\b(?:statements?|amounts?|figures?)\b[^.;]{{0,60}}?\b(?:presented|reported|expressed|stated)\s+in\s+(?:{_SCALED}\s+of\s+)?{_ANY}",
     rf"\b(?:reporting|presentation)\s+currency\b[^.;]{{0,40}}?{_ANY}",
     rf"{_ANY}\s+is\s+[^.;]{{0,40}}?\b(?:reporting|presentation)\s+currency\b",
+    rf"(?:\$|\bdollars?\b)[^.;]{{0,60}}?\b(?:refers?\s+to|means?|denotes?|stands?\s+for)\s+{_ANY}",
     rf"\bcurrenc(?:y|ies)\s+other\s+than\s+{_ANY}",
 )]
 # Wordings that may stand over one table only: they count when the report names no other dollar.

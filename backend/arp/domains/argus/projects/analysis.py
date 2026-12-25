@@ -1,0 +1,118 @@
+"""The work of a calibration analysis: what the project's reviewed and checked values say about its rules, its wording and
+its tools, as proposals a person tries in the workbench and adopts there. `calibration.py` stores the result."""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass, field
+
+from arp.argus.profiles import ProfileStore, app_settings, resolve
+from arp.config import Settings
+from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
+from arp.db.session import require_dsn
+from arp.domains.argus.projects import calibration, store, workbench
+from arp.domains.argus.projects.calibration import OpenError, Proposal
+from arp.domains.argus.projects.improve import Idea, unit_ideas, wording_ideas
+from arp.domains.argus.projects.measure import Measured, RunRead, compared, measure, newest_run, reviewed_values, saved_values
+from arp.domains.argus.projects.model import Project
+from arp.domains.argus.projects.store import Conflict
+from arp.domains.argus.projects.tools import tool_ideas
+from arp.domains.argus.projects.yardstick import CheckedFact, Finding
+from arp.platform.llm.base import LLMClient
+from arp.schemas.datapoints import DataPointSchema
+
+MAX_ERRORS = 200  # listed; the counts are complete
+CURES = {  # the kinds of proposal that can remove an error of this cause
+    "page_not_found": {"search_terms"}, "picture_page": set(), "value_missed": {"instruction"}, "wrong_answer": {"instruction"},
+    "wrong_year": {"instruction"}, "wrong_value": {"instruction"}, "unit": {"unit_text", "instruction"}, "unsure": {"instruction"}}
+
+
+@dataclass
+class Result:
+    """What an analysis found: the keyword arguments of `calibration.finish`."""
+
+    proposals: list[Proposal]
+    runs_read: int
+    measured: Measured | None = None
+    errors: list[OpenError] = field(default_factory=list)
+    cost_usd: float = 0.0
+
+
+def _used(project: Project, settings: Settings):
+    """The tools the project reads with now: its own settings over the default profile over the app's."""
+    profiles = ProfileStore(require_dsn(settings))
+    profile, _ = resolve(profiles, profiles.default().name, project.settings)
+    app = app_settings(settings, profile.mode)
+    return app.model_copy(update={k: v for k, v in profile.model_dump(include=set(type(app).model_fields)).items() if v is not None})
+
+
+def _errors(findings: list[Finding], ideas: list[Idea], schema: DataPointSchema, names: dict[str, str], asked: bool) -> list[OpenError]:
+    """Every error with what can remove it. `asked`: a model was asked for better wording, so what it left out needs a person."""
+    types = {f.field_id: f.object_type for f in schema.fields}
+    cured = {(i.kind, field_id) for i in ideas for field_id in (i.change.get("rules") or {}).get("fields") or {}}
+    searched = {t for i in ideas for t in (i.change.get("rules") or {}).get("object_types") or {}}
+
+    def fix(f: Finding) -> str:
+        if f.cause == "page_not_found" and types.get(f.field_id) in searched:
+            return "proposal"
+        if any((kind, f.field_id) in cured for kind in CURES[f.cause]):
+            return "proposal"
+        return "wording" if not asked and f.cause != "unsure" and CURES[f.cause] & {"instruction", "search_terms"} else "person"
+
+    ranked = sorted(findings, key=lambda f: f.cause == "unsure")  # a right value that waits for a person comes last
+    return [OpenError(company=names.get(f.company_id) or f.company_id, field_id=f.field_id, cause=f.cause, expected=f.expected, read=f.read,
+                      detail=f.detail, fix=fix(f)) for f in ranked[:MAX_ERRORS]]
+
+
+async def _wording(schema: DataPointSchema, read: RunRead, facts: list[CheckedFact], llm: LLMClient) -> tuple[list[Idea], float]:
+    learning = [f for f in facts if not f.held_out]
+    found = await asyncio.to_thread(compared, read, schema, learning)
+    return await wording_ideas(schema, found, learning, read.names, read.page_text, llm)
+
+
+async def analyse(
+    project: Project, schema: DataPointSchema, cid: str, settings: Settings, run_store: RunStore, llm: LLMClient | None,
+) -> Result:
+    """The rule proposals from the reviewed runs, then, when the project has checked values, how right its newest run is and
+    what would remove its errors. `llm`: asked for better wording; None makes no model call."""
+    run_ids = calibration.project_runs(project.project_id, run_store)
+    values = await asyncio.to_thread(calibration.read_values, run_ids, {f.field_id for f in schema.fields}, run_store)
+    result = Result(proposals=calibration.propose(project, schema, values, cid), runs_read=len(run_ids))
+    saved = await asyncio.to_thread(lambda: saved_values(project.project_id, settings).values)
+
+    def facts_of(run_id: str) -> list[CheckedFact]:
+        """The saved values, and the review decisions on what nobody saved a value for."""
+        have = {(f.company_id, f.field_id) for f in saved}
+        return [*saved, *(f for f in reviewed_values(run_id, schema, run_store) if (f.company_id, f.field_id) not in have)]
+
+    newest = await asyncio.to_thread(newest_run, run_ids, run_store, facts_of)
+    if newest is None:
+        return result
+    run_id, facts = newest
+    measured, findings, read = await asyncio.to_thread(measure, run_id, schema, facts, run_store, settings)
+    ideas = unit_ideas(schema, findings)
+    if llm is not None:
+        wording, result.cost_usd = await _wording(schema, read, facts, llm)
+        ideas += wording
+    tried = await asyncio.to_thread(workbench.tried_tools, project, schema, facts, settings, run_store)
+    ideas += tool_ideas(tried, await asyncio.to_thread(_used, project, settings), measured.causes)
+    result.proposals += [Proposal(proposal_id=f"{cid}.p{n}", **i.model_dump()) for n, i in enumerate(ideas, start=len(result.proposals) + 1)]
+    result.measured, result.errors = measured, _errors(findings, ideas, schema, read.names, asked=llm is not None)
+    return result
+
+
+async def run_job(project_id: str, cid: str, settings: Settings, run_store: RunStore, llm: LLMClient | None = None) -> None:
+    """The job's work. Never raises: a failure is stored on the analysis."""
+    dsn = require_dsn(settings)
+    try:
+        project = await asyncio.to_thread(store.get_project, project_id)
+        if project.schema_ref is None:
+            raise Conflict("Copy a schema first.")
+        ref = project.schema_ref
+        schema = await asyncio.to_thread(lambda: SchemaRegistry(dsn).get(ref.schema_id, ref.version))
+        result = await analyse(project, schema, cid, settings, run_store, llm)
+    except Exception as exc:  # noqa: BLE001 - shown on the analysis; nobody awaits this job
+        await asyncio.to_thread(calibration.finish, dsn, cid, error=f"{type(exc).__name__}: {exc}")
+        return
+    await asyncio.to_thread(calibration.finish, dsn, cid, **vars(result))

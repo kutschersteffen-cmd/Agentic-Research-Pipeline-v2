@@ -26,7 +26,7 @@ def test_the_companies_of_a_run_say_who_failed_and_what_is_open(client, run_stor
 
 
 def test_the_reviewed_values_are_counted_by_decision_and_run(client, settings, run_store):  # AC-41, AC-43
-    assert client.get(f"{ESG}/calibration/status").json() == {"reviewed": 0, "needed": 20, "runs": []}
+    assert client.get(f"{ESG}/calibration/status").json() == {"reviewed": 0, "needed": 20, "checked": 0, "runs": []}
     a, b = _company("Alpha"), _company("Beta")
     _copy(client, _source(settings))
     _run(run_store, "new", [a], {a: [_field("f1", 1)]}, started=NOW + timedelta(days=1))

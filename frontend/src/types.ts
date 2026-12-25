@@ -71,6 +71,8 @@ export type ProjectResults = Served<S["ProjectResults"]>;
 export type Calibration = Served<S["Calibration"]>;
 export type CalibrationStarted = Served<S["CalibrationStarted"]>;
 export type Proposal = Served<S["Proposal"]>;
+export type Measured = Served<S["Measured"]>;
+export type OpenError = Served<S["OpenError"]>;
 export type ProjectPatch = S["ProjectPatch"];
 export type DryRunRequest = S["DryRunRequest"];
 // `require_ready` is left out of the answer while it was never set.

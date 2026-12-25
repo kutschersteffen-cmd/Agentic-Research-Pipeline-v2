@@ -26,7 +26,7 @@ const doneRun: DryRun = {
   rows: [],
 };
 
-interface World { reviewed?: number; current: Project; latest: Calibration | null; started?: Calibration; job?: "failed"; me?: string; calls: { method: string; path: string; body?: any }[] }
+interface World { reviewed?: number; checked?: number; dry?: DryRun; current: Project; latest: Calibration | null; started?: Calibration; job?: "failed"; me?: string; calls: { method: string; path: string; body?: any }[] }
 function stub(w: World) {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = input instanceof Request ? input : null;
@@ -41,7 +41,7 @@ function stub(w: World) {
     if (path === "/api/argus/projects/esg") return json(w.current);
     if (path === "/api/argus/projects/esg/results") return json({ year: 2025, fields: [{ field_id: "esg__f1", name: "Scope 1", unit: "t" }, { field_id: "esg__f2", name: "Scope 2", unit: "t" }], rows: Object.entries(NAMES).map(([company_id, name]) => ({ company_id, name, values: {} })) });
     if (path === "/api/argus/projects/esg/calibration" && method === "POST") return json({ calibration_id: "cal_2", status: "running" }, 202);
-    if (path === "/api/argus/projects/esg/calibration/status") return json({ reviewed: w.reviewed ?? 20, needed: 20, runs: [{ run_id: "r1", created_at: "2026-12-21T10:00:00Z", values: 40, review: 10, share_pct: 25 }] });
+    if (path === "/api/argus/projects/esg/calibration/status") return json({ reviewed: w.reviewed ?? 20, needed: 20, checked: w.checked ?? 0, runs: [{ run_id: "r1", created_at: "2026-12-21T10:00:00Z", values: 40, review: 10, share_pct: 25 }] });
     if (path === "/api/argus/projects/esg/calibration/latest") return w.latest ? json(w.latest) : json({ detail: "No analysis yet." }, 404);
     if (path === "/api/argus/projects/esg/calibration/cal_2") {
       if (w.job === "failed") return json({ calibration_id: "cal_2", status: "failed", proposals: [], runs_read: 0 });
@@ -55,7 +55,7 @@ function stub(w: World) {
       w.current = project({ rev: 2 });
       return json(w.current);
     }
-    if (path === "/api/argus/projects/esg/workbench/wb_1") return json(doneRun);
+    if (path === "/api/argus/projects/esg/workbench/wb_1") return json(w.dry ?? doneRun);
     return json({});
   }));
 }
@@ -213,5 +213,50 @@ describe("the workbench started from a proposal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run dry run" }));
     await waitFor(() => expect(w.calls.find((c) => c.method === "POST" && c.path === "/api/argus/projects/esg/workbench")?.body).toMatchObject({ companies: ["c1", "c2", "c3"], variant: { settings: null, review: null, rules: null } }));
     expect(w.calls.some((c) => c.path.endsWith("/calibration/latest"))).toBe(false);
+  });
+});
+
+describe("the project's checked values", () => {
+  const tally = (over = {}) => ({ found: 0, missed: 0, right: 0, wrong: 0, unchecked: 0, sure_right: 0, sure_wrong: 0, sure_unchecked: 0, ...over });
+  const measured = { run_id: "r1", companies: 2, learning: tally({ found: 9, missed: 1, right: 9, wrong: 0 }), held_out: tally({ found: 3, missed: 1, right: 3, wrong: 1 }), fields: {}, causes: { unit: 1 }, cost_usd: 1, seconds: 60 };
+  const UNIT: Proposal = { proposal_id: "cal_1.p1", kind: "unit_text", field_id: "esg__f1", sentence: 'Read "m" as million', evidence: ['"m": 1 checked value fits'], change: { rules: { fields: { esg__f1: { check_config: { unit_texts: { m: "million" } } } } } } };
+  const WORDS: Proposal = { proposal_id: "cal_1.p2", kind: "instruction", field_id: "esg__f1", sentence: "Rows were left out.", evidence: [], change: { rules: { fields: { esg__f1: { extraction_instructions: "Every row counts." } }, object_types: { use: { search_queries: ["allocation report", "use of proceeds"] } } } } };
+  const TOOLS: Proposal = { proposal_id: "cal_1.p3", kind: "tools", field_id: "", sentence: "Use PDF reader hybrid.", evidence: ["Now: found 80.0%"], change: { settings: { parser: "hybrid" } } };
+  const latest: Calibration = { ...calibration([UNIT, WORDS, TOOLS]), measured, errors: [{ company: "Acme", field_id: "esg__f1", cause: "unit", expected: "5,000,000 EUR", read: "5 EURm", detail: "EURm", fix: "proposal" }] };
+
+  it("shows both groups apart, and every error with its cause and next step", async () => {
+    mount(world({ latest }));
+    const table = await screen.findByRole("region", { name: "Accuracy" });
+    const rows = within(table).getAllByRole("row").slice(1).map((r) => r.textContent);
+    expect(rows).toEqual(["Learned from1090.0 %100.0 %0", "Held out475.0 %75.0 %0"]);
+    const errors = within(screen.getByRole("region", { name: "Errors" }));
+    expect(errors.getByRole("row", { name: /Acme.*5,000,000 EUR.*5 EURm.*The unit was not understood.*Proposal below/ })).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Proposed rule changes" })).getByText("Tools:")).toBeTruthy();
+  });
+
+  it("allows an analysis without reviewed values and asks a model only when ticked", async () => {
+    const w = world({ reviewed: 0, checked: 12 });
+    mount(w);
+    const box = await screen.findByRole("checkbox", { name: /ask a model/ });
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole("button", { name: "Run analysis" }));
+    await waitFor(() => expect(w.calls.find((c) => c.method === "POST")?.body).toEqual({ wording: true }));
+  });
+
+  it("the workbench says in words what each kind of proposal changes", async () => {
+    for (const [p, lines] of [[UNIT, ['"m" means million: Scope 1']], [WORDS, ["Scope 1, instruction: Every row counts.", "Search for: allocation report; use of proceeds"]], [TOOLS, [/^PDF reader: /]]] as const) {
+      mount(world({ latest }), "workbench", `proposal=${p.proposal_id}`);
+      for (const line of lines) expect(await screen.findByText(line)).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("a dry run shows what each variant found and got right", async () => {
+    const v = doneRun.variants;
+    const dry: DryRun = { ...doneRun, variants: { A: { ...v.A, measured }, B: { ...v.B, measured: { ...measured, learning: tally({ found: 10, right: 10 }) } } } };
+    sessionStorage.setItem("arp.workbench.esg", JSON.stringify({ wid: "wb_1", chosen: ["c1", "c2", "c3"], change: {}, samplePct: "", always: [], draft: null }));
+    mount(world({ dry }), "workbench");
+    const table = await screen.findByRole("region", { name: "Cost and counts" });
+    expect(within(table).getAllByRole("row").map((r) => r.textContent).slice(1)).toEqual(["Current$0.5030085.7 %92.3 %", "Candidate$0.7531092.9 %92.9 %"]);
   });
 });

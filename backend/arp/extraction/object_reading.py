@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from arp.config import Settings
 from arp.extraction.extractor_agent import format_evidence
 from arp.extraction.field_graph import document_evidence
-from arp.extraction.page_evidence import image_option, passages_wanted, ranked_pages, with_images
+from arp.extraction.page_evidence import image_option, passages_wanted, ranked_pages, with_images, with_picture_pages
 from arp.planning.doc_routing import same_kind
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocumentChunk, SourceDocument
@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 MAX_UNPAGED_PASSAGES = 24  # of all documents without pages together
 MAX_ANSWER_TOKENS = 32_768  # a long list of facts, each with its quote
+READING_SECONDS = 240  # a list too long for one answer: reading each half of the pages is faster than waiting longer
 
 
 class Answers(BaseModel):
@@ -31,6 +32,8 @@ class Answers(BaseModel):
     gas: str | None = None
     per: str | None = None
     s2: str | None = None
+    share: str | None = None
+    timing: str | None = None
 
 
 class FactDraft(BaseModel):
@@ -93,13 +96,14 @@ class Reading:
 
 
 def object_evidence(object_type: ObjectType, documents: list[SourceDocument], settings: Settings) -> list[DocumentChunk]:
-    """The pages the search finds for the object type, with their images, then the best passages of documents without
+    """The pages the search finds for the object type and the picture pages near them, with their images, then the best passages of documents without
     pages; whatever `evidence_reading` says. Blocking."""
     wanted = [d for d in documents if not object_type.doc_types or any(same_kind(d.doc_type, t) for t in object_type.doc_types)]
     paged = [d for d in wanted if d.page_breaks]
     unpaged = [d for d in wanted if not d.page_breaks]
     pages = settings.model_copy(update={"evidence_max_pages": object_type.max_pages})
     found = ranked_pages(_search(object_type, paged, pages, passages_wanted(pages)), paged, pages)
+    found = with_picture_pages(found, paged)
     return with_images([*found, *_search(object_type, unpaged, settings, MAX_UNPAGED_PASSAGES)], wanted)
 
 
@@ -150,8 +154,9 @@ async def _read(
     question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[ObjectReading]
 ) -> tuple[ObjectReading, LLMUsage] | None:
     try:
-        return await llm.complete_structured(system=_SYSTEM, prompt=_prompt(question, evidence), output_model=answer,
-                                             max_tokens=MAX_ANSWER_TOKENS, **image_option(evidence))
+        async with asyncio.timeout(READING_SECONDS):
+            return await llm.complete_structured(system=_SYSTEM, prompt=_prompt(question, evidence), output_model=answer,
+                                                 max_tokens=MAX_ANSWER_TOKENS, **image_option(evidence))
     except Exception:  # noqa: BLE001 -- any failure: the caller reads less at once, then reports the fields as failed
         # shortcut: the failed call's token usage is not counted (the error carries none), as in the field graph
         logger.warning("reading %s of %s failed on %d blocks", question.object_type.type_id, question.company_name,

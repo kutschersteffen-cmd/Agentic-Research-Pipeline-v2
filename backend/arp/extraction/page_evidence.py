@@ -17,6 +17,10 @@ logger = logging.getLogger(__name__)
 
 PASSAGES_PER_PAGE = 4  # passages the search is asked for per page wanted: several of them often share a page
 MAX_PASSAGES = 50
+MAX_PICTURE_PAGES = 6  # per document and object type
+SPARSE_CHARS = 300  # of text on a page: a heading and a footnote
+PICTURE_SHARE = 0.2  # of the page's area
+CHART_STROKES = 100
 
 
 class PageChunk(DocumentChunk):
@@ -61,6 +65,43 @@ def _page(doc: SourceDocument, page: int) -> PageChunk:
     return PageChunk(
         chunk_id=f"page:{doc.doc_id}:{page}", doc_id=doc.doc_id, company_id=doc.company_id, doc_type=doc.doc_type,
         page=page, page_start=page, page_end=page, text=doc.full_text[start:end], char_start=start, char_end=end)
+
+
+def with_picture_pages(found: list[DocumentChunk], documents: list[SourceDocument]) -> list[DocumentChunk]:
+    """`found` plus the pages whose content is a picture or a drawing: they hold too little text for any search to find
+    them, so the `MAX_PICTURE_PAGES` of each document that stand nearest to a page found are read as images. Blocking."""
+    taken: dict[str, list[int]] = {}
+    for c in found:
+        if isinstance(c, PageChunk):
+            taken.setdefault(c.doc_id, []).append(c.page)
+    extra = []
+    for doc in documents:
+        near = taken.get(doc.doc_id, [])
+        pages = [p for p in _picture_pages(doc) if p not in near] if near else []
+        extra += [_page(doc, p) for p in sorted(pages, key=lambda p: min(abs(p - n) for n in near))[:MAX_PICTURE_PAGES]]
+    return [*found, *extra]
+
+
+def _picture_pages(doc: SourceDocument) -> list[int]:
+    """The pages after the cover with little text of their own and a large picture, or a chart drawn in many strokes."""
+    bounds = [0, *page_starts(doc), len(doc.full_text)]
+    sparse = [p for p in range(2, len(bounds)) if len(doc.full_text[bounds[p - 1]:bounds[p]].strip()) < SPARSE_CHARS]
+    path = doc.local_path
+    if not sparse or not path or not path.lower().endswith(".pdf") or not Path(path).is_file():
+        return []
+    try:
+        import pymupdf
+
+        with pymupdf.open(path) as pdf:
+            return [p for p in sparse if p <= len(pdf) and _is_picture(pdf[p - 1])]
+    except Exception:  # noqa: BLE001 -- without the extra or with a broken file the search's pages are all there is
+        logger.warning("the picture pages of %s are not known", path, exc_info=True)
+        return []
+
+
+def _is_picture(page) -> bool:
+    shown = sum(abs((x1 - x0) * (y1 - y0)) for x0, y0, x1, y1 in (i["bbox"] for i in page.get_image_info()))
+    return shown >= PICTURE_SHARE * abs(page.rect.width * page.rect.height) or len(page.get_drawings()) >= CHART_STROKES
 
 
 def with_images(evidence: list[DocumentChunk], documents: list[SourceDocument]) -> list[DocumentChunk]:

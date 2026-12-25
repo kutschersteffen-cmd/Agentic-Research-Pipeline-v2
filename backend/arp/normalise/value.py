@@ -34,6 +34,8 @@ _CURRENCY_NAME = re.compile(r"(?:u\.?s\.?\s+)?dollars?|euros?", re.IGNORECASE)
 _SCALE_BEFORE_CURRENCY = re.compile(r"\b([TkKM])(?=€|(?:EUR|USD|GBP|CHF)\b)")  # "TEUR", "T€", "kEUR", "MEUR"
 _SCALE_AFTER_CURRENCY = re.compile(r"([$€£¥]|\b(?:EUR|USD|GBP|CHF))(?=(?:k|m|mn|mm|bn|mio|mrd)\b)", re.IGNORECASE)  # "$M", "€bn"
 _PREFIX_SCALE = {"T": "thousand ", "k": "thousand ", "K": "thousand ", "M": "million "}
+_YEARLY = re.compile(r"\s*(?:/|\bper\b)\s*(?:years?|yr|a|annum)\s*$|[\s,]*(?:\bp\.?\s?a\b\.?|\bannually|\byearly)\s*$", re.IGNORECASE)
+PER_YEAR = "per year"  # the key of `unit_texts` for a field that holds a yearly amount: "tCO2e/year", "MWh p.a." are its tCO2e, MWh
 _PER_UNIT_FIELD = re.compile(r"share|\beps\b|dividend|aktie|\bper\b|price|\barpu\b", re.IGNORECASE)
 
 
@@ -198,11 +200,28 @@ def _in_currency(base: str | None, currency: str | None) -> str | None:
     return currency if currency and (base is None or base == "$" or _DOLLAR_NAME.fullmatch(base)) else base
 
 
+def without_year(unit_text: str) -> str:
+    return _YEARLY.sub("", unit_text)
+
+
+def _unit_as_meant(field: FieldDefinition, unit_text: str | None) -> str | None:
+    """The unit text as this field means it: what its `unit_texts` say a printed text or a scale word in it stands for."""
+    if not unit_text or not field.check_config.unit_texts:
+        return unit_text
+    meant = field.check_config.unit_texts
+    if unit_text.strip() in meant:
+        unit_text = meant[unit_text.strip()]
+    else:  # a scale word counts beside any currency: "m" -> "million" reads "EUR m", "€m" and "SEKm"
+        for word in filter(lookup_scale, meant):
+            unit_text = re.sub(rf"(?:(?<=[$€£¥])|(?<=\b[A-Z]{{3}})|\b){re.escape(word)}(?!\w)", f" {meant[word]}", unit_text).strip()
+    return without_year(unit_text) if PER_YEAR in meant else unit_text
+
+
 def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None, currency: str | None):
     """(canonical_value, canonical_unit, scale_applied, FxRate | None); raises _CheckFailed."""
     if field.unit is None and _is_duration(pv.unit_text):  # a year takes no scale: "cut 5 million tonnes by 2030"
         return value, pv.unit_text, 1.0, None
-    unit_text = pv.unit_text or unit_from_raw(pv.raw_value_text, duration=_is_duration(field.unit))
+    unit_text = _unit_as_meant(field, pv.unit_text or unit_from_raw(pv.raw_value_text, duration=_is_duration(field.unit)))
     scale, base = _stated_scale(unit_text, pv.raw_value_text)
     is_money = field.data_type == FieldDataType.CURRENCY_AMOUNT
     if scale != 1.0 and not is_money and _CURRENCY_NAME.fullmatch(base or ""):

@@ -34,8 +34,15 @@ class Conversion:
 _DIGITS = str.maketrans("₂²³", "223")
 
 
+_THOUSANDS = re.compile(r"^([$€£]|[A-Z]{3}) ?['’]?000s?$")  # "€000", "EUR '000"
+# The many spellings of "CO2 equivalent" read as the table's one: "CO2 eq.", "CO2-eq", "CO2 equivalents", "CO2 e".
+_CO2E = re.compile(r"\bCO2[ -]?e(?:q\b\.?|quivalents?\b)?(?![a-z])|(?<=[a-z]CO2)[ -]?e(?:q\b\.?|quivalents?\b)?(?![a-z])", re.IGNORECASE)
+
+
 def _clean(text: str) -> str:
-    return re.sub(r"\s+", " ", text.translate(_DIGITS)).strip()
+    text = re.sub(r"\s+", " ", text.translate(_DIGITS)).strip()
+    text = _THOUSANDS.sub(r"thousand \1", text)
+    return _CO2E.sub(lambda m: "CO2e" if m[0][:3].upper() == "CO2" else "e", text)
 
 
 def _norm(text: str) -> str:

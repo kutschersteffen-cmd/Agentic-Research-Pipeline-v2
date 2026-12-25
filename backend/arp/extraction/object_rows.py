@@ -8,13 +8,15 @@ import math
 import re
 import unicodedata
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from pathlib import Path
 
 from arp.checks.numeric import candidates
 from arp.extraction.object_reading import FactDraft, ObjectDraft
 from arp.grounding import ground_citations
 from arp.normalise.currency import printed_currency
 from arp.normalise.locale import citation_decimal
+from arp.normalise.units import lookup_unit
 from arp.normalise.value import NUMERIC, TypedValue, printed_amount, typed_value
 from arp.retrieval.evidence import contains_phrase
 from arp.schemas.common import Citation, DocumentChunk, ProvenanceInfo, SourceDocument
@@ -23,6 +25,9 @@ from arp.schemas.object_types import BASIS_PREFIX, DISTINGUISH, ObjectType
 from arp.schemas.review import ReasonCode
 
 MAX_SLUG = 60
+MIN_ROW_WORDS, ROW_WORDS_SHARE = 5, 0.9  # a table row found on its page word by word (`_by_words`)
+_WORD = re.compile(r"\w[\w.,%/-]*\w|\w")
+_ISIN = re.compile(r"\b[A-Z]{2}[A-Z0-9]{9}\d\b")
 _YES_NO = {"yes": True, "true": True, "no": False, "false": False}
 
 
@@ -114,12 +119,20 @@ def _fact(obj: ObjectDraft, draft: FactDraft, ctx: RowContext) -> Fact:
     typed = typed_value(spec, printed, fiscal_year_end=ctx.fiscal_year_end, planned={ctx.latest_period} - {None},
                         decimal=citation_decimal([citation], ctx.documents_by_id),
                         currency=printed_currency(printed, ctx.documents_by_id, {b.chunk_id: b for b in ctx.evidence}))
+    if spec.data_type == FieldDataType.CURRENCY_AMOUNT and typed.canonical_value is not None and not _is_money(typed.canonical_unit):
+        typed = replace(typed, canonical_value=None, canonical_unit=None, reasons=[*typed.reasons, ReasonCode.CHECK_FAILED],
+                        notes=[*typed.notes, "No currency was read."])  # 52 without "USD m" would count as 52
     given = draft.answers.model_dump() if draft.answers else {}
     return Fact(
         field=spec, object_name=obj.name, slug=slug_of(obj.name, obj.same_as, ctx.known),
         answers={k: given[k] for k in DISTINGUISH if given.get(k) in spec.distinguish.get(k, ())},
         typed=typed, printed=printed, citation=citation, grounded=citation.grounded and _quote_has_value(spec, typed, draft.quote),
         year_missing=ctx.object_type.dated and year is None)
+
+
+def _is_money(unit: str | None) -> bool:
+    info = lookup_unit(unit) if unit else None
+    return info is not None and info.dimension == "currency"
 
 
 def _as_type(value: str | float | bool, spec: FieldDefinition) -> str | float | bool:
@@ -138,8 +151,30 @@ def _located(draft: FactDraft, ctx: RowContext) -> Citation:
         (found,) = ground_citations([cite], ctx.documents_by_id, ctx.fuzzy_threshold, passages={block.chunk_id: block})
         if found.grounded:
             return found
+    if by_words := next((c for b in blocks if b.page and b.page == draft.page and (c := _by_words(cite, draft, b, ctx.documents_by_id[b.doc_id]))), None):
+        return by_words
     # nowhere: the reviewer still sees the quote, under the document whose page the model named
     return cite.model_copy(update={"doc_id": blocks[0].doc_id, "doc_type": blocks[0].doc_type, "passage_id": None})
+
+
+def _by_words(cite: Citation, draft: FactDraft, block: DocumentChunk, doc: SourceDocument) -> Citation | None:
+    """A table row whose cells the page's text holds in another order: the model copied the row from the image. It counts when
+    the printed value and nearly every word of the quote stand on the named page; the citation then points at the value."""
+    words = {w.casefold() for w in _WORD.findall(draft.quote)}
+    on_page = {m[0].casefold(): m for m in _WORD.finditer(block.text)}
+    share = len(words & on_page.keys()) / len(words) if words else 0.0
+    if len(words) < MIN_ROW_WORDS or share < ROW_WORDS_SHARE or not isinstance(draft.value, (int, float)):
+        return None
+    printed = next((w for w in _WORD.findall(draft.quote) if any(math.isclose(abs(float(draft.value)), abs(n), rel_tol=1e-9) for n in candidates(w))), None)
+    at = on_page.get(printed.casefold()) if printed else None
+    if at is None:
+        return None
+    start = block.char_start + at.start()
+    return cite.model_copy(update={
+        "doc_id": block.doc_id, "doc_type": block.doc_type, "passage_id": block.chunk_id, "page": block.page, "grounded": True,
+        "company_id": doc.company_id, "source_filename": Path(doc.local_path).name if doc.local_path else None,
+        "source_url": None if doc.local_path else doc.source_url, "content_key": doc.content_key, "parser_version": doc.parser_version,
+        "char_start": start, "char_end": start + len(at[0]), "span_text": at[0], "match_method": "fuzzy", "match_score": round(share, 3)})
 
 
 def _quote_has_value(spec: FieldDefinition, typed: TypedValue, quote: str) -> bool:
@@ -169,17 +204,38 @@ def _confirm(rows: list[_Row], second: list[Fact]) -> list[Fact]:
     for same_object in (True, False):
         for row in rows:
             match = None if row.confirmed else next(
-                (s for s in spare if (s.slug == row.fact.slug) == same_object and _agree(row.fact, s)), None)
+                (s for s in spare if _same_object(s, row.fact) == same_object and _agree(row.fact, s)), None)
             if match:
                 row.confirmed, row.note = True, "Both readings agree."
                 spare.remove(match)
+    for row in rows:  # one fact, not two, when a reading left a distinction open: the row still waits for a person
+        match = None if row.confirmed else next((s for s in spare if _same_but_open(row.fact, s)), None)
+        if match:
+            row.note = "Both readings have the value; only one says what it stands for."
+            spare.remove(match)
     return spare
+
+
+def _same_but_open(a: Fact, b: Fact) -> bool:
+    """The same value of the same object on the same page, where no answer contradicts another."""
+    if (a.field.field_id, a.typed.period_end, a.citation.page) != (b.field.field_id, b.typed.period_end, b.citation.page) or not _same_value(a, b):
+        return False
+    words = [set(f.slug.split("-")) for f in (a, b)]
+    return (_same_object(a, b) or words[0] <= words[1] or words[1] <= words[0]) and all(b.answers.get(k, v) == v for k, v in a.answers.items())
 
 
 def _agree(a: Fact, b: Fact) -> bool:
     if (a.field.field_id, a.typed.period_end, a.answers) != (b.field.field_id, b.typed.period_end, b.answers) or not _same_value(a, b):
         return False
-    return a.slug == b.slug or _same_place(a.citation, b.citation)  # equal values recur between objects: 25 % of two metrics
+    return _same_object(a, b) or _same_place(a.citation, b.citation)  # equal values recur between objects: 25 % of two metrics
+
+
+def _same_object(a: Fact, b: Fact) -> bool:
+    """The same name, or one security: one reading names a bond by its ISIN, the other by its coupon and quotes the ISIN."""
+    if a.slug == b.slug:
+        return True
+    one, other = ({*_ISIN.findall(f.object_name), *_ISIN.findall(f.citation.quote)} for f in (a, b))
+    return len(one) == 1 and one == other
 
 
 def _same_place(a: Citation, b: Citation) -> bool:

@@ -1430,7 +1430,8 @@ export interface paths {
         put?: never;
         /**
          * Start Calibration
-         * @description Reads the project's reviewed runs and proposes rule changes (no model call); poll `GET .../calibration/{id}`.
+         * @description Reads the project's reviewed runs and checked values and proposes changes; a model is asked only with `wording`. Poll
+         *     `GET .../calibration/{id}`.
          */
         post: operations["start_calibration_api_argus_projects__project_id__calibration_post"];
         delete?: never;
@@ -1486,6 +1487,30 @@ export interface paths {
         /** Get Calibration */
         get: operations["get_calibration_api_argus_projects__project_id__calibration__calibration_id__get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/checked-values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Checked Values
+         * @description The values people looked up in the reports, which the project's runs are measured against.
+         */
+        get: operations["get_checked_values_api_argus_projects__project_id__checked_values_get"];
+        /**
+         * Put Checked Values
+         * @description Replaces the project's checked values.
+         */
+        put: operations["put_checked_values_api_argus_projects__project_id__checked_values_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -27053,10 +27078,23 @@ export interface components {
         Calibration: {
             /** Calibration Id */
             calibration_id: string;
+            /**
+             * Cost Usd
+             * @description Of the model calls the analysis itself made.
+             * @default 0
+             */
+            cost_usd: number;
             /** Error */
             error?: string | null;
+            /**
+             * Errors
+             * @description At most 200, of the learning values only.
+             */
+            errors?: components["schemas"]["OpenError"][];
             /** Finished At */
             finished_at?: string | null;
+            /** @description Null when no finished run read a company with a checked value. */
+            measured?: components["schemas"]["Measured"] | null;
             /**
              * Proposals
              * @default []
@@ -27075,6 +27113,18 @@ export interface components {
              */
             status: "running" | "done" | "failed";
         };
+        /**
+         * CalibrationStart
+         * @description `POST /api/argus/projects/{id}/calibration`.
+         */
+        CalibrationStart: {
+            /**
+             * Wording
+             * @description Also ask the check model for better instructions and search terms; this costs money.
+             * @default false
+             */
+            wording: boolean;
+        };
         /** CalibrationStarted */
         CalibrationStarted: {
             /** Calibration Id */
@@ -27086,6 +27136,33 @@ export interface components {
              */
             status: "running";
         };
+        /**
+         * OpenError
+         * @description One error of the newest measured run and who can remove it.
+         */
+        OpenError: {
+            /**
+             * Cause
+             * @enum {string}
+             */
+            cause: "page_not_found" | "picture_page" | "value_missed" | "wrong_answer" | "wrong_year" | "unit" | "wrong_value" | "unsure";
+            /** Company */
+            company: string;
+            /** Detail */
+            detail: string;
+            /** Expected */
+            expected: string;
+            /** Field Id */
+            field_id: string;
+            /**
+             * Fix
+             * @description `proposal`: one of this analysis may remove it; `wording`: an analysis that asks a model may; `person`: someone has to decide.
+             * @enum {string}
+             */
+            fix: "proposal" | "wording" | "person";
+            /** Read */
+            read: string | null;
+        };
         /** Proposal */
         Proposal: {
             /** Change */
@@ -27094,13 +27171,16 @@ export interface components {
             };
             /** Evidence */
             evidence: string[];
-            /** Field Id */
+            /**
+             * Field Id
+             * @description Empty for a change of the tools, which concerns every field.
+             */
             field_id: string;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "widen_check" | "always_review" | "verifier_disagrees";
+            kind: "widen_check" | "always_review" | "verifier_disagrees" | "unit_text" | "instruction" | "search_terms" | "tools" | "tools_to_try";
             /** Proposal Id */
             proposal_id: string;
             /** Sentence */
@@ -27195,6 +27275,47 @@ export interface components {
             doc_type: components["schemas"]["DocType"];
             /** Title */
             title: string;
+        };
+        /**
+         * CheckedValues
+         * @description `PUT /api/argus/projects/{id}/checked-values`: replaces the whole list.
+         */
+        CheckedValues: {
+            /** Values */
+            values: components["schemas"]["CheckedFact"][];
+        };
+        /**
+         * Measured
+         * @description What one run got right. `learning` and `held_out` never mix: proposals may only come from the first.
+         */
+        Measured: {
+            /**
+             * Causes
+             * @description Cause -> how many errors of the learning values it explains.
+             */
+            causes: {
+                [key: string]: number;
+            };
+            /**
+             * Companies
+             * @description Companies of the run that have a checked value.
+             */
+            companies: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /**
+             * Fields
+             * @description Field id -> its counts, learning and held-out values together.
+             */
+            fields: {
+                [key: string]: components["schemas"]["Tally"];
+            };
+            held_out: components["schemas"]["Tally"];
+            learning: components["schemas"]["Tally"];
+            /** Run Id */
+            run_id: string;
+            /** Seconds */
+            seconds: number;
         };
         /**
          * Addon
@@ -27665,6 +27786,12 @@ export interface components {
         /** CalibrationStatus */
         CalibrationStatus: {
             /**
+             * Checked
+             * @description Values saved for the project to measure its runs against; one is enough for an analysis.
+             * @default 0
+             */
+            checked: number;
+            /**
              * Needed
              * @default 20
              */
@@ -27703,6 +27830,20 @@ export interface components {
             values: number;
         };
         /**
+         * DraftRules
+         * @description The rules of a workbench candidate: every change a proposal of the calibration can make to the schema.
+         */
+        DraftRules: {
+            /** Fields */
+            fields?: {
+                [key: string]: components["schemas"]["FieldWording"];
+            };
+            /** Object Types */
+            object_types?: {
+                [key: string]: components["schemas"]["ObjectTypeChange"];
+            };
+        };
+        /**
          * FieldChange
          * @description What the rules save may change on one field. A key that is null keeps the field's value; the given keys of
          *     `check_config` are merged over the stored ones, and a null inside it clears that key.
@@ -27716,6 +27857,36 @@ export interface components {
             } | null;
             /** Rules */
             rules?: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"] | components["schemas"]["FormulaRule"])[] | null;
+        };
+        /**
+         * FieldWording
+         * @description What the workbench may also change on one field: the words the model reads.
+         */
+        FieldWording: {
+            /** Auto Accept Min */
+            auto_accept_min?: number | null;
+            /** Check Config */
+            check_config?: {
+                [key: string]: unknown;
+            } | null;
+            /** Description */
+            description?: string | null;
+            /** Extraction Instructions */
+            extraction_instructions?: string | null;
+            /** Rules */
+            rules?: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"] | components["schemas"]["FormulaRule"])[] | null;
+        };
+        /**
+         * ObjectTypeChange
+         * @description What may change on how an object type is searched and explained; a null key keeps its value.
+         */
+        ObjectTypeChange: {
+            /** Description */
+            description?: string | null;
+            /** Max Pages */
+            max_pages?: number | null;
+            /** Search Queries */
+            search_queries?: string[] | null;
         };
         /** RulesBody */
         RulesBody: {
@@ -28048,7 +28219,7 @@ export interface components {
          */
         Variant: {
             review?: components["schemas"]["ReviewRules"] | null;
-            rules?: components["schemas"]["RulesBody"] | null;
+            rules?: components["schemas"]["DraftRules"] | null;
             settings?: components["schemas"]["ProjectSettings"] | null;
         };
         /** VariantRun */
@@ -28057,6 +28228,8 @@ export interface components {
             cost_usd: number;
             /** @description Null until both runs have finished. */
             counts: components["schemas"]["Counts"] | null;
+            /** @description Against the project's checked values; left out without one. */
+            measured?: components["schemas"]["Measured"] | null;
             /** Run Id */
             run_id: string;
         };
@@ -28069,6 +28242,107 @@ export interface components {
             status: "running";
             /** Workbench Id */
             workbench_id: string;
+        };
+        /**
+         * CheckedFact
+         * @description One value a person looked up in the report. `right` False: a value ARP read that the report does not support.
+         */
+        CheckedFact: {
+            /**
+             * Answers
+             * @description What the value stands for, e.g. level, share, timing.
+             */
+            answers?: {
+                [key: string]: string;
+            };
+            /** Checked By */
+            checked_by: string;
+            /** Company Id */
+            company_id: string;
+            /** Fact Id */
+            fact_id: string;
+            /** Field Id */
+            field_id: string;
+            /**
+             * Held Out
+             * @description Measured only: no proposal may be made from it.
+             * @default false
+             */
+            held_out: boolean;
+            /**
+             * Name
+             * @description The object as the report calls it.
+             * @default
+             */
+            name: string;
+            /** Page */
+            page?: number | null;
+            /**
+             * Quote
+             * @default
+             */
+            quote: string;
+            /**
+             * Right
+             * @default true
+             */
+            right: boolean;
+            /**
+             * Unit
+             * @description Of a number: the canonical unit, the scale already applied.
+             */
+            unit?: string | null;
+            /** Value */
+            value: number | boolean | string;
+            /** Year */
+            year?: number | null;
+        };
+        /**
+         * Tally
+         * @description `found` and `missed` count checked values, `right`, `wrong` and `unchecked` count what the run read; the `sure_` ones
+         *     only the rows that would not go to a person.
+         */
+        Tally: {
+            /**
+             * Found
+             * @default 0
+             */
+            found: number;
+            /**
+             * Missed
+             * @default 0
+             */
+            missed: number;
+            /**
+             * Right
+             * @default 0
+             */
+            right: number;
+            /**
+             * Sure Right
+             * @default 0
+             */
+            sure_right: number;
+            /**
+             * Sure Unchecked
+             * @default 0
+             */
+            sure_unchecked: number;
+            /**
+             * Sure Wrong
+             * @default 0
+             */
+            sure_wrong: number;
+            /**
+             * Unchecked
+             * @default 0
+             */
+            unchecked: number;
+            /**
+             * Wrong
+             * @default 0
+             */
+            wrong: number;
         };
         /** LibraryList */
         LibraryList: {
@@ -38432,6 +38706,13 @@ export interface components {
              * @default 0.01
              */
             sum_tolerance: number;
+            /**
+             * Unit Texts
+             * @description What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount.
+             */
+            unit_texts?: {
+                [key: string]: string;
+            };
         };
         /** DataPointSchema */
         DataPointSchema: {
@@ -47221,7 +47502,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CalibrationStart"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             202: {
@@ -47324,6 +47609,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Calibration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_checked_values_api_argus_projects__project_id__checked_values_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckedValues"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_checked_values_api_argus_projects__project_id__checked_values_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckedValues"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckedValues"];
                 };
             };
             /** @description Validation Error */

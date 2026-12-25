@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Accuracy } from "../features/argus/projects/Accuracy";
 import { Missing } from "../features/argus/projects/Missing";
 import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { errorDetail } from "../lib/barrier";
@@ -51,8 +52,9 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
   const latest = useQuery(latestCalibrationQuery(id));
   const names = useQuery({ ...projectResultsQuery(id), enabled: !!project.schema_ref }).data?.fields;
   const [cid, setCid] = useState<string | null>(null);
+  const [wording, setWording] = useState(false);
 
-  const start = useMutation({ mutationFn: () => projectApi.startCalibration(id), onSuccess: (r) => setCid(r.calibration_id) });
+  const start = useMutation({ mutationFn: () => projectApi.startCalibration(id, wording), onSuccess: (r) => setCid(r.calibration_id) });
   const running = useQuery({
     queryKey: [...projectKeys.calibration(id), cid ?? ""],
     queryFn: () => projectApi.calibration(id, cid!),
@@ -67,19 +69,20 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
   const finishedId = finished?.calibration_id;
   useEffect(() => { if (finishedId) void queryClient.invalidateQueries({ queryKey: projectKeys.calibration(id), exact: true }); }, [finishedId, id, queryClient]);
 
-  const fieldName = (fieldId: string) => names?.find((f) => f.field_id === fieldId)?.name ?? fieldId;
+  const fieldName = (fieldId: string) => (fieldId === "" ? "Tools" : names?.find((f) => f.field_id === fieldId)?.name ?? fieldId);
   const busy = start.isPending || status === "running";
 
   if (!project.schema_ref) return <div className="aprj-body"><Missing project={project} what="This project has no schema yet." /></div>;
-  const enough = !!stats.data && stats.data.reviewed >= stats.data.needed;
+  const enough = !!stats.data && (stats.data.reviewed >= stats.data.needed || stats.data.checked > 0);
   return (
     <div className="aprj-body">
       {stats.isError && <LoadError what="The number of reviewed values" error={stats.error} />}
       {stats.data && !enough && latest.isSuccess && !shown && <NotEnough project={project} status={stats.data} />}
-      {(enough || shown) && <p className="muted">The analysis reads the corrections and check results of this project's reviewed runs and proposes rule changes. It changes nothing by itself.</p>}
+      {(enough || shown) && <p className="muted">The analysis reads this project's reviewed and checked values, says where its runs go wrong and proposes changes to rules, instructions, search terms and tools. It changes nothing by itself.</p>}
       {enough && canEdit && (
         <div className="row-actions aprj-save">
           <button type="button" className="primary-button" disabled={busy} aria-busy={busy} onClick={() => start.mutate()}><Icon name="Start" />Run analysis</button>
+          {!!stats.data?.checked && <label className="aprj-only"><input type="checkbox" checked={wording} disabled={busy} onChange={(e) => setWording(e.target.checked)} /> Also ask a model for better instructions and search terms (costs money)</label>}
           {start.isError && <span className="error-text" role="alert">{errorDetail(start.error)}</span>}
         </div>
       )}
@@ -89,10 +92,11 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
       {latest.isError && <LoadError what="The last analysis" error={latest.error} />}
 
       {enough && latest.isSuccess && !shown && status !== "running" && <p className="scr-empty">No analysis yet.</p>}
+      {shown?.measured && <Accuracy measured={shown.measured} errors={shown.errors} fieldName={fieldName} />}
       {shown && (
         <section aria-labelledby="aprj-cal-proposals">
           <h2 id="aprj-cal-proposals" className="aprj-sub">Proposals</h2>
-          <p className="muted">Read {shown.runs_read} {shown.runs_read === 1 ? "run" : "runs"}.</p>
+          <p className="muted">Read {shown.runs_read} {shown.runs_read === 1 ? "run" : "runs"}.{shown.cost_usd > 0 && ` The analysis cost ${shown.cost_usd.toFixed(2)} USD.`}</p>
           {shown.proposals.length === 0 && <p className="scr-empty">No proposals. The reviewed values give no reason to change a rule.</p>}
           {shown.proposals.length > 0 && (
             <div className="wb-scroll" role="region" aria-label="Proposed rule changes" tabIndex={0}>

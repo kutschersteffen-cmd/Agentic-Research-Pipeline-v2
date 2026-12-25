@@ -1,0 +1,631 @@
+{
+ "schema_id": "sch_facts_green_bonds",
+ "name": "Green bond facts",
+ "description": "Proceeds, use, region, impact and framework of an issuer's green bonds, one entry per bond, category or project its reports name.",
+ "sector_codes": [],
+ "doc_types": [
+  "sustainability_report",
+  "annual_report",
+  "other"
+ ],
+ "object_types": [
+  {
+   "type_id": "issue",
+   "name": "Green bond, issue year or portfolio",
+   "dated": true,
+   "standard_refs": [],
+   "description": "One object is what the report accounts for as a whole: one named green bond (name it by its ISIN when printed, else by coupon and maturity), all green bonds issued in one year, or all green bonds of the issuer together (name it 'Green bond portfolio').",
+   "search_queries": [
+    "green bonds outstanding ISIN net proceeds amount issued",
+    "total amount allocated to eligible green projects",
+    "unallocated proceeds balance",
+    "share of refinancing and new financing",
+    "external review limited assurance report auditor",
+    "EU Taxonomy alignment share of the green portfolio",
+    "green finance framework second party opinion",
+    "ICMA Green Bond Principles use of proceeds project evaluation management of proceeds reporting"
+   ],
+   "counter_queries": [
+    "proceeds have not been allocated yet"
+   ],
+   "features": [
+    {
+     "id": "gbf_isin",
+     "name": "ISIN",
+     "type": "string",
+     "definition": "The ISIN of the bond, 12 characters. Only for an object that is one named bond.",
+     "keywords": [
+      "ISIN"
+     ]
+    },
+    {
+     "id": "gbf_net_proceeds",
+     "name": "Net proceeds",
+     "type": "currency_amount",
+     "definition": "Amount the bond raised, after costs when the report says so, else the amount issued. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "keywords": [
+      "net proceeds",
+      "issue size",
+      "amount issued",
+      "principal amount"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     }
+    },
+    {
+     "id": "gbf_allocated",
+     "name": "Allocated amount",
+     "type": "currency_amount",
+     "definition": "Proceeds allocated to eligible green projects up to the reporting date, in total. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "not_to_use": "The amount of one project category, the size of the eligible asset pool, or proceeds still to be allocated.",
+     "keywords": [
+      "allocated",
+      "amount allocated",
+      "allocation of proceeds"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     }
+    },
+    {
+     "id": "gbf_eligible_assets",
+     "name": "Eligible green assets",
+     "type": "currency_amount",
+     "definition": "Total value of the assets or loans that are eligible for the green bonds, when the report states it apart from the allocated amount. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "keywords": [
+      "eligible green assets",
+      "eligible portfolio",
+      "green asset pool"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     }
+    },
+    {
+     "id": "gbf_unallocated",
+     "name": "Unallocated amount",
+     "type": "currency_amount",
+     "definition": "Proceeds not yet allocated at the reporting date. Zero when the report says the proceeds are fully allocated. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "keywords": [
+      "unallocated proceeds",
+      "fully allocated",
+      "balance of unallocated"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     }
+    },
+    {
+     "id": "gbf_refinancing_share",
+     "name": "Share of refinancing",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Share of the allocated proceeds that refinanced existing projects rather than new ones. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "refinancing",
+      "new financing"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     }
+    },
+    {
+     "id": "gbf_reference_amount",
+     "name": "Amount the impact is stated for",
+     "type": "currency_amount",
+     "definition": "The amount of financing the report relates its impact figures to: the total of the column beside the impact figures, or the amount named in their heading. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "keywords": [
+      "impact report",
+      "share of financing",
+      "eligible project cost",
+      "signed amount"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     }
+    },
+    {
+     "id": "gbf_taxonomy_aligned_share",
+     "name": "Share aligned with the EU Taxonomy",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Share of the green bond proceeds or of the green portfolio that the report calls aligned with the EU Taxonomy. 100 % when it says that all of it is aligned. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "not_to_use": "The share of the whole company's revenue, CapEx or balance sheet, or a share that is only eligible.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "EU Taxonomy",
+      "taxonomy-aligned",
+      "taxonomy alignment"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     }
+    },
+    {
+     "id": "gbf_reporting_date",
+     "name": "Reporting date",
+     "type": "string",
+     "definition": "The date the allocation figures are for, as printed.",
+     "keywords": [
+      "as at",
+      "as of",
+      "reporting period"
+     ]
+    },
+    {
+     "id": "gbf_external_review",
+     "name": "External review of the report",
+     "type": "string",
+     "definition": "Who checked the report and how, in a few words, for example the auditor's name and 'limited assurance'.",
+     "keywords": [
+      "limited assurance",
+      "independent",
+      "verification",
+      "auditor"
+     ]
+    },
+    {
+     "id": "gbf_impact_method",
+     "name": "How the impact is calculated",
+     "type": "string",
+     "definition": "In at most 25 words: the baseline or grid factor behind the avoided emissions.",
+     "keywords": [
+      "methodology",
+      "baseline",
+      "grid emission factor"
+     ]
+    },
+    {
+     "id": "gbf_data_coverage",
+     "name": "Share of the portfolio with impact data",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Share of the financed portfolio the impact figures cover, when stated.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "coverage",
+      "data available for"
+     ]
+    },
+    {
+     "id": "gbf_restated",
+     "name": "Figures restated",
+     "type": "boolean",
+     "definition": "True when the report says that figures of an earlier year were corrected or restated.",
+     "keywords": [
+      "restated",
+      "corrected",
+      "recalculated"
+     ]
+    }
+   ],
+   "max_pages": 20
+  },
+  {
+   "type_id": "use",
+   "name": "Use of proceeds",
+   "dated": false,
+   "standard_refs": [],
+   "description": "One object is one line of the table that splits the proceeds or the green portfolio over project categories or projects. Name it as printed. Take the finest split the report gives, each line once, and no totals or subtotals.",
+   "search_queries": [
+    "use of proceeds by category table",
+    "allocation by eligible category amount",
+    "green buildings renewable energy clean transportation allocated amount",
+    "breakdown of the eligible green portfolio",
+    "project list amount allocated"
+   ],
+   "counter_queries": [
+    "proceeds have not been allocated yet"
+   ],
+   "features": [
+    {
+     "id": "gbf_use_amount",
+     "name": "Amount used",
+     "type": "currency_amount",
+     "definition": "Amount allocated to this category or project. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "not_to_use": "A total or subtotal over several lines, the total project cost, or the amount eligible when the allocated amount is printed too.",
+     "keywords": [
+      "allocated amount",
+      "allocation",
+      "use of proceeds"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     }
+    },
+    {
+     "id": "gbf_use_share",
+     "name": "Share used",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Share of the proceeds that went to this category or project, when the report prints a percentage. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "not_to_use": "A share you would have to calculate.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "% of allocated",
+      "share of proceeds"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     }
+    },
+    {
+     "id": "gbf_use_category",
+     "name": "Kind of use",
+     "type": "enum",
+     "definition": "What the money pays for. renewable_energy: wind, solar, hydro and other plants and their storage. power_grids: electricity transmission and distribution. green_buildings: buildings of any kind, also their renovation. clean_transport: rail, electric vehicles, charging, ships. energy_efficiency: savings outside buildings. water_waste: water, wastewater, waste, recycling. other: anything else. unallocated: not yet used.",
+     "values": [
+      "renewable_energy",
+      "power_grids",
+      "green_buildings",
+      "clean_transport",
+      "energy_efficiency",
+      "water_waste",
+      "other",
+      "unallocated"
+     ],
+     "keywords": [
+      "renewable energy",
+      "green buildings",
+      "clean transportation",
+      "energy efficiency",
+      "water",
+      "waste"
+     ]
+    }
+   ],
+   "max_pages": 20
+  },
+  {
+   "type_id": "region",
+   "name": "Region of the projects",
+   "dated": false,
+   "standard_refs": [],
+   "description": "One object is one country or region the report splits the proceeds or projects over. Name it as printed.",
+   "search_queries": [
+    "geographic breakdown of allocated proceeds by country",
+    "allocation by region",
+    "projects located in"
+   ],
+   "counter_queries": [],
+   "features": [
+    {
+     "id": "gbf_region_amount",
+     "name": "Amount in the region",
+     "type": "currency_amount",
+     "definition": "Amount allocated to projects in this country or region. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "keywords": [
+      "by country",
+      "by region",
+      "geographical"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     }
+    },
+    {
+     "id": "gbf_region_share",
+     "name": "Share in the region",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Share of the proceeds in this country or region as printed. 100 % when the report says that all projects are in one country. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "not_to_use": "A share you would have to calculate, or the country the company is based in.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "% by country",
+      "located in"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     }
+    }
+   ],
+   "max_pages": 12
+  },
+  {
+   "type_id": "impact",
+   "name": "Impact of the projects",
+   "dated": true,
+   "standard_refs": [],
+   "description": "One object is one line of the impact table: a project category, a project, or the total when the report gives no split. Name it as printed. When a figure is given per bond, name the bond in the object too.",
+   "search_queries": [
+    "avoided emissions tCO2e per year",
+    "annual GHG emissions avoided impact table",
+    "installed renewable energy capacity MW",
+    "renewable energy generation MWh per year",
+    "annual energy savings MWh",
+    "impact indicators green buildings"
+   ],
+   "counter_queries": [
+    "impact cannot be reported yet"
+   ],
+   "features": [
+    {
+     "id": "gbf_avoided_co2",
+     "name": "Avoided emissions per year",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Greenhouse gas emissions the projects avoid or reduce in one year, as the report states them. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, whole_project when it is the whole project although the bonds paid for a part. timing: expected for an estimate made in advance, measured for a result of a past year.",
+     "not_to_use": "A total over several years or the whole life of the projects, an intensity per euro or square metre, or the emissions the projects still cause.",
+     "keywords": [
+      "avoided emissions",
+      "CO2 savings",
+      "GHG emissions avoided",
+      "reduction of CO2"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ],
+      "share": [
+       "financed",
+       "whole_project"
+      ],
+      "timing": [
+       "expected",
+       "measured"
+      ]
+     }
+    },
+    {
+     "id": "gbf_capacity",
+     "name": "Renewable energy capacity",
+     "type": "number",
+     "unit": "MW",
+     "definition": "Installed capacity of the renewable energy projects. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, whole_project when it is the whole project although the bonds paid for a part. timing: expected for an estimate made in advance, measured for a result of a past year.",
+     "not_to_use": "Capacity of power lines, substations or batteries.",
+     "keywords": [
+      "installed capacity",
+      "MW",
+      "renewable capacity"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ],
+      "share": [
+       "financed",
+       "whole_project"
+      ],
+      "timing": [
+       "expected",
+       "measured"
+      ]
+     }
+    },
+    {
+     "id": "gbf_generation",
+     "name": "Renewable energy generated per year",
+     "type": "number",
+     "unit": "MWh",
+     "definition": "Electricity or heat from renewable sources the projects generate in one year. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, whole_project when it is the whole project although the bonds paid for a part. timing: expected for an estimate made in advance, measured for a result of a past year.",
+     "not_to_use": "Energy that is transmitted or distributed, or a total over several years.",
+     "keywords": [
+      "annual generation",
+      "MWh",
+      "renewable energy produced"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ],
+      "share": [
+       "financed",
+       "whole_project"
+      ],
+      "timing": [
+       "expected",
+       "measured"
+      ]
+     }
+    },
+    {
+     "id": "gbf_energy_savings",
+     "name": "Energy saved per year",
+     "type": "number",
+     "unit": "MWh",
+     "definition": "Energy the projects save in one year. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, whole_project when it is the whole project although the bonds paid for a part. timing: expected for an estimate made in advance, measured for a result of a past year.",
+     "not_to_use": "Energy use after the project, or a total over several years.",
+     "keywords": [
+      "energy savings",
+      "MWh saved",
+      "annual energy savings"
+     ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ],
+      "share": [
+       "financed",
+       "whole_project"
+      ],
+      "timing": [
+       "expected",
+       "measured"
+      ]
+     }
+    }
+   ],
+   "max_pages": 20
+  },
+  {
+   "type_id": "sdg",
+   "name": "Sustainable Development Goal",
+   "dated": false,
+   "standard_refs": [],
+   "description": "One object is one UN Sustainable Development Goal the report links to its green bonds or their projects. Name it 'SDG' and its number.",
+   "search_queries": [
+    "contribution to UN Sustainable Development Goals",
+    "SDG 7 SDG 11 SDG 13 eligible categories"
+   ],
+   "counter_queries": [],
+   "features": [
+    {
+     "id": "gbf_sdg",
+     "name": "Number of the goal",
+     "type": "number",
+     "definition": "The number of the goal, 1 to 17. A target such as 7.2 counts as goal 7.",
+     "not_to_use": "A goal the company names only for its business as a whole.",
+     "range": [
+      1,
+      17
+     ],
+     "keywords": [
+      "SDG",
+      "Sustainable Development Goal"
+     ]
+    }
+   ],
+   "max_pages": 12
+  },
+  {
+   "type_id": "framework",
+   "name": "Green finance framework",
+   "dated": false,
+   "standard_refs": [],
+   "description": "One object is the green bond or green finance framework the report refers to. Name it as printed.",
+   "search_queries": [
+    "green finance framework date updated",
+    "second party opinion provider",
+    "aligned with ICMA Green Bond Principles four core components"
+   ],
+   "counter_queries": [],
+   "features": [
+    {
+     "id": "gbf_framework_date",
+     "name": "Date of the framework",
+     "type": "string",
+     "definition": "Month and year, or the year, of the framework.",
+     "keywords": [
+      "framework"
+     ]
+    },
+    {
+     "id": "gbf_opinion_provider",
+     "name": "Provider of the second party opinion",
+     "type": "string",
+     "definition": "The firm that gave the second party opinion.",
+     "keywords": [
+      "second party opinion",
+      "SPO"
+     ]
+    },
+    {
+     "id": "gbf_opinion_date",
+     "name": "Date of the second party opinion",
+     "type": "string",
+     "definition": "Date of the opinion as printed.",
+     "keywords": [
+      "second party opinion"
+     ]
+    },
+    {
+     "id": "gbf_pillar_use",
+     "name": "Principles: use of proceeds described",
+     "type": "boolean",
+     "definition": "True when the report or framework text describes which projects are eligible.",
+     "keywords": [
+      "use of proceeds"
+     ]
+    },
+    {
+     "id": "gbf_pillar_selection",
+     "name": "Principles: project selection described",
+     "type": "boolean",
+     "definition": "True when the text describes how projects are evaluated and selected.",
+     "keywords": [
+      "project evaluation and selection"
+     ]
+    },
+    {
+     "id": "gbf_pillar_management",
+     "name": "Principles: management of proceeds described",
+     "type": "boolean",
+     "definition": "True when the text describes how proceeds are tracked and held until used.",
+     "keywords": [
+      "management of proceeds"
+     ]
+    },
+    {
+     "id": "gbf_pillar_reporting",
+     "name": "Principles: reporting described",
+     "type": "boolean",
+     "definition": "True when the text commits to allocation or impact reporting.",
+     "keywords": [
+      "reporting"
+     ]
+    }
+   ],
+   "max_pages": 12
+  }
+ ]
+}

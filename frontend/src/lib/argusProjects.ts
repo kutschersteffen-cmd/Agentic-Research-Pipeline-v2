@@ -3,7 +3,7 @@ import { API_BASE, downloadFile } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { MODES, OCR, PARSERS, READINGS, RERANKERS, SEARCHES } from "./argusProfiles";
 import type {
-  ArgusProfileOverrides, ArgusProfileSettings, Bond, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, HeldBond, Project, ProjectMatrix,
+  ArgusProfileOverrides, ArgusProfileSettings, Bond, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, HeldBond, Measured, Project, ProjectMatrix,
   ProjectPatch, ProjectReadiness, ProjectResults, ProjectSetupPatch, ProjectSource, ProjectSummary, ProjectTheme, ResolvedCompanies, ReviewRules, RunCompanyResult, RunManifest, RunPlan, RunStart, S, SchemaComparison, SchemaRef, SetupPreview,
 } from "../types";
 
@@ -19,12 +19,19 @@ export interface DryRow {
   company_id: string; company: string; field_id: string; field: string; a: DryCell; b: DryCell; differs: boolean;
   reference: { value: unknown; a_matches: boolean; b_matches: boolean } | null;
 }
-interface DryRunVariant { run_id: string; cost_usd: number; counts: { values: number; review: number; failed: number } | null }
+interface DryRunVariant { run_id: string; cost_usd: number; counts: { values: number; review: number; failed: number } | null; measured?: Measured | null }
 export interface DryRun { workbench_id: string; status: "running" | "done" | "failed"; variants: { A: DryRunVariant; B: DryRunVariant }; rows: DryRow[] }
 /** What the candidate changes; a null part keeps the project's own. */
 export type DryRunVariantBody = DryRunRequest["variant"];
 /** What a proposal's `change` carries (the generated type leaves it open): a workbench variant. */
-export type ProposalChange = { rules?: { fields: Record<string, { check_config?: Record<string, number | boolean | null> }> }; review?: ReviewRules };
+export type ProposalChange = {
+  rules?: {
+    fields?: Record<string, { check_config?: Record<string, number | boolean | null | Record<string, string>>; description?: string; extraction_instructions?: string }>;
+    object_types?: Record<string, { description?: string; search_queries?: string[]; max_pages?: number }>;
+  };
+  review?: ReviewRules;
+  settings?: Partial<ArgusProfileOverrides>;
+};
 /** What a dry run starts from: the candidate's own change, or a proposal of the latest calibration. */
 export type DryRunStart = DryRunVariantBody | { from_proposal: string };
 
@@ -65,7 +72,8 @@ export const projectApi = {
   readiness: (id: string, addon?: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/readiness", { params: { path: { project_id: id }, query: addon ? { addon } : {} } }).then((r) => unwrap(r) as ProjectReadiness),
   saveReview: (id: string, review: ReviewRules) => typedApi.PUT("/api/argus/projects/{project_id}/review-rules", { ...at(id), body: review as S["ReviewRules"] }).then((r) => unwrap(r) as Project),
-  startCalibration: (id: string) => typedApi.POST("/api/argus/projects/{project_id}/calibration", at(id)).then((r) => unwrap(r) as CalibrationStarted),
+  /** `wording`: also ask a model for better instructions and search terms, which costs money. */
+  startCalibration: (id: string, wording: boolean) => typedApi.POST("/api/argus/projects/{project_id}/calibration", { ...at(id), body: { wording } }).then((r) => unwrap(r) as CalibrationStarted),
   calibration: (id: string, cid: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/calibration/{calibration_id}", { params: { path: { project_id: id, calibration_id: cid } } }).then((r) => unwrap(r) as Calibration),
   /** The newest finished analysis, or `null` when there is none. */

@@ -7,9 +7,11 @@ from collections import Counter
 
 from pydantic import BaseModel, Field
 
+from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.domains.argus.projects.calibration import project_runs, read_values
+from arp.domains.argus.projects.measure import saved_values
 from arp.domains.argus.projects.model import Project
 from arp.schemas.common import JobStatus
 
@@ -28,6 +30,7 @@ class RunReviewShare(BaseModel):
 class CalibrationStatus(BaseModel):
     reviewed: int
     needed: int = NEEDED
+    checked: int = Field(default=0, description="Values saved for the project to measure its runs against; one is enough for an analysis.")
     runs: list[RunReviewShare] = Field(description="Finished runs with values, oldest first.")
 
 
@@ -53,10 +56,11 @@ def _share(run_id: str, field_ids: set[str], run_store: RunStore) -> RunReviewSh
     return RunReviewShare(run_id=run_id, created_at=manifest.created_at, values=len(routes), review=review, share_pct=round(100 * review / len(routes), 1))
 
 
-def calibration_status(project: Project, run_store: RunStore) -> CalibrationStatus:
+def calibration_status(project: Project, run_store: RunStore, settings: Settings) -> CalibrationStatus:
     run_ids, field_ids = project_runs(project.project_id, run_store), _field_ids(project)
     shares = [s for run_id in run_ids if (s := _share(run_id, field_ids, run_store))]
-    return CalibrationStatus(reviewed=len(read_values(run_ids, field_ids, run_store)), runs=sorted(shares, key=lambda s: s.created_at))
+    return CalibrationStatus(reviewed=len(read_values(run_ids, field_ids, run_store)),
+                             checked=len(saved_values(project.project_id, settings).values), runs=sorted(shares, key=lambda s: s.created_at))
 
 
 def decision_counts(project: Project, run_store: RunStore) -> DecisionCounts:
