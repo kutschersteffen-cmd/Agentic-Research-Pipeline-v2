@@ -98,7 +98,7 @@
   .desk-long { display: none; }
   .desk-short { display: inline; }
   .desk-page.scr-page .desk-nav :is(a.button-link, button) { flex: 1 1 auto; min-width: 0; padding: 0 4px; }
-  .desk-page.scr-page .desk-nav a.button-link { flex: 1; }
+  .desk-page.scr-page .desk-nav a.button-link { flex: 1 1 auto; min-width: 0; }
   .desk-body { min-height: 40vh; padding: 0 2px 12px; overflow: visible; }
   .desk-body.desk-report { height: 75vh; padding: 8px 12px; overflow: auto; }
   .desk-page .desk-table th { position: static; }
