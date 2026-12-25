@@ -16,17 +16,20 @@ type Props = {
   rightPane: ReactNode;
   /** A link or button of the left pane was used: on a phone the page takes the screen. */
   onPick: () => void;
+  /** On a phone the left pane can be the whole screen: its name then. The pane is the main landmark and has the screen's heading. */
+  listTitle?: string | null;
 };
 
 /** The three columns every workspace screen sits in, inside the app grid beside the `Rail` (spec workbench-shell 3.1): the left pane
  * with its grip, `<main>`, and the right pane. Argus and Theme Lab keep their left pane's state in the page, so they hand it to the
  * shell with `LeftPane` instead of a `leftPane` node. */
-export function WorkbenchShell({ leftPane, listW, onListW, children, rightPane, onPick }: Props) {
+export function WorkbenchShell({ leftPane, listW, onListW, children, rightPane, onPick, listTitle = null }: Props) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     <LeftSlot.Provider value={{ slot, onPick }}>
       {leftPane !== null && (
-        <div className="wb-list-wrap">
+        <div className="wb-list-wrap" role={listTitle ? "main" : undefined} tabIndex={listTitle ? -1 : undefined}>
+          {listTitle && <h1 className="visually-hidden">{listTitle}</h1>}
           {leftPane === "page" ? <div ref={setSlot} className="wb-left-slot" /> : leftPane}
           <PaneGrip label="Resize workspace pane" value={listW} min={168} max={360} onChange={onListW} onReset={() => onListW(228)} />
         </div>

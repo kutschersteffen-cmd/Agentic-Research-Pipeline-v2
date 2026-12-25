@@ -272,6 +272,7 @@ function App() {
     hadSelection.current = panel.selection !== null;
   }, [active, panel.selection, closeForRoute]);
   const showList = !!list && !picked && !onAgent && `#${location.pathname}` === list.root && !location.search; // `#/agent?mode=…` is a page, not the list
+  const listOnPhone = showList || phoneList;
   // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
   const [agentAsk, setAgentAsk] = useState<{ id: number; question: string } | null>(null);
@@ -365,17 +366,17 @@ function App() {
     <ScreenTitleContext.Provider value={setScreenTitle}>
     <div
       className={`app-shell app-shell-linear${compactNow ? " app-shell-compact" : ""}${listShown ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}${autoHideLeft ? " app-shell-tl-ctx" : ""}`}
-      data-phone={showList || phoneList ? "list" : "page"}
+      data-phone={listOnPhone ? "list" : "page"}
       style={{ "--ctx-w": `${panel.width}px`, "--nav-w": compactNow ? "56px" : `${navW}px`, "--list-w": `${listW}px` } as CSSProperties}
     >
-      {/* Routing lives in the hash, so the skip link focuses <main> instead of
+      {/* Routing lives in the hash, so the skip link focuses <main> (on a phone, the list that takes its place) instead of
           following an in-page anchor. */}
       <a
         className="skip-link"
         href="#main"
         onClick={(e) => {
           e.preventDefault();
-          document.getElementById("main")?.focus();
+          (document.querySelector<HTMLElement>(".wb-list-wrap[role=main]") ?? document.getElementById("main"))?.focus();
         }}
       >
         Skip to content
@@ -391,7 +392,7 @@ function App() {
           askShown={panel.shown && panel.chosen === "ask"}
           panelShown={panel.shown}
           onPanel={() => (panel.shown ? panel.hide() : panel.show())}
-          leftShown={phone ? showList || phoneList : listShown}
+          leftShown={phone ? listOnPhone : listShown}
           onToggleLeft={list ? (phone ? () => setPhoneList((v) => !v) : toggleLeft) : undefined}
           compact={compactNow}
           onToggleCompact={toggleCompact}
@@ -412,6 +413,7 @@ function App() {
         listW={listW}
         onListW={updateListW}
         onPick={() => setPicked(true)}
+        listTitle={phone && listOnPhone && list ? list.name ?? (list.root === "#/companies" ? "Companies" : "Portfolios") : null}
         rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && active !== "inbox" && areaOf(`#${location.pathname}`) !== "argus"} />}
       >
         {list && !onAgent && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}

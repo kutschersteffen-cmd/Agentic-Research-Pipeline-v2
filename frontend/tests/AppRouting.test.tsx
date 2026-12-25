@@ -124,6 +124,12 @@ describe("App routing with HashRouter / MemoryRouter", () => {
       renderEntry(["/companies"]);
       await waitFor(() => expect(document.querySelector(".wb-list-wrap")).not.toBeNull());
       expect(document.querySelector(".app-shell")?.getAttribute("data-phone")).toBe("list");
+      // The pane is the screen: it is the main landmark with the screen's heading, and the skip link leads to it.
+      const pane = document.querySelector<HTMLElement>(".wb-list-wrap")!;
+      expect(pane.getAttribute("role")).toBe("main");
+      expect(pane.querySelector("h1")?.textContent).toBe("Companies");
+      fireEvent.click(document.querySelector(".skip-link")!);
+      expect(document.activeElement).toBe(pane);
     } finally {
       localStorage.removeItem("arp.leftHidden");
     }

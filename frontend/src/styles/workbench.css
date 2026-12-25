@@ -9,6 +9,7 @@
 .app-shell-list.app-shell-ctx { grid-template-columns: var(--nav-w) var(--list-w) minmax(0, 1fr) var(--ctx-w); }
 .app-shell-linear .app-main { width: 100%; min-height: 100vh; max-width: none; margin: 0; padding: var(--pad-y) var(--pad-x) var(--pad-b); }
 
+.wb-list-wrap:focus { outline: none; } /* the skip link moves the focus here on a phone, as to .app-main */
 .wb-rail-wrap, .wb-list-wrap { position: sticky; top: 0; z-index: 35; height: 100vh; height: 100dvh; }
 .wb-rail-wrap { z-index: 40; }
 .wb-pane-grip { position: absolute; top: 0; right: -3px; bottom: 0; z-index: 50; width: 6px; cursor: col-resize; touch-action: none; }
