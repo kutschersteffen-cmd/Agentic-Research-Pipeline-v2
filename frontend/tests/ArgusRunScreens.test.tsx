@@ -230,7 +230,7 @@ describe("the run page (AC-41, AC-42)", () => {
 
   it("the Value tab lists every stored attribute and opens the cited document; a not-found value says no source is cited", async () => {
     const full = { ...field("f0", 5), raw_value_text: "5,0", unit: "EUR m", canonical_value: 5000000, canonical_unit: "EUR", period_start: "2025-01-01", period_end: "2025-12-31",
-      basis: "group", qualifiers: ["restated"], conflicting_sources: true, grounded: false, value_state: "found", route: "review", review_reasons: ["verifier_disagrees"],
+      basis: "group", qualifiers: ["restated", "fiscal_year_end_assumed"], conflicting_sources: true, grounded: false, value_state: "found", route: "review", review_reasons: ["verifier_disagrees"],
       checks: [{ check_id: "range", layer: 1, outcome: "fail", severity: "warn", detail: "too high" }, { check_id: "unit", layer: 1, outcome: "pass", severity: "info", detail: "" }],
       citations: [{ doc_id: "d", page: 7, quote: "q", company_id: "c1", doc_type: "annual_report", source_filename: "ar.pdf" }] };
     const missing = { ...field("f1", null), value_state: "not_found", not_found_reason: "no_passage" };
@@ -239,7 +239,7 @@ describe("the run page (AC-41, AC-42)", () => {
     mount(<ArgusRunPage runId="rA" />);
     fireEvent.click(await screen.findByRole("button", { name: "Company c1, Field f0" }));
     const tab = await screen.findByRole("tabpanel", { name: "Value" });
-    for (const word of ["As written", "5,0", "Normalised", "5000000 EUR", "2025-01-01 to 2025-12-31", "restated", "Sources disagree", "range: too high", "no"]) expect(tab.textContent).toContain(word);
+    for (const word of ["As written", "5,0", "Normalised", "5,000,000 EUR", "2025-01-01 to 2025-12-31", "restated, Fiscal year end assumed", "To a reviewer", "Sources disagree", "too high", "no"]) expect(tab.textContent).toContain(word);
     expect(tab.textContent).not.toContain("unit:");
     expect(tab.textContent).toContain("ar.pdf");
     fireEvent.click(screen.getByRole("button", { name: "Company c1, Field f1" }));
@@ -254,7 +254,7 @@ describe("the run page (AC-41, AC-42)", () => {
     mount(<ArgusRunPage runId="rA" />);
     const tab = await screen.findByRole("tabpanel", { name: "Value" });
     expect(within(tab).getAllByText(/^Note:/).map((e) => e.textContent)).toEqual(["Note: A is not larger than B."]);
-    expect(within(tab).getByText("Checks failed").nextSibling?.textContent).toBe("rule.r2: Too high.");
+    expect(within(tab).getByText("Checks failed").nextSibling?.textContent).toBe("Too high.");
   });
 
   it("a company still running sits under the stored ones; one failed company reads in the singular; an empty run says so", async () => {
