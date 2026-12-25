@@ -6,9 +6,10 @@
   overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .argus-flow .setup-chain a { padding-bottom: 2px; }
 
-.stp { display: grid; reading-flow: grid-order; gap: 14px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); align-items: start; container: stp / inline-size; }
-.stp > .stp-main { grid-column: 1 / -1; }
-.stp[data-confirmed] > .stp-in { grid-column: 1 / -1; }
+.stp { display: grid; reading-flow: grid-order; gap: 14px; grid-template-columns: minmax(0, 1fr); container: stp / inline-size; }
+/* The ways to add companies take about two thirds, what the study holds the rest; on a narrow page one under the other. */
+.stp-top { display: grid; gap: 14px 32px; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; }
+@container stp (min-width: 640px) { .stp-top:has(.stp-rail:not(:empty)) { grid-template-columns: minmax(0, 63fr) minmax(0, 37fr); } }
 .stp-rail { display: grid; gap: 16px; align-content: start; min-width: 0; }
 .stp-rail:empty { display: none; }
 .stp-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
@@ -63,7 +64,7 @@
 .argus-held label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
 /* Company, sector and country in columns under their heads; the window scrolls, the page holds 200 rows of it. */
 .argus-held-cols, .argus-held-list label { display: grid; grid-template-columns: 18px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; }
-.argus-held-cols { padding: 0 12px; color: var(--arp-ink3); font-size: 12px; }
+.argus-held-cols { padding: 0 12px; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
 .argus-held-cols > :first-child { grid-column: 2; }
 .argus-held-list { height: 320px; margin: 4px 0 0; padding: 0; overflow-y: auto; border: 1px solid var(--arp-line); border-radius: var(--r-sm); list-style: none; }
 .argus-held-list li { padding: 0 12px; border-bottom: 1px solid var(--arp-line); content-visibility: auto; contain-intrinsic-size: auto 30px; }
@@ -81,7 +82,8 @@
 .stp-in-name { display: grid; flex: 1; min-width: 0; }
 .stp-in-name > :first-child { color: var(--arp-ink); overflow-wrap: anywhere; }
 .stp-in-name .muted { font-size: 13px; }
-.stp-in-list .link-button { flex: none; margin: 0; }
+#main .ag-pd-main .stp-in-list .link-button { flex: none; margin: 0; color: var(--arp-ink3); }
+#main .ag-pd-main .stp-in-list .link-button:hover:not(:disabled) { color: var(--arp-ink); }
 .stp-in > p { margin: 0; }
 .stp-rail .argus-flow-actions:empty { display: none; }
 

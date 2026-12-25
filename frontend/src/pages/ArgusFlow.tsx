@@ -12,6 +12,7 @@ import { cloneStudyIntoFlow, savedStudyLabel } from "../lib/argusStudyDraft";
 import { errorDetail } from "../lib/barrier";
 import { SETUP_PAGES } from "../components/workbench/flowSteps";
 import { useStableCallback } from "../lib/useStableCallback";
+import { queueRemoval, removalsSettled, removalsWaiting } from "../lib/flowRemovals";
 import { useMe } from "../lib/reviewer";
 import { useRowFocus } from "../lib/rowFocus";
 import { ArgusDocuments } from "./ArgusDocuments";
@@ -129,8 +130,8 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   // warning), and a stale flow let Start through to a 400 that named a list not on screen.
   useEffect(() => {
     const at = changes.current;
-    api.getArgusFlow(flowId).then(
-      (f) => at === changes.current && setFlow(f),
+    removalsSettled(flowId).then(() => api.getArgusFlow(flowId)).then( // a removal started on this page before it was left is through first
+      (f) => { if (at === changes.current) { setFlow(f); setRemoving(removalsWaiting(flowId) > 0); } },
       (e: Error) => at === changes.current && (/not found/i.test(e.message) ? setMissing(true) : setError(errorDetail(e))),
     );
   }, [flowId, param]);
@@ -195,10 +196,9 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
     settingsSave.current = save;
     return save;
   });
-  // A company leaves the list at once; the server follows one removal after the other (and the confirmation that each one clears).
-  const removals = useRef<Promise<unknown>>(Promise.resolve());
-  const waiting = useRef(0); // removals not answered yet
-  const [removing, setRemoving] = useState(false);
+  // A company leaves the list at once; the server follows one removal after the other (lib/flowRemovals.ts).
+  const [removing, setRemoving] = useState(() => removalsWaiting(flowId) > 0);
+  const refused = useRef(0); // removals the server refused, so that a Start that waited for them knows
   const [refocus, setRefocus] = useState<{ id: string } | null>(null); // a removal that failed: the keyboard goes back to its button, as the company is back in the list
   useEffect(() => {
     if (refocus) document.querySelector<HTMLElement>(`[data-in-extraction="${CSS.escape(refocus.id)}"] [data-remove]`)?.focus();
@@ -206,28 +206,33 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   const removeCompany = useStableCallback((companyId: string): Promise<boolean> => {
     if (!flow) return Promise.resolve(false);
     const id = flow.flow_id;
+    const at = flow.rows.findIndex((r) => r.company_id === companyId);
     const keepConfirmed = companiesConfirmed(flow); // the server clears the confirmation on every removal, and these pages have no way to confirm
     changes.current++;
     setError("");
     setFlow((f) => f && withoutCompany(f, companyId));
-    waiting.current++;
+    setEditing((e) => (e && at >= 0 && at < e.row ? { ...e, row: e.row - 1 } : e && at === e.row ? null : e)); // a form open further down moves up with its row
     setRemoving(true);
-    removals.current = removals.current.then(async () => {
-      let last: Flow | null = null;
-      let refused = false;
-      try {
-        last = await api.removeFlowCompany(id, companyId);
-        if (keepConfirmed) last = await api.patchArgusFlow(id, { companies_confirmed: true });
-      } catch (e) {
+    void queueRemoval(id, async () => {
+      const removed = await api.removeFlowCompany(id, companyId);
+      return keepConfirmed ? api.patchArgusFlow(id, { companies_confirmed: true }) : removed;
+    }).then(
+      (last) => ({ last, failed: false }),
+      async (e) => {
+        refused.current++;
         setError(errorDetail(e as Error));
-        last = await api.getArgusFlow(id).catch(() => null); // what the server holds, since the list shows a removal that did not happen
-        refused = true;
-      }
+        return { last: await api.getArgusFlow(id).catch(() => null), failed: true }; // what the server holds, since the list shows a removal that did not happen
+      },
+    ).then(({ last, failed }) => {
       changes.current++;
-      waiting.current--;
-      if (waiting.current === 0 && last) setFlow(last); // an earlier answer would show a company again that a later removal takes out
-      setRemoving(waiting.current > 0);
-      if (refused) setRefocus({ id: companyId });
+      if (removalsWaiting(id) === 0) {
+        if (last) {
+          setFlow(last); // an earlier answer would show a company again that a later removal takes out
+          setEditing((e) => { const row = e ? last.rows.findIndex((r) => r.name === e.name) : -1; return e && row >= 0 ? { ...e, row } : null; });
+        }
+        setRemoving(false);
+      }
+      if (failed) setRefocus({ id: companyId });
     });
     return Promise.resolve(true);
   });
@@ -237,7 +242,9 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
     void act(async () => {
       try {
         await settingsSave.current; // a limit typed just before is stored first
-        await removals.current; // and a company taken out just before is out on the server
+        const refusedBefore = refused.current;
+        await removalsSettled(flow.flow_id); // and a company taken out just before is out on the server
+        if (refused.current !== refusedBefore) return; // one was refused: the company is back, the page says why, and nothing starts without the person seeing it
         // a company extracted before runs again unless the Check step says Skip; the server wants that said for each one
         if (!canStart(flow.repeat_rows, flow.repeat))
           await api.patchArgusFlow(flow.flow_id, { repeat: { ...Object.fromEntries(flow.repeat_rows.filter((r) => r.kind === "same").map((r) => [r.company_id, "run" as const])), ...flow.repeat } });
@@ -283,7 +290,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
 
   // The button to the next page, or what this page still misses for it; Check lists what is open on any page.
   const next = step === 1
-    ? { label: "Continue to extraction profile", to: 3, href: flowHref(flow.flow_id, 3), missing: n === 0 ? "Add a company first" : !confirmed ? "Confirm the companies first" : files.disabled ? "Keep at least one document first" : null }
+    ? { label: "Continue to extraction profile", to: 3, href: flowHref(flow.flow_id, 3), missing: removing ? "Saving the removals…" : n === 0 ? "Add a company first" : !confirmed ? "Confirm the companies first" : files.disabled ? "Keep at least one document first" : null }
     : step === 3
       ? { label: "Continue to check", to: "check" as const, href: checkHref(flow.flow_id), missing: !flow.schema_choice ? "Choose a schema first" : null }
       : null;
@@ -309,6 +316,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
       ) : (
         <>
         <div className="stp" data-confirmed={confirmed || undefined}>
+          <div className="stp-top">
           <aside className="stp-rail" aria-label="Companies of this study">
             {!confirmed && (
             <>
@@ -398,16 +406,12 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
             )}
           </aside>
           <FlowCompanies
+            confirmed={confirmed}
             rows={flow.rows}
-            canRemove={!confirmed}
             busy={busy}
-            onRemove={async (cid) => {
-              const i = flow.rows.findIndex((r) => r.company_id === cid);
-              const ok = await removeCompany(cid);
-              if (ok) setEditing((e) => (e && i < e.row ? { ...e, row: e.row - 1 } : e)); // a form open further down moves up with its row
-              return ok;
-            }}
+            onRemove={removeCompany}
           />
+          </div>
           <div className="stp-main">
             <div className="table-wrap" onScroll={(e) => { const b = e.currentTarget; if (b.scrollTop + b.clientHeight >= b.scrollHeight - 80) setRowLimit((m) => (m < n ? m + ROWS_AT_FIRST : m)); }}>
               <table ref={companiesTable} tabIndex={-1} className="data-table stack-on-phone argus-companies" aria-label="Companies">
@@ -470,6 +474,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
             <div className="stp-confirm" role="group" aria-label="Confirm the companies">
               <span role="status">
                 {locked ? "This extraction has started. Make a new one to change its companies."
+                  : removing ? "Saving the removals…"
                   : n === 0 ? "No companies yet. Tick them in the list, upload a file or pick a saved universe."
                   : confirmed ? `✓ ${n} ${n === 1 ? "company" : "companies"} confirmed`
                   : "Check the table, then confirm it. The documents come next."}

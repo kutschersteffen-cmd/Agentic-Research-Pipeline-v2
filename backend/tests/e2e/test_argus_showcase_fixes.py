@@ -96,6 +96,7 @@ def test_step_1_rows_can_be_edited_and_removed_until_the_run_starts(page):
     listed.get_by_role("button", name=f"Remove {cedar}", exact=True).click()  # AC-149
     expect(rows).to_have_count(2)  # two companies left
     assert dialogs == [] and table.get_by_text(cedar).count() == 0
+    page.wait_for_load_state("networkidle")  # the removal is shown at once; the server follows, and a reload before that asks first
 
     def started(route):  # AC-59: the flow as it reads once it has a run
         r = route.fetch()

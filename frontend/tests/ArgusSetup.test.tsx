@@ -659,7 +659,65 @@ describe("New extraction setup", () => {
     fireEvent.scroll(list);
     expect(within(list).getAllByRole("listitem")).toHaveLength(250);
     fireEvent.change(box.getByRole("searchbox", { name: "Search the companies" }), { target: { value: "company 249" } });
-    expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Company 249Steel · US"]);
+    expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Company 249No report yet"]);
     expect(box.getByText("1 of 250")).toBeTruthy();
+  });
+
+  it("Check: Start pressed while a removal is on its way does not start when the server refuses it, and the page says why", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    let refuse: (e: Error) => void = () => undefined;
+    const remove = vi.spyOn(api, "removeFlowCompany").mockImplementation((() => new Promise((_, reject) => { refuse = reject; })) as never);
+    const start = vi.spyOn(api, "startArgusFlow").mockResolvedValue(flow({ run_id: "R9" }) as never);
+    mount("check");
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Beta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => expect(remove).toHaveBeenCalled());
+    refuse(new Error("500: store down"));
+    expect((await screen.findByRole("alert")).textContent).toContain("store down");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Remove Beta" })).toBeTruthy()); // the company is back
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("Companies: a correction form that is open keeps what was typed when a company above it is removed", async () => {
+    stubSettings();
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    const rows = [row("c1", "Acme"), row("c2", "Beta"), row("c3", "Gamma")];
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ rows, companies: rows.map((r) => ({ company_id: r.company_id, name: r.name })) }) as never);
+    heldCompanies([]);
+    let answer: (f: unknown) => void = () => undefined;
+    const remove = vi.spyOn(api, "removeFlowCompany").mockImplementation((() => new Promise((resolve) => { answer = resolve; })) as never);
+    mount("1");
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Gamma" }));
+    const form = await screen.findByRole("form", { name: "Edit Gamma" });
+    fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "Gamma Corp" } });
+    fireEvent.click(within(screen.getByRole("region", { name: "In this extraction" })).getByRole("button", { name: "Remove Acme" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Remove Acme" })).toBeNull());
+    expect((within(screen.getByRole("form", { name: "Edit Gamma" })).getByLabelText("Name") as HTMLInputElement).value).toBe("Gamma Corp");
+    await waitFor(() => expect(remove).toHaveBeenCalled());
+    answer(flow({ rows: rows.slice(1) })); // the queue of the study is empty again for the next test
+    await waitFor(() => expect(screen.getByRole("form", { name: "Edit Gamma" })).toBeTruthy());
+  });
+
+  it("Companies: while removals are on their way the page says so beside Continue and Confirm; once the companies are confirmed only the count stays", async () => {
+    stubSettings();
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    const rows = [row("c1", "Acme"), row("c2", "Beta")];
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ rows }) as never);
+    heldCompanies([]);
+    let answer: (f: unknown) => void = () => undefined;
+    const remove = vi.spyOn(api, "removeFlowCompany").mockImplementation((() => new Promise((resolve) => { answer = resolve; })) as never);
+    mount("1");
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Acme" }));
+    expect((await screen.findAllByText("Saving the removals…")).length).toBe(2);
+    await waitFor(() => expect(remove).toHaveBeenCalled());
+    answer(flow({ rows: rows.slice(1) }));
+    await waitFor(() => expect(screen.queryByText("Saving the removals…")).toBeNull());
+    cleanup();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ rows, companies_confirmed: true }) as never);
+    mount("1");
+    const box = await screen.findByRole("region", { name: "In this extraction" });
+    expect(within(box).getByText("2 companies")).toBeTruthy();
+    expect(within(box).queryByRole("list")).toBeNull(); // the table below lists them
   });
 });

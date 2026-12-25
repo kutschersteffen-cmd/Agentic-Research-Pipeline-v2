@@ -8,9 +8,10 @@ const PAGE = 200;
 
 /** "In this extraction" on Companies: what the study holds, with a remove button on each while the list may still change. The search
  * covers all of them; the window holds the first 200 and loads more when it is scrolled to its end. */
-export function FlowCompanies({ rows, canRemove, busy, onRemove }: {
+export function FlowCompanies({ rows, confirmed, busy, onRemove }: {
   rows: FlowRow[];
-  canRemove: boolean;
+  /** The companies are settled: the table below says the rest, so only the count stays. */
+  confirmed: boolean;
   busy: boolean;
   /** The company leaves the study; true when it did. */
   onRemove: (companyId: string) => Promise<boolean>;
@@ -29,8 +30,8 @@ export function FlowCompanies({ rows, canRemove, busy, onRemove }: {
         <h2>In this extraction</h2>
         <span className="muted" role="status">{rows.length.toLocaleString("en-US")} {rows.length === 1 ? "company" : "companies"}</span>
       </div>
-      {search}
-      {rows.length === 0 ? (
+      {!confirmed && search}
+      {confirmed ? null : rows.length === 0 ? (
         <p className="muted">No company yet. Choose them on the left.</p>
       ) : (
         <ul
@@ -42,13 +43,11 @@ export function FlowCompanies({ rows, canRemove, busy, onRemove }: {
               <Icon name="Company" />
               <span className="stp-in-name">
                 <span>{r.name}</span>
-                <span className="muted">{[r.sector, r.country].filter(Boolean).join(" · ")}</span>
+                <span className="muted">{r.documents > 0 ? "Report on file" : "No report yet"}</span>
               </span>
-              {canRemove && (
-                <button type="button" className="link-button" data-remove disabled={busy} aria-label={`Remove ${r.name}`} title={`Remove ${r.name}`} onClick={() => void remove(r.company_id, (shown[i + 1] ?? shown[i - 1])?.company_id)}>
-                  <Icon name="Reject" />
-                </button>
-              )}
+              <button type="button" className="link-button" data-remove disabled={busy} aria-label={`Remove ${r.name}`} title={`Remove ${r.name}`} onClick={() => void remove(r.company_id, (shown[i + 1] ?? shown[i - 1])?.company_id)}>
+                <Icon name="Reject" />
+              </button>
             </li>
           ))}
         </ul>
