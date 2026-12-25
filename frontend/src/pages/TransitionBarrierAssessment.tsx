@@ -85,6 +85,7 @@ function Conditions({ condition }: { condition: string | null }) {
     return [...groups];
   }, [rows]);
   const picked = m?.criteria.find((c) => c.code === condition) ?? null;
+  const show = useContext(PanelShowContext);
   useConditionPanel(m, picked, barriers.data?.refresh_enabled ?? false);
   if (matrix.isError) return <LoadError what="The barriers" error={matrix.error} />;
   if (!m) return <p className="muted loading" role="status">Loading…</p>;
@@ -115,7 +116,7 @@ function Conditions({ condition }: { condition: string | null }) {
               {criteria.map((c) => (
                 <tr key={c.code} aria-selected={c.code === condition}>
                   <td>
-                    <a className="tb-condition" href={`#/transitionBarrier?condition=${encodeURIComponent(c.code)}`} title={c.code}>{c.criterion}</a>
+                    <a className="tb-condition" href={`#/transitionBarrier?condition=${encodeURIComponent(c.code)}`} title={c.code} onClick={c.code === condition ? () => show() : undefined}>{c.criterion}</a>
                     <div className="muted ti-sub">{c.category}</div>
                   </td>
                   {REGIONS.map((r) => {

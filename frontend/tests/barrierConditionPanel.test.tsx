@@ -1,4 +1,4 @@
-// A condition of Transition Barriers opens in the side panel, and `Close panel` closes it: the page must not open the panel again when it is closed.
+// A condition of Transition Barriers opens in the side panel, and `Close panel` closes it: the page must not open the panel again when it is closed, and pressing the open condition again opens it.
 import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { useCallback, useState } from "react";
@@ -46,4 +46,8 @@ it("opens the condition once, and Close panel keeps it closed", async () => {
   await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
   expect(screen.getByTestId("shown").textContent).toBe("false");
   expect(opened).toHaveBeenCalledTimes(1);
+  // the address still holds the condition, so pressing the same one again must open the panel again
+  await act(async () => { screen.getByRole("link", { name: "Grid access" }).click(); });
+  expect(screen.getByTestId("shown").textContent).toBe("true");
+  expect(opened).toHaveBeenCalledTimes(2);
 });
