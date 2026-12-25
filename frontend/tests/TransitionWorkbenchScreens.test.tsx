@@ -8,6 +8,7 @@ import { AppEntry } from "../src/App";
 import { setToken } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { documentUrl, fmtPct, segments } from "../src/lib/transitionWorkbench";
+import { pickIn } from "./pick";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceof URL ? i.toString() : i.url);
@@ -138,79 +139,98 @@ afterEach(() => {
 });
 
 describe("Plan Assessments", () => {
-  it("filters by sector, breach, talk-heavy gap and search", async () => {
+  it("filters by sector, red line, gap and search", async () => {
     renderAt("/transition/plans");
     await screen.findByText("Volt Power AG");
-    expect(screen.getByText("Walk, on average")).toBeTruthy();
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "Steel" } });
+    expect(screen.getByText("does, on average")).toBeTruthy();
+    await pickIn(screen.getByRole("combobox", { name: "Sector" }), "Steel");
     expect(screen.queryByText("Volt Power AG")).toBeNull();
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
-    fireEvent.click(screen.getByLabelText("Redline breached"));
+    await pickIn(screen.getByRole("combobox", { name: "Sector" }), "All sectors");
+    fireEvent.click(screen.getByRole("button", { name: "Red line crossed" }));
     expect(screen.queryByText("Upside Co")).toBeNull();
-    fireEvent.click(screen.getByLabelText("Redline breached"));
-    fireEvent.click(screen.getByLabelText("Talk-heavy gap"));
+    fireEvent.click(screen.getByRole("button", { name: "Red line crossed" }));
+    fireEvent.click(screen.getByRole("button", { name: "Says far more than it does" }));
     expect(screen.getByText("Nordstahl AG")).toBeTruthy();
     expect(screen.queryByText("Volt Power AG")).toBeNull();
-    fireEvent.click(screen.getByLabelText("Talk-heavy gap"));
-    fireEvent.change(screen.getByLabelText("Search issuers"), { target: { value: "zzz" } });
-    expect(screen.getByText("No issuer matches these filters.")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Search issuers"), { target: { value: "iss_up" } });
+    fireEvent.click(screen.getByRole("button", { name: "Says far more than it does" }));
+    fireEvent.change(screen.getByLabelText("Search companies"), { target: { value: "zzz" } });
+    expect(screen.getByText("No company matches these filters.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search companies"), { target: { value: "iss_up" } });
     expect(screen.getByText("Upside Co")).toBeTruthy();
     expect(screen.getByText("+4 pp")).toBeTruthy();
+  });
+
+  it("orders by the largest gap between what a company says and does, or by name (AC-29)", async () => {
+    renderAt("/transition/plans");
+    await screen.findByText("Volt Power AG");
+    const names = () => [...document.querySelectorAll("a.ti-company")].map((a) => a.textContent);
+    expect(names()).toEqual(["Nordstahl AG", "Upside Co", "Volt Power AG"]); // gaps 50, 20, 20 (a tie by name)
+    fireEvent.click(screen.getByRole("button", { name: "Name" }));
+    expect(names()).toEqual(["Nordstahl AG", "Upside Co", "Volt Power AG"]);
+    fireEvent.click(screen.getByRole("button", { name: "Largest gap" }));
+    expect(names()[0]).toBe("Nordstahl AG");
   });
 
   it("explains an empty project", async () => {
     analysisRows = [];
     renderAt("/transition/plans");
-    expect(await screen.findByText("No issuers in scope yet")).toBeTruthy();
+    expect(await screen.findByText("No companies in scope yet")).toBeTruthy();
   });
 });
 
 describe("Company page", () => {
   it("shows all five tabs and switches between them and companies", async () => {
     renderAt("/transition/company/iss_volt");
-    expect(await screen.findByText("Net-zero target?")).toBeTruthy();
+    expect(await screen.findByText("does (walk)")).toBeTruthy();
     expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Plan Assessments" }).getAttribute("href")).toBe("#/transition/plans");
-    expect(screen.queryByText(/Back to/)).toBeNull();
-    expect(screen.getByText("1.5C aligned").closest("details")?.open).toBe(false);
+    expect(screen.getByText("3 of 4")).toBeTruthy(); // questions answered: yes, no and "Partly" are answers, the empty one is not
+    fireEvent.click(screen.getByRole("tab", { name: "Questions" }));
+    expect(await screen.findByText("Net-zero target?")).toBeTruthy();
     expect(screen.getByText("Partly")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Capex & Pathway" }));
+    expect((await screen.findAllByText("Extract Missing in Argus →")).length).toBe(2);
+    expect(screen.getByRole("heading", { name: "Transition capex" }).getAttribute("title")).toBe("sch_transition_capex");
+    fireEvent.click(screen.getByRole("tab", { name: "Money" }));
     expect(await screen.findByText("Low-carbon R&D share")).toBeTruthy();
     expect(screen.getByText(/awaiting ratification/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Redlines, Flags & Barriers" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Red lines" }));
     expect(await screen.findByText("BREACHED")).toBeTruthy();
     expect(screen.getByText("No data")).toBeTruthy();
     expect(screen.getByTestId("exposure-PWR-T1-European Union").textContent).toContain("L");
-    fireEvent.click(screen.getByRole("tab", { name: "Actions × Tech Barriers" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Actions" }));
     expect(await screen.findByText("Credible")).toBeTruthy();
     expect(screen.getByText("No barrier match")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Coverage & Extraction" }));
-    expect((await screen.findAllByText("Extract Missing in Argus →")).length).toBe(2);
-    expect(screen.getByRole("heading", { name: "Transition capex" }).getAttribute("title")).toBe("sch_transition_capex");
-    fireEvent.change(screen.getByLabelText("Company"), { target: { value: "iss_steel" } });
+    await pickIn(screen.getByRole("combobox", { name: "Company" }), "Nordstahl AG");
     await waitFor(() => expect(calls.some((c) => c.includes("/companies/iss_steel/detail"))).toBe(true));
   });
 
+  it("opens the tab that took the place of an old tab id (AC-62)", async () => {
+    renderAt("/transition/company/iss_volt?tab=walk-talk");
+    expect((await screen.findByRole("tab", { name: "Overview" })).getAttribute("aria-selected")).toBe("true");
+    cleanup();
+    renderAt("/transition/company/iss_volt?tab=coverage");
+    expect((await screen.findByRole("tab", { name: "Questions" })).getAttribute("aria-selected")).toBe("true");
+  });
+
   it("keeps the shown company and the tab until the next one has loaded", async () => {
-    let answer = () => {};
+    const waiting: (() => void)[] = []; // the company's detail and its evidence are both asked for
     const stub = globalThis.fetch;
     const steel = { ...DETAIL, issuer_ref: "iss_steel", company: "Nordstahl AG" };
-    vi.stubGlobal("fetch", (i: RequestInfo | URL, init?: RequestInit) => (urlOf(i).includes("iss_steel") ? new Promise<Response>((done) => { answer = () => done(json(steel)); }) : stub(i, init)));
-    renderAt("/transition/company/iss_volt?tab=capex");
-    fireEvent.change(await screen.findByLabelText("Company"), { target: { value: "iss_steel" } });
-    await waitFor(() => expect((screen.getByLabelText("Company") as HTMLSelectElement).value).toBe("iss_steel"));
+    vi.stubGlobal("fetch", (i: RequestInfo | URL, init?: RequestInit) => (urlOf(i).includes("iss_steel") ? new Promise<Response>((done) => { waiting.push(() => done(json(urlOf(i).endsWith("/detail") ? steel : {}))); }) : stub(i, init)));
+    renderAt("/transition/company/iss_volt?tab=money");
+    await pickIn(await screen.findByRole("combobox", { name: "Company" }), "Nordstahl AG");
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Company" }).textContent).toBe("Nordstahl AG"));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Volt Power AG");
     expect(screen.queryByText("Loading…")).toBeNull();
-    answer();
+    waiting.forEach((answer) => answer());
     await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nordstahl AG"));
-    expect(screen.getByRole("tab", { name: "Capex & Pathway" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Money" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("opens after the Transition tab under Companies has cached the same company", async () => {
     const client = createQueryClient();
     client.setQueryData(["transition", "company", "iss_volt"], { project: "tp_1", detail: DETAIL });
     renderAt("/transition/company/iss_volt", client);
-    expect(await screen.findByText("Net-zero target?")).toBeTruthy();
+    expect(await screen.findByText("does (walk)")).toBeTruthy();
   });
 
   it("shows an unknown company's error", async () => {
@@ -219,18 +239,20 @@ describe("Company page", () => {
   });
 });
 
-describe("Policies & Pathways", () => {
-  it("lists the matrix and the sector table", async () => {
-    renderAt("/transition/pathways");
+describe("Transition Barriers", () => {
+  it("lists the conditions by sector and the sector pathways", async () => {
+    renderAt("/transitionBarrier");
     expect(await screen.findByText("Power & Utilities")).toBeTruthy();
-    expect(screen.getByText("Regulatory")).toBeTruthy();
-    expect(screen.getByText("Demand")).toBeTruthy();
+    expect(screen.getByText("LCOE")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Demand & Economics" })).toBeTruthy(); // the pillar chip
     cleanup();
-    renderAt("/transition/pathways/sectors");
+    renderAt("/transitionBarrier?tab=pathways");
     expect(await screen.findByText("Steel")).toBeTruthy();
-    expect(screen.getByText("✎ 45%")).toBeTruthy();
+    expect(screen.getByText("Proposed 45%")).toBeTruthy();
   });
+});
 
+describe("Policies & Pathways, now the change pages of Transition Barriers", () => {
   it("drafts with the research agent and opens the cited page in the viewer (AC-71)", async () => {
     renderAt("/transition/pathways/cell/PWR-T1/European%20Union");
     await screen.findByText("Analyst assessment");

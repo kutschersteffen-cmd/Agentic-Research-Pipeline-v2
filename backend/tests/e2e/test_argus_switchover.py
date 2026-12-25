@@ -168,8 +168,8 @@ def test_stored_runs_open_from_run_history_with_the_same_counts(page, old_runs):
             page.locator("aside.ctx-panel").get_by_role("link", name=re.compile(r"\d+ to review")).click()
             if run_type in ("extraction", "transition_plan"):  # their review is the Argus Review of that run (the old Needs you list is the Inbox now)
                 page.wait_for_url(f"**/#/argus/review/{run_id}")
-                expect(page.locator("span.rv-need")).to_have_text(f"{reviews} need you")
-                assert page.locator("main#main table tbody tr").count() == reviews, run_type
+                expect(page.locator("span.rv-need")).to_have_text(f"{reviews} {'value needs' if reviews == 1 else 'values need'} a decision")
+                assert page.locator("main#main table tbody tr.rv-row").count() == reviews, run_type  # a company heading row stands over its values
             else:
                 page.wait_for_url("**/#/inbox")
                 page.get_by_role("heading", name="Inbox", level=1).wait_for()  # the open context panel has its own h2 "Inbox"

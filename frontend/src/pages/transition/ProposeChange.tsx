@@ -1,10 +1,9 @@
 import { ScreenHead } from "../../components/ScreenHead";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMe } from "../../lib/reviewer";
 import {
-  PROJECT, REGIONS, REGION_SHORT, citationsOf, fmtPct, workbench,
-  type Criterion, type MatrixCell, type Pathway, type Rating,
+  PROJECT, citationsOf, fmtPct, useCanRatify, workbench,
+  type MatrixCell, type Pathway, type Rating,
 } from "../../lib/transitionWorkbench";
 import { useSourceViewer } from "./DocViewer";
 import { RatingMark, StatusMark } from "./marks";
@@ -12,114 +11,23 @@ import { ResearchPane } from "./ResearchPane";
 import { Icon } from "../../components/Icon";
 import { apiMessage } from "../../lib/apiError";
 
-const cellHref = (code: string, region: string) => `#/transition/pathways/cell/${encodeURIComponent(code)}/${encodeURIComponent(region)}`;
-const sectorHref = (sector: string) => `#/transition/pathways/sector/${encodeURIComponent(sector)}`;
 const KEYS = { matrix: ["transition", "matrix"], pathways: ["transition", "pathways"] } as const;
 
-/** Screen 2 (`#/transition/pathways`): the Feasibility Matrix and Sector Pathways overviews; a cell or a sector
- * opens its full-window research and drafting workbench with the Doc/PDF viewer beside it. */
-export function PolicyPathways({ params }: { params: string[] }) {
-  const [mode, a, b] = params;
-  if (mode === "cell" && a && b) return <CellWorkbench code={a} region={b} />;
-  if (mode === "sector" && a) return <SectorWorkbench sector={a} />;
-  return (
-    <div className="page ti-page scr-page ds-page">
-      <ScreenHead reportTitle title="Policies & Pathways" lead="Live feasibility ratings and sector benchmarks. Analysts propose, approvers ratify; ratified values flow into the plan assessments and their evidence." />
-      <div className="seg" role="tablist" aria-label="Mode">
-        <a role="tab" aria-selected={mode !== "sectors"} className={mode !== "sectors" ? "nav-tab active" : "nav-tab"} href="#/transition/pathways">Regulatory &amp; Transition Barriers</a>
-        <a role="tab" aria-selected={mode === "sectors"} className={mode === "sectors" ? "nav-tab active" : "nav-tab"} href="#/transition/pathways/sectors">Sector Pathways &amp; Benchmarks</a>
-      </div>
-      {mode === "sectors" ? <PathwayTable /> : <FeasibilityMatrix />}
-    </div>
-  );
-}
-
-function FeasibilityMatrix() {
-  const q = useQuery({ queryKey: KEYS.matrix, queryFn: () => workbench.matrix() });
-  if (q.isError) return <p className="error-text" role="alert">{apiMessage(q.error)}</p>;
-  if (!q.data) return <p className="muted loading" role="status">Loading…</p>;
-  const bySector = new Map<string, Criterion[]>();
-  for (const c of q.data.criteria) bySector.set(c.sector, [...(bySector.get(c.sector) ?? []), c]);
-  const proposed = Object.values(q.data.cells).flatMap((r) => Object.values(r)).filter((c) => c?.proposed).length;
-  return (
-    <>
-      <p className="muted">{q.data.criteria.length} criteria × {q.data.regions.length} regions{proposed > 0 && <> · <span className="proposed-tag ti-proposed-mark">{proposed} ✎ Proposed awaiting ratification</span></>}</p>
-      <div className="table-wrap">
-        <table className="data-table ti-feas">
-          <thead><tr><th>Criterion</th><th>Type</th>{REGIONS.map((r) => <th key={r} title={r}>{REGION_SHORT[r]}</th>)}</tr></thead>
-          {[...bySector].map(([sector, crits]) => (
-            <tbody key={sector}>
-              <tr className="ti-group"><th colSpan={2 + REGIONS.length} scope="rowgroup">{sector}</th></tr>
-              {crits.map((c) => (
-                <tr key={c.code}>
-                  <td className="detail-cell"><span className="mono">{c.code}</span> {c.criterion}{c.status !== "bundled" && <> <StatusMark status={c.status} hasBundled={false} /></>}</td>
-                  <td className="muted">{c.category === "Technology" ? "Tech" : c.category === "Regulation" ? "Regulatory" : "Demand"}</td>
-                  {REGIONS.map((r) => <MatrixCellLink key={r} cell={q.data.cells[c.code]?.[r]} code={c.code} region={r} />)}
-                </tr>
-              ))}
-            </tbody>
-          ))}
-        </table>
-      </div>
-    </>
-  );
-}
-
-function MatrixCellLink({ cell, code, region }: { cell: MatrixCell | undefined; code: string; region: string }) {
-  if (!cell) return <td className="muted">—</td>;
-  return (
-    <td data-testid={`cell-${code}-${region}`}>
-      <a href={cellHref(code, region)} className="ti-cell-link" aria-label={`${code} ${region}: ${cell.rating}${cell.proposed ? `, proposed ${cell.proposed.rating}` : ""}`}>
-        <RatingMark rating={cell.rating} />
-        {cell.proposed && <span className="proposed-tag ti-proposed-mark">✎ Proposed {cell.proposed.rating}</span>}
-        {!cell.proposed && cell.status === "ratified" && <span className="ti-prov">Ratified</span>}
-      </a>
-    </td>
-  );
-}
-
-function PathwayTable() {
-  const q = useQuery({ queryKey: KEYS.pathways, queryFn: workbench.pathways });
-  if (q.isError) return <p className="error-text" role="alert">{apiMessage(q.error)}</p>;
-  if (!q.data) return <p className="muted loading" role="status">Loading…</p>;
-  return (
-    <div className="table-wrap">
-      <table className="data-table">
-        <thead><tr><th>Sector</th><th>Low-carbon capex benchmark</th><th>R&amp;D tests</th><th>Redlines</th><th>Delivery KPIs</th><th>Status</th></tr></thead>
-        <tbody>
-          {q.data.map((p) => (
-            <tr key={p.sector}>
-              <td><a href={sectorHref(p.sector)}>{p.sector}</a></td>
-              <td className="mono">{fmtPct(p.low_carbon_capex_pct)}{p.proposed?.low_carbon_capex_pct != null && <span className="proposed-tag ti-proposed-mark">✎ {fmtPct(p.proposed.low_carbon_capex_pct)}</span>}</td>
-              <td className="mono">{p.rd_tests.length}</td>
-              <td className="mono">{p.redlines.length}</td>
-              <td className="mono">{p.delivery_kpis.length}</td>
-              <td><StatusMark status={p.status} /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** The full-window workbench page: research and drafting in one column; a cited document opens in the context panel's Source tab. */
-export function FocusLayout({ back, title, kicker, children }: { back: [href: string, label: string]; title: string; kicker: string; children: React.ReactNode }) {
+/** The full-window page of a change (`#/transitionBarrier/propose/<code>/<region>`, `#/transitionBarrier/pathways/<sector>`): research and drafting in one column;
+ * a cited document opens in the context panel's Source tab. */
+function FocusLayout({ above, title, kicker, children }: { above: { label: string; href: string }[]; title: string; kicker: string; children: React.ReactNode }) {
   return (
     <div className="page ti-page ti-focus scr-page ds-page">
-      <ScreenHead reportTitle title={title} />
-      <p className="page-what"><a href={back[0]}>{back[1]}</a> · {kicker}</p>
+      <ScreenHead reportTitle title={title} above={above} />
+      <p className="page-what">{kicker}</p>
       <div className="ti-focus-main">{children}</div>
     </div>
   );
 }
 
-function useCanRatify() {
-  return useMe()?.role === "approver";
-}
 
-/** The cell page: one barrier cell, its proposals and ratifications. */
-function CellWorkbench({ code, region }: { code: string; region: string }) {
+/** One barrier cell: find and upload sources, let the agent draft, read the cited figures, propose a rating and, as an approver, ratify it. */
+export function CellWorkbench({ code, region }: { code: string; region: string }) {
   const qc = useQueryClient();
   const matrix = useQuery({ queryKey: [...KEYS.matrix, PROJECT], queryFn: () => workbench.matrix() });
   const history = useQuery({ queryKey: ["transition", "history", PROJECT, code, region], queryFn: () => workbench.cellHistory(code, region) });
@@ -132,7 +40,7 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
   const openSource = useSourceViewer(cited);
   return (
     <FocusLayout
-      back={["#/transition/pathways", "Policies & Pathways"]}
+      above={[{ label: "Transition Barriers", href: "#/transitionBarrier" }]}
       kicker={`${crit?.sector ?? ""} · ${region}`}
       title={`${code}${crit ? ` · ${crit.criterion}` : ""}`}
     >
@@ -153,9 +61,9 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
               </div>
             )}
           </div>
-          {cited.length > 0 && (
-            <div className="card ti-card">
-              <h2>Cited figures</h2>
+          <div className="card ti-card">
+            <h2>Cited figures</h2>
+            {cited.length === 0 ? <p className="muted">No figure is cited yet. Search for sources below, or let the agent draft.</p> : (
               <ul className="ti-cited">
                 {cited.map((c, i) => (
                   <li key={i}>
@@ -164,8 +72,8 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
+            )}
+          </div>
           <ResearchPane
             agent={{ label: "Barrier Research Agent", run: (sid, ids) => workbench.research.draftBarrier(PROJECT, sid, ids, { criterion_code: code, region }) }}
             onDraft={refresh}
@@ -237,7 +145,8 @@ function History({ entries }: { entries: { origin: string; value: Record<string,
   );
 }
 
-function SectorWorkbench({ sector }: { sector: string }) {
+/** One sector's benchmark: the same steps, for the low-carbon capex share. */
+export function SectorWorkbench({ sector }: { sector: string }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: KEYS.pathways, queryFn: workbench.pathways });
   const p = q.data?.find((x) => x.sector === sector);
@@ -246,8 +155,8 @@ function SectorWorkbench({ sector }: { sector: string }) {
   const openSource = useSourceViewer(cited);
   return (
     <FocusLayout
-      back={["#/transition/pathways/sectors", "Policies & Pathways"]}
-      kicker="Sector pathway & benchmarks"
+      above={[{ label: "Transition Barriers", href: "#/transitionBarrier?tab=pathways" }]}
+      kicker="Sector pathway and benchmark"
       title={sector}
     >
       {q.isError && <p className="error-text" role="alert">{apiMessage(q.error)}</p>}

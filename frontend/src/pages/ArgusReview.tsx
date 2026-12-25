@@ -1,24 +1,26 @@
 import { RunName } from "../components/argus/RunName";
-import { useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { apiMessage } from "../lib/apiError";
 import { BarrierBulkAccept, BulkAcceptResult, type BulkResult } from "../components/BarrierReview";
 import { ItemHead, itemTabs } from "../components/review/ItemPanel";
 import { ItemControls, REVIEW_KIND_LABEL, ReviewItemFields, fromReviewItem } from "../components/RunReviewList";
 import { ReviewDone } from "../features/argus/projects/ReviewDone";
 import { SignedInAs } from "../components/SignedInAs";
+import { Select } from "../components/ui/Select";
 import { isProjectRun } from "../lib/argusProjects";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { isNumeric } from "../lib/fieldValue";
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { useRuns } from "../lib/hubData";
-import { plainKey } from "../lib/keys";
+import { modalOpen, plainKey } from "../lib/keys";
 import { queryKeys } from "../lib/queryClient";
 import { useMe } from "../lib/reviewer";
-import { useItemDecision } from "../lib/useItemDecision";
+import { approveValue, useItemDecision } from "../lib/useItemDecision";
 import { ITEM_KIND_LABEL, type Me } from "../lib/reviewKeys";
-import { decidedText, itemsFor, reviewRow, valueHead, waitsForSecond, type DecidedAs, type ReviewPill, type ReviewRow } from "../lib/reviewRows";
+import { WAITING, decidedText, groupOf, grouped, reasonChip, reviewRow, valueHead, waitsForSecond, type DecidedAs, type ReviewRow } from "../lib/reviewRows";
 import { neighbour } from "../lib/rowFocus";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { AskPanelContext } from "../lib/useAskChat";
@@ -40,10 +42,10 @@ const argusItems = (items: ReviewItem[]) => items.filter((i) => ARGUS_RUN_TYPES.
 const isArgusValue = (i: ReviewItem) => i.kind === "value" && ARGUS_RUN_TYPES.includes(i.run_type);
 /** A number with its unit stays on one line. */
 const isShort = (value: string) => value.length <= 16;
-const PILLS: [ReviewPill, string][] = [["all", "All"], ["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
+const ALL_RUNS = "all runs"; // the Show list needs a value for "every run"
 
 function rowOf(i: ReviewItem, me: Me | null): ReviewRow {
-  const row = { ...reviewRow(i), ...(waitsForSecond(i, me) && { reason: "Waiting for a second reviewer" }) };
+  const row = { ...reviewRow(i), ...(waitsForSecond(i, me) && { reason: WAITING }) };
   if (isArgusValue(i)) return row;
   const name = typeof i.payload.name === "string" ? i.payload.name : i.item_key.split(":").map((p) => p.replace(/_/g, " ")).join(" · ");
   return { ...row, company: name, field: `${REVIEW_KIND_LABEL[i.run_type]} · ${ITEM_KIND_LABEL[i.kind]}` };
@@ -85,7 +87,11 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const me = useMe();
   const reviewer = me?.name ?? "";
   const { runs } = useRuns();
-  const [pill, setPill] = useState<ReviewPill>("needs");
+  const [chip, setChip] = useState("needs"); // `all`, `needs`, or the name of a reason chip
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const [progress, setProgress] = useState<[number, number] | null>(null); // which of how many ticked values `Approve n selected` is on
+  const approving = progress !== null;
+  const [refused, setRefused] = useState<string | null>(null);
   const [show, setShow] = useState(needsYou?.pendingReview ? `${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}` : "");
   const [picked, setPicked] = useState<string | null>(itemKey ? `${runId}/${itemKey}` : null);
   const [done, setDone] = useState<Map<string, DecidedAs | null>>(new Map());
@@ -123,12 +129,23 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   });
   const card = assist.isError || (assist.data?.issues ?? 0) <= 0 ? null : assist.data!;
   const quickKeys = useMemo(() => (quickOnly && card ? new Set(card.quick_keys) : null), [quickOnly, card]);
+  // Every row of the list with the one chip it stands under; a row decided here says what was decided.
+  const labelled = useMemo(() => shownAll.map((i) => {
+    const r = rowOf(i, me);
+    const decided = done.has(r.key);
+    return { row: decided ? { ...r, reason: ((d) => (d ? decidedText(d) : "Decided"))(done.get(r.key)) } : r, chip: reasonChip(r, decided) };
+  }), [shownAll, done, me]);
+  // "Needs you" does not count what I approved first: it waits for someone else, it no longer needs me (F4-14).
+  const need = labelled.filter((l) => !done.has(l.row.key) && !waitsForSecond(l.row.item, me)).length;
+  const chips = useMemo(() => {
+    const n = new Map<string, number>();
+    labelled.forEach((l) => n.set(l.chip, (n.get(l.chip) ?? 0) + 1));
+    return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [labelled]);
+  const active = chip === "all" || chip === "needs" || chips.some(([name]) => name === chip) ? chip : "needs"; // the chip of a reason with no row left gives way
   const listed: ReviewRow[] = useMemo(
-    () => itemsFor(pill === "all" ? shownAll : shown, pill).filter((i) => !quickKeys || quickKeys.has(i.item_key)).map((i) => {
-      const r = rowOf(i, me);
-      return done.has(r.key) ? { ...r, reason: ((d) => (d ? decidedText(d) : "Decided"))(done.get(r.key)) } : r;
-    }),
-    [shownAll, shown, pill, quickKeys, done, me],
+    () => grouped(labelled.filter((l) => (active === "all" || (active === "needs" ? !done.has(l.row.key) : l.chip === active)) && (!quickKeys || quickKeys.has(l.row.item.item_key))).map((l) => l.row)),
+    [labelled, active, quickKeys, done],
   );
   // The field stays while the reviewer works a long list down to a few rows.
   const { shown: rows, search } = useListSearch(listed, (r) => `${r.company} ${r.field}`, "Search companies and fields", allSorted.length > 10);
@@ -146,7 +163,35 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   });
   const ctx = context.data;
   const { busy, error, setError, note, decide } = useItemDecision(chosen?.item ?? null, ctx, finish);
-  const canDecide = !!chosen && !!ctx && !busy && argusValue && !waitsForSecond(chosen.item, me);
+  const canDecide = !!chosen && !!ctx && !busy && !approving && argusValue && !waitsForSecond(chosen.item, me);
+
+  // Several at once: a checkbox on each value `Approve` is offered on; the ticked ones are approved one after the other, in the order of the list.
+  const canTick = (r: ReviewRow) => isArgusValue(r.item) && !done.has(r.key) && !waitsForSecond(r.item, me);
+  const picks = rows.filter((r) => ticked.has(r.key) && canTick(r));
+  function tick(key: string, on: boolean) {
+    setTicked((t) => { const next = new Set(t); if (on) next.add(key); else next.delete(key); return next; });
+    setRefused(null);
+  }
+  async function approveSelected() {
+    setRefused(null);
+    const reasons: string[] = [];
+    const approved: DecidedAs[] = [];
+    for (const [at, r] of picks.entries()) {
+      setProgress([at + 1, picks.length]);
+      try {
+        const as = await approveValue(r.item);
+        approved.push(as);
+        setDone((d) => new Map(d).set(r.key, as));
+        tick(r.key, false);
+      } catch (err) {
+        reasons.push(apiMessage(err)); // it stays in the list, ticked
+      }
+    }
+    setProgress(null);
+    if (reasons.length) setRefused(`${reasons.length} of ${picks.length} could not be approved: ${[...new Set(reasons)].join(" ")}`);
+    if (approved.length) setLast(`You approved ${approved.length} value${approved.length === 1 ? "" : "s"}${approved.some((a) => a.state === "first_done") ? ", a second person confirms" : ""}`);
+    requestAnimationFrame(() => table.current?.querySelector<HTMLElement>('.rv-row[aria-current="true"]')?.focus()); // the button that had the focus is gone
+  }
 
   function choose(to: number) {
     const next = rows[Math.min(Math.max(to, 0), rows.length - 1)];
@@ -201,9 +246,12 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
 
   // In the table only: ↓ ↑ or J K choose; A approves, R rejects, E opens Override on a value of an Argus run; on any other item A, C, R open its choice.
   function onQueueKey(e: KeyboardEvent<HTMLDivElement>) {
-    if (!plainKey(e.nativeEvent)) return;
+    const onBox = e.target instanceof HTMLInputElement && e.target.type === "checkbox"; // a tick is no typing: the keys work from it too
+    if (onBox ? e.ctrlKey || e.altKey || e.metaKey || modalOpen() : !plainKey(e.nativeEvent)) return;
     const k = e.key.toLowerCase();
-    if (["arrowdown", "arrowup", "j", "k"].includes(k)) {
+    const moves = ["arrowdown", "arrowup", "j", "k"].includes(k);
+    if (onBox && !moves && (e.target as HTMLElement).closest("tr")?.getAttribute("aria-current") !== "true") return; // A, R and E decide the open value, so from a tick only when its row is the open one
+    if (moves) {
       e.preventDefault();
       const to = at + (k === "arrowdown" || k === "j" ? 1 : -1);
       focusChosen.current = rows[Math.min(Math.max(to, 0), rows.length - 1)]?.key !== chosenKey;
@@ -216,8 +264,6 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     else if (k === "e") setOverriding(true);
   }
 
-  // "Needs you" does not count what I approved first: it waits for someone else, it no longer needs me (F4-14).
-  const count = (p: ReviewPill) => itemsFor(p === "all" ? shownAll : shown, p).filter((i) => p !== "needs" || !waitsForSecond(i, me)).length;
   // Needs you's run filter: each run with open items, plus a run opened from elsewhere.
   const runOptions = [...new Set([...open.map(runKeyOf), ...(needsYou?.pendingReview ? [`${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}`] : [])])];
   const barrierRuns = [...new Set(shown.filter((i) => i.run_type === "transition_barrier_derivation").map((i) => i.run_id))];
@@ -251,27 +297,27 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
       {!project && <header className="page-bar"><h1>{all ? "Needs you" : runId ? "Review" : "Open reviews"}</h1></header>}
       <div className="rv-body">
         <div className="rv-main" aria-busy={list.isPending}>
-          {(all || runId) && <div className="page-sub">
+          <div className="page-sub">
             <p className="page-what rv-what">
-              <span className={count("needs") > 0 ? "rv-need" : undefined}>{!list.data ? <>&nbsp;</> : `${count("needs").toLocaleString("en-US")} need you`}</span>
+              <span className={need > 0 ? "rv-need" : undefined}>{!list.data ? <>&nbsp;</> : `${need.toLocaleString("en-US")} ${all ? "item" : "value"}${need === 1 ? " needs" : "s need"} a decision`}</span>
               {runId && <RunName runId={runId} />}
             </p>
-            {runId && <div className="scr-actions"><a className="button-link" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a></div>}
-          </div>}
+            {(picks.length > 0 || approving || runId) && <div className="scr-actions">
+              {(picks.length > 0 || approving) && <button type="button" onClick={() => void approveSelected()} disabled={approving} aria-busy={approving}><Icon name="Approve" />{progress ? `Approving ${progress[0]} of ${progress[1]}` : `Approve ${picks.length} selected`}</button>}
+              {runId && <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a>}
+            </div>}
+          </div>
+          {refused && <p className="rv-error rv-refused" role="alert">{refused}</p>}
           {all && (
             <>
               <p className="help-text">Low-confidence verdicts, ungrounded citations and uncertain calls wait here, lowest confidence first. Nothing flagged reaches an export until a named person approves it.</p>
               <div className="toolbar">
                 <label className="field-label inline-label">
                   Show
-                  <select value={show} onChange={(e) => setShow(e.target.value)}>
-                    <option value="">All runs ({open.length} items)</option>
-                    {runOptions.map((r) => (
-                      <option key={r} value={r}>
-                        {REVIEW_KIND_LABEL[r.slice(0, r.indexOf("/")) as ReviewableRunKind]}: {r.slice(r.indexOf("/") + 1)} ({open.filter((i) => runKeyOf(i) === r).length})
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={show || ALL_RUNS} onChange={(v) => setShow(v === ALL_RUNS ? "" : v)} options={[
+                    { value: ALL_RUNS, label: `All runs (${open.length} items)` },
+                    ...runOptions.map((r) => ({ value: r, label: `${REVIEW_KIND_LABEL[r.slice(0, r.indexOf("/")) as ReviewableRunKind]}: ${r.slice(r.indexOf("/") + 1)} (${open.filter((i) => runKeyOf(i) === r).length})` })),
+                  ]} />
                 </label>
                 <button type="button" className="secondary" onClick={() => void list.refetch()} disabled={list.isFetching} aria-busy={list.isFetching}><Icon name="Refresh" />Refresh</button>
                 {!reviewer.trim() && <SignedInAs compact />}
@@ -285,9 +331,9 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
             </>
           )}
           <div className="rv-tools">
-            <div className="chips">
-              {PILLS.map(([id, name]) => (
-                <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name}{list.data && ` · ${count(id).toLocaleString("en-US")}`}</button>
+            <div className="chips" role="group" aria-label="Reason">
+              {[{ id: "all", name: "All", n: labelled.length }, { id: "needs", name: "Needs you", n: need }, ...chips.map(([name, n]) => ({ id: name, name, n }))].map(({ id, name, n }) => (
+                <button key={id} type="button" aria-pressed={active === id} onClick={() => setChip(id)}>{name}{list.data && ` · ${n.toLocaleString("en-US")}`}</button>
               ))}
             </div>
             {search}
@@ -297,23 +343,32 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
           <div ref={table} className="rv-table" role="group" aria-label="Open items" onKeyDown={onQueueKey}>
             <table className="plain-table rv-grid phone-rows">
               <thead>
-                <tr>
-                  <th scope="col">Company</th><th scope="col">Field</th><th scope="col">Period</th><th scope="col">Value</th><th scope="col">Conf</th><th scope="col">Verifier</th><th scope="col">Review reason</th>
-                </tr>
+                <tr><th scope="col">Value of</th><th scope="col">Reads</th><th scope="col">Year</th></tr>
               </thead>
               <tbody>
-                {rows.map((r, i) => (
-                  <tr key={r.key} className="rv-row" tabIndex={0} aria-current={i === at} onClick={() => choose(i)}
-                    onKeyDown={(e) => e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choose(i))}>
-                    <td data-under={[r.field, r.period].filter((x) => x !== "—").join(" · ")}><span className="rv-company" title={r.company}>{r.company}</span>{!runId && !all && <small> {runNames.get(r.item.run_id) ?? r.item.run_id}</small>}</td>
-                    <td className="rv-dim">{r.field}</td>
-                    <td className="rv-dim">{r.period}</td>
-                    <td className={isShort(r.value) ? "rv-num rv-short" : "rv-num"}>{r.value}</td>
-                    <td className="rv-num rv-dim">{r.confidence}</td>
-                    <td className={`rv-verifier rv-${r.verifier}`}>{r.verifier}</td>
-                    <td>{r.reason}</td>
-                  </tr>
-                ))}
+                {rows.map((r, i) => {
+                  const group = groupOf(r);
+                  return (
+                    <Fragment key={r.key}>
+                      {(i === 0 || groupOf(rows[i - 1]).key !== group.key) && (
+                        <tr className="rv-group"><th scope="rowgroup" colSpan={3}>{group.title}{!runId && !all && <small> {runNames.get(r.item.run_id) ?? r.item.run_id}</small>}</th></tr>
+                      )}
+                      <tr className="rv-row" tabIndex={0} aria-current={i === at} onClick={() => choose(i)}
+                        onKeyDown={(e) => e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choose(i))}>
+                        <td>
+                          <span className="rv-first">
+                            {canTick(r)
+                              ? <input type="checkbox" aria-label={`Select ${group.title}, ${r.field} ${r.period === "—" ? "" : r.period}`.trim()} checked={ticked.has(r.key)} disabled={approving} onClick={(e) => e.stopPropagation()} onChange={(e) => tick(r.key, e.target.checked)} />
+                              : <span className="rv-tick" aria-hidden="true" />}
+                            <span className="rv-field-name"><span className="rv-company" title={r.field}>{r.field}</span>{(r.reason === WAITING || done.has(r.key)) && <small>{r.reason}</small>}</span>
+                          </span>
+                        </td>
+                        <td data-label="Reads" className={isShort(r.value) ? "rv-num rv-short" : "rv-num"}>{r.value}</td>
+                        <td data-label="Year" className="rv-dim">{r.period}</td>
+                      </tr>
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
             {list.isPending && <p className="rv-empty loading" role="status">Loading…</p>}

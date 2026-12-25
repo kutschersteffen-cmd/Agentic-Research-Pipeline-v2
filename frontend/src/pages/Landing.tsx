@@ -6,7 +6,7 @@ import { useRuns } from "../lib/hubData";
 import { useMe } from "../lib/reviewer";
 import { ACTIVE_STATUSES } from "../lib/runs";
 import { WORKSPACES } from "../lib/processes";
-import { RAIL_WORKSPACES, WORKSPACE_ICON } from "../lib/workbench";
+import { RAIL_WORKSPACES, WORKSPACE_ICON, workspaceHref } from "../lib/workbench";
 import { useNeedsYouCount } from "../lib/useInbox";
 
 const ROW = RAIL_WORKSPACES.map((id) => WORKSPACES.find((w) => w.id === id)!);
@@ -55,7 +55,7 @@ export function Landing() {
       </main>
       <nav className="landing-ws" aria-label="Workspaces">
         {ROW.map((w) => (
-          <a key={w.id} href={`#/${w.id}`}>
+          <a key={w.id} href={workspaceHref(w.id)}>
             <LineIcon name={WORKSPACE_ICON[w.id]} size={28} />
             <b>{w.name}</b>
             <span>{w.purpose}</span>
