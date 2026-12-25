@@ -193,6 +193,19 @@ describe("All companies", () => {
     await waitFor(() => expect(posts()).toEqual([[`${M}/companies/{company_id}/identifiers/{identifier_id}/correct`, { company_id: "alpha", identifier_id: 7 }, { value: "KR7000270009", kind: "changed", on: "2026-11-15" }]]));
   });
 
+  it("shows the company page as identifiers with Correct in the row, a link to the company page and the company and holdings as cards (new-screens slice 8)", async () => {
+    open("?tab=companies&company=alpha");
+    expect(await screen.findByRole("heading", { level: 1, name: "Alpha" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open company page" })).toBeTruthy();
+    const table = within(screen.getAllByRole("table")[0]); // the identifiers; the changes follow
+    expect(table.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Kind", "Value", "Valid from", "Valid to", "Correct"]);
+    expect(table.getByRole("button", { name: "Correct KR7005930003" }).textContent).toBe("Correct");
+    const about = within(screen.getByRole("complementary", { name: "About the company" }));
+    expect(about.getByRole("heading", { name: "Company" })).toBeTruthy();
+    expect(about.getByRole("heading", { name: "Held in" })).toBeTruthy();
+    expect(about.getByText("On the restricted list")).toBeTruthy();
+  });
+
   it("adds an identifier, and names the company that has it already", async () => {
     open("?tab=companies&company=alpha");
     await press("Add identifier");
