@@ -234,6 +234,17 @@ describe("the overview of a theme", () => {
     open("#/rdLab/overview/t1/1");
     expect(await screen.findByText("Laboratory tests/inspections of cables.")).toBeTruthy();
   });
+  it("draws the graph of a theme that has boxes, between where it stands and what belongs to it", async () => {
+    answers[`GET ${T}`] = theme({ boxes: 4, boxes_open: 2, next_step: "activities" });
+    open("#/rdLab/overview/t1/1");
+    expect(await screen.findByRole("group", { name: "Theme graph" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Graph" })).toBeTruthy();
+    cleanup();
+    answers[`GET ${T}`] = theme({ boxes: 0 });
+    open("#/rdLab/overview/t1/1");
+    await stands();
+    expect(screen.queryByRole("heading", { name: "Graph" })).toBeNull(); // a theme without boxes has nothing to draw
+  });
   it("asks for a theme when none is open", async () => {
     open("#/rdLab/overview");
     expect((await screen.findByRole("link", { name: "Go to Themes & Radar" })).getAttribute("href")).toBe("#/rdLab");
@@ -264,7 +275,7 @@ it("the overview says what could not be loaded, not that it is missing", async (
   answers["GET /api/theme-graph/t1/1"] = new Refused(500, "The graph store is down.");
   answers[`GET ${T}/schema`] = new Refused(500, "The schema store is down.");
   open("#/rdLab/overview/t1/1");
-  expect(await screen.findByText(/The graph store is down/)).toBeTruthy();
+  expect((await screen.findAllByText(/The graph store is down/)).length).toBe(2); // under Graph, and where the sources of the graph would stand
   expect(screen.queryByText("No sources yet.")).toBeNull();
   expect(await screen.findByText("Could not be loaded", {}, { timeout: 8000 })).toBeTruthy();
   expect(screen.queryByText(/has no graph|no schema yet/)).toBeNull();
