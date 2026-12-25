@@ -41,6 +41,8 @@ class Answers(BaseModel):
     s2: str | None = None
     share: str | None = None
     timing: str | None = None
+    effect: str | None = None
+    span: str | None = None
 
 
 class FactDraft(BaseModel):

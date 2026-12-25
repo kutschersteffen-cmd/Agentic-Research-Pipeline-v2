@@ -7,7 +7,7 @@ from pathlib import Path
 import typer
 from pydantic import ValidationError
 
-from arp.cli._shared import cli_principal
+from arp.cli._shared import _run_store, cli_principal
 from arp.config import get_settings
 from arp.domains.argus.green_bonds import service
 from arp.domains.argus.green_bonds.model import Rules
@@ -30,6 +30,21 @@ def import_cmd(file: Path = typer.Argument(..., exists=True, dir_okay=False)) ->
     except (ValidationError, ProjectError) as error:
         raise _fail(str(error)) from error
     typer.echo(", ".join(f"{count} {name}" for name, count in written.model_dump().items()) + " added")
+
+
+@green_bonds_app.command("take-over")
+def take_over_cmd(
+    run_id: str,
+    say: list[str] = typer.Option([], "--say", help="Your answer where the reports leave a question open, such as share=financed."),
+) -> None:
+    """Brings what a run read from green bond reports into the calculation."""
+    if any("=" not in s for s in say):
+        raise _fail("Write an answer as question=answer, such as share=financed.")
+    try:
+        written = service.take_over(run_id, _run_store(), cli_principal(get_settings()).user_id, dict(s.split("=", 1) for s in say))
+    except ProjectError as error:
+        raise _fail(str(error)) from error
+    typer.echo(f"{written.pools} pools, {written.figures} figures added")
 
 
 @green_bonds_app.command("calculate")

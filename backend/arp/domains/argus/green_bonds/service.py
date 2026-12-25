@@ -7,19 +7,26 @@ from datetime import date
 
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from arp.db.green_bond_models import BondList, BondTerms
 from arp.db.models import Company
 from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.green_bonds import intake, reading
 from arp.domains.argus.green_bonds.calculation import calculate, not_counted
 from arp.domains.argus.green_bonds.comparison import ListComparison, compare
+from arp.domains.argus.green_bonds.from_reading import HeldBond, package_of
 from arp.domains.argus.green_bonds.list_file import rates_from_prices, read_list
 from arp.domains.argus.green_bonds.model import Figure, ImpactResult, Level, Pool, Relation, ReportState, Rules
 from arp.domains.argus.green_bonds.package import ListEntry, Package
 from arp.domains.argus.projects.sources import bond_issuers
-from arp.domains.argus.projects.store import NotFound
+from arp.domains.argus.projects.store import Invalid, NotFound
+from arp.extraction.run_outputs import page_field
+from arp.job_runtime.review_queue import effective_decisions
+from arp.schemas.datapoints import ExtractedField
+from arp.schemas.object_types import distinguish_problem
 
 
 class Portfolios(BaseModel):
@@ -87,6 +94,50 @@ class AddedList(BaseModel):
 def import_package(package: Package, by: str) -> intake.Written:
     with transaction() as session:
         return intake.write_package(session, package, by)
+
+
+def take_over(run_id: str, run_store: RunStore, by: str, said: dict[str, str] | None = None) -> intake.Written:
+    """Brings what a run read about the issuers of known bonds into the calculation. Doing it again after a review only adds
+    what changed. `said`: see `package_of`."""
+    if problem := distinguish_problem({k: [v] for k, v in (said or {}).items()}):
+        raise Invalid(problem)
+    if (read := run_store.load_companies(run_id)) is None:
+        raise NotFound("ARP does not know this run.")
+    companies = {c.company_id: c.entity_id for c in read if c.entity_id}
+    decided, queued = effective_decisions(run_store, run_id), {r["item_key"]: r for r in run_store.read_review_queue(run_id)}
+    package = Package()
+    with transaction() as session:
+        for record in run_store.read_results(run_id):
+            company = session.get(Company, companies.get(record["company_id"]))
+            bonds = _bonds_of(session, company) if company else []
+            if company and bonds:
+                rows = [r for f in record["fields"] if (r := _decided(record, f, decided, queued))]
+                own = package_of(rows, company.name, bonds, said)
+                package = Package(pools=[*package.pools, *own.pools], figures=[*package.figures, *own.figures])
+        return intake.write_package(session, package, by)
+
+
+def _bonds_of(session: Session, company: Company) -> list[HeldBond]:
+    rows = session.execute(
+        select(SecurityModel.isin, BondTerms.issue_year).join(BondTerms, BondTerms.security_id == SecurityModel.security_id)
+        .where(SecurityModel.company_uuid == company.id, SecurityModel.isin.is_not(None)).order_by(SecurityModel.isin))
+    return [HeldBond(isin=isin, issue_year=year) for isin, year in rows]
+
+
+def _decided(record: dict, f: dict, decided: dict[str, dict], queued: dict[str, dict]) -> ExtractedField | None:
+    """A fact as a person left it: an approved or corrected one waits for nobody, a rejected one is gone."""
+    row = ExtractedField.model_validate(f)
+    shown = page_field(record, f, decided, queued)
+    status = shown.get("review_status")
+    if status == "reject":
+        return None
+    if status == "approve":
+        return row.model_copy(update={"review_reasons": []})
+    if status in ("correct", "edit"):
+        if not isinstance(shown["value"], int | float) or shown.get("unit") != row.unit or row.scale_applied is None:
+            return row  # text, or a number whose new unit nobody converted: it keeps waiting
+        return row.model_copy(update={"value": shown["value"], "canonical_value": shown["value"] * row.scale_applied, "review_reasons": []})
+    return row
 
 
 def portfolios() -> Portfolios:

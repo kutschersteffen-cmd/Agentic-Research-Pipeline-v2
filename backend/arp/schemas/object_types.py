@@ -19,6 +19,8 @@ DISTINGUISH: dict[str, tuple[str, ...]] = {  # key -> its allowed answers, in th
     "s2": ("location", "market"),
     "share": ("financed", "whole_project"),
     "timing": ("expected", "measured"),
+    "effect": ("avoided", "stored", "emitted", "enabled"),
+    "span": ("year", "total"),
 }
 _FREE_ANSWER = re.compile(r"[a-z0-9_]+")
 Query = Annotated[str, StringConstraints(min_length=1)]
