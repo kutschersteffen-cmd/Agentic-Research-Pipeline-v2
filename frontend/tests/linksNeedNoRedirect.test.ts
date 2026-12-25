@@ -6,9 +6,6 @@ import { WORKSPACES } from "../src/lib/processes.ts";
 import { redirectHash } from "../src/lib/nav.ts";
 import { sidebarGroupsFor } from "../src/lib/sidebar.ts";
 
-/** Links that still lead through a redirect because the slice that moves them is not built yet (slices 6 and 8 of the spec). */
-const WAITING_FOR_ITS_SLICE = new Set<string>(["#/rfp", "#/reporting", "#/portfolios/load"]);
-
 const stepHref = (tab: string, sub?: string): string => `#/${tab}${sub ? `/${sub}` : ""}`;
 
 test("no link of the navigation relies on a redirect (AC-52)", () => {
@@ -19,6 +16,6 @@ test("no link of the navigation relies on a redirect (AC-52)", () => {
     for (const group of sidebarGroupsFor(w)) for (const [href] of group.links) hrefs.add(href);
     for (const p of w.processes) for (const s of p.steps) if (!s.planned) hrefs.add(stepHref(s.tab, s.sub));
   }
-  const relying = [...hrefs].filter((h) => !WAITING_FOR_ITS_SLICE.has(h) && redirectHash(h) !== null).map((h) => `${h} -> ${redirectHash(h)}`);
+  const relying = [...hrefs].filter((h) => redirectHash(h) !== null).map((h) => `${h} -> ${redirectHash(h)}`);
   assert.deepEqual(relying, []);
 });

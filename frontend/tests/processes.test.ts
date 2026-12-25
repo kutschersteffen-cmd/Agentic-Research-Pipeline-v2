@@ -17,6 +17,8 @@ test("a process finds its workspace; old Processes-screen ids still resolve", ()
 
 test("a step links to its screen and sub-screen", () => {
   assert.equal(stepHref({ tab: "portfolios", sub: "load", label: "", does: "" }), "#/portfolios/load");
+  assert.equal(stepHref({ tab: "feeds", sub: "load/holdings", label: "", does: "" }), "#/feeds/load/holdings");
+  assert.equal(stepHref({ tab: "agent", sub: "?mode=presentation", label: "", does: "" }), "#/agent?mode=presentation");
   assert.equal(stepHref({ tab: "review", label: "", does: "" }), "#/review");
 });
 
@@ -43,5 +45,5 @@ test("R&D Lab keeps its screens and processes", () => {
 
 test("StewardIQ links RFP Answers, which no other page links", () => {
   const stewardiq = WORKSPACES.find((w) => w.id === "stewardiq")!;
-  assert.ok(stewardiq.screens.some(([h, l]) => h === "#/rfp" && l === "RFP Answers"));
+  assert.ok(stewardiq.screens.some(([h, l]) => h === "#/agent?mode=rfp" && l === "RFP Answers"));
 });

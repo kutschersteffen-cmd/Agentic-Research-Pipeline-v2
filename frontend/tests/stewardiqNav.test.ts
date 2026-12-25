@@ -22,10 +22,10 @@ test("StewardIQ screens, row and More are the final ones (AC-3, AC-106b)", () =>
     ["#/whatif", "What-If Simulator"],
     ["#/stewardship/review", "Review Queue"],
     ["#/stewardiq/reports/ledger", "Reports"],
-    ["#/rfp", "RFP Answers"],
+    ["#/agent?mode=rfp", "RFP Answers"],
   ]);
   assert.deepEqual(steward.row, ["#/stewardiq/companies", "#/engagements", "#/proxybeacon", "#/stewardship/review"]);
-  assert.deepEqual(steward.more, ["#/whatif", "#/stewardiq/reports/ledger", "#/rfp"]);
+  assert.deepEqual(steward.more, ["#/whatif", "#/stewardiq/reports/ledger", "#/agent?mode=rfp"]);
 });
 
 // The list pane of the research workbench (spec research-workbench, slice 7) replaces the three groups of slice 8 of stewardiq-stewardos.

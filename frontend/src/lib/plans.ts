@@ -55,7 +55,7 @@ export function stepRows(plan: Plan): { step: DryRunStep; status: CallStatus; ca
 /** Where a finished step's result is shown: its run in Run History, or the screen that owns a run-less result. */
 export function resultHref(call: PlanCall): string | null {
   if (call.run_id) return `#/history/${encodeURIComponent(call.run_id)}`;
-  if (call.result_ref?.startsWith("report:")) return "#/reporting";
+  if (call.result_ref?.startsWith("report:")) return "#/agent?mode=presentation";
   return null;
 }
 
@@ -69,6 +69,6 @@ const REVIEW_TYPE: Record<string, string> = {
 export function reviewHref(call: PlanCall): string | null {
   const type = REVIEW_TYPE[call.kind];
   if (type && call.run_id) return `#/review/${type}/${encodeURIComponent(call.run_id)}`;
-  if (call.result_ref?.startsWith("report:")) return "#/reporting";
+  if (call.result_ref?.startsWith("report:")) return "#/agent?mode=presentation";
   return null;
 }
