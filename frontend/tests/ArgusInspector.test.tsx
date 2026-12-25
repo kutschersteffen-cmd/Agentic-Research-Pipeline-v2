@@ -64,19 +64,19 @@ describe("Inspector page (research-workbench AC-45)", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Inspector");
     expect([...document.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Walkthrough"]);
     expect(screen.getByRole("link", { name: "Acme" })).toBeTruthy();
-    expect(within(callsRegion).getAllByRole("button").map((b) => b.textContent)).toEqual(["Read · Acme · F", "Extract · Acme · F", "Check · Acme · F"]);
+    expect(within(callsRegion).getAllByRole("button").map((b) => b.textContent)).toEqual(["Read · F", "Extract · F", "Check · F"]);
   });
 
   it("a step names its field where the run\'s results know it", async () => {
     stub(false, true);
     mount(["R", null, null]);
-    await screen.findByRole("button", { name: "Extract · Acme · Scope 1 emissions" });
+    await screen.findByRole("button", { name: "Extract · Scope 1 emissions" });
   });
 
   it("a click on a step opens its prompt and answer in the panel's Step tab", async () => {
     stub();
     mount(["R", null, null]);
-    fireEvent.click(await screen.findByRole("button", { name: "Extract · Acme · F" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Extract · F" }));
     const tab = await screen.findByRole("tabpanel", { name: "Step" });
     expect(await within(tab).findByText("PROMPT-2")).toBeTruthy();
     expect(within(tab).getByText(/"v": 2/)).toBeTruthy();
@@ -85,7 +85,7 @@ describe("Inspector page (research-workbench AC-45)", () => {
   it("a viewer sees Hidden for your role and no prompt", async () => {
     stub(true);
     mount(["R", null, null]);
-    fireEvent.click(await screen.findByRole("button", { name: "Read · Acme · F" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Read · F" }));
     expect(await screen.findByText("Hidden for your role")).toBeTruthy();
     expect(screen.queryByText(/PROMPT-/)).toBeNull();
   });
@@ -115,13 +115,42 @@ describe("Inspector page (research-workbench AC-45)", () => {
     expect(within(callsRegion).getAllByRole("button")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Errors / Retries" }));
     expect(within(callsRegion).getAllByRole("button")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Extractor" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reads values" }));
     expect(within(callsRegion).getAllByRole("button")).toHaveLength(1);
-    fireEvent.click(within(callsRegion).getByRole("button", { name: "Read · Acme · F" }));
+    fireEvent.click(within(callsRegion).getByRole("button", { name: "Read · F" }));
     const chunksBtn = await screen.findByRole("button", { name: "Chunks (1/2)" });
     fireEvent.click(chunksBtn);
     expect(await screen.findByText(/1 sent · 1 dropped/)).toBeTruthy();
     expect(screen.getByText("ch1")).toBeTruthy();
   });
-});
 
+  it("shows four figures, narrows by step and by company, and every call is one row (AC-23)", async () => {
+    const mixed = [
+      call(1, "read", { role: "extractor", cost_usd: 0.5, input_tokens: 1000, output_tokens: 100 }),
+      call(2, "check", { role: "verifier", cost_usd: 0.25, error: "timed out" }),
+      call(3, "check", { role: "verifier", company_id: "D" }),
+      call(4, "extract", { role: "adjudicator", company_id: "D" }),
+    ];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
+      if (url.pathname === "/api/runs") return json({ runs: [run] });
+      if (url.pathname === "/api/runs/R/calls") return json(mixed);
+      if (url.pathname === "/api/runs/R/progress") return json({ companies: [{ company_id: "C", name: "Acme", percent: 100, stages: {} }, { company_id: "D", name: "Dover", percent: 100, stages: {} }] });
+      return json({});
+    }));
+    mount(["R", null, null]);
+    const figures = await screen.findByText("questions to a model");
+    expect(figures.closest("div")?.textContent).toBe("questions to a model4");
+    expect(document.querySelector(".key-figures")?.textContent).toContain("failed1");
+    expect(document.querySelector(".key-figures")?.textContent).toContain("tokens");
+    const rows = () => within(screen.getByRole("region", { name: "Model calls" })).getAllByRole("row").length - 1;
+    expect(rows()).toBe(4);
+    fireEvent.click(screen.getByRole("button", { name: "Checks values" }));
+    expect(rows()).toBe(2); // as many as the run's calls of the verifier
+    fireEvent.click(screen.getByRole("button", { name: "Decides" }));
+    expect(rows()).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    expect(screen.getByRole("button", { name: "All companies" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Dover" })).toBeTruthy();
+  });
+});
