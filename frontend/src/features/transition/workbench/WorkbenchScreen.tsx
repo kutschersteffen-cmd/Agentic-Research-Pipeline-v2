@@ -52,7 +52,7 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
       <ScreenHead reportTitle title="Schema Workbench" />
       <div className="swb-top">
         <nav className="seg" aria-label="List">
-          <a href={`#${WORKBENCH}${address && address !== "new" ? `/${encodeURIComponent(address)}` : ""}`} aria-current={list === "schemas" ? "page" : undefined}>Schemas</a>
+          <a href={address && address !== "new" ? `#${WORKBENCH}/${encodeURIComponent(address)}` : `#${WORKBENCH}?list=schemas`} aria-current={list === "schemas" ? "page" : undefined}>Schemas</a>
           <a href={`#${WORKBENCH}?list=taxonomies`} aria-current={list === "taxonomies" ? "page" : undefined}>Taxonomies</a>
         </nav>
         <input type="search" aria-label={list === "schemas" ? "Find a schema" : "Find a taxonomy"} placeholder={list === "schemas" ? "Find a schema" : "Find a taxonomy"} value={search} onChange={(e) => setSearch(e.target.value)} />

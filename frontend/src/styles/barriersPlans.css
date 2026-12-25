@@ -80,8 +80,8 @@
 #main .tb-dist-seg.tb-seg-M { background: color-mix(in srgb, var(--arp-ink3) 20%, var(--arp-ground)); justify-content: center; }
 #main .tb-dist-seg.tb-seg-L { background: var(--arp-red); color: #fff; justify-content: center; }
 .tb-legend { display: flex; gap: 16px; margin: -16px 0 16px; font-size: 13px; color: var(--arp-ink2); }
-.tb-conditions { table-layout: fixed; width: 100%; min-width: 640px; }
-.tb-conditions th:first-child { width: 46%; }
+.tb-conditions { table-layout: fixed; width: 100%; min-width: 0; }
+.tb-conditions th:first-child { width: 38%; }
 .tb-conditions .ti-group th { background: var(--arp-ground); text-align: left; font-weight: 600; }
 .tb-condition { color: var(--arp-ink); text-decoration: none; }
 .tb-condition:hover { text-decoration: underline; }
@@ -101,4 +101,5 @@
 .ti-indicators td .link-button, .tb-conditions .tb-condition { display: inline; height: auto; min-height: 0; padding: 0; text-align: left; white-space: normal; }
 .tb-conditions td > span[title] { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .tb-conditions .badge { font-size: 12px; }
+.tb-conditions .ti-proposed-mark.proposed-tag { margin: 0; white-space: normal; }
 @media (max-width: 759px) { .ti-indicators, .tb-conditions { min-width: 0; } }
