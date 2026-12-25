@@ -9,8 +9,9 @@ pytestmark = [
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
 
-WORKSPACES = {"transitionIntel": "Design Studio", "dataHub": "Overview"}  # Theme Lab is a list page since research-workbench slice 6
-# Design Studio has its own overview (research-workbench slice 9): what it holds, one table per kind. Data Hub opens on its state (data-hub slice 5).
+WORKSPACES = {"transitionIntel": "Schema Workbench", "dataHub": "Overview"}  # Theme Lab is a list page since research-workbench slice 6
+# Design Studio has no start page since new-screens slice 6: its address opens the Schema Workbench, whose two lists are Schemas and Taxonomies.
+# Data Hub opens on its state (data-hub slice 5).
 INVENTORY = {"transitionIntel": ["Schemas", "Taxonomies"]}
 BAND_PAGES = [ws for ws in WORKSPACES if ws not in INVENTORY and ws != "dataHub"]
 
@@ -31,12 +32,12 @@ def test_head_pills_and_bands(page, ws):  # noqa: F811  AC-46, AC-48, AC-50
 def test_inventory_overview(page, ws):  # noqa: F811  research-workbench slice 9
     _open(page, f"/#/{ws}", 1440, 900)
     assert page.locator("h1").count() == 1 and page.locator("h1").inner_text().startswith(WORKSPACES[ws])
-    kinds = page.locator("main#main .sub-nav button")
+    kinds = page.locator("main#main nav.seg a")
     assert kinds.all_inner_texts() == INVENTORY[ws]
     assert page.locator(".wsp-band, .wsp-step").count() == 0
-    for name in INVENTORY[ws]:  # every kind answers with a table or a line saying it is empty
-        page.get_by_role("button", name=name, exact=True).click()
-        page.locator("main#main table, main#main p.muted:not([role=status]):not(.wbo-note)").first.wait_for()
+    for name in INVENTORY[ws]:  # every list answers with a table or a line saying it is empty
+        page.get_by_role("link", name=name, exact=True).click()
+        page.locator("main#main table, main#main p.muted:not([role=status])").first.wait_for()
         assert page.locator("main#main [role=alert]").count() == 0, name
 
 
@@ -61,5 +62,5 @@ def test_fits_a_phone(page, ws):  # noqa: F811  AC-86
     _open(page, f"/#/{ws}", 390, 844)
     # on a phone the list pane is the page until a link is followed; its title, or the link Overview, is the way to the overview
     page.locator("aside.wb-list").locator("h2 a, a[href='#/dataHub']").first.click()
-    page.locator("main#main .wsp-band, main#main .sub-nav, main#main h2").first.wait_for()
+    page.locator("main#main .wsp-band, main#main .sub-nav, main#main h2, main#main h1").first.wait_for()
     assert page.evaluate("document.documentElement.scrollWidth") <= 390

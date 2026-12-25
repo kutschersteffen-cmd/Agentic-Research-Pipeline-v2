@@ -4,7 +4,6 @@ import { HashRouter, useLocation, useNavigate } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
 import { HomePage } from "./pages/Home";
 import { Inbox } from "./pages/Inbox";
-import { WorkbenchOverview } from "./pages/WorkbenchOverview";
 import { singleFlight } from "./lib/argusFlow";
 import { projectKeys } from "./lib/argusProjects";
 import { workspaceOfProcess } from "./lib/processes";
@@ -74,7 +73,6 @@ const TABS = [
   { id: "home", label: "Start" },
   { id: "stewardiq", label: "StewardIQ" },
   { id: "argus", label: "Argus View" },
-  { id: "transitionIntel", label: "Design Studio" },
   { id: "rdLab", label: "Theme Lab" },
   { id: "dataHub", label: "Data Hub" },
   { id: "securityMaster", label: "Security Master" },
@@ -118,10 +116,13 @@ const PALETTE_ITEMS: PaletteItem[] = [
  * `#/review/extraction/<run id>`. */
 function parsePath(pathname: string): { tab: TabId; params: string[] } {
   const [tab, ...params] = pathname.replace(/^\/?/, "").split("/").filter(Boolean).map(safeDecode);
-  // Old links: the Theme Machine and the old Design Studio box (not today's Design Studio, which is #/transitionIntel) merged into Theme Lab (#/rdLab);
+  // Old links: the Theme Machine and the old Design Studio box (not today's Design Studio, which is #/transition/workbench) merged into Theme Lab (#/rdLab);
   // the Processes screen's processes now live on their workspace pages.
   if (tab === "themeMachine" || tab === "designStudio") return { tab: "rdLab", params: [] };
-  if (tab === "processes") return { tab: workspaceOfProcess(params[0])?.id ?? "home", params: [] };
+  if (tab === "processes") {
+    const id = workspaceOfProcess(params[0])?.id ?? "home";
+    return id === "transitionIntel" ? { tab: "transition", params: ["workbench"] } : { tab: id, params: [] };
+  }
   return TABS.some((t) => t.id === tab) ? { tab: tab as TabId, params } : { tab: "home", params: [] };
 }
 
@@ -430,7 +431,6 @@ function App() {
           </ArgusMeridianShell>
         )}
         {active === "rdLab" && <ThemeLab shown={shown} />}
-        {active === "transitionIntel" && <WorkbenchOverview />}
         {active === "dataHub" && <DataHubOverview />}
         {active === "stewardiq" && (route.params[0] === "companies" ? <EngagementCompanies view={route.params[1]} /> : route.params[0] === "voice" ? <EngagementVoice tab={route.params[1]} /> : route.params[0] === "standards" ? <DeskStandards params={route.params.slice(1)} />
           : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? (route.params[1] === "reports" ? <DeskReports id={route.params[2]} /> : route.params[1] === "case-studies" ? <EngagementCaseStudies companyId={route.params[2]} issueId={route.params[3]} /> : <EngagementFigures view={route.params[2]} />) : route.params[0] === "log" ? <DeskLogContact /> : route.params[0] === "tracker" ? <DeskTracker /> : <DeskToday />)}

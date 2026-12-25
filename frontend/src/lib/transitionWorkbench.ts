@@ -2,6 +2,7 @@
  * for the workspace row's Plan Analysis, company pages, Policies & Pathways, Plan Indicators and Evidence. */
 import { typedApi, unwrap } from "../api/typedClient";
 import { api } from "../api/client";
+import { useMe } from "./reviewer";
 
 export const PROJECT = "climate_transition";
 export type Rating = "H" | "M" | "L";
@@ -13,18 +14,27 @@ export const REGION_SHORT: Record<string, string> = { "European Union": "EU", "U
 /** A company's ref on the plan screens: `isin_<ISIN>` when it has one, else its registry UUID (as `argus_values` builds refs). */
 export const issuerRef = (uuid: string, isin?: string | null) => (isin ? `isin_${isin}` : uuid);
 
-/** The five company-page tabs; the key is the `?tab=` value (AC-67). Any other value opens Walk / Talk. */
+/** The five company-page tabs; the key is the `?tab=` value. The old ids open the tab that took their place; any other value opens the Overview. */
 export const COMPANY_TABS = [
-  ["walk-talk", "Walk / Talk"],
-  ["capex", "Capex & Pathway"],
-  ["redlines", "Redlines, Flags & Barriers"],
-  ["actions", "Actions × Tech Barriers"],
-  ["coverage", "Coverage & Extraction"],
+  ["overview", "Overview"],
+  ["questions", "Questions"],
+  ["money", "Money"],
+  ["redlines", "Red lines"],
+  ["actions", "Actions"],
 ] as const;
 export type CompanyTab = (typeof COMPANY_TABS)[number][0];
-export const companyTab = (v: string | null): CompanyTab => (COMPANY_TABS.some(([k]) => k === v) ? (v as CompanyTab) : "walk-talk");
+const OLD_TAB: Record<string, CompanyTab> = { "walk-talk": "overview", coverage: "questions", capex: "money" };
+export const companyTab = (v: string | null): CompanyTab => (COMPANY_TABS.some(([k]) => k === v) ? (v as CompanyTab) : OLD_TAB[v ?? ""] ?? "overview");
 export const companyHref = (ref: string, tab?: CompanyTab) =>
   `#/transition/company/${encodeURIComponent(ref)}${tab ? `?tab=${tab}` : ""}`;
+
+/** The pages of Transition Barriers: a condition in the panel, the change of one cell, the change of one sector's benchmark. */
+export const conditionHref = (code: string) => `#/transitionBarrier?condition=${encodeURIComponent(code)}`;
+export const proposeCellHref = (code: string, region: string) => `#/transitionBarrier/propose/${encodeURIComponent(code)}/${encodeURIComponent(region)}`;
+export const proposeSectorHref = (sector: string) => `#/transitionBarrier/pathways/${encodeURIComponent(sector)}`;
+
+/** Whether the signed-in person may approve a proposal. */
+export const useCanRatify = (): boolean => useMe()?.role === "approver";
 
 /** D20: the label a person reads for an overlay's status. */
 export function statusLabel(status: OverlayStatus, hasBundled = true): string {

@@ -7,8 +7,6 @@
 .tb-dist-bar { display: flex; gap: 2px; height: 28px; }
 #main .tb-dist-seg { display: flex; align-items: center; min-width: 2.75rem; padding: 0 8px; border: 0; border-radius: 0; background: color-mix(in srgb, var(--arp-ink3) 26%, var(--arp-ground)); color: var(--arp-ink); font: 500 12px var(--font-mono); white-space: nowrap; }
 #main .tb-dist-seg::before { content: none; }
-#main .tb-dist-seg.badge-high { background: color-mix(in srgb, var(--arp-green) 26%, var(--arp-ground)); }
-#main .tb-dist-seg.badge-low { background: color-mix(in srgb, var(--arp-red) 26%, var(--arp-ground)); }
 
 .tb-matrix-box, .ti-plans-box { --scroll-h: 640px; }
 @media (min-width: 760px) { #main :is(.tb-matrix-box, .ti-plans-box) { height: var(--scroll-h); } }
@@ -45,3 +43,54 @@
 .ti-compare { margin-bottom: 20px; }
 .ti-cov-grid { gap: 28px 24px; }
 @media (max-width: 560px) { .tb-dist li { grid-template-columns: 1fr; gap: 4px; } }
+
+/* Plan Assessments (spec new-screens, slice 6): two points on one line from 0 to 100 %, the filled one what the company does, the open one what it says. */
+.ti-plans :is(th, td).num { text-align: right; }
+.ti-plans th:nth-child(1) { width: 22%; }
+.ti-plans th:nth-child(2) { width: 20%; }
+.ti-line { position: relative; display: block; height: 14px; min-width: 120px; }
+.ti-line::before { content: ""; position: absolute; inset: 6px 0 auto; height: 2px; border-radius: 1px; background: var(--arp-line); }
+.ti-span { position: absolute; top: 6px; height: 2px; background: var(--arp-ink2); }
+.ti-pt { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--arp-ink); background: var(--arp-ground); }
+.ti-pt-does { background: var(--arp-ink); }
+.ti-legend { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--arp-ink2); font-size: 13px; }
+.ti-key { display: inline-block; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--arp-ink); }
+.ti-key-does { background: var(--arp-ink); }
+.ti-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
+.ti-filters .chips { margin: 0; }
+
+/* the company page: the line under the title, and how complete each data set is */
+.ti-company-line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 8px; }
+.ti-company-line .scr-id { margin: 0; flex: 1 1 auto; }
+.ti-company-line .ti-all { margin-left: auto; }
+.ti-complete { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; max-width: 720px; }
+.ti-complete li { display: grid; grid-template-columns: 11rem 1fr; align-items: center; gap: 12px; font-size: 14px; }
+.ti-question dt { color: var(--arp-ink2); }
+.ti-question dd { margin: 0 0 12px; }
+.ti-page a.button-link { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); font: 500 var(--text-control)/1 var(--font-sans); text-decoration: none; white-space: nowrap; }
+.ti-page a.button-link:hover { background: var(--arp-hover); }
+
+/* Transition Barriers (spec new-screens, slice 6): a rating is a word with a square, not a badge. High is the feasible end. */
+.tb-mark { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tb-mark > i { display: inline-block; width: 9px; height: 9px; box-sizing: border-box; border: 1.5px solid var(--arp-ink3); }
+.tb-mark-H > i { border-color: var(--arp-green); background: var(--arp-green); }
+.tb-mark-L > i { border-color: var(--arp-red); background: var(--arp-red); }
+#main .tb-dist-seg.tb-seg-H { background: var(--arp-green); color: #fff; justify-content: center; }
+#main .tb-dist-seg.tb-seg-M { background: color-mix(in srgb, var(--arp-ink3) 20%, var(--arp-ground)); justify-content: center; }
+#main .tb-dist-seg.tb-seg-L { background: var(--arp-red); color: #fff; justify-content: center; }
+.tb-legend { display: flex; gap: 16px; margin: -16px 0 16px; font-size: 13px; color: var(--arp-ink2); }
+.tb-conditions { table-layout: fixed; width: 100%; min-width: 640px; }
+.tb-conditions th:first-child { width: 46%; }
+.tb-conditions .ti-group th { background: var(--arp-ground); text-align: left; font-weight: 600; }
+.tb-condition { color: var(--arp-ink); text-decoration: none; }
+.tb-condition:hover { text-decoration: underline; }
+.ti-count { margin-left: auto; font-family: var(--font-mono); font-size: 13px; }
+.tb-regions { display: grid; gap: 20px; }
+.tb-region h3 { margin: 0 0 6px; }
+.tb-proposal { margin: 8px 0; padding: 10px 12px; }
+.tb-history { margin-top: 8px; }
+.tb-bar { display: block; height: 6px; border-radius: 3px; background: var(--arp-line); overflow: hidden; }
+.tb-bar > i { display: block; height: 100%; background: var(--arp-ink); }
+.tb-pathways td.num, .tb-pathways th.num { text-align: right; }
+.tb-pathways th:nth-child(2) { width: 40%; }
+.tb-row-actions { display: flex; gap: 8px; justify-content: flex-start; }

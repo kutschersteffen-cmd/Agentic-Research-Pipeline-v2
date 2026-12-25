@@ -5,6 +5,8 @@
 .swb .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .swb .toolbar > button { margin: 0; }
 .swb-top { display: flex; gap: 10px; margin-bottom: 8px; }
+.swb-below[hidden] { display: none; }
+.swb-top .seg { flex: none; }
 .swb-top input { flex: 1 1 auto; min-width: 0; }
 .swb-top button { flex: none; margin: 0; }
 

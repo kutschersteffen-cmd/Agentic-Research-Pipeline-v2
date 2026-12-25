@@ -1,8 +1,0 @@
-/* The overview of Design Studio and Data Hub (spec research-workbench, slice 9): titles, tables and hairlines, no frames. Colours from --arp-* only. */
-.wb-overview > section { margin: 28px 0 0; }
-.wb-overview .key-figures { margin-top: 20px; }
-.wb-overview h2 { margin: 0 0 8px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
-.wbo-count { margin: 8px 0 0; color: var(--arp-ink3); font: 13px var(--font-mono); }
-.wb-overview td:first-child, .wb-overview td:last-child { white-space: nowrap; }
-.wb-overview .seg { margin: 0 0 12px; }
-.wb-overview td.wbo-failed, .wb-overview td.wbo-failed span { color: var(--arp-red); }
