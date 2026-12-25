@@ -65,7 +65,7 @@ header:has(> .page-bar) { display: contents; }
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-:is(.wb-list, .wb-list-body) > h2 > svg { flex: none; } /* the workspace's icon, 16 px (spec new-screens, slice 1) */
+:is(.wb-list, .wb-list-body) > h2::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: var(--r-sm); background: var(--arp-run); }
 .ag-pd-left.wb-list > h2 { margin: 0; }
 
 @media (max-width: 759px) {

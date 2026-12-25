@@ -13,16 +13,8 @@
 .wb-rail-wrap { z-index: 40; }
 .wb-pane-grip { position: absolute; top: 0; right: -3px; bottom: 0; z-index: 50; width: 6px; cursor: col-resize; touch-action: none; }
 .wb-pane-grip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px; background: transparent; transition: background 140ms ease; }
-.wb-pane-grip-left { right: auto; left: -3px; }
-.wb-pane-grip:hover::after, .wb-pane-grip:focus-visible::after, .wb-pane-grip[data-drag]::after { background: var(--arp-run); }
-/* The handle on the line (spec new-screens, slice 1): 12 x 24 px, always visible, six dots in two columns. A pseudo-element is part of
-   its grip for the pointer, so the catch area is 12 px wide at the handle only. */
-.wb-pane-grip::before {
-  content: ""; position: absolute; top: 50%; left: 50%; z-index: 1; box-sizing: border-box; width: 12px; height: 24px; transform: translate(-50%, -50%);
-  border: 1px solid var(--arp-segLine); border-radius: var(--r-check); background: radial-gradient(circle, var(--arp-ink2) 0.9px, transparent 1.3px) 0 0.5px / 5px 7px, var(--arp-rail);
-  transition: border-color 140ms ease;
-}
-.wb-pane-grip:hover::before, .wb-pane-grip:focus-visible::before, .wb-pane-grip[data-drag]::before { border-color: var(--arp-run); }
+.wb-pane-grip-left { right: auto; left: 0; }
+.wb-pane-grip:hover::after, .wb-pane-grip:focus-visible::after { background: var(--arp-run); }
 .wb-pane-grip:focus-visible { outline: var(--focus-ring); outline-offset: 0; } /* the 2 px bar alone is faint (audit F2-20) */
 
 /* Unified labeled sidebar (collapsible to 56 px compact rail): logo, objects, workspaces, utility footer. */
