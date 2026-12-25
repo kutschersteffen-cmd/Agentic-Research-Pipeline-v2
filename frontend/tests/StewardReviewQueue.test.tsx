@@ -75,11 +75,11 @@ describe("Review Queue page", () => {
   it("lists the rows with the head, the count and the ProxyBeacon line, and opens one in the panel", async () => {
     mount(as("approver2", "approver"));
     expect(await screen.findByRole("heading", { name: "Review Queue", level: 1 })).toBeTruthy();
-    expect(await screen.findByText("Awaiting review (5)")).toBeTruthy();
-    expect(screen.getByText("Vote override")).toBeTruthy();
+    expect(await screen.findByText("5 need your decision")).toBeTruthy();
+    expect(screen.getAllByText("Vote override").length).toBe(2); // the chip and the row
     expect(screen.getByText("Item 6 Approve Reverse Stock Split: refer → against")).toBeTruthy();
     expect(screen.getByText("Alpha AG")).toBeTruthy();
-    expect(screen.getByText("Broken commitment")).toBeTruthy();
+    expect(screen.getAllByText("Broken commitment").length).toBe(2);
     expect(screen.getByRole("link", { name: "3 recommendations wait in Proxy Desk" }).getAttribute("href")).toBe("#/proxybeacon");
     expect(document.querySelector(".rq-beacon")!.textContent).toContain("1 to decide · 2 to confirm");
     expect(screen.queryByRole("link", { name: "Read the letter" })).toBeNull();
@@ -91,7 +91,7 @@ describe("Review Queue page", () => {
 
   it("shows Approve and Reject on an override and none of the four-eyes notes to a second approver", async () => {
     mount(as("approver2", "approver"));
-    await screen.findByText("Awaiting review (5)");
+    await screen.findByText("5 need your decision");
     const verbs = (title: string) => open(title).queryAllByRole("button").map((b) => b.textContent);
     expect(verbs("letter on climate")).toEqual(["Approve"]);
     expect(verbs(OVERRIDE.title)).toEqual(["Approve", "Reject"]);
@@ -103,7 +103,7 @@ describe("Review Queue page", () => {
 
   it("links a guidelines version to its rules and its backtest", async () => {
     mount(as("approver2", "approver"));
-    await screen.findByText("Awaiting review (5)");
+    await screen.findByText("5 need your decision");
     const panel = open("Voting guidelines version 1");
     expect(panel.getByRole("link", { name: "Read its rules" }).getAttribute("href")).toBe("#/proxybeacon/policy?view=rules&version=1");
     expect(panel.getByRole("link", { name: "See the backtest" }).getAttribute("href")).toBe("#/proxybeacon/policy?view=seasons");
@@ -111,13 +111,13 @@ describe("Review Queue page", () => {
 
   it("says who is needed instead of a button", async () => {
     mount(as("approver1", "approver"));
-    await screen.findByText("Awaiting review (5)");
+    await screen.findByText("Voting guidelines version 1");
     const panel = open("Voting guidelines version 1");
     expect(panel.queryByRole("button", { name: "Activate" })).toBeNull();
     expect(panel.getByText("Needs an approver other than approver1")).toBeTruthy();
     cleanup();
     mount(as("analyst1", "analyst"));
-    await screen.findByText("Awaiting review (5)");
+    await screen.findByText("Voting guidelines version 1");
     expect(open("letter on climate").queryAllByRole("button")).toHaveLength(0);
     expect(screen.getAllByText("Needs an approver other than analyst1").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Needs an approver").length).toBeGreaterThan(0);
@@ -138,9 +138,9 @@ describe("Review Queue page", () => {
     mount(as("approver2", "approver"), queue);
     const approve = vi.spyOn(votesApi, "approve").mockImplementation(async () => void queue.items.splice(1, 1) as never); // the server's list loses the override
     vi.spyOn(votesApi, "activate").mockRejectedValue(new Error("403: Requires role 'approver' for activate voting guidelines"));
-    await screen.findByText("Awaiting review (5)");
+    await screen.findByText("5 need your decision");
     fireEvent.click(open(OVERRIDE.title).getByRole("button", { name: "Approve" }));
-    await waitFor(() => expect(screen.getByText("Awaiting review (4)")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("4 need your decision")).toBeTruthy());
     expect(approve).toHaveBeenCalledWith("vrec_6");
     expect(screen.queryByText(OVERRIDE.title)).toBeNull();
     fireEvent.click(open("Voting guidelines version 1").getByRole("button", { name: "Activate" }));
@@ -150,8 +150,20 @@ describe("Review Queue page", () => {
 
   it("says when nothing waits", async () => {
     mount(as("approver2", "approver"), { items: [], ballots: 1, to_decide: 0 });
-    expect(await screen.findByText("Awaiting review (0)")).toBeTruthy();
-    expect(screen.getByText("Nothing waits for a second person.")).toBeTruthy();
+    expect(await screen.findByText("Nothing waits for a second person.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "1 recommendation waits in Proxy Desk" })).toBeTruthy();
+  });
+
+  it("filters by kind with a chip, and opens the next entry after a decision", async () => {
+    const second = item({ ref: "drf_2", title: "second letter" });
+    const queue = { items: [item({}), second, OVERRIDE], ballots: 0, to_decide: 0 };
+    mount(as("approver2", "approver"), queue);
+    await screen.findByText("3 need your decision");
+    fireEvent.click(within(screen.getByRole("group", { name: "Kind" })).getByRole("button", { name: "Outreach draft" }));
+    expect(screen.queryByText(OVERRIDE.title)).toBeNull();
+    vi.spyOn(typedApi, "POST").mockImplementation(async () => { queue.items.shift(); return { data: {}, response: new Response() } as never; });
+    fireEvent.click(open("letter on climate").getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(screen.queryByText("2 need your decision")).toBeTruthy());
+    expect(within(screen.getByRole("complementary", { name: "Panel" })).getByText("second letter")).toBeTruthy(); // the next entry is open
   });
 });

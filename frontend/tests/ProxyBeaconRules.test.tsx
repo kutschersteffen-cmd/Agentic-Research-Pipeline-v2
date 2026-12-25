@@ -191,7 +191,7 @@ describe("Rules view", () => {
     expect(screen.getByRole("button", { name: "Rules" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "What-If Simulator" }));
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-    expect(await screen.findByText("Thresholds")).toBeTruthy();
+    expect(await screen.findByText("Limits")).toBeTruthy();
   });
 });
 
