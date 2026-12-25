@@ -72,7 +72,7 @@ parsing = [
     "docling-parse==7.23.0",  # 7.24.0+ draws pages differently (table headings change), 7.28.0+ doubles letters: tests/test_docling_parse_double_print.py
     "transformers>=5.25,<6.0",  # docling's; 5.25.0 fixes CVE-2026-145808
     "pymupdf>=1.25,<2.0",
-    "pymupdf4llm>=0.2,<2.0",  # AGPL-3.0 (or Artifex commercial licence), like pymupdf
+    "pymupdf4llm>=2.3,<3.0",  # AGPL-3.0 (or Artifex commercial licence), like pymupdf
 ]
 # Presentation & Reporting Tool (arp/reporting/): deterministic house-deck pptx/pdf/png/Vega rendering
 # plus reportlab PDFs for `arp compute` and test fixtures.
