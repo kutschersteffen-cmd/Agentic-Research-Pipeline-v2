@@ -45,7 +45,7 @@ export function ArgusView({ search }: { search: string }) {
       <td className="run-name" title={r.run_id}>{label(r)}</td>
       <td className="run-type"><RunIcon type={r.run_type} />{runTypeLabel(r.run_type)}</td>
       <td><StatusPill status={r.status} /></td>
-      <td className="mono"><Progress percent={runPercent(r)}>{r.completed_count + r.failed_count}/{r.company_count}</Progress></td>
+      <td className="mono">{r.company_count > 0 ? <Progress percent={runPercent(r)}>{r.completed_count + r.failed_count}/{r.company_count}</Progress> : "0/0"}</td>
       <td className="mono">{when(r.created_at)}</td>
       <td>
         {ARGUS_RUN_TYPES.includes(r.run_type) && (

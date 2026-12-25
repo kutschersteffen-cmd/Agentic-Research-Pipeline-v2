@@ -11,7 +11,7 @@ import {
 export const ICONS = {
   // Things
   Company: Building2, Document: FileText, Report: BookOpenText, Portfolio: ChartPie, Theme: Waypoints, Project: Folder, Person: User, Team: Users, Date: CalendarDays,
-  Policy: ScrollText, Rule: Gavel, Criterion: ListFilter, Exception: ShieldX, Standard: Scale, Target, Region: Globe, Committee: UsersRound, Auditor: Stamp, Vote,
+  Policy: ScrollText, Rule: Gavel, Criterion: ListFilter, Filter: ListFilter, Exception: ShieldX, Standard: Scale, Target, Region: Globe, Committee: UsersRound, Auditor: Stamp, Vote,
   // Contacts
   Engagement: Handshake, Call: Phone, Meeting: MessagesSquare, Letter: Mail, "E-mail": AtSign, "Shareholder meeting": Landmark, Escalation: ChevronsUp, Note: NotebookPen, Voice: Mic,
   // Topics

@@ -53,7 +53,8 @@ def test_runs_table_lists_the_running_run_first_and_shows_it_in_the_panel(page):
     box = page.get_by_role("region", name="Runs")
     box.get_by_text("Schema r-done").wait_for()  # a run is named by its schema, the id is its tooltip
     assert box.locator("tbody tr td:first-child").first.inner_text() == "Schema r-run"  # running first
-    assert "50%" in box.locator("tr", has_text="r-run").inner_text()
+    running = box.locator("tr", has_text="r-run")
+    assert running.get_by_role("progressbar").get_attribute("aria-valuenow") == "50" and "2/4" in running.inner_text()
     assert box.get_by_role("link", name="Open run Schema r-run").get_attribute("href") == "#/argus/run/r-run"
     panel = page.locator("aside.ctx-panel")  # closed until a pick (Steffen 2026-12-15, PR 725)
     assert panel.count() == 0

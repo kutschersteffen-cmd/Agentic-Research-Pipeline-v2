@@ -321,9 +321,9 @@ function PresentControls({ draft, onChange, disabled }: { draft: PresentDraft; o
       </details>
       {(runRefs.length > 0 || datasets.length > 0 || images.length > 0) && (
         <ul className="ui-attachments" aria-label="Attached">
-          {runRefs.map((r) => <Attachment key={`r:${r.ref_id}`} icon="History" name={r.ref_id} kind="Completed run" disabled={disabled} onRemove={remove({ run_refs: runRefs.filter((x) => x !== r) })} />)}
-          {datasets.map((d) => <Attachment key={`d:${d.dataset_id}`} icon="Results" name={d.name} kind="Table" disabled={disabled} onRemove={remove({ datasets: datasets.filter((x) => x !== d) })} />)}
-          {images.map((i) => <Attachment key={`i:${i.image_id}`} icon="Image" name={i.name} kind="Image" disabled={disabled} onRemove={remove({ images: images.filter((x) => x !== i) })} />)}
+          {runRefs.map((r) => <Attachment key={`r:${r.ref_id}`} icon="History" name={r.ref_id} kind="Completed run" disabled={disabled || attaching} onRemove={remove({ run_refs: runRefs.filter((x) => x !== r) })} />)}
+          {datasets.map((d) => <Attachment key={`d:${d.dataset_id}`} icon="Results" name={d.name} kind="Table" disabled={disabled || attaching} onRemove={remove({ datasets: datasets.filter((x) => x !== d) })} />)}
+          {images.map((i) => <Attachment key={`i:${i.image_id}`} icon="Image" name={i.name} kind="Image" disabled={disabled || attaching} onRemove={remove({ images: images.filter((x) => x !== i) })} />)}
         </ul>
       )}
       {attaching && <p className="muted loading" role="status">Attaching…</p>}

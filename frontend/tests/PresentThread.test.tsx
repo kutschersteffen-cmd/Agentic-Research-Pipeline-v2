@@ -151,6 +151,7 @@ describe("Present mode", () => {
     expect(attached()).toEqual(["run_9Completed run"]);
     const files = composer().getByLabelText("Files (CSV, XLSX, PNG, JPEG)");
     fireEvent.change(files, { target: { files: [new File(["a,b"], "q3.csv"), new File(["x"], "Logo.png")] } });
+    expect((composer().getByRole("button", { name: "Remove run_9" }) as HTMLButtonElement).disabled).toBe(true); // else the end of the upload brings it back
     await waitFor(() => expect(attached()).toEqual(["run_9Completed run", "q3Table", "logoImage"]));
     fireEvent.click(composer().getByRole("button", { name: "Remove run_9" }));
     fireEvent.click(composer().getByRole("button", { name: "Remove q3" }));

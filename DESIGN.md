@@ -419,7 +419,7 @@ One meaning, one icon, on every page. The list is `frontend/src/lib/icons.ts`: a
 - **Form:** 16px, 1.5px lines, in the colour of its word and always beside it. Colour comes only from a status; amber still means that a person must act. On a phone, tab bars and the row of buttons over a page show words only. An icon is hidden from screen readers; a button without a word needs `aria-label` and `title`.
 
 ### Status markers
-Status markers may be circles or icons. A progress track is one thin bar (4 to 8px) in the run colour or the accent on the well, with its figure beside it. In a table it is `Progress`, 72 × 4px in front of the count.
+Status markers may be circles or icons. A progress track is one thin bar (4 to 8px) in the run colour or the accent on the well (`--arp-hover` in a table), with its figure beside it. In a table it is `Progress`, 72 × 4px in front of the count.
 
 ### The Needs-You Shape
 Anything that waits on a person has a shape as well as a colour, so it reads in grayscale.

@@ -1,3 +1,4 @@
+import { Icon } from "../Icon";
 import { Combobox } from "../ui/Combobox";
 import { Popover } from "../ui/Popover";
 
@@ -12,7 +13,7 @@ export function FilterButton({ groups }: { groups: FilterGroup[] }) {
   });
   return (
     <>
-      <Popover label="Filter">
+      <Popover label={<><Icon name="Filter" />Filter</>} name="Filter">
         <div className="wb-filter-groups">
           {groups.map((g) => (
             <label key={g.name}>{g.name}

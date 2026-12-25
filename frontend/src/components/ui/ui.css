@@ -5,8 +5,8 @@
 .ui-layer > * { pointer-events: auto; }
 
 /* Windows */
-.modal-back { position: fixed; inset: 0; background: oklch(20% 0.014 58 / 0.55); }
-.modal-panel { position: fixed; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; width: min(900px, 100% - 48px); height: min(80vh, 100% - 48px); margin: auto; overflow: hidden; border: 1px solid var(--panel-border); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--shadow-lg); color: var(--text); text-align: left; white-space: normal; }
+.modal-back { position: fixed; inset: 0; background: rgb(0 0 0 / 0.32); backdrop-filter: blur(2px); }
+.modal-panel { position: fixed; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; width: min(900px, 100% - 48px); height: min(80vh, 100% - 48px); margin: auto; overflow: hidden; border: 1px solid var(--panel-border); border-radius: var(--r-lg); background: var(--arp-ghost); box-shadow: var(--shadow-lg); color: var(--text); text-align: left; white-space: normal; }
 .modal-panel.modal-compact { width: min(520px, 100% - 32px); height: fit-content; max-height: calc(100% - 32px); }
 .modal-panel:focus { outline: none; }
 .modal-header { display: flex; flex: none; align-items: center; gap: 12px; min-height: 44px; padding: 12px 52px 0 16px; } /* the X stands at the right */
@@ -20,7 +20,7 @@
 .modal-x .icon { margin: 0; }
 
 /* Menus and pop-ups */
-.ui-pop { box-sizing: border-box; min-width: max(180px, var(--anchor-width)); max-width: var(--available-width); max-height: min(var(--available-height), 560px); padding: 12px; overflow: auto; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-menu); background: var(--arp-card); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); text-align: left; white-space: normal; }
+.ui-pop { box-sizing: border-box; min-width: max(180px, var(--anchor-width)); max-width: var(--available-width); max-height: min(var(--available-height), 560px); padding: 12px; overflow: auto; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-menu); background: var(--arp-ghost); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); text-align: left; white-space: normal; }
 .ui-pop:focus { outline: none; }
 .ui-menu { padding: 4px; }
 .ui-menu > p, .ui-menu [role="group"] > p { margin: 0; padding: 6px 8px 4px; color: var(--arp-ink2); font-size: var(--text-2xs); font-weight: 500; }
@@ -42,10 +42,10 @@
 .ui-menu > [role="group"] + [role="group"]:not(:has(> p)) { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--arp-line); }
 .ui-menu[data-empty]:not(:has(.ui-none)) { display: none; }
 .ui-combo { position: relative; display: block; }
-.ui-combo > input { width: 100%; }
-.ui-combo:has(.ui-combo-x) > input { padding-right: 34px; }
+.ui-combo > input { width: 100%; padding-right: 34px; }
 :root:root:root .ui-combo-x { position: absolute; inset: 0 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--arp-ink2); }
 .ui-combo-x .icon { margin: 0; }
+.ui-combo:not(:has(.ui-combo-x))::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 32px; background: var(--combo-arrow) no-repeat center; pointer-events: none; }
 .ui-none { margin: 0; padding: 6px 8px; color: var(--arp-ink2); }
 
 /* Switch and slider */
@@ -81,7 +81,7 @@ td .ui-avatar { width: 24px; height: 24px; }
 .ui-attachment small { color: var(--arp-ink2); font-size: var(--text-2xs); }
 :root:root:root .ui-attachment button { flex: none; width: 28px; height: 28px; min-height: 28px; margin: 0; }
 .ui-progress { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
-.ui-progress > span { flex: none; width: 72px; height: 4px; overflow: hidden; border-radius: 2px; background: var(--arp-segEdge); }
+.ui-progress > span { flex: none; width: 72px; height: 4px; overflow: hidden; border-radius: 2px; background: var(--arp-hover); }
 .ui-progress i { display: block; height: 100%; background: var(--arp-btn); }
 
 /* Short messages */
