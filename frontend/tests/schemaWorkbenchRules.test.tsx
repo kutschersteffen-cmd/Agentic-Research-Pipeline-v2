@@ -294,7 +294,7 @@ describe("Schema Workbench: rules", () => {
     click("Save");
     expect((await screen.findByRole("alert")).textContent).toBe("Changed meanwhile.");
     fireEvent.click(screen.getByText("Total capex is at least 0 EUR", { selector: "td" }));
-    expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    expect(screen.getByRole("alertdialog", { name: "Discard your changes?" })).toBeTruthy();
     click("Discard");
     expect(screen.getByRole("heading", { name: "Rule" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();

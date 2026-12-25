@@ -50,8 +50,16 @@ describe("ArgusGlasbox", () => {
 
     wrap(<ArgusGlasbox runId="run-1" />);
 
+    // The Overview comes first: five steps with "<done> of <all> companies", one row per company, the log in a closed fold
+    const overview = await screen.findByTestId("glasbox-overview");
+    expect(within(overview).getByRole("list", { name: "Steps" }).querySelectorAll("li")).toHaveLength(5);
+    expect(within(overview).getAllByText(`1 of ${SAMPLE_COMPANIES.length} companies`, { exact: false }).length).toBeGreaterThan(0);
+    expect(within(within(overview).getByRole("region", { name: "Companies" })).getAllByRole("row")).toHaveLength(SAMPLE_COMPANIES.length + 1);
+    expect((within(overview).getByText("Log").closest("details") as HTMLDetailsElement).open).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Flow" }));
     const flow = await screen.findByTestId("glasbox-flow");
-    expect(screen.getByRole("link", { name: "Continue to review" }).getAttribute("href")).toBe("#/argus/review/run-1");
+    expect(screen.queryByRole("link", { name: "Continue to review" })).toBeNull(); // not while the run works
+    expect(within(screen.getByRole("combobox", { name: "Select extraction run" })).getByRole("option").textContent).toBe("Extraction, running"); // in words
     const extractNode = flow.querySelector('[data-stage="extract"]')!;
     await waitFor(() => expect(extractNode.getAttribute("data-state")).toBe("active"));
     expect(within(extractNode as HTMLElement).getByText("RWE AG")).toBeTruthy();
@@ -110,6 +118,7 @@ describe("ArgusGlasbox", () => {
     wrap(<ArgusGlasbox runId="run-1" />);
     expect(await screen.findByText("· 1 not read")).toBeTruthy();
     expect(screen.getByText("· 1 done")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Continue to review" }).getAttribute("href")).toBe("#/argus/review/run-1"); // once the run does not work any more
   });
 
   it("stops a running run, and says so until the run has ended", async () => {

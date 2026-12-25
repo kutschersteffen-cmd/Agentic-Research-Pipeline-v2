@@ -13,7 +13,7 @@ export function FigureBox({ figure, problems, canEdit, saving, onSave }: {
   const mine = problems.filter((p) => p.part === "figure");
   return (
     <div className="cs-part cs-figure" data-part="figure">
-      <h3>Before and after</h3>
+      <h2>Before and after</h2>
       {figure && (
         <dl className="cs-figures">
           {[figure.from, figure.to].map((s, i) => (

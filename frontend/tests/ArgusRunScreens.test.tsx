@@ -45,6 +45,14 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
     expect(screen.getAllByRole("link", { name: "Start extraction" })).toHaveLength(1);
     expect(within(screen.getByRole("tabpanel", { name: "Run" })).getAllByText("rA").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("row")).toHaveLength(4); // head + 3 runs
+    expect(screen.getAllByRole("progressbar").map((b) => [b.getAttribute("aria-valuenow"), b.closest("td")?.textContent])[0]).toEqual(["33", "1/3"]);
+  });
+
+  it("a run without companies shows its count and no bar", async () => {
+    stub([run("rA", { company_count: 0, completed_count: 0 })]);
+    mount(<ArgusView search="" />);
+    expect(await screen.findByRole("cell", { name: "0/0" })).toBeTruthy();
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("AC-37: a run chosen with ?run= shows in the Run tab with its steps", async () => {

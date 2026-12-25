@@ -295,11 +295,11 @@ describe("what can be done with an answer", () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
     show("7");
     fireEvent.click(await screen.findByRole("button", { name: "Export" }));
-    fireEvent.click(screen.getByRole("button", { name: "Copy table" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copy table" }));
     expect(await screen.findByText("Table copied")).toBeTruthy();
     expect(writeText).toHaveBeenCalledWith("Company\tAnswer\tSource\tPage\tCheck\nRWE\tRWE stops in 2030.\trwe.pdf\t25\t\nENGIE\tENGIE stops in 2030.\trwe.pdf\t25\tCheck against the report");
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
-    fireEvent.click(screen.getByRole("button", { name: "Excel" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Excel" }));
     expect(await screen.findByText("Excel file saved")).toBeTruthy();
     expect(sent(calls, "POST /api/agent/turns/export/xlsx")).toEqual([{ question: "Coal exit?", route: "read", result: [{ company: "RWE", answer: "RWE stops in 2030.", source: "rwe.pdf", page: 25, check: "" }, { company: "ENGIE", answer: "ENGIE stops in 2030.", source: "rwe.pdf", page: 25, check: "Check against the report" }] }]);
   });
@@ -310,10 +310,10 @@ describe("what can be done with an answer", () => {
     const button = await screen.findByRole("button", { name: "Export" });
     fireEvent.click(button);
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("button", { name: "Excel" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Excel" })).toBeNull();
     fireEvent.click(button);
     fireEvent.mouseDown(document.body);
-    expect(screen.queryByRole("button", { name: "Excel" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Excel" })).toBeNull();
   });
 
   it("drafts a field from the question and opens the study, or says why not", async () => {

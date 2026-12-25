@@ -43,6 +43,7 @@ def test_step_2_checks_an_upload_and_keeps_it_across_a_reload(page, tmp_path):
     page.goto(f"{URL}/#/argus/{flow_id}/1")
     csv = tmp_path / "u.csv"
     csv.write_text(CSV)
+    page.locator(".stp-rail").get_by_role("button", name="Upload", exact=True).click()
     page.locator('input[type="file"]').set_input_files(str(csv))
     page.get_by_role("table", name="Companies").get_by_text(SAP).wait_for()
     page.get_by_role("button", name="Confirm 3 companies").click()  # the documents follow once the list is confirmed

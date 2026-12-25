@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type BoardKind } from "../api/client";
 import {
   BOARD_POLL_MS, DRAW_PLACEHOLDER, EMPTY_BOARD, GROUP_SLOTS, UNDO_BAR_MS, boardNeedsReload, detailOf, diagramGroups, download, editText,
   editedSource, firstLine, groupLabel, hasEmphasis, liveLabel, menuItems, parseMarkdown, svgDataUrl, tileChange, tileValue, unverifiedLine,
-  type BoardBlock, type Cell, type ChecklistItem, type DiagramTheme, type FromFrame, type Inline, type MenuItem, type Tile, type ToFrame,
+  type BoardBlock, type Cell, type ChecklistItem, type DiagramTheme, type FromFrame, type Inline, type MenuItem as MenuAction, type Tile, type ToFrame,
 } from "../lib/board";
 import { Icon } from "./Icon";
+import { Menu, MenuItem } from "./ui/Menu";
 
 /** The Board tab (spec agent-board, slice 3): a plan's blocks top to bottom, a `⋯` menu on each, and one field at the
  * bottom that asks the agent to draw. While the tab is open it re-reads the plan every 10 s and redraws the blocks
@@ -189,7 +190,7 @@ function BlockCard(p: {
       setAskBusy(false);
     }
   }
-  function pick(item: MenuItem) {
+  function pick(item: MenuAction) {
     if (item === "Edit") { setEditing(editText(b)); setEditError(null); }
     else if (item === "Change with agent…") { setAsking(""); setAskError(null); }
     else if (item === "Move up") p.onMove(p.index - 1);
@@ -209,7 +210,7 @@ function BlockCard(p: {
         </h3>
         {b.origin === "agent" && <span className="board-label">Agent</span>}
         {live && <span className="board-label board-label-live">{live}</span>}
-        <BlockMenu id={`${base}-menu`} title={b.title} items={menuItems(p.index, p.count, b.version)} onPick={pick} />
+        <BlockMenu title={b.title} items={menuItems(p.index, p.count, b.version)} onPick={pick} />
       </div>
       {editing !== null ? (
         <form className="board-edit" onSubmit={(e) => { e.preventDefault(); void save(); }}>
@@ -252,39 +253,12 @@ function save_(b: BoardBlock) {
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 }
 
-/** The `⋯` menu: a button and a list of actions; Escape or a click elsewhere closes it. */
-function BlockMenu({ id, title, items, onPick }: { id: string; title: string; items: MenuItem[]; onPick: (i: MenuItem) => void }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    box.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus();
-    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [open]);
-  function onKeyDown(e: KeyboardEvent) {
-    const all = [...(box.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]") ?? [])];
-    const at = all.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === "Escape") { e.preventDefault(); setOpen(false); button.current?.focus(); }
-    else if (e.key === "ArrowDown") { e.preventDefault(); all[(at + 1) % all.length]?.focus(); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); all[(at - 1 + all.length) % all.length]?.focus(); }
-  }
+function BlockMenu({ title, items, onPick }: { title: string; items: MenuAction[]; onPick: (i: MenuAction) => void }) {
   return (
-    <div className="board-menu" ref={box} onKeyDown={onKeyDown}>
-      <button ref={button} type="button" className="board-menu-button" aria-haspopup="menu" aria-expanded={open}
-        aria-controls={open ? id : undefined} aria-label={`Actions for ${title}`} onClick={() => setOpen((o) => !o)}>⋯</button>
-      {open && (
-        <ul id={id} role="menu" className="board-menu-list" aria-label={`Actions for ${title}`}>
-          {items.map((i) => (
-            <li key={i} role="none">
-              <button type="button" role="menuitem" className={i === "Delete" ? "danger-text" : undefined}
-                onClick={() => { setOpen(false); button.current?.focus(); onPick(i); }}>{i}</button>
-            </li>
-          ))}
-        </ul>
-      )}
+    <div className="board-menu">
+      <Menu label="⋯" name={`Actions for ${title}`} className="board-menu-button" align="right">
+        {items.map((i) => <MenuItem key={i} danger={i === "Delete"} onClick={() => onPick(i)}>{i}</MenuItem>)}
+      </Menu>
     </div>
   );
 }

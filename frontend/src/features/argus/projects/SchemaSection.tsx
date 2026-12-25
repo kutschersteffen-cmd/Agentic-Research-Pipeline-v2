@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Modal } from "../../../components/Modal";
+import { Question } from "../../../components/ui/Modal";
 import { errorDetail } from "../../../lib/barrier";
 import { MAX_ADDONS, projectApi, projectHref } from "../../../lib/argusProjects";
 import { ReleasedSelect, refOf } from "../../../pages/ArgusProjectRules";
@@ -39,13 +39,14 @@ function AddonRow({ project, addon, fields, disabled, onRemoved }: { project: Pr
       <td className="mono">{fields ?? ""}</td>
       <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${addon.label}`} disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => setAsking(true)}><Icon name="Remove" />Remove</button>}
         {asking && (
-          <Modal title={`Remove ${addon.label}?`} compact noClose onClose={() => setAsking(false)}>
-            <p className="muted">This project no longer runs this schema or shows its values. Its runs stay stored.</p>
-            <div className="toolbar">
-              <button type="button" onClick={() => { setAsking(false); remove.mutate(); }}><Icon name="Remove" />Remove</button>
+          <Question title={`Remove ${addon.label}?`} onNo={() => setAsking(false)} foot={(
+            <>
               <button type="button" className="secondary" onClick={() => setAsking(false)}>Keep</button>
-            </div>
-          </Modal>
+              <button type="button" onClick={() => { setAsking(false); remove.mutate(); }}><Icon name="Remove" />Remove</button>
+            </>
+          )}>
+            <p className="muted">This project no longer runs this schema or shows its values. Its runs stay stored.</p>
+          </Question>
         )}
       </td>
     </tr>

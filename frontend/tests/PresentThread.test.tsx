@@ -6,6 +6,7 @@ import { renderWithQuery as render } from "./withQuery";
 import { AgentScreen as Screen } from "./AgentScreen";
 import { useNeedsYouCount } from "../src/lib/useInbox";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
+import { pickIn } from "./pick";
 
 HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute("open", ""); }; // jsdom has none
 
@@ -114,11 +115,12 @@ describe("Present mode", () => {
     }));
     render(<Screen initial={null} />);
     fireEvent.click(await screen.findByRole("button", { name: "Presentation" }));
-    fireEvent.change(composer().getByLabelText("Profile"), { target: { value: "executive" } });
-    fireEvent.change(composer().getByLabelText("Purpose"), { target: { value: "review" } });
-    fireEvent.change(composer().getByLabelText("Theme"), { target: { value: "dark" } });
-    fireEvent.change(await composer().findByLabelText("Template"), { target: { value: "t1" } });
-    fireEvent.change(await composer().findByLabelText("Run"), { target: { value: "run_9" } });
+    fireEvent.click(composer().getByRole("button", { name: "Options" }));
+    await pickIn(composer().getByLabelText("Profile"), "executive");
+    await pickIn(composer().getByLabelText("Purpose"), "review");
+    await pickIn(composer().getByLabelText("Theme"), "dark");
+    await pickIn(await composer().findByLabelText("Template"), /house/);
+    await pickIn(await composer().findByLabelText("Run"), /run_9/);
     const files = composer().getByLabelText("Files (CSV, XLSX, PNG, JPEG)");
     fireEvent.change(files, { target: { files: [new File(["a,b"], "q3.csv"), new File(["x"], "My Logo.png")] } });
     await screen.findByText("My-logo".toLowerCase());
@@ -136,14 +138,26 @@ describe("Present mode", () => {
     expect(await screen.findByText("ARP is reading the sources and drafting the storyline.")).toBeTruthy();
   });
 
-  it("clears attachments, and a viewer gets the chat box switched off", async () => {
-    routeFetch(agentRoutes());
+  it("removes attachments, and a viewer gets the chat box switched off", async () => {
+    routeFetch(agentRoutes({
+      "POST /api/reports/datasets/upload": () => ({ dataset_id: "q3", name: "q3", columns: [], rows: [] }),
+      "POST /api/reports/images": () => ({ image_id: "img_1" }),
+    }));
+    const attached = () => within(composer().getByRole("list", { name: "Attached" })).getAllByRole("listitem").map((li) => li.textContent);
     const { unmount } = render(<Screen initial={null} />);
     fireEvent.click(await screen.findByRole("button", { name: "Presentation" }));
-    fireEvent.change(await composer().findByLabelText("Run"), { target: { value: "run_9" } });
-    expect(screen.getByText("Run run_9")).toBeTruthy();
-    fireEvent.click(composer().getByRole("button", { name: "Clear" }));
-    expect(screen.queryByText("Run run_9")).toBeNull();
+    fireEvent.click(composer().getByRole("button", { name: "Options" }));
+    await pickIn(await composer().findByLabelText("Run"), /run_9/);
+    expect(attached()).toEqual(["run_9Completed run"]);
+    const files = composer().getByLabelText("Files (CSV, XLSX, PNG, JPEG)");
+    fireEvent.change(files, { target: { files: [new File(["a,b"], "q3.csv"), new File(["x"], "Logo.png")] } });
+    expect((composer().getByRole("button", { name: "Remove run_9" }) as HTMLButtonElement).disabled).toBe(true); // else the end of the upload brings it back
+    await waitFor(() => expect(attached()).toEqual(["run_9Completed run", "q3Table", "logoImage"]));
+    fireEvent.click(composer().getByRole("button", { name: "Remove run_9" }));
+    fireEvent.click(composer().getByRole("button", { name: "Remove q3" }));
+    expect(attached()).toEqual(["logoImage"]);
+    fireEvent.click(composer().getByRole("button", { name: "Remove logo" }));
+    expect(screen.queryByRole("list", { name: "Attached" })).toBeNull();
     unmount();
     render(<Screen initial={null} canAsk={false} />);
     await screen.findByPlaceholderText("You can read this chat. Asking needs the analyst role."); // the box stays where it is, but takes nothing
@@ -237,7 +251,7 @@ describe("a presentation", () => {
     }));
     render(<ReportBuilder openId={R} onOpen={opened} onSelection={() => undefined} />);
     fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Discard this draft?" })).getByRole("button", { name: "Discard" }));
+    fireEvent.click(within(screen.getByRole("alertdialog", { name: "Discard this draft?" })).getByRole("button", { name: "Discard" }));
     await waitFor(() => expect(opened).toHaveBeenCalledWith(null));
     await act(async () => { arrive(); await new Promise((r) => setTimeout(r, 30)); });
     expect(screen.queryByRole("heading", { name: "3. Review & render" })).toBeNull();

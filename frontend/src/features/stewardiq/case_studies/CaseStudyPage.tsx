@@ -13,14 +13,15 @@ import { FigureBox } from "./FigureBox";
 import { Changed, LIMITS, caseStudyApi, caseStudyKeys, day, isEditor, isOfLastContact, periodText, type CaseStudyState, type Content, type Entry, type Part } from "./caseStudies";
 import { Icon } from "../../../components/Icon";
 
-type Save = (value: string | null, done: () => void) => void;
 /** What a person may do with a part: `value` is the text with the company's name, which is the one to edit. */
-type Editing = { value: string; overridden: boolean; writtenBefore?: string; saving: boolean; onSave: Save };
+type Editing = { value: string; overridden: boolean; writtenBefore?: string; saving: boolean; onSave: (value: string | null) => void };
+/** The one editing session of the page: the texts as they were when `Edit` was pressed, and as they are typed. */
+type Draft = { base: Partial<Record<Part, string>>; values: Partial<Record<Part, string>> };
 
-function Gap({ label, canEdit, href }: { label: string; canEdit: boolean; href: string }) {
+function Gap({ label, canEdit, href, onWrite }: { label: string; canEdit: boolean; href: string; onWrite: () => void }) {
   return (
     <p className="cs-gap" role="note">
-      {label} is missing from the record. {canEdit ? "Write it here, or " : ""}<a href={href}>{canEdit ? "fill it in on the engagement" : "Fill it in on the engagement"}</a>.
+      <Icon name="Alert" />The {label.toLowerCase()} is missing. {canEdit && <><button type="button" className="link-button" onClick={onWrite}>Write it</button>{" or "}</>}<a href={href}>{canEdit ? "fill it in on the engagement" : "Fill it in on the engagement"}</a>.
     </p>
   );
 }
@@ -31,46 +32,33 @@ function Outdated({ editing }: { editing: Editing }) {
     <div className="cs-gap" role="note">
       <p>Your text was written before {dayMonth(editing.writtenBefore)}</p>
       <span className="wg-actions">
-        <button type="button" className="wg-button" disabled={editing.saving} onClick={() => editing.onSave(editing.value, () => undefined)}>Keep mine</button>
-        <button type="button" className="wg-button" disabled={editing.saving} onClick={() => editing.onSave(null, () => undefined)}>Use the record</button>
+        <button type="button" className="wg-button" disabled={editing.saving} onClick={() => editing.onSave(editing.value)}>Keep mine</button>
+        <button type="button" className="wg-button" disabled={editing.saving} onClick={() => editing.onSave(null)}>Use the record</button>
       </span>
     </div>
   );
 }
 
-/** The form stays open until the server has saved; when someone saved first, it shows their text beside the editor's own. */
-function PartForm({ part, label, editing, onClose }: { part: Part; label: string; editing: Editing; onClose: () => void }) {
-  const [base] = useState(editing.value);
-  const [value, setValue] = useState(editing.value);
-  return (
-    <form onSubmit={(e) => { e.preventDefault(); editing.onSave(value, onClose); }}>
-      <textarea aria-label={label} value={value} rows={part === "theme" ? 1 : 5} maxLength={LIMITS[part]} onChange={(e) => setValue(e.target.value)} />
-      <span className="muted cs-count">{value.length} / {LIMITS[part]}</span>
-      {editing.value !== base && <p className="cs-gap" role="note">Someone saved this part first. Their text: {editing.value || "(empty)"}</p>}
-      <span className="cs-actions">
-        <button type="submit" disabled={editing.saving} aria-busy={editing.saving}><Icon name="Save" />Save</button>
-        <button type="button" className="secondary" onClick={onClose}>Cancel</button>
-      </span>
-    </form>
-  );
-}
-
-/** One text part: the text, or that it is missing, and with `editing` the way to change it. `gapHref` is where to fill it in. */
-function TextPart({ part, label, isTitled = false, text, editing, gapHref }: { part: Part; label: string; isTitled?: boolean; text: string; editing?: Editing; gapHref?: string }) {
-  const [isOpen, setOpen] = useState(false);
+/** One text part: the text, or that it is missing; while the page is being edited, the field. `gapHref` is where to fill it in. */
+function TextPart({ part, label, isTitled = false, text, editing, gapHref, draft, onDraft, onWrite }: {
+  part: Part; label: string; isTitled?: boolean; text: string; editing?: Editing; gapHref?: string; draft?: Draft; onDraft: (value: string) => void; onWrite: () => void;
+}) {
+  const typed = draft?.values[part];
+  const changedBefore = editing && draft && draft.base[part] !== editing.value; // someone saved this part while it was open
   return (
     <div className="cs-part" data-part={part}>
       {isTitled && <h3>{label}</h3>}
-      {editing && isOpen ? <PartForm part={part} label={label} editing={editing} onClose={() => setOpen(false)} /> : (
+      {draft && typed !== undefined ? (
         <>
-          {text.trim() ? <p className="cs-text">{part === "theme" ? text.replace(/_/g, " ") : text}</p> : gapHref ? <Gap label={label} canEdit={editing !== undefined} href={gapHref} /> : <p className="muted">Not in the record.</p>}
+          <textarea aria-label={label} value={typed} rows={part === "theme" ? 1 : 4} maxLength={LIMITS[part]} onChange={(e) => onDraft(e.target.value)} />
+          <span className="muted cs-count">{typed.length} / {LIMITS[part]}</span>
+          {changedBefore && <p className="cs-gap" role="note">Someone saved this part first. Their text: {editing.value || "(empty)"}</p>}
+        </>
+      ) : (
+        <>
+          {text.trim() ? <p className="cs-text">{part === "theme" ? text.replace(/_/g, " ") : text}</p> : gapHref ? <Gap label={label} canEdit={editing !== undefined} href={gapHref} onWrite={onWrite} /> : <p className="muted">Not in the record.</p>}
           {editing?.writtenBefore && <Outdated editing={editing} />}
-          {editing && (
-            <span className="cs-actions">
-              <button type="button" className="wg-button" aria-label={`Edit ${label}`} onClick={() => setOpen(true)}><Icon name="Edit" />Edit</button>
-              {editing.overridden && !editing.writtenBefore && <button type="button" className="wg-button" disabled={editing.saving} onClick={() => editing.onSave(null, () => undefined)}><Icon name="Back" />Back to the record</button>}
-            </span>
-          )}
+          {editing?.overridden && !editing.writtenBefore && <button type="button" className="link-button" disabled={editing.saving} onClick={() => editing.onSave(null)}><Icon name="Back" />Back to the record</button>}
         </>
       )}
     </div>
@@ -104,27 +92,50 @@ function Parts({ content: c, state, companyId, issueId, onChanged }: { content: 
     },
     onError: (err) => { if (err instanceof Changed) { qc.setQueryData(caseStudyKeys.one(companyId, issueId), err.state); onChanged(err.message); } },
   });
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const PARTS: Part[] = ["theme", "reason", "goal", "result", "next_step"];
+  const startEditing = () => {
+    if (!state) return;
+    const values: Draft["values"] = {};
+    for (const n of PARTS) values[n] = n === "theme" ? state.named.content.header.theme : state.named.content[n];
+    setDraft({ base: values, values: { ...values } });
+  };
+  /** One save for everything that was typed: the parts whose text changed. */
+  const saveDraft = () => {
+    if (!draft) return;
+    const texts: Partial<Record<Part, string>> = {};
+    for (const n of PARTS) if (draft.values[n] !== draft.base[n]) texts[n] = draft.values[n];
+    if (Object.keys(texts).length === 0) return setDraft(null);
+    save.mutate({ texts }, { onSuccess: () => setDraft(null) });
+  };
   const part = (name: Part, label: string, isTitled = false) => (
-    <TextPart part={name} label={label} isTitled={isTitled} text={name === "theme" ? c.header.theme : c[name]} gapHref={state && engagementPath(issueId)}
+    <TextPart part={name} label={label} isTitled={isTitled} text={name === "theme" ? c.header.theme : c[name]} gapHref={state && engagementPath(issueId)} draft={draft ?? undefined}
+      onDraft={(value) => setDraft((d) => d && { ...d, values: { ...d.values, [name]: value } })} onWrite={startEditing}
       editing={canEdit ? {
         value: name === "theme" ? state.named.content.header.theme : state.named.content[name], overridden: state.overridden.includes(name), writtenBefore: state.outdated[name], saving: save.isPending,
-        onSave: (value, done) => save.mutate({ texts: { [name]: value } }, { onSuccess: done }),
+        onSave: (value) => save.mutate({ texts: { [name]: value } }),
       } : undefined} />
   );
   return (
     <>
-      <div>
-        <h2 className="dk-goal">{c.header.company}</h2>
+      <div className="cs-first">
         <p className="muted">{periodText(c.header)}</p>
-        {part("theme", "Theme")}
+        {canEdit && (draft ? (
+          <span className="cs-actions">
+            <button type="button" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending} onClick={saveDraft}><Icon name="Save" />Save</button>
+            <button type="button" className="secondary" disabled={save.isPending} onClick={() => setDraft(null)}>Cancel</button>
+          </span>
+        ) : <button type="button" className="wg-button" onClick={startEditing}><Icon name="Edit" />Edit</button>)}
       </div>
+      <h2 className="dk-goal">{c.header.company}</h2>
+      {part("theme", "Theme")}
       {save.isError && !(save.error instanceof Changed) && <p className="error-text" role="alert">{errorDetail(save.error)}</p>}
       {canEdit && state.naming === "anonymous" && <p className="muted">Write with the company's name. It is replaced here and in the files.</p>}
-      <section><h2>Why we engaged</h2>{part("reason", "Reason", true)}{part("goal", "Goal", true)}</section>
+      <section><h2>Why we engaged</h2>{part("reason", "Reason")}</section>
+      <section><h2>Goal</h2>{part("goal", "Goal")}</section>
       <section><h2>What we did</h2><Timeline entries={c.timeline} more={c.timeline_more} isNewest={state !== undefined} /></section>
+      <section><h2>What changed</h2>{part("result", "Result")}</section>
       <section>
-        <h2>What changed</h2>
-        {part("result", "Result")}
         <FigureBox figure={c.figure} problems={state ? state[state.naming].problems : []} canEdit={canEdit && state.linked} saving={save.isPending} onSave={(figure, done) => save.mutate({ figure }, { onSuccess: done })} />
         {state && !state.linked && <p className="muted">The company is not linked to the register, so no figure can be chosen.</p>}
       </section>

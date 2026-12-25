@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { API_BASE } from "../../../api/client";
 import { FileLink } from "../../../components/FileLink";
-import { Modal } from "../../../components/Modal";
+import { Question } from "../../../components/ui/Modal";
 import { isNotFound } from "../../../lib/apiError";
 import { when } from "../../../lib/runs";
 import { useHubAccess } from "../release/access";
@@ -10,7 +10,7 @@ import { refusalOf, useStep } from "../release/api";
 import { dayText } from "../release/format";
 import { HubPage, NotRead, Section } from "../release/parts";
 import { loadQuery, undoLoad, type LoadDetail } from "./api";
-import { counted } from "./hubText";
+import { counted, FEED_NAMES, FEEDS, feedHref } from "./hubText";
 import { Jumps } from "./Jumps";
 import { LoadStatus } from "./Loads";
 import { Parts } from "./LoadParts";
@@ -22,8 +22,9 @@ import { Icon } from "../../../components/Icon";
 export function LoadPage({ loadId }: { loadId: string }) {
   const denied = useDenied();
   const read = useQuery({ ...loadQuery(loadId), enabled: !denied });
+  const feed = read.data?.feed;
   return (
-    <HubPage title="Load">
+    <HubPage title="Load" above={[FEEDS, ...(feed ? [{ label: FEED_NAMES[feed], href: feedHref(feed) }] : [])]}>
       {denied ? <NoAccess />
         : read.data ? <Content load={read.data} />
         : <NotRead read={read} failed={isNotFound(read.error) ? "There is no such load." : "ARP could not read this load. What is in use has not changed."} />}
@@ -37,7 +38,6 @@ function Content({ load }: { load: LoadDetail }) {
   const collects = load.status === "new";
   return (
     <>
-      <p><a href={`#/feeds/${load.feed}`}>Back to all loads of this feed</a></p>
       <div className="dr-status">
         <div>
           <h2>{load.name || load.file_name || "File"}{load.as_of && ` of ${dayText(load.as_of)}`}</h2>
@@ -59,13 +59,14 @@ function Content({ load }: { load: LoadDetail }) {
 function AskUndo({ load, onClose }: { load: LoadDetail; onClose: () => void }) {
   const undo = useStep(() => undoLoad(load.load_id), onClose);
   return (
-    <Modal title="Undo this load?" onClose={onClose} compact noClose>
-      <p>{load.rows === 1 ? "1 row leaves" : `${counted(load.rows, "row")} leave`} the new state. The data in use does not change. The load stays in the history, and the file can be loaded again.</p>
-      <span className="wg-actions">
-        <button type="button" className="btn-primary" disabled={undo.isPending} aria-busy={undo.isPending} onClick={() => undo.mutate()}><Icon name="Undo" />Undo load</button>
+    <Question title="Undo this load?" onNo={onClose} foot={(
+      <>
         <button type="button" className="secondary" onClick={onClose}>Keep it</button>
-      </span>
+        <button type="button" className="btn-primary" disabled={undo.isPending} aria-busy={undo.isPending} onClick={() => undo.mutate()}><Icon name="Undo" />Undo load</button>
+      </>
+    )}>
+      <p>{load.rows === 1 ? "1 row leaves" : `${counted(load.rows, "row")} leave`} the new state. The data in use does not change. The load stays in the history, and the file can be loaded again.</p>
       {undo.isError && <p className="error-text" role="alert">{refusalOf(undo.error)}</p>}
-    </Modal>
+    </Question>
   );
 }

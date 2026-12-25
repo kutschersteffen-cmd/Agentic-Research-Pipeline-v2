@@ -5,7 +5,7 @@ import { ShowSwitch } from "../../../../components/charts/widget/Widget";
 import { detailOf } from "../../../../lib/board";
 import { FileItems } from "../../voting/FileItems";
 import type { FileFormat } from "../../voting/files";
-import { Menu } from "../../voting/Menu";
+import { Menu } from "../../../../components/ui/Menu";
 import { useDashboardChange, useTargetChange } from "./api";
 import { KINDS, contentOf, type Figures, type Kind, type Shown } from "./content";
 import { READY_MADE, stored, type Board, type BoardWidget, type Place } from "./useDraft";
@@ -46,7 +46,7 @@ export function EditPanel({ widget: w, shown, mayChange, onChange, onMove, onRem
       <label className="wg-field">Title<input type="text" value={w.title} maxLength={120} onChange={(e) => onChange({ title: e.target.value })} /></label>
       <div className="wg-actions">
         <button type="button" className="wg-done" onClick={onDone}>Done</button>
-        <Menu className="wg-button" label="Export widget">{(close) => <FileItems save={save} close={close} />}</Menu>
+        <Menu className="wg-button" label="Export widget"><FileItems save={save} /></Menu>
         <button type="button" className="wg-button" onClick={onRemove}>Remove widget</button>
       </div>
     </div>

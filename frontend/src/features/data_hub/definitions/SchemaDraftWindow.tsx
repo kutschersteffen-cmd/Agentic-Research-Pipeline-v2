@@ -1,19 +1,21 @@
 import "./definitions.css";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { api } from "../../../api/client";
+import { Modal } from "../../../components/ui/Modal";
 import { apiMessage } from "../../../lib/apiError";
 import { DocumentFields } from "./DocumentFields";
 import { NO_DOCUMENT } from "./schemaEdit";
 
-/** The form of a `Draft from a document` dialog: schema name, document, kind, focus. It starts the draft
+/** The `Draft from the methodology document` window: schema name, document, kind, focus. It starts the draft
  * and hands the new draft to `onStarted`; an error from there is shown in the form. */
-export function SchemaDraftForm({ name, onStarted, onCancel }: {
+export function SchemaDraftWindow({ name, onStarted, onClose }: {
   name: string;
   onStarted: (draft: { draftId: string; title: string }) => void | Promise<void>;
-  onCancel: () => void;
+  onClose: () => void;
 }) {
   const client = useQueryClient();
+  const form = useId();
   const [schemaName, setSchemaName] = useState(`${name} schema`);
   const [input, setInput] = useState(NO_DOCUMENT);
   const [busy, setBusy] = useState(false);
@@ -36,17 +38,20 @@ export function SchemaDraftForm({ name, onStarted, onCancel }: {
   }
 
   return (
-    <form className="defs-new" onSubmit={start}>
-      <label className="field-label">
-        Schema name
-        <input value={schemaName} onChange={(e) => setSchemaName(e.target.value)} autoFocus />
-      </label>
-      <DocumentFields value={input} onChange={setInput} />
-      {error && <p className="error-text" role="alert">{error}</p>}
-      <div className="toolbar">
-        <button type="submit" disabled={busy || !input.file || !schemaName.trim()} aria-busy={busy}>Draft</button>
-        <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
-      </div>
-    </form>
+    <Modal title="Draft from the methodology document" onClose={onClose} foot={(
+      <>
+        <button type="button" className="secondary" onClick={onClose}>Cancel</button>
+        <button type="submit" form={form} disabled={busy || !input.file || !schemaName.trim()} aria-busy={busy}>Draft</button>
+      </>
+    )}>
+      <form id={form} className="defs-new" onSubmit={start}>
+        <label className="field-label">
+          Schema name
+          <input value={schemaName} onChange={(e) => setSchemaName(e.target.value)} autoFocus />
+        </label>
+        <DocumentFields value={input} onChange={setInput} />
+        {error && <p className="error-text" role="alert">{error}</p>}
+      </form>
+    </Modal>
   );
 }

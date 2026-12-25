@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
+import { Icon } from "../../../components/Icon";
+import { PageBar } from "../../../components/PageBar";
+import { SortHead, sortedAs } from "../../../components/ui/SortHead";
 import { FilterButton } from "../../../components/workbench/FilterButton";
 import { companyListPage, heldIssuers } from "./api";
-import { NACE_SECTIONS, filterRows, fromIssuer, fromList, type CompanyRow, type Scope } from "./companyRows";
+import { NACE_SECTIONS, filterRows, fromIssuer, fromList, sortRows, type CompanyRow, type Scope, type Sort } from "./companyRows";
 import { ledgerHref, pctText, storedText, valueText } from "./ledgerFormat";
 import { useCompanyGroups, useGroupRows } from "./useCompanyGroups";
 import { filled } from "../../../lib/columns";
@@ -12,6 +15,7 @@ import { useNearEnd } from "../../../lib/useNearEnd";
 import { LoadError } from "../../../components/LoadError";
 
 const SEARCH_DELAY_MS = 300;
+const SORTED = [["name", "Company"], ["sector", "Sector"], ["country", "Country"]] as const;
 const EMPTY: Record<Scope, string> = { coverage: "No companies in your coverage yet.", held: "No portfolio holds a company yet.", all: "No company matches." };
 
 /** `#/companies` (spec research-workbench, slice 3): one table of companies, scoped to My coverage, Held or All companies, with search and
@@ -36,9 +40,21 @@ export function CompaniesPage() {
   const scope: Scope = asked === "coverage" || asked === "held" || asked === "all" ? asked : coverageCount > 0 ? "coverage" : "all";
   const shown = saved ? null : scope; // a saved group is a scope of its own: no radio is on
 
+  const by = SORTED.find(([id]) => id === params.get("sort"))?.[0];
+  const sort: Sort = by ? { by, desc: params.get("desc") === "true" } : null;
+  /** A to Z, then Z to A, then the order by revenue again. */
+  const press = (id: (typeof SORTED)[number][0]) => setParams((p) => {
+    const next = new URLSearchParams(p);
+    next.delete("desc");
+    if (by !== id) next.set("sort", id);
+    else if (sort?.desc) next.delete("sort");
+    else next.set("desc", "true");
+    return next;
+  }, { replace: true });
+
   const list = useInfiniteQuery({
-    queryKey: ["company-list", { q, country, nace }],
-    queryFn: ({ pageParam }) => companyListPage({ q, country, nace }, pageParam),
+    queryKey: ["company-list", { q, country, nace, sort }],
+    queryFn: ({ pageParam }) => companyListPage({ q, country, nace, sort }, pageParam),
     initialPageParam: 0,
     getNextPageParam: (last, pages) => {
       const loaded = pages.reduce((n, p) => n + p.rows.length, 0);
@@ -51,7 +67,8 @@ export function CompaniesPage() {
   const onServer = shown === "all";
   const loadedRows = onServer ? (list.data?.pages ?? []).flatMap((p) => p.rows.map(fromList)) : null;
   const pool: CompanyRow[] = saved ? savedRows : scope === "held" ? heldRows : coverageRows;
-  const rows = loadedRows ?? filterRows(pool, { q: typed, country, nace });
+  const rows = loadedRows ?? sortRows(filterRows(pool, { q: typed, country, nace }), sort);
+  const found = onServer ? total : rows.length;
   const countries = onServer ? list.data?.pages[list.data.pages.length - 1]?.countries ?? [] : [...new Set(pool.flatMap((r) => (r.country ? [r.country] : [])))].sort();
   const end = useNearEnd(() => void list.fetchNextPage(), onServer && list.hasNextPage && !list.isFetchingNextPage);
 
@@ -68,7 +85,7 @@ export function CompaniesPage() {
   return (
     <div className="page wb-page">
       <header>
-        <div className="page-bar"><h1>Companies</h1></div>
+        <PageBar title="Companies" />
         <div className="wb-toolbar">
           <fieldset className="seg co-scope">
             <legend className="visually-hidden">Scope</legend>
@@ -79,7 +96,11 @@ export function CompaniesPage() {
               </label>
             ))}
           </fieldset>
-          <input className="wb-search" type="search" aria-label="Search companies" placeholder="Name, ticker or ISIN" aria-busy={list.isPlaceholderData} value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <span className="wb-find">
+            <Icon name="Search" />
+            <input className="wb-search" type="search" aria-label="Search companies" placeholder="Name, ticker or ISIN" aria-busy={list.isPlaceholderData} value={typed} onChange={(e) => setTyped(e.target.value)} />
+            {found != null && <span>{found.toLocaleString("en-US")}<i> {found === 1 ? "company" : "companies"}</i></span>}
+          </span>
           <FilterButton groups={[
             { name: "Sector", options: NACE_SECTIONS, value: nace, onChange: setNace },
             { name: "Country", options: countries.map((c) => ({ value: c, label: c })), value: country, onChange: setCountry },
@@ -95,7 +116,7 @@ export function CompaniesPage() {
             <caption className="visually-hidden">Companies</caption>
             <thead>
               <tr>
-                <th scope="col">Company</th><th scope="col">Sector</th><th scope="col">Country</th>
+                {SORTED.map(([id, name]) => <SortHead key={id} name={name} sorted={sortedAs(by === id, sort?.desc)} onSort={() => press(id)} />)}
                 {has.has("ticker") && <th scope="col">Ticker</th>}{has.has("revenue") && <th scope="col">Revenue</th>}{has.has("capex") && <th scope="col">Capex %</th>}{has.has("rnd") && <th scope="col">R&amp;D %</th>}
               </tr>
             </thead>

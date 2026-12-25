@@ -22,6 +22,7 @@ import { ThemeLabNav } from "./pages/theme-builder/ThemeLabNav";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
 import { ArgusMeridianShell } from "./components/argus_workbench/ArgusMeridianShell";
 import { PaneGrip } from "./components/workbench/PaneGrip";
+import { Tooltips } from "./components/ui/Tooltips";
 import { WorkbenchShell } from "./components/workbench/WorkbenchShell";
 import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
@@ -475,7 +476,7 @@ const newestRuns = (runs: RunManifest[]) => [...runs].sort((a, b) => (a.updated_
 export function AppEntry() {
   const { pathname } = useLocation();
   useRunBeat();
-  return entryTab(`#${pathname}`) === "welcome" ? <Landing /> : <App />;
+  return <>{entryTab(`#${pathname}`) === "welcome" ? <Landing /> : <App />}<Tooltips /></>;
 }
 
 function Root() {

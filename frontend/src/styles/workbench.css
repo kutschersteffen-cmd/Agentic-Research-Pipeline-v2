@@ -13,8 +13,16 @@
 .wb-rail-wrap { z-index: 40; }
 .wb-pane-grip { position: absolute; top: 0; right: -3px; bottom: 0; z-index: 50; width: 6px; cursor: col-resize; touch-action: none; }
 .wb-pane-grip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px; background: transparent; transition: background 140ms ease; }
-.wb-pane-grip-left { right: auto; left: 0; }
-.wb-pane-grip:hover::after, .wb-pane-grip:focus-visible::after { background: var(--arp-run); }
+.wb-pane-grip-left { right: auto; left: -3px; }
+.wb-pane-grip:hover::after, .wb-pane-grip:focus-visible::after, .wb-pane-grip[data-drag]::after { background: var(--arp-run); }
+/* The handle on the line (spec new-screens, slice 1): 12 x 24 px, always visible, six dots in two columns. A pseudo-element is part of
+   its grip for the pointer, so the catch area is 12 px wide at the handle only. */
+.wb-pane-grip::before {
+  content: ""; position: absolute; top: 50%; left: 50%; z-index: 1; box-sizing: border-box; width: 12px; height: 24px; transform: translate(-50%, -50%);
+  border: 1px solid var(--arp-segLine); border-radius: var(--r-check); background: radial-gradient(circle, var(--arp-ink2) 0.9px, transparent 1.3px) 0 0.5px / 5px 7px, var(--arp-rail);
+  transition: border-color 140ms ease;
+}
+.wb-pane-grip:hover::before, .wb-pane-grip:focus-visible::before, .wb-pane-grip[data-drag]::before { border-color: var(--arp-run); }
 .wb-pane-grip:focus-visible { outline: var(--focus-ring); outline-offset: 0; } /* the 2 px bar alone is faint (audit F2-20) */
 
 /* Unified labeled sidebar (collapsible to 56 px compact rail): logo, objects, workspaces, utility footer. */
@@ -43,7 +51,7 @@
 .wb-rail[data-compact="true"] .wb-label, .wb-rail[data-compact="true"] .arp-lockup-text { display: none; }
 .wb-rail[data-compact="true"] .wb-count { position: absolute; top: 0; right: 0; min-width: 16px; padding: 0 3px; font-size: 10px; line-height: 16px; }
 .wb-rail[data-compact="true"] hr { width: 24px; }
-.wb-account-pop { position: fixed; bottom: 12px; left: calc(var(--nav-w) + 8px); z-index: 80; display: grid; gap: 10px; box-sizing: border-box; width: 280px; padding: 12px; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-lg); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); color: var(--arp-ink2); font-size: 12px; }
+.wb-account-pop { position: fixed; bottom: 12px; left: calc(var(--nav-w) + 8px); z-index: 80; display: grid; gap: 10px; box-sizing: border-box; width: 280px; padding: 12px; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-menu); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); color: var(--arp-ink2); font-size: 12px; }
 .wb-menu { display: none; } /* phones only, below */
 .wb-account-pop .reviewer-field { display: grid; gap: 6px; color: var(--arp-ink2); }
 
@@ -89,22 +97,13 @@
 .wb-page .key-figures dd { grid-area: 2 / 1 / 3 / 3; font: 500 18px/1.3 var(--font-display); font-variant-numeric: tabular-nums; }
 .wb-page .key-figures small { color: var(--arp-ink2); font: 400 12px var(--font-sans); }
 .wb-page .key-figures dd.note { grid-area: 3 / 1 / 4 / 3; color: var(--arp-ink3); font: 12px/16px var(--font-sans); }
-.wb-filter { position: relative; display: inline-block; }
-.wb-filter-menu { max-height: min(560px, 70vh); overflow-y: auto; position: absolute; top: 100%; left: 0; z-index: 30; display: grid; gap: 8px; min-width: 220px; margin-top: 4px; padding: 8px 12px; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-lg); }
-.wb-filter-menu.wb-more { right: 0; left: auto; gap: 0; width: max-content; min-width: 0; padding: 4px; white-space: nowrap; }
+.wb-filter-groups { display: grid; gap: 12px; width: 280px; max-width: 100%; }
+.wb-more { display: grid; margin: -8px; }
 .wb-more a { display: flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: var(--r-sm); color: var(--arp-ink); font-size: 13px; }
 .wb-more .error-text { max-width: min(300px, calc(100vw - 48px)); margin: 0; padding: 6px 10px; overflow-wrap: anywhere; white-space: normal; }
 .wb-more a:hover { background: var(--arp-hover); }
 @media (pointer: coarse) { .wb-more a { min-height: 44px; } }
-/* On a phone the button can stand at either edge, so the menu hangs below the whole row of buttons. */
-@media (max-width: 759px) {
-  .scr-actions:has(.wb-more) { position: relative; }
-  .wb-filter:has(> .wb-more) { position: static; }
-  .wb-filter-menu.wb-more { right: auto; left: 0; }
-}
-.wb-filter-menu fieldset { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; }
-.wb-filter-menu legend { padding: 0; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
-.wb-filter-menu label { display: flex; align-items: center; gap: 8px; }
+.wb-filter-groups label { display: grid; gap: 4px; font-weight: 500; }
 .wb-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; margin-left: 8px; padding: 0 4px 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; color: var(--arp-ink2); font-size: 13px; }
 .wb-chip button { margin: 0; padding: 0 6px; border: 0; background: none; color: inherit; cursor: pointer; }
 
@@ -121,8 +120,18 @@
 /* The scope is one switch like the others (.seg); the radios stay under it for the keyboard. */
 .co-scope label { position: relative; }
 .co-scope input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.wb-toolbar .wb-filter > button { height: 32px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; }
 .app-main .wb-page input.wb-search { box-sizing: border-box; flex: 1 1 200px; width: 100%; max-width: 360px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); }
+/* The search of a list with its icon and how many rows it finds, both inside the edge of the field. */
+.wb-find { position: relative; display: flex; flex: 1 1 200px; align-items: center; max-width: 360px; }
+.wb-find > .icon { position: absolute; left: 10px; margin: 0; color: var(--arp-ink3); pointer-events: none; }
+.wb-find > span { position: absolute; right: 10px; color: var(--arp-ink3); font-size: 13px; pointer-events: none; }
+.wb-find > span > i { font-style: normal; }
+.app-main .wb-page .wb-find > input.wb-search { padding-left: 34px; }
+.app-main .wb-page .wb-find:has(> span) > input.wb-search { padding-right: 126px; }
+@media (max-width: 759px) { /* the number alone, or the hint in the field is cut */
+  .wb-find > span > i { display: none; }
+  .app-main .wb-page .wb-find:has(> span) > input.wb-search { padding-right: 60px; }
+}
 .co-table { width: 100%; border-collapse: collapse; background: none; font-size: 14px; }
 .co-caption { padding: 0 0 8px; color: var(--arp-ink3); font-size: 13px; text-align: left; }
 .co-table th, .co-table td { padding: 6px 10px 6px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink); text-align: left; vertical-align: middle; }
@@ -219,7 +228,7 @@
   .wb-rail-end { flex: none; flex-direction: row; align-items: center; margin: 0; padding: 0 0 0 6px; border-top: 0; background: var(--arp-rail); box-shadow: -1px 0 0 var(--arp-line); }
   .wb-rail-end .wb-rail-panel { display: none; }
   .wb-account-pop, .wb-menu-pop { right: 8px; bottom: 64px; left: 8px; width: auto; }
-  .wb-menu-pop { position: fixed; z-index: 80; display: grid; box-sizing: border-box; max-height: calc(100dvh - 128px); padding: 8px; overflow-y: auto; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-lg); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
+  .wb-menu-pop { position: fixed; z-index: 80; display: grid; box-sizing: border-box; max-height: calc(100dvh - 128px); padding: 8px; overflow-y: auto; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-menu); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
   .wb-rail .wb-menu-pop :is(a, button) { justify-content: flex-start; width: 100%; padding: 0 12px; font-size: 15px; }
   .wb-rail .wb-menu-pop .wb-label { display: block; }
   .wb-rail .wb-menu-pop hr { width: 100%; height: 0; margin: 6px 0; border-top: 1px solid var(--arp-line); border-left: 0; }
@@ -322,7 +331,7 @@
 .wb-page .pf-table tbody tr:hover td { background: none; color: var(--arp-ink); }
 .wb-charts .card { padding: 0; border: 0; background: none; box-shadow: none; }
 /* Every control of the Portfolios pages is 32px high. */
-.page.pf-page :is(button, a.button-link):not(.link-button, .wg-grip, .wb-chip *) { height: 32px; min-height: 32px; padding: 0 10px; border-radius: var(--r-sm); font-size: var(--text-control); font-weight: 500; }
+.page.pf-page :is(button, a.button-link):not(.link-button, .wg-grip, .wb-chip *, [class^="ui-"], .modal-x, .toast-x) { height: 32px; min-height: 32px; padding: 0 10px; border-radius: var(--r-sm); font-size: var(--text-control); font-weight: 500; }
 .wb-page.pf-page button.link-button { height: auto; padding: 0; border: 0; color: var(--arp-teal); }
 .page.pf-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select) { height: 32px; min-height: 32px; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: 400 var(--text-control)/1 var(--font-sans); }
 .page.pf-page input[type="file"] { height: auto; margin: 0; padding: 0; font-size: 12px; }

@@ -27,3 +27,6 @@ export function holdingsText(states: ReleasedState[], asOf: string, portfolios: 
   if (!release?.released_at || others.some((other) => other !== release)) return what;
   return `${what}, released ${dateText(release.released_at)}${release.released_by ? ` by ${release.released_by}` : ""}`;
 }
+
+/** The page above the pages of a release. */
+export const RELEASE = { label: "Release", href: "#/release" };

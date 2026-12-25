@@ -280,18 +280,22 @@ describe("the document pages", () => {
     expect(hand.open).toBe(false);
     expect(hand.querySelector("summary")?.textContent).toBe("Build the plan by hand");
     expect(composer.compareDocumentPosition(hand) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy(); // the composer is last, where every mode has it
-    const options = composer.querySelector("details.present-options") as HTMLDetailsElement;
-    expect(options.open).toBe(false); // the options are folded: the box keeps its height
-    options.open = true;
-    options.querySelector("select")!.focus();
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(options.open).toBe(false);
-    expect(document.activeElement).toBe(options.querySelector("summary"));
-    options.open = true;
-    fireEvent.pointerDown(options);
-    expect(options.open).toBe(true); // a press inside keeps it open
+    const options = within(composer).getByRole("button", { name: "Options" });
+    const open = () => options.getAttribute("aria-expanded");
+    expect(open()).toBe("false"); // the options are folded: the box keeps its height
+    fireEvent.click(options);
+    const profile = within(composer).getByLabelText("Profile");
+    profile.focus();
+    fireEvent.pointerDown(profile);
+    expect(open()).toBe("true"); // a press inside keeps it open
+    fireEvent.keyDown(profile, { key: "Escape" });
+    expect(open()).toBe("false");
+    await waitFor(() => expect(document.activeElement).toBe(options));
+    fireEvent.click(options);
+    expect(open()).toBe("true");
     fireEvent.pointerDown(document.body);
-    expect(options.open).toBe(false);
+    fireEvent.click(document.body);
+    await waitFor(() => expect(open()).toBe("false")); // a press outside closes it
     unmount();
     render(<Screen search="?mode=rfp" />);
     await screen.findByText("No RFPs yet.");

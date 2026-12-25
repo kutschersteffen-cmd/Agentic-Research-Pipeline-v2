@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { outputLabels } from "./InputPicker";
+import { Select } from "./ui/Select";
 
 export type OneCompany = { name: string; ticker?: string; isin?: string; lei?: string; cik?: string };
 
@@ -22,10 +23,14 @@ export function CompanyFields({ value, onChange }: { value: CompanyForm; onChang
   );
 }
 
+/** Companies in the page at first; more load when the list is scrolled to its end (spec new-screens, Many companies). */
+const PAGE = 200;
+
 /** The companies held in at least one portfolio, to tick and add together. Those already in the study are ticked and closed. */
 function HeldCompanies({ busy, added, onAdd }: { busy: boolean; added: ReadonlySet<string>; onAdd: (ids: string[]) => Promise<boolean> }) {
   const list = useQuery({ queryKey: ["argus", "held-companies"], queryFn: async () => unwrap(await typedApi.GET("/api/argus/held-companies")), staleTime: 300_000 });
   const [q, setQ] = useState("");
+  const [limit, setLimit] = useState(PAGE);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const all = list.data ?? [];
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -46,9 +51,12 @@ function HeldCompanies({ busy, added, onAdd }: { busy: boolean; added: ReadonlyS
   };
   return (
     <fieldset className="argus-held" aria-busy={list.isPending}>
-      <legend>Single companies</legend>
+      <legend className="visually-hidden">Single companies</legend>
       <div className="argus-held-bar">
-        <input type="search" aria-label="Find a company" placeholder="Name, sector or country" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input type="search" aria-label="Find a company" placeholder="Company, sector or country" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} />
+        <span className="muted" role="status">{list.data ? (shown.length === all.length ? `${all.length.toLocaleString("en")} companies` : `${shown.length.toLocaleString("en")} shown of ${all.length.toLocaleString("en")}`) : ""}</span>
+      </div>
+      <div className="argus-held-bar">
         <label>
           <input type="checkbox" checked={allPicked} disabled={!free.length} onChange={() => toggle(free.map((c) => c.id), !allPicked)} />
           Select all {shown.length.toLocaleString("en")}
@@ -64,13 +72,18 @@ function HeldCompanies({ busy, added, onAdd }: { busy: boolean; added: ReadonlyS
           Add {picked.size === 1 ? "1 company" : `${picked.size.toLocaleString("en")} companies`}
         </button>
       </div>
-      <ul className="argus-held-list" aria-label="Companies in your portfolios" tabIndex={0}>
-        {shown.map((c) => (
+      <div className="argus-held-cols" aria-hidden="true"><span>Company</span><span>Sector</span><span>Country</span></div>
+      <ul
+        className="argus-held-list" aria-label="Companies in your portfolios" tabIndex={0}
+        onScroll={(e) => { const b = e.currentTarget; if (b.scrollTop + b.clientHeight >= b.scrollHeight - 80) setLimit((n) => (n < shown.length ? n + PAGE : n)); }}
+      >
+        {shown.slice(0, limit).map((c) => (
           <li key={c.id}>
             <label>
               <input type="checkbox" checked={added.has(c.id) || picked.has(c.id)} disabled={added.has(c.id)} onChange={(e) => toggle([c.id], e.target.checked)} />
-              <span>{c.name}</span>
-              <span className="muted">{added.has(c.id) ? "Added" : [c.sector, c.country].filter(Boolean).join(" · ")}</span>
+              <span className="argus-held-name">{c.name}</span>
+              <span className="muted">{c.sector}</span>
+              <span className="muted">{added.has(c.id) ? "Added" : c.country}</span>
             </label>
           </li>
         ))}
@@ -103,15 +116,12 @@ function CompanyLists({ busy, onAddList, onUniverse }: { busy: boolean; onAddLis
     <div className="argus-lists">
       <label className="field-label" htmlFor="argus-company-list">Index, portfolio or saved universe</label>
       <div className="argus-held-bar">
-        <select id="argus-company-list" value={pick} disabled={busy} onChange={(e) => setPick(e.target.value)}>
-          <option value="">{loading ? "Loading…" : "Choose one…"}</option>
-          {groups.map((g) => (
-            <optgroup key={g.label} label={g.label}>
-              {g.items.map((x) => <option key={x.value} value={x.value}>{x.name}{x.count !== null && !x.name.includes("compan") ? ` · ${counted(x.count)}` : ""}</option>)}
-              {!loading && !g.items.length && <option disabled>None yet</option>}
-            </optgroup>
-          ))}
-        </select>
+        <Select id="argus-company-list" value={pick} disabled={busy} onChange={setPick} options={[
+          { value: "", label: loading ? "Loading…" : "Choose one…" },
+          ...groups.flatMap(({ label: group, items }) => (items.length || loading
+            ? items.map((x) => ({ value: x.value, label: `${x.name}${x.count !== null && !x.name.includes("compan") ? ` · ${counted(x.count)}` : ""}`, group }))
+            : [{ value: `none:${group}`, label: "None yet", disabled: true, group }])),
+        ]} />
         <button
           type="button"
           className="secondary"
@@ -128,8 +138,11 @@ function CompanyLists({ busy, onAddList, onUniverse }: { busy: boolean; onAddLis
   );
 }
 
-/** The one way to bring companies into Argus (step 1): a whole index, portfolio or saved universe first, then single
- * companies held in a portfolio, or an uploaded list. The caller decides what each choice does. */
+type Way = "search" | "list" | "upload" | "earlier";
+
+/** The one way to bring companies into Argus (step 1): one way at a time, chosen on a switch. Search ticks single companies held in a
+ * portfolio, Portfolio or index adds a whole list, Upload takes a file, Earlier extraction (`earlier`, only when there is one) loads a
+ * study that was run before. The caller decides what each choice does. */
 export function CompanyPicker({
   busy,
   added,
@@ -137,6 +150,7 @@ export function CompanyPicker({
   onUniverse,
   onAddList,
   onAddHeld,
+  earlier,
 }: {
   busy: boolean;
   added: ReadonlySet<string>; // central ids of the companies already in the study
@@ -144,25 +158,37 @@ export function CompanyPicker({
   onUniverse: (path: string) => Promise<boolean>; // false: it failed, so keep what was chosen
   onAddList: (id: string) => Promise<boolean>;
   onAddHeld: (ids: string[]) => Promise<boolean>;
+  earlier?: ReactNode;
 }) {
+  const [chosen, setWay] = useState<Way>("search");
+  const way = chosen === "earlier" && !earlier ? "search" : chosen;
+  const ways: [Way, string][] = [["search", "Search"], ["list", "Portfolio or index"], ["upload", "Upload"], ...(earlier ? [["earlier", "Earlier extraction"] as [Way, string]] : [])];
   return (
-    <section className="card argus-add" aria-label="Add companies">
-      <CompanyLists busy={busy} onAddList={onAddList} onUniverse={onUniverse} />
-      <HeldCompanies busy={busy} added={added} onAdd={onAddHeld} />
-      <label className="field-label">
-        Upload a list
-        <input
-          type="file"
-          accept=".csv,.json"
-          disabled={busy}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) onUpload(file);
-          }}
-        />
-      </label>
-      <p className="help-text">CSV or JSON with name and any of lei, isin, cik, ticker, sector, country, company_id.</p>
+    <section className="argus-add" aria-label="Add companies">
+      <div className="seg" role="group" aria-label="Way to add companies">
+        {ways.map(([w, label]) => <button key={w} type="button" aria-pressed={way === w} onClick={() => setWay(w)}>{label}</button>)}
+      </div>
+      {way === "search" && <HeldCompanies busy={busy} added={added} onAdd={onAddHeld} />}
+      {way === "list" && <CompanyLists busy={busy} onAddList={onAddList} onUniverse={onUniverse} />}
+      {way === "upload" && (
+        <div className="argus-upload">
+          <label className="field-label">
+            Upload a list
+            <input
+              type="file"
+              accept=".csv,.json"
+              disabled={busy}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) onUpload(file);
+              }}
+            />
+          </label>
+          <p className="help-text">CSV or JSON with the company name. ISIN, LEI or ticker help to match it.</p>
+        </div>
+      )}
+      {way === "earlier" && earlier}
     </section>
   );
 }

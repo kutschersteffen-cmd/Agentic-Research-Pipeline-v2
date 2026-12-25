@@ -170,7 +170,7 @@ describe("one case study", () => {
     expect(await screen.findByRole("heading", { name: "Alpha Steel AG" })).toBeTruthy();
     const parts = [...document.querySelectorAll("[data-part]")].map((e) => e.getAttribute("data-part"));
     expect(parts).toEqual(["theme", "reason", "goal", "result", "figure", "next_step"]);
-    expect(within(screen.getByRole("article")).getAllByRole("heading", { level: 2 }).slice(1).map((h) => h.textContent)).toEqual(["Why we engaged", "What we did", "What changed", "What comes next"]);
+    expect(within(screen.getByRole("article")).getAllByRole("heading", { level: 2 }).slice(1).map((h) => h.textContent)).toEqual(["Why we engaged", "Goal", "What we did", "What changed", "Before and after", "What comes next"]);
     expect(screen.getByText("-20.0 %")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
   });
@@ -178,15 +178,27 @@ describe("one case study", () => {
   it("an analyst writes the reason in place; it goes back to the record (AC-84)", async () => {
     const calls = stub({ role: "analyst", one: state({}, { reason: "" }) });
     show(["alpha", "iss_1"]);
-    expect(await screen.findByText(/Reason is missing from the record/)).toBeTruthy();
+    expect(await screen.findByText(/The reason is missing/)).toBeTruthy();
     expect(screen.getByRole("link", { name: /fill it in on the engagement/ }).getAttribute("href")).toBe("#/engagements/iss_1");
-    fireEvent.click(await screen.findByRole("button", { name: "Edit Reason" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Emissions had no target." } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Emissions had no target.")).toBeTruthy();
     expect(JSON.parse(calls.find((c) => c.method === "PUT")!.body!)).toEqual({ version: 0, texts: { reason: "Emissions had no target." } });
     fireEvent.click(await screen.findByRole("button", { name: "Back to the record" }));
     await waitFor(() => expect(JSON.parse(calls.filter((c) => c.method === "PUT")[1].body!)).toEqual({ version: 1, texts: { reason: null } }));
+  });
+
+  it("one Edit opens every text and one Save sends only the parts that changed (AC-72)", async () => {
+    const calls = stub({ role: "analyst" });
+    show(["alpha", "iss_1"]);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(screen.getAllByRole("textbox").length).toBe(5); // theme, reason, goal, result, next step
+    fireEvent.change(screen.getByLabelText("Goal"), { target: { value: `${CONTENT.goal} And one more sentence.` } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText(`${CONTENT.goal} And one more sentence.`)).toBeTruthy();
+    expect(JSON.parse(calls.find((c) => c.method === "PUT")!.body!)).toEqual({ version: 0, texts: { goal: `${CONTENT.goal} And one more sentence.` } });
+    expect(screen.queryAllByRole("textbox").length).toBe(0);
   });
 
   it("an approver who wrote a text is not offered Release and is told why (AC-88)", async () => {
@@ -213,7 +225,7 @@ describe("one case study", () => {
     show(["alpha", "iss_1"]);
     expect(await screen.findByRole("heading", { name: "Steel company" })).toBeTruthy();
     expect(screen.queryByText("Alpha Steel AG has no target.")).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "Edit Reason" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect((screen.getByLabelText("Reason") as HTMLTextAreaElement).value).toBe("Alpha Steel AG has no target.");
     expect((screen.getByRole("button", { name: "Release" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByLabelText(/I checked that nothing in the text points to the company/));
@@ -244,7 +256,7 @@ describe("one case study", () => {
     expect(screen.getByRole("button", { name: /Version 1/ }).getAttribute("aria-current")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "See the newest version" }));
     expect(screen.getByText(CONTENT.goal)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Edit Goal" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
   });
 
   it("asks when the record changed under a text a person wrote", async () => {
@@ -272,7 +284,7 @@ describe("one case study", () => {
     stub({ role: "viewer", one: s });
     show(["alpha", "iss_1"]);
     expect(await screen.findByText("The record has changed since the release.")).toBeTruthy();
-    const problems = within(screen.getByRole("heading", { name: "Problems" }).closest("section")!);
+    const problems = within(screen.getByRole("heading", { name: "Before release" }).closest("section")!);
     expect(problems.getByText("Result has a number that is not in the record: 45")).toBeTruthy();
   });
 });
@@ -281,7 +293,7 @@ describe("the rest of the page", () => {
   it("a save of a stale version shows the current text with a notice", async () => {
     stub({ role: "analyst", stale: true });
     show(["alpha", "iss_1"]);
-    fireEvent.click(await screen.findByRole("button", { name: "Edit Reason" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Mine." } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/Someone saved this part first. Their text: Someone else's text./)).toBeTruthy();
@@ -379,7 +391,7 @@ describe("when something fails", () => {
   it("an open form closes when the answer about the name changes", async () => {
     stub({ role: "analyst" });
     show(["alpha", "iss_1"]);
-    fireEvent.click(await screen.findByRole("button", { name: /Edit Theme|Edit theme/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect(screen.getByLabelText("Theme")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Without name" }));
     await waitFor(() => expect(screen.queryByLabelText("Theme")).toBeNull());
@@ -439,7 +451,7 @@ describe("when something fails", () => {
   it("the text boxes have the length limits of the parts", async () => {
     stub({ role: "analyst" });
     show(["alpha", "iss_1"]);
-    fireEvent.click(await screen.findByRole("button", { name: "Edit Next step" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect((screen.getByLabelText("Next step") as HTMLTextAreaElement).maxLength).toBe(300);
   });
 

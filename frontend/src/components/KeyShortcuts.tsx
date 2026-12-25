@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { G_KEYS, G_WAIT_MS, ASK_KEY, plainKey, type KeyHints } from "../lib/keys";
-import { Modal } from "./Modal";
+import { Modal } from "./ui/Modal";
 
 const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta"]);
 

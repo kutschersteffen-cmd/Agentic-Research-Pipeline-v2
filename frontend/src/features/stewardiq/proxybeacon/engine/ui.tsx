@@ -14,14 +14,6 @@ export function IconButton({ icon, label, onClick, disabled, danger }: { icon: I
   );
 }
 
-export function Switch({ on, label, disabled, onChange }: { on: boolean; label: string; disabled?: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} title={label} disabled={disabled} className="pe-switch" onClick={() => onChange(!on)}>
-      <span aria-hidden="true" />
-    </button>
-  );
-}
-
 /** A row of choices of which one is on. */
 export function Choice<T extends string | boolean>({ value, options, label, disabled, onChange }: { value: T; options: [T, string][]; label: string; disabled?: boolean; onChange: (v: T) => void }) {
   return (

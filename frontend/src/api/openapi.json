@@ -89479,7 +89479,7 @@
   },
   "/api/company-list": {
    "get": {
-    "description": "Companies by revenue (provider facts), largest first, with the figures the Company Ledger list shows.",
+    "description": "Companies by `sort`, else by revenue (provider facts), largest first, with the figures the Company Ledger list shows.",
     "operationId": "get_company_list_api_company_list_get",
     "parameters": [
      {
@@ -89563,6 +89563,37 @@
        "minimum": 0,
        "title": "Offset",
        "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "name",
+          "sector",
+          "country"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sort"
+      }
+     },
+     {
+      "in": "query",
+      "name": "desc",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Desc",
+       "type": "boolean"
       }
      }
     ],

@@ -13,6 +13,7 @@ import { yearOf } from "./engagementList";
 import { ESCALATIONS, type EscalationStep } from "./engagements";
 import { RemindersTab } from "./RemindersTab";
 import { teamOf } from "./standards";
+import { EmptyCard } from "../../../components/EmptyCard";
 import { standards, useDeskSettings, useStandardsChange } from "./standardsApi";
 import { Icon } from "../../../components/Icon";
 import { TargetsTab } from "./TargetsTab";
@@ -83,7 +84,7 @@ function Team() {
     <>
       <p className="muted">Everyone who leads an open engagement or a company on the engagement list {year}.</p>
       {search}
-      {team.length === 0 ? <p className="muted">None yet.</p> : (
+      {team.length === 0 ? <EmptyCard title="No lead yet" text="Everyone who leads an open engagement appears here with their companies."><a className="button-link" href="#/engagements/new">Choose a lead</a></EmptyCard> : (
         <div className="scroll-box" tabIndex={0} role="region" aria-label="Team">
           <table className="co-table dk-table dk-plain dk-people">
             <thead><tr><th scope="col">Name</th><th scope="col" className="r">Open engagements</th><th scope="col" className="r">Companies on the list</th></tr></thead>

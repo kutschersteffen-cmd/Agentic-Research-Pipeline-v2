@@ -39,6 +39,7 @@
 .st-contacts .muted { font-size: 13px; }
 .st-contacts b { color: var(--arp-ink); font-weight: 500; }
 .st-plain tbody tr { cursor: default; }
+.st-person { display: inline-flex; align-items: center; gap: 8px; }
 .wb-page .st-plain tbody tr:hover { background: none; }
 
 /* Shareholder meetings */

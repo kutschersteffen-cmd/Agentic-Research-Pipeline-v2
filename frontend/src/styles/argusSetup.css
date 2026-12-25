@@ -7,9 +7,11 @@
 .argus-flow .setup-chain a { padding-bottom: 2px; }
 
 .stp { display: grid; reading-flow: grid-order; gap: 14px; grid-template-columns: minmax(0, 1fr); container: stp / inline-size; }
-.stp-main { display: grid; gap: 14px; min-width: 0; }
-.stp-rail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 24px; align-items: start; min-width: 0; padding-bottom: 6px; }
-.stp-rail > * { grid-column: 1 / -1; }
+/* The ways to add companies take about two thirds, what the study holds the rest; on a narrow page one under the other. */
+.stp-top { display: grid; gap: 14px 32px; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; }
+@container stp (min-width: 640px) { .stp-top:has(.stp-rail:not(:empty)) { grid-template-columns: minmax(0, 63fr) minmax(0, 37fr); } }
+.stp-rail { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.stp-rail:empty { display: none; }
 .stp-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
 .stp-strip b { color: var(--arp-ink); font: 500 13px var(--font-mono); }
 .stp-strip .stp-strip-end { margin-left: auto; color: var(--arp-ink3); font-family: var(--font-mono); }
@@ -37,9 +39,10 @@
 .argus-flow :is(.stp, .stp-docs) .data-table .await-text { color: var(--arp-amber); }
 .argus-flow :is(.stp, .stp-docs) .row-actions { gap: 12px; }
 
-/* The band above the table: the decisions (Ask ARP) and the ways to bring companies in, side by side as far as they fit. */
-.stp-rail .card { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
-.stp-rail .argus-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 16px; border-top: 1px solid var(--arp-line); }
+/* Companies: on the left the way to add them, one at a time on a switch; on the right what the study holds. */
+.stp-rail .argus-add { display: grid; gap: 12px; margin: 0; }
+.stp-rail .argus-add > * { margin: 0; }
+.stp-rail .argus-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; padding-top: 16px; border-top: 1px solid var(--arp-line); }
 .stp-rail .argus-ask-head { margin: 0; color: var(--arp-ink3); font: 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
 .stp-rail .argus-ask-head .muted { font: inherit; }
 /* A list with many unmatched companies names them all, one button each: two lines and two rows of buttons, so the table stays in view. */
@@ -47,32 +50,41 @@
 .stp-rail .argus-ask .row-actions { max-height: 58px; margin: 0 -3px; padding: 3px; overflow-y: auto; } /* the second row shows its top: there is more */
 .stp-rail .argus-ask .row-actions button.secondary { margin: 0; padding: 7px 10px; border: 1px solid var(--arp-amber); border-radius: var(--r-sm); background: none; color: var(--arp-ink); font-size: var(--text-control); font-weight: 400; }
 .stp-rail .argus-ask .row-actions button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
-/* The companies held in a portfolio span the band; the other sources share its columns below: a saved study, a list, a saved universe. */
-.stp-rail .argus-add { display: contents; }
-.stp-rail .argus-add > * { margin: 0; }
-.stp-rail .argus-lists { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
 .argus-lists { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .argus-lists .field-label { width: auto; margin: 0; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
 .argus-lists .argus-held-bar { flex: 1 1 320px; min-width: 0; margin: 0; }
-.argus-lists select { flex: 1 1 200px; width: auto; min-width: 0; max-width: min(480px, 100%); margin: 0; }
-.stp-rail > .argus-study-loader, .stp-rail .argus-add > .field-label { grid-row: 4; }
-.stp-rail .argus-add .help-text { grid-row: 5; grid-column: 1 / -1; max-width: none; color: var(--arp-ink3); font: 13px var(--font-sans); }
-.stp-rail .argus-add input[type="file"] { width: 100%; }
-.stp-rail .argus-held { grid-column: 1 / -1; grid-row: 3; min-width: 0; padding: 0 0 8px; border: 0; }
-.argus-held legend { float: left; margin: 0 16px 0 0; padding: 8px 0 0; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
+.argus-lists .ui-select { flex: 1 1 200px; width: auto; min-width: 0; max-width: min(480px, 100%); margin: 0; }
+.argus-upload { display: grid; gap: 8px; }
+.argus-upload .help-text { max-width: none; margin: 0; color: var(--arp-ink3); font: 13px var(--font-sans); }
+.argus-upload input[type="file"] { width: 100%; }
+.argus-held { min-width: 0; margin: 0; padding: 0; border: 0; }
 .argus-held-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
 .argus-held-bar input[type="search"] { flex: 1 1 200px; width: auto; min-width: 0; max-width: 320px; margin: 0; }
 .argus-held-bar button { min-width: 136px; margin: 0 0 0 auto; } /* the count in it does not move the row */
 .argus-held label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
-/* Eight rows, then it scrolls; rows out of view are not drawn, the list can hold thousands. */
-.argus-held-list { height: 212px; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--arp-line); border-radius: var(--r-sm); list-style: none; }
+/* Company, sector and country in columns under their heads; the window scrolls, the page holds 200 rows of it. */
+.argus-held-cols, .argus-held-list label { display: grid; grid-template-columns: 18px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; }
+.argus-held-cols { padding: 0 12px; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
+.argus-held-cols > :first-child { grid-column: 2; }
+.argus-held-list { height: 320px; margin: 4px 0 0; padding: 0; overflow-y: auto; border: 1px solid var(--arp-line); border-radius: var(--r-sm); list-style: none; }
 .argus-held-list li { padding: 0 12px; border-bottom: 1px solid var(--arp-line); content-visibility: auto; contain-intrinsic-size: auto 30px; }
 .argus-held-list label { min-height: 29px; color: var(--arp-ink); cursor: pointer; }
 .argus-held-list label:has(:disabled) { color: var(--arp-ink3); cursor: default; }
-.argus-held-list label .muted { margin-left: auto; font-size: 12px; text-align: right; }
+.argus-held-list label .muted { font-size: 12px; overflow-wrap: anywhere; }
 .argus-held-list > .muted { padding: 8px 12px; border: 0; font-size: 13px; }
 @media (pointer: coarse) { .argus-held-list label { min-height: 44px; } }
-.stp-rail .argus-flow-actions { justify-content: flex-start; margin: 0; }
+.stp-in { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.stp-in-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.stp-in-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.stp-in-list { --scroll-h: 360px; margin: 0; padding: 0; list-style: none; }
+.stp-in-list li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
+.stp-in-list li > svg { flex: none; color: var(--arp-ink3); }
+.stp-in-name { display: grid; flex: 1; min-width: 0; }
+.stp-in-name > :first-child { color: var(--arp-ink); overflow-wrap: anywhere; }
+.stp-in-name .muted { font-size: 13px; }
+#main .ag-pd-main .stp-in-list .link-button { flex: none; margin: 0; color: var(--arp-ink3); }
+#main .ag-pd-main .stp-in-list .link-button:hover:not(:disabled) { color: var(--arp-ink); }
+.stp-in > p { margin: 0; }
 .stp-rail .argus-flow-actions:empty { display: none; }
 
 /* Documents: the strip of counts, a quiet box for where the files come from, the files as lines. */
@@ -85,10 +97,10 @@
 .stp-docs .argus-ask-head { margin: 0; color: var(--arp-ink3); font: 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
 .stp-docs .argus-state { font: 500 12px var(--font-mono); }
 .stp-docs .argus-state-kept { color: var(--arp-green); }
-.stp-rail .argus-study-loader { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; grid-column: 1; }
-.stp-rail .argus-study-loader .field-label { flex: 1 1 140px; min-width: 0; margin: 0; }
-.stp-rail .argus-study-loader select { width: 100%; }
-.stp-rail .argus-study-loader .row-actions { flex-wrap: nowrap; margin: 0; }
+.argus-study-loader { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+.argus-study-loader .field-label { flex: 1 1 140px; min-width: 0; margin: 0; }
+.argus-study-loader select { width: 100%; }
+.argus-study-loader .row-actions { flex-wrap: nowrap; margin: 0; }
 
 /* The bar that settles the companies table, and the documents table under it: one row per company, its files below. */
 .stp-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; color: var(--arp-ink2); font-size: 13px; }
@@ -122,25 +134,19 @@
   }
 }
 @container stp (max-width: 860px) {
-  .stp-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stp-rail > .argus-study-loader { grid-column: 1 / -1; }
-  .stp-rail .argus-add > .field-label { grid-row: 5; }
-  .stp-rail .argus-add .help-text { grid-row: 6; }
   @media (min-width: 721px) {
     .argus-flow .stp .data-table td[data-label="Identifiers"] .xbrl-sub { margin: 0; white-space: normal; }
   }
-}
-@container stp (min-width: 861px) {
-  .stp-rail:has(.argus-study-loader) .argus-add .help-text { grid-column: 2 / -1; } /* under the upload it describes */
-  .stp-rail .argus-study-loader { position: relative; }
-  .stp-rail .argus-study-loader .row-actions > :not(button) { position: absolute; top: calc(100% + 8px); left: 0; font-size: 12px; } /* in the free cell below: loading a study moves nothing */
 }
 @container stp (max-width: 600px) {
   .argus-flow .stp .data-table td[data-label="Identifiers"] .xbrl-sub { overflow-wrap: anywhere; }
 }
 @container stp (max-width: 460px) {
-  .stp-rail { grid-template-columns: minmax(0, 1fr); }
-  .stp-rail .argus-add > :is(.argus-lists, .argus-held, .field-label, .help-text) { grid-row: auto; }
+  .argus-held-cols { display: none; }
+  .argus-held-list label { grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr); row-gap: 0; padding: 4px 0; }
+  .argus-held-list .argus-held-name { grid-column: 2 / -1; }
+  .argus-held-list label .muted { grid-column: auto; }
+  .argus-held-list label .muted:nth-of-type(2) { grid-column: 2; }
 }
 
 /* The Profile step: three parts that open and close, a 1 px line between them. A closed part says in one line what is chosen. */
@@ -194,16 +200,36 @@
 .argus-schema-fields .xbrl-sub { display: block; margin: 2px 0 0; color: var(--arp-ink3); font: 12px var(--font-mono); }
 @media (max-width: 1100px) and (min-width: 561px) { .argus-flow .argus-schema-fields .data-table { min-width: 720px; } }
 /* The Check step: two columns to read, then the bar that starts the run. */
-.flow-check-cols { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 24px; }
+.flow-check-cols { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: start; gap: 24px; margin-top: 16px; }
 .flow-check-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 8px; }
-.flow-check-head h2 { margin: 0; font: 600 13px/20px var(--font-sans); }
-.flow-check-head a { font-size: 13px; }
+.flow-check-head h2 { margin: 0; font: 600 14px/20px var(--font-sans); }
+.flow-check-head > span { font-size: 13px; }
+.flow-check-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.flow-check-tools .list-search { flex: 1 1 160px; min-width: 0; margin: 0; }
+#main .flow-check-tools .list-search input { flex-basis: 215px; width: 100%; }
+.flow-check-tools .chips { margin: 0; }
+#main .flow-check-tools .list-search + *, #main .gb-overview .list-search + * { height: auto; } /* scroll.css gives the element after a search the height of a list window */
+.flow-check-tools .button-link { margin: 0 0 0 auto; }
+.flow-check-table { --scroll-h: 480px; } /* at most 480px high, spec new-screens */
 .flow-check-table table.plain-table.plain-table td:last-child { white-space: normal; } /* a narrow laptop wraps it: no sideways scroll */
-.flow-check-settings { margin: 0; border-top: 1px solid var(--arp-line); }
+.flow-check-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+#main .ag-pd-main .flow-check-actions .link-button { display: inline-flex; align-items: center; margin: 0; color: var(--arp-ink3); }
+#main .ag-pd-main .flow-check-actions .link-button:hover:not(:disabled) { color: var(--arp-ink); }
+.flow-check-side { display: grid; gap: 12px; }
+.flow-check-card h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 600 14px/20px var(--font-sans); }
+.flow-check-card p { margin: 0 0 8px; font-size: 13px; line-height: 20px; }
+.flow-check-card p.flow-check-name { color: var(--arp-ink); font-weight: 600; }
+.flow-check-card-buttons { display: flex; gap: 8px; padding-top: 12px; }
+.flow-check-card-buttons :is(button, .button-link) { margin: 0; }
+.flow-check > .wb-fold { margin-top: 16px; }
+.flow-check-cost { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; font-size: 13px; }
+.flow-check-cost input { width: 120px; margin: 0; }
+.flow-check-settings { margin: 0 0 4px; border-top: 1px solid var(--arp-line); }
 .flow-check-settings > div { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; border-bottom: 1px solid var(--arp-line); font-size: 13px; line-height: 18px; }
 .flow-check-settings dt { color: var(--arp-ink3); }
 .flow-check-settings dd { margin: 0; color: var(--arp-ink); text-align: right; overflow-wrap: anywhere; }
 .flow-start { position: sticky; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 20px; min-height: 76px; margin-top: 24px; padding: 10px 0; border-top: 1px solid var(--arp-line); background: var(--arp-ground); font-size: 13px; }
+.flow-check > .flow-start { position: static; margin-top: 0; border-top: 0; } /* on Check the bar stands first, then the lists */
 .flow-start [role="status"] { display: grid; gap: 2px; min-width: 0; color: var(--arp-ink2); }
 .flow-start strong { font-weight: 600; color: var(--arp-ink); }
 .flow-start :is(button, .button-link) { flex: none; margin: 0; }
@@ -222,7 +248,8 @@
 .argus-saved-profile button { min-height: 32px; margin: 0; }
 @media (max-width: 760px) {
   .flow-check-cols { grid-template-columns: minmax(0, 1fr); }
-  .flow-check-table { height: auto; }
   .flow-start-buttons { flex-wrap: wrap; }
   .flow-start { bottom: 56px; grid-template-columns: minmax(0, 1fr); margin-top: 40px; } /* above the phone's bottom bar */
 }
+#main .ag-pd-main .flow-check-card .error-text { margin: 0 0 8px; color: var(--low); }
+.flow-check-cost input[aria-invalid="true"] { border-color: var(--low); }

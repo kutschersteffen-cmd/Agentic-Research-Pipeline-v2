@@ -7,6 +7,7 @@ import { api } from "../src/api/client";
 import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
 import { canLeave } from "../src/lib/leaveGuard";
 import type { DataPointSchema, FieldDefinition, SchemaOverviewRow } from "../src/types";
+import { typeIn } from "./pick";
 
 let role = "analyst";
 vi.mock("../src/lib/reviewer", async (importOriginal) => ({
@@ -77,6 +78,10 @@ const open = async (path = "/sch_s") => {
   await screen.findByRole("region", { name: "Schemas" });
   return client;
 };
+/** A whole press on the darkened page round the window. */
+const pressBeside = () => { const back = document.querySelector(".modal-back")!; fireEvent.pointerDown(back); fireEvent.mouseDown(back); fireEvent.mouseUp(back); fireEvent.click(back); };
+/** The page below a window can be used again. */
+const windowGone = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 const click = (name: string | RegExp, at = 0) => fireEvent.click(screen.getAllByRole("button", { name })[at]);
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const pick = (name: string) => fireEvent.click(within(screen.getByRole("table", { name: "Fields" })).getByText(name));
@@ -159,18 +164,20 @@ describe("Schema Workbench: read", () => {
 });
 
 describe("Schema Workbench: edit a draft", () => {
-  it("does not save while a typed country is unknown", async () => { // schema-workbench-more-settings AC-41
+  it("drops a typed country that does not exist and saves the rest", async () => { // shadcn-look AC-34b
     await open();
     await screen.findByText(/^v1 · draft/);
     pick("Green capex");
     click("Edit field");
     click(/More settings/);
-    type("Add a country", "Atlantis");
-    fireEvent.blur(screen.getByLabelText("Add a country"));
-    click("Save");
-    expect(screen.getByText("No country named “Atlantis”.")).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByLabelText("Add a country"));
-    expect(puts).toEqual([]);
+    const country = screen.getByLabelText("Add a country") as HTMLInputElement;
+    typeIn(country, "Atlantis");
+    fireEvent.blur(country);
+    expect(country.value).toBe("");
+    type("Unit", "EUR m");
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(JSON.stringify(puts)).not.toContain("Atlantis");
   });
 
   it("stores a field at once; the first version shows no marks", async () => {
@@ -191,7 +198,7 @@ describe("Schema Workbench: edit a draft", () => {
     await screen.findByText("v1 · draft · 2 fields");
     click("Add field");
     expect(screen.getByText("The new field is added at the end of the list.")).toBeTruthy();
-    click("Add field", 1);
+    click("Add field");
     expect(screen.getByText("Fill in Field name.")).toBeTruthy();
     expect(puts).toHaveLength(0);
     type("Field name", "Plan end year");
@@ -203,7 +210,7 @@ describe("Schema Workbench: edit a draft", () => {
     fireEvent.keyDown(screen.getByLabelText("New entry in Seed keywords"), { key: "Enter" });
     click("Remove horizon");
     fireEvent.click(screen.getByLabelText("Annual report"));
-    click("Add field", 1);
+    click("Add field");
     await screen.findByText("v1 · draft · 3 fields");
     expect(puts[0].schema.fields[2]).toMatchObject({ field_id: "s_plan_end_year", data_type: "number", unit: null, seed_keywords: ["end year"], source_doc_types: ["annual_report"] });
   });
@@ -213,7 +220,7 @@ describe("Schema Workbench: edit a draft", () => {
     await screen.findByText("v1 · draft · 2 fields");
     edit("Total capex");
     click("Delete field");
-    expect(screen.getByRole("dialog", { name: "Delete this field?" })).toBeTruthy();
+    expect(screen.getByRole("alertdialog", { name: "Delete this field?" })).toBeTruthy();
     click("Keep it");
     click("Delete field");
     click("Delete field");
@@ -254,7 +261,7 @@ describe("Schema Workbench: edit a draft", () => {
     await screen.findByText("v1 · draft · 2 fields");
     click("Add field");
     type("Type", "enum");
-    click("Add field", 1);
+    click("Add field");
     type("Field name", "Plan");
     expect(screen.queryByText("Fill in Field name.")).toBeNull();
     click("Add to Choices");
@@ -266,8 +273,7 @@ describe("Schema Workbench: edit a draft", () => {
   it.each([
     ["the Close link", () => click("Close")],
     ["Esc", () => fireEvent.keyDown(screen.getByLabelText("Unit"), { key: "Escape" })],
-    ["the browser's own way to cancel a dialog", () => fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }))],
-    ["a click beside the window", () => fireEvent.click(screen.getByRole("dialog"))],
+    ["a click beside the window", () => pressBeside()],
     ["Next field", () => click("Next field")],
   ])("asks before %s drops what was typed", async (_, leave) => {
     await open();
@@ -275,7 +281,7 @@ describe("Schema Workbench: edit a draft", () => {
     edit("Total capex");
     type("Unit", "USD");
     leave();
-    expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    expect(screen.getByRole("alertdialog", { name: "Discard your changes?" })).toBeTruthy();
     click("Keep editing");
     expect((screen.getByLabelText("Unit") as HTMLInputElement).value).toBe("USD");
   });
@@ -285,11 +291,13 @@ describe("Schema Workbench: edit a draft", () => {
     await screen.findByText("v1 · draft · 2 fields");
     pick("Total capex");
     const dialog = screen.getByRole("dialog");
-    fireEvent.pointerDown(screen.getByText("About Total capex", { selector: "dd" }));
+    const text = screen.getByText("About Total capex", { selector: "dd" });
+    fireEvent.pointerDown(text);
+    fireEvent.mouseDown(text);
+    fireEvent.mouseUp(document.querySelector(".modal-back")!); // where the drag ends
     fireEvent.click(dialog); // the browser sends the click to what holds both ends
     expect(screen.getByRole("dialog")).toBe(dialog);
-    fireEvent.pointerDown(dialog);
-    fireEvent.click(dialog);
+    pressBeside();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -339,6 +347,7 @@ describe("Schema Workbench: the next version of a released schema", () => {
     click("Save");
     expect(puts).toHaveLength(0);
     expect(screen.getByText("changed")).toBeTruthy();
+    await windowGone();
     click("Save draft");
     expect(await screen.findByText("Saved. Changed fields are marked.")).toBeTruthy();
     expect(screen.getByText("v2 · draft · 2 fields")).toBeTruthy();
@@ -354,6 +363,7 @@ describe("Schema Workbench: the next version of a released schema", () => {
     act(() => client.setQueryData(["schema", "sch_s", "latest"], schema(2, { release_flag: true, fields: [{ ...A, name: "Renamed" }, B] })));
     expect(screen.queryByText("Renamed")).toBeNull();
     click("Save");
+    await windowGone();
     click("Save draft");
     await waitFor(() => expect(puts[0]?.base).toEqual(schema(1, { release_flag: true })));
   });
@@ -365,6 +375,7 @@ describe("Schema Workbench: the next version of a released schema", () => {
     type("Unit", "USD");
     click("Save");
     expect(screen.getByText("Draft v2. Runs keep using v1 until you release v2.")).toBeTruthy();
+    await windowGone();
     click("Save draft");
     await screen.findByText("v2 · draft · 2 fields");
     expect(puts[0].schema.fields[0].unit).toBe("USD");
@@ -377,6 +388,7 @@ describe("Schema Workbench: the next version of a released schema", () => {
     pick("Total capex");
     type("Unit", "USD");
     click("Save");
+    await windowGone();
     type("Find a schema", "zzqx");
     click("Show all schemas");
     expect(within(screen.getByRole("table", { name: "Fields" })).getByText("USD")).toBeTruthy();
@@ -389,11 +401,12 @@ describe("Schema Workbench: the next version of a released schema", () => {
     expect(canLeave()).toBe(true);
     pick("Total capex");
     type("Unit", "USD");
-    click("Cancel", 1);
-    expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    click("Cancel");
+    expect(screen.getByRole("alertdialog", { name: "Discard your changes?" })).toBeTruthy();
     click("Keep editing");
     expect((screen.getByLabelText("Unit") as HTMLInputElement).value).toBe("USD");
     click("Save");
+    await windowGone();
     click("Cancel");
     click("Discard");
     expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
@@ -408,7 +421,7 @@ describe("Schema Workbench: the next version of a released schema", () => {
     type("Unit", "USD");
     window.location.hash = "#/transition/workbench/sch_n"; // what the app sees when it asks the guard
     let allowed: boolean | undefined;
-    await waitFor(() => { allowed ??= canLeave(); expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy(); });
+    await waitFor(() => { allowed ??= canLeave(); expect(screen.getByRole("alertdialog", { name: "Discard your changes?" })).toBeTruthy(); });
     expect(allowed).toBe(false);
     window.location.hash = "#/transition/workbench/sch_s"; // the app puts the old address back
     click("Discard");

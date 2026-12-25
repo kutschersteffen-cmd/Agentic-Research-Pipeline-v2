@@ -2,7 +2,7 @@ import { FileImg, FileLink } from "../components/FileLink";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, downloadFile } from "../api/client";
 import { ElapsedLine } from "../components/ElapsedLine";
-import { Modal } from "../components/Modal";
+import { Modal } from "../components/ui/Modal";
 import { PanelShowContext, useShowSource, type PanelSelection } from "../lib/contextPanel";
 import type {
   AudienceLevel,

@@ -165,7 +165,7 @@ it.each<[string, () => ReactElement, (() => unknown) | null, Record<string, unkn
   ["rendering a plan", () => <Builder />, () => click(/Render pptx/), PLANNED],
   ["saving a storyline", () => <Builder />, () => click("Save"), OUTLINED],
   ["approving a storyline", () => <Builder />, () => click(/Approve/), OUTLINED],
-  ["discarding a draft report", () => <Builder />, async () => { await click("Discard"); fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Discard" })); }, { ...PLANNED, "GET /api/reports$": { reports: [REPORT] } }],
+  ["discarding a draft report", () => <Builder />, async () => { await click("Discard"); fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard" })); }, { ...PLANNED, "GET /api/reports$": { reports: [REPORT] } }],
   ["the data for a report", () => <Builder />, () => pickFile(/dataset/i)],
   ["the parsed results", () => <DataLibrary initialTab="parsed" />, null],
   ["the disclosure text", () => <StewardReporting />, async () => { fireEvent.click(await screen.findByRole("button", { name: /Layer B/ })); await click(/Generate/); }],

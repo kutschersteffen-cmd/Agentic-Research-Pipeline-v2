@@ -59,8 +59,10 @@ export function Widget({ title, subtitle, show, onShow, chart, figure, table, va
   const controls = (
     <>
       <ShowSwitch show={show} onShow={onShow} />
-      <button type="button" className="wg-button" onClick={onExport}>Export</button>
-      <button type="button" className="wg-button" aria-pressed={editing} onClick={onEdit}>Edit</button>
+      <span className="wg-group">
+        <button type="button" className="wg-button" onClick={onExport}>Export</button>
+        <button type="button" className="wg-button" aria-pressed={editing} onClick={onEdit}>Edit</button>
+      </span>
     </>
   );
   return (

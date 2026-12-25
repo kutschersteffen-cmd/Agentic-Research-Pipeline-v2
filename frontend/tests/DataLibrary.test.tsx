@@ -141,7 +141,7 @@ describe("a document and a value (AC-62, AC-66)", () => {
   it("asks before it hides a document", async () => {
     open("/library/document/d1");
     fireEvent.click(await screen.findByRole("button", { name: "Hide from search" }));
-    const dialog = await screen.findByRole("dialog", { hidden: true });
+    const dialog = await screen.findByRole("alertdialog");
     expect(dialog.textContent).toContain("1 value and 2 places use it.");
     expect(calls.some((c) => c.method === "POST")).toBe(false);
     fireEvent.click(within(dialog).getByText("Hide from search"));

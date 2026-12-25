@@ -27,14 +27,12 @@ button[data-pressed="instead"][aria-busy="true"] { position: relative; animation
 button[data-pressed="instead"][aria-busy="true"]::before { position: absolute; inset: 0; margin: auto; background: var(--pressed-ink); }
 @keyframes label-out { to { -webkit-text-fill-color: transparent; } }
 
-:is(input, select)[aria-busy="true"] {
-  background-image: var(--wheel-turning) !important; background-repeat: no-repeat !important; background-position: right 32px center !important; background-size: 14px !important;
-  padding-right: 52px !important;
-}
+@media (prefers-reduced-motion: no-preference) { select[aria-busy="true"] { background-image: var(--wheel-turning) !important; background-size: 14px !important; } } /* in place of the arrow, which stays under reduced motion */
+input[aria-busy="true"] { background-image: var(--wheel-turning) !important; background-repeat: no-repeat !important; background-position: right 32px center !important; background-size: 14px !important; padding-right: 52px !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .loading::before, button[data-pressed][aria-busy="true"]::before { animation-duration: 0s; }
-  :is(input, select)[aria-busy="true"] { background-image: none !important; }
+  input[aria-busy="true"] { background-image: none !important; }
 }
 
 /* What stands below content that is still loading would jump down when it arrives: it shows once the content is there. */

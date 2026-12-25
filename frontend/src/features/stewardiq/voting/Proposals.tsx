@@ -10,6 +10,7 @@ import type { Filters } from "./filters";
 import type { Widget } from "./layouts";
 import { categoriesText, count, dayText, percent, type NameOf } from "./names";
 import type { Look } from "./look";
+import { sortedAs } from "../../../components/ui/SortHead";
 import { useDetails, useInFile } from "./openDetails";
 
 /** The page `Proposals`: its filters below the bar, and the list of items. */
@@ -80,7 +81,7 @@ export function Proposals({ widget, filters, names, sort, onSort }: { widget: Wi
   const items = lines.data.pages.flatMap((p) => p.items);
   if (!items.length) return <p className="wg-note va-lines-wait">No proposal fits these filters. Remove one of them above.</p>;
   const columns = COLUMNS.map(({ by, ...column }): Column => (by ? {
-    ...column, sorted: sort.sort !== by ? "none" : sort.desc ? "descending" : "ascending",
+    ...column, sorted: sortedAs(sort.sort === by, sort.desc),
     onSort: () => onSort({ sort: by, desc: sort.sort === by ? !sort.desc : by === "date" }), // a new column starts with A, the date with the newest
   } : column));
   const { total } = lines.data.pages[0];

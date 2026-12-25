@@ -124,7 +124,7 @@ function Record({ page, mayChange, onReopen, onForm, onLog, onCompany }: RecordP
             {mayChange && !silent && !talk && <button type="button" className="wg-button" onClick={() => onForm("escalate")}><Icon name="Escalation" />Escalate</button>}
             {mayChange && !talk && !page.joint && <button type="button" className="wg-button" onClick={() => onForm("joint")}>Join other investors</button>}
             {mayChange && !silent && <a className="wg-button" href={engagementPath(page.engagement_id, "letter")}>Write a letter</a>}
-            <a className="wg-button" href={engagementPath(page.engagement_id, "prepare")}>Prepare</a>
+            <a className="wg-button" href={engagementPath(page.engagement_id, "prepare")}>Prepare meeting</a>
             {log && <button type="button" className="btn-primary" onClick={log}><Icon name="Note" />Log contact</button>}
           </span>
         </div>

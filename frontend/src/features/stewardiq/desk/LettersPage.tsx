@@ -10,6 +10,7 @@ import { DeskForm, Field } from "./DeskForm";
 import { Frame, Waiting } from "./DeskPage";
 import { yearOf } from "./engagementList";
 import { EngagementTabs } from "./EngagementTabs";
+import { EmptyCard } from "../../../components/EmptyCard";
 import { CAMPAIGN_STATES, campaignPath, LETTERS, REASONS, type Kind } from "./letters";
 import { newCampaign, useCampaign, useCampaigns, useNewCampaign } from "./lettersApi";
 
@@ -43,9 +44,9 @@ function NewLetters() {
 
 type Row = S["CampaignRow"];
 
-function LettersTable({ rows }: { rows: Row[] }) {
+function LettersTable({ rows, mayChange }: { rows: Row[]; mayChange: boolean }) {
   const { shown, search } = useListSearch(rows, (r) => [r.name, REASONS[r.kind], CAMPAIGN_STATES[r.state]].join(" "), "Search letters");
-  if (rows.length === 0) return <p className="muted">No letters to many companies yet. A letter to one company starts on its engagement.</p>;
+  if (rows.length === 0) return <EmptyCard title="No letters to many companies yet" text="Pick a list of companies. Each gets its own letter with its own reasons.">{mayChange && <a className="button-link" href={`${LETTERS}/new`}>New letters</a>}</EmptyCard>;
   return (
     <div>
       {search}
@@ -74,9 +75,9 @@ function AllLetters({ mayChange }: { mayChange: boolean }) {
   return (
     <>
       <EngagementTabs current="letters" />
-      {mayChange && <div className="dk-bar pf-filters"><span className="muted">One letter per company, each with its own reasons.</span><span className="pf-end wg-actions"><a className="wg-button" href={`${LETTERS}/new`}>New letters</a></span></div>}
+      {mayChange && campaigns.data?.length !== 0 && <div className="dk-bar pf-filters"><span className="muted">One letter per company, each with its own reasons.</span><span className="pf-end wg-actions"><a className="wg-button" href={`${LETTERS}/new`}>New letters</a></span></div>}
       <Waiting query={campaigns} />
-      {campaigns.data && <LettersTable rows={campaigns.data} />}
+      {campaigns.data && <LettersTable rows={campaigns.data} mayChange={mayChange} />}
     </>
   );
 }

@@ -1,0 +1,139 @@
+import { useState } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Menu, MenuItem } from "../src/components/ui/Menu";
+import { Modal, Question } from "../src/components/ui/Modal";
+import { Select } from "../src/components/ui/Select";
+import { Toast, type Said } from "../src/components/ui/Toast";
+import { Tooltips } from "../src/components/ui/Tooltips";
+
+afterEach(cleanup);
+
+describe("Toast", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  const wait = (seconds: number) => act(() => { vi.advanceTimersByTime(seconds * 1000); });
+  function Host({ first }: { first: Said }) {
+    const [said, setSaid] = useState<Said | null>(first);
+    return <Toast said={said} onGone={() => setSaid(null)} />;
+  }
+
+  it("goes after six seconds, but not while the pointer rests on it (shadcn-look AC-23c)", () => {
+    render(<Host first={{ text: "Saved." }} />);
+    const toast = screen.getByText("Saved.").parentElement!;
+    fireEvent.pointerEnter(toast);
+    wait(8);
+    expect(screen.queryByText("Saved.")).toBeTruthy();
+    fireEvent.pointerLeave(toast);
+    wait(7);
+    expect(screen.queryByText("Saved.")).toBeNull();
+  });
+
+  it("stays with Undo until it is dismissed, and stays when it is lasting", () => {
+    const undo = vi.fn();
+    render(<Host first={{ text: "Deleted.", undo }} />);
+    wait(60);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText("Deleted.")).toBeNull();
+    expect(undo).not.toHaveBeenCalled();
+    cleanup();
+    render(<Host first={{ text: "Working.", lasting: true }} />);
+    wait(60);
+    expect(screen.queryByText("Working.")).toBeTruthy();
+  });
+});
+
+describe("Modal and Question", () => {
+  function Page({ ask }: { ask?: () => void }) {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <Menu label="More"><MenuItem onClick={() => setOpen(true)}>Rename</MenuItem></Menu>
+        {open && <Modal title="Rename policy" onClose={() => setOpen(false)} onAskClose={ask}><input aria-label="Name" autoFocus onKeyDown={(e) => { if (e.key === "Escape" && e.currentTarget.value) e.preventDefault(); }} /></Modal>}
+      </>
+    );
+  }
+  const openPage = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    return screen.findByLabelText("Name");
+  };
+
+  it("gives the focus back to the button of the menu it was opened from", async () => {
+    render(<Page />);
+    (await openPage()).focus();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "More" })));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("leaves an Escape to the field that used it, and asks instead of closing where the caller wants that", async () => {
+    const ask = vi.fn();
+    render(<Page ask={ask} />);
+    const name = await openPage();
+    fireEvent.change(name, { target: { value: "x" } });
+    fireEvent.keyDown(name, { key: "Escape" });
+    expect(ask).not.toHaveBeenCalled();
+    fireEvent.change(name, { target: { value: "" } });
+    fireEvent.keyDown(name, { key: "Escape" });
+    expect(ask).toHaveBeenCalledOnce();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("a press beside it closes an open list first, and the window once the list is closed", async () => {
+    const close = vi.fn();
+    render(<Modal title="Rule" onClose={close}><Select name="Limit" value="a" options={[{ value: "a", label: "Above" }, { value: "b", label: "Below" }]} onChange={() => {}} /></Modal>);
+    const pressBeside = () => { for (const press of [fireEvent.pointerDown, fireEvent.mouseDown, fireEvent.mouseUp, fireEvent.click]) press(document.querySelector(".modal-back")!); };
+    const list = screen.getByRole("combobox", { name: "Limit" });
+    fireEvent.click(list);
+    await screen.findByRole("listbox");
+    pressBeside();
+    expect(close).not.toHaveBeenCalled();
+    await waitFor(() => expect(list.getAttribute("aria-expanded")).toBe("false"));
+    pressBeside();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it("a question has no X, ignores a press outside, and takes Escape as no", () => {
+    const no = vi.fn();
+    render(<Question title="Delete it?" onNo={no} foot={<button type="button">Delete</button>}>Gone for good.</Question>);
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    const back = document.querySelector(".modal-back")!;
+    for (const press of [fireEvent.pointerDown, fireEvent.mouseDown, fireEvent.mouseUp, fireEvent.click]) press(back);
+    expect(no).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+    expect(no).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Tooltips", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("shows a title after 400 ms with its keys apart, and gives the title back", () => {
+    render(<><Tooltips /><button type="button" title="Search or ask (Ctrl K)"><svg /></button><p>Page</p></>);
+    const button = screen.getByRole("button");
+    fireEvent.pointerOver(button);
+    act(() => { vi.advanceTimersByTime(399); });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    act(() => { vi.advanceTimersByTime(1); });
+    const tip = screen.getByRole("tooltip");
+    expect(tip.textContent).toBe("Search or askCtrl K");
+    expect(tip.querySelector("kbd")?.textContent).toBe("Ctrl K");
+    expect(button.hasAttribute("title")).toBe(false); // else the browser would show its own as well
+    expect(button.getAttribute("aria-label")).toBe("Search or ask (Ctrl K)"); // the title was its only name
+    fireEvent.pointerOver(screen.getByText("Page"));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect([button.title, button.hasAttribute("aria-label")]).toEqual(["Search or ask (Ctrl K)", false]);
+  });
+
+  it("stays the description of a button with words of its own", () => {
+    render(<><Tooltips /><button type="button" title="Takes the newest figures">Update</button><p>Page</p></>);
+    const button = screen.getByRole("button", { name: "Update" });
+    fireEvent.pointerOver(button);
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(button.getAttribute("aria-describedby")).toBe(screen.getByRole("tooltip").id);
+    fireEvent.pointerOver(screen.getByText("Page"));
+    expect([button.title, button.hasAttribute("aria-describedby")]).toEqual(["Takes the newest figures", false]);
+  });
+});

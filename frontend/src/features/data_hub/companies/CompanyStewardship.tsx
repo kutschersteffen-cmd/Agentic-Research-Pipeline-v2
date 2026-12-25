@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import { Avatar } from "../../../components/ui/Avatar";
 import { Fold } from "../../../components/workbench/Fold";
 import type { OpenSource } from "./CompanyPage";
 import { Facts, MissingInTracker, NextShareholderMeeting, PlannedEngagement } from "./Company360Head";
@@ -38,7 +39,7 @@ function People({ contacts }: { contacts: Contact[] }) {
       <div className="scroll-box">
         <table className="co-table st-plain">
           <thead><tr><th scope="col">With</th><th scope="col">Last contact</th></tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.who}><td>{r.who}</td><td className="mono">{dateText(r.last)}</td></tr>)}</tbody>
+          <tbody>{rows.map((r) => <tr key={r.who}><td><span className="st-person"><Avatar name={r.who} />{r.who}</span></td><td className="mono">{dateText(r.last)}</td></tr>)}</tbody>
         </table>
       </div>
     </Fold>

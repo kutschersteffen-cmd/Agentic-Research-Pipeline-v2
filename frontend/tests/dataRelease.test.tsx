@@ -90,6 +90,8 @@ function WithPanel({ page }: { page: ReactElement }) {
 const show = (page: ReactElement) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><WithPanel page={page} /></QueryClientProvider>);
 const open = (path = "", search = "") => show(<ReleasePage params={path.split("/").filter(Boolean)} search={search} />);
 const panel = () => within(screen.getByRole("complementary", { name: "Panel" }));
+/** The links in the title bar to the pages above. */
+const path = () => within(screen.getByRole("navigation", { name: "Breadcrumb" })).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]);
 const press = async (name: string, where: Pick<typeof screen, "findByRole"> = screen) => fireEvent.click(await where.findByRole("button", { name }));
 const type = async (label: RegExp, text: string) => fireEvent.change(await panel().findByLabelText(label), { target: { value: text } });
 const heading = (name: string) => screen.findByRole("heading", { level: 2, name });
@@ -249,7 +251,8 @@ describe("New state", () => {
   it("says that nothing is loaded", async () => {
     hub = { in_use: null, new: null, waiting: null, points: [] };
     open();
-    expect(await screen.findByText("Nothing is loaded yet.")).toBeTruthy();
+    expect(await screen.findByText("No new data to release")).toBeTruthy();
+    expect(screen.getByText("Load a file first. ARP then shows what changes before anyone uses it.")).toBeTruthy();
     cleanup();
     hub.in_use = START;
     open();
@@ -260,7 +263,8 @@ describe("New state", () => {
 describe("Earlier states and going back (AC-75)", () => {
   it("lists the released states", async () => {
     open("states");
-    expect(await screen.findByText("No state has been released yet.")).toBeTruthy();
+    expect(await screen.findByText("No earlier state")).toBeTruthy();
+    expect(screen.getByText("The first release creates it.")).toBeTruthy();
     cleanup();
     states = [RELEASED, state({ state_id: "s1", name: "State of 2 Nov 2026", as_of: "2026-11-02", status: "earlier", released_at: "2026-11-05T10:00:00" })];
     open("states");
@@ -271,6 +275,7 @@ describe("Earlier states and going back (AC-75)", () => {
   it("asks with a reason, and an approver decides", async () => {
     states = [RELEASED];
     open("states/s2");
+    expect(path()).toEqual([["Release", "#/release"], ["Earlier states", "#/release/states"]]);
     await press("Go back to 31 Oct 2026");
     await type(/^Reason/, "Wrong file");
     await press("Ask to go back", panel());
@@ -333,6 +338,7 @@ describe("the pages below", () => {
   it("lists changed positions, filters and exports them", async () => {
     open("positions");
     expect(await screen.findByText("2 of 3 positions")).toBeTruthy();
+    expect(path()).toEqual([["Release", "#/release"]]);
     expect(within(screen.getAllByRole("row")[1]).getAllByRole("cell").map((c) => c.textContent)).toEqual(["Alpha", "Fund One", "–", "1.25%", "New"]);
     await press("Show more");
     expect(await screen.findByText("3 of 3 positions")).toBeTruthy();

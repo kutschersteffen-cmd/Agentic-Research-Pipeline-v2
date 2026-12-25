@@ -12,6 +12,7 @@ import { CommandPalette } from "../src/components/CommandPalette";
 import { paletteItems } from "../src/lib/commandPalette";
 import { areaOf } from "../src/lib/workbench";
 import { redirectHash } from "../src/lib/nav";
+import { typeAndPick } from "./pick";
 
 afterEach(cleanup);
 HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute("open", ""); };
@@ -178,12 +179,12 @@ describe("the pieces later slices use", () => {
     expect(document.querySelector(".key-figures")!.textContent).toContain("Capex—");
   });
 
-  it("FilterButton chooses with radios, shows a chip and removes it", () => {
+  it("FilterButton chooses from a list, shows a chip and removes it", async () => {
     const onChange = vi.fn();
     const groups = (value: string | null) => [{ name: "Sector", options: [{ value: "D", label: "Electricity" }, { value: "C", label: "Manufacturing" }], value, onChange }];
     const { rerender } = render(<FilterButton groups={groups(null)} />);
     fireEvent.click(screen.getByRole("button", { name: "Filter" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Electricity" }));
+    await typeAndPick(screen.getByLabelText("Sector"), "ele", "Electricity");
     expect(onChange).toHaveBeenCalledWith("D");
     rerender(<FilterButton groups={groups("D")} />);
     expect(screen.getByText(/Sector: Electricity/)).toBeTruthy();

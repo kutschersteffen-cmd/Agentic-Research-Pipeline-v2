@@ -69,7 +69,6 @@ td .dh-axis::before { content: ""; position: absolute; inset: 50% 0 auto; border
 .dh-valid legend { padding: 0; color: var(--arp-ink2); font-size: 13px; }
 
 /* loading a file */
-.dh-back { display: flex; justify-content: space-between; gap: 16px; }
 .dh-file .pf-filters { align-items: end; }
 .dh-file input[type="file"] { width: 100%; max-width: 320px; }
 .dh-check { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 14px; }

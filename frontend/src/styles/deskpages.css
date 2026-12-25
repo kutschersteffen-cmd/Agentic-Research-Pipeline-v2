@@ -150,7 +150,7 @@
 }
 
 /* Details and Committees in the right panel */
-dialog.modal-panel.modal-compact:has(.dk-decide) { width: min(640px, 100% - 32px); }
+.modal-panel.modal-compact:has(.dk-decide) { width: min(640px, 100% - 32px); }
 .dk-facts .pd-table thead { display: none; }
 .dk-facts .pd-table, .dk-facts .pd-table tbody { display: block; }
 .dk-facts .pd-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }

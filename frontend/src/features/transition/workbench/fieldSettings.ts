@@ -26,8 +26,6 @@ export interface FieldSettings extends Record<Limit, string> {
   sectors: string[];
   unknownSector: boolean;
   countries: string[];
-  /** What was typed as a country and is none; the field cannot be saved with it. */
-  unknownCountry: string;
   regimes: string[];
   highRisk: boolean;
 }
@@ -37,7 +35,7 @@ const STANDARD = { priorChange: 50, crossSource: 1, acceptFrom: 90 };
 export type Limit = keyof typeof STANDARD;
 
 /** An input with a value that cannot be stored, and what to do about it. */
-export interface Problem { input: "parts" | "least" | "country" | Limit; text: string }
+export interface Problem { input: "parts" | "least" | Limit; text: string }
 
 export const WHEN_TEXTS: [Derived["when"], string][] = [["all", "all of these are yes"], ["any", "one of these is yes"], ["atLeast", "at least … are yes"]];
 export const HIGH_RISK = "High risk: read twice, and a second person confirms each review";
@@ -70,7 +68,6 @@ export const settingsOf = (field: Partial<FieldDefinition>): FieldSettings => {
     sectors: only?.sector_codes ?? [],
     unknownSector: only?.unknown_sector !== "exclude",
     countries: only?.countries ?? [],
-    unknownCountry: "",
     regimes: only?.regimes ?? [],
     priorChange: asTyped("priorChange", checks?.prior_change_max),
     crossSource: asTyped("crossSource", checks?.cross_source_tolerance),
@@ -131,7 +128,6 @@ export function settingsProblem(form: FieldForm): Problem | null {
     const least = Number(derived.least);
     if (derived.when === "atLeast" && !(Number.isInteger(least) && least >= 1 && least <= derived.parts.length)) return { input: "least", text: `Enter a number from 1 to ${derived.parts.length}.` };
   }
-  if (form.unknownCountry) return { input: "country", text: `No country named “${form.unknownCountry}”.` };
   const percent = (input: "crossSource" | "acceptFrom"): Problem | null => {
     const value = typedNumber(form[input]);
     return value >= 0 && value <= 100 ? null : { input, text: "Enter a number from 0 to 100." };

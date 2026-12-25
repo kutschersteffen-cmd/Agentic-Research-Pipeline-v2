@@ -13,6 +13,7 @@ import { policiesApi, type VotingPolicy } from "../src/features/stewardiq/proxyb
 import { setViewedPolicy } from "../src/features/stewardiq/proxybeacon/policyViewed";
 import { votesApi, type MeetingDetail, type MeetingFact, type MeetingItem, type Recommendation, type TraceEntry } from "../src/features/stewardiq/proxybeacon/votes";
 import { WithPanel } from "./panelHarness";
+import { typeAndPick } from "./pick";
 
 const trace = (over: Partial<TraceEntry>): TraceEntry => ({ issue_id: "board.attendance", outcome: "passed", reason: "", fact_ids: [], ...over }) as TraceEntry;
 const rec = (n: number, over: Partial<Recommendation> = {}): Recommendation => ({
@@ -340,8 +341,8 @@ describe("Research & Ballot", () => {
     expect(await screen.findByText("No committee entered yet.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "EHS Committee" } });
     fireEvent.click(screen.getByLabelText("Environment"));
-    expect([...document.querySelectorAll("#dk-people option")].map((o) => (o as HTMLOptionElement).value)).toEqual(["Anna Berg"]); // the chair is typed or picked from the ballot's names
-    fireEvent.change(screen.getByLabelText("Chair"), { target: { value: "Anna Berg" } });
+    await typeAndPick(screen.getByLabelText("Chair"), "ann", "Anna Berg"); // the chair is typed or picked from the ballot's names
+    expect((screen.getByLabelText("Chair") as HTMLInputElement).value).toBe("Anna Berg");
     fireEvent.click(screen.getByLabelText("Anna Berg"));
     fireEvent.change(screen.getByLabelText("Other members"), { target: { value: "Bo Lind, Cy Moe" } });
     fireEvent.change(screen.getByLabelText("Quote from the proxy statement"), { target: { value: "The EHS Committee is chaired by Anna Berg." } });

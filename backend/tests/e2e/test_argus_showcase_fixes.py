@@ -66,9 +66,11 @@ def test_step_1_rows_can_be_edited_and_removed_until_the_run_starts(page):
     table = page.get_by_role("table", name="Companies")
     table.get_by_text(cedar).wait_for()
     rows = table.locator("tbody tr")
-    assert rows.count() == 3
+    listed = page.get_by_role("region", name="In this extraction")  # a company is removed here, in its line beside the count
+    assert rows.count() == 3 and listed.get_by_text("3 companies").count() == 1
     for i in range(3):  # AC-56
-        assert rows.nth(i).get_by_role("button", name="Edit").count() == 1 and rows.nth(i).get_by_role("button", name="Remove").count() == 1
+        assert rows.nth(i).get_by_role("button", name="Edit").count() == 1
+    assert listed.get_by_role("button", name=re.compile("^Remove ")).count() == 3
     assert re.search(r"Central ID [0-9a-f]{8}-[0-9a-f]{4}-", rows.nth(0).inner_text())  # AC-60
     assert page.locator(".argus-flow .table-wrap").first.evaluate("el => el.scrollWidth <= el.clientWidth")  # Edit and Remove are in view (the first table; the documents table follows it)
 
@@ -91,9 +93,10 @@ def test_step_1_rows_can_be_edited_and_removed_until_the_run_starts(page):
 
     dialogs = []
     page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
-    rows.filter(has_text=cedar).get_by_role("button", name="Remove").click()  # AC-149
+    listed.get_by_role("button", name=f"Remove {cedar}", exact=True).click()  # AC-149
     expect(rows).to_have_count(2)  # two companies left
     assert dialogs == [] and table.get_by_text(cedar).count() == 0
+    page.wait_for_load_state("networkidle")  # the removal is shown at once; the server follows, and a reload before that asks first
 
     def started(route):  # AC-59: the flow as it reads once it has a run
         r = route.fetch()
@@ -102,7 +105,7 @@ def test_step_1_rows_can_be_edited_and_removed_until_the_run_starts(page):
     page.route(f"**/api/argus/flows/{fid}", started)
     page.reload()
     table.get_by_text(apple).wait_for()
-    assert table.get_by_role("button", name="Edit").count() == 0 and table.get_by_role("button", name="Remove").count() == 0
+    assert table.get_by_role("button", name="Edit").count() == 0 and listed.get_by_role("button", name=re.compile("^Remove ")).count() == 0
 
 
 def test_an_identity_run_that_ends_updates_step_1_without_a_reload(page):
@@ -158,8 +161,10 @@ def test_saved_universes_with_the_same_name_differ_by_their_time(page):
              "status": "saved", "by": None, "count": 3, "used_by": []} for i in (0, 1)]
     page.route("**/api/outputs?kind=universe", lambda route: route.fulfill(json={"outputs": outs}))
     page.goto(f"{URL}/#/argus/{_flow(page.request)}/1")
-    options = page.get_by_label("Index, portfolio or saved universe").locator("optgroup[label='Saved universes'] option")
-    options.nth(1).wait_for(state="attached")
+    page.locator(".stp-rail").get_by_role("button", name="Portfolio or index", exact=True).click()
+    page.get_by_label("Index, portfolio or saved universe").click()
+    options = page.get_by_role("group", name="Saved universes").get_by_role("option")
+    options.nth(1).wait_for()
     texts = options.all_inner_texts()
     assert len(set(texts)) == 2 and all(re.search(r" \d{2}:\d{2}$", t) for t in texts), texts  # AC-61
 
@@ -179,6 +184,7 @@ def test_a_step_that_does_not_exist_goes_to_the_furthest_step(page):
 
 def test_an_error_banner_has_no_status_number(page):
     page.goto(f"{URL}/#/argus/{_flow(page.request)}/1")
+    page.locator(".stp-rail").get_by_role("button", name="Upload", exact=True).click()
     page.locator('.stp-rail input[type="file"]').set_input_files({"name": "u.json", "mimeType": "application/json", "buffer": b"{not json"})
     alert = page.locator("#main").get_by_role("alert")
     alert.wait_for()
@@ -194,10 +200,11 @@ def test_row_actions_name_their_row_and_keep_keyboard_focus(page):
     fid = _flow(api, f"name\n{a}\n{b}\n{c}\n")
     page.goto(f"{URL}/#/argus/{fid}/1")
     table = page.get_by_role("table", name="Companies")
+    listed = page.get_by_role("region", name="In this extraction")  # Remove stands here, beside the count
     table.get_by_text(c).wait_for()
     for name in (a, b, c):  # a screen reader's button list tells the rows apart
         assert table.get_by_role("button", name=f"Edit {name}", exact=True).count() == 1
-        assert table.get_by_role("button", name=f"Remove {name}", exact=True).count() == 1
+        assert listed.get_by_role("button", name=f"Remove {name}", exact=True).count() == 1
     assert table.get_by_role("columnheader", name="Actions").count() == 1
 
     # a Save or a Remove that fails leaves the keyboard on its button, not on the page
@@ -209,9 +216,9 @@ def test_row_actions_name_their_row_and_keep_keyboard_focus(page):
     page.locator("#main").get_by_role("alert").filter(has_text="store down").wait_for()
     assert page.evaluate("document.activeElement.textContent") == "Save"
     page.get_by_role("form", name=f"Edit {b}").get_by_role("button", name="Cancel").press("Enter")
-    table.get_by_role("button", name=f"Remove {b}", exact=True).press("Enter")
+    listed.get_by_role("button", name=f"Remove {b}", exact=True).press("Enter")
     page.locator("#main").get_by_role("alert").filter(has_text="store down").wait_for()
-    page.wait_for_function(FOCUSED, arg=f"Remove {b}")
+    page.wait_for_function(FOCUSED, arg=f"Remove {b}")  # the company is back in the list, and the keyboard on its button
     failing["on"] = False
 
     table.get_by_role("button", name=f"Edit {a}", exact=True).press("Enter")
@@ -222,12 +229,12 @@ def test_row_actions_name_their_row_and_keep_keyboard_focus(page):
     form.get_by_label("Name", exact=True).fill(f"{a} Corp")
     form.get_by_role("button", name="Save").press("Enter")
     page.wait_for_function(FOCUSED, arg=f"Edit {a} Corp")  # Save: the same row's Edit
-    table.get_by_role("button", name=f"Remove {b}", exact=True).press("Enter")
-    page.wait_for_function(FOCUSED, arg=f"Edit {c}")  # Remove: the next row's first action
-    table.get_by_role("button", name=f"Remove {c}", exact=True).press("Enter")
-    page.wait_for_function(FOCUSED, arg=f"Edit {a} Corp")  # no next row: the one before
-    table.get_by_role("button", name=f"Remove {a} Corp", exact=True).press("Enter")
-    page.wait_for_function(FOCUSED, arg="Companies")  # no row left: the table itself
+    listed.get_by_role("button", name=f"Remove {b}", exact=True).press("Enter")
+    page.wait_for_function(FOCUSED, arg=f"Remove {c}")  # Remove: the next row's button
+    listed.get_by_role("button", name=f"Remove {c}", exact=True).press("Enter")
+    page.wait_for_function(FOCUSED, arg=f"Remove {a} Corp")  # no next row: the one before
+    listed.get_by_role("button", name=f"Remove {a} Corp", exact=True).press("Enter")
+    page.wait_for_function(FOCUSED, arg="In this extraction")  # no row left: the list itself
 
 
 def test_phone_labels_stay_on_one_line(page):

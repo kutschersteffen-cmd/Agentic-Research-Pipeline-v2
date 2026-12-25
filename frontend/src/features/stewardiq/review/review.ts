@@ -1,4 +1,5 @@
 import { typedApi, unwrap } from "../../../api/typedClient";
+import type { IconName } from "../../../lib/icons";
 import { needsOther, type Me } from "../../../lib/reviewKeys";
 import type { S } from "../../../types";
 import { dateText, votesApi } from "../proxybeacon/votes";
@@ -44,6 +45,14 @@ export function needsLine(item: ReviewItem, me: Me | null): string | null {
   if (mayPress(item, VERBS[item.kind][0], me)) return null;
   return me && needsOther(me, item.authors) ? `Needs an approver other than ${me.user_id}` : "Needs an approver";
 }
+
+/** The kind of an item without the level: the label of a chip. */
+export const kindLabel = (i: ReviewItem): string => i.category_label ?? KIND_LABELS[i.kind];
+
+/** The icon in front of the kind. */
+export const KIND_ICONS: Record<ReviewItem["kind"], IconName> = {
+  outreach_draft: "Letter", vote_override: "Vote", guideline_version: "Policy", client_exception: "Exception", triage_item: "Note",
+};
 
 /** The kind of an item, for an influence claim with the level that the second person confirms. */
 export function kindName(i: ReviewItem): string {

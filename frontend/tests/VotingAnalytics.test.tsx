@@ -53,10 +53,12 @@ async function open(search = "", data: Cube = cube()) {
 const titles = () => screen.getAllByRole("region").map((r) => r.querySelector("h2")?.textContent).filter(Boolean);
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const press = (name: string | RegExp) => fireEvent.click(button(name));
+/** Chooses in the open menu. */
+const choose = (name: string | RegExp, role = "menuitem") => fireEvent.click(screen.getByRole(role, { name }));
 const region = (name: string) => screen.getAllByRole("region", { name }).find((r) => r.querySelector("h2"))!;
 const figures = () => within(region("Key figures")).getAllByRole("definition").map((d) => d.textContent);
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const options = (widget: string, choice: string) => { press(`Options of ${widget}`); press(choice); };
+const options = (widget: string, choice: string) => { press(`Options of ${widget}`); choose(choice); };
 
 describe("the Overview page", () => {
   it("opens the ready-made layout with charts", async () => {
@@ -155,10 +157,10 @@ describe("filters", () => {
   it("chooses funds, a legal entity or the index fund, and saves a fund group", async () => {
     await open();
     press("Votes of: All own funds");
-    fireEvent.click(screen.getByLabelText("DAX ETF"));
+    choose("DAX ETF", "menuitemcheckbox");
     await waitFor(() => expect(figures()[0]).toBe("2"));
-    expect((screen.getByLabelText("DAX ETF") as HTMLInputElement).checked).toBe(true);
-    press("Save the selection as fund group");
+    expect(screen.getByRole("menuitemcheckbox", { name: "DAX ETF" }).getAttribute("aria-checked")).toBe("true");
+    choose("Save the selection as fund group");
     type("Name of the group", " ");
     press("Save group");
     expect(screen.getByRole("alert").textContent).toBe("The group needs a name.");
@@ -166,7 +168,7 @@ describe("filters", () => {
     press("Save group");
     expect(await screen.findByRole("button", { name: "Votes of: Mine" })).toBeTruthy();
     press("Votes of: Mine");
-    press("Save the selection as fund group");
+    choose("Save the selection as fund group");
     type("Name of the group", "Mine");
     press("Save group");
     expect(screen.getByRole("alert").textContent).toBe("A fund group with this name exists.");
@@ -177,21 +179,21 @@ describe("filters", () => {
     press("Cancel");
 
     press("Votes of: Mine");
-    press(/^Beta/);
+    choose(/^Beta/);
     expect(button("Votes of: Beta")).toBeTruthy();
     press("Votes of: Beta");
-    press(/^MSCI World index fund/);
+    choose(/^MSCI World index fund/);
     await waitFor(() => expect(figures().slice(0, 2)).toEqual(["1", "3"]));
     press("Votes of: MSCI World index fund");
-    press(/^Mine/);
+    choose(/^Mine/);
     expect(button("Votes of: Mine")).toBeTruthy();
     press("Votes of: Mine");
-    fireEvent.click(screen.getByLabelText("World ETF"));
-    fireEvent.click(screen.getByLabelText("DAX ETF"));
+    choose("World ETF", "menuitemcheckbox");
+    choose("DAX ETF", "menuitemcheckbox");
     expect(button("Votes of: World ETF")).toBeTruthy();
-    fireEvent.click(screen.getByLabelText("DAX ETF"));
+    choose("DAX ETF", "menuitemcheckbox");
     expect(button("Votes of: 2 funds")).toBeTruthy();
-    press("All own funds");
+    choose("All own funds");
     expect(button("Votes of: All own funds")).toBeTruthy();
   });
 });
@@ -209,7 +211,7 @@ describe("widgets", () => {
     await open();
     options("Proxy season", "Remove");
     press("Layout: Overview");
-    press("E, S and G");
+    choose("E, S and G");
     press("Open without saving");
     await waitFor(() => expect(titles()).toContain("New topics on the agenda"));
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
@@ -316,13 +318,13 @@ describe("layouts", () => {
     expect(await screen.findByText("Saved. Open it again from the layout menu.")).toBeTruthy();
     expect(button("Layout: V")).toBeTruthy();
     press("Layout: V");
-    fireEvent.click(within(document.querySelector(".va-menu") as HTMLElement).getByRole("button", { name: "Overview" }));
+    choose("Overview");
     await waitFor(() => expect(titles()).toEqual(OVERVIEW));
     press("Layout: Overview");
-    press("V");
+    choose("V");
     await waitFor(() => expect(titles()[1]).toBe("Proxy season"));
     press("Layout: V");
-    press("Delete this layout");
+    choose("Delete this layout");
     press("Delete");
     expect(await screen.findByText("Layout deleted.")).toBeTruthy();
     expect(layouts).toEqual([]);
@@ -357,7 +359,7 @@ describe("layouts", () => {
     press("Save");
     vi.mocked(votingApi.removeLayout).mockRejectedValueOnce(new Error("Still in use"));
     press("Layout: W");
-    press("Delete this layout");
+    choose("Delete this layout");
     press("Delete");
     expect(await screen.findByText("Still in use")).toBeTruthy();
   });
@@ -366,12 +368,12 @@ describe("layouts", () => {
     await open();
     fireEvent.keyDown(button("Move Proxy season"), { key: "ArrowLeft" });
     press("Layout: Overview");
-    press("Governance dissent");
-    expect(screen.getByRole("dialog", { name: "Open without saving?" })).toBeTruthy();
+    choose("Governance dissent");
+    expect(screen.getByRole("alertdialog", { name: "Open without saving?" })).toBeTruthy();
     press("Cancel");
     expect(titles()[1]).toBe("Proxy season");
     press("Layout: Overview");
-    press("New empty");
+    choose("New empty");
     press("Open without saving");
     expect(await screen.findByText("This layout is empty. Add the first widget; it starts as a chart.")).toBeTruthy();
   });
@@ -388,29 +390,30 @@ describe("style and files", () => {
     await open();
     expect(within(region("How much we vote")).getAllByText("2").length).toBeGreaterThan(0);
     press("Style");
-    press("Newsprint");
-    fireEvent.click(screen.getByLabelText("Show values on charts"));
+    choose("Newsprint");
+    choose("Show values on charts", "menuitemcheckbox");
     expect(JSON.parse(localStorage.getItem("arp.votingStyle")!)).toEqual({ palette: "Newsprint", values: false });
     fireEvent.pointerDown(document.body);
-    expect(screen.queryByLabelText("Show values on charts")).toBeNull();
+    expect(screen.queryByRole("menu")).toBeNull();
     cleanup();
     localStorage.setItem("arp.votingStyle", "broken");
     await open();
     press("Style");
-    expect(button("App").getAttribute("aria-current")).toBe("true");
-    fireEvent.keyDown(button("App"), { key: "Escape" });
-    expect(document.activeElement).toBe(button("Style"));
+    const app = screen.getByRole("menuitem", { name: "App" });
+    expect(app.getAttribute("aria-current")).toBe("true");
+    fireEvent.keyDown(app, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(button("Style")));
   });
 
   it("downloads the filtered votes and says when that fails", async () => {
     const download = vi.spyOn(client, "downloadFile").mockResolvedValue(undefined as never);
     await open("?year=2025");
-    press("Export"); press("Vote lines (Excel)");
+    press("Export"); choose("Vote lines (Excel)");
     expect(screen.getByText(/^The file is being made/)).toBeTruthy();
     expect(download.mock.lastCall![0]).toMatch(/\/votes\/report\?format=xlsx&year=2025$/);
     expect(await screen.findByText("The file is saved.")).toBeTruthy();
     download.mockRejectedValueOnce(new Error("422: Too many rows"));
-    press("Export"); press("Vote lines (CSV)");
+    press("Export"); choose("Vote lines (CSV)");
     expect(download.mock.lastCall![0]).toMatch(/\/votes\/export\?format=csv&year=2025$/);
     expect(await screen.findByText("Too many rows")).toBeTruthy();
   });

@@ -1,25 +1,26 @@
-import { useState, type MouseEvent } from "react";
-import { Modal } from "../components/Modal";
+import { useState } from "react";
+import { Question } from "../components/ui/Modal";
 
-type Question = { title: string; text: string; yes: string; no: string };
+type Asked = { title: string; text: string; yes: string; no: string };
 
-export const DISCARD: Question = { title: "Discard your changes?", text: "What you changed here is lost.", yes: "Discard", no: "Keep editing" };
+export const DISCARD: Asked = { title: "Discard your changes?", text: "What you changed here is lost.", yes: "Discard", no: "Keep editing" };
+
+export const openUnsaved = (title: string): Asked => ({ title: "Open without saving?", text: `Your changes to “${title}” are not saved yet.`, yes: "Open without saving", no: "Cancel" });
 
 /** A question before a step that loses something, in the app's own dialog (never `window.confirm`). `ask(question, then)` opens it and
  * runs `then` on yes. Returns the dialog to render. */
 export function useConfirm() {
-  const [asked, setAsked] = useState<{ question: Question; then: () => void } | null>(null);
+  const [asked, setAsked] = useState<{ question: Asked; then: () => void } | null>(null);
   const close = () => setAsked(null);
-  /** Closes the <dialog> itself first: that is what returns the focus to the button that asked. */
-  const shut = (e: MouseEvent) => { e.currentTarget.closest("dialog")?.close?.(); close(); };
   const dialog = asked && (
-    <Modal title={asked.question.title} compact noClose onClose={close}>
+    <Question title={asked.question.title} onNo={close} foot={(
+      <>
+        <button type="button" className="secondary" onClick={close}>{asked.question.no}</button>
+        <button type="button" onClick={() => { close(); asked.then(); }}>{asked.question.yes}</button>
+      </>
+    )}>
       <p className="muted">{asked.question.text}</p>
-      <div className="toolbar">
-        <button type="button" onClick={(e) => { shut(e); asked.then(); }}>{asked.question.yes}</button>
-        <button type="button" className="secondary" onClick={shut}>{asked.question.no}</button>
-      </div>
-    </Modal>
+    </Question>
   );
-  return { ask: (question: Question, then: () => void) => setAsked({ question, then }), dialog };
+  return { ask: (question: Asked, then: () => void) => setAsked({ question, then }), dialog };
 }

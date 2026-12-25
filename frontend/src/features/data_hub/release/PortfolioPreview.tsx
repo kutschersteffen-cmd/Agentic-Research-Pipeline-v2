@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import { formatCount, formatVolume } from "../portfolios/format";
 import { compareQuery, previewQuery, type HubState } from "./api";
-import { dayText, percent } from "./format";
+import { dayText, percent, RELEASE } from "./format";
 import { HubPage, NotRead, Section } from "./parts";
 import { useShownState } from "./useShownState";
 
@@ -11,8 +11,7 @@ export function PortfolioPreview({ portfolio, stateId }: { portfolio: string; st
   const { state, read } = useShownState(stateId);
   const preview = useQuery({ ...previewQuery(state?.state_id ?? "", portfolio), enabled: !!state });
   return (
-    <HubPage title={preview.data?.name ?? "Preview"}>
-      <p className="page-what"><a href="#/release">Back to Release</a></p>
+    <HubPage title={preview.data?.name ?? "Preview"} above={[RELEASE]}>
       {state ? <Preview state={state} preview={preview} /> : read.data !== undefined ? <p className="muted">There is no new state.</p> : <NotRead read={read} failed="The preview could not be loaded. The data in use has not changed." />}
     </HubPage>
   );

@@ -83,6 +83,14 @@ export function CaseStudyPanel({ state, versions, shown, onShow }: {
   const isNewest = shown === versions.at(-1)?.version; // only that one is released and has problems to fix
   return (
     <div className="dk-profile cs-panel">
+      {isNewest && (
+        <section>
+          <h3>Before release</h3>
+          {problems.length === 0 ? <p className="cs-ok"><Icon name="Done" />Nothing is missing.</p> : <ul className="cs-problems">{problems.map((p, i) => <li key={i} className="dk-amber"><Icon name="Alert" />{problemLine(p)}</li>)}</ul>}
+        </section>
+      )}
+      {isNewest && <Release key={state.naming} state={state} anonymous={state.naming === "anonymous"} />}
+      <NamingChoice state={state} />
       <section>
         <h3>Versions</h3>
         <ol className={versions.length > 10 ? "cs-versions scroll-box" : "cs-versions"}>
@@ -91,9 +99,6 @@ export function CaseStudyPanel({ state, versions, shown, onShow }: {
           ))}
         </ol>
       </section>
-      <NamingChoice state={state} />
-      {isNewest && problems.length > 0 && <section><h3>Problems</h3><ul>{problems.map((p, i) => <li key={i} className="dk-amber">{problemLine(p)}</li>)}</ul></section>}
-      {isNewest && <Release key={state.naming} state={state} anonymous={state.naming === "anonymous"} />}
       <p className="muted">Approved reports keep the version they were approved with.</p>
     </div>
   );

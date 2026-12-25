@@ -45,11 +45,8 @@
 .vo-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 
 /* The window of one goal */
-dialog.modal-panel:has(.vo-dialog)[open] { display: flex; width: min(720px, 100% - 32px); height: fit-content; max-height: min(800px, 100% - 32px); }
-dialog.modal-panel:has(.vo-dialog) .modal-body { flex: 1; min-width: 0; height: auto; min-height: 0; }
-dialog.modal-panel:has(.vo-dialog) .modal-header { gap: 16px; }
-dialog.modal-panel:has(.vo-dialog) .modal-header h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-dialog.modal-panel:has(.vo-dialog) .modal-header .link-button, .vo-open { font-size: 13px; white-space: nowrap; }
+.modal-panel:has(.vo-dialog) { width: min(720px, 100% - 32px); height: fit-content; max-height: min(800px, 100% - 32px); }
+.vo-open { font-size: 13px; white-space: nowrap; }
 .vo-dialog { flex: 1; min-height: 0; overflow-y: auto; font-size: 13px; line-height: 19px; }
 .vo-dialog p { margin: 4px 0; }
 .vo-dialog :is(p, .muted) { font-size: 13px; }

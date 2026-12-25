@@ -8,6 +8,9 @@ import { usePoll } from "../lib/poll";
 import { useQueryClient } from "@tanstack/react-query";
 import { runListQuery } from "../lib/sharedQueries";
 import { attachKind, imageName, presentTurnKind } from "../lib/present";
+import { Popover } from "./ui/Popover";
+import { Attachment } from "./ui/Attachment";
+import { Select } from "./ui/Select";
 import type {
   Finding, PresentationIn, PresentationRow, PresentationSources, QuantitativeDataset, RefineTurn, ReportManifest, RunManifest, Storyline,
   TemplateStyleProfile,
@@ -225,30 +228,14 @@ export const EMPTY_DRAFT: PresentDraft = {};
 
 const PROFILES = ["executive", "client_pitch", "committee", "workshop"] as const;
 const PURPOSES = ["recommendation", "review", "process", "briefing"] as const;
+const DEFAULT = { value: "", label: "Default" };
 
-/** The controls behind one line in the composer: they open over the page, and Escape or a press outside folds them again. The
- * line counts the attachments, so they are known while it is folded. */
+/** The controls behind one button in the composer, which counts the attachments. */
 export function PresentOptions(props: { draft: PresentDraft; onChange: (d: PresentDraft) => void; disabled: boolean }) {
-  const box = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const close = () => { if (box.current) box.current.open = false; };
-    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) close(); };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (box.current?.contains(document.activeElement)) box.current.querySelector("summary")?.focus(); // not lost with the folded field
-      close();
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
-  }, []);
   const { run_refs, datasets, images } = props.draft;
   const attached = (run_refs?.length ?? 0) + (datasets?.length ?? 0) + (images?.length ?? 0);
   return (
-    <details ref={box} className="present-options">
-      <summary>Options{attached > 0 && ` (${attached})`}</summary>
-      <PresentControls {...props} />
-    </details>
+    <Popover keep className="secondary present-options" label={`Options${attached > 0 ? ` (${attached})` : ""}`}><PresentControls {...props} /></Popover>
   );
 }
 
@@ -260,6 +247,7 @@ function PresentControls({ draft, onChange, disabled }: { draft: PresentDraft; o
   const [attaching, setAttaching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   useEffect(() => {
     api.listReportTemplates().then((r) => setTemplates(r.templates), () => setTemplates([]));
@@ -296,34 +284,26 @@ function PresentControls({ draft, onChange, disabled }: { draft: PresentDraft; o
     }
   }
 
-  const pick = <K extends keyof PresentDraft>(key: K) => (e: { target: { value: string } }) =>
-    onChange({ ...draft, [key]: e.target.value || null });
+  const pick = <K extends keyof PresentDraft>(key: K) => (value: string) =>
+    onChange({ ...draft, [key]: value || null });
+  const remove = (rest: Partial<PresentDraft>) => () => {
+    onChange({ ...draft, ...rest });
+    box.current?.focus(); // the pressed button goes with its card
+  };
   return (
-    <div className="present-controls">
+    <div className="present-controls" ref={box} tabIndex={-1}>
       <label>Profile
-        <select value={draft.profile ?? ""} disabled={disabled} onChange={pick("profile")}>
-          <option value="">Default</option>
-          {PROFILES.map((v) => <option key={v} value={v}>{v.replace("_", " ")}</option>)}
-        </select>
+        <Select value={draft.profile ?? ""} disabled={disabled} onChange={pick("profile")} options={[DEFAULT, ...PROFILES.map((v) => ({ value: v, label: v.replace("_", " ") }))]} />
       </label>
       <label>Purpose
-        <select value={draft.purpose ?? ""} disabled={disabled} onChange={pick("purpose")}>
-          <option value="">Default</option>
-          {PURPOSES.map((v) => <option key={v} value={v}>{v}</option>)}
-        </select>
+        <Select value={draft.purpose ?? ""} disabled={disabled} onChange={pick("purpose")} options={[DEFAULT, ...PURPOSES.map((v) => ({ value: v, label: v }))]} />
       </label>
       <label>Theme
-        <select value={draft.theme ?? "light"} disabled={disabled} onChange={pick("theme")}>
-          <option value="light">light</option>
-          <option value="dark">dark</option>
-        </select>
+        <Select value={draft.theme ?? "light"} disabled={disabled} onChange={pick("theme")} options={["light", "dark"].map((v) => ({ value: v, label: v }))} />
       </label>
       {templates.length > 0 && (
         <label>Template
-          <select value={draft.template_id ?? ""} disabled={disabled} onChange={pick("template_id")}>
-            <option value="">House</option>
-            {templates.map((t) => <option key={t.template_id} value={t.template_id}>{t.source_filename}</option>)}
-          </select>
+          <Select value={draft.template_id ?? ""} disabled={disabled} onChange={pick("template_id")} options={[{ value: "", label: "House" }, ...templates.map((t) => ({ value: t.template_id, label: t.source_filename }))]} />
         </label>
       )}
       <details className="present-attach">
@@ -334,20 +314,16 @@ function PresentControls({ draft, onChange, disabled }: { draft: PresentDraft; o
         </label>
         {runs.length > 0 && (
           <label>Run
-            <select value="" disabled={disabled} onChange={(e) => e.target.value && !runRefs.some((r) => r.ref_id === e.target.value)
-              && onChange({ ...draft, run_refs: [...runRefs, { kind: "run", ref_id: e.target.value }] })}>
-              <option value="">Add a completed run…</option>
-              {runs.map((r) => <option key={r.run_id} value={r.run_id}>{r.run_type} {r.run_id}</option>)}
-            </select>
+            <Select value="" disabled={disabled} onChange={(id) => id && !runRefs.some((r) => r.ref_id === id) && onChange({ ...draft, run_refs: [...runRefs, { kind: "run", ref_id: id }] })}
+              options={[{ value: "", label: "Add a completed run…" }, ...runs.map((r) => ({ value: r.run_id, label: `${r.run_type} ${r.run_id}` }))]} />
           </label>
         )}
       </details>
       {(runRefs.length > 0 || datasets.length > 0 || images.length > 0) && (
-        <ul className="present-attached" aria-label="Attached">
-          {runRefs.map((r) => <li key={`r:${r.ref_id}`}>Run {r.ref_id}</li>)}
-          {datasets.map((d) => <li key={`d:${d.dataset_id}`}>{d.name}</li>)}
-          {images.map((i) => <li key={`i:${i.image_id}`}>{i.name}</li>)}
-          <li><button type="button" className="link-button" disabled={disabled} onClick={() => onChange({ ...draft, run_refs: [], datasets: [], images: [] })}>Clear</button></li>
+        <ul className="ui-attachments" aria-label="Attached">
+          {runRefs.map((r) => <Attachment key={`r:${r.ref_id}`} icon="History" name={r.ref_id} kind="Completed run" disabled={disabled || attaching} onRemove={remove({ run_refs: runRefs.filter((x) => x !== r) })} />)}
+          {datasets.map((d) => <Attachment key={`d:${d.dataset_id}`} icon="Results" name={d.name} kind="Table" disabled={disabled || attaching} onRemove={remove({ datasets: datasets.filter((x) => x !== d) })} />)}
+          {images.map((i) => <Attachment key={`i:${i.image_id}`} icon="Image" name={i.name} kind="Image" disabled={disabled || attaching} onRemove={remove({ images: images.filter((x) => x !== i) })} />)}
         </ul>
       )}
       {attaching && <p className="muted loading" role="status">Attaching…</p>}

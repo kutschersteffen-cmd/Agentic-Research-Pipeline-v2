@@ -12,6 +12,7 @@ import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
 import { reviewsApi } from "../src/features/stewardiq/proxybeacon/reviews";
 import { votesApi, type Guidelines, type Rule } from "../src/features/stewardiq/proxybeacon/votes";
 import { WithPanel } from "./panelHarness";
+import { pickIn } from "./pick";
 
 const rule = (id: string, over: Partial<Rule> = {}): Rule => ({ rule_id: id, issue_id: id, level: "house", kinds: ["director_election"], result: "against", rationale: "Because.", ...over });
 const HOUSE_CONTENT: Guidelines = {
@@ -138,7 +139,7 @@ describe("Policy cards", () => {
     expect(screen.getByText("Another policy already has this name.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Policy name"), { target: { value: "Strict pay" } });
     fireEvent.change(screen.getByLabelText("Policy description"), { target: { value: "Pay limits" } });
-    fireEvent.change(screen.getByLabelText("Start from"), { target: { value: "2" } });
+    await pickIn(screen.getByLabelText("Start from"), "Strict board");
     click("Create policy");
     await waitFor(() => expect(api.save).toHaveBeenCalledWith({ name: "Strict pay", from_version: 2, limits: {}, description: "Pay limits" }));
 
@@ -147,7 +148,7 @@ describe("Policy cards", () => {
     await engine();
     click("New policy");
     fireEvent.change(screen.getByLabelText("Policy name"), { target: { value: "Blank" } });
-    fireEvent.change(screen.getByLabelText("Start from"), { target: { value: "empty" } });
+    await pickIn(screen.getByLabelText("Start from"), "Empty policy");
     click("Create policy");
     await waitFor(() => expect(api.save).toHaveBeenCalledWith({ name: "Blank", from_version: 0, limits: {}, description: null, empty: true }));
 
@@ -313,10 +314,10 @@ describe("Rules", () => {
   it("opens the details behind a policy from the More menu", async () => {
     mount("/proxybeacon/policy?version=2");
     await engine();
+    click("More");
     const menu = screen.getByRole("menu");
     expect(within(menu).getAllByRole("menuitem").map((a) => a.textContent)).toEqual(["Rule tests", "Position texts and mandates", "Seasons"]);
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Seasons" }));
-    expect(at()).toBe("/proxybeacon/policy?view=seasons");
+    expect(within(menu).getByRole("menuitem", { name: "Seasons" }).getAttribute("href")).toBe("#/proxybeacon/policy?view=seasons");
   });
 });
 
@@ -328,7 +329,7 @@ describe("Release and backtest", () => {
     click("Send for release");
     expect(screen.getByText(/“Strict board” goes out together with its backtest/)).toBeTruthy();
     api.list.mockResolvedValue([HOUSE, { ...OWN, status: "waiting" }]);
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Send for release" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Send for release" }));
     await waitFor(() => expect(api.release).toHaveBeenCalledWith(2));
     expect(await screen.findByText(/A second person releases it/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "Waiting for release" }) as HTMLButtonElement).disabled).toBe(true);
@@ -353,7 +354,7 @@ describe("Release and backtest", () => {
     mount("/proxybeacon/policy?version=2");
     await engine();
     click("Send for release");
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Send for release" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Send for release" }));
     expect((await screen.findByRole("alert")).textContent).toContain("No meeting has finished research");
   });
 
@@ -384,9 +385,9 @@ describe("Rule editor", () => {
     const dialog = await screen.findByRole("dialog", { name: "Edit rule" });
     const d = within(dialog);
     fireEvent.change(d.getByLabelText("Rule name"), { target: { value: "Climate commitment" } });
-    fireEvent.change(d.getByLabelText("Then"), { target: { value: "refer" } });
-    fireEvent.change(d.getByLabelText("For whom"), { target: { value: "resp:environment:chair" } });
-    fireEvent.change(d.getByLabelText("Applies to"), { target: { value: "high" } });
+    await pickIn(d.getByLabelText("Then"), "Send to an analyst");
+    await pickIn(d.getByLabelText("For whom"), "Person responsible for the environment");
+    await pickIn(d.getByLabelText("Applies to"), "High-emitting sectors only");
     fireEvent.change(d.getByLabelText("Reason"), { target: { value: "Needs a plan." } });
     await waitFor(() => expect(api.tryRule).toHaveBeenCalled());
     expect(d.getByText(/Assumed values for a test, not real findings about these companies\./)).toBeTruthy();
@@ -405,9 +406,8 @@ describe("Rule editor", () => {
     mount();
     fireEvent.click(await screen.findByRole("button", { name: "Edit Severance" }));
     const d = within(await screen.findByRole("dialog", { name: "Edit rule" }));
-    const criterion = d.getAllByRole("combobox").find((s) => (s as HTMLSelectElement).value === "severance_multiple") as HTMLSelectElement;
-    expect(criterion).toBeTruthy();
-    fireEvent.change(d.getByDisplayValue("above"), { target: { value: ">=" } });
+    expect(d.getByLabelText("Criterion").textContent).toBe("Severance as a multiple of pay");
+    await pickIn(d.getByLabelText("Comparison"), "at least");
     fireEvent.change(d.getByDisplayValue("3"), { target: { value: "4" } });
     fireEvent.click(d.getAllByRole("button", { name: "Add condition" })[1]);
     expect(d.getAllByRole("combobox").length).toBeGreaterThan(3);
@@ -444,8 +444,8 @@ describe("Rule editor", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Start from scratch/ }));
     const editor = await screen.findByRole("dialog", { name: "New rule" });
     fireEvent.change(within(editor).getByLabelText("Rule name"), { target: { value: "Low attendance" } });
-    fireEvent.change(within(editor).getAllByLabelText("Criterion")[0], { target: { value: "attendance_pct" } });
-    fireEvent.change(within(editor).getByLabelText("Comparison"), { target: { value: "<" } });
+    await pickIn(within(editor).getAllByLabelText("Criterion")[0], "Meeting attendance");
+    await pickIn(within(editor).getByLabelText("Comparison"), "below");
     fireEvent.change(within(editor).getByLabelText("Value"), { target: { value: "80" } });
     fireEvent.click(within(editor).getByRole("button", { name: "Add rule" }));
     await waitFor(() => expect(screen.getByText(/1 rule changed/)).toBeTruthy());
@@ -616,7 +616,7 @@ describe("Rule test panel", () => {
     fireEvent.click(d.getByRole("button", { name: "Remove the last meeting" }));
     await waitFor(() => expect(d.queryByRole("combobox", { name: "Meeting 2" })).toBeNull());
     fireEvent.click(d.getByRole("button", { name: "Add a meeting" }));
-    fireEvent.change(d.getByRole("combobox", { name: "Meeting 2" }), { target: { value: "M2" } });
+    await pickIn(d.getByRole("combobox", { name: "Meeting 2" }), /^Other Corp/);
     fireEvent.click(d.getByRole("button", { name: "Not up for election" }));
     await waitFor(() => expect(api.tryRule.mock.calls.some(([b]) => b.assume.committee === "not_up")).toBe(true));
   });
@@ -684,14 +684,14 @@ describe("Condition editor", () => {
     const d = await edit("Mixed");
     fireEvent.click(d.getByRole("button", { name: "Compare with a criterion" }));
     expect(d.getByLabelText("Compared criterion")).toBeTruthy();
-    fireEvent.change(d.getByLabelText("Compared criterion"), { target: { value: "own_seats" } });
+    await pickIn(d.getByLabelText("Compared criterion"), "Seats of the nominee");
     fireEvent.click(d.getByRole("button", { name: "Use a fixed value" }));
     expect(d.getByLabelText("Value")).toBeTruthy();
-    fireEvent.change(d.getAllByLabelText("Criterion")[0], { target: { value: "net_zero_target" } });
+    await pickIn(d.getAllByLabelText("Criterion")[0], "Net-zero target");
     expect(d.getByRole("button", { name: "Is true" })).toBeTruthy();
     fireEvent.click(d.getByRole("button", { name: "Is not true" }));
-    fireEvent.change(d.getAllByLabelText("Criterion")[0], { target: { value: "attendance_pct" } });
-    fireEvent.change(d.getByLabelText("Comparison"), { target: { value: "<=" } });
+    await pickIn(d.getAllByLabelText("Criterion")[0], "Meeting attendance");
+    await pickIn(d.getByLabelText("Comparison"), "at most");
     fireEvent.change(d.getByLabelText("Value"), { target: { value: "70" } });
     fireEvent.click(d.getByRole("button", { name: "Apply" }));
     expect(await screen.findByText(/1 rule changed/)).toBeTruthy();
@@ -721,7 +721,7 @@ describe("Condition editor", () => {
     api.addCriterion.mockResolvedValue({ key: "has_a_plan", type: "bool" });
     mount();
     const d = await edit("Mixed");
-    fireEvent.change(d.getAllByLabelText("Criterion")[0], { target: { value: "+" } });
+    await pickIn(d.getAllByLabelText("Criterion")[0], "+ New criterion…");
     const c = within(await screen.findByRole("dialog", { name: "New criterion" }));
     fireEvent.change(c.getByRole("textbox", { name: "Criterion name" }), { target: { value: "Has a plan" } });
     fireEvent.click(c.getByRole("button", { name: "Yes or no" }));
@@ -736,7 +736,7 @@ describe("Condition editor", () => {
     const d = await edit("Severance");
     fireEvent.click(d.getByRole("button", { name: "Add exception" }));
     fireEvent.click(d.getAllByRole("button", { name: "Add condition" })[1]);
-    fireEvent.change(d.getByLabelText("Applies to"), { target: { value: "markets" } });
+    await pickIn(d.getByLabelText("Applies to"), /markets/i);
     fireEvent.change(d.getByLabelText("Markets"), { target: { value: "US, UK" } });
     fireEvent.click(d.getByRole("button", { name: "Apply" }));
     expect(await screen.findByText(/Markets: US, UK/)).toBeTruthy();
