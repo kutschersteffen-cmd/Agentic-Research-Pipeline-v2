@@ -2,14 +2,14 @@ import { decodeEntities } from "./entities";
 import { fieldTitle } from "./fieldNames";
 import { valueLabel } from "./fieldValue";
 import type { EvidenceSpan, ExtractedField, ItemContext, ReviewItem, ReviewItemKind } from "../types";
-import type { Me } from "./reviewKeys";
+import { ITEM_KIND_LABEL, type Me } from "./reviewKeys";
 import { reasonSentence } from "./routeReasons";
 
 /** Kinds that need more than approve or reject: they are decided in Needs you, so a panel only links there. */
 export const OPEN_ONLY: ReviewItemKind[] = ["conflict", "identity", "security", "barrier_cell", "no_documents", "quarantined_document"];
 
-/** The filters over a run's items. */
-export type ReviewPill = "all" | "needs" | "disagrees" | "failed";
+/** What a row says while it waits for the second person. */
+export const WAITING = "Waiting for a second reviewer";
 
 export interface ReviewRow {
   /** `<run id>/<item key>`: unique across runs. */
@@ -29,12 +29,6 @@ const reasonCodes = (item: ReviewItem): string[] => {
   const codes = item.payload.reason_codes;
   return Array.isArray(codes) ? codes.map(String) : [];
 };
-
-export function itemsFor(items: ReviewItem[], pill: ReviewPill): ReviewItem[] {
-  if (pill === "all" || pill === "needs") return items;
-  const code = pill === "disagrees" ? "verifier_disagrees" : "extraction_failed";
-  return items.filter((i) => reasonCodes(i).includes(code));
-}
 
 /** A period end as the table shows it: `2025-12-31` is `FY25`. */
 const periodLabel = (end: unknown) => (typeof end === "string" && /^\d{4}/.test(end) ? `FY${end.slice(2, 4)}` : "—");
@@ -57,6 +51,35 @@ export function reviewRow(item: ReviewItem): ReviewRow {
     verifier,
     reason: codes[0] ? reasonSentence(codes[0]).replace(/\.$/, "") : item.kind === "value" ? "Waits for a person" : item.kind,
   };
+}
+
+/** The one chip a row stands under: what was just decided, a second person's turn, a failed or disputed verifier check, else the
+ * reason the app words today (an item that is not a value has no reason, so its kind). Chips of every row add up to `All`. */
+export function reasonChip(r: ReviewRow, decided: boolean): string {
+  if (decided) return "Decided";
+  if (r.reason === WAITING) return WAITING;
+  if (r.verifier === "failed") return "Failed";
+  if (r.verifier === "disagrees") return "Verifier disagrees";
+  return r.reason === r.item.kind ? ITEM_KIND_LABEL[r.item.kind] : r.reason;
+}
+
+/** Where a row is listed: under its company, a list field's object (`Annual incentive · Nucor Corp`) under its own name; one group per run. */
+export function groupOf(r: ReviewRow): { key: string; title: string } {
+  const object = (r.item.payload.field as { object_name?: string | null } | undefined)?.object_name;
+  const title = object ? `${object} · ${r.company}` : r.company;
+  return { key: `${r.item.run_id}|${title}`, title };
+}
+
+/** The rows with each group together, groups and rows in the order they came. */
+export function grouped(rows: ReviewRow[]): ReviewRow[] {
+  const groups = new Map<string, ReviewRow[]>();
+  for (const r of rows) {
+    const { key } = groupOf(r);
+    const group = groups.get(key);
+    if (group) group.push(r);
+    else groups.set(key, [r]);
+  }
+  return [...groups.values()].flat();
 }
 
 /** Approved once by the signed-in person: the second decision has to come from someone else, unless they approve their own work. */

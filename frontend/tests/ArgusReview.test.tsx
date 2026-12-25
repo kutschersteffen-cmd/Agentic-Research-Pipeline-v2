@@ -63,7 +63,33 @@ describe("Review pills and rows", () => {
     expect(screen.getByRole("button", { name: "Verifier disagrees · 2" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Failed · 1" })).toBeTruthy();
     expect(await screen.findByText(/Climate v3/)).toBeTruthy();
-    expect(screen.getByText("4 need you")).toBeTruthy();
+    expect(screen.getByText("4 values need a decision")).toBeTruthy();
+  });
+
+  it("AC-14, AC-15: one chip per reason, the counts add up to All, and a chip shows as many rows as it counts", async () => {
+    stub([...ITEMS, value("e", ["extraction_failed"])]);
+    mount();
+    const all = await screen.findByRole("button", { name: /^All · \d+$/ });
+    const names = [...document.querySelectorAll(".chips button")].map((b) => b.textContent);
+    expect(names).toEqual(["All · 5", "Needs you · 5", "Failed · 2", "Verifier disagrees · 2", "Confidence is low · 1"]); // All, Needs you, then by count, equal counts by name
+    const reasons = names.slice(2).map((n) => Number(n!.split(" · ")[1]));
+    expect(reasons.reduce((a, b) => a + b, 0)).toBe(Number(all.textContent!.split(" · ")[1]));
+    for (const [i, name] of names.slice(2).entries()) {
+      fireEvent.click(screen.getByRole("button", { name: name! }));
+      await waitFor(() => expect(rows()).toHaveLength(reasons[i]));
+    }
+  });
+
+  it("the rows stand under their company, a list field's object under its own name, with Value of, Reads and Year", async () => {
+    const object = { ...value("b", []), payload: { ...value("b", []).payload, name: "Co a", field: { ...(value("b", []).payload.field as object), object_name: "Annual incentive" } } };
+    stub([value("a", []), value("c", []), object]);
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect([...document.querySelectorAll(".rv-group th")].map((g) => g.textContent)).toEqual(["Co a", "Co c", "Annual incentive · Co a"]);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Value of", "Reads", "Year"]);
+    expect(rows()[0].textContent).toContain("Field a");
+    expect(rows()[0].textContent).toContain("61.4 Mt");
+    expect(rows()[0].textContent).toContain("FY25");
   });
 
   it("shows no counts while the items load", async () => {
@@ -71,7 +97,7 @@ describe("Review pills and rows", () => {
     mount();
     expect(await screen.findByText("Loading…")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Needs you" })).toBeTruthy();
-    expect(screen.queryByText(/need you$/)).toBeNull();
+    expect(screen.queryByText(/need a decision$/)).toBeNull();
   });
 
   it("a long list has a search over company and field, and the panel follows it (spec argus-project-screens, AC-91)", async () => {
@@ -127,7 +153,7 @@ describe("Review pills and rows", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     fireEvent.click(await screen.findByRole("button", { name: "All · 4" }));
     expect(await screen.findByText("You rejected it, a second person confirms")).toBeTruthy();
-    expect(screen.getByText("3 need you")).toBeTruthy();
+    expect(screen.getByText("3 values need a decision")).toBeTruthy();
   });
 
   it("a refused override says why in plain words and keeps what was typed", async () => {
@@ -154,11 +180,11 @@ describe("Review pills and rows", () => {
     stub();
     mount();
     await ready();
-    expect(within(chosen()).getByText("Co a")).toBeTruthy();
+    expect(within(chosen()).getByText("Field a")).toBeTruthy();
     fireEvent.keyDown(chosen(), { key: "ArrowDown" });
-    expect(within(chosen()).getByText("Co b")).toBeTruthy();
+    expect(within(chosen()).getByText("Field b")).toBeTruthy();
     fireEvent.keyDown(chosen(), { key: "ArrowUp" });
-    expect(within(chosen()).getByText("Co a")).toBeTruthy();
+    expect(within(chosen()).getByText("Field a")).toBeTruthy();
   });
 
   it("app-a1b-layout AC-35, AC-36: J and K move the choice like the arrows, E opens Override, a modal dialog blocks them", async () => {
@@ -166,14 +192,14 @@ describe("Review pills and rows", () => {
     mount();
     await ready();
     fireEvent.keyDown(chosen(), { key: "j" });
-    expect(within(chosen()).getByText("Co b")).toBeTruthy();
+    expect(within(chosen()).getByText("Field b")).toBeTruthy();
     fireEvent.keyDown(chosen(), { key: "k" });
-    expect(within(chosen()).getByText("Co a")).toBeTruthy();
+    expect(within(chosen()).getByText("Field a")).toBeTruthy();
     const dialog = document.body.appendChild(document.createElement("dialog"));
     dialog.setAttribute("open", "");
     fireEvent.keyDown(chosen(), { key: "j" });
     dialog.remove();
-    expect(within(chosen()).getByText("Co a")).toBeTruthy();
+    expect(within(chosen()).getByText("Field a")).toBeTruthy();
     fireEvent.keyDown(chosen(), { key: "e" });
     expect(document.getElementById("rv-corrected-unit")?.textContent).toBe("Mt"); // the stored unit, not the one the table converts to
     expect(await screen.findByLabelText("Corrected value")).toBeTruthy();
@@ -199,7 +225,7 @@ describe("Review pills and rows", () => {
   it("S1-04: across runs each row is tagged with its run's name, not the first letters of its id", async () => {
     stub([value("a", [])]);
     mount(null);
-    await waitFor(() => expect(rows()[0].querySelector("td")?.textContent).toBe("Co a Climate v3"));
+    await waitFor(() => expect(document.querySelector(".rv-group th")?.textContent).toBe("Co a Climate v3"));
   });
 });
 
@@ -211,7 +237,7 @@ describe("Review decisions", () => {
     fireEvent.keyDown(chosen(), { key: "a" });
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ decision: "approve", reason_code: "confirmed", context_etag: "etag-a" });
-    await waitFor(() => expect(within(chosen()).getByText("Co b")).toBeTruthy()); // the next row is chosen
+    await waitFor(() => expect(within(chosen()).getByText("Field b")).toBeTruthy()); // the next row is chosen
   });
 
   it("after a decision a line above the table says what was decided, with the field's name", async () => {
@@ -252,6 +278,112 @@ describe("Review decisions", () => {
     const mark = await screen.findByText(/Scope 1 was 61.4 \(a\)/, { selector: "mark" });
     expect(mark.className).toBe("rv-mark");
     expect(screen.getByRole("region", { name: "Source" }).textContent).toContain("Before.");
+  });
+});
+
+describe("Review: several values at once", () => {
+  const tickOf = (field: string) => screen.getByRole("checkbox", { name: new RegExp(`Co ${field.slice(-1)}.*${field}`) }) as HTMLInputElement;
+  const final = { state: "final", snapshot_id: "s", second_reasons: [] } as never;
+
+  it("AC-18: ticked values are approved one after the other, each with its own etag, and leave the list", async () => {
+    stub();
+    const sent = vi.spyOn(api, "decideItem").mockResolvedValue(final);
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    expect(screen.queryByRole("button", { name: /^Approve \d+ selected$/ })).toBeNull();
+    fireEvent.click(tickOf("Field a"));
+    fireEvent.click(tickOf("Field c"));
+    fireEvent.click(screen.getByRole("button", { name: "Approve 2 selected" }));
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(sent.mock.calls.map(([, key, body]) => [key, body.decision, body.reason_code, body.context_etag])).toEqual([["a", "approve", "confirmed", "etag-a"], ["c", "approve", "confirmed", "etag-c"]]);
+    expect(screen.getByText("2 values need a decision")).toBeTruthy();
+    expect(document.querySelector(".rv-last")?.textContent).toBe("You approved 2 values");
+    expect(screen.queryByRole("button", { name: /^Approve \d+ selected$/ })).toBeNull();
+  });
+
+  it("the first line reads singular for one value", async () => {
+    stub([value("a", [])]);
+    mount();
+    expect(await screen.findByText("1 value needs a decision")).toBeTruthy();
+  });
+
+  it("AC-19: a value the server refuses stays ticked and says how many failed and why; the others leave", async () => {
+    stub();
+    const real = api.decideItem.bind(api);
+    vi.spyOn(api, "decideItem").mockImplementation((run, key, body) => (key === "b" ? Promise.reject(new Error("409: second review must be a different person")) : real(run, key, body)));
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    fireEvent.click(tickOf("Field a"));
+    fireEvent.click(tickOf("Field b"));
+    fireEvent.click(screen.getByRole("button", { name: "Approve 2 selected" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("1 of 2 could not be approved: second review must be a different person");
+    expect(tickOf("Field b").checked).toBe(true);
+    expect(screen.getByRole("button", { name: "Approve 1 selected" })).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: /Field a/ })).toBeNull(); // approved: no longer offered, says it waits for a second person
+  });
+
+  it("says which value it is on, and a value that changed since the list was loaded is not approved unseen", async () => {
+    const changed = (i: ReviewItem) => ({ ...context(i), item: i.item_key === "b" ? { ...i, payload: { ...i.payload, field: { ...(i.payload.field as object), value: 99 } } } : i }) as unknown as ItemContext;
+    stub(ITEMS, changed);
+    let release: (v: never) => void = () => undefined;
+    const sent = vi.spyOn(api, "decideItem").mockImplementationOnce(() => new Promise((resolve) => { release = resolve as never; })).mockResolvedValue(final);
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    fireEvent.click(tickOf("Field a"));
+    fireEvent.click(tickOf("Field b"));
+    fireEvent.click(screen.getByRole("button", { name: "Approve 2 selected" }));
+    const working = await screen.findByRole("button", { name: "Approving 1 of 2" });
+    expect((working as HTMLButtonElement).disabled).toBe(true);
+    release(final);
+    expect((await screen.findByRole("alert")).textContent).toBe("1 of 2 could not be approved: The value changed after the list was loaded. Open it and decide it there.");
+    expect(sent).toHaveBeenCalledTimes(1); // the changed value was never sent
+    expect(tickOf("Field b").checked).toBe(true);
+  });
+
+  it("the keys still move the choice while a checkbox has the focus", async () => {
+    stub();
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    fireEvent.click(tickOf("Field c"));
+    tickOf("Field c").focus();
+    fireEvent.keyDown(tickOf("Field c"), { key: "j" });
+    await waitFor(() => expect(within(chosen()).getByText("Field b")).toBeTruthy());
+  });
+
+  it("A from the checkbox of a row that is not the open one decides nothing", async () => {
+    stub();
+    const sent = vi.spyOn(api, "decideItem").mockResolvedValue(final);
+    mount();
+    await ready();
+    fireEvent.click(tickOf("Field c"));
+    fireEvent.keyDown(tickOf("Field c"), { key: "a" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(sent).not.toHaveBeenCalled();
+    fireEvent.keyDown(tickOf("Field a"), { key: "a" }); // the open row's own checkbox
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+  });
+
+  it("AC-59: with sign-in my first approval waits for a second reviewer and the row has no checkbox; only values offer one", async () => {
+    const mine = (key: string) => ({ ...value(key, []), state: "first_done", decision: { mine: true } }) as unknown as ReviewItem;
+    stub([mine("a"), value("b", []), { ...value("c", []), kind: "conflict" } as ReviewItem]);
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(rows().map((r) => r.querySelector("input[type=checkbox]") !== null)).toEqual([true, false, false]); // the waiting row goes last, the conflict keeps its own controls
+    expect(rows().find((r) => r.textContent!.includes("Field a"))!.textContent).toContain("Waiting for a second reviewer");
+  });
+
+  it("one person's several approvals never reach the server twice for a value that waits for a second person", async () => {
+    stub();
+    const sent = vi.spyOn(api, "decideItem").mockResolvedValue({ state: "first_done", snapshot_id: "s", second_reasons: ["sampled"] } as never);
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    fireEvent.click(tickOf("Field a"));
+    fireEvent.click(screen.getByRole("button", { name: "Approve 1 selected" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("You approved 1 value, a second person confirms"));
+    expect(screen.queryByRole("checkbox", { name: /Field a/ })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "All · 4" }));
+    expect(rows().find((r) => r.textContent!.includes("Field a"))!.textContent).toContain("You approved it, a second person confirms");
   });
 });
 

@@ -169,6 +169,24 @@ def test_same_user_refused_as_second_reviewer(env):
     assert rows(env[0])[-1]["step"] == "second" and rows(env[0])[-1]["second_required"] is False
 
 
+def test_one_person_approving_one_value_after_another_never_completes_a_value_that_needs_two(env):  # new-screens AC-60: the Review screen's Approve n selected
+    rs = env[0]
+    keys = ["rst_1", "rst_2", "rst_3"]
+    for k in keys:
+        rs.append_restatement("ext1", {"candidate_id": k, "item_key": KEY, "issuer_key": KEY.split(":")[0], "field_id": "f1",
+                                       "period_end": KEY.rsplit(":", 1)[1], "previous_value": 7, "previous_run_id": "r0", "new_value": 1000,
+                                       "run_id": "ext1", "doc_ids": []})
+    for k in keys:  # several at once: one after the other
+        assert decide(ALICE, APPROVE, key=k).json()["state"] == "first_done"
+    for k in keys * 2:  # the same person again, as the same sign-in under another name, then single approvals
+        for who in (ALICE, ALICE2):
+            assert decide(who, APPROVE, key=k).status_code == 409
+    assert [get_item(rs, "ext1", k, ALICE).state for k in keys] == ["first_done"] * 3
+    assert len(rows(rs)) == 3
+    assert decide(BOB, APPROVE, key="rst_2").json()["state"] == "second_done"  # only someone else completes it
+    assert [get_item(rs, "ext1", k, ALICE).state for k in keys] == ["first_done", "second_done", "first_done"]
+
+
 DEV = Principal(user_id="dev", name="dev", role="approver", approves_own=True)  # signed in without a token: works alone
 
 
