@@ -1,6 +1,5 @@
 import { fieldTitle } from "../../lib/fieldNames";
-import { valueLabel } from "../../lib/fieldValue";
-import { objectRows, type ObjectRow } from "../../lib/objectFacts";
+import { objectRows, shownValue, type ObjectRow } from "../../lib/objectFacts";
 import type { ExtractedField, ExtractionRecord, ObjectFields } from "../../types";
 import { Select } from "../ui/Select";
 import { StepTabs } from "../StepTabs";
@@ -10,13 +9,6 @@ const SWITCH_UP_TO = 6;
 const hasValue = (f: ExtractedField) => f.value !== null && f.value !== undefined;
 /** A kind of object in the plural, as its tab reads: Pay component → Pay components, Safeguard → Safeguards. */
 const plural = (type: string) => (/(s|x|ch|sh)$/i.test(type) ? `${type}es` : /[^aeiou]y$/i.test(type) ? `${type.slice(0, -1)}ies` : `${type}s`);
-/** A word the model wrote in lower case (`base`, `cash`, `cfo`) stands with a capital, a short one as the letters it is. */
-const shown = (f: ExtractedField) => {
-  const v = valueLabel(f);
-  if (typeof f.value !== "string" || !/^[a-z]/.test(v)) return v;
-  const text = v.replace(/_/g, " ");
-  return /^[a-z]{1,3}$/.test(text) ? text.toUpperCase() : text[0].toUpperCase() + text.slice(1);
-};
 
 interface Props {
   records: ExtractionRecord[];
@@ -72,7 +64,7 @@ export function ObjectResults({ records, company, onCompany, types, type, onType
                     <td key={id} data-label={names.get(id) ?? id}>
                       {f ? (
                         <button type="button" className="link-button run-cell" aria-label={`${row.name}, ${fieldTitle(f.field_name)}`} aria-pressed={isPicked(f)} onClick={(e) => { e.stopPropagation(); onPick(f); }}>
-                          {hasValue(f) ? shown(f) : "—"}
+                          {hasValue(f) ? shownValue(f) : "—"}
                         </button>
                       ) : "—"}
                     </td>

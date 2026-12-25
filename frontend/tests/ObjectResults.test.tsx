@@ -36,7 +36,11 @@ beforeEach(() => {
     const path = decodeURIComponent(new URL(input instanceof Request ? input.url : String(input), "http://x").pathname);
     if (path === "/api/runs") return json({ runs: [{ run_id: "rA", run_type: "extraction", status: "completed", created_at: "2026-12-14T10:00:00Z", params: {} }] });
     if (path.endsWith("/results/summary")) return json({ companies: rows.length, fields: Object.entries(NAMES).map(([field_id, field_name]) => ({ field_id, field_name, found: 1 })), field_names: NAMES, object_fields: objectFields });
-    if (path.endsWith("/results")) return json({ total: rows.length, results: rows });
+    if (path.endsWith("/results")) {
+      const only = new URL(input instanceof Request ? input.url : String(input), "http://x").searchParams.getAll("company_id");
+      const found = only.length ? rows.filter((r) => only.includes(r.company_id)) : rows; // as the server filters
+      return json({ total: found.length, results: found });
+    }
     return json(path.endsWith("/calls") ? [] : {});
   }));
 });
@@ -118,4 +122,13 @@ it("words of the model stand with a capital, a short one in capitals", async () 
   fireEvent.click(screen.getByRole("button", { name: "Company c2" }));
   fireEvent.click(screen.getByRole("tab", { name: "Pay components" }));
   expect((await objects()).getByText("Base")).toBeTruthy();
+});
+
+it("the panel writes a word the way the table does", async () => {
+  mount();
+  await objects();
+  fireEvent.click(screen.getByRole("button", { name: "Company c2" }));
+  fireEvent.click(within(screen.getByRole("region", { name: "Objects" })).getByRole("rowheader", { name: "Stock award" }));
+  const panel = await screen.findByRole("tabpanel", { name: "Value" });
+  expect(within(panel.querySelector<HTMLElement>("[aria-label='Fields of this object']")!).getByText("Base")).toBeTruthy();
 });
