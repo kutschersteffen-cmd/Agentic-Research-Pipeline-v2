@@ -85,13 +85,8 @@ def _stage(page):
     return stage
 
 
-def test_picker_opens_an_empty_deck_thread(page, api):  # AC-62, AC-62b, AC-62c, AC-62d, AC-74 (stubbed API)
-    page.goto(f"{URL}/#/agent/refine")
-    page.get_by_role("list", name="RFP responses").wait_for()
-    assert page.get_by_role("list", name="RFP responses").get_by_role("link").all_inner_texts() == ["RFP: Nordic Pension Fund"]
-    assert page.get_by_role("list", name="Decks").get_by_role("link").all_inner_texts() == ["Deck: Climate review"]
-    page.get_by_role("link", name="Deck: Climate review").click()
-    page.wait_for_url(f"**/#/agent/refine/deck/{R}")
+def test_a_deck_opens_an_empty_thread(page, api):  # AC-62, AC-62b, AC-62c, AC-62d, AC-74 (stubbed API); the picker is gone (new-screens slice 8)
+    page.goto(f"{URL}/#/agent/refine/deck/{R}")
     page.get_by_text("No changes yet. Type an instruction below.").wait_for()
     stage = _stage(page)
     assert stage.get_by_role("tab").all_inner_texts() == ["Document"]
