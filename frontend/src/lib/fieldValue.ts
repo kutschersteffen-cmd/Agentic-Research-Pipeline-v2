@@ -50,6 +50,14 @@ const fieldAmount = (f: Amount): string | null => {
 export const codeText = (v: string): string =>
   /^[a-z0-9]+(_[a-z0-9]+)+$/.test(v) ? v.replace(/_/g, " ").replace(/\b(eu|us|esg)\b/g, (w) => w.toUpperCase()).replace(/^./, (c) => c.toUpperCase()) : v;
 
+/** The value after unit and scale were worked in, in full: `1,596,000,000 EUR`. */
+export const normalisedText = (f: Pick<ExtractedField, "canonical_value" | "canonical_unit">): string | null =>
+  f.canonical_value == null ? null : `${grouped(String(f.canonical_value), f.canonical_unit)} ${f.canonical_unit ?? ""}`.trim();
+
+/** The scale the report gives an amount in (`millions` for 1,000,000); null where it writes the amount in full. */
+export const scaleText = (scale: number | null | undefined): string | null =>
+  scale == null || scale === 1 ? null : { 1e3: "thousands", 1e6: "millions", 1e9: "billions" }[scale] ?? grouped(String(scale), "x");
+
 /** The value with the unit as the report writes it, where `valueLabel` shows it in another unit; else null. */
 export const writtenAmount = (f: Amount): string | null => (fieldAmount(f) ? `${f.value} ${f.unit}` : null);
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { codeText, failedChecks, fxSource, isZero, routeLabel, ruleNotes, valueLabel, valueText, withEditedValue, writtenAmount } from "../src/lib/fieldValue.ts";
+import { codeText, failedChecks, fxSource, isZero, normalisedText, routeLabel, ruleNotes, scaleText, valueLabel, valueText, withEditedValue, writtenAmount } from "../src/lib/fieldValue.ts";
 import { isTrialRun } from "../src/lib/runs.ts";
 
 const f = (o: object) => ({ field_id: "x", field_name: "X", value: null, ...o }) as never;
@@ -127,4 +127,11 @@ test("a broken rule that only leaves a note is a note, not a failed check", () =
   const value = { checks: [check("info"), check("info", "numeric.x"), { ...check("warn", "rule.r2"), detail: "Too high." }] } as unknown as Parameters<typeof ruleNotes>[0];
   assert.deepEqual(ruleNotes(value), ["A is not larger than B."]);
   assert.deepEqual(failedChecks(value).map((c) => `${c.check_id}: ${c.detail}`), ["rule.r2: Too high."]);
+});
+
+test("normalisedText writes the full amount, scaleText the scale the report uses", () => {
+  assert.equal(normalisedText({ canonical_value: 1596000000, canonical_unit: "EUR" }), "1,596,000,000 EUR");
+  assert.equal(normalisedText({ canonical_value: 0.5, canonical_unit: "%" }), "0.5 %");
+  assert.equal(normalisedText({ canonical_value: null, canonical_unit: null }), null);
+  assert.deepEqual([null, 1, 1000, 1e6, 1e9, 100000].map(scaleText), [null, null, "thousands", "millions", "billions", "100,000"]);
 });

@@ -276,7 +276,7 @@ describe("the words", () => {
     expect(bestSentence("We cut 13% by 2030 in scope. Scope 3 fell.", "scope 3")).toBe("Scope 3 fell.");
     expect(plain("## Metrics\n| a | b |\nx")).toBe("Metrics a b x");
     expect(bestSentence("One thing. Two things here. Three.", "two here")).toBe("Two things here.");
-    expect([shownValue(null, null), shownValue([1, 2], null), shownValue({ a: 1 }, null)]).toEqual(["Not found", "2 entries", "Several details"]);
+    expect([shownValue(null, null), shownValue([1, 2], null), shownValue({ a: 1 }, null), shownValue("severance_cap", null), shownValue("2025-12-31", null)]).toEqual(["Not found", "2 entries", "Several details", "Severance cap", "2025-12-31"]);
     expect(listHref({ id: "p1:3", kind: "Argus dataset", name: "", size: null, updated_at: null, used_by: [] })).toBe("#/argus/projects/p1");
   });
 });

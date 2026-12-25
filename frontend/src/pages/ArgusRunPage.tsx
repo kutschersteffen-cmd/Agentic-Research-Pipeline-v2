@@ -20,7 +20,8 @@ import { fieldItemKey } from "../lib/reviewKeys";
 import { fieldTitle } from "../lib/fieldNames";
 import { useOpenValues } from "../lib/useOpenValues";
 import { reasonSentence } from "../lib/routeReasons";
-import { EXCLUDED_LABEL, codeText, failedChecks, fxSource, ruleNotes, valueLabel, writtenAmount } from "../lib/fieldValue";
+import { failedSentence, verifierNotes } from "../lib/checkLabels";
+import { EXCLUDED_LABEL, codeText, failedChecks, fxSource, normalisedText, ruleNotes, scaleText, valueLabel, writtenAmount } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
 import { STAGES, STAGE_LABEL, companyStatus, isActive, runEndLine, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
 import { reviewSummaryQuery, runListQuery } from "../lib/sharedQueries";
@@ -55,20 +56,22 @@ function stageText(c: CompanyProgress, stopped: boolean): string {
   return total ? `${STAGE_LABEL[now]} · ${done} of ${total} fields` : STAGE_LABEL[now];
 }
 
-/** How a value is stored, one line per attribute it has, in the order a reader checks them. */
-function storedLines(f: ExtractedField): [string, string][] {
-  const lines: [string, unknown][] = [
+const ROUTE_WORDS = { auto_accept: "Accepted automatically", review: "Sent to a reviewer", hold: "On hold" };
+
+/** How a value is stored, one line per attribute it has, in the order a reader checks them. The third part, if any, is shown on hover. */
+function storedLines(f: ExtractedField): [string, string, string?][] {
+  const lines: [string, unknown, string?][] = [
     ["Value", hasValue(f) ? valueLabel(f) : null], ["State", f.value_state && codeText(f.value_state)], ["Why not found", EXCLUDED_WHY[f.not_found_reason ?? ""] ?? f.not_found_reason],
-    ["As written", f.raw_value_text ?? writtenAmount(f)], ["Unit", f.unit], ["Normalised", f.canonical_value != null ? `${f.canonical_value} ${f.canonical_unit ?? ""}`.trim() : null],
-    ["Object", f.object_name], ["Period", f.period_start || f.period_end ? `${f.period_start ?? ""} to ${f.period_end ?? ""}` : null], ["Basis", f.basis],
-    ["Qualifiers", f.qualifiers?.join(", ")], ["Scale applied", f.scale_applied], ["FX", fxSource(f)],
+    ["As written", f.raw_value_text ?? writtenAmount(f)], ["Unit", f.unit], ["Normalised", normalisedText(f)],
+    ["Object", f.object_name], ["Period", f.period_start || f.period_end ? `${f.period_start ?? ""} to ${f.period_end ?? ""}` : null], ["Basis", f.object_name ? null : f.basis],
+    ["Qualifiers", f.qualifiers?.join(", ").replaceAll("_", " ")], ["Given in", scaleText(f.scale_applied)], ["FX", fxSource(f)],
     ["Confidence", f.confidence.toFixed(2)], ["Extractor", f.extractor_confidence?.toFixed(2)], ["Verifier", f.verifier_confidence?.toFixed(2)],
     ["Grounded in the source", f.grounded ? "yes" : "no"], ["Sources disagree", f.conflicting_sources ? "yes" : null],
-    ["Route", f.route], ["Review reasons", f.review_reasons?.map(reasonSentence).join(" ")],
-    ["Checks failed", failedChecks(f).map((c) => `${c.check_id}: ${c.detail}`).join("; ")],
-    ["Verifier notes", f.verifier_notes], ["Field id", f.field_id],
+    ["Route", f.route && ROUTE_WORDS[f.route]], ["Review reasons", f.review_reasons?.map(reasonSentence).join(" ")],
+    ["Checks failed", failedChecks(f).map(failedSentence).join(" "), failedChecks(f).map((c) => c.detail).join("; ")],
+    ["Verifier notes", verifierNotes(f)], ["Field id", f.field_id],
   ];
-  return lines.filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => [k, String(v)]);
+  return lines.filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v, hover]) => [k, String(v), hover]);
 }
 
 interface Picked {
@@ -93,7 +96,7 @@ function ValueDetails({ field, company, onClose, folded }: { field: ExtractedFie
   const stored = (
     <>
       <dl className="run-value-facts">
-        {storedLines(field).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+        {storedLines(field).map(([k, v, hover]) => <div key={k}><dt>{k}</dt><dd title={hover}>{v}</dd></div>)}
       </dl>
       {ruleNotes(field).map((note) => <p key={note} className="muted">Note: {note}</p>)}
     </>

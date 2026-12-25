@@ -1,4 +1,5 @@
 import { DOC_TYPES } from "../../../lib/argusFlow";
+import { codeText } from "../../../lib/fieldValue";
 import { valueText } from "../companies/ledgerFormat";
 import type { Answer, Kind, Use } from "./api";
 
@@ -40,9 +41,9 @@ export function listHref(list: Answer["lists"]["rows"][number]): string | null {
   }
 }
 
-/** What stands for a value in a row; a list or a record is named, not printed. */
+/** What stands for a value in a row; a list or a record is named, not printed, and a stored code (`severance_cap`) reads as words. */
 export const shownValue = (value: unknown, unit: string | null): string =>
-  value == null ? "Not found" : Array.isArray(value) ? `${value.length} entries` : typeof value === "object" ? "Several details" : valueText(value, unit);
+  value == null ? "Not found" : Array.isArray(value) ? `${value.length} entries` : typeof value === "object" ? "Several details" : typeof value === "string" ? codeText(valueText(value, unit)) : valueText(value, unit);
 
 /** One pattern for each word searched for. A figure counts only as a whole one: 3 is not found in 13% or 2030. */
 const words = (q: string): string[] =>
