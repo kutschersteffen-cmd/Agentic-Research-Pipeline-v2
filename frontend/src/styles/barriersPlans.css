@@ -48,7 +48,7 @@
 /* Plan Assessments (spec new-screens, slice 6): two points on one line from 0 to 100 %, the filled one what the company does, the open one what it says. */
 .ti-plans { min-width: 880px; }
 .ti-plans :is(th, td).num { text-align: right; }
-.ti-plans td.num .ti-cell { justify-content: flex-end; } /* the figures stand under their heads, at the right */
+@media (min-width: 760px) { .ti-plans td.num .ti-cell { justify-content: flex-end; } } /* the figures stand under their heads, at the right; on a phone the row is a list with labels at the left */
 .ti-plans th:nth-child(1) { width: 22%; }
 .ti-plans th:nth-child(2) { width: 20%; }
 .ti-line { position: relative; display: block; height: 14px; min-width: 120px; }
