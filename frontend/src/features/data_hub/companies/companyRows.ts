@@ -51,6 +51,18 @@ export function filterRows(rows: CompanyRow[], f: { q: string; country: string |
     (!f.country || r.country === f.country) && (!f.nace || inSection(r.sector, f.nace)));
 }
 
+export type Sort = { by: "name" | "sector" | "country"; desc: boolean } | null;
+
+const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** The rows as the server sorts its list: capital and small letters count the same, rows without a value come last either way, ties go by name. */
+export function sortRows(rows: CompanyRow[], sort: Sort): CompanyRow[] {
+  if (!sort) return rows;
+  const text = (r: CompanyRow) => r[sort.by]?.toLowerCase() ?? "";
+  return [...rows].sort((a, b) =>
+    Number(!text(a)) - Number(!text(b)) || (sort.desc ? -1 : 1) * compare(text(a), text(b)) || compare(a.name.toLowerCase(), b.name.toLowerCase()) || compare(a.id, b.id));
+}
+
 /** Rows by sector for the list pane, sectors in alphabetical order, companies by name; no sector sorts last as "Unclassified". */
 export function bySector(rows: CompanyRow[]): [string, CompanyRow[]][] {
   const groups = new Map<string, CompanyRow[]>();

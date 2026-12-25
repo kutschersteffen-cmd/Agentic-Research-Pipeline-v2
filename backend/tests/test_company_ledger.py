@@ -110,6 +110,23 @@ def test_list_pages_keep_the_total(ledger_fixture):
     assert (page["total"], [x["name"] for x in page["rows"]]) == (3, ["Epsilon SE"])
 
 
+def test_list_sorts_by_a_column(ledger_fixture, pg):  # shadcn-look AC-27 to AC-31
+    with transaction(pg) as s:
+        for name, sector in [("Delta Werke AG", "utilities"), ("Epsilon SE", "Energy"), ("Alpha Supply Inc", "")]:
+            s.execute(text("UPDATE companies SET sector = :v WHERE name = :n"), {"v": sector, "n": name})
+        s.execute(text("UPDATE companies SET name = 'delta Werke AG' WHERE name = 'Delta Werke AG'"))
+
+    def names(**params):
+        return [x["name"] for x in _get(ledger_fixture, "/api/company-list", **params).json()["rows"]]
+
+    assert names(sort="name") == ["Alpha Supply Inc", "delta Werke AG", "Epsilon SE"]  # small letters count like capital ones
+    assert names(sort="name", desc="true") == ["Epsilon SE", "delta Werke AG", "Alpha Supply Inc"]
+    assert names(sort="sector") == ["Epsilon SE", "delta Werke AG", "Alpha Supply Inc"]  # no sector: last
+    assert names(sort="sector", desc="true") == ["delta Werke AG", "Epsilon SE", "Alpha Supply Inc"]  # still last
+    assert [names(sort="country", limit=1, offset=i) for i in range(3)] == [["Epsilon SE"], ["delta Werke AG"], ["Alpha Supply Inc"]]
+    assert _get(ledger_fixture, "/api/company-list", sort="revenue").status_code == 422
+
+
 def test_list_by_portfolio_uses_its_latest_holdings(ledger_fixture, pg):
     with transaction(pg) as s:
         alpha = resolve(s, [("ISIN", "US0000000001")], name="", allow_create=False).company_id

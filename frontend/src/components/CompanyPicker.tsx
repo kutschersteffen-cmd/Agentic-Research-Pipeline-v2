@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { outputLabels } from "./InputPicker";
+import { Select } from "./ui/Select";
 
 export type OneCompany = { name: string; ticker?: string; isin?: string; lei?: string; cik?: string };
 
@@ -103,15 +104,12 @@ function CompanyLists({ busy, onAddList, onUniverse }: { busy: boolean; onAddLis
     <div className="argus-lists">
       <label className="field-label" htmlFor="argus-company-list">Index, portfolio or saved universe</label>
       <div className="argus-held-bar">
-        <select id="argus-company-list" value={pick} disabled={busy} onChange={(e) => setPick(e.target.value)}>
-          <option value="">{loading ? "Loading…" : "Choose one…"}</option>
-          {groups.map((g) => (
-            <optgroup key={g.label} label={g.label}>
-              {g.items.map((x) => <option key={x.value} value={x.value}>{x.name}{x.count !== null && !x.name.includes("compan") ? ` · ${counted(x.count)}` : ""}</option>)}
-              {!loading && !g.items.length && <option disabled>None yet</option>}
-            </optgroup>
-          ))}
-        </select>
+        <Select id="argus-company-list" value={pick} disabled={busy} onChange={setPick} options={[
+          { value: "", label: loading ? "Loading…" : "Choose one…" },
+          ...groups.flatMap(({ label: group, items }) => (items.length || loading
+            ? items.map((x) => ({ value: x.value, label: `${x.name}${x.count !== null && !x.name.includes("compan") ? ` · ${counted(x.count)}` : ""}`, group }))
+            : [{ value: `none:${group}`, label: "None yet", disabled: true, group }])),
+        ]} />
         <button
           type="button"
           className="secondary"

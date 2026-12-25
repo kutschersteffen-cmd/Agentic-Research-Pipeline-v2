@@ -22,19 +22,13 @@
 .pe-policy-foot > .pd-quiet { white-space: nowrap; }
 :root:root .pe-policy-foot button.pe-icon { width: 28px; }
 
-/* Round icon buttons and the switch */
+/* Icon buttons */
 .pe-rule-actions { display: inline-flex; flex: none; align-items: center; gap: 4px; margin-left: auto; }
 :root:root button.pe-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--arp-ink2); cursor: pointer; }
 :root:root button.pe-icon .icon { margin: 0; }
 :root:root button.pe-icon:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
 :root:root button.pe-danger:hover:not(:disabled) { color: var(--arp-red); }
-:root:root button.pe-switch { position: relative; flex: none; width: 34px; height: 20px; min-height: 0; padding: 0; border: 1px solid var(--arp-segEdge); border-radius: 10px; background: var(--arp-band); cursor: pointer; }
-:root:root button.pe-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--arp-ink3); transition: transform .12s; }
-:root:root button.pe-switch[aria-checked="true"] { border-color: var(--arp-teal); background: var(--arp-teal); }
-:root:root button.pe-switch[aria-checked="true"]::after { transform: translateX(14px); background: var(--arp-ground); }
-@media (prefers-reduced-motion: reduce) { button.pe-switch::after { transition: none; } }
-@media (pointer: coarse) { :root:root button.pe-icon { width: 44px; height: 44px; } :root:root button.pe-switch { width: 44px; height: 26px; border-radius: 13px; } :root:root button.pe-switch::after { width: 20px; height: 20px; } :root:root button.pe-switch[aria-checked="true"]::after { transform: translateX(18px); } }
-
+@media (pointer: coarse) { :root:root button.pe-icon { width: 44px; height: 44px; } }
 /* Segmented choice */
 
 /* Engine head, tabs, list */
@@ -58,7 +52,6 @@
 .pe-own { flex: none; padding: 1px 6px; border: 1px solid var(--arp-segEdge); border-radius: var(--r-xs); color: var(--arp-ink2); font-size: 12px; }
 .pe-rule-sentence { color: var(--arp-ink2); font-size: 13px; line-height: 1.45; }
 .pe-rule-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; color: var(--arp-ink2); }
-.pe-slider { width: 100%; accent-color: var(--arp-teal); }
 
 /* Change bar (the bar is one strip, not a card) */
 .pe-bar { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); }
@@ -77,7 +70,7 @@
 .pe-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding-left: 20px; border-left: 1px solid var(--arp-line); }
 .pe-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pe-field > span, .pe-label { color: var(--arp-ink2); font-size: 13px; }
-.pe-field :is(input, select, textarea) { width: 100%; box-sizing: border-box; }
+.pe-field :is(input, .ui-select, textarea) { width: 100%; box-sizing: border-box; }
 .pe-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; align-items: start; }
 .pe-stack, .pe-pair > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pe-formula { display: flex; flex-direction: column; gap: 6px; }
@@ -86,7 +79,7 @@
 .pe-conds { display: flex; flex-direction: column; gap: 8px; }
 .pe-leaf { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--arp-line); }
 .pe-leaf-head { display: flex; align-items: center; gap: 8px; }
-.pe-leaf-head select { flex: 1 1 auto; min-width: 0; }
+.pe-leaf-head .ui-select { flex: 1 1 auto; min-width: 0; }
 .pe-leaf-value { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .pe-sub { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px dashed var(--arp-segEdge); border-radius: var(--r-lg); }
 .pe-sentence { color: var(--arp-ink2); font-size: 13px; line-height: 1.45; }
@@ -97,7 +90,6 @@
 .pe-test { display: flex; flex-direction: column; gap: 12px; }
 .pe-assume { color: var(--arp-ink2); font-size: 13px; line-height: 1.4; }
 .pe-test-meetings { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
-.pe-test-meetings select { max-width: 100%; }
 .pe-assumed { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .pe-assumed li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; }
 .pe-slide { display: inline-flex; align-items: center; gap: 8px; }

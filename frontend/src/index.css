@@ -181,6 +181,7 @@
   --arp-ink2: #A8B0BD;
   --arp-ink3: #8B94A7;
   --arp-scroll: #63666D; /* the thumb of every scrollbar */
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23808793' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --arp-btn: #2B6CD9;
   --arp-onBtn: #FFFFFF;
   --arp-ghost: #0F1011;
@@ -426,7 +427,7 @@ a.nav-tab { text-decoration: none; }
   margin: var(--s-2) 0 var(--s-1);
 }
 /* A label wraps its control, which is what associates the two. */
-.field-label > :is(input, select, textarea) { display: block; margin-top: var(--s-1); }
+.field-label > :is(input, select, textarea, .ui-select, .ui-combo) { display: block; margin-top: var(--s-1); }
 
 input[type="text"], input[type="search"], input[type="password"], input:not([type]), input[type="number"], input[type="date"], textarea, select {
   width: 100%;
@@ -441,7 +442,7 @@ input[type="text"], input[type="search"], input[type="password"], input:not([typ
 /* One height for every field, like the buttons; a text area grows with its text. */
 input:is([type="text"], [type="search"], [type="password"], [type="number"], [type="date"], [type="month"], [type="url"], :not([type])), select:not([multiple]) { box-sizing: border-box; height: 32px; padding-block: 0; }
 /* Our own arrow on every select. The :not() names no element; it only outranks the fill and padding a page sets. */
-select:not([multiple], #none#none) { appearance: none; padding-right: 32px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23808793' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+select:not([multiple], #none#none) { appearance: none; padding-right: 32px; background-image: var(--select-arrow); background-repeat: no-repeat; background-position: right 10px center; }
 
 /* Previously only inputs had a focus style, so every button, nav tab and
    clickable row was invisible to keyboard users. :where() keeps this at
@@ -525,7 +526,7 @@ button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
 @media (pointer: coarse) {
   button:not(.link-button), a.button-link { min-height: 44px; }
   /* Also where a screen makes its controls smaller for the mouse. Links inside a sentence keep the height of the line. */
-  #main :is(button:not(.link-button, .wg-grip, .wb-chip *, .seg *, .va *), a.button-link, td > .link-button:first-child, .pf-details > .link-button, select:not(.va *), input:not(.va *, [type="checkbox"], [type="radio"], [type="range"], [type="file"])) { min-height: 44px; }
+  #main :is(button:not(.link-button, .ui-switch, .wg-grip, .wb-chip *, .seg *, .va *), a.button-link, td > .link-button:first-child, .pf-details > .link-button, select:not(.va *), input:not(.va *, [type="checkbox"], [type="radio"], [type="range"], [type="file"])) { min-height: 44px; }
   #main .va :is(.va-button, .wg-button, select, input:not([type="checkbox"], [type="radio"], [type="range"])) { min-height: 44px; }
   a.button-link { display: inline-flex; align-items: center; }
   button.link-button, #main td > a:only-of-type { position: relative; }
@@ -1381,7 +1382,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 /* Present threads (spec presentation-agent) */
 .present-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; max-width: 640px; }
 .present-controls label { display: grid; min-width: 0; max-width: 100%; gap: 2px; font-size: 0.85rem; }
-.present-controls select { width: auto; max-width: 100%; margin: 0; }
 .present-attach { flex-basis: 100%; min-width: 0; }
 .present-attach label { grid-template-columns: minmax(0, 1fr); margin-top: var(--s-1); }
 .present-attached { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; font-size: 0.85rem; }

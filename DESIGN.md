@@ -335,7 +335,7 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 - **Landing headline** (Geist 600, clamp(36px → 56px), 1.02, −0.03em).
 - **Page title** (Geist 600, 14.5px, −0.015em) in the page bar, the same on every page (see The Page Bar Rule).
 - **Section titles** (Geist 600, 16px); sub-titles 14px. Key figures 20px, 17 to 18px on object pages.
-- **Tables:** cells Geist 14px with tabular numbers, column heads Geist 14px, weight 500, `--arp-ink`, no capitals, 40px high, stated once for every table in `styles/type.css`. Argus states the rest of its scale in `styles/argusType.css`.
+- **Tables:** cells Geist 14px with tabular numbers, column heads Geist 14px, weight 500, `--arp-ink`, no capitals, 40px high, stated once for every table in `styles/type.css`. The name of a column that sorts is a button (`SortHead`): two arrows, or one arrow for the direction it sorts in. Argus states the rest of its scale in `styles/argusType.css`.
 - **Controls:** buttons, fields and selects Geist 14px (`--text-control`; fields 16px on touch, or iOS zooms); chips, toggle bars and the lines beside them 13px; tabs 14px.
 - **Content** (Geist 400, 14px): table cells, cards, intros and running text on the workbench pages.
 - **Body** (Geist 400, 15px, 1.45, `--track-body`): the base size of the page, for reading text that sets no size of its own. Help text stays at about 70ch.
@@ -415,7 +415,7 @@ These elements make an ARP screen recognisable. Use them as specified; don't inv
 ### Icons
 One meaning, one icon, on every page. The list is `frontend/src/lib/icons.ts`: a meaning (Company, Document, Save, Failed) and its Lucide drawing. A component names the meaning, `<Icon name="Save" />`, and never imports a drawing. The main sidebar keeps its own drawings (`lineIcons.ts`).
 - **Where:** in front of a page's name in the left panes and tab bars, in front of the verb on a button, for the kind of a row where a list mixes kinds (Inbox, run types), and in a run's status.
-- **Not:** on the controls of a chart (the head of a widget, the bar over a dashboard and Voting Analytics), in table heads, in front of numbers or ratings, on Cancel and Close, or in a list whose rows are all the same kind.
+- **Not:** on the controls of a chart (the head of a widget, the bar over a dashboard and Voting Analytics), in table heads (except the arrows of a column that sorts), in front of numbers or ratings, on Cancel and Close, or in a list whose rows are all the same kind.
 - **Form:** 16px, 1.5px lines, in the colour of its word and always beside it. Colour comes only from a status; amber still means that a person must act. On a phone, tab bars and the row of buttons over a page show words only. An icon is hidden from screen readers; a button without a word needs `aria-label` and `title`.
 
 ### Status markers
@@ -492,7 +492,10 @@ They come from `components/ui`; a new screen never builds its own.
 ### Inputs / Fields
 - **Style:** no fill in Schneeweiß, card fill in Marine (`--field-fill`); field edge, `--r-sm`, 32px high, 10px side padding, 14px text (16px and 44px high on touch).
 - **Rows:** fields in a row centre on one line and wrap as a group; checkbox labels and buttons never break mid-label.
-- **Native controls:** a checkbox is 16px (22px on touch) with 4px corners and the button blue when ticked; a select shows our own arrow; file pickers get a themed button.
+- **Native controls:** a checkbox is 16px (22px on touch) with 4px corners and the button blue when ticked; a native select shows our own arrow; file pickers get a themed button.
+- **List to pick from** (`Select`): looks like a field with an arrow; the list is the box of a menu, the picked row has a tick, headings in 12px. New screens use it instead of a native select.
+- **List to type in** (`Combobox`): shows what matches while typing; while the text is not a name of the list, nothing is chosen, and it goes when the field is left. `Suggest` is the same with free text allowed.
+- **Switch** (`ui/Switch`): 32 × 18px with a white knob, button blue when on. **Slider** (`Slider`): a 4px track, filled in button blue up to a white 14px knob.
 - **Questions:** before work is lost, ask with `useConfirm` or `useLeaveQuestion`, never with `window.confirm`.
 
 ### Keys, folds, empty pages

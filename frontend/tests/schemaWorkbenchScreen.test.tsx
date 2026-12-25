@@ -7,6 +7,7 @@ import { api } from "../src/api/client";
 import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
 import { canLeave } from "../src/lib/leaveGuard";
 import type { DataPointSchema, FieldDefinition, SchemaOverviewRow } from "../src/types";
+import { typeIn } from "./pick";
 
 let role = "analyst";
 vi.mock("../src/lib/reviewer", async (importOriginal) => ({
@@ -163,18 +164,20 @@ describe("Schema Workbench: read", () => {
 });
 
 describe("Schema Workbench: edit a draft", () => {
-  it("does not save while a typed country is unknown", async () => { // schema-workbench-more-settings AC-41
+  it("drops a typed country that does not exist and saves the rest", async () => { // shadcn-look AC-34b
     await open();
     await screen.findByText(/^v1 · draft/);
     pick("Green capex");
     click("Edit field");
     click(/More settings/);
-    type("Add a country", "Atlantis");
-    fireEvent.blur(screen.getByLabelText("Add a country"));
-    click("Save");
-    expect(screen.getByText("No country named “Atlantis”.")).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByLabelText("Add a country"));
-    expect(puts).toEqual([]);
+    const country = screen.getByLabelText("Add a country") as HTMLInputElement;
+    typeIn(country, "Atlantis");
+    fireEvent.blur(country);
+    expect(country.value).toBe("");
+    type("Unit", "EUR m");
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(JSON.stringify(puts)).not.toContain("Atlantis");
   });
 
   it("stores a field at once; the first version shows no marks", async () => {

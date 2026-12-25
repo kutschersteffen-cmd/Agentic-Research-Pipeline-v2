@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { API_BASE } from "../src/api/client";
 import { createQueryClient } from "../src/lib/queryClient";
 import { StandardReports } from "../src/features/stewardiq/reports/StandardReports";
+import { pickIn, typeAndPick } from "./pick";
 
 afterEach(() => {
   cleanup();
@@ -31,7 +32,7 @@ function stub(posted: Posted[], post: () => Response = () => new Response("file"
     const method = (req?.method ?? init?.method ?? "GET").toUpperCase();
     if (url.pathname === "/api/reports/standard" && method === "GET") return json(REPORTS);
     if (url.pathname.startsWith("/api/reports/standard/")) { posted.push({ path: String(input), body: JSON.parse(String(init?.body)) }); return post(); }
-    if (url.pathname === "/api/company-list") return json({ total: 1, rows: [{ id: "c-rwe", name: "RWE", ticker: "RWE" }], countries: [] });
+    if (url.pathname === "/api/companies") return json([{ id: "c-rwe", name: "RWE", country: "Germany", sector: null, identifiers: [] }]);
     if (url.pathname === "/api/companies/c-rwe/ledger") return json({ head: { id: "c-rwe", name: "RWE" } });
     if (url.pathname === "/api/stewardship/voting/votes/funds") return json([]);
     if (url.pathname === "/api/argus/projects") return json({ projects: [{ project_id: "esg", name: "ESG" }] });
@@ -50,8 +51,8 @@ const card = async (name: string) => {
 };
 type Form = Awaited<ReturnType<typeof card>>;
 const button = (c: Form) => c.getByRole("button", { name: "Create report" }) as HTMLButtonElement;
-const create = (c: Form, format: string) => {
-  fireEvent.change(c.getByLabelText("File"), { target: { value: format } });
+const create = async (c: Form, format: string) => {
+  await pickIn(c.getByLabelText("File"), format);
   fireEvent.click(button(c));
 };
 
@@ -64,7 +65,9 @@ describe("standard reports page", () => {
       ["Stewardship", "Year"], ["Voting season", "Year, fund (optional)"], ["Company", "Company"], ["Project results", "Project"]]);
     for (const name of ["Stewardship", "Voting season", "Company", "Project results"]) {
       const c = await card(name);
-      expect(within(c.getByLabelText("File")).getAllByRole("option").map((o) => o.textContent)).toEqual(["PowerPoint", "Word", "PDF", "Excel"]);
+      fireEvent.click(c.getByLabelText("File"));
+      expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["PowerPoint", "Word", "PDF", "Excel"]);
+      fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
     }
   });
 
@@ -76,9 +79,9 @@ describe("standard reports page", () => {
     mount();
     const company = await card("Company");
     expect(button(company).disabled).toBe(true); // no company chosen yet
-    fireEvent.change(company.getByLabelText("Company"), { target: { value: "RWE" } });
+    await typeAndPick(company.getByLabelText("Company"), "rw", "RWE");
     await waitFor(() => expect(button(company).disabled).toBe(false));
-    create(company, "pptx");
+    await create(company, "PowerPoint");
     await waitFor(() => expect(names).toEqual(["company.pptx"]));
     expect(posted).toEqual([{ path: `${API_BASE}/api/reports/standard/company`, body: { format: "pptx", scope: { company: "c-rwe" } } }]);
     // the file stays below the form, and is saved again without a new report
@@ -94,7 +97,7 @@ describe("standard reports page", () => {
     mount("?report=company&company=c-rwe");
     const company = await card("Company");
     await waitFor(() => expect((company.getByLabelText("Company") as HTMLInputElement).value).toBe("RWE"));
-    create(company, "xlsx");
+    await create(company, "Excel");
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0].body).toEqual({ format: "xlsx", scope: { company: "c-rwe" } });
   });
@@ -105,8 +108,8 @@ describe("standard reports page", () => {
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     mount("?report=project-results&project=esg&addon=ad1");
     const results = await card("Project results");
-    await waitFor(() => expect((results.getByLabelText("Project") as HTMLSelectElement).value).toBe("esg"));
-    create(results, "docx");
+    await waitFor(() => expect(results.getByLabelText("Project").textContent).toBe("ESG"));
+    await create(results, "Word");
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0].body).toEqual({ format: "docx", scope: { project: "esg", addon: "ad1" } });
   });
@@ -115,7 +118,7 @@ describe("standard reports page", () => {
     stub([], () => json({ detail: "This report needs real holdings. The house universe is set to the sample." }, 409));
     mount();
     const stewardship = await card("Stewardship");
-    create(stewardship, "pdf");
+    await create(stewardship, "PDF");
     expect((await stewardship.findByRole("alert")).textContent).toContain("This report needs real holdings.");
     await waitFor(() => expect(button(stewardship).disabled).toBe(false));
   });
@@ -125,7 +128,7 @@ describe("standard reports page", () => {
     stub([], () => json({ detail: "The report was not released: 1 figures do not match the data.", misses }, 409));
     mount();
     const stewardship = await card("Stewardship");
-    create(stewardship, "xlsx");
+    await create(stewardship, "Excel");
     const alert = await stewardship.findByRole("alert");
     expect(alert.textContent).toContain("The report was not released");
     expect(within(alert).getByRole("listitem").textContent).toBe('Sheet 1, B4: "32.8", the data says "38.2" (different)');

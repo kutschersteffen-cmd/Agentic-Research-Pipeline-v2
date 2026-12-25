@@ -6,6 +6,7 @@ import { renderWithQuery as render } from "./withQuery";
 import { AgentScreen as Screen } from "./AgentScreen";
 import { useNeedsYouCount } from "../src/lib/useInbox";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
+import { pickIn } from "./pick";
 
 HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute("open", ""); }; // jsdom has none
 
@@ -114,11 +115,12 @@ describe("Present mode", () => {
     }));
     render(<Screen initial={null} />);
     fireEvent.click(await screen.findByRole("button", { name: "Presentation" }));
-    fireEvent.change(composer().getByLabelText("Profile"), { target: { value: "executive" } });
-    fireEvent.change(composer().getByLabelText("Purpose"), { target: { value: "review" } });
-    fireEvent.change(composer().getByLabelText("Theme"), { target: { value: "dark" } });
-    fireEvent.change(await composer().findByLabelText("Template"), { target: { value: "t1" } });
-    fireEvent.change(await composer().findByLabelText("Run"), { target: { value: "run_9" } });
+    fireEvent.click(composer().getByRole("button", { name: "Options" }));
+    await pickIn(composer().getByLabelText("Profile"), "executive");
+    await pickIn(composer().getByLabelText("Purpose"), "review");
+    await pickIn(composer().getByLabelText("Theme"), "dark");
+    await pickIn(await composer().findByLabelText("Template"), /house/);
+    await pickIn(await composer().findByLabelText("Run"), /run_9/);
     const files = composer().getByLabelText("Files (CSV, XLSX, PNG, JPEG)");
     fireEvent.change(files, { target: { files: [new File(["a,b"], "q3.csv"), new File(["x"], "My Logo.png")] } });
     await screen.findByText("My-logo".toLowerCase());
@@ -140,9 +142,9 @@ describe("Present mode", () => {
     routeFetch(agentRoutes());
     const { unmount } = render(<Screen initial={null} />);
     fireEvent.click(await screen.findByRole("button", { name: "Presentation" }));
-    fireEvent.change(await composer().findByLabelText("Run"), { target: { value: "run_9" } });
+    fireEvent.click(composer().getByRole("button", { name: "Options" }));
+    await pickIn(await composer().findByLabelText("Run"), /run_9/);
     expect(screen.getByText("Run run_9")).toBeTruthy();
-    fireEvent.click(composer().getByRole("button", { name: "Options (1)" }));
     fireEvent.click(composer().getByRole("button", { name: "Clear" }));
     expect(screen.queryByText("Run run_9")).toBeNull();
     unmount();

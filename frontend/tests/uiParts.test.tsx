@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Menu, MenuItem } from "../src/components/ui/Menu";
 import { Modal, Question } from "../src/components/ui/Modal";
+import { Select } from "../src/components/ui/Select";
 import { Toast, type Said } from "../src/components/ui/Toast";
 import { Tooltips } from "../src/components/ui/Tooltips";
 
@@ -77,6 +78,20 @@ describe("Modal and Question", () => {
     fireEvent.keyDown(name, { key: "Escape" });
     expect(ask).toHaveBeenCalledOnce();
     expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("a press beside it closes an open list first, and the window once the list is closed", async () => {
+    const close = vi.fn();
+    render(<Modal title="Rule" onClose={close}><Select name="Limit" value="a" options={[{ value: "a", label: "Above" }, { value: "b", label: "Below" }]} onChange={() => {}} /></Modal>);
+    const pressBeside = () => { for (const press of [fireEvent.pointerDown, fireEvent.mouseDown, fireEvent.mouseUp, fireEvent.click]) press(document.querySelector(".modal-back")!); };
+    const list = screen.getByRole("combobox", { name: "Limit" });
+    fireEvent.click(list);
+    await screen.findByRole("listbox");
+    pressBeside();
+    expect(close).not.toHaveBeenCalled();
+    await waitFor(() => expect(list.getAttribute("aria-expanded")).toBe("false"));
+    pressBeside();
+    expect(close).toHaveBeenCalledOnce();
   });
 
   it("a question has no X, ignores a press outside, and takes Escape as no", () => {

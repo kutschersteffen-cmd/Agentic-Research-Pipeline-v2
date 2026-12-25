@@ -23,7 +23,7 @@
 .ui-pop { box-sizing: border-box; min-width: max(180px, var(--anchor-width)); max-width: var(--available-width); max-height: min(var(--available-height), 560px); padding: 12px; overflow: auto; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-menu); background: var(--arp-card); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); text-align: left; white-space: normal; }
 .ui-pop:focus { outline: none; }
 .ui-menu { padding: 4px; }
-.ui-menu > p { margin: 0; padding: 6px 8px 4px; color: var(--arp-ink2); font-size: var(--text-2xs); font-weight: 500; }
+.ui-menu > p, .ui-menu [role="group"] > p { margin: 0; padding: 6px 8px 4px; color: var(--arp-ink2); font-size: var(--text-2xs); font-weight: 500; }
 .ui-menu > hr { width: auto; margin: 4px -4px; border: 0; border-top: 1px solid var(--arp-line); }
 .ui-item { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 32px; padding: 6px 8px; border-radius: 6px; color: var(--arp-ink); cursor: pointer; text-decoration: none; user-select: none; }
 .ui-item .icon { flex: none; margin: 0; }
@@ -34,6 +34,41 @@
 .ui-item[data-danger] { color: var(--low); }
 .ui-item[data-disabled] { opacity: 0.5; cursor: not-allowed; }
 .ui-tick { display: inline-flex; margin-left: auto; padding-left: 16px; }
+
+/* Lists to pick from */
+.ui-select { width: auto; max-width: 100%; }
+:root:root:root .ui-select { display: block; box-sizing: border-box; height: 32px; margin: 0; padding: 0 32px 0 10px; overflow: hidden; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill) var(--select-arrow) no-repeat right 10px center; color: var(--text); font: 400 var(--text-control)/1.4 var(--font-sans); text-align: left; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
+:root:root:root .ui-select:active { translate: none; transform: none; }
+.ui-menu > [role="group"] + [role="group"]:not(:has(> p)) { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--arp-line); }
+.ui-menu[data-empty]:not(:has(.ui-none)) { display: none; }
+.ui-combo { position: relative; display: block; }
+.ui-combo > input { width: 100%; }
+.ui-combo:has(.ui-combo-x) > input { padding-right: 34px; }
+:root:root:root .ui-combo-x { position: absolute; inset: 0 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--arp-ink2); }
+.ui-combo-x .icon { margin: 0; }
+.ui-none { margin: 0; padding: 6px 8px; color: var(--arp-ink2); }
+
+/* Switch and slider */
+:root:root:root .ui-switch { position: relative; flex: none; width: 32px; height: 18px; min-height: 0; padding: 0; border: 0; border-radius: 9px; background: var(--field-border); cursor: pointer; }
+:root:root:root .ui-switch[aria-checked="true"] { background: var(--arp-btn); }
+.ui-switch > span { position: absolute; top: 1px; left: 1px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: translate .14s; }
+.ui-switch[aria-checked="true"] > span { translate: 14px 0; }
+.ui-switch::after { content: ""; position: absolute; inset: -13px -6px; } /* 44px to press */
+@media (prefers-reduced-motion: reduce) { .ui-switch > span { transition: none; } }
+/* The knob is 14px wide, so the fill ends under its middle. */
+:root:root:root .ui-slider { box-sizing: border-box; width: 100%; height: 28px; min-height: 0; margin: 0; padding: 0; appearance: none; border: 0; background: none; cursor: pointer; --fill: calc(var(--at) * (100% - 14px) + 7px); }
+.ui-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--arp-btn) var(--fill), var(--arp-segEdge) var(--fill)); }
+.ui-slider::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--arp-btn) var(--fill), var(--arp-segEdge) var(--fill)); }
+.ui-slider::-webkit-slider-thumb { box-sizing: border-box; width: 14px; height: 14px; margin-top: -5px; appearance: none; border: 1px solid var(--arp-btn); border-radius: 50%; background: #fff; }
+.ui-slider::-moz-range-thumb { box-sizing: border-box; width: 14px; height: 14px; border: 1px solid var(--arp-btn); border-radius: 50%; background: #fff; }
+.ui-slider:hover:enabled::-webkit-slider-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--arp-btn) 25%, transparent); }
+
+/* The name of a column that sorts */
+:root:root:root .ui-sort { display: inline-flex; align-items: center; gap: 6px; width: auto; height: 28px; min-height: 28px; margin: 0 0 0 -8px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; }
+:root:root:root .ui-sort:hover { background: var(--arp-hover); color: var(--arp-ink); }
+.ui-sort .icon { flex: none; margin: 0; color: var(--arp-ink3); }
+[aria-sort="ascending"] .ui-sort .icon, [aria-sort="descending"] .ui-sort .icon { color: inherit; }
+:root:root:root [data-number] > .ui-sort { margin: 0 -8px 0 0; }
 
 /* Short messages */
 .toasts { position: fixed; inset: auto 16px 16px auto; width: auto; height: auto; margin: 0; padding: 0; overflow: visible; border: 0; background: none; }
@@ -53,10 +88,11 @@
 @media (pointer: coarse) {
   :root:root:root .modal-x { top: 6px; right: 6px; width: 44px; height: 44px; }
   .ui-item { min-height: 44px; }
+  :root:root:root .ui-select { height: 44px; font-size: 16px; }
   :root:root:root .toast-x { width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .modal-back, .modal-panel, .ui-pop, .toast { animation: ui-in 120ms ease-out; }
+  .modal-back, .modal-panel, .ui-pop:not([data-closed]), .toast { animation: ui-in 120ms ease-out; } /* a closed one goes at once, or two menus are there for a moment */
 }
 @media (prefers-reduced-motion: reduce) {
   :root:root:root :is(.modal-back, .modal-panel, .ui-pop, .toast) { animation: none !important; transition: none !important; }

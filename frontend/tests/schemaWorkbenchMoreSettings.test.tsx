@@ -8,6 +8,7 @@ import { MoreSettings } from "../src/features/transition/workbench/MoreSettings"
 import { schemaRows } from "../src/features/transition/workbench/tables";
 import { COUNTRY_NAMES, countryCode } from "../src/lib/country";
 import type { FieldDefinition, S, SchemaOverviewRow } from "../src/types";
+import { typeAndPick, typeIn } from "./pick";
 
 const field = (over: Partial<FieldDefinition> = {}): FieldDefinition => ({
   field_id: "b", name: "Green capex", description: "What", data_type: "currency_amount", unit: "EUR", extraction_instructions: "How", required: false,
@@ -99,7 +100,7 @@ describe("what the lines say", () => {
     expect(settingsProblem(form)).toBeNull();
     expect(settingsProblem({ ...form, priorChange: "" })).toBeNull();
     expect(settingsProblem({ ...form, priorChange: "-1", acceptFrom: "x" })).toEqual({ input: "priorChange", text: "Enter a number of 0 or more." });
-    expect(settingsProblem({ ...form, unknownCountry: "Atlantis", acceptFrom: "x" })).toEqual({ input: "country", text: "No country named “Atlantis”." });
+    expect(settingsProblem({ ...form, acceptFrom: "x" })?.input).toBe("acceptFrom");
     expect(settingsProblem({ ...form, crossSource: "101" })?.input).toBe("crossSource");
     expect(settingsProblem({ ...form, data_type: "string", crossSource: "101" })).toBeNull();
     expect(settingsProblem({ ...form, acceptFrom: "" })?.input).toBe("acceptFrom");
@@ -214,22 +215,19 @@ describe("the form", () => {
     expect(document.activeElement).toBe(screen.getByRole("group", { name: "Read the documents in this order" }));
   });
 
-  it("adds and removes tags, countries and sectors", () => {
+  it("adds and removes tags, countries and sectors", async () => {
     show(field());
     fireEvent.click(more());
     enter("Add a tag", " ifrs-full:Capex ");
-    fireEvent.change(screen.getByLabelText("Add a country"), { target: { value: "Atlantis" } });
-    fireEvent.blur(screen.getByLabelText("Add a country"));
-    expect([screen.queryByRole("alert"), screen.getByLabelText("Add a country").getAttribute("aria-invalid")]).toEqual([null, "true"]); // nothing moves under the pointer
-    enter("Add a country", "Atlantis");
-    expect(screen.getByRole("alert").textContent).toBe("No country named “Atlantis”.");
-    fireEvent.blur(screen.getByLabelText("Add a country"));
-    expect(screen.getByRole("alert").textContent).toBe("No country named “Atlantis”."); // it stays for the same reason
-    fireEvent.change(screen.getByLabelText("Add a country"), { target: { value: "" } });
-    fireEvent.blur(screen.getByLabelText("Add a country"));
-    expect(screen.queryByRole("alert")).toBeNull();
-    enter("Add a country", "Germany");
-    expect(screen.queryByRole("alert")).toBeNull();
+    const country = screen.getByLabelText("Add a country") as HTMLInputElement;
+    typeIn(country, "Atlantis"); // shadcn-look AC-34b
+    expect(await screen.findByText("No country with this name.")).toBeTruthy();
+    fireEvent.blur(country);
+    expect(country.value).toBe("");
+    expect(form.countries).toEqual([]);
+    await typeAndPick(country, "germ", "Germany");
+    expect(form.countries).toEqual(["DE"]);
+    expect(country.value).toBe(""); // ready for the next one
     press("+ Choose");
     fireEvent.change(screen.getByLabelText("Find a sector"), { target: { value: "iron" } });
     const list = within(screen.getByRole("group", { name: "All sectors" }));

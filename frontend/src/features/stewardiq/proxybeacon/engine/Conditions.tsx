@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Icon } from "../../../../components/Icon";
+import { Select } from "../../../../components/ui/Select";
 import type { Leaf, Rule } from "../votes";
 import { CRITERION_GROUPS, OP_WORDS, criterionName, rangeOf, type CriterionRow } from "./labels";
 import { boolOn, isDeep, isSub, kindOf, limitValueOf, paramPath, rowOf, conditionText, type Ctx, type Slot, type SlotItem } from "./rule";
@@ -79,25 +80,23 @@ function LeafRow({ leaf, onChange, onRemove, ctx, rule, options, onParam, onNewC
   return (
     <div className="pe-leaf">
       <div className="pe-leaf-head">
-        <select aria-label="Criterion" value={leaf.fact} onChange={(e) => pick(e.target.value)}>
-          {!known && <option value={leaf.fact}>{criterionName(leaf.fact, row)}</option>}
-          {options.map(([g, rows]) => <optgroup key={g} label={g}>{rows.map((r) => <option key={r.key} value={r.key}>{criterionName(r.key, r)}</option>)}</optgroup>)}
-          <option value="+">+ New criterion…</option>
-        </select>
+        <Select name="Criterion" value={leaf.fact} onChange={pick} options={[
+          ...(known ? [] : [{ value: leaf.fact, label: criterionName(leaf.fact, row) }]),
+          ...options.flatMap(([group, rows]) => rows.map((r) => ({ value: r.key, label: criterionName(r.key, r), group }))),
+          { value: "+", label: "+ New criterion…" },
+        ]} />
         <IconButton icon="Remove" label="Remove condition" danger onClick={onRemove} />
       </div>
       {!editable(leaf, ctx) ? <p className="pe-sentence">{conditionText(leaf, ctx, rule)} <span className="pd-quiet">Shown as a sentence.</span></p> : kind === "bool" ? (
         <Choice label="Value" value={boolOn(leaf)} options={[[true, "Is true"], [false, "Is not true"]]} onChange={(on) => onChange({ fact: leaf.fact, op: "==", value: on })} />
       ) : (
         <div className="pe-leaf-value">
-          <select aria-label="Comparison" value={leaf.op} onChange={(e) => onChange({ ...leaf, op: e.target.value })}>
-            {[...new Set([...NUMBER_OPS, leaf.op])].map((o) => <option key={o} value={o}>{OP_WORDS[o] ?? o}</option>)}
-          </select>
+          <Select name="Comparison" value={leaf.op} onChange={(op) => onChange({ ...leaf, op })} options={[...new Set([...NUMBER_OPS, leaf.op])].map((o) => ({ value: o, label: OP_WORDS[o] ?? o }))} />
           {ref !== null ? (
-            <select aria-label="Compared criterion" value={ref} onChange={(e) => onChange({ ...leaf, value: { fact: e.target.value } })}>
-              {!numbers.some((r) => r.key === ref) && <option value={ref}>{criterionName(ref, rowOf(ctx, ref))}</option>}
-              {numbers.map((r) => <option key={r.key} value={r.key}>{criterionName(r.key, r)}</option>)}
-            </select>
+            <Select name="Compared criterion" value={ref} onChange={(fact) => onChange({ ...leaf, value: { fact } })} options={[
+              ...(numbers.some((r) => r.key === ref) ? [] : [{ value: ref, label: criterionName(ref, rowOf(ctx, ref)) }]),
+              ...numbers.map((r) => ({ value: r.key, label: criterionName(r.key, r) })),
+            ]} />
           ) : (
             <input type="number" aria-label="Value" step={rangeOf(row, shown ?? 0)[2]} value={shown ?? ""} onChange={(e) => { if (e.target.value === "") return; const n = Number(e.target.value); if (param !== null) onParam(param, n); else onChange({ ...leaf, value: n }); }} />
           )}

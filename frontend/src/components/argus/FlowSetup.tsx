@@ -7,6 +7,7 @@ import { useConfirm } from "../../lib/useConfirm";
 import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, ArgusProfileTemplate, StepSettings } from "../../types";
 import { WorkButton } from "../WorkButton";
 import { Icon } from "../Icon";
+import { Suggest } from "../ui/Combobox";
 
 const PASSAGES = [1, 3, 5, 8, 10, 15, 20, 30, 50];
 const PAGES = [1, 3, 6, 8, 10, 15, 20];
@@ -52,8 +53,7 @@ function ModelInput({ id, label, value, app, disabled, onSave }: { id: string; l
   const save = () => (text.trim() || null) !== value && onSave(text.trim() || null);
   return (
     <Row id={id} label={label}>
-      <input id={id} type="text" list="arp-llm-models" maxLength={120} value={text} placeholder={app ? `${app} (default)` : "Default"} disabled={disabled}
-        onChange={(e) => setText(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === "Enter" && save()} />
+      <Suggest id={id} maxLength={120} options={LLM_MODEL_OPTIONS} value={text} placeholder={app ? `${app} (default)` : "Default"} disabled={disabled} onChange={setText} onLeave={save} />
     </Row>
   );
 }
@@ -246,7 +246,6 @@ export function FlowSetup({ flow, busy, act }: { flow: Flow; busy: boolean; act:
             </select>
           </Row>
 
-          <datalist id="arp-llm-models">{LLM_MODEL_OPTIONS.map((m) => <option key={m} value={m} />)}</datalist>
           <TemplateActions key={picked.name} picked={picked} taken={profiles!.map((p) => p.name)} settings={now} busy={busy} onChanged={changed} />
         </>
       )}

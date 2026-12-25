@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Modal } from "../../../../components/ui/Modal";
+import { Select } from "../../../../components/ui/Select";
 import { policiesApi, type VotingPolicy } from "../policies";
 import { errorDetail } from "../votes";
 import { engineApi } from "./api";
@@ -47,10 +48,7 @@ export function PolicyDialog({ policies, mode, from, onClose, onDone }: Props) {
         <Labelled label="Description" wide><textarea aria-label="Policy description" rows={2} maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} /></Labelled>
         {mode === "new" && (
           <Labelled label="Start from" wide>
-            <select aria-label="Start from" value={start} onChange={(e) => setStart(e.target.value)}>
-              {policies.map((p) => <option key={p.version} value={p.version}>{p.name}</option>)}
-              <option value={EMPTY}>Empty policy</option>
-            </select>
+            <Select name="Start from" value={start} onChange={setStart} options={[...policies.map((p) => ({ value: String(p.version), label: p.name })), { value: EMPTY, label: "Empty policy" }]} />
           </Labelled>
         )}
         {save.error && <p className="error-text" role="alert">{errorDetail(save.error)}</p>}

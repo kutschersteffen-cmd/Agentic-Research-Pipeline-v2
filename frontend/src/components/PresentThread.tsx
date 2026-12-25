@@ -9,6 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { runListQuery } from "../lib/sharedQueries";
 import { attachKind, imageName, presentTurnKind } from "../lib/present";
 import { Popover } from "./ui/Popover";
+import { Select } from "./ui/Select";
 import type {
   Finding, PresentationIn, PresentationRow, PresentationSources, QuantitativeDataset, RefineTurn, ReportManifest, RunManifest, Storyline,
   TemplateStyleProfile,
@@ -226,6 +227,7 @@ export const EMPTY_DRAFT: PresentDraft = {};
 
 const PROFILES = ["executive", "client_pitch", "committee", "workshop"] as const;
 const PURPOSES = ["recommendation", "review", "process", "briefing"] as const;
+const DEFAULT = { value: "", label: "Default" };
 
 /** The controls behind one button in the composer, which counts the attachments. */
 export function PresentOptions(props: { draft: PresentDraft; onChange: (d: PresentDraft) => void; disabled: boolean }) {
@@ -280,34 +282,22 @@ function PresentControls({ draft, onChange, disabled }: { draft: PresentDraft; o
     }
   }
 
-  const pick = <K extends keyof PresentDraft>(key: K) => (e: { target: { value: string } }) =>
-    onChange({ ...draft, [key]: e.target.value || null });
+  const pick = <K extends keyof PresentDraft>(key: K) => (value: string) =>
+    onChange({ ...draft, [key]: value || null });
   return (
     <div className="present-controls">
       <label>Profile
-        <select value={draft.profile ?? ""} disabled={disabled} onChange={pick("profile")}>
-          <option value="">Default</option>
-          {PROFILES.map((v) => <option key={v} value={v}>{v.replace("_", " ")}</option>)}
-        </select>
+        <Select value={draft.profile ?? ""} disabled={disabled} onChange={pick("profile")} options={[DEFAULT, ...PROFILES.map((v) => ({ value: v, label: v.replace("_", " ") }))]} />
       </label>
       <label>Purpose
-        <select value={draft.purpose ?? ""} disabled={disabled} onChange={pick("purpose")}>
-          <option value="">Default</option>
-          {PURPOSES.map((v) => <option key={v} value={v}>{v}</option>)}
-        </select>
+        <Select value={draft.purpose ?? ""} disabled={disabled} onChange={pick("purpose")} options={[DEFAULT, ...PURPOSES.map((v) => ({ value: v, label: v }))]} />
       </label>
       <label>Theme
-        <select value={draft.theme ?? "light"} disabled={disabled} onChange={pick("theme")}>
-          <option value="light">light</option>
-          <option value="dark">dark</option>
-        </select>
+        <Select value={draft.theme ?? "light"} disabled={disabled} onChange={pick("theme")} options={["light", "dark"].map((v) => ({ value: v, label: v }))} />
       </label>
       {templates.length > 0 && (
         <label>Template
-          <select value={draft.template_id ?? ""} disabled={disabled} onChange={pick("template_id")}>
-            <option value="">House</option>
-            {templates.map((t) => <option key={t.template_id} value={t.template_id}>{t.source_filename}</option>)}
-          </select>
+          <Select value={draft.template_id ?? ""} disabled={disabled} onChange={pick("template_id")} options={[{ value: "", label: "House" }, ...templates.map((t) => ({ value: t.template_id, label: t.source_filename }))]} />
         </label>
       )}
       <details className="present-attach">
@@ -318,11 +308,8 @@ function PresentControls({ draft, onChange, disabled }: { draft: PresentDraft; o
         </label>
         {runs.length > 0 && (
           <label>Run
-            <select value="" disabled={disabled} onChange={(e) => e.target.value && !runRefs.some((r) => r.ref_id === e.target.value)
-              && onChange({ ...draft, run_refs: [...runRefs, { kind: "run", ref_id: e.target.value }] })}>
-              <option value="">Add a completed run…</option>
-              {runs.map((r) => <option key={r.run_id} value={r.run_id}>{r.run_type} {r.run_id}</option>)}
-            </select>
+            <Select value="" disabled={disabled} onChange={(id) => id && !runRefs.some((r) => r.ref_id === id) && onChange({ ...draft, run_refs: [...runRefs, { kind: "run", ref_id: id }] })}
+              options={[{ value: "", label: "Add a completed run…" }, ...runs.map((r) => ({ value: r.run_id, label: `${r.run_type} ${r.run_id}` }))]} />
           </label>
         )}
       </details>
