@@ -1,6 +1,6 @@
 # New layouts for the old screens, and ten screens fewer
 
-Status: Approved 25 Dec 2026 (screens decided by the owner one by one in the prototype; spec released under the owner's standing rule after all findings of the spec critic were resolved)
+Status: Draft, waits for the owner's approval (the screens themselves were decided by the owner one by one in the prototype on 25 Dec 2026)
 Slug: `new-screens`
 Risk: `risk:normal`, all nine slices. No database change and no change to stored data.
 Size: `L`, nine slices, one PR each. Each PR says `Spec: new-screens` and a `Rows:` line with single ids.
