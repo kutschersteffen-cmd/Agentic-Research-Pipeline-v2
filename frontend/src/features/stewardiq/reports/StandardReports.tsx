@@ -1,17 +1,21 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
-import { API_BASE, fetchFile, saveBlob, type ReportMiss } from "../../../api/client";
+import { API_BASE, api, fetchFile, saveBlob, type ReportMiss } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { projectApi } from "../../../lib/argusProjects";
 import type { PanelSelection } from "../../../lib/contextPanel";
 import { StepList } from "../../agent/StepList";
-import { companyListPage, companyLedger } from "../../data_hub/companies/api";
+import { companyLedger } from "../../data_hub/companies/api";
 import { votingApi } from "../voting/api";
 import { Icon } from "../../../components/Icon";
 import { LoadError } from "../../../components/LoadError";
+import { Combobox } from "../../../components/ui/Combobox";
+import { Select, type Option } from "../../../components/ui/Select";
 import { apiMessage } from "../../../lib/apiError";
+import { useDebounced } from "../../../lib/useDebounced";
 
+const SEARCH_DELAY_MS = 300;
 const FORMATS = [["pptx", "PowerPoint"], ["docx", "Word"], ["pdf", "PDF"], ["xlsx", "Excel"]] as const;
 type Format = (typeof FORMATS)[number][0];
 type Scope = Record<string, string>;
@@ -19,20 +23,19 @@ type Report = { id: string; title: string; scope: { name: string; label: string;
 
 const reportsQuery = { queryKey: ["reports", "standard"], queryFn: async () => unwrap(await typedApi.GET("/api/reports/standard")) as Report[] };
 
-/** The company the scope names: typed by name, or arriving as an id from the "Export report" link. */
+/** The company the scope names: picked by name, or arriving as an id from the "Export report" link. */
 function CompanyField({ label, value, onChange }: { label: string; value: string; onChange: (id: string) => void }) {
   const [text, setText] = useState("");
-  const named = useQuery({ queryKey: ["reports", "company-name", value], enabled: !!value && !text, queryFn: async () => (await companyLedger(value, "profile")).head.name });
-  const found = useQuery({ queryKey: ["reports", "companies", text], enabled: text.length > 0, queryFn: () => companyListPage({ q: text, country: null, nace: null }, 0) });
-  const shown = text || named.data || "";
-  // The id is known once the search for the typed name has answered, and only for a name that matches exactly.
-  useEffect(() => {
-    if (text) onChange(found.data?.rows.find((r) => r.name.toLowerCase() === text.trim().toLowerCase())?.id ?? "");
-  }, [text, found.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const q = useDebounced(text.trim(), SEARCH_DELAY_MS);
+  const [picked, setPicked] = useState<Option | null>(null);
+  const named = useQuery({ queryKey: ["reports", "company-name", value], enabled: !!value && picked?.value !== value, queryFn: async () => (await companyLedger(value, "profile")).head.name });
+  const found = useQuery({ queryKey: ["companies", "search", q], enabled: q.length > 0, queryFn: () => api.searchCompanies(q) });
+  const options = (found.data ?? []).map((c) => ({ value: c.id, label: c.name }));
+  const chosen = !value ? null : picked?.value === value ? picked : named.data ? { value, label: named.data } : null;
   return (
     <label>{label}
-      <input type="search" list="stdrep-companies" value={shown} onChange={(e) => { setText(e.target.value); if (!e.target.value) onChange(""); }} placeholder="Start typing a company name" />
-      <datalist id="stdrep-companies">{found.data?.rows.map((r) => <option key={r.id} value={r.name} />)}</datalist>
+      <Combobox placeholder="Start typing a company name" options={options} value={chosen} onType={setText} none={!text.trim() ? "Type a name." : q !== text.trim() || found.isPending ? "Searching…" : undefined}
+        onChange={(company) => { setPicked(company); onChange(company?.value ?? ""); }} />
     </label>
   );
 }
@@ -46,10 +49,7 @@ function Field({ name, label, value, onChange }: { name: string; label: string; 
   const options: [string, string][] = name === "fund" ? (funds.data ?? []).map((f) => [f.fund_id, f.name]) : (projects.data ?? []).map((p) => [p.project_id, p.name]);
   return (
     <label>{label}
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{name === "fund" ? "All funds" : "Choose a project"}</option>
-        {options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
-      </select>
+      <Select value={value} onChange={onChange} options={[{ value: "", label: name === "fund" ? "All funds" : "Choose a project" }, ...options.map(([id, text]) => ({ value: id, label: text }))]} />
     </label>
   );
 }
@@ -161,7 +161,7 @@ function ReportForm({ report, initial, onMade }: { report: Report; initial: Scop
       <form onSubmit={(e) => { e.preventDefault(); build.mutate({ f: format, scope: Object.fromEntries(Object.entries(scope).filter(([, v]) => v)) }); }}>
         {report.scope.map((f) => <Field key={f.name} name={f.name} label={f.label} value={scope[f.name] ?? ""} onChange={(v) => setScope((s) => ({ ...s, [f.name]: v }))} />)}
         <label>File
-          <select value={format} onChange={(e) => setFormat(e.target.value as Format)}>{FORMATS.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select>
+          <Select value={format} onChange={setFormat} options={FORMATS.map(([value, text]) => ({ value, label: text }))} />
         </label>
         <button className="ag-btn" disabled={missing || build.isPending} aria-busy={build.isPending}><Icon name="Add" />Create report</button>
       </form>

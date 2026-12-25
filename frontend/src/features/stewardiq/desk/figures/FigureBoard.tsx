@@ -15,6 +15,7 @@ import { FileItems } from "../../voting/FileItems";
 import { FileStage } from "../../voting/FileStage";
 import { saveFile, type FileFormat, type Sheet } from "../../voting/files";
 import { Menu } from "../../../../components/ui/Menu";
+import { Select } from "../../../../components/ui/Select";
 import { Toast, type Said } from "../../../../components/ui/Toast";
 import { StyleMenu } from "../../voting/StyleMenu";
 import { useChartStyle } from "../../voting/useChartStyle";
@@ -96,21 +97,16 @@ export function FigureBoard({ place, year, years, onYear, lead, after }: {
   };
 
   const dashboards = (
-    <select aria-label="Dashboard" value={draft?.own?.id ?? draft?.title ?? ""} onChange={(e) => pick(e.target.value)}>
-      {Object.keys(READY_MADE[place]).map((name) => <option key={name} value={name}>{name}</option>)}
-      {board.own.length > 0 && <optgroup label="Own dashboards">{board.own.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}</optgroup>}
-    </select>
+    <Select name="Dashboard" value={draft?.own?.id ?? draft?.title ?? ""} onChange={pick}
+      options={[...Object.keys(READY_MADE[place]).map((name) => ({ value: name, label: name })), ...board.own.map((d) => ({ value: d.id, label: d.title, group: "Own dashboards" }))]} />
   );
   return (
     <div className="fg-board" style={paletteStyle(style.palette)}>
       <div className="pf-filters dk-bar">
         {!lead && dashboards}
-        <select aria-label="Year" value={year} onChange={(e) => { close(); onYear(Number(e.target.value)); }}>{years.map((y) => <option key={y} value={y}>{`Year ${y}`}</option>)}</select>
-        <select aria-label="Compare years" value={compare} disabled={year <= FIRST_YEAR} onChange={(e) => put("compare", e.target.value || null)}>
-          <option value="">No comparison</option>
-          <option value="prev">{`With ${year - 1}`}</option>
-          <option value="all">{`All years since ${FIRST_YEAR}`}</option>
-        </select>
+        <Select name="Year" value={String(year)} onChange={(y) => { close(); onYear(Number(y)); }} options={years.map((y) => ({ value: String(y), label: `Year ${y}` }))} />
+        <Select name="Compare years" value={compare} disabled={year <= FIRST_YEAR} onChange={(v) => put("compare", v || null)}
+          options={[{ value: "", label: "No comparison" }, { value: "prev", label: `With ${year - 1}` }, { value: "all", label: `All years since ${FIRST_YEAR}` }]} />
         <span className="pf-end wg-actions">
           {mayChange && draft && (draft.edited || draft.own) && <button type="button" className="wg-button" onClick={() => setPanel({ kind: "save" })}>Save</button>}
           <StyleMenu className="wg-button" style={style} onStyle={setStyle} />

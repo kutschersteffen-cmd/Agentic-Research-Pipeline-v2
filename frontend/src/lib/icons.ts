@@ -1,7 +1,7 @@
 // One meaning, one icon, everywhere (DESIGN.md, "Icons"). The drawings come from Lucide; the main sidebar keeps its own (lineIcons.ts).
 // Add a meaning here rather than importing a drawing in a component.
 import {
-  ArrowLeft, ArrowRight, AtSign, Ban, BookOpenText, Building2, CalendarClock, CalendarDays, ChartColumn, ChartPie, Check, ChevronsUp, CircleAlert, CircleCheck,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, AtSign, Ban, BookOpenText, Building2, CalendarClock, CalendarDays, ChartColumn, ChartPie, Check, ChevronsUp, CircleAlert, CircleCheck,
   CircleDashed, CircleX, ClipboardCheck, ClockAlert, Coins, Copy, Download, ExternalLink, Eye, Factory, FileText, FlaskConical, Folder, Gavel, Globe, Handshake,
   History, Info, Landmark, LayoutDashboard, Leaf, ListChecks, ListFilter, LoaderCircle, Mail, MessagesSquare, Mic, Microscope, Minus, NotebookPen, Palette, Pencil,
   Phone, Play, Plus, RefreshCw, Route, Save, Scale, ScrollText, Search, Send, Shield, ShieldCheck, ShieldX, SlidersHorizontal, Square, Stamp, Table2, Target,
@@ -21,7 +21,7 @@ export const ICONS = {
   Source: TextSearch, Settings: SlidersHorizontal,
   // Actions
   Add: Plus, Start: Play, Stop: Square, Next: ArrowRight, Back: ArrowLeft, Search, Upload, Download, Edit: Pencil, Copy, Undo: Undo2, Save, Send, Remove: Trash2, Refresh: RefreshCw,
-  Approve: Check, Reject: X, Exclude: Ban, Style: Palette, Check: ShieldCheck, Watch: Eye, "Open elsewhere": ExternalLink,
+  Approve: Check, Reject: X, Exclude: Ban, Style: Palette, Sort: ArrowUpDown, "Sorted up": ArrowUp, "Sorted down": ArrowDown, Check: ShieldCheck, Watch: Eye, "Open elsewhere": ExternalLink,
   // Status
   Done: CircleCheck, Running: LoaderCircle, "Waiting for you": CircleAlert, Planned: CalendarClock, "Not started": CircleDashed, Failed: CircleX, Stopped: Minus, Outdated: ClockAlert,
   Alert: TriangleAlert, Info,

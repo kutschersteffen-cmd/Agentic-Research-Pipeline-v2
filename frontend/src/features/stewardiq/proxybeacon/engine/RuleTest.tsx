@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { Icon } from "../../../../components/Icon";
+import { Select } from "../../../../components/ui/Select";
+import { Slider } from "../../../../components/ui/Slider";
 import type { ResearchedMeeting } from "../reviews";
 import { dateText, errorDetail, voteKeys, votesApi, type Leaf, type Position, type Rule } from "../votes";
 import { useDebounced } from "../../../../lib/useDebounced";
@@ -65,9 +67,8 @@ export function RuleTest({ rule, positions, rows, meetings, ctx }: Props) {
       <p className="pe-assume"><Icon name="Alert" />Assumed values for a test, not real findings about these companies.</p>
       <div className="pe-test-meetings">
         {ids.map((id, i) => (
-          <select key={i} aria-label={`Meeting ${i + 1}`} value={id} onChange={(e) => setIds(ids.map((x, j) => (j === i ? e.target.value : x)))}>
-            {meetings.map((m) => <option key={m.meeting_id} value={m.meeting_id}>{m.company_name ?? m.meeting_id}{m.meeting_date ? `, ${dateText(m.meeting_date)}` : ""}</option>)}
-          </select>
+          <Select key={i} name={`Meeting ${i + 1}`} value={id} onChange={(to) => setIds(ids.map((x, j) => (j === i ? to : x)))}
+            options={meetings.map((m) => ({ value: m.meeting_id, label: `${m.company_name ?? m.meeting_id}${m.meeting_date ? `, ${dateText(m.meeting_date)}` : ""}` }))} />
         ))}
         {ids.length < 3 && ids.length < meetings.length && <button type="button" className="link-button" onClick={() => setIds([...ids, meetings.find((m) => !ids.includes(m.meeting_id))?.meeting_id ?? ids[0]])}>Add a meeting</button>}
         {ids.length > 1 && <button type="button" className="link-button" onClick={() => setIds(ids.slice(0, -1))}>Remove the last meeting</button>}
@@ -101,7 +102,7 @@ export function RuleTest({ rule, positions, rows, meetings, ctx }: Props) {
 function AssumedNumber({ name, value, range, onChange }: { name: string; value: number; range: [number, number, number]; onChange: (v: number) => void }) {
   return (
     <span className="pe-slide">
-      <input type="range" aria-label={`Assumed: ${name}`} min={range[0]} max={range[1]} step={range[2]} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <Slider name={`Assumed: ${name}`} min={range[0]} max={range[1]} step={range[2]} value={value} onChange={onChange} />
       <output>{value}</output>
     </span>
   );

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { Select } from "../../../components/ui/Select";
 import { dayMonth } from "../../../lib/issuer360";
 import { useListSearch } from "../../../lib/useListSearch";
 import { Waiting } from "../desk/DeskPage";
@@ -77,9 +78,7 @@ function DownloadBar({ rows, ticked }: { rows: ListedCaseStudy[]; ticked: Listed
   return (
     <div className="cs-collection">
       <label>Format
-        <select value={format} onChange={(e) => setFormat(e.target.value as Format)}>
-          {FORMATS.map(([f, label]) => <option key={f} value={f}>{label}</option>)}
-        </select>
+        <Select value={format} onChange={setFormat} options={FORMATS.map(([value, label]) => ({ value, label }))} />
       </label>
       <label className="cs-check"><input type="checkbox" checked={withoutNames} onChange={(e) => setWithoutNames(e.target.checked)} />Leave out company names</label>
       <button type="button" className="btn-primary" disabled={block !== null || download.isPending} aria-busy={download.isPending} aria-describedby="cs-reason" onClick={() => download.mutate()}>{ticked.length ? "Download collection" : "Download all"}</button>

@@ -1,15 +1,16 @@
 import { API_BASE, fetchFile, saveBlob } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
+import type { Sort } from "./companyRows";
 import type { LedgerTab } from "./ledgerFormat";
 
 const PAGE = 100; // rows per request of the company list
 
-export interface ListFilters { q: string; country: string | null; nace: string | null }
+export interface ListFilters { q: string; country: string | null; nace: string | null; sort?: Sort }
 
 /** One page of `GET /api/company-list`, `offset` rows in. */
 export const companyListPage = async (f: ListFilters, offset: number) =>
-  unwrap(await typedApi.GET("/api/company-list", { params: { query: { q: f.q || undefined, country: f.country || undefined, nace: f.nace || undefined, limit: PAGE, offset } } }));
+  unwrap(await typedApi.GET("/api/company-list", { params: { query: { q: f.q || undefined, country: f.country || undefined, nace: f.nace || undefined, sort: f.sort?.by, desc: f.sort?.desc || undefined, limit: PAGE, offset } } }));
 
 export const companyLedger = async (ref: string, tab: LedgerTab) =>
   unwrap(await typedApi.GET("/api/companies/{ref}/ledger", { params: { path: { ref }, query: { tab } } }));

@@ -2679,7 +2679,7 @@ export interface paths {
         };
         /**
          * Get Company List
-         * @description Companies by revenue (provider facts), largest first, with the figures the Company Ledger list shows.
+         * @description Companies by `sort`, else by revenue (provider facts), largest first, with the figures the Company Ledger list shows.
          */
         get: operations["get_company_list_api_company_list_get"];
         put?: never;
@@ -48988,6 +48988,8 @@ export interface operations {
                 portfolio?: string | null;
                 limit?: number;
                 offset?: number;
+                sort?: ("name" | "sector" | "country") | null;
+                desc?: boolean;
             };
             header?: never;
             path?: never;

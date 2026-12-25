@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Icon } from "../../../../components/Icon";
 import { Modal } from "../../../../components/ui/Modal";
+import { Select } from "../../../../components/ui/Select";
 import type { ResearchedMeeting } from "../reviews";
 import type { Position, Rule } from "../votes";
 import { Conditions } from "./Conditions";
@@ -79,34 +80,24 @@ export function RuleEditor({ rule: first, isNew, positions: firstPositions, crit
           </section>
           <div className="pe-pair">
             <Labelled label="Then">
-              <select aria-label="Result" value={rule.result ?? "against"} onChange={(e) => set({ result: e.target.value })}>
-                {Object.entries(RESULT).map(([k, l]) => <option key={k} value={k} disabled={k === "for" && !!responsible}>{l}</option>)}
-              </select>
+              <Select name="Result" value={rule.result ?? "against"} onChange={(result) => set({ result })} options={Object.entries(RESULT).map(([k, l]) => ({ value: k, label: l, disabled: k === "for" && !!responsible }))} />
             </Labelled>
             <Labelled label="For whom">
-              <select aria-label="For whom" value={who ?? "other"} onChange={(e) => setRule((r) => withWho(r, e.target.value))}>
-                {who === null && <option value="other">{rule.kinds.join(", ").replaceAll("_", " ")}</option>}
-                {[...new Set(WHO.map((w) => w.group))].map((g) => <optgroup key={g} label={g}>{WHO.filter((w) => w.group === g).map((w) => <option key={w.id} value={w.id}>{w.label}</option>)}</optgroup>)}
-              </select>
+              <Select name="For whom" value={who ?? "other"} onChange={(id) => setRule((r) => withWho(r, id))}
+                options={[...(who === null ? [{ value: "other", label: rule.kinds.join(", ").replaceAll("_", " ") }] : []), ...WHO.map((w) => ({ value: w.id, label: w.label, group: w.group }))]} />
             </Labelled>
             {responsible && (
               <>
                 <Labelled label="If no committee is named">
-                  <select aria-label="If no committee is named" value={responsible.if_unknown ?? "refer"} onChange={(e) => set({ responsible: { ...responsible, if_unknown: e.target.value } })}>
-                    {UNKNOWN.map((k) => <option key={k} value={k}>{FALLBACK[k]}</option>)}
-                  </select>
+                  <Select name="If no committee is named" value={responsible.if_unknown ?? "refer"} onChange={(if_unknown) => set({ responsible: { ...responsible, if_unknown } })} options={UNKNOWN.map((k) => ({ value: k, label: FALLBACK[k] }))} />
                 </Labelled>
                 <Labelled label="If the person is not up for election">
-                  <select aria-label="If the person is not up for election" value={responsible.if_not_up ?? "nomination_committee_chair"} onChange={(e) => set({ responsible: { ...responsible, if_not_up: e.target.value } })}>
-                    {NOT_UP.map((k) => <option key={k} value={k}>{FALLBACK[k]}</option>)}
-                  </select>
+                  <Select name="If the person is not up for election" value={responsible.if_not_up ?? "nomination_committee_chair"} onChange={(if_not_up) => set({ responsible: { ...responsible, if_not_up } })} options={NOT_UP.map((k) => ({ value: k, label: FALLBACK[k] }))} />
                 </Labelled>
               </>
             )}
             <Labelled label="Applies to">
-              <select aria-label="Applies to" value={scope} onChange={(e) => { const s = e.target.value as Scope; setScope(s); setRule((r) => withScope(r, s, s === "markets" || s === "sectors" ? fromCsv(scopeText) : [])); }}>
-                {SCOPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-              </select>
+              <Select name="Applies to" value={scope} onChange={(s) => { setScope(s); setRule((r) => withScope(r, s, s === "markets" || s === "sectors" ? fromCsv(scopeText) : [])); }} options={SCOPES.map(([k, l]) => ({ value: k, label: l }))} />
             </Labelled>
             {(scope === "markets" || scope === "sectors") && (
               <Labelled label={scope === "markets" ? "Markets, separated by commas" : "Sectors, separated by commas"}>
@@ -115,7 +106,7 @@ export function RuleEditor({ rule: first, isNew, positions: firstPositions, crit
             )}
             {own && (
               <Labelled label="Group">
-                <select aria-label="Group" value={group} onChange={(e) => setGroup(e.target.value as GroupId)}>{GROUPS.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}</select>
+                <Select name="Group" value={group} onChange={setGroup} options={GROUPS.map((g) => ({ value: g.id, label: g.title }))} />
               </Labelled>
             )}
           </div>

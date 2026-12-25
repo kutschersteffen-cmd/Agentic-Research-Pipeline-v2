@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, type MouseEvent, type ReactNode } from "react";
 
 const show = (el: HTMLElement | null) => { el?.showPopover?.(); }; // jsdom has none
 
@@ -7,6 +7,12 @@ const show = (el: HTMLElement | null) => { el?.showPopover?.(); }; // jsdom has 
 export function useLayer() {
   const container = useRef<HTMLSpanElement>(null);
   return { place: <span className="ui-place" ref={container} />, portal: { container, className: "ui-layer", popover: "manual" as const, ref: show } };
+}
+
+/** The same for the list of a field: without the guard, a `<label>` around the field would press the field again. */
+export function useListLayer() {
+  const { place, portal } = useLayer();
+  return { place, portal: { ...portal, onClick: (e: MouseEvent) => e.preventDefault() } };
 }
 
 export type PopProps = {

@@ -1,9 +1,11 @@
 import { Icon } from "../../../../components/Icon";
+import { Slider } from "../../../../components/ui/Slider";
+import { Switch } from "../../../../components/ui/Switch";
 import type { IconName } from "../../../../lib/icons";
 import type { Rule } from "../votes";
 import { GROUPS, GROUP_ICON, RESULT, ruleIcon } from "./labels";
 import { groupOf, isOn, isOwn, limitOf, nameOfRule, ruleSentence, scopeLabel, scopeOf, whoLabel, withLimit, type Content, type Ctx } from "./rule";
-import { IconButton, Switch } from "./ui";
+import { IconButton } from "./ui";
 
 // The rules of the viewed policy in the three groups. A rule is a small card: switch, name, sentence, slider for a single limit, result, person.
 
@@ -49,8 +51,8 @@ export function RuleList({ content, ctx, query, canWrite, onChange, onEdit, onCo
                   </div>
                   <p className="pe-rule-sentence">{ruleSentence(r, ctx)}</p>
                   {limit && (
-                    <input type="range" className="pe-slider" aria-label={`${nameOfRule(r)}: limit`} min={limit.min} max={limit.max} step={limit.step} value={limit.value} disabled={!canWrite || !on}
-                      onChange={(e) => { const moved = withLimit(r, content.positions, limit, Number(e.target.value)); onChange({ ...content, positions: moved.positions, rules: rules.map((x) => (x.rule_id === r.rule_id ? moved.rule : x)) }); }} />
+                    <Slider name={`${nameOfRule(r)}: limit`} min={limit.min} max={limit.max} step={limit.step} value={limit.value} disabled={!canWrite || !on}
+                      onChange={(to) => { const moved = withLimit(r, content.positions, limit, to); onChange({ ...content, positions: moved.positions, rules: rules.map((x) => (x.rule_id === r.rule_id ? moved.rule : x)) }); }} />
                   )}
                   <p className="pe-rule-line">
                     <span data-result={result}><Icon name={RESULT_ICON[result] ?? "Info"} />{RESULT[result] ?? result}</span>

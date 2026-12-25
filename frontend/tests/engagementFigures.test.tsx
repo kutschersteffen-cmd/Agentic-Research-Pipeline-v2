@@ -14,6 +14,7 @@ import { WidgetChart } from "../src/components/charts/widget/WidgetChart";
 import { FiguresPage, figureYears } from "../src/features/stewardiq/desk/figures/FiguresPage";
 import { engagement, figuresOf } from "./engagementFigures.fixture";
 import { PanelHost } from "./PanelHost";
+import { pickIn } from "./pick";
 
 const NOW = new Date("2026-05-20T00:00:00Z");
 const shownOf = (...years: number[]): Shown => ({ years: years.map((y) => figuresOf(y)), counts: "engagements" });
@@ -185,7 +186,7 @@ describe("the board", () => {
     expect(screen.getByRole("alert").textContent).toBe("A dashboard with this name exists.");
     choose("Name", "Mine");
     press("Save dashboard");
-    await waitFor(() => expect((screen.getByLabelText("Dashboard") as HTMLSelectElement).selectedOptions[0].text).toBe("Mine"));
+    await waitFor(() => expect(screen.getByLabelText("Dashboard").textContent).toBe("Mine"));
     const [method, path, body] = sent[0];
     expect([method, path, body!.title]).toEqual(["POST", "/dashboards", "Mine"]);
     expect((body!.widgets as { title: string }[]).at(-1)!.title).toBe("My widget");
@@ -205,7 +206,7 @@ describe("the board", () => {
     fireEvent.click(widget("By sector").getByRole("button", { name: "Edit" }));
     press("Remove widget");
     expect(titles()).not.toContain("By sector");
-    choose("Dashboard", "Transition and emissions");
+    await pickIn(screen.getByLabelText("Dashboard"), "Transition and emissions");
     press("Open without saving");
     await screen.findByRole("heading", { name: "Financed emissions by sector" });
   });

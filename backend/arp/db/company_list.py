@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable
 from datetime import date
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 from uuid import UUID
 
 from sqlalchemy import Numeric, cast, func, or_, select, text
@@ -22,6 +22,7 @@ from arp.db.company_view import named_by_people
 
 ANNUAL_DOC_TYPES = ("10-K", "20-F", "40-F", "annual_report", "esef")
 HEAD_METRICS = ("revenue", "capex", "rnd")
+SortKey = Literal["name", "sector", "country"]
 
 
 def strata_like(metric: str) -> str:
@@ -154,18 +155,29 @@ def _by_revenue():
             .distinct(f.company_id).order_by(f.company_id, f.period_end.desc().nulls_last(), f.field_id).subquery())
 
 
+def _by_text(sort: SortKey, desc: bool) -> list:
+    """Capital and small letters alike, companies without a value last in both directions, ties by name, then id. Collation C is the order
+    of the code points, which the browser uses for the lists it sorts itself."""
+    c = m.Company
+    value = func.lower(func.nullif(getattr(c, sort), "")).collate("C")
+    return [(value.desc() if desc else value.asc()).nulls_last(), func.lower(c.name).collate("C"), c.id]
+
+
 def list_companies(
     session: Session, *, q: str = "", country: str | None = None, nace: str | None = None, portfolio: str | None = None,
-    limit: int = 50, offset: int = 0,
+    limit: int = 50, offset: int = 0, sort: SortKey | None = None, desc: bool = False,
 ) -> CompanyList:
-    """Ordered by revenue, largest first, companies without one last, then by name."""
+    """Ordered by `sort`, else by revenue, largest first, companies without one last, then by name."""
     c = m.Company
     where = _filters(q, country, nace, portfolio)
     total = session.scalar(select(func.count()).select_from(c).where(*where))
-    revenue = _by_revenue()
-    page = session.scalars(
-        select(c).outerjoin(revenue, revenue.c.company_id == c.id).where(*where)
-        .order_by(revenue.c.revenue.desc().nulls_last(), c.name, c.id).limit(limit).offset(offset)).all()
+    if sort:
+        rows_in_order = select(c).order_by(*_by_text(sort, desc))
+    else:
+        revenue = _by_revenue()
+        rows_in_order = (select(c).outerjoin(revenue, revenue.c.company_id == c.id)
+                         .order_by(revenue.c.revenue.desc().nulls_last(), c.name, c.id))
+    page = session.scalars(rows_in_order.where(*where).limit(limit).offset(offset)).all()
     ids = [x.id for x in page]
     points, filings, ticker = strata_points(session, ids), latest_filings(session, ids), tickers(session, ids)
     rows = [CompanyListRow(id=x.id, name=x.name, ticker=ticker.get(x.id), country=x.country, sector=x.sector,

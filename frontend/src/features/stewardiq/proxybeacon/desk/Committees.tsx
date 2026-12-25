@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "../../../../components/Icon";
+import { Suggest } from "../../../../components/ui/Combobox";
 import { deskApi, deskKeys, type Committee, type CommitteeIn } from "../deskApi";
 import { errorDetail } from "../votes";
 
@@ -65,8 +66,7 @@ export function Committees({ meetingId, documentId, people, canWrite }: { meetin
           <fieldset><legend>Topics</legend>
             {TOPICS.map(([k, label]) => <label key={k} className="dk-check"><input type="checkbox" checked={form.topics.includes(k)} onChange={() => toggle(k)} />{label}</label>)}
           </fieldset>
-          <label>Chair<input type="text" list="dk-people" value={form.chair} onChange={(e) => setForm({ ...form, chair: e.target.value })} /></label>
-          <datalist id="dk-people">{people.map((p) => <option key={p} value={p} />)}</datalist>
+          <label>Chair<Suggest options={people} value={form.chair} onChange={(chair) => setForm({ ...form, chair })} /></label>
           {form.chair.trim() && !people.includes(form.chair.trim()) && <p className="pd-quiet pd-wide">This name is not a nominee on the ballot, so the committee will not be matched to a director.</p>}
           {people.length > 0 && (
             <fieldset className="pd-wide"><legend>Members on the ballot</legend>

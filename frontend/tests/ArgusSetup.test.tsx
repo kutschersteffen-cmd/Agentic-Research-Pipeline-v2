@@ -9,6 +9,7 @@ import { typedApi } from "../src/api/typedClient";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
 import { PanelHost } from "./PanelHost";
 import { companiesConfirmed, companyOfFile, docTypeOfFile, setupTarget } from "../src/lib/argusFlow";
+import { pickIn } from "./pick";
 
 const base = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25 };
 const PROFILES = [{ name: "Standard", default: true, settings: base }];
@@ -406,15 +407,18 @@ describe("New extraction setup", () => {
     })) as never);
     const add = vi.spyOn(api, "addFlowCompanies").mockResolvedValue(flow() as never);
     mount("1");
-    const select = (await screen.findByLabelText("Index, portfolio or saved universe")) as HTMLSelectElement;
-    await waitFor(() => expect(select.options.length).toBe(4));
-    expect([...select.querySelectorAll("optgroup")].map((g) => [g.label, [...g.querySelectorAll("option")].map((o) => o.textContent)])).toEqual([
+    const select = await screen.findByLabelText("Index, portfolio or saved universe");
+    await waitFor(() => expect(select.textContent).toBe("Choose one…"));
+    fireEvent.click(select);
+    const groups = within(await screen.findByRole("listbox")).getAllByRole("group").slice(1); // the first holds "Choose one…"
+    expect(groups.map((g) => [g.querySelector("p")!.textContent, within(g).getAllByRole("option").map((o) => o.textContent)])).toEqual([
       ["Indices", ["DAX · 40 companies"]], ["Portfolios", ["Core Equity · 1 company"]], ["Saved universes", ["EU utilities · 12 companies"]]]);
-    fireEvent.change(select, { target: { value: "list:portfolio:dax" } });
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
+    await pickIn(select, "DAX · 40 companies");
     fireEvent.click(screen.getByRole("button", { name: "Add 40 companies" }));
     await waitFor(() => expect(add).toHaveBeenCalledWith("F", { list_id: "portfolio:dax" }));
-    await waitFor(() => expect(select.value).toBe("")); // added: ready for the next one
-    fireEvent.change(select, { target: { value: "universe:runs/_universes/eu.json" } });
+    await waitFor(() => expect(select.textContent).toBe("Choose one…")); // added: ready for the next one
+    await pickIn(select, "EU utilities · 12 companies");
     fireEvent.click(screen.getByRole("button", { name: "Add 12 companies" }));
     await waitFor(() => expect(add).toHaveBeenLastCalledWith("F", { universe_path: "runs/_universes/eu.json" }));
   });
