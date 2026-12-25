@@ -62,7 +62,7 @@
      "name": "Allocated amount",
      "type": "currency_amount",
      "definition": "Proceeds allocated to eligible green projects up to the reporting date, in total. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
-     "not_to_use": "The amount of one project category, the size of the eligible asset pool, or proceeds still to be allocated.",
+     "not_to_use": "The amount of one project category, the size of the eligible asset pool, proceeds still to be allocated or only earmarked for later years, or the amount of the last reporting period alone when the amount since issuance is printed too.",
      "keywords": [
       "allocated",
       "amount allocated",
@@ -99,6 +99,7 @@
      "name": "Unallocated amount",
      "type": "currency_amount",
      "definition": "Proceeds not yet allocated at the reporting date. Zero when the report says the proceeds are fully allocated. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "not_to_use": "Eligible assets beyond the amount of the bonds, which some reports call the unallocated part of the portfolio.",
      "keywords": [
       "unallocated proceeds",
       "fully allocated",
@@ -139,6 +140,7 @@
      "name": "Amount the impact is stated for",
      "type": "currency_amount",
      "definition": "The amount of financing the report relates its impact figures to: the total of the column beside the impact figures, or the amount named in their heading. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "not_to_use": "The amount of bonds outstanding when the impact figures cover a larger pool of assets.",
      "keywords": [
       "impact report",
       "share of financing",
@@ -159,7 +161,7 @@
      "type": "percentage",
      "unit": "%",
      "definition": "Share of the green bond proceeds or of the green portfolio that the report calls aligned with the EU Taxonomy. 100 % when it says that all of it is aligned. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
-     "not_to_use": "The share of the whole company's revenue, CapEx or balance sheet, or a share that is only eligible.",
+     "not_to_use": "The share of the whole company's revenue, CapEx or balance sheet, a share that is only eligible, or a share that meets only the substantial contribution criteria when the fully aligned share is printed too.",
      "range": [
       0,
       100
@@ -388,14 +390,15 @@
    "name": "Impact of the projects",
    "dated": true,
    "standard_refs": [],
-   "description": "One object is one line of the impact table: a project category, a project, or the total when the report gives no split. Name it as printed. When a figure is given per bond, name the bond in the object too.",
+   "description": "One object is one line of the impact table: a project category, a project, or the total when the report gives no split. Name it as printed. Projects under construction that the report lists apart are a line of their own. When a figure is given per bond, name the bond in the object too.",
    "search_queries": [
     "avoided emissions tCO2e per year",
     "annual GHG emissions avoided impact table",
     "installed renewable energy capacity MW",
     "renewable energy generation MWh per year",
     "annual energy savings MWh",
-    "impact indicators green buildings"
+    "impact indicators green buildings",
+    "émissions évitées tCO2eq/an"
    ],
    "counter_queries": [
     "impact cannot be reported yet"
@@ -406,8 +409,8 @@
      "name": "Avoided emissions per year",
      "type": "number",
      "unit": "tCO2e",
-     "definition": "Greenhouse gas emissions the projects avoid or reduce in one year, as the report states them. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, whole_project when it is the whole project although the bonds paid for a part. timing: expected for an estimate made in advance, measured for a result of a past year.",
-     "not_to_use": "A total over several years or the whole life of the projects, an intensity per euro or square metre, or the emissions the projects still cause.",
+     "definition": "Greenhouse gas emissions the projects avoid or reduce in one year, as the report states them, without the minus sign some reports print. When the same saving is printed for the whole projects, for the issuer's part and for the part allocated to the bonds, take each and tell them apart by level and share. When it is printed location-based and market-based, take the location-based one. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, whole_project when it is the whole project although the bonds paid for a part. timing: expected for an estimate made in advance, measured for a result of a past year.",
+     "not_to_use": "A total over several years or the whole life of the projects, an intensity per euro or square metre, the emissions the projects still cause, a saving per vehicle or product, carbon stored or captured, a reduction expected only for a later year such as 2035, a figure of the whole company, or the change of the issuer's own emissions from one year to the next.",
      "keywords": [
       "avoided emissions",
       "CO2 savings",
@@ -492,7 +495,7 @@
      "type": "number",
      "unit": "MWh",
      "definition": "Energy the projects save in one year. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, whole_project when it is the whole project although the bonds paid for a part. timing: expected for an estimate made in advance, measured for a result of a past year.",
-     "not_to_use": "Energy use after the project, or a total over several years.",
+     "not_to_use": "Energy use after the project, savings per square metre, or a total over several years.",
      "keywords": [
       "energy savings",
       "MWh saved",
