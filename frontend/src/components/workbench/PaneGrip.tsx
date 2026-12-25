@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 const STEP = 16; // px per arrow key
 
@@ -19,6 +19,7 @@ type Props = {
  * minimum, End the maximum. */
 export function PaneGrip({ label, value, min, max, onChange, onReset, side = "right" }: Props) {
   const start = useRef<{ x: number; w: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
   const widen = side === "left" ? -1 : 1; // the sign of a pointer move to the right
   const widerKey = side === "left" ? "ArrowLeft" : "ArrowRight";
   const narrowerKey = side === "left" ? "ArrowRight" : "ArrowLeft";
@@ -26,10 +27,12 @@ export function PaneGrip({ label, value, min, max, onChange, onReset, side = "ri
     e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
     start.current = { x: e.clientX, w: value };
+    setDragging(true);
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     if (start.current) onChange(start.current.w + widen * (e.clientX - start.current.x));
   };
+  const stop = () => { start.current = null; setDragging(false); };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const next = e.key === widerKey ? value + STEP : e.key === narrowerKey ? value - STEP : e.key === "Home" ? min : e.key === "End" ? max : null;
     if (next === null) return;
@@ -46,10 +49,11 @@ export function PaneGrip({ label, value, min, max, onChange, onReset, side = "ri
       aria-valuenow={Math.round(value)}
       aria-valuemin={min}
       aria-valuemax={max}
+      data-drag={dragging || undefined}
       onPointerDown={down}
       onPointerMove={move}
-      onPointerUp={() => { start.current = null; }}
-      onPointerCancel={() => { start.current = null; }}
+      onPointerUp={stop}
+      onPointerCancel={stop}
       onKeyDown={key}
       onDoubleClick={onReset}
     />
