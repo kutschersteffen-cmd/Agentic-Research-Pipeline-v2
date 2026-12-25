@@ -1,4 +1,5 @@
 import { sameInAll } from "../../lib/columns";
+import { Icon } from "../../components/Icon";
 import { ScreenHead } from "../../components/ScreenHead";
 import { Fold } from "../../components/workbench/Fold";
 import { Dumbbell } from "./PlanAnalysis";
@@ -102,13 +103,13 @@ function Overview({ d, onTab }: { d: CompanyDetail; onTab: (t: CompanyTab) => vo
           <h2>Says and does</h2>
           {walk != null && talk != null && <Dumbbell does={walk} says={talk} />}
           <p>{gapSentence(walk, talk)}</p>
-          <div className="toolbar"><button type="button" className="secondary" onClick={() => onTab("questions")}>See the questions</button></div>
+          <div className="ti-card-foot"><button type="button" className="secondary" onClick={() => onTab("questions")}><Icon name="Document" />See the questions</button></div>
         </div>
         <div className="card ti-card" data-box="card">
-          <h2>Capital spending</h2>
+          <h2><Icon name="Finance" />Capital spending</h2>
           <p>{bench == null ? "The sector pathway sets no benchmark." : `Benchmark for ${d.sector ?? "the sector"}: ${fmtPct(bench)} of spending in line with the pathway.`}</p>
           <p className="muted">{own == null ? "The company's own share is missing." : `The company's own share is ${fmtPct(own)}${d.capex.gap_pp != null ? `, ${d.capex.gap_pp > 0 ? "+" : ""}${d.capex.gap_pp} pp to the pathway` : ""}.`}</p>
-          <div className="toolbar"><button type="button" className="secondary" onClick={() => onTab("money")}>Open</button></div>
+          <div className="ti-card-foot"><button type="button" className="secondary" onClick={() => onTab("money")}>Open</button></div>
         </div>
       </div>
       <h2>How complete the data is</h2>
