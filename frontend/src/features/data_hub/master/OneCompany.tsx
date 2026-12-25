@@ -33,13 +33,13 @@ export function OneCompany({ companyId, message, onDone }: { companyId: string; 
             <h2>Identifiers</h2>
             {company.identifiers.length === 0 ? <p className="muted">None yet.</p> : (
               <div className="table-wrap pf-scroll">
-                <table className="data-table pf-table pf-figures">
+                <table className="data-table pf-table pf-figures phone-rows">
                   <thead><tr><th>Kind</th><th>Value</th><th>Valid from</th><th>Valid to</th><th><span className="visually-hidden">Correct</span></th></tr></thead>
                   <tbody>
                     {company.identifiers.map((i) => (
                       <tr key={i.identifier_id}>
-                        <td>{schemeName(i.scheme)}</td><td className="mono">{i.value}</td><td>{dateText(i.valid_from)}</td><td>{i.valid_to ? dateText(i.valid_to) : "Open"}</td>
-                        <td>{!i.valid_to && <button type="button" className="secondary" aria-label={`Correct ${i.value}`} onClick={() => setOpen(i)}><Icon name="Edit" />Correct</button>}</td>
+                        <td data-name>{schemeName(i.scheme)}</td><td className="mono" data-label="Value">{i.value}</td><td data-label="Valid from">{dateText(i.valid_from)}</td><td data-label="Valid to">{i.valid_to ? dateText(i.valid_to) : "Open"}</td>
+                        <td data-do>{!i.valid_to && <button type="button" className="secondary" aria-label={`Correct ${i.value}`} onClick={() => setOpen(i)}><Icon name="Edit" />Correct</button>}</td>
                       </tr>
                     ))}
                   </tbody>

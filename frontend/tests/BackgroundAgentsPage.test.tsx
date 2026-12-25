@@ -56,3 +56,25 @@ it("a stored interval that is not in the list stands in it, and the switch of ea
     expect(sw.getAttribute("aria-checked")).toBe("true");
   }
 });
+
+it("the head of a card says On or Off, the scans of both agents stand in one list below, and a scan button is a quiet one", async () => {
+  const run = (run_id: string, created_at: string, review_count: number) => ({ run_id, status: "completed", company_count: 4, completed_count: 4, failed_count: 0, review_count, created_at });
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), "http://x");
+    if (url.pathname.endsWith("/schedule")) return json({ enabled: url.pathname.includes("calibration"), interval_hours: 24, taxonomy_ids: null });
+    if (url.pathname === "/api/taxonomies") return json({ taxonomies: [] });
+    if (url.pathname === "/api/runs") return json({ runs: url.searchParams.get("run_type") === "calibration" ? [run("calibration_1", "2026-12-24T10:00:00Z", 1)] : [run("taxonomy_1", "2026-12-23T10:00:00Z", 3)] });
+    return json([]);
+  }));
+  render(<AgentScreen search="?mode=agents" />);
+  const head = async (name: string) => (await within(await screen.findByRole("region", { name })).findByText(/^(On|Off)$/)).textContent;
+  expect(await head("Calibration Agent")).toBe("On");
+  expect(await head("Taxonomy Researcher")).toBe("Off");
+  const past = within(await screen.findByRole("region", { name: "Past scans" }));
+  const rows = (await past.findAllByRole("row")).slice(1).map((r) => [...r.querySelectorAll("td")].map((c) => c.textContent));
+  expect(rows.map((r) => [r[0], r[3]])).toEqual([["Calibration Agent", "1 flag"], ["Taxonomy Researcher", "3 proposals"]]); // newest first
+  expect(past.queryByText(/calibration_1|taxonomy_1/)).toBeNull(); // no run ids
+  expect(screen.getByRole("button", { name: /Check now/ }).className).toBe("secondary");
+  expect(screen.getByRole("button", { name: /Scan now/ }).className).toBe("secondary");
+  expect(await screen.findAllByText(/^Last scan /)).toHaveLength(2);
+});

@@ -1,5 +1,7 @@
 import { when } from "../lib/runs";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { EmptyCard } from "../components/EmptyCard";
+import { Fold } from "../components/workbench/Fold";
 import { api } from "../api/client";
 import { RunProgress } from "../components/RunProgress";
 import { ConfidenceBadge, VerdictBadge, YesNoBadge } from "../components/ConfidenceBadge";
@@ -53,18 +55,81 @@ function ScheduleFields({ enabled, hours, error, onEnabled, onHours }: {
   );
 }
 
-/** Two standing agents, one card each: what it does, whether it runs by itself and how often, a scan on request, and the scans so far. */
+/** Two standing agents, one card each side by side: what it does, whether it runs by itself and how often, a scan on request. Below both, the scans so far. */
 export function BackgroundAgents() {
+  const [changed, setChanged] = useState(0); // a card started or read a scan: the list below reads again
+  const again = () => setChanged((n) => n + 1);
   return (
     <div className="page scr-page scr-flat ba-page">
-      <p className="help-text">Two agents that run by themselves. Both only propose: a Taxonomy Researcher proposal and a Calibration Agent drift flag each wait for a person to decide.</p>
-      <section className="card ba-card" data-box="card" aria-label="Taxonomy Researcher"><TaxonomyResearcherPanel /></section>
-      <section className="card ba-card" data-box="card" aria-label="Calibration Agent"><CalibrationPanel /></section>
+      <p className="help-text">Two agents that run by themselves. Both only suggest: what they find waits for a person to decide.</p>
+      <div className="ba-cards">
+        <section className="card ba-card" data-box="card" aria-label="Taxonomy Researcher"><TaxonomyResearcherPanel onScan={again} /></section>
+        <section className="card ba-card" data-box="card" aria-label="Calibration Agent"><CalibrationPanel onScan={again} /></section>
+      </div>
+      <PastScans changed={changed} />
     </div>
   );
 }
 
-function TaxonomyResearcherPanel() {
+/** One list of the scans of both agents, newest first; it reads again by itself while one is still running. */
+function PastScans({ changed }: { changed: number }) {
+  const [rows, setRows] = useState<{ agent: string; run: RunManifest; found: string }[] | null>(null);
+  const [unread, setUnread] = useState<Error | null>(null);
+  const load = () => Promise.all([api.listRuns("taxonomy_research"), api.listRuns("calibration")]).then(([t, c]) => {
+    const of = (agent: string, found: string, list: unknown) => (list as { runs: RunManifest[] }).runs.map((run) => ({ agent, run, found }));
+    setRows([...of("Taxonomy Researcher", "proposals", t), ...of("Calibration Agent", "flags", c)].sort((a, b) => (b.run.created_at ?? "").localeCompare(a.run.created_at ?? "")));
+    setUnread(null);
+  }, setUnread);
+  useEffect(() => { void load(); }, [changed]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRefreshWhileRunning((rows ?? []).map((r) => r.run), () => void load());
+  return (
+    <section className="ba-past" aria-label="Past scans">
+      <h2>Past scans</h2>
+      {unread && <LoadError what="The past scans" error={unread} onRetry={() => void load()} />}
+      {rows && rows.length === 0 && <EmptyCard title="No scans yet" text="A scan appears here when an agent has run, by itself or on request." />}
+      {rows && rows.length > 0 && (
+        <div className="table-wrap">
+          <table className="data-table phone-rows">
+            <thead><tr><th>Agent</th><th>State</th><th>Looked at</th><th>Found</th><th>Started</th></tr></thead>
+            <tbody>
+              {rows.map(({ agent, run, found }) => (
+                <tr key={run.run_id}>
+                  <td data-name>{agent}</td>
+                  <td data-label="State"><StatusPill status={run.status} /></td>
+                  <td data-label="Looked at">{run.completed_count} of {run.company_count}</td>
+                  <td data-label="Found">{run.review_count} {run.review_count === 1 ? found.replace(/s$/, "") : found}</td>
+                  <td className="mono" data-label="Started">{when(run.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The head of a card: the agent, whether it runs by itself, and one line of what it does. */
+function CardHead({ name, on, children }: { name: string; on: boolean | null; children: ReactNode }) {
+  return (
+    <>
+      <header className="ba-head"><h2>{name}</h2>{on !== null && <span className="chip" data-on={on || undefined}>{on ? "On" : "Off"}</span>}</header>
+      <p className="ba-what">{children}</p>
+    </>
+  );
+}
+
+/** The foot of a card: a scan on request, and when the last one was. */
+function CardFoot({ label, busy, onScan, last, read }: { label: string; busy: boolean; onScan: () => void; last: RunManifest | undefined; read: boolean }) {
+  return (
+    <div className="ba-foot">
+      <button type="button" className="secondary" onClick={onScan} disabled={busy} aria-busy={busy}><Icon name="Start" />{label}</button>
+      <span className="muted">{last ? `Last scan ${when(last.created_at)}` : read ? "No scan yet" : ""}</span>
+    </div>
+  );
+}
+
+function TaxonomyResearcherPanel({ onScan }: { onScan: () => void }) {
   const [schedule, setSchedule] = useState<TaxonomyResearcherScheduleConfig | null>(null);
   const [taxonomies, setTaxonomies] = useState<Taxonomy[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -84,7 +149,6 @@ function TaxonomyResearcherPanel() {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useRefreshWhileRunning(pastRuns, () => void loadPastRuns());
 
   async function refresh() {
     const s = (await api.getTaxonomyResearcherSchedule()) as TaxonomyResearcherScheduleConfig;
@@ -131,6 +195,7 @@ function TaxonomyResearcherPanel() {
       const res = await api.startTaxonomyResearcherRun({ taxonomy_ids: scopeAll ? null : selectedIds });
       setRunId(res.run_id);
       await loadPastRuns();
+      onScan();
     } catch (err) {
       setError(apiMessage(err));
     } finally {
@@ -145,20 +210,38 @@ function TaxonomyResearcherPanel() {
     const r = (await api.listRuns("taxonomy_research")) as { runs: RunManifest[] };
     setPastRuns(r.runs);
     setRunsRead(true);
+    onScan();
   }
 
   function toggleId(id: string) {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
+  const scope = (
+    <Fold title="What it scans" summary={scopeAll ? "All ratified taxonomies" : `${selectedIds.length} chosen`}>
+      <label className="checkbox-label">
+        <input type="checkbox" checked={scopeAll} onChange={(e) => setScopeAll(e.target.checked)} />
+        Scan all ratified taxonomies
+      </label>
+      {!scopeAll && (
+        <div className="inline-fields">
+          {taxonomies.filter((t) => t.status === "ratified").map((t) => (
+            <label className="checkbox-label" key={t.taxonomy_id}>
+              <input type="checkbox" checked={selectedIds.includes(t.taxonomy_id)} onChange={() => toggleId(t.taxonomy_id)} />
+              {t.name}
+            </label>
+          ))}
+          {taxonomies.filter((t) => t.status === "ratified").length === 0 && <p className="muted">No ratified taxonomies yet.</p>}
+        </div>
+      )}
+    </Fold>
+  );
   return (
     <div>
-      <h2>Taxonomy Researcher</h2>
-      <p className="help-text">
-        Re-derives each ratified taxonomy from current authority sources and proposes a new draft when new
-        activities appear. It never ratifies: review its proposals in <a href="#/rdLab">Themes &amp; Radar</a> before a run uses them.
-      </p>
-      {unread && <LoadError what="The schedule and the past runs" error={unread} onRetry={load} />}
+      <CardHead name="Taxonomy Researcher" on={schedule ? schedule.enabled : null}>
+        Looks for new activities in each approved taxonomy and suggests a draft. It never approves one: check the suggestions in <a href="#/rdLab">Themes &amp; Radar</a>.
+      </CardHead>
+      {unread && <LoadError what="The schedule and the past scans" error={unread} onRetry={load} />}
       {error && <p className="error-text" role="alert">{error}</p>}
 
       {schedule && (
@@ -168,49 +251,21 @@ function TaxonomyResearcherPanel() {
             onEnabled={(enabled) => { setSchedule({ ...schedule, enabled }); setSaved(false); }}
             onHours={(interval_hours) => { setSchedule({ ...schedule, interval_hours }); setSaved(false); setIntervalError(null); }}
           />
-          <label className="checkbox-label">
-            <input type="checkbox" checked={scopeAll} onChange={(e) => setScopeAll(e.target.checked)} />
-            Scan all ratified taxonomies
-          </label>
-          {!scopeAll && (
-            <div className="inline-fields">
-              {taxonomies
-                .filter((t) => t.status === "ratified")
-                .map((t) => (
-                  <label className="checkbox-label" key={t.taxonomy_id}>
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.includes(t.taxonomy_id)}
-                      onChange={() => toggleId(t.taxonomy_id)}
-                    />
-                    {t.name}
-                  </label>
-                ))}
-              {taxonomies.filter((t) => t.status === "ratified").length === 0 && (
-                <p className="muted">No ratified taxonomies yet.</p>
-              )}
-            </div>
-          )}
-          <button className="secondary" onClick={saveSchedule} disabled={busy} aria-busy={busy}><Icon name="Save" />
-            Save schedule
-          </button>
-          {saved && <span className="status-text" role="status"> Saved.</span>}
-          {schedule.last_run_id && <p className="muted">Last scheduled run: {schedule.last_run_id}</p>}
+          {scope}
+          <div className="ba-save">
+            <button className="secondary" onClick={saveSchedule} disabled={busy} aria-busy={busy}><Icon name="Save" />Save schedule</button>
+            {saved && <span className="status-text" role="status">Saved.</span>}
+          </div>
         </div>
       )}
 
       <div className="ba-part">
-        <div className="section-heading">
-          <h2>Scans</h2>
-          <button onClick={runNow} disabled={busy} aria-busy={busy}><Icon name="Start" />
-            Scan now
-          </button>
-        </div>
+        <CardFoot label="Scan now" busy={busy} onScan={runNow} last={pastRuns[0]} read={runsRead && !unread} />
         {runId && (
           <>
-            <RunProgress runId={runId} runType="taxonomy_research" />
+            <RunProgress runId={runId} runType="taxonomy_research" quiet />
             <div className="toolbar">
-              <button onClick={refreshResults}><Icon name="Refresh" />Refresh results</button>
+              <button className="secondary" onClick={refreshResults}><Icon name="Refresh" />Refresh results</button>
             </div>
           </>
         )}
@@ -240,40 +295,12 @@ function TaxonomyResearcherPanel() {
             </table>
           </div>
         )}
-        <h3>Past scans</h3>
-        {runsRead && !unread && pastRuns.length === 0 && <p className="muted">No taxonomy research runs yet.</p>}
-        {pastRuns.length > 0 && (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Run ID</th>
-                  <th>Status</th>
-                  <th>Scanned</th>
-                  <th>Proposed</th>
-                  <th>Created</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pastRuns.map((r) => (
-                  <tr key={r.run_id}>
-                    <td>{r.run_id}</td>
-                    <td><StatusPill status={r.status} /></td>
-                    <td>{r.completed_count}/{r.company_count}</td>
-                    <td>{r.review_count}</td>
-                    <td className="mono">{when(r.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </div>
     </div>
   );
 }
 
-function CalibrationPanel() {
+function CalibrationPanel({ onScan }: { onScan: () => void }) {
   const [schedule, setSchedule] = useState<CalibrationScheduleConfig | null>(null);
   const [pastRuns, setPastRuns] = useState<RunManifest[]>([]);
   const [runsRead, setRunsRead] = useState(false); // an empty list means "no runs" only after it was read
@@ -290,7 +317,6 @@ function CalibrationPanel() {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useRefreshWhileRunning(pastRuns, () => void loadPastRuns());
 
   async function refresh() {
     const s = (await api.getCalibrationSchedule()) as CalibrationScheduleConfig;
@@ -330,6 +356,7 @@ function CalibrationPanel() {
       const res = await api.startCalibrationRun();
       setRunId(res.run_id);
       await loadPastRuns();
+      onScan();
     } catch (err) {
       setError(apiMessage(err));
     } finally {
@@ -344,16 +371,15 @@ function CalibrationPanel() {
     const r = (await api.listRuns("calibration")) as { runs: RunManifest[] };
     setPastRuns(r.runs);
     setRunsRead(true);
+    onScan();
   }
 
   return (
     <div>
-      <h2>Calibration Agent</h2>
-      <p className="help-text">
-        Flags a thematic-universe verdict as possibly stale when a document for that company is dated after the
-        verdict was made (its publication date, or a fetch time its source reports). A flag doesn't mean the verdict is wrong, and the agent never re-classifies or edits a match.
-      </p>
-      {unread && <LoadError what="The schedule and the past runs" error={unread} onRetry={load} />}
+      <CardHead name="Calibration Agent" on={schedule ? schedule.enabled : null}>
+        Marks an earlier theme verdict as possibly out of date when a newer document of that company exists. It never changes a verdict: a person decides.
+      </CardHead>
+      {unread && <LoadError what="The schedule and the past scans" error={unread} onRetry={load} />}
       {error && <p className="error-text" role="alert">{error}</p>}
 
       {schedule && (
@@ -363,26 +389,20 @@ function CalibrationPanel() {
             onEnabled={(enabled) => { setSchedule({ ...schedule, enabled }); setSaved(false); }}
             onHours={(interval_hours) => { setSchedule({ ...schedule, interval_hours }); setSaved(false); setIntervalError(null); }}
           />
-          <button className="secondary" onClick={saveSchedule} disabled={busy} aria-busy={busy}><Icon name="Save" />
-            Save schedule
-          </button>
-          {saved && <span className="status-text" role="status"> Saved.</span>}
-          {schedule.last_run_id && <p className="muted">Last scheduled run: {schedule.last_run_id}</p>}
+          <div className="ba-save">
+            <button className="secondary" onClick={saveSchedule} disabled={busy} aria-busy={busy}><Icon name="Save" />Save schedule</button>
+            {saved && <span className="status-text" role="status">Saved.</span>}
+          </div>
         </div>
       )}
 
       <div className="ba-part">
-        <div className="section-heading">
-          <h2>Scans</h2>
-          <button onClick={runNow} disabled={busy} aria-busy={busy}>
-            Check now
-          </button>
-        </div>
+        <CardFoot label="Check now" busy={busy} onScan={runNow} last={pastRuns[0]} read={runsRead && !unread} />
         {runId && (
           <>
-            <RunProgress runId={runId} runType="calibration" />
+            <RunProgress runId={runId} runType="calibration" quiet />
             <div className="toolbar">
-              <button onClick={refreshResults}><Icon name="Refresh" />Refresh results</button>
+              <button className="secondary" onClick={refreshResults}><Icon name="Refresh" />Refresh results</button>
             </div>
           </>
         )}
@@ -412,34 +432,6 @@ function CalibrationPanel() {
                     <td>{new Date(f.old_generated_at).toLocaleString()}</td>
                     <td>{new Date(f.newest_document_at).toLocaleString()}</td>
                     <td>{f.reason}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <h3>Past scans</h3>
-        {runsRead && !unread && pastRuns.length === 0 && <p className="muted">No calibration runs yet.</p>}
-        {pastRuns.length > 0 && (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Run ID</th>
-                  <th>Status</th>
-                  <th>Scanned</th>
-                  <th>Flags</th>
-                  <th>Created</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pastRuns.map((r) => (
-                  <tr key={r.run_id}>
-                    <td>{r.run_id}</td>
-                    <td><StatusPill status={r.status} /></td>
-                    <td>{r.completed_count}/{r.company_count}</td>
-                    <td>{r.review_count}</td>
-                    <td className="mono">{when(r.created_at)}</td>
                   </tr>
                 ))}
               </tbody>

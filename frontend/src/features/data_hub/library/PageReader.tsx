@@ -51,8 +51,10 @@ function ReadText({ text, page, mark }: { text: string; page: number; mark: stri
   const markedInHead = head !== "" && markedParts(head, mark).some((p) => p.marked) && !markedParts(body, mark).some((p) => p.marked);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.querySelector("mark")?.scrollIntoView?.({ block: "center" }); }, [text, mark]);
+  const missing = mark !== "" && !markedParts(text, mark).some((p) => p.marked);
   return (
     <>
+      {missing && <p className="muted" role="status">The passage was not found word for word on this page.</p>}
       {head && <Fold key={`${page}:${markedInHead}`} title="File header" summary="Machine-readable head of the filing" open={markedInHead}><pre className="lib-head">{head}</pre></Fold>}
       <div className="lib-text" ref={box} tabIndex={0} role="region" aria-label={`Text of page ${page}`}><Marked text={body} mark={mark} /></div>
     </>

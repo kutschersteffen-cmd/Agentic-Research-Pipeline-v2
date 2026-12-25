@@ -42,7 +42,8 @@ const MOVED: [string, string][] = [
 function refineMoved(path: string): string | null {
   const [, agent, refine, kind, id] = path.split("/");
   if (agent !== "agent" || refine !== "refine") return null;
-  return kind === "rfp" && id ? `#/agent?mode=rfp&project=${id}` : kind ? null : "#/agent";
+  if (!id) return "#/agent"; // `refine`, `refine/rfp` and `refine/deck` without an id
+  return kind === "rfp" ? `#/agent?mode=rfp&project=${id}` : null;
 }
 
 const OLD_REVIEW = "#/review";

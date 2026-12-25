@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation, useSearchParams } from "react-router-dom";
-import { api, fetchFile } from "../../../api/client";
+import { api } from "../../../api/client";
 import { FileLink } from "../../../components/FileLink";
 import { Icon } from "../../../components/Icon";
 import { previousMonth } from "../../../lib/holdings";
@@ -125,7 +125,7 @@ function StepsBar({ at }: { at: number }) {
   );
 }
 
-/** Where the file is dropped or chosen; the template, or an example made from it, stands next to it. */
+/** Where the file is dropped or chosen; the template stands next to it. */
 function DropArea({ feed, file, onFile }: { feed: FileFeed; file: File | null; onFile: (file: File | null) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -141,8 +141,7 @@ function DropArea({ feed, file, onFile }: { feed: FileFeed; file: File | null; o
       <p>CSV or Excel with {needed}. If a column has another name, ARP asks.</p>
       <input ref={input} type="file" aria-label="File" accept=".csv,.xlsx" className="visually-hidden" tabIndex={-1} onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
       <span className="dh-drop-actions">
-        <button type="button" className="btn-primary" onClick={() => input.current?.click()}><Icon name="Upload" />{file ? "Choose another file" : "Choose a file"}</button>
-        <button type="button" className="secondary" onClick={() => void exampleFile(feed).then(onFile)}>Use example file</button>
+        <button type="button" className={file ? "secondary" : "btn-primary"} onClick={() => input.current?.click()}><Icon name="Upload" />{file ? "Choose another file" : "Choose a file"}</button>
         <Template feed={feed} />
       </span>
     </div>
@@ -151,12 +150,6 @@ function DropArea({ feed, file, onFile }: { feed: FileFeed; file: File | null; o
 
 const templateUrl = (feed: FileFeed) => feed === "security_master" ? api.securityMasterTemplateUrl() : feed === "esg" ? api.esgTemplateUrl("xlsx") : api.holdingsTemplateUrl(feed === "index" ? "index" : "portfolio", "xlsx");
 const templateName = (feed: FileFeed, what: string) => `${feed}-${what}.${feed === "security_master" ? "csv" : "xlsx"}`;
-
-/** The template of the feed, as a file the person could have chosen. */
-async function exampleFile(feed: FileFeed): Promise<File> {
-  const { blob } = await fetchFile(templateUrl(feed));
-  return new File([blob], templateName(feed, "example"));
-}
 
 const Template = ({ feed }: { feed: FileFeed }) => <FileLink className="button-link secondary" url={templateUrl(feed)} name={templateName(feed, "template")}><Icon name="Download" />Download template</FileLink>;
 

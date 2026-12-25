@@ -13,6 +13,7 @@ export function RunProgress({
   runType = "theme",
   onFinish,
   onManifest,
+  quiet = false,
 }: {
   runId: string;
   pollMs?: number;
@@ -22,6 +23,8 @@ export function RunProgress({
   onFinish?: () => void;
   /** Called with each manifest a poll loads. */
   onManifest?: (m: RunManifest) => void;
+  /** Its buttons stand as secondary ones, for a card whose one blue button is somewhere else. */
+  quiet?: boolean;
 }) {
   const [manifest, setManifest] = useState<RunManifest | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
@@ -165,12 +168,12 @@ export function RunProgress({
       {(canCancel || canResume) && (
         <div className="toolbar">
           {canCancel && (
-            <button onClick={cancelRun} disabled={actionBusy || cancelling} aria-busy={actionBusy}><Icon name="Stop" />
+            <button className={quiet ? "secondary" : undefined} onClick={cancelRun} disabled={actionBusy || cancelling} aria-busy={actionBusy}><Icon name="Stop" />
               Cancel run
             </button>
           )}
           {canResume && (
-            <button onClick={resumeRun} disabled={actionBusy} aria-busy={actionBusy}><Icon name="Start" />
+            <button className={quiet ? "secondary" : undefined} onClick={resumeRun} disabled={actionBusy} aria-busy={actionBusy}><Icon name="Start" />
               Resume run
             </button>
           )}

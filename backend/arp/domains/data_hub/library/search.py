@@ -50,6 +50,7 @@ class LibraryValue(BaseModel):
     unit: str | None
     year: int | None
     page: int | None
+    basis: str = ""  # what the value is about within its field, e.g. a pay element or a segment
     status: ValueStatus
     doc_id: str | None
     document: str | None
@@ -142,7 +143,7 @@ def value_rows(session: Session, facts: list[tuple[m.CompanyFact, m.FieldObserva
         out.append(LibraryValue(
             fact_id=f.id, field_id=f.field_id, field=fields.get(f.field_id, f.field_id), company_id=f.company_id,
             company=names[f.company_id], value=f.value, unit=o.unit or f.canonical_unit, year=f.period_end.year if f.period_end else None,
-            page=cite.page if cite else None, status=STATUS_OF[f.status], doc_id=cite.doc_id if cite else None, document=title))
+            page=cite.page if cite else None, basis=o.basis or "", status=STATUS_OF[f.status], doc_id=cite.doc_id if cite else None, document=title))
     return out
 
 

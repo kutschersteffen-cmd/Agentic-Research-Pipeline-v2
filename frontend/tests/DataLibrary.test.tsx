@@ -145,7 +145,7 @@ describe("a document and a value (AC-62, AC-66)", () => {
 
   it("a value in the panel shows its place in the text (new-screens AC-38)", async () => {
     open("/library/document/d1");
-    fireEvent.click(await screen.findByRole("button", { name: "Scope 3 emissions, 2024" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Scope 3 emissions/ }));
     await waitFor(() => expect(where().get("page")).toBe("2"));
     expect(where().get("mark")).toBe(QUOTE);
     await waitFor(() => expect(document.querySelector(".lib-text mark")?.textContent).toBe("Scope 3 emissions\nwere reduced by 10.6%."));
@@ -158,6 +158,29 @@ describe("a document and a value (AC-62, AC-66)", () => {
     expect(fold.open).toBe(false);
     expect(fold.textContent).toContain("0001234567 ACCESSION 2026");
     expect(document.querySelector(".lib-text")!.textContent!.startsWith("UNITED STATES SECURITIES AND EXCHANGE COMMISSION")).toBe(true);
+  });
+
+  it("a value row shows the value in bold with its field and entry below, marks the pressed row and says when the quote is not on the page (new-screens AC-54)", async () => {
+    const row = { ...value, field: "severance_cap", value: "cash" };
+    const rows = [{ ...row, fact_id: 7, basis: "Base Salary" }, { ...row, fact_id: 8, basis: "Bonus" }];
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL((input instanceof Request ? input.url : String(input)), "http://localhost");
+      if (url.pathname === "/api/data-hub/library/documents/d1") return json({ ...doc(1), pages: 3, source_url: null, file_url: null, value_rows: rows, used_by: [] });
+      if (url.pathname === "/api/data-hub/library/values/8") return json({ ...rows[1], document: "Report 1", quote: "This sentence is not on the page.", withdrawn: false, current_fact_id: null, review: null, used_by: [] });
+      return base(input, init);
+    });
+    open("/library/document/d1");
+    const pane = within(await screen.findByRole("tabpanel", { name: "Document" }));
+    const first = await pane.findByRole("button", { name: /Base Salary/ });
+    expect(first.querySelector("strong")?.textContent).toBe("cash");
+    expect(first.textContent).toContain("Severance cap, Base Salary"); // words, not the code
+    expect(first.getAttribute("aria-pressed")).toBe("false");
+    const second = pane.getByRole("button", { name: /Bonus/ });
+    fireEvent.click(second);
+    await waitFor(() => expect(second.getAttribute("aria-pressed")).toBe("true"));
+    expect(first.getAttribute("aria-pressed")).toBe("false");
+    expect(await screen.findByText("The passage was not found word for word on this page.")).toBeTruthy();
   });
 
   it("opens the file header when the marked passage is inside it, and shows all text without the cover words", async () => {

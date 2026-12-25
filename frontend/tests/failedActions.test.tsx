@@ -70,7 +70,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 const RUN = { run_id: "r1", run_type: "calibration", status: "running", company_count: 2, completed_count: 1, failed_count: 0, review_count: 0, estimated_cost_usd: 0, input_tokens: 0, output_tokens: 0 };
 
-it.each([["Taxonomy", /Scan now/, "No taxonomy research runs yet."], ["Calibration", /Check now/, "No calibration runs yet."]])("Background Agents, %s: the empty list, a refused save and a refused start", async (tab, start, empty) => {
+it.each([["Taxonomy", /Scan now/, "No scan yet"], ["Calibration", /Check now/, "No scan yet"]])("Background Agents, %s: the empty list, a refused save and a refused start", async (tab, start, empty) => {
   serve({
     "GET /api/runs?": { runs: [] }, "GET /api/taxonomies": { taxonomies: [] },
     "GET /api/taxonomy-researcher/schedule": { enabled: false, interval_hours: 24, taxonomy_ids: null },

@@ -34283,6 +34283,11 @@
    },
    "LibraryValuePage": {
     "properties": {
+     "basis": {
+      "default": "",
+      "title": "Basis",
+      "type": "string"
+     },
      "company": {
       "title": "Company",
       "type": "string"
@@ -34742,6 +34747,11 @@
    },
    "LibraryValue": {
     "properties": {
+     "basis": {
+      "default": "",
+      "title": "Basis",
+      "type": "string"
+     },
      "company": {
       "title": "Company",
       "type": "string"

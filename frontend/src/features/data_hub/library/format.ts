@@ -84,3 +84,6 @@ export const counted: Record<Kind, (n: number) => string> = {
   results: (n) => count(n, "result", "results"),
   lists: (n) => count(n, "list", "lists"),
 };
+
+/** A field that has no name of its own stands as its code (`severance_cap`): shown as words. */
+export const fieldWords = (field: string): string => /^[a-z0-9]+(_[a-z0-9]+)+$/.test(field) ? field.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : field;

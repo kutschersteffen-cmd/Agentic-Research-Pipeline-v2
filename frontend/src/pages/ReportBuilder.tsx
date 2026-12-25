@@ -617,7 +617,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
     <div className="page scr-page scr-flat">
     <div className="page-body">
 
-      <details className="plan-by-hand" ref={byHand}>
+      <details className="plan-by-hand" ref={byHand} data-empty={reports?.length === 0 || undefined}>
       <summary>Build the plan by hand</summary>
       <section className="card">
         <h2>1. Content</h2>

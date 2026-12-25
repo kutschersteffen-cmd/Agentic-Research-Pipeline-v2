@@ -27586,6 +27586,11 @@ export interface components {
         };
         /** LibraryValuePage */
         LibraryValuePage: {
+            /**
+             * Basis
+             * @default
+             */
+            basis: string;
             /** Company */
             company: string;
             /**
@@ -27732,6 +27737,11 @@ export interface components {
         };
         /** LibraryValue */
         LibraryValue: {
+            /**
+             * Basis
+             * @default
+             */
+            basis: string;
             /** Company */
             company: string;
             /**

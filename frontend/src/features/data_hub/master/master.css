@@ -37,4 +37,4 @@
 .sm-cards { display: grid; gap: 12px; }
 .sm-cards .card h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; }
 .sm-cards .sm-facts { max-width: none; }
-@media (max-width: 899px) { .sm-company { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1279px) { .sm-company { grid-template-columns: minmax(0, 1fr); } .sm-cards { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }

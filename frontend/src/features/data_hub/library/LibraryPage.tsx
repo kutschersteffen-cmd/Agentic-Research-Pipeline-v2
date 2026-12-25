@@ -156,7 +156,7 @@ function LibraryFilters({ kind, status, company, run, change }: {
   const results = (runs.data?.results.rows ?? []).filter((r) => FINISHED.includes(r.status) || r.run_id === run).map((r) => ({ value: r.run_id, label: `${r.name} · ${dateText(r.created_at)}` }));
   return (
     <FilterButton groups={[
-      { name: "Company", options: companies, value: company, onChange: (c) => change({ company: c }), onType: setTyped, searching: hits.isFetching },
+      { name: "Company", options: companies, value: company, onChange: (c) => change({ company: c }), onType: setTyped, searching: hits.isFetching, none: typed.trim() ? undefined : "Type a name to find a company." },
       { name: "Result", options: results, value: run, onChange: (r) => change({ run: r }) },
       ...(kind && STATUSES[kind].length > 0 ? [{ name: "Status", options: STATUSES[kind].map((s) => ({ value: s, label: s })), value: status, onChange: (s: string | null) => change({ status: s }) }] : []),
     ]} />

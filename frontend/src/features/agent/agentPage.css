@@ -308,16 +308,27 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 
 /* Background agents: one card per agent; inside it plain parts, never a card in a card. */
 .ba-page { display: grid; gap: 16px; align-content: start; }
-.ba-card h2 { margin: 0 0 4px; font-size: 16px; }
-.ba-card .help-text { max-width: 70ch; }
+.ba-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 899px) { .ba-cards { grid-template-columns: minmax(0, 1fr); } }
+.scr-page .ba-cards > .card.ba-card { margin: 0; padding-top: 18px; border-top: 1px solid var(--arp-line); } /* the page rule that spaces a card below another one would push the second down */
+.ba-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ba-card h2 { margin: 0; font-size: 16px; }
+.ba-what { margin: 4px 0 0; color: var(--arp-ink2); font-size: 13px; }
+.ba-head .chip[data-on] { color: var(--arp-ink); }
+.ba-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ba-foot .muted { font-size: 13px; }
+.ba-save { display: flex; align-items: center; gap: 8px 12px; }
+.ba-past { display: grid; gap: 8px; }
+.ba-past h2 { margin: 0; font-size: 14px; }
 .ba-part { display: grid; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--arp-line); }
-.ba-part > h3, .ba-part .section-heading h2 { margin: 0; font-size: 14px; }
 .ba-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .ba-field > span { min-width: 120px; color: var(--arp-ink); }
 .ba-part > button { justify-self: start; }
 
 /* Standard reports: four cards to choose from, the form of the chosen one, the files made on this visit. */
-.sr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 20px; }
+.sr-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 20px; }
+@media (max-width: 1279px) { .sr-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 519px) { .sr-cards { grid-template-columns: minmax(0, 1fr); } }
 .sr-card { display: grid; align-content: start; justify-items: start; gap: 4px; height: auto; padding: 12px 14px; text-align: left; white-space: normal; }
 .sr-card strong { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .sr-card span { color: var(--arp-ink2); font-size: 13px; font-weight: 400; }
@@ -325,3 +336,5 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .sr-file { display: grid; gap: 4px; }
 .sr-file > span { color: var(--arp-ink2); font-size: 13px; }
 .sr-made { margin-top: 24px; }
+
+.plan-by-hand[data-empty]:not([open]) > summary { display: none; } /* the empty page has its own button that opens it */

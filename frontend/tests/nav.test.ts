@@ -109,5 +109,7 @@ test("new-screens slice 8: Argus Documents and the Refine screen are gone and th
   assert.equal(redirectHash("#/agent/refine/rfp/p7"), "#/agent?mode=rfp&project=p7");
   // a deck stays at its own address: Agent ARP moves one that belongs to a presentation, and a deck of the report builder has no other place
   assert.equal(redirectHash("#/agent/refine/deck/d1"), null);
+  assert.equal(redirectHash("#/agent/refine/rfp"), "#/agent"); // no id: nothing to open
+  assert.equal(redirectHash("#/agent/refine/deck"), "#/agent");
   assert.equal(redirectHash("#/agent"), null);
 });
