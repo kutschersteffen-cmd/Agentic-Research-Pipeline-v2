@@ -445,9 +445,11 @@ def _start_and_finish_run(w):
         assert row.count(), "the run is not listed"
         return _row(row)
 
-    @w.step("Glasbox of the run: 1/1 on every stage", fresh=True)
+    @w.step("Glasbox of the run: every step done for every company", fresh=True)
     def _():
         w.go(f"#/argus/glasbox/{state['run']}")
-        stages = re.findall(r"0\d [A-Z][a-z]+ \d+/\d+ done", w.text())
-        assert stages and all(re.search(r"(\d+)/\1 done", s) for s in stages), f"stages: {stages}"
+        steps = page.get_by_role("list", name="Steps").get_by_role("listitem")
+        steps.first.wait_for()
+        stages = [" ".join(s.split()) for s in steps.all_inner_texts()]  # "Load 1 of 1 company"
+        assert stages and all(re.search(r"(\d+) of \1 compan", s) for s in stages), f"steps: {stages}"
         return ", ".join(stages)
