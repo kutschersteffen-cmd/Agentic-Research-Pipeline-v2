@@ -4,7 +4,7 @@
 .ledger .wb-fold-body { --scroll-h: 380px; container: overview / inline-size; font-size: 14px; }
 .ledger :is(th, td) { overflow-wrap: normal; } /* a narrow table scrolls sideways instead of breaking its words */
 .ledger-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; }
-.app-main .wb-page .ledger-all { height: 32px; min-width: 88px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); font-size: 13px; }
+.app-main .wb-page .ledger-all { height: 32px; min-width: 88px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); font-size: var(--text-control); }
 .ledger-missing { margin: 12px 0; font-size: 13px; }
 .ledger-section h3 { margin: var(--s-4) 0 var(--s-2); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 /* An indicator is a whole question: it wraps, so Period and Value stay on screen (F4-11). */
@@ -18,7 +18,6 @@
 .wb-page :is(.ledger, .transition-check) .table-wrap { margin: 0; }
 .wb-page :is(.ledger, .transition-check) .data-table { font-size: 14px; }
 .wb-page :is(.ledger, .transition-check) .data-table :is(th, td) { padding: 6px 10px 6px 0; }
-.wb-page :is(.ledger, .transition-check) .data-table thead th { font: 400 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .wb-page :is(.ledger, .transition-check) .data-table tbody th { border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink); font: inherit; letter-spacing: 0; text-align: left; text-transform: none; white-space: nowrap; }
 .wb-page :is(.ledger, .transition-check) .data-table td .mono, .wb-page :is(.ledger, .transition-check) .data-table td.mono { font: inherit; font-variant-numeric: tabular-nums; }
 .wb-page .transition-check { margin: 0; padding: 0; }

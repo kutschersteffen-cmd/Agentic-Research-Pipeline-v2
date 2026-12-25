@@ -156,13 +156,13 @@
   gap: 5px;
   height: 32px;
   min-height: 32px;
-  padding: 0 12px;
+  padding: 0 10px;
   margin: 0;
   border: 1px solid var(--arp-btn);
   border-radius: var(--r-sm);
   background: var(--arp-btn);
   color: var(--arp-onBtn);
-  font: 500 13px/1 var(--font-sans);
+  font: 500 var(--text-control)/1 var(--font-sans);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -181,13 +181,13 @@
   gap: 5px;
   height: 32px;
   min-height: 32px;
-  padding: 0 12px;
+  padding: 0 10px;
   margin: 0;
   border: 1px solid var(--arp-ghostEdge);
   border-radius: var(--r-sm);
   background: transparent;
   color: var(--arp-ink);
-  font: 500 13px/1 var(--font-sans);
+  font: 500 var(--text-control)/1 var(--font-sans);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -203,11 +203,11 @@
 }
 
 /* One primary colour in Argus: the older teal primary of a plain button reads as a second one. */
-:where(.ag-pd-main) button { min-height: 32px; padding: 5px 12px; background: var(--arp-btn); color: var(--arp-onBtn); font: 500 13px/1.4 var(--font-sans); }
+:where(.ag-pd-main) button { min-height: 32px; padding: 5px 10px; background: var(--arp-btn); color: var(--arp-onBtn); font: 500 var(--text-control)/1.4 var(--font-sans); }
 :where(.ag-pd-main) button:where(:hover:not(:disabled)) { background: var(--arp-btn); opacity: 0.92; }
 .ag-pd-main button.secondary { border-color: var(--arp-ghostEdge); color: var(--arp-ink); }
 .ag-pd-main button.secondary:hover:not(:disabled) { border-color: var(--arp-ghostEdge); background: var(--arp-hover); }
-.ag-pd-main .scr-actions button { min-height: 32px; margin: 0; padding: 0 12px; border-radius: var(--r-sm); font: 500 13px/1 var(--font-sans); }
+.ag-pd-main .scr-actions button { min-height: 32px; margin: 0; padding: 0 10px; border-radius: var(--r-sm); font: 500 var(--text-control)/1 var(--font-sans); }
 
 /* A row header is a cell, not a column head. */
 .ag-pd-main :is(table.plain-table, table.data-table) tbody th[scope="row"] {
@@ -296,7 +296,7 @@
   padding: 4px 10px;
   border: 1px solid var(--arp-ghostEdge);
   border-radius: var(--r-sm);
-  font: 500 13px/1.2 var(--font-sans);
+  font: 500 var(--text-control)/1.2 var(--font-sans);
 }
 
 .ag-pd-main .gb-toolbar a:not(.button-link):hover {

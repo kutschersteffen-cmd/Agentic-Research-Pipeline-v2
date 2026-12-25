@@ -17,9 +17,9 @@ test("F12: a 10-K code reads as an annual report, named for its SEC form", () =>
 
 test("F6: the panel border is lighter than the ground (graphite, 2026-11-30)", () => assert.match(css, /--panel-border: var\(--arp-cardEdge\);/));
 
-test("F7: a press dips the control", () => {
-  assert.match(css, /button:active:not\(:disabled\), a\.button-link:active \{ scale: 0\.97; \}/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ button, a\.button-link \{ transition-property: background, border-color, color; \}/);
+test("F7: a press moves the control 1px down, not under reduced motion", () => {
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{ :is\(button, a\.button-link\):active:not\(:disabled\) \{ translate: 0 1px; \} \}/);
+  assert.doesNotMatch(css, /scale: 0\.97/);
 });
 
 test("F2: no amber wash on a waiting Argus row", () => assert.doesNotMatch(css, /\.argus-row-await > \*/));

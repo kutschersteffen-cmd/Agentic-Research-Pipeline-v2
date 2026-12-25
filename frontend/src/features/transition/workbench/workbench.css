@@ -11,7 +11,6 @@
 /* Tables: the app's plain table with a chosen row over its full width. */
 .swb .plain-table { table-layout: fixed; border-collapse: separate; }
 .swb .plain-table :is(th, td) { box-sizing: border-box; padding: 0 10px; vertical-align: middle; }
-.swb .plain-table thead th { height: 32px; }
 .swb .plain-table tbody tr[tabindex]:hover > td { background: var(--arp-hover); }
 .swb .plain-table tbody tr[aria-selected="true"] > td { background: var(--arp-sel); font-weight: 400; }
 .swb-window td { overflow: hidden; text-overflow: ellipsis; }
@@ -79,7 +78,6 @@
 .swb-types legend { padding: 0; }
 .swb-types p { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 20px; }
 .swb-types label { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 22px; }
-.swb-types input[type="checkbox"] { width: 14px; height: 14px; margin: 0; }
 .swb-form > .toolbar { position: sticky; bottom: -14px; margin: 0; padding: 10px 0 14px; background: var(--arp-ground); }
 
 /* One field in a window over the list. Its buttons stay at the lower edge, the rest scrolls. */
@@ -98,7 +96,7 @@ dialog.modal-panel:has(> .modal-body > .swb-field) { width: min(820px, 100% - 48
 .swb-field > .swb-details { grid-template-columns: repeat(4, minmax(0, auto)); justify-content: space-between; gap: 20px 24px; margin: 0 0 24px; }
 .swb-field .swb-details .swb-wide dd, .swb-field .swb-details .swb-wide .swb-word { max-width: 70ch; font-size: 16px; line-height: 26px; }
 .swb-field > .swb-more-read { margin: 0 0 14px; padding-top: 20px; font-size: 16px; }
-.swb-field .swb-form textarea { font-size: 15px; line-height: 24px; }
+.swb-field .swb-form textarea { font-size: var(--text-control); line-height: 24px; }
 .swb-field .swb-types { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 /* More settings: groups with a hairline above each, no boxes. */
@@ -112,7 +110,8 @@ dialog.modal-panel:has(> .modal-body > .swb-field) { width: min(820px, 100% - 48
 .swb-group p { margin: 0; font-size: 13px; line-height: 20px; }
 .swb-group > .error-text { margin-top: -8px; }
 .swb-form .swb-check { display: flex; align-items: flex-start; gap: 8px; }
-.swb-form .swb-check input { flex: none; width: 14px; height: 14px; margin: 3px 0 0; }
+.swb-form .swb-check input { flex: none; margin: 3px 0 0; }
+.swb-form .swb-check input[type="radio"] { width: 14px; height: 14px; }
 .swb-form .swb-check:has(input:disabled) { color: var(--arp-ink3); }
 .swb-form .swb-percent { display: grid; grid-template-columns: minmax(0, 1fr) 76px 14px; align-items: center; gap: 8px; }
 .swb-percent input { text-align: right; }
@@ -129,7 +128,7 @@ dialog.modal-panel:has(> .modal-body > .swb-field) { width: min(820px, 100% - 48
 .swb .swb-order button { width: 28px; height: 28px; min-height: 0; margin: 0; padding: 0; color: var(--arp-ink); font-size: 14px; }
 .swb .swb-order button[aria-disabled="true"] { color: var(--arp-ink3); cursor: default; }
 .swb-form .swb-group .swb-words { align-items: center; }
-.swb-form .swb-group .swb-words input { width: 210px; height: 28px; min-height: 0; font-size: 13px; }
+.swb-form .swb-group .swb-words input { width: 210px; height: 28px; min-height: 0; font-size: var(--text-control); }
 .swb-regimes { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 #main .swb-sectors { height: 165px; } /* five rows of 33 px */
 .swb-form .swb-sectors .swb-check { align-items: center; min-height: 32px; border-bottom: 1px solid var(--arp-line); cursor: pointer; }
@@ -150,11 +149,11 @@ dialog.modal-panel:has(> .modal-body > .swb-field) { width: min(820px, 100% - 48
 .swb-form .swb-file { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; line-height: 32px; overflow-wrap: anywhere; }
 .swb-form .swb-file input { width: 1px; }
 .swb-file-button { color: var(--arp-teal); cursor: pointer; }
-.swb-file:focus-within .swb-file-button { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+.swb-file:focus-within .swb-file-button { outline: var(--focus-ring); outline-offset: 0; border-radius: var(--r-sm); }
 .swb-library :is(th, td):nth-child(2) { width: 180px; }
 .swb-library td { overflow: hidden; text-overflow: ellipsis; }
 .swb-form .swb-library label { display: inline; cursor: pointer; }
-.swb-form .swb-library input { width: 14px; height: 14px; margin: 0 8px 0 0; vertical-align: -2px; }
+.swb-form .swb-library input { margin: 0 8px 0 0; }
 .swb-steps { margin: 12px 0; }
 .swb-steps :is(th, td):nth-child(2) { width: 170px; }
 /* Rules. */
@@ -234,7 +233,6 @@ dialog.modal-panel:has(> .modal-body > .swb-field) { width: min(820px, 100% - 48
 .swb-form .defs-preview :is(p, ul) { margin: 4px 0; padding: 0; overflow-wrap: anywhere; list-style: none; }
 .swb-form .defs-samples { color: var(--arp-ink2); }
 .swb .swb-form .defs-preview button { height: auto; min-height: 0; margin: 0; padding: 0; font-size: 13px; font-weight: 400; }
-.swb .swb-form .defs-preview button:disabled { color: var(--arp-ink3); }
 .swb .swb-form button.swb-delete { color: var(--arp-red); font-size: 13px; font-weight: 400; }
 .swb .error-text { font-size: 13px; line-height: 20px; }
 

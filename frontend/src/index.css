@@ -61,6 +61,7 @@
   --panel-border-strong: var(--arp-ghostEdge); /* hover edge */
   /* Form-field edge: >=3:1 on the field and page (WCAG 1.4.11); --panel-border stays faint for cards and rules. */
   --field-border: var(--arp-segLine);
+  --field-fill: var(--arp-card);
   --well: var(--arp-band);
   /* Hover fill for rows, tabs, chips and menu items: the accent on black, so red text keeps 4.5:1. */
   --hover-fill: color-mix(in srgb, var(--accent) 16%, var(--bg));
@@ -99,8 +100,10 @@
      0.68 and 0.95rem and read as noise rather than hierarchy. */
   /* Raised one step for screen-share and projector legibility: 13px is the
      floor for any text (badges, meta, chart labels), body is 15px. */
+  --text-2xs: 0.75rem; /* keys only */
   --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
+  --text-control: 0.875rem; /* buttons and fields */
   --text-base: 0.9375rem;
   --text-md: 1rem;
   --text-lg: 1.375rem;
@@ -121,9 +124,9 @@
   --topbar-h: 0px; /* the phone bar's height (52px at 640px and less); sticky page parts sit below it */
 
   /* Radii by role (DESIGN.md, "Shapes"): --r-sm for what a person presses or fills in and for rows, --r-lg for what
-     holds other things (cards, dialogs, menus), --r-pill for toggle bars, chips and counts, --r-xs for marks and
-     bars in charts. Tables stay square. */
+     holds other things (cards, dialogs, menus), --r-check for checkboxes, --r-pill for toggle bars, chips and counts, --r-xs for marks and bars in charts. Tables stay square. */
   --r-xs: 2px;
+  --r-check: 4px;
   --r-sm: 8px;
   --r-md: 8px;
   --r-lg: 12px;
@@ -134,6 +137,8 @@
      shadow, so only overlays use these. */
   --shadow-md: 0 2px 6px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.5);
   --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.6);
+
+  --focus-ring: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
 
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   --dur: 140ms;
@@ -220,6 +225,7 @@
   --panel-border: var(--arp-cardEdge);
   --panel-border-strong: var(--arp-ghostEdge);
   --field-border: var(--arp-segLine); /* 3:1 on white */
+  --field-fill: transparent;
   --text: var(--arp-ink);
   --muted: var(--arp-ink2);
   --text-2: #3A4255;
@@ -306,6 +312,7 @@ body {
   caret-color: var(--accent);
 }
 kbd, code { letter-spacing: normal; }
+kbd { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 5px; background: var(--arp-hover); color: var(--arp-ink2); font: 500 var(--text-2xs)/1 var(--font-sans); }
 /* Balanced headings and no one-word last lines, everywhere; zero specificity so components still decide. */
 :where(h1, h2, h3, h4) { text-wrap: balance; }
 :where(p, li, dd, figcaption) { text-wrap: pretty; }
@@ -421,32 +428,31 @@ a.nav-tab { text-decoration: none; }
 
 input[type="text"], input[type="search"], input[type="password"], input:not([type]), input[type="number"], input[type="date"], textarea, select {
   width: 100%;
-  background: var(--panel);
+  background: var(--field-fill);
   border: 1px solid var(--field-border);
   color: var(--text);
   border-radius: var(--r-sm);
-  padding: var(--s-2) var(--s-2);
-  font-size: var(--text-base);
+  padding: var(--s-2) 10px;
+  font-size: var(--text-control);
   font-family: inherit;
 }
 /* One height for every field, like the buttons; a text area grows with its text. */
 input:is([type="text"], [type="search"], [type="password"], [type="number"], [type="date"], [type="month"], [type="url"], :not([type])), select:not([multiple]) { box-sizing: border-box; height: 32px; padding-block: 0; }
-input[type="text"]:focus, input[type="search"]:focus, input[type="password"]:focus, input:not([type]):focus, input[type="number"]:focus, input[type="date"]:focus, textarea:focus, select:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-  border-color: var(--accent);
-}
+/* Our own arrow on every select. The :not() names no element; it only outranks the fill and padding a page sets. */
+select:not([multiple], #none#none) { appearance: none; padding-right: 32px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23808793' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
 
 /* Previously only inputs had a focus style, so every button, nav tab and
    clickable row was invisible to keyboard users. :where() keeps this at
    zero specificity so any component rule still wins on the other states. */
 :where(button, a, input, textarea, select, summary, [tabindex], .clickable-row, .issue-row, .preview-thumb):focus-visible {
-  outline: 2px solid var(--arp-navy);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: 0;
   border-radius: var(--r-sm);
 }
+/* The ring alone is faint: a control with an edge shows that edge in the full accent as well (3:1). */
+:is(button, input, textarea, select, a.button-link, a.wg-button, a.btn-ghost):not(.seg > *, .tabs > *, #none#none):focus-visible { border-color: var(--accent); }
 
-:where(button, .nav-tab, .clickable-row, .issue-row, .preview-thumb) {
+:where(button, a.button-link, .nav-tab, .clickable-row, .issue-row, .preview-thumb) {
   transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
@@ -462,12 +468,15 @@ textarea { field-sizing: content; min-height: 3lh; max-height: 20lh; resize: ver
 /* :not([hidden]) -- embedded editors (the JDM rule editor) hide their own
    file inputs with the attribute, which a bare display rule would undo. */
 input[type="file"]:not([hidden]) { display: block; margin-bottom: var(--s-4); color: var(--muted); }
-input[type="checkbox"] { width: auto; }
+input[type="checkbox"] { box-sizing: border-box; appearance: none; flex: none; margin: 0; border: 1px solid var(--field-border); background: transparent; vertical-align: -3px; }
+input[type="checkbox"]:not(#none#none) { width: 16px; height: 16px; min-width: 0; min-height: 0; padding: 0; border-radius: var(--r-check); } /* the :not() outranks the field sizes a page sets */
+input[type="checkbox"]:checked { border-color: var(--arp-btn); background: var(--arp-btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 12px no-repeat; }
+@media (forced-colors: active) { input[type="checkbox"] { appearance: auto; } }
 /* A count or interval needs a few digits, not the card's full width. */
 input[type="number"] { max-width: 16rem; }
 /* Touch: the native ~13px box is too small a target. */
 @media (pointer: coarse) {
-  input:is([type="checkbox"], [type="radio"]) { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--accent); }
+  input:is([type="checkbox"], [type="radio"]):not(#none#none) { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--accent); }
 }
 
 button {
@@ -475,8 +484,8 @@ button {
   color: var(--arp-onBtn);
   border: none;
   border-radius: var(--r-sm);
-  padding: calc((32px - 1lh) / 2) var(--s-3); /* 32px high */
-  font-size: var(--text-xs);
+  padding: calc((32px - 1lh) / 2) 10px; /* 32px high */
+  font-size: var(--text-control);
   font-weight: 500;
   font-family: inherit;
   cursor: pointer;
@@ -486,17 +495,13 @@ button:where(.secondary, .danger-outline) { padding-block: calc((30px - 1lh) / 2
 button:where(.link-button) { font-size: var(--text-base); }
 /* :where keeps this weak: a button with its own fill keeps it under the pointer, so its text stays readable. */
 button:where(:hover:not(:disabled)) { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
-/* A press answers at once: the control dips a little. `scale`, not `transform`, so a button that positions itself with a transform keeps it. */
-button, a.button-link { transition-property: background, border-color, color, scale; transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-fast), 160ms; transition-timing-function: var(--ease), var(--ease), var(--ease), var(--ease-out); }
-button:active:not(:disabled), a.button-link:active { scale: 0.97; }
-@media (prefers-reduced-motion: reduce) { button, a.button-link { transition-property: background, border-color, color; } button:active:not(:disabled), a.button-link:active { scale: none; } }
-/* Disabled reads as quiet, not as a grey slab louder than the live controls;
-   text stays at the muted contrast (>=4.5:1) so the label is still legible. */
-button:disabled { background: var(--well); color: var(--muted); cursor: not-allowed; }
-button:is(.link-button, .nav-tab, .secondary, .danger-outline):disabled { background: transparent; color: var(--muted); border-color: var(--panel-border); border-style: dashed; }
+/* A press answers at once: the button moves down a pixel. `translate`, not `transform`, so a button that positions itself with a transform keeps it. */
+@media (prefers-reduced-motion: no-preference) { :is(button, a.button-link):active:not(:disabled) { translate: 0 1px; } }
+/* A locked control keeps its own colour at half strength. */
+:is(button, input, select, textarea):disabled, :is(button, select)[aria-disabled="true"]:not(.link-button, .swb-order *) { opacity: 0.5; cursor: not-allowed; }
 button.danger { background: var(--low); color: var(--arp-ground); }
 button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--low) 90%, var(--arp-ink)); }
-a.button-link, .toolbar a.button-link { display: inline-block; background: var(--arp-btn); color: var(--arp-onBtn); border-radius: var(--r-sm); padding: calc((32px - 1lh) / 2) var(--s-3); font-size: var(--text-xs); font-weight: 500; text-decoration: none; }
+a.button-link, .toolbar a.button-link { display: inline-block; background: var(--arp-btn); color: var(--arp-onBtn); border-radius: var(--r-sm); padding: calc((32px - 1lh) / 2) 10px; font-size: var(--text-control); font-weight: 500; text-decoration: none; }
 a.button-link:hover, .toolbar a.button-link:hover { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
 /* Reject in a decision bar: clearly dangerous, but not a second solid button
    competing with Approve. */
@@ -533,7 +538,7 @@ button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
 /* The one reviewer identity (lib/reviewer.tsx). Every instance edits the
    same name; an empty one is flagged because nothing can be decided yet. */
 .reviewer-field { display: grid; gap: var(--s-1); font-size: var(--text-sm); color: var(--muted); }
-.reviewer-field input { font-size: var(--text-base); }
+.reviewer-field input { font-size: var(--text-control); }
 /* Neutral, not amber: from across a room amber reads as the signal colour. Dashed marks "still needed". */
 .reviewer-field input[aria-invalid] { border-style: dashed; }
 .reviewer-field-compact { display: inline-flex; align-items: center; gap: var(--s-2); margin-left: auto; }
@@ -553,7 +558,7 @@ td.mono { white-space: nowrap; }
 /* the RFP change marks: a copy of the comparison gets the words, not the screen-reader labels */
 ins > .visually-hidden, del > .visually-hidden { user-select: none; }
 /* reference documents: buttons stay focusable while busy (aria-disabled), so the busy state is shown here */
-.rfp-documents button[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+.rfp-documents button[aria-disabled="true"] { cursor: progress; }
 .field-label.inline-label { display: inline-flex; align-items: center; gap: var(--s-2); margin: 0; white-space: nowrap; max-width: 100%; }
 .field-label.inline-label > select { margin-top: 0; width: auto; max-width: 100%; min-width: 0; }
 .toolbar a, .data-table a { color: var(--accent); text-decoration: none; }
@@ -648,11 +653,6 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 }
 .data-table th {
   text-align: left;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   font-weight: 500;
   padding: var(--s-2);
   border-bottom: 1px solid var(--panel-border);
@@ -663,7 +663,7 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 .data-table button { margin-top: 0; }
 /* A per-row action is quiet and compact: one per row would otherwise stack a
    column of solid primaries that outweighs the page's real primary action. */
-.data-table button:not(.link-button, .danger, .danger-outline) { min-height: 28px; padding: 0 var(--s-3); font-size: var(--text-xs); background: transparent; color: var(--accent); border: 1px solid var(--panel-border); }
+.data-table button:not(.link-button, .danger, .danger-outline) { min-height: 28px; padding: 0 10px; font-size: var(--text-control); background: transparent; color: var(--accent); border: 1px solid var(--panel-border); }
 .data-table button:not(.link-button, .danger, .danger-outline):hover:not(:disabled) { background: var(--accent-tint); border-color: var(--accent); }
 .data-table .link-button { padding: 0; white-space: nowrap; }
 .chart-bar { fill: var(--text); }
@@ -700,10 +700,12 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 .status-dot::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: var(--s-1_5); background: var(--neutral); }
 .status-dot[data-state="ratified"]::before { background: var(--high); }
 
-/* What is missing on an empty page and the next step: a small card in the middle (EmptyCard). */
-.empty-card { display: grid; justify-items: center; gap: 8px; box-sizing: border-box; width: min(380px, 100%); margin: 40px auto; padding: 24px; color: var(--arp-ink2); font-size: 14px; line-height: 1.5; text-align: center; text-wrap: balance; }
-.empty-card strong { color: var(--arp-ink); font-weight: 600; }
-.empty-card p { margin: 0; }
+/* What is missing on an empty page and the next step: a place with a dashed edge (EmptyCard). */
+.empty-card { display: grid; justify-items: center; gap: 8px; box-sizing: border-box; margin: 16px 0; padding: 40px 24px; border: 1px dashed var(--arp-segLine); background: none; color: var(--arp-ink2); font-size: 14px; line-height: 1.5; text-align: center; text-wrap: balance; }
+.empty-card > span { display: inline-flex; padding: 8px; border-radius: var(--r-sm); background: var(--arp-hover); }
+.empty-card > span > .icon { margin: 0; }
+.empty-card strong { color: var(--arp-ink); font-size: 16px; font-weight: 500; }
+.empty-card p { max-width: 60ch; margin: 0; }
 .empty-card :is(button, .button-link) { margin-top: 8px; }
 
 /* An icon in front of its word (DESIGN.md, "Icons"): the colour of the word, in the middle of its line. */
@@ -744,7 +746,6 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 .run-progress-stats { display: flex; gap: var(--s-4); flex-wrap: wrap; color: var(--muted); font-size: var(--text-sm); }
 
 .review-item { border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: var(--s-2) var(--s-3); margin-bottom: var(--s-3); scroll-margin-top: var(--s-4); }
-.review-item:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 /* Proposed, not ratified: the one treatment for any agent output no person
    has decided yet (components/ProposedTag.tsx). Dashed means provisional;
@@ -1081,7 +1082,7 @@ h2 .chip-not-built { margin-left: var(--s-2); }
 mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); color: inherit; border-bottom: 2px solid var(--mid); }
 .chip.chip-warn { border-color: var(--warn); color: var(--warn); }
 .field-label.checkbox-label { display: flex; flex-direction: row; align-items: center; gap: var(--s-2); }
-.field-label.checkbox-label > input { display: inline-block; margin: 0; width: auto; }
+.field-label.checkbox-label > input { display: inline-block; margin: 0; }
 
 .decision-card { border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: var(--s-3) var(--s-3); margin: var(--s-3) 0; }
 .decision-card.decided { background: var(--well); }
@@ -1176,7 +1177,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .palette-item.active { background: var(--arp-sel); }
 .palette-item a { display: flex; flex: 1; justify-content: space-between; gap: var(--s-3); color: inherit; text-decoration: none; }
 .palette-keys { margin: var(--s-3) 0 0; padding-top: var(--s-2); border-top: 1px solid var(--arp-line); color: var(--arp-ink3); font: 12px var(--font-mono); }
-.palette-keys kbd { padding: 0 5px; border: 1px solid var(--arp-ghostEdge); border-radius: 4px; font: inherit; }
 
 /* Start page: the four processes lead as large cards; runs are one line. */
 /* Start page: the four processes are the page. One status line above,
@@ -1226,7 +1226,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
    The step to do now carries the signal (a person must act); done steps are
    ink, later ones a hollow ring -- the process card's dot language. */
 .ds-scenario:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.ds-scenario:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ds-scenario:has(input:focus-visible) { outline: var(--focus-ring); outline-offset: 0; }
 /* Done and later steps keep their titles; the explanation shows when a step is the current one. */
 
 .card h3 { margin: var(--s-6) 0 var(--s-2); font-size: var(--text-md); }
@@ -1320,14 +1320,13 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .argus-companies td:first-child { white-space: normal; }
 .argus-companies .xbrl-name { min-width: 14ch; overflow-wrap: anywhere; } /* 14ch fits "Aktiengesellschaft"; only a longer word breaks */
 /* The open edit form is one form at a time, not a per-row action, so its Save stays the page's primary button. */
-.argus-companies .argus-one button[type="submit"] { background: var(--well); color: var(--muted); border: none; }
-.argus-companies .argus-one button[type="submit"]:not([aria-disabled="true"]) { background: var(--arp-btn); color: var(--arp-onBtn); }
+.argus-companies .argus-one button[type="submit"] { border: 0; background: var(--arp-btn); color: var(--arp-onBtn); }
 .argus-companies .link-button[aria-disabled="true"] { color: var(--muted); }
 .argus-companies button[aria-disabled="true"] { cursor: not-allowed; }
 .argus-flow-actions { margin-top: var(--s-4); flex-wrap: wrap; white-space: normal; }
 /* The decision buttons share one height; Reject is red text, not a red box. Review, History, Add a comment and "How was this found?" are one quiet row. */
 .review-controls .decision-bar button.danger-outline { border-color: transparent; }
-.data-table .review-controls .decision-bar button.danger-outline { min-height: 28px; padding: 0 var(--s-3); }
+.data-table .review-controls .decision-bar button.danger-outline { min-height: 28px; padding: 0 10px; }
 .review-quiet { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-3); font-size: var(--text-sm); }
 .review-quiet > :is(button, p) { margin: 0; }
 .review-quiet button.link-button { font-size: var(--text-sm); }
@@ -1422,7 +1421,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .agent-miniapp-enter { margin-bottom: var(--s-2); }
 .agent-miniapp-enter:not(:focus) { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Focus moves into the frame's document, so the iframe matches :focus-within, not :focus. */
-.agent-miniapp:is(:focus, :focus-within) { outline: 2px solid var(--text); outline-offset: 2px; }
+.agent-miniapp:is(:focus, :focus-within) { outline: var(--focus-ring); outline-offset: 0; }
 /* Diff and Audit tabs. */
 .agent-stage-h { font-size: var(--text-sm); margin: var(--s-3) 0 var(--s-1_5); }
 .agent-stage-h:first-child { margin-top: 0; }
@@ -1495,7 +1494,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .board-checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-1); }
 .board-checklist label { display: flex; align-items: flex-start; gap: var(--s-2); cursor: pointer; overflow-wrap: anywhere; }
 .board-checklist input { margin-top: 0.2em; flex: none; }
-.board-edit textarea { width: 100%; box-sizing: border-box; font-size: var(--text-sm); }
+.board-edit textarea { width: 100%; box-sizing: border-box; font-size: var(--text-control); }
 .board-edit .toolbar { margin-bottom: 0; }
 .board-edit .toolbar button { margin: 0; }
 .board-ask input { width: 100%; box-sizing: border-box; }
@@ -1529,8 +1528,8 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .landing-full { font-weight: 400; color: var(--arp-ink3); font-size: 14px; }
 .landing-brand, .landing-user { white-space: nowrap; }
 .landing-user { font-size: 14px; color: var(--arp-ink3); }
-.landing-pill-open { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 12px; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-size: 13px; font-weight: 500; text-decoration: none; }
-.landing kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 5px; font-family: var(--font-mono); font-size: 11px; line-height: 1; }
+.landing-pill-open { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 10px; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-size: var(--text-control); font-weight: 500; text-decoration: none; }
+.landing a kbd { background: color-mix(in srgb, currentColor 20%, transparent); color: inherit; } /* on the blue button */
 .landing-main { display: grid; grid-template-columns: minmax(0, 1fr) min(520px, 42vw); align-items: center; gap: 56px; margin: 0 var(--col); }
 .landing-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
 .landing-copy h1 { margin: 0; max-width: 18ch; text-wrap: wrap; font-family: var(--font-display); font-weight: 600; font-size: clamp(36px, 3.9vw, 56px); line-height: 1.02; letter-spacing: -0.03em; }
@@ -1542,7 +1541,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .landing-needs { gap: 6px; color: var(--arp-ink2); }
 .landing-needs span { font-family: var(--font-mono); font-size: 13px; color: var(--arp-amber); }
 @media (hover: hover) and (pointer: fine) { .landing-needs:hover { color: var(--arp-ink); } }
-.landing a:focus-visible { outline: 2px solid var(--arp-navy); outline-offset: 2px; }
 .landing-stage { display: grid; place-items: center; padding: 40px 0; }
 /* The workspaces: each link greyed out, full on hover and keyboard focus. */
 .landing-ws { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 var(--col); border-top: 1px solid var(--arp-line); }
@@ -1585,8 +1583,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .orb-label i { width: 8px; height: 8px; background: var(--arp-ink3); }
 
 /* Dossier Shelve / Un-shelve: focus lands on these after the control that was used unmounts; they are not controls. */
-.page button.secondary[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
-.page select[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+.page select[aria-disabled="true"] { cursor: progress; }
 
 /* StewardIQ cockpit (spec stewardship-cockpit). Charts are hand-built from the chart slots; the signal colour
    marks only control gaps and ballots due (One Signal Rule); escalation steps take status colours. */
@@ -1693,7 +1690,6 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .toolbar a.button-link.secondary { margin-top: var(--s-3); }
 /* The selected thumbnail is tinted, so it differs from the keyboard focus ring. */
 .refine-thumb.active, .refine-thumb.active:hover { background: var(--accent-tint); }
-.refine-thumb-hit:focus-visible { outline-offset: 3px; }
 /* Company page Risk factors: one ruled item per 10-K risk; headings and quotes wrap at phone width. */
 .risk-list { list-style: none; margin: var(--s-2) 0 0; padding: 0; border-top: 1px solid var(--panel-border); }
 .risk-list > li { padding: var(--s-3) 0; border-bottom: 1px solid var(--panel-border); overflow-wrap: anywhere; }
@@ -1729,7 +1725,6 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 
 .ti-matrix td { vertical-align: middle; }
 .ti-company { font-weight: 600; }
-.ti-cell-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ti-gap { font-size: var(--text-xs); color: var(--high); }
 .ti-gap.muted { color: var(--muted); }
 .ti-gap-neg { color: var(--low); }
@@ -1753,7 +1748,7 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .ti-proposed-mark.proposed-tag { margin: 0 0 0 var(--s-1_5); white-space: nowrap; }
 .ti-status.proposed-tag { margin: 0; }
 .ti-cell-link { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--s-1); text-decoration: none; }
-.ti-feas .ti-group th { padding-top: var(--s-3); font-family: var(--font-mono); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: transparent; }
+.ti-feas .ti-group th { padding-top: var(--s-3); font-size: var(--text-xs); font-weight: 500; color: var(--muted); background: transparent; }
 .ti-verdict { font-size: var(--text-xs); font-family: var(--font-mono); white-space: nowrap; }
 .ti-verdict-credible { color: var(--high); }
 .ti-verdict-tech_barrier_dependent { color: var(--muted); }
@@ -1776,7 +1771,7 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .ti-num { width: 6rem; }
 .ti-jump { width: 4.5rem; }
 .ti-upload { display: inline-flex; align-items: center; padding: 9px 16px; border: 1px solid var(--field-border); border-radius: var(--r-sm); cursor: pointer; }
-.ti-upload:focus-within { outline: 2px solid var(--accent); }
+.ti-upload:focus-within { outline: var(--focus-ring); }
 .ti-results, .ti-approved, .ti-cited { list-style: none; padding: 0; margin: var(--s-2) 0; display: grid; gap: var(--s-2); }
 .ti-results li { display: flex; justify-content: space-between; gap: var(--s-3); align-items: flex-start; padding-bottom: var(--s-2); border-bottom: 1px solid var(--panel-border); }
 .ti-results p { margin: var(--s-1) 0 0; }
@@ -1858,5 +1853,4 @@ button.ti-ver .ti-status.proposed-tag { margin: 0; }
 .key-help div { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: baseline; gap: 12px; }
 .key-help dt, .key-help dd { margin: 0; }
 .key-help dd { color: var(--arp-ink2); }
-.key-help kbd { padding: 0 6px; border: 1px solid var(--arp-ghostEdge); border-radius: 4px; background: var(--arp-card); font: 13px var(--font-mono); }
 #main td.run-open { color: var(--hi-ink); }

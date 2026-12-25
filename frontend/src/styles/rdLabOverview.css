@@ -63,7 +63,7 @@
 .radar-chart .radar-theme[data-tone="cooling"] { --radar-colour: color-mix(in srgb, var(--arp-fill) 45%, var(--arp-ink3)); }
 .radar-chart .radar-dot { stroke: var(--arp-ground); }
 .radar-chart .radar-dot:hover, .radar-chart .radar-dot[data-selected] { stroke: var(--arp-ink); }
-.radar-chart .radar-dot:focus-visible { outline: 2px solid var(--arp-ink); outline-offset: 2px; }
+.radar-chart .radar-dot:focus-visible { outline: var(--focus-ring); outline-offset: 0; }
 
 /* ---- Theme Radar page ---- */
 .scr-page .radar-card { padding: 18px 0 8px; --radar-table-bg: var(--arp-ground); }

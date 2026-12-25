@@ -5,10 +5,6 @@
   padding-inline: 6px;
 }
 
-.aprj-rules input[type="checkbox"] {
-  margin: 0;
-}
-
 .aprj-rules td:not(:first-child) {
   white-space: nowrap;
 }
@@ -80,14 +76,6 @@
 
 .aprj-sample-box input[type="number"] {
   width: 5.5rem;
-}
-
-/* A button that cannot be used yet reads as such (the Argus primary-button rule outranks `button:disabled`). */
-.ag-pd-main .aprj button.primary-button:disabled {
-  border-color: var(--panel-border);
-  background: var(--well);
-  color: var(--muted);
-  cursor: not-allowed;
 }
 
 .aprj-copy {

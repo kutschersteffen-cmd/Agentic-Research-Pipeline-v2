@@ -36,7 +36,7 @@
 .pd-big strong { font-weight: 600; }
 .pd-page button.pd-pick { display: inline; height: auto; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: normal; }
 .pd-page .pd-verdict { width: 1%; white-space: nowrap; }
-.pd-page .pd-verdict button { min-height: 28px; height: 28px; padding: 0 12px; font-size: 13px; }
+.pd-page .pd-verdict button { min-height: 28px; height: 28px; padding: 0 10px; font-size: var(--text-control); }
 .pd-page .pd-verdict button + button { margin-left: 4px; }
 .pd-page button[aria-pressed="true"] { border-color: var(--arp-ink2); background: var(--arp-sel); color: var(--arp-ink); }
 .pd-page .chips { margin-bottom: 14px; }
@@ -72,7 +72,7 @@
 .pd-page .pd-end { margin-left: auto; }
 .pd-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
 .pd-form label { display: grid; gap: 5px; color: var(--arp-ink2); font-size: 14px; }
-.pd-form :is(select, textarea) { width: 100%; color: var(--arp-ink); font-size: 15px; }
+.pd-form :is(select, textarea) { width: 100%; color: var(--arp-ink); font-size: var(--text-control); }
 .pd-wide { grid-column: 1 / -1; }
 
 .pd-source { display: flex; flex-direction: column; }
@@ -80,7 +80,7 @@
 .pd-quote > span { display: block; }
 .pd-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--arp-ink2); font-size: 14px; }
 .pd-pages > span { white-space: nowrap; }
-.pd-page .pd-pages button { min-height: 30px; height: 30px; margin: 0; padding: 0 7px; font-size: 13px; }
+.pd-page .pd-pages button { min-height: 30px; height: 30px; margin: 0; padding: 0 7px; font-size: var(--text-control); }
 .pd-pages .pd-end { margin-left: auto; }
 .pd-paper { box-sizing: border-box; width: 100%; height: 620px; max-height: calc(100vh - 300px); min-height: 320px; border: 1px solid var(--arp-line); border-radius: var(--r-sm); background: #fff; }
 div.pd-paper { padding-top: 120px; background: var(--arp-band); }
@@ -101,10 +101,10 @@ div.pd-paper { padding-top: 120px; background: var(--arp-band); }
 .pd-page .pd-actions { margin-bottom: 14px; }
 .scr-page.st-meridian .pd-page .pd-above { margin-top: 18px; }
 .pd-field { display: grid; gap: 5px; color: var(--arp-ink2); }
-.pd-field :is(input, select) { width: 100%; color: var(--arp-ink); font-size: 15px; }
+.pd-field :is(input, select) { width: 100%; color: var(--arp-ink); font-size: var(--text-control); }
 .scr-page.st-meridian .pd-page .pd-ask { margin: 10px 0 18px; }
 .pd-inline { display: flex; white-space: nowrap; align-items: center; gap: 8px; color: var(--arp-ink2); font-size: 14px; }
-.pd-limits input { width: 84px; height: 32px; padding: 0 8px; text-align: right; }
+.pd-limits input { width: 84px; height: 32px; padding: 0 10px; text-align: right; }
 .pd-limits td { height: 44px; }
 .pd-changed td { background: var(--arp-sel); }
 .pd-choices { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 18px 0 4px; font-size: 14px; }

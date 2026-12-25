@@ -171,11 +171,11 @@ h2.aprj-sub { color: var(--arp-ink); }
 .ag-pd-main .aprj :is(select, input[type="text"], input[type="number"], input[type="search"]) {
   height: 32px;
   min-height: 32px;
-  padding: 0 8px;
+  padding: 0 10px;
   border: 1px solid var(--field-border);
-  background: transparent;
+  background: var(--field-fill);
   color: var(--arp-ink);
-  font: 450 13px/1 var(--font-sans);
+  font: 450 var(--text-control)/1 var(--font-sans);
 }
 
 /* The settings are the page: they scroll with it, not in a box of their own. */

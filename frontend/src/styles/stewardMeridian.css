@@ -3,48 +3,18 @@
  * Colours flow exclusively through --arp-* tokens (Schneeweiß Light + Marine Dark). */
 
 /* ---------- 1. Shared StewardIQ Meridian Page Shell (.scr-page.st-meridian) ---------- */
-/* Keyboard focus rings, tactile press */
 .scr-page.st-meridian :is(button, input, select, textarea, a.button-link) {
   border-radius: var(--r-sm);
-}
-.scr-page.st-meridian :is(button, input, select, textarea, a.button-link):focus-visible {
-  outline: 2px solid var(--accent, var(--arp-run));
-  outline-offset: 1px;
-}
-.scr-page.st-meridian button:active:not(:disabled) {
-  transform: translateY(0.5px);
 }
 .scr-page.st-meridian :is(select, input[type="text"], input[type="search"]) {
   height: 32px;
   min-height: 32px;
-  padding: 0 9px;
+  padding: 0 10px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-control);
   border: 1px solid var(--field-border);
-  background: var(--arp-ground);
+  background: var(--field-fill);
   color: var(--arp-ink);
-}
-.scr-page.st-meridian input[type="checkbox"] {
-  appearance: none;
-  -webkit-appearance: none;
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--arp-ghostEdge);
-  border-radius: var(--r-xs);
-  background: var(--arp-ground);
-  cursor: pointer;
-  display: inline-grid;
-  place-items: center;
-}
-.scr-page.st-meridian input[type="checkbox"]:checked {
-  background: var(--arp-btn);
-  border-color: var(--arp-btn);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 5.2L4.1 7.3L8.2 2.8' fill='none' stroke='%23FFFFFF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: center;
 }
 
 /* Ghost toolbar actions */
@@ -54,13 +24,13 @@
   justify-content: center;
   height: 28px;
   min-height: 28px;
-  padding: 0 9px;
+  padding: 0 10px;
   margin: 0;
   border: 1px solid transparent;
   border-radius: var(--r-sm);
   background: transparent;
   color: var(--arp-ink2);
-  font-size: 13px;
+  font-size: var(--text-control);
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;

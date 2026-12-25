@@ -30,8 +30,8 @@
 
 /* Results list, final layout: one 44 px line per value, one primary action, the rest behind "Review →" and "⋯". */
 .argus-filter { position: relative; margin-left: 0; width: 16rem; max-width: 100%; }
-.argus-filter input { width: 100%; height: 32px; padding: 0 2.25rem 0 var(--s-3); border: 1px solid var(--field-border); border-radius: var(--r-sm); background: transparent; color: var(--text); font: inherit; font-size: var(--text-sm); }
-.argus-filter kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: 0 5px; border: 1px solid var(--panel-border-strong); border-radius: 3px; font: var(--text-xs) var(--font-mono); color: var(--muted); pointer-events: none; }
+.argus-filter input { width: 100%; height: 32px; padding: 0 2.25rem 0 var(--s-3); border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill); color: var(--text); font: inherit; font-size: var(--text-control); }
+.argus-filter kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .argus-filter input:not(:placeholder-shown) + kbd { display: none; }
 .argus-row-await[data-cursor] { background: var(--accent-tint); }
 @media (max-width: 899px) { .argus-filter { width: 100%; } }

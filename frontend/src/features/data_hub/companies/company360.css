@@ -73,7 +73,7 @@
 
 /* Folds at the end */
 .c3-folds { margin: 28px 0 16px; }
-.c3-folds .wb-fold > summary { grid-template-columns: 12px minmax(0, 1fr) auto auto; font-size: 15px; }
+.c3-folds .wb-fold > summary { grid-template-columns: minmax(0, 1fr) auto auto 16px; font-size: 15px; }
 .c3-folds .wb-fold > summary b { font-size: 15px; }
 .c3-folds .wb-fold:last-child { border-bottom: 1px solid var(--arp-line); }
 
@@ -100,7 +100,7 @@
 /* The issuers in the left pane (spec company-360, slice 4) */
 .wb-list .chips { gap: 4px; margin: 8px 0 8px 8px; }
 .wb-list .list-search { display: block; margin: 0 0 6px; padding: 0 8px; }
-.wb-list .list-search input { box-sizing: border-box; width: 100%; height: 32px; margin: 0; padding: 0 8px; font-size: 13px; }
+.wb-list .list-search input { box-sizing: border-box; width: 100%; height: 32px; margin: 0; padding: 0 10px; font-size: var(--text-control); }
 .wb-list .list-search span { display: block; min-height: 16px; font-size: 12px; }
 .wb-list .co-issuers { max-height: 56vh; overflow-y: auto; }
 .wb-list .co-issuers a { gap: 8px; }

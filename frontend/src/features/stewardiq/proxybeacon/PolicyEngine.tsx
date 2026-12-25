@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { EmptyCard } from "../../../components/EmptyCard";
 import { Icon } from "../../../components/Icon";
 import { Modal } from "../../../components/Modal";
 import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
@@ -209,12 +210,10 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
         {base.isError && <LoadError what="The rules" error={base.error} />}
         {base.isPending && <p className="pd-state loading">Loading the rules…</p>}
         {noRules ? (
-          <div className="pe-empty" data-box="card">
-            <p className="pd-say">The house policy has no rules yet</p>
-            <p className="pd-lead">Until it has, the positions of the bundled draft give the recommendations, and what they do not cover waits for an analyst. Start from the draft rules, change them as you like and save them as a version.</p>
+          <EmptyCard title="The house policy has no rules yet" text="Until it has, the positions of the bundled draft give the recommendations, and what they do not cover waits for an analyst. Start from the draft rules, change them as you like and save them as a version.">
             {canWrite && <button type="button" disabled={starter.isPending} aria-busy={starter.isPending} onClick={() => starter.mutate()}>Start from the draft rules</button>}
             {starter.error && <p className="error-text" role="alert">{errorDetail(starter.error)}</p>}
-          </div>
+          </EmptyCard>
         ) : current && (
           <>
             <div className="pe-tabs">

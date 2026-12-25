@@ -9,10 +9,10 @@
 .wg-note { margin: 8px 0; color: var(--arp-ink2); font-size: 14px; }
 
 /* The app's `button` is a filled one with a top margin, on some screens under two classes; `:root:root` outranks them all. */
-:root:root :is(.wg-button, .wg-types button) { margin: 0; background: var(--arp-ground); color: var(--arp-ink); font: 400 13px/1.2 var(--font-sans); }
+:root:root :is(.wg-button, .wg-types button) { margin: 0; background: var(--arp-ground); color: var(--arp-ink); font: 500 var(--text-control)/1.2 var(--font-sans); }
 :root:root :is(.wg-button, .wg-types button):hover:not(:disabled) { background: var(--arp-hover); }
 :root:root :is(.wg-button, .wg-types button)[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); }
-:root:root .wg-button { min-height: 0; height: 32px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); }
+:root:root .wg-button { min-height: 0; height: 32px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); }
 
 .wg-chart svg { display: block; max-width: 100%; height: auto; overflow: visible; }
 .wg-chart text { fill: var(--arp-ink2); font: 400 14px/1 Geist, system-ui, sans-serif; pointer-events: none; }
@@ -25,7 +25,7 @@
 .wg-hit { fill: transparent; }
 .wg-chart :is(g[role="button"], g[data-opens]) { cursor: pointer; }
 .wg-chart g[role="button"]:hover > .wg-hit { fill: var(--arp-hover); }
-.wg-chart g[role="button"]:focus-visible { outline: 2px solid var(--arp-navy); outline-offset: -1px; }
+.wg-chart g[role="button"]:focus-visible { outline: var(--focus-ring); outline-offset: -3px; }
 .wg-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 10px; color: var(--arp-ink2); font-size: 14px; }
 :root:root .wg-legend button { min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; }
 :root:root .wg-legend button:hover { color: var(--arp-ink); text-decoration: underline; text-underline-offset: 3px; }
@@ -38,10 +38,9 @@
 :root:root .wg-types button { min-height: 0; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 2px 6px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); color: var(--arp-ink2); font-size: 12.5px; }
 .wg-types svg { width: 34px; height: 24px; }
 :root:root .wg-types button[aria-pressed="true"] { border-color: var(--arp-ink); }
-:root:root .wg-types button:disabled { opacity: 0.4; cursor: default; }
 .wg-field { display: grid; gap: 4px; color: var(--arp-ink2); font-size: 13px; }
-.wg-edit .wg-field :is(select, input) { width: 100%; max-width: none; height: 32px; margin: 0; padding: 0 10px; font-size: 14px; }
-:root:root .wg-done { justify-self: start; height: 32px; margin: 0; padding: 0 12px; font-size: 13px; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); }
+.wg-edit .wg-field :is(select, input) { width: 100%; max-width: none; height: 32px; margin: 0; padding: 0 10px; font-size: var(--text-control); }
+:root:root .wg-done { justify-self: start; height: 32px; margin: 0; padding: 0 10px; font-size: var(--text-control); border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); }
 
 .wg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
