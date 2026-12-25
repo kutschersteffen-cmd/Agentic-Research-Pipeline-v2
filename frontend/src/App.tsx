@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
-import { HashRouter, useLocation, useNavigate } from "react-router-dom";
+import { HashRouter, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
 import { HomePage } from "./pages/Home";
 import { Inbox } from "./pages/Inbox";
@@ -129,9 +129,15 @@ function buildPath(tab: TabId, ...params: string[]) {
 
 const noPanel = () => undefined;
 
+/** The place of the open page in the browser's history, for any entry: the Navigation API knows it, where a link of the app (`href="#/..."`) makes
+ * entries the router has not numbered. Without the API (an older browser) it is not known. */
+const historyIndex = (): number | undefined => (window as { navigation?: { currentEntry?: { index: number } } }).navigation?.currentEntry?.index;
+
 function App() {
   const location = useLocation();
   const routerNavigate = useNavigate();
+  const navigationType = useNavigationType();
+  const shownIndex = useRef(historyIndex()); // where the shown page stands in the history, so a refused Back can step forward again
   const initialTarget = redirectHash(`#${location.pathname}${location.search}`);
   const [initialPath, initialQuery] = initialTarget ? initialTarget.slice(1).split("?") : [location.pathname, location.search.slice(1)];
   const [route, setRoute] = useState(() => parsePath(initialPath));
@@ -146,19 +152,27 @@ function App() {
   const [shown, setShown] = useState({ pathname: initialPath, search: initialQuery ? `?${initialQuery}` : "" });
   useLayoutEffect(() => {
     if (redirectHash(`#${location.pathname}${location.search}`)) return; // moved by the effect below
-    if (location.pathname === shownPath.current && location.search === shown.search) return;
+    const index = historyIndex();
+    if (location.pathname === shownPath.current && location.search === shown.search) {
+      shownIndex.current = index;
+      return;
+    }
     // Any change of path remounts a guarded screen (its key is its params), so even a link to the same tab asks. The Schema Workbench
     // asks by itself before a move inside its query.
     if ((location.pathname !== shownPath.current || active === "proxybeacon") && !canLeave()) {
-      routerNavigate(shownPath.current + shown.search, { replace: true });
+      // A refused Back or Forward steps back to the shown page: replacing its entry would lose the page it led to. An address that
+      // replaced the shown entry (`location.replace`) stays on its place, and stepping by 0 would reload the page.
+      if (navigationType === "POP" && index !== undefined && shownIndex.current !== undefined && index !== shownIndex.current) routerNavigate(shownIndex.current - index);
+      else routerNavigate(shownPath.current + shown.search, { replace: true });
       return;
     }
+    shownIndex.current = index;
     setShown({ pathname: location.pathname, search: location.search });
     if (location.pathname === shownPath.current) return;
     shownPath.current = location.pathname;
     setRoute(parsePath(location.pathname));
     window.scrollTo(0, 0);
-  }, [location.pathname, location.search, shown.search, active, routerNavigate]);
+  }, [location.pathname, location.search, navigationType, shown.search, active, routerNavigate]);
 
   // An old address is replaced once the router listens: a layout effect on the first render runs before the router's own, and its
   // move would not reach the app (the page would stay on the old address's state, without the query of the new one).

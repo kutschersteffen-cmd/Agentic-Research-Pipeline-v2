@@ -65,3 +65,31 @@ def test_overview_fits_the_width(page, width):  # AC-88
         page.locator(".wb-list").get_by_role("link", name="Themes & Radar").click()
     page.get_by_role("table", name="Emerging radar signals").wait_for()
     assert page.evaluate("document.scrollingElement.scrollWidth") <= width
+
+
+def test_a_refused_back_in_the_theme_graph_keeps_the_page_behind(page):  # Back asks "Discard your changes?"; "Keep editing" must not lose the page it would have gone to
+    page.goto(f"{URL}/#/rdLab")  # the links after it are the app's own, so the browser's history has an entry for each page
+    page.get_by_role("link", name="New theme", exact=True).click()
+    page.get_by_role("link", name="Build a new graph").click()
+    page.get_by_label("What is this theme about?").fill("Sodium-ion cells for storage")
+    for _ in range(2):  # the second Back would skip the page behind if the first had replaced it
+        page.go_back()
+        page.get_by_role("alertdialog").wait_for()
+        page.get_by_role("button", name="Keep editing").click()
+        page.get_by_role("alertdialog").wait_for(state="hidden")
+        assert page.url.endswith("#/rdLab/graph/new")
+    page.go_back()
+    page.get_by_role("button", name="Discard").click()
+    page.wait_for_function("location.hash === '#/rdLab/graph'")
+
+
+def test_a_refused_replaced_address_keeps_the_page_and_its_text(page):  # location.replace arrives as a pop that stays on its place: the page must not reload
+    page.goto(f"{URL}/#/rdLab")
+    page.get_by_role("link", name="New theme", exact=True).click()
+    page.get_by_role("link", name="Build a new graph").click()
+    page.get_by_label("What is this theme about?").fill("Sodium-ion cells for storage")
+    page.evaluate("location.replace('#/rdLab')")
+    page.get_by_role("alertdialog").wait_for()
+    page.get_by_role("button", name="Keep editing").click()
+    assert page.url.endswith("#/rdLab/graph/new")
+    assert page.get_by_label("What is this theme about?").input_value() == "Sodium-ion cells for storage"
