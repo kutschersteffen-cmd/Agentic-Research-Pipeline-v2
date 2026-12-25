@@ -111,4 +111,14 @@ describe("Tooltips", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
     expect([button.title, button.hasAttribute("aria-label")]).toEqual(["Search or ask (Ctrl K)", false]);
   });
+
+  it("stays the description of a button with words of its own", () => {
+    render(<><Tooltips /><button type="button" title="Takes the newest figures">Update</button><p>Page</p></>);
+    const button = screen.getByRole("button", { name: "Update" });
+    fireEvent.pointerOver(button);
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(button.getAttribute("aria-describedby")).toBe(screen.getByRole("tooltip").id);
+    fireEvent.pointerOver(screen.getByText("Page"));
+    expect([button.title, button.hasAttribute("aria-describedby")]).toEqual(["Takes the newest figures", false]);
+  });
 });

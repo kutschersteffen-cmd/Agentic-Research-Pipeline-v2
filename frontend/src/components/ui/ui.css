@@ -9,7 +9,7 @@
 .modal-panel { position: fixed; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; width: min(900px, 100% - 48px); height: min(80vh, 100% - 48px); margin: auto; overflow: hidden; border: 1px solid var(--panel-border); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--shadow-lg); color: var(--text); text-align: left; white-space: normal; }
 .modal-panel.modal-compact { width: min(520px, 100% - 32px); height: fit-content; max-height: calc(100% - 32px); }
 .modal-panel:focus { outline: none; }
-.modal-header { display: flex; flex: none; align-items: center; gap: 12px; min-height: 32px; padding: 12px 52px 0 16px; } /* the X stands at the right */
+.modal-header { display: flex; flex: none; align-items: center; gap: 12px; min-height: 44px; padding: 12px 52px 0 16px; } /* the X stands at the right */
 .modal-panel .modal-header h3 { flex: 1; min-width: 0; margin: 0; color: var(--arp-ink); font-size: 16px; font-weight: 600; text-transform: none; overflow-wrap: anywhere; }
 .modal-body { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; padding: 12px 16px 16px; overflow: auto; }
 .modal-body > * { flex-shrink: 0; }
@@ -52,7 +52,6 @@
 @media (max-width: 759px) { .toasts { bottom: 72px; } } /* above the bar at the bottom */
 @media (pointer: coarse) {
   :root:root:root .modal-x { top: 6px; right: 6px; width: 44px; height: 44px; }
-  .modal-header { min-height: 38px; }
   .ui-item { min-height: 44px; }
   :root:root:root .toast-x { width: 44px; height: 44px; }
 }

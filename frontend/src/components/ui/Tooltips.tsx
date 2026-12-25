@@ -13,14 +13,14 @@ export function Tooltips() {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let held: { of: Element; text: string; shown?: boolean; named?: boolean } | null = null;
+    let held: { of: Element; text: string; shown?: boolean; lent?: string } | null = null;
     let timer = 0;
     const drop = () => {
       clearTimeout(timer);
       if (!held) return;
       if (held.shown) {
         if (!held.of.hasAttribute("title")) held.of.setAttribute("title", held.text);
-        if (held.named) held.of.removeAttribute("aria-label");
+        if (held.lent) held.of.removeAttribute(held.lent);
         setTip(null);
       }
       held = null;
@@ -29,8 +29,10 @@ export function Tooltips() {
       if (!held) return;
       const { of, text } = held;
       held.shown = true;
-      held.named = !of.hasAttribute("aria-label") && !of.textContent?.trim(); // its title is its only name
-      if (held.named) of.setAttribute("aria-label", text);
+      // What its title told a screen reader, as its only name or as its description, it keeps while the title is away.
+      const nameless = !of.hasAttribute("aria-label") && !of.textContent?.trim();
+      held.lent = nameless ? "aria-label" : of.hasAttribute("aria-describedby") ? undefined : "aria-describedby";
+      if (held.lent) of.setAttribute(held.lent, nameless ? text : "tooltip");
       of.removeAttribute("title");
       setTip({ of, text });
     };
@@ -79,5 +81,5 @@ export function Tooltips() {
 
   if (!tip) return null;
   const [, words = tip.text, keys] = KEYS.exec(tip.text) ?? [];
-  return <div key={tip.text} className="tooltip" role="tooltip" popover="manual" ref={box}>{words}{keys && <kbd>{keys}</kbd>}</div>;
+  return <div key={tip.text} className="tooltip" id="tooltip" role="tooltip" popover="manual" ref={box}>{words}{keys && <kbd>{keys}</kbd>}</div>;
 }

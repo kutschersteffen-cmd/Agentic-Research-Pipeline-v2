@@ -1,5 +1,5 @@
 import "./ui.css";
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog } from "@base-ui/react/dialog";
 import { Icon } from "../Icon";
@@ -15,9 +15,9 @@ type Content = {
 /** Once the window is gone, what had the focus before gets it back, unless the page gave it to something else. */
 function useFocusBack() {
   const [opener] = useState(() => document.activeElement);
-  useLayoutEffect(() => () => queueMicrotask(() => {
+  useEffect(() => () => {
     if (document.activeElement === document.body && opener instanceof HTMLElement) opener.focus({ preventScroll: true });
-  }), [opener]);
+  }, [opener]);
 }
 
 /** What a window and a question share: Base UI has the same parts for both, only their `Root` differs. */
@@ -28,7 +28,7 @@ function Panel({ title, compact, tools, foot, x, children }: Content & { compact
     <>
       {place}
       <Dialog.Portal {...portal}>
-        <Dialog.Backdrop className="modal-back" />
+        <Dialog.Backdrop className="modal-back" onMouseDown={(e) => e.preventDefault() /* else the page behind takes the focus */} />
         <Dialog.Popup className={compact ? "modal-panel modal-compact" : "modal-panel"} aria-label={title} aria-modal="true" finalFocus={false}>
           <div className="modal-header"><h3>{title}</h3>{tools}</div>
           {children}
