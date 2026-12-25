@@ -28,7 +28,6 @@
 .ti-cell { display: flex; align-items: center; gap: 10px; min-height: 28px; color: inherit; font-variant-numeric: tabular-nums; margin: -4px -6px; padding: 4px 6px; border-radius: var(--r-sm); text-decoration: none; }
 .scr-page .data-table a.ti-cell { color: inherit; }
 .ti-cell:hover { background: var(--arp-hover); }
-.ti-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* two bars, each from 0 to 100 %: walk and talk are two answers, not two parts of one whole */
 .ti-walktalk { display: grid; flex: none; gap: 2px; width: 6rem; }
 .ti-walktalk > span { height: 4px; }

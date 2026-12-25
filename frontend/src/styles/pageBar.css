@@ -42,7 +42,7 @@ header:has(> .page-bar) { display: contents; }
 .scr > .page-sub { margin: 0; }
 .page-sub > :is(.page-what, .scr-lead) { flex: 1 1 280px; min-width: 0; margin: 0; }
 .page-sub > :is(.scr-aside, .scr-actions) { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 0 auto; padding: 0; }
-.page-sub :is(button, .button-link, select) { min-height: 32px; height: 32px; margin: 0; font-size: 13px; }
+.page-sub :is(button, .button-link, select) { min-height: 32px; height: 32px; margin: 0; font-size: var(--text-control); }
 
 /* The name of the left pane stands in the same bar, on the same line. */
 :is(.wb-list, .wb-list-body):has(> h2) { padding-top: 0; }

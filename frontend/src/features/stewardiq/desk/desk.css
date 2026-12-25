@@ -136,7 +136,6 @@
 .dk-page .wg-actions { flex: none; }
 .dk-page .dk-next .wg-actions { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; }
 .dk-page a.wg-button { display: inline-flex; align-items: center; text-decoration: none; }
-.dk-page .dk-actions .wg-button:disabled { color: var(--arp-ink3); }
 .dk-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 0; border-block: 1px solid var(--arp-line); }
 .dk-next + .dk-next { margin-top: -23px; }
 .dk-next b { font-weight: 600; }
@@ -201,14 +200,14 @@
 .dk-calendar label { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
 .dk-today .dk-act .link-button { margin-left: 10px; }
 .page.dk-page .dk-calendar input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
-.dk-calendar label:focus-within { outline: 2px solid var(--arp-teal); outline-offset: 2px; }
+.dk-calendar label:focus-within { outline: var(--focus-ring); outline-offset: 0; }
 .dk-today td { overflow-wrap: anywhere; }
 /* Outlook & Tracker */
 .dk-states { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .dk-tracker .dk-company { width: 18%; }
 .dk-tracker .dk-led { width: 110px; }
 .dk-tracker .dk-act { width: 150px; }
-:root:root .dk-tracker a.wg-button { height: 32px; border-radius: var(--r-sm); font: 500 13px/1.2 var(--font-sans); }
+:root:root .dk-tracker a.wg-button { height: 32px; border-radius: var(--r-sm); font: 500 var(--text-control)/1.2 var(--font-sans); }
 .dk-tracker .dk-act .link-button { display: block; margin: 6px 0 0 auto; }
 .wb-page.pf-page .dk-tracker small .link-button { color: var(--arp-teal); font-size: 13px; }
 .dk-connections { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; font-size: 14px; }
@@ -235,7 +234,7 @@
 .dk-source textarea { flex: 1 0 100%; }
 .dk-source label.wg-button { display: inline-flex; align-items: center; margin: 0; cursor: pointer; }
 .page.dk-page .dk-source input.dk-file { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; opacity: 0; }
-.dk-source label:has(+ .dk-file:focus-visible) { outline: 2px solid var(--arp-teal); outline-offset: 2px; }
+.dk-source label:has(+ .dk-file:focus-visible) { outline: var(--focus-ring); outline-offset: 0; }
 .dk-questions { display: grid; justify-items: start; gap: 10px; margin: 0; padding: 0; border: 0; }
 .dk-add > .dk-questions { grid-template-columns: minmax(0, 1fr); }
 .dk-questions legend { padding: 0 0 4px; }

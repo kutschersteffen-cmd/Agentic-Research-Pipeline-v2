@@ -1,9 +1,9 @@
 /* The type scale of every Argus page, the one of Home and Inbox (Steffen, 2026-12-22: "die Schriftgrößen weichen alle ab"):
-   section title 16, sub-title 14, table text 14, column heads 11 mono capitals, everything else 13. The page title (14.5) is the
+   section title 16, sub-title 14, table text, column heads, buttons and fields 14, everything else 13. The page title (14.5) is the
    page bar's, a key figure keeps its 20. Stated once here, over the sizes the single screens grew with. */
 #main .ag-pd-main :is(h2, .argus-docs-head) { font: 600 16px/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; }
 #main .ag-pd-main :is(h3, h4, legend, .gb-node-title) { font: 600 14px/1.4 var(--font-sans); letter-spacing: normal; text-transform: none; }
-#main .ag-pd-main :is(p, li, label, dt, dd, summary, button, a, input, select, textarea, .muted, .help-text, .field-label, .status-pill, .mono):not(td, th, td *, th *, h2 *, h3 *, .run-progress *, .page-bar *) { font-size: 13px; }
+#main .ag-pd-main :is(p, li, label, dt, dd, summary, .link-button, a:not(.button-link, .btn-ghost), .muted, .help-text, .field-label, .status-pill, .mono):not(td, th, td *, th *, h2 *, h3 *, .run-progress *, .page-bar *) { font-size: 13px; }
 #main .ag-pd-main table :is(td, tbody th) { font-size: 14px; }
 #main .ag-pd-main table :is(td, tbody th) :is(a, button, span, small, input, select, .mono) { font-size: inherit; }
 #main .ag-pd-main table td:is(.mono, .rv-num), #main .ag-pd-main table td .mono { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }

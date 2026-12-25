@@ -16,12 +16,10 @@
 .tb-theme > .tb-actions { margin-left: auto; }
 
 /* Every control stands in a row with others: one height, and none of the app's form margin. */
-:is(.tb-page, .tb-pane) :is(button:where(:not(.tb-link, .tg-card)), a.button-link) { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; min-height: 32px; margin: 0; padding: 0 12px; border: 1px solid transparent; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font: 500 13px/1.2 var(--font-sans); text-decoration: none; white-space: nowrap; }
+:is(.tb-page, .tb-pane) :is(button:where(:not(.tb-link, .tg-card)), a.button-link) { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; min-height: 32px; margin: 0; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font: 500 var(--text-control)/1.2 var(--font-sans); text-decoration: none; white-space: nowrap; }
 :is(.tb-page, .tb-pane) :is(button:where(:not(.tb-link, .tg-card)), a.button-link):hover:not(:disabled) { background: var(--arp-btn); filter: brightness(0.92); }
 :is(.tb-page, .tb-pane) :is(button, a.button-link).secondary { border-color: var(--arp-ghostEdge); background: transparent; color: var(--arp-ink); }
 :is(.tb-page, .tb-pane) :is(button, a.button-link).secondary:hover:not(:disabled) { background: var(--arp-hover); filter: none; }
-:is(.tb-page, .tb-pane) button:disabled { border: 1px solid var(--arp-line); background: var(--arp-band); color: var(--arp-ink3); }
-:is(.tb-page, .tb-pane) :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--arp-navy); outline-offset: 2px; }
 .tb-page button.tb-link { margin: 0; min-height: 24px; padding: 0; border: 0; background: none; color: var(--arp-teal); font-weight: 400; font-size: 14px; text-align: left; white-space: normal; }
 .tb-page button.tb-link:hover:not(:disabled) { background: none; filter: none; text-decoration: underline; }
 
@@ -48,28 +46,27 @@
 .tb-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .tb-fields > .tb-field { flex: 1 1 200px; max-width: 420px; }
 .tb-field { display: flex; flex-direction: column; gap: 5px; margin: 0; color: var(--arp-ink2); font-size: 13px; font-weight: 400; }
-:is(.tb-page, .tb-pane) .tb-field :is(input, select, textarea), .tb-filter > summary { box-sizing: border-box; width: 100%; min-height: 32px; margin: 0; padding: 5px 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 400 14px/1.45 var(--font-sans); }
+:is(.tb-page, .tb-pane) .tb-field :is(input, select, textarea), .tb-filter > summary { box-sizing: border-box; width: 100%; min-height: 32px; margin: 0; padding: 5px 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: 400 var(--text-control)/1.45 var(--font-sans); }
 :is(.tb-page, .tb-pane) .tb-field textarea { min-height: calc(3lh + 12px); resize: vertical; }
 .tb-page > .tb-field { max-width: 920px; }
 .tb-page > .tb-field:has(> input[type="search"]), .tb-form > .tb-field:has(> .tb-short) { max-width: 420px; }
 .tb-form > .tb-field { max-width: 920px; }
 .tb-check { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 13px; font-weight: 400; }
-.tb-check input { flex: none; width: auto; margin: 3px 0 0; }
+.tb-check input { margin: 3px 0 0; }
 .tb-filter { position: relative; }
 .tb-filter > summary { overflow: hidden; cursor: pointer; text-overflow: ellipsis; white-space: nowrap; }
 .tb-filter > div { position: absolute; z-index: 5; top: 100%; left: 0; display: grid; gap: 2px; box-sizing: border-box; min-width: 100%; max-height: 280px; margin-top: 4px; padding: 8px; overflow-y: auto; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); background: var(--arp-card); }
 .tb-filter label { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 0; color: var(--arp-ink); font-size: 13px; font-weight: 400; white-space: nowrap; }
-:is(.tb-page, .tb-pane) .tb-filter label input { width: auto; min-height: 0; margin: 0; }
 .tb-drop { position: relative; padding: 28px 12px; border: 1px dashed var(--arp-ghostEdge); border-radius: var(--r-lg); color: var(--arp-ink2); text-align: center; }
 .tb-drop label { margin: 0; font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
 .tb-drop input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; opacity: 0; }
-.tb-drop:has(input:focus-visible) { outline: 2px solid var(--arp-navy); outline-offset: 2px; }
+.tb-drop:has(input:focus-visible) { outline: var(--focus-ring); outline-offset: 0; }
 
 /* Tables: a long one scrolls inside, its head stays. */
 .tb-table-wrap { max-width: 100%; overflow-x: auto; }
 .tb-table-wrap[data-long="true"] { height: clamp(360px, 100dvh - 440px, 640px); overflow-y: auto; }
 .tb-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.tb-page .tb-list-head > input { box-sizing: border-box; width: 260px; max-width: 100%; height: 32px; min-height: 0; margin: 0 0 0 auto; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); }
+.tb-page .tb-list-head > input { box-sizing: border-box; width: 260px; max-width: 100%; height: 32px; min-height: 0; margin: 0 0 0 auto; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: 400 var(--text-control)/1.4 var(--font-sans); }
 .tb-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tb-table :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--arp-line); text-align: left; vertical-align: middle; }
 .tb-table th { position: sticky; z-index: 1; top: 0; background: var(--arp-ground); }
@@ -95,10 +92,10 @@
 /* The frame of the graph: search and views above it, counts below; the cards are in themeGraph.css. */
 .tb-graph { border: solid var(--arp-line); border-width: 1px 0; }
 .tb-graph-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 7px 8px 7px 12px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 13px; }
-.tb-page .tb-graph-head input { box-sizing: border-box; width: 140px; height: 32px; min-height: 0; margin: 0; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 400 13px/1.4 var(--font-sans); }
+.tb-page .tb-graph-head input { box-sizing: border-box; width: 140px; height: 32px; min-height: 0; margin: 0; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: 400 var(--text-control)/1.4 var(--font-sans); }
 .tb-graph-scroll { overflow-x: auto; padding: 14px 12px 4px; }
 .tb-graph-depth { display: inline-flex; align-items: center; gap: 8px; }
-.tb-page .tb-graph-head select { width: 56px; height: 32px; min-height: 0; margin: 0; padding: 0 8px; font: 400 13px/1.4 var(--font-sans); }
+.tb-page .tb-graph-head select { width: 56px; height: 32px; min-height: 0; margin: 0; padding: 0 10px; font: 400 var(--text-control)/1.4 var(--font-sans); }
 .tb-graph-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 7px 8px 7px 12px; border-top: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 12px; }
 .tb-graph-head .tg-search ul { width: 300px; max-width: 80vw; padding: 4px; }
 .tb-page .tb-graph-head .tg-search li button { display: block; width: 100%; min-height: 32px; padding: 6px 8px; border: 0; background: none; color: var(--arp-ink); font-weight: 400; text-align: left; white-space: normal; }

@@ -36,8 +36,7 @@
 .vo-list tbody tr { cursor: pointer; }
 .vo-list tbody tr:hover { background: var(--arp-hover); }
 .vo-list :is(th, td):first-child { width: 128px; }
-.vo-list :is(th, td).vo-state { width: 68px; padding-right: 0; text-align: center; }
-#main .vo-list > thead > tr > th.vo-state { letter-spacing: 0; }
+.vo-list :is(th, td).vo-state { width: 80px; padding-right: 0; text-align: center; }
 .vo-list :is(th, td):nth-last-child(2) { width: 164px; padding-left: 16px; }
 .vo-list :is(th, td):last-child { width: 100px; padding-right: 0; }
 .vo-list .link-button { padding: 0; min-height: 0; font-size: 13px; line-height: 18px; text-align: left; white-space: normal; }
@@ -82,10 +81,10 @@ dialog.modal-panel:has(.vo-dialog) .modal-header .link-button, .vo-open { font-s
 .vo-rule:not(.vo-tests) > thead > tr > th:first-child { width: 170px; }
 
 @media (min-width: 721px) and (max-width: 1400px) {
-  .vo-list { min-width: 760px; }
+  .vo-list { min-width: 808px; }
   .vo-list :is(th, td):first-child { width: 104px; }
-  .vo-list :is(th, td).vo-state { width: 60px; }
-  #main .vo-list > thead > tr > th.vo-state { font-size: 10px; }
+  .vo-list :is(th, td).vo-state { width: 68px; }
+  #main .vo-list > thead > tr > th.vo-state { font-size: 12px; }
   .vo-list :is(th, td):nth-last-child(2) { width: 140px; padding-left: 12px; }
 }
 @media (max-width: 1180px) {

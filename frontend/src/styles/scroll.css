@@ -1,4 +1,4 @@
-/* Scrollbars, once for the whole app: the same thin bar wherever something scrolls, in the theme's own colours (`--arp-scroll`,
+/* Scrollbars, once for the whole app: the same bar, 10px with a round 6px thumb, wherever something scrolls, in the theme's own colours (`--arp-scroll`,
    3:1 on the ground in dark and light), so it is seen without hovering.
    The page's own bar is always there, so nothing shifts when a page gets longer. */
 html { overflow-y: scroll; }
@@ -7,7 +7,10 @@ html { overflow-y: scroll; }
   html:has(.ag-pd-main, .tl-pd-center-body) { overflow-y: auto; }
   html :is(.ag-pd-main, .tl-pd-center-body) { overflow-y: scroll; }
 }
-* { scrollbar-width: thin; scrollbar-color: var(--arp-scroll) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: var(--r-pill); background: var(--arp-scroll) content-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--arp-scroll) transparent; } }
 
 /* A long table or list has a fixed place on the page and scrolls inside it; its head stays in view. On a phone the
    place is a little lower than the screen, so the page can still be moved beside it. `.scroll-page` fills the window. */
@@ -21,8 +24,8 @@ html { overflow-y: scroll; }
   overflow: auto;
 }
 @media (min-width: 760px) {
-  #main .scroll-box { scroll-padding-top: 34px; } /* a row reached with the keyboard stops below the head, not under it */
-  #main .scroll-groups { scroll-padding-top: 64px; }
+  #main .scroll-box { scroll-padding-top: 42px; } /* a row reached with the keyboard stops below the head, not under it */
+  #main .scroll-groups { scroll-padding-top: 74px; }
   .rl-list { --scroll-h: max(360px, calc(100dvh - 180px)); }
   .rv-table { --scroll-h: max(360px, calc(100dvh - 264px)); }
   .aprj .rv-table { --scroll-h: max(360px, calc(100dvh - 334px)); } /* the project's tabs stand above it */
@@ -63,5 +66,5 @@ html { overflow-y: scroll; }
 
 /* The search above a long list (lib/useListSearch.tsx). */
 .list-search { display: flex; align-items: center; gap: 8px 12px; margin: 0 0 8px; }
-#main .list-search input { box-sizing: border-box; flex: 0 1 320px; min-width: 0; width: auto; height: 32px; min-height: 0; margin: 0; padding: 0 10px; font-size: 13px; }
+#main .list-search input { box-sizing: border-box; flex: 0 1 320px; min-width: 0; width: auto; height: 32px; min-height: 0; margin: 0; padding: 0 10px; font-size: var(--text-control); }
 .list-search span { flex: none; font-size: 13px; }

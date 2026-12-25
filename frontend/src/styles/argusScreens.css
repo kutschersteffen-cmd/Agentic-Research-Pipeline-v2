@@ -3,7 +3,7 @@
 .scr { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .scr-run { color: var(--arp-ink2); }
 .scr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
-.scr-actions .button-link, .scr-actions button { margin: 0; padding: 5px 12px; font-size: 13px; }
+.scr-actions .button-link, .scr-actions button { margin: 0; padding: 5px 10px; font-size: var(--text-control); }
 .run-count-room { visibility: hidden; } /* the room of a button that is still being counted */
 .run-page > .page-sub { column-gap: 8px; }
 .run-page > .page-sub > .page-what { flex-basis: 200px; } /* beside the open panel the buttons stay in this line */

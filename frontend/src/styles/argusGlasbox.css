@@ -1,7 +1,7 @@
 /* Argus Glasbox v2 (#/argus/glasbox): hairline workbench Flow DAG + Matrix table + Engine Stream, Marine & Schneeweiß tokens only. */
 .gb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid var(--arp-line); }
 .gb-run-pick { display: flex; align-items: center; gap: 8px; }
-.gb-run-pick select { height: 32px; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: inherit; }
+.gb-run-pick select { height: 32px; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: inherit; }
 .gb-summary { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
 .ag-pd-main .gb-toolbar .chips { margin: 0; }
 .gb-actions button { margin: 0; }

@@ -9,12 +9,11 @@
 .va-wait { padding: 56px 0; color: var(--arp-ink2); text-align: center; }
 
 /* The app's `button` is a filled one with a top margin, on some screens under two classes; `:root:root` outranks them all. */
-:root:root .va-button { display: inline-flex; align-items: center; gap: 8px; height: 32px; margin: 0; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 400 13px/1 var(--font-sans); white-space: nowrap; }
+:root:root .va-button { display: inline-flex; align-items: center; gap: 8px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 500 var(--text-control)/1 var(--font-sans); white-space: nowrap; }
 :root:root .va-button:hover:not(:disabled) { background: var(--arp-hover); }
 :root:root .va-button[aria-pressed="true"] { background: var(--arp-sel); }
 :root:root .va-button.va-main { border-color: var(--arp-btn); background: var(--arp-btn); color: var(--arp-onBtn); font-weight: 500; }
 :root:root .va-button.va-main:hover:not(:disabled) { background: var(--arp-btn); filter: brightness(0.92); }
-:root:root .va-button:disabled { opacity: 0.45; }
 :root:root .va-button.va-wide { width: 100%; }
 .va-pop:has(> .va-wide) { flex: 100 1 170px; max-width: 360px; }
 .va-wide b { overflow: hidden; text-overflow: ellipsis; font-weight: 500; line-height: 1.4; }
@@ -31,7 +30,6 @@
 :root:root .va-menu > button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; margin: 0; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--arp-ink); font: 400 14px/1.3 var(--font-sans); text-align: left; white-space: nowrap; }
 :root:root .va-menu > button:is(:hover, [aria-current="true"]):not(:disabled) { background: var(--arp-hover); }
 :root:root .va-menu > button[aria-current="true"] { font-weight: 500; }
-.va-menu > button:disabled { opacity: 0.45; }
 .va-menu small { margin-left: auto; padding-left: 16px; color: var(--arp-ink3); font-size: 13px; font-weight: 400; }
 .va-colors { display: inline-flex; gap: 2px; }
 .va-colors i { width: 14px; height: 14px; border-radius: 2px; }
@@ -40,15 +38,15 @@
 :root:root :is(.va-form, .va-panel) p { margin: 0; }
 .va-form .va-button { justify-content: center; }
 .va-field { display: grid; gap: 4px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
-.va-field :is(input, select) { width: 100%; height: 32px; margin: 0; padding: 0 10px; font-size: 14px; }
+.va-field :is(input, select) { width: 100%; height: 32px; margin: 0; padding: 0 10px; font-size: var(--text-control); }
 .va-check { display: flex; align-items: center; gap: 10px; margin: 0; padding: 5px 10px; color: var(--arp-ink); font: 400 14px/1.3 var(--font-sans); cursor: pointer; }
-.va-check input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--arp-navy); }
 .va-panel { display: grid; gap: 14px; }
 .va-panel > p { margin: 0; color: var(--arp-ink2); font-size: 14px; }
 :is(.va-panel, .wg-edit) .va-check { padding: 4px 0; }
 .va-checks { margin: 0; padding: 0; border: 0; gap: 0; }
 .va-checks legend { padding: 0 0 4px; }
-.va-checks:disabled { opacity: 0.45; }
+.va-checks:disabled { opacity: 0.5; }
+.va-checks:disabled input { opacity: 1; }
 .va-found { display: grid; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-xs); }
 :root:root .va-found button { margin: 0; padding: 8px 10px; border: 0; border-radius: 0; background: transparent; color: var(--arp-ink); font: 400 14px/1.3 var(--font-sans); justify-content: flex-start; text-align: left; }
 :root:root .va-found button:hover { background: var(--arp-hover); }
@@ -103,7 +101,7 @@
 /* The company page: search, head, timeline, details. */
 .va-search { position: relative; flex: 60 1 130px; max-width: 380px; }
 .va-search + .va-pop:has(> .va-wide) { flex-basis: 110px; }
-.va-search input { width: 100%; height: 32px; margin: 0; padding: 0 12px; font-size: 14px; }
+.va-search input { width: 100%; height: 32px; margin: 0; padding: 0 10px; font-size: var(--text-control); }
 .va-search .va-menu { width: 100%; max-height: 330px; }
 :root:root .va-search .va-menu > button { height: auto; white-space: normal; }
 .va-search .va-menu small { flex: none; }
@@ -112,7 +110,7 @@
 .va-company p { margin: 4px 0 0; color: var(--arp-ink2); font-size: 14px; }
 .va-company p.va-lead { max-width: 76ch; margin-top: 12px; color: var(--arp-ink); font-size: 17px; line-height: 1.5; }
 .wg-head > .va-switches { order: 9; display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 8px; }
-.va-switches select { width: auto; max-width: 100%; height: 32px; margin: 0; padding: 0 10px; font-size: 14px; }
+.va-switches select { width: auto; max-width: 100%; height: 32px; margin: 0; padding: 0 10px; font-size: var(--text-control); }
 
 .va-timeline { overflow-x: auto; }
 .va-timeline .wg-chart svg { max-width: none; }
@@ -185,7 +183,7 @@
 
 /* Benchmark: what is compared, the gap chart. */
 .va-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--arp-ink2); font-size: 14px; }
-.va-inline select { width: auto; max-width: 100%; height: 32px; margin: 0; padding: 0 10px; font-size: 14px; }
+.va-inline select { width: auto; max-width: 100%; height: 32px; margin: 0; padding: 0 10px; font-size: var(--text-control); }
 .va-lead-only { padding-top: 20px; }
 .va-company.va-lead-only p.va-lead { margin: 0; }
 .va-how { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 32px; }

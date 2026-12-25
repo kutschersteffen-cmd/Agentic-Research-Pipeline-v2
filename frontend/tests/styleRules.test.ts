@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+
+// shadcn-look, AC-12: the size of a button and the font of a column head are stated once; no screen brings back the old ones.
+const SRC = new URL("../src/", import.meta.url);
+const RULES = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+  .filter((file) => file.endsWith(".css"))
+  .flatMap((file) => {
+    const css = readFileSync(new URL(file, SRC), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    return [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].map((m) => ({ file, selector: m[1].replace(/\s+/g, " ").trim(), body: m[2] }));
+  });
+/** What a selector names, without what its :not() leaves out. */
+const named = (selector: string) => {
+  let s = selector;
+  for (let before = ""; before !== s;) { before = s; s = s.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, ""); }
+  return s;
+};
+
+/** Buttons that keep 13px, each with its reason. */
+const SMALL: [RegExp, string][] = [
+  [/link-button|\.ask-full|\.vo-open/, "a link in a line of 13px text"],
+  [/\.seg |\.chips |\.theme-switch /, "a toggle bar or a filter chip"],
+  [/\.ask-tabs button/, "the tabs of the Ask panel"],
+  [/\.dk-cats > button/, "a tab with two lines"],
+  [/\.vo-grid td > button/, "a cell of the scoring grid"],
+  [/\.rv-passages li button/, "a row of a list"],
+  [/\.defs-preview button|\.swb-delete/, "a link inside a form of the Schema Workbench"],
+];
+
+test("sl_ac12_no_button_with_13px_text", () => {
+  const found = RULES.filter(({ selector, body }) => /\bbutton\b|\.[\w-]*(btn|button)\b/.test(named(selector)) && /font(-size)?:[^;]*(\b13px|--text-xs)/.test(body));
+  assert.deepEqual(found.filter(({ selector }) => !SMALL.some(([kept]) => kept.test(named(selector)))).map((r) => `${r.file}: ${r.selector}`), []);
+  for (const [kept, reason] of SMALL) assert.ok(found.some(({ selector }) => kept.test(named(selector))), `nothing left for "${reason}": take it off the list`);
+});
+
+test("sl_ac12_no_mono_column_head", () => {
+  const found = RULES.filter(({ selector, body }) => /\bth\b|\bthead\b/.test(named(selector)) && /font[^;]*--font-mono/.test(body));
+  assert.deepEqual(found.map((r) => `${r.file}: ${r.selector}`), []);
+});

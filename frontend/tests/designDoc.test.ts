@@ -20,3 +20,10 @@ test("wc_ac13_design_md", () => {
   const entry = design.split("\n").find((l) => l.startsWith('- **"Needs you" count:**')) ?? "";
   assert.ok(entry.includes("open review items, open stewardship decisions and undecided ballots"), entry);
 });
+
+// shadcn-look, AC-11: DESIGN.md states the look the app has.
+test("sl_ac11_design_md", () => {
+  const design = readFileSync(new URL("../../DESIGN.md", import.meta.url), "utf8");
+  for (const said of ["10px side padding", "Geist 14px, weight 500", "3px ring", "50% opacity", "**Table:** no outer frame"]) assert.ok(design.includes(said), said);
+  for (const gone of ["dips to 97%", "column heads Geist Mono 11px", "fade disabled"]) assert.ok(!design.includes(gone), gone);
+});

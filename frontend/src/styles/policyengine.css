@@ -10,31 +10,28 @@
 .pe-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .pe-cards-foot { margin-top: 12px; }
 .pe-card { box-sizing: border-box; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-card); }
-.pe-policy { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 12px 14px; min-width: 0; }
+.pe-policy { display: flex; flex-direction: column; justify-content: space-between; padding: 0; min-width: 0; }
 .pe-policy[data-viewing] { border-color: var(--arp-ink2); }
-:root:root .pe-policy-pick { height: auto; justify-content: flex-start; white-space: normal; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0; border: 0; background: none; color: var(--arp-ink); text-align: left; font: inherit; cursor: pointer; min-height: 0; }
+:root:root .pe-policy-pick { height: auto; justify-content: flex-start; white-space: normal; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px; border: 0; background: none; color: var(--arp-ink); text-align: left; font: inherit; cursor: pointer; min-height: 0; }
 :root:root .pe-policy-pick:hover:not(:disabled) { background: none; }
 .pe-policy-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .pe-policy-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--arp-ink2); font-size: 13px; }
 .pe-policy-text { color: var(--arp-ink2); font-size: 13px; line-height: 1.4; }
 .pe-viewing { color: var(--arp-ink); font-weight: 600; }
-.pe-policy-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; font-size: 13px; }
+.pe-policy-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; padding: 10px 16px; border-top: 1px solid var(--arp-line); border-radius: 0 0 11px 11px; background: var(--arp-hover); font-size: 13px; }
 .pe-policy-foot > .pd-quiet { white-space: nowrap; }
 :root:root .pe-policy-foot button.pe-icon { width: 28px; }
 
 /* Round icon buttons and the switch */
-.pe-rule-actions { display: inline-flex; flex: none; align-items: center; gap: 2px; margin-left: auto; }
-:root:root button.pe-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--arp-ink2); cursor: pointer; }
+.pe-rule-actions { display: inline-flex; flex: none; align-items: center; margin-left: auto; }
+:root:root button.pe-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--arp-ink2); cursor: pointer; }
 :root:root button.pe-icon .icon { margin: 0; }
 :root:root button.pe-icon:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
-:root:root button.pe-icon:disabled { opacity: .4; cursor: not-allowed; border: 0; }
 :root:root button.pe-danger:hover:not(:disabled) { color: var(--arp-red); }
 :root:root button.pe-switch { position: relative; flex: none; width: 34px; height: 20px; min-height: 0; padding: 0; border: 1px solid var(--arp-segEdge); border-radius: 10px; background: var(--arp-band); cursor: pointer; }
 :root:root button.pe-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--arp-ink3); transition: transform .12s; }
 :root:root button.pe-switch[aria-checked="true"] { border-color: var(--arp-teal); background: var(--arp-teal); }
 :root:root button.pe-switch[aria-checked="true"]::after { transform: translateX(14px); background: var(--arp-ground); }
-:root:root button.pe-switch:disabled { opacity: .5; cursor: not-allowed; border-style: solid; }
-:root:root button.pe-switch:focus-visible, :root:root button.pe-icon:focus-visible { outline: 2px solid var(--arp-teal); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { button.pe-switch::after { transition: none; } }
 @media (pointer: coarse) { :root:root button.pe-icon { width: 44px; height: 44px; } :root:root button.pe-switch { width: 44px; height: 26px; border-radius: 13px; } :root:root button.pe-switch::after { width: 20px; height: 20px; } :root:root button.pe-switch[aria-checked="true"]::after { transform: translateX(18px); } }
 
@@ -49,7 +46,6 @@
 .pe-list { max-height: clamp(320px, 62vh, 760px); overflow: auto; padding-right: 4px; }
 .pe-group + .pe-group { margin-top: 20px; }
 .pe-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; margin-top: 8px; }
-.pe-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-card); max-width: 560px; }
 .pe-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--arp-ink2); font-size: 14px; }
 
 /* Rule card */
@@ -96,7 +92,7 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
 .pe-leaf-value { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .pe-sub { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px dashed var(--arp-segEdge); border-radius: var(--r-lg); }
 .pe-sentence { color: var(--arp-ink2); font-size: 13px; line-height: 1.45; }
-:root:root button.pe-add { height: 32px; align-self: flex-start; min-height: 32px; padding: 0 12px; border: 1px dashed var(--arp-segEdge); background: transparent; color: var(--arp-ink2); font-size: 13px; }
+:root:root button.pe-add { height: 32px; align-self: flex-start; min-height: 32px; padding: 0 10px; border: 1px dashed var(--arp-segEdge); background: transparent; color: var(--arp-ink2); font-size: var(--text-control); }
 :root:root button.pe-add:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
 
 /* Test panel */
@@ -139,7 +135,7 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
 
 /* More menu */
 .pe-more { position: relative; }
-.pe-more > summary { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); color: var(--arp-ink); font-size: 13px; cursor: pointer; list-style: none; }
+.pe-more > summary { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); color: var(--arp-ink); font-size: var(--text-control); font-weight: 500; cursor: pointer; list-style: none; }
 @media (pointer: coarse) { .pe-more > summary { min-height: 44px; } }
 .pe-more > summary::-webkit-details-marker { display: none; }
 .pe-more[open] > summary, .pe-more > summary:hover { background: var(--arp-hover); }

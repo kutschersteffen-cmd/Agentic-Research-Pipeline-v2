@@ -83,7 +83,7 @@ typography:
     lineHeight: 1.3
   control:
     fontFamily: "Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
-    fontSize: 13px
+    fontSize: 14px
     fontWeight: 500
     lineHeight: 1.45
   content:
@@ -120,6 +120,7 @@ typography:
     lineHeight: 1.6
 rounded:
   xs: 2px
+  check: 4px
   sm: 8px
   md: 8px
   lg: 12px
@@ -146,7 +147,7 @@ components:
     textColor: "{colors.on-primary}"
     rounded: "{rounded.sm}"
     height: 32px
-    padding: 0 12px
+    padding: 0 10px
   button-primary-light:
     backgroundColor: "{colors.light.primary}"
     textColor: "{colors.light.on-primary}"
@@ -204,9 +205,10 @@ components:
     backgroundColor: "{colors.card}"
     textColor: "{colors.ink}"
     rounded: "{rounded.sm}"
-    padding: 8px 10px
+    height: 32px
+    padding: 0 10px
   input-light:
-    backgroundColor: "{colors.light.card}"
+    backgroundColor: "transparent"
     textColor: "{colors.light.ink}"
     rounded: "{rounded.sm}"
   status-running:
@@ -254,7 +256,7 @@ There are two palettes for the whole app: Marine (dark, the default) and Schneew
 - Marine and Schneeweiß app-wide, one sidebar, amber reserved for 'a person must act' and warnings.
 - Status colours (green / red / blue for running) describe runs and ratings, never the person-must-act state.
 - Depth from ground, rail and card steps plus hairlines; nothing on the page takes a shadow, only floating layers.
-- Geist for titles, figures and reading; Geist Mono for IDs, counts, column heads and state; a serif only for quoted source text. All fonts are self-hosted.
+- Geist for titles, figures, column heads and reading; Geist Mono for IDs, counts and state; a serif only for quoted source text. All fonts are self-hosted.
 - Home leads with what needs a decision, then the five workspaces and today's runs; everything else is reached from the sidebar.
 - The Orb, a black hole, stands for the agents.
 
@@ -299,7 +301,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 - **Ghost button** (`--arp-ghost`, `--arp-ghostEdge`, ink text).
 - **Accent** (`--arp-teal` = `--accent`; mid blue, #5C9BF5 in Marine and #1F66D1 in Schneeweiß, the token name is older): links and done steps, on every screen. Never a button fill. It stands near the agent blue (`--arp-run`), so running work always carries its word or moving icon, never the colour alone.
 - **Petrol** is a data colour only: `--cat-1` in charts, and `--arp-fill` for rising and cooling themes on the radar, where new themes take the agent blue.
-- **Focus** (`--arp-navy`): a 2px solid outline with 2px offset on every link and button on `:focus-visible`.
+- **Focus** (`--focus-ring`): a 3px ring in the accent at 45%, directly at the control, on every link, button and field on `:focus-visible`. A control with an edge shows that edge in the full accent too, so the focus reaches 3:1. In toggle bars, tabs and scrolling lists, which cut what stands out, the ring lies inside.
 
 ### Signal and status
 - **Signal Amber** (`--arp-amber` = `--hi`, `--warn`, `--await-edge`; text-safe in both palettes; `--arp-amberDot` for dots): the Inbox count, waiting items, warnings. Its wash (`--await`) backs waiting tiles and pending banners.
@@ -333,13 +335,13 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 - **Landing headline** (Geist 600, clamp(36px → 56px), 1.02, −0.03em).
 - **Page title** (Geist 600, 14.5px, −0.015em) in the page bar, the same on every page (see The Page Bar Rule).
 - **Section titles** (Geist 600, 16px); sub-titles 14px. Key figures 20px, 17 to 18px on object pages.
-- **Tables:** cells Geist 14px with tabular numbers, column heads Geist Mono 11px, uppercase, 0.06em, `--arp-ink3`, stated once for every table in `styles/type.css`. Argus states the rest of its scale in `styles/argusType.css`.
-- **Controls** (Geist, 13px): buttons, fields, chips, toggle bars, tabs, filters and the lines beside them.
+- **Tables:** cells Geist 14px with tabular numbers, column heads Geist 14px, weight 500, `--arp-ink`, no capitals, 40px high, stated once for every table in `styles/type.css`. Argus states the rest of its scale in `styles/argusType.css`.
+- **Controls:** buttons, fields and selects Geist 14px (`--text-control`; fields 16px on touch, or iOS zooms); chips, toggle bars and the lines beside them 13px; tabs 14px.
 - **Content** (Geist 400, 14px): table cells, cards, intros and running text on the workbench pages.
 - **Body** (Geist 400, 15px, 1.45, `--track-body`): the base size of the page, for reading text that sets no size of its own. Help text stays at about 70ch.
 - **Sidebar** rows Geist 14px. It has no group titles: a hairline parts the objects from the workspaces.
 - **Workspace pane** (the left column, `.wb-list`), one form in every workspace: the name in the 44px bar, group titles Geist 500 13px in `--arp-ink3`, one 30px row per screen in Geist 13px, the open screen on `--arp-sel`. No lines between rows, no second line under a name, no dot unless it carries a state (a flow's steps); a count stands at the right end, 12px mono in `--arp-ink3`, or in amber when it counts what waits on a person (Argus: Open reviews).
-- **Label** (mono 500, 13px): run IDs, step labels, table meta. 13px is the floor for text people must read; column heads (11px mono), the pane name (10.5px), the count on a badge (11px) and meta notes (12px) are the only exceptions.
+- **Label** (mono 500, 13px): run IDs, step labels, table meta. 13px is the floor for text people must read; the pane name (10.5px), the count on a badge (11px), keys (12px, `--text-2xs`) and meta notes (12px) are the only exceptions.
 - Numbers in tables and tiles use `font-variant-numeric: tabular-nums`.
 - Company amounts read in billions from one billion up and in millions below, always with the unit (`716.9 USD bn`, `512 USD m`); amounts side by side in a row share one unit, the company list always uses billions, a table of extracted values always uses millions (`8,500 EUR m`; a bare `$` stays as the report prints it), and the tooltip holds the stored amount. Use `valueText()` in `features/data_hub/companies/ledgerFormat.ts`.
 
@@ -389,13 +391,14 @@ Glows are status light, not elevation: only the node that is working on Argus Pr
 | Toggle bars, filter chips, counts, status pills | round, `--r-pill` |
 | What holds other things: cards, dialogs, menus, popovers | 12px, `--r-lg` |
 | Tables, tabs, chart segments | square |
-| Tags, badges, checkboxes, marks | 2px, `--r-xs` |
+| Checkboxes | 4px, `--r-check` |
+| Tags, badges, marks | 2px, `--r-xs` |
 
-Read the radius from its token, never as a number. A picture, quote or frame inside a box takes `--r-sm`. Status markers may be circles or icons. Borders are 1px hairlines; a dashed edge marks something proposed and not yet ratified.
+Read the radius from its token, never as a number. A picture, quote or frame inside a box takes `--r-sm`. Status markers may be circles or icons. Borders are 1px hairlines; a dashed edge marks something proposed and not yet ratified, or a place that is still empty (`EmptyCard`).
 
 ## Motion & Micro-interaction
 
-`--dur-fast` (100ms) for colour hovers, `--dur` (140ms) with `--ease` for state changes, `--dur-slow` (240ms) with `--ease-out` for bars and panels. A pressed button dips to 97% for 160ms. Under `prefers-reduced-motion: reduce` nothing slides, dips, flows or pulses.
+`--dur-fast` (100ms) for colour hovers, `--dur` (140ms) with `--ease` for state changes, `--dur-slow` (240ms) with `--ease-out` for bars and panels. A pressed button moves 1px down at once. Under `prefers-reduced-motion: reduce` nothing slides, moves, flows or pulses.
 
 **The loading wheel** is one form everywhere: eight strokes in the colour of its text, one turn in 0.8s, first shown after 0.3s, still under reduced motion. `styles/loading.css` draws it; no component draws its own.
 - **A button that works** gets `aria-busy`. Its label, colour and width stay; the wheel stands left of the label. Only the button that was pressed turns, the others are just locked. Buttons that open, close, filter or switch never get it.
@@ -442,11 +445,12 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 ## Components
 
 ### Buttons
-- **Primary:** `--arp-btn` fill, `--arp-onBtn` text, 32px high, 12px side padding, 8px corners, 13px text, weight 500 (44px high on touch): one size for every button on every screen, only the colour ranks them; hover darkens slightly, so the white text stays readable. No screen has a second primary colour.
+- **Primary:** `--arp-btn` fill, `--arp-onBtn` text, 32px high, 10px side padding, 8px corners, 14px text, weight 500 (44px high on touch): one size for every button on every screen, only the colour ranks them; hover darkens slightly, so the white text stays readable. No screen has a second primary colour.
 - **Ghost:** `--arp-ghost` fill, `--arp-ghostEdge` border, ink text; hover `--arp-hover`.
-- **Focus:** a 2px `--arp-navy` outline, 2px offset.
+- **Group:** the commands at the right of a page's bar and those of a voting rule stand together: no gap, one line between two, corners only at the ends. On a phone, where they wrap, the page bar's keep their gaps.
+- **Focus:** the 3px ring (see Signal and status).
 - **In tables:** per-row actions are compact outlined buttons (28px, the same text), never a column of solid primaries.
-- **Disabled:** well fill and muted text; readable, never louder than live controls.
+- **Disabled:** the control in its own colours at 50% opacity, for buttons and fields alike.
 
 ### Chips and Badges
 - **Rating badge:** the word with an 8px square (see Signal and status), no fill and no border.
@@ -474,10 +478,17 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - A long description or a form with many fields opens in a window (`Modal`) over the page, not in a narrow column beside the list. Short details of a picked row stay in the right panel. Example: a field in the Schema Workbench, whose window fills the screen on a phone.
 
 ### Inputs / Fields
-- **Style:** card fill, field edge, `--r-sm`, 8px × 10px padding.
+- **Style:** no fill in Schneeweiß, card fill in Marine (`--field-fill`); field edge, `--r-sm`, 32px high, 10px side padding, 14px text (16px and 44px high on touch).
 - **Rows:** fields in a row centre on one line and wrap as a group; checkbox labels and buttons never break mid-label.
-- **Native controls:** checkboxes follow the accent; file pickers get a themed button.
+- **Native controls:** a checkbox is 16px (22px on touch) with 4px corners and the button blue when ticked; a select shows our own arrow; file pickers get a themed button.
 - **Questions:** before work is lost, ask with `useConfirm` or `useLeaveQuestion`, never with `window.confirm`.
+
+### Keys, folds, empty pages
+- **Key** (`kbd`): 20px high, 5px corners, 12px Geist on `--arp-hover`, no edge.
+- **Fold** (`Fold`): one line that opens, its arrow at the right end; the arrow turns when open.
+- **Empty page** (`EmptyCard`): a dashed edge without a fill, an icon, what is missing, what it is for and the next step.
+- **Foot of a card:** where a card ends in its commands, they stand on a grey band (`--arp-hover`) under a hairline.
+- **Scrollbar:** 10px wide with a round 6px thumb, stated once in `styles/scroll.css`.
 
 ### Failed reads
 - `LoadError` says what could not be read, in words, with a "Try again" button; never a status code. A figure that is still loading or could not be read is "—", never 0, and a list says it is empty only once it was read.
@@ -511,4 +522,4 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - **Don't** load fonts or images from another host.
 - **Don't** use emoji as icons or status markers; draw icons in the shared stroke family. (The ✎ on "Proposed" is a text glyph, not an icon.)
 - **Don't** hard-code colours or fonts in components (third-party editors included); follow the live theme.
-- **Don't** fade disabled or switched-off items with opacity; mark them with the well fill or a dashed edge and keep text legible.
+- **Don't** give a locked control a look of its own; it is the same control at 50% opacity (see Buttons).

@@ -31,19 +31,17 @@
 .scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"], .ti-ver[aria-pressed="true"]):hover:not(:disabled) { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; box-shadow: none; }
 
 /* Buttons */
-.scr-page :is(button, a.button-link):where(:not(.nav-tab, .link-button, .ti-ver, [role="tab"])) { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-family: var(--font-display); font-size: 13px; font-weight: 500; text-decoration: none; }
+.scr-page :is(button, a.button-link):where(:not(.nav-tab, .link-button, .ti-ver, [role="tab"])) { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-family: var(--font-display); font-size: var(--text-control); font-weight: 500; text-decoration: none; }
 .scr-page :is(button.secondary, button.danger-outline) { background: transparent; border-color: var(--arp-ghostEdge); color: var(--arp-ink); }
 .scr-page button.danger-outline { color: var(--arp-red); }
 .scr-page :is(button.secondary, button.danger-outline):hover:not(:disabled) { background: var(--arp-hover); border-color: var(--arp-ghostEdge); }
 .scr-page button.link-button { background: transparent; color: var(--arp-teal); }
-.scr-page button:disabled { background: var(--arp-band); color: var(--arp-ink3); border-color: var(--arp-line); }
 .scr-page .data-table button:not(.link-button, .danger, .danger-outline) { background: transparent; color: var(--arp-teal); border-color: var(--arp-ghostEdge); height: auto; min-height: 28px; }
 
 /* Fields */
-.scr-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) { background: var(--arp-ground); border: 1px solid var(--field-border); border-radius: var(--r-sm); color: var(--arp-ink); font-family: var(--font-display); font-size: 14px; }
+.scr-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) { background: var(--field-fill); border: 1px solid var(--field-border); border-radius: var(--r-sm); color: var(--arp-ink); font-family: var(--font-display); font-size: var(--text-control); }
 .scr-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select) { height: 32px; padding-top: 0; padding-bottom: 0; }
 .scr-page :is(input, select, textarea):focus { border-color: var(--arp-navy); box-shadow: none; }
-.scr-page :is(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible { outline: 2px solid var(--arp-navy); outline-offset: 2px; }
 
 @media (max-width: 1024px) { .scr-page :is(.nav-tab, [role="tab"], .ti-ver) { min-height: 30px; } }
 

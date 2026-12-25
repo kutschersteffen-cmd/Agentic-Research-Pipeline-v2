@@ -10,8 +10,7 @@
 :root:root:root .seg > :is(button, a, label) { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; width: auto; height: 26px; min-height: 26px; margin: 0; padding: 0 13px; border: 0; border-radius: var(--r-pill); background: none; box-shadow: none; color: var(--arp-ink2); font: 500 13px/1 var(--font-sans); text-decoration: none; white-space: nowrap; cursor: pointer; }
 :root:root:root .seg > :is(button, a, label):hover:not(:disabled) { color: var(--arp-ink); }
 :root:root:root .seg > :is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .active, :has(:checked)) { background: var(--seg-on); box-shadow: var(--seg-lift); color: var(--arp-ink); }
-:root:root:root .seg > :is(button, a, label):is(:focus-visible, :has(:focus-visible)) { outline: 2px solid var(--arp-navy); outline-offset: -2px; }
-:root:root:root .seg > button:disabled { opacity: 0.5; cursor: default; }
+:root:root:root .seg > :is(button, a, label):is(:focus-visible, :has(:focus-visible)) { outline: var(--focus-ring); outline-offset: -3px; }
 :where(.scr, .scr-page, .page, .page-body) > .seg { margin-bottom: 16px; }
 
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
@@ -25,7 +24,20 @@
 :root:root:root .tabs > a[data-later] { color: var(--arp-ink3); }
 :root:root:root .tabs > :is(button, a):hover:not(:disabled) { color: var(--arp-ink); }
 :root:root:root .tabs > :is([aria-selected="true"], [aria-current="page"], .active) { border-bottom-color: var(--arp-ink); color: var(--arp-ink); }
-:root:root:root .tabs > :is(button, a):focus-visible { outline: 2px solid var(--arp-navy); outline-offset: -2px; border-radius: 0; }
+:root:root:root .tabs > :is(button, a):focus-visible { outline: var(--focus-ring); outline-offset: -3px; border-radius: 0; }
+
+/* The commands of a page or of a rule stand as one group: one line between two of them, corners only at the ends. A command
+   with a menu is a span around its button. A row that also holds a field keeps its gaps, and so does a phone, where it wraps. */
+:root:root:root .pe-rule-actions > button { border-color: var(--arp-ghostEdge); }
+@media (min-width: 760px) {
+  :root:root:root :is(.pf-end.wg-actions:not(:has(> :is(input, select))), .pe-rule-actions) {
+    gap: 0;
+    > * + * { margin-left: -1px; }
+    > :not(:first-child), > :not(:first-child) > button { border-start-start-radius: 0; border-end-start-radius: 0; }
+    > :not(:last-child), > :not(:last-child) > button { border-start-end-radius: 0; border-end-end-radius: 0; }
+    > :focus-visible, > * > button:focus-visible { position: relative; z-index: 1; }
+  }
+}
 
 :is(.seg, .chips, .tabs) > * > .icon { margin-right: 0; } /* the gap of the control stands between icon and word */
 
@@ -37,5 +49,5 @@
 
 /* A framed button in a table row: 28 px, so the rows stay close. On a touch screen it keeps its 44 px. */
 @media (pointer: fine) and (min-width: 701px) {
-  #main :is(.dh-table td, td.dk-act, .ag-pd-main table tr td) :is(a.button-link, a.wg-button, .btn-ghost, button:not([class])) { display: inline-flex; align-items: center; box-sizing: border-box; height: 28px; min-height: 0; padding-block: 0; font-size: 13px; }
+  #main :is(.dh-table td, td.dk-act, .ag-pd-main table tr td) :is(a.button-link, a.wg-button, .btn-ghost, button:not([class])) { display: inline-flex; align-items: center; box-sizing: border-box; height: 28px; min-height: 0; padding-block: 0; font-size: var(--text-control); }
 }

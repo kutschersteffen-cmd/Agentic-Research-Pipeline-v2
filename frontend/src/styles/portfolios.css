@@ -67,7 +67,7 @@
 .wg-edit > :is(h3, p, a.button-link), .wg-edit section > h3 { margin: 0; }
 .wg-edit section > h3 { margin-bottom: 4px; }
 .wg-edit > a.button-link { display: inline-flex; align-items: center; justify-self: start; }
-.page.pf-page button.btn-primary:enabled { border-color: transparent; background: var(--arp-btn); color: var(--arp-onBtn); }
+.page.pf-page button.btn-primary { border-color: transparent; background: var(--arp-btn); color: var(--arp-onBtn); }
 
 /* Exclusions: the rules on the left, what they do on the right. */
 .pf-filters > p.muted { flex: 1 1 320px; max-width: 72ch; margin: 0; font-size: 13px; }
@@ -105,7 +105,7 @@
 .pf-status[data-status="escalated"]::before { background: var(--arp-red); }
 .pf-status[data-status="resolved"]::before { background: var(--arp-green); }
 .pf-question { padding: 8px 12px; border-radius: var(--r-lg); background: var(--arp-band); }
-.wg-edit .wg-field textarea { margin: 0; padding: 8px 10px; font: 400 14px/1.4 var(--font-sans); resize: vertical; }
+.wg-edit .wg-field textarea { margin: 0; padding: 8px 10px; font: 400 var(--text-control)/1.4 var(--font-sans); resize: vertical; }
 /* A table in the right panel: names wrap, so that every column is in sight. */
 .wg-edit .pf-scroll { overflow: auto; max-height: 296px; }
 .wg-edit .pf-scroll thead th { position: sticky; top: 0; background: var(--arp-rail); }
