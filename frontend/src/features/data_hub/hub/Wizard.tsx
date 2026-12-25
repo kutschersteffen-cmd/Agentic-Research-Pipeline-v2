@@ -130,7 +130,6 @@ function DropArea({ feed, file, onFile }: { feed: FileFeed; file: File | null; o
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const needed = FIELDS[feed].filter(([, , need]) => need).map(([, name]) => name).join(", ");
-  const useExample = async () => onFile(await exampleFile(feed));
   return (
     <div
       className="dh-drop" data-over={over || undefined}
@@ -143,7 +142,7 @@ function DropArea({ feed, file, onFile }: { feed: FileFeed; file: File | null; o
       <input ref={input} type="file" aria-label="File" accept=".csv,.xlsx" className="visually-hidden" tabIndex={-1} onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
       <span className="dh-drop-actions">
         <button type="button" className="btn-primary" onClick={() => input.current?.click()}><Icon name="Upload" />{file ? "Choose another file" : "Choose a file"}</button>
-        <button type="button" className="secondary" onClick={() => void useExample()}>Use example file</button>
+        <button type="button" className="secondary" onClick={() => void exampleFile(feed).then(onFile)}>Use example file</button>
         <Template feed={feed} />
       </span>
     </div>
