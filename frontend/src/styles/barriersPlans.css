@@ -79,7 +79,9 @@
 .ti-compare .ti-card h2 { align-items: center; }
 .ti-company-line .ti-check { color: var(--arp-ink2); font-size: 13px; }
 /* Each card ends in a band of its own with its one button, at the foot of both cards alike. */
-.scr-page .ti-compare > .card.ti-card { display: flex; flex-direction: column; overflow: hidden; }
+.scr-page .ti-compare > .card.ti-card { display: flex; flex-direction: column; gap: 14px; overflow: hidden; } /* margins no longer merge in a column: the gap replaces them */
+.ti-compare .ti-card > :is(h2, p, .ti-line) { margin: 0; }
+.ti-card-foot > button { margin: 0; }
 .ti-card-foot { display: flex; margin: auto -20px -18px; padding: 12px 20px; border-top: 1px solid var(--arp-line); background: color-mix(in srgb, var(--arp-ink) 4%, transparent); }
 .ti-question dt { color: var(--arp-ink2); }
 .ti-question dd { margin: 0 0 12px; }
