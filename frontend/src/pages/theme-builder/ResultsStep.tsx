@@ -75,6 +75,7 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
   const listed = rows.filter(inList);
   const shown = rows.filter(SHOWS.find(([id]) => id === show)![2]);
   const unrated = listed.filter(noRating);
+  const waiting = rows.filter((r) => r.decision === "open").length;
   const complete = !RUN_OPEN.has(theme.run_status ?? "") && unclear === 0;
   const mine = submitted(submitted_by);
   const editable = canEdit && (state === "draft" || state === "sent_back");
@@ -89,7 +90,7 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
         {!mine && <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>}
         <button type="button" disabled={accept.isPending || old} aria-busy={accept.isPending} onClick={() => accept.mutate(undefined)}><Icon name="Approve" />Approve ratings</button>
       </>}
-      {canEdit && !RUN_OPEN.has(theme.run_status ?? "") && rows.some(sendable) && <button type="button" className={state === "approved" && !sent_at ? "secondary" : undefined} onClick={() => pick({ kind: "saveSend" })}><Icon name="Save" />Save or send</button>}
+      {canEdit && !RUN_OPEN.has(theme.run_status ?? "") && rows.some(sendable) && <button type="button" className={editable || sent_at || state === "approved" || (state === "in_review" && mayApprove(submitted_by)) ? "secondary" : undefined} onClick={() => pick({ kind: "saveSend" })}><Icon name="Save" />Save or send</button>}
       {state === "approved" && !sent_at && canEdit && <button type="button" onClick={() => pick({ kind: "send" })}><Icon name="Send" />Send to project Themes</button>}
       {sent_at && <a className="button-link" href="#/rdLab">All themes</a>}
     </>}>
@@ -136,7 +137,8 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
         <SendPanel
           title="Save or send" start="universe" name={`${theme.name}, version ${theme.version}`} onSendUniverse={onSendUniverse} onClose={close}
           groups={SEND_TIERS.map(([tier, label]) => ({ label, ids: rows.filter((r) => sendable(r) && r.rating === tier).map((r) => r.company_id) }))}
-          notice={state === "approved" ? undefined : "These ratings are not approved yet."}
+          names={Object.fromEntries(rows.map((r) => [r.company_id, r.name]))}
+          notes={[...(waiting > 0 ? [`${count(waiting, "company still waits", "companies still wait")} for a decision and ${waiting === 1 ? "is" : "are"} left out.`] : []), ...(state === "approved" ? [] : ["These ratings are not approved yet."])]}
         />
       )}
       {picked?.kind === "send" && (

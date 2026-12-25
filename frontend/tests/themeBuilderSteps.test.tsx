@@ -667,7 +667,9 @@ describe("step 5, Results", () => {
     answers["POST /api/design-studio/universe"] = { path: "runs/_universes/x.json", company_count: 2, skipped: [] };
     open("#/rdLab/results/t1/1");
     await press("Save or send");
-    expect(((await screen.findByLabelText("To")) as HTMLSelectElement).value).toBe("universe");
+    const to = (await screen.findByLabelText("To")) as HTMLSelectElement;
+    expect([to.value, to.options[0].text]).toEqual(["universe", "A saved universe"]);
+    expect(screen.getByText("1 company still waits for a decision and is left out.")).toBeTruthy();
     expect(await screen.findByText("These ratings are not approved yet.")).toBeTruthy();
     expect(["High exposure", "Medium exposure", "Low exposure"].map((l) => (screen.getByLabelText(new RegExp(l)) as HTMLInputElement).checked)).toEqual([true, true, true]);
     expect(screen.getByLabelText(/High exposure/).closest("label")!.textContent).toContain("1"); // Omicron waits for a decision, Nu is rated None
@@ -675,10 +677,15 @@ describe("step 5, Results", () => {
     fireEvent.click(screen.getByLabelText(/Low exposure/));
     type("Name of the universe", "Exposed");
     await press("Save 2 companies");
-    expect(await sent("POST /api/design-studio/universe")).toEqual({ company_ids: ["a", "m"], name: "Exposed" });
+    expect(await sent("POST /api/design-studio/universe")).toMatchObject({ company_ids: ["a", "m"], name: "Exposed", names: { a: "Alpha", m: "Mu" } }); // the names travel, so a company that no portfolio holds is kept
     expect((await screen.findByRole("link", { name: "Open in Data Library" })).getAttribute("href")).toBe("#/library?kind=lists");
-    cleanup(); open("#/rdLab/results/t1/1");
+    cleanup();
+    answers["POST /api/design-studio/universe"] = new Refused(422, "None of these companies has a universe id.");
+    open("#/rdLab/results/t1/1");
     await press("Save or send");
+    await press(/Save 3 companies/);
+    expect(await screen.findByText(/The companies were not saved\./)).toBeTruthy();
+    expect(await button("Save or send")).toHaveProperty("className", "secondary"); // Submit ratings is the filled button here
     for (const l of ["High exposure", "Medium exposure", "Low exposure"]) fireEvent.click(await screen.findByLabelText(new RegExp(l)));
     expect(isOff(await button(/Save 0 companies/))).toBe(true);
   });

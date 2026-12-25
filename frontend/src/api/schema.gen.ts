@@ -18670,6 +18670,13 @@ export interface components {
             company_ids: string[];
             /** Name */
             name: string;
+            /**
+             * Names
+             * @description The name of a company by the id sent. A company the portfolio data does not know is kept with its own id and this name; without a name it is skipped.
+             */
+            names?: {
+                [key: string]: string;
+            };
         };
         /** DeskAmbiguousName */
         DeskAmbiguousName: {

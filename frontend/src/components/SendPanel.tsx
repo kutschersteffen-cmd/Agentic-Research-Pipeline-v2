@@ -17,7 +17,7 @@ const programmesQuery = {
   queryKey: ["stewardship-programmes"] as const,
   queryFn: () => typedApi.GET("/api/stewardship/programmes").then((r) => unwrap(r).programmes),
 };
-const saveUniverse = (company_ids: string[], name: string) => typedApi.POST("/api/design-studio/universe", { body: { company_ids, name } }).then((r) => unwrap(r));
+const saveUniverse = (company_ids: string[], name: string, names?: Record<string, string>) => typedApi.POST("/api/design-studio/universe", { body: { company_ids, name, names } }).then((r) => unwrap(r));
 
 const left = (count: number, why: string) => (count ? ` ${count} ${why}.` : "");
 
@@ -25,16 +25,18 @@ const left = (count: number, why: string) => (count ? ` ${count} ${why}.` : "");
 export type SendGroup = { label: string; ids: string[] };
 
 /** Sends companies to another area: the ones in `companyIds`, or the ones in the ticked `groups` (Theme Lab, Results), then with the words of saving. */
-export function SendPanel({ companyIds, groups, name: given, title = "Send companies", start = "programme", notice, onSendUniverse, onClose }: {
+export function SendPanel({ companyIds, groups, names, name: given, title = "Send companies", start = "programme", notes = [], onSendUniverse, onClose }: {
   companyIds?: string[];
   groups?: SendGroup[];
+  /** The names of companies that the portfolio data may not know, by id: a saved universe keeps them. */
+  names?: Record<string, string>;
   /** The proposed name of the universe. */
   name: string;
   title?: string;
   /** The target that is chosen when the panel opens. */
   start?: Target;
-  /** A line under the choice, for something to know before sending. */
-  notice?: string;
+  /** Lines under the choice, for what to know before sending. */
+  notes?: string[];
   onSendUniverse: SendUniverse;
   onClose: () => void;
 }) {
@@ -55,7 +57,7 @@ export function SendPanel({ companyIds, groups, name: given, title = "Send compa
         const sent = unwrap(await typedApi.POST("/api/design-studio/handoff", { body: { company_ids: ids, ...to } }));
         return `Sent ${sent.added.length} to ${sent.programme_name} as proposed members.${left(sent.already.length, "already there")}${left(sent.skipped.length, "not in the house universe")}`;
       }
-      const saved = await saveUniverse(ids, name.trim());
+      const saved = await saveUniverse(ids, name.trim(), names);
       if (target !== "universe") await onSendUniverse(target, saved.path);
       return `Saved ${saved.company_count} ${saved.company_count === 1 ? "company" : "companies"} as a universe.${left(saved.skipped.length, "without a universe id")}`;
     },
@@ -71,7 +73,7 @@ export function SendPanel({ companyIds, groups, name: given, title = "Send compa
       <form className="wg-edit" onSubmit={submit} onChange={() => send.reset()}>
         <label className="wg-field">To
           <select value={target} onChange={(e) => setTarget(e.target.value as Target)}>
-            {Object.entries(TARGETS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            {(Object.entries(TARGETS) as [Target, string][]).sort(([a], [b]) => (groups ? Number(b === "universe") - Number(a === "universe") : 0)).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
         {groups && (
@@ -95,13 +97,13 @@ export function SendPanel({ companyIds, groups, name: given, title = "Send compa
         {newProgramme && <label className="wg-field">Name of the programme<input type="text" value={programmeName} onChange={(e) => setProgrammeName(e.target.value)} /></label>}
         {target !== "programme" && <label className="wg-field">Name of the universe<input type="text" value={name} onChange={(e) => setName(e.target.value)} /></label>}
         {programmes.isError && <p className="error-text" role="alert">{`The programmes could not be loaded. ${detailOf(programmes.error)}`}</p>}
-        {notice && <p className="muted">{notice}</p>}
+        {notes.map((note) => <p key={note} className="muted">{note}</p>)}
         {groups && target === "universe" && <p className="muted">You find it again in Data Library under Lists, and in every list that offers saved universes, such as Companies in Argus. Ratings and sources stay with this theme.</p>}
         {!groups && <p className="muted">Sends the companies that the filters show now.</p>}
         <button type="submit" className="wg-done" disabled={missing || send.isPending || send.isSuccess} aria-busy={send.isPending}><Icon name={target === "universe" && groups ? "Save" : "Send"} />{groups ? `${verb} ${ids.length} ${ids.length === 1 ? "company" : "companies"}` : "Send"}</button>
         {send.isSuccess && <p role="status">{send.data}</p>}
         {send.isSuccess && groups && target === "universe" && <a className="button-link secondary" href="#/library?kind=lists">Open in Data Library</a>}
-        {send.isError && <p className="error-text" role="alert">{`The companies were not sent. ${detailOf(send.error)}`}</p>}
+        {send.isError && <p className="error-text" role="alert">{`The companies were not ${target === "universe" ? "saved" : "sent"}. ${detailOf(send.error)}`}</p>}
       </form>
     </SidePanel>
   );
