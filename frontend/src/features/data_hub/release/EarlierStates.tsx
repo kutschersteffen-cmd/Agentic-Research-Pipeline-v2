@@ -1,3 +1,4 @@
+import { EmptyCard } from "../../../components/EmptyCard";
 import { useQuery } from "@tanstack/react-query";
 import { dateText } from "../../../lib/runs";
 import { useListSearch } from "../../../lib/useListSearch";
@@ -13,7 +14,7 @@ export function EarlierStates() {
   const query = useQuery(statesQuery);
   const { shown, search } = useListSearch(query.data ?? [], (s) => `${s.name} ${s.released_by ?? ""}`, "Search states");
   if (!query.data) return <NotRead read={query} failed="The earlier states could not be loaded. The data in use has not changed." />;
-  if (query.data.length === 0) return <p className="muted">No state has been released yet.</p>;
+  if (query.data.length === 0) return <EmptyCard title="No earlier state" text="The first release creates it." />;
   return (
     <>
       {search}

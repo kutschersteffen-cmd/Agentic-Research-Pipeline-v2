@@ -41,3 +41,9 @@ div.cs-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
   .cs-table td:is(:nth-child(4), :nth-child(6)) { grid-column: 2; }
   .cs-table td:nth-child(7)::before { content: "Version "; }
 }
+.cs-first { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 8px; }
+.cs-first p { margin: 0; }
+.cs-gap .icon, .cs-problems .icon, .cs-ok .icon { margin-right: 8px; vertical-align: -3px; }
+.cs-gap .link-button { color: var(--arp-link, var(--arp-btn)); }
+.cs-problems { margin: 0; padding: 0; list-style: none; }
+.cs-ok { margin: 0; color: var(--arp-ink2); }

@@ -10,6 +10,8 @@ import { hours, mailText, meetingsOf, NONE, OPEN, ORDER, REMINDERS_PAGE, STATES,
 import { TrackerForm, type Act } from "./TrackerForms";
 import { tracker, useTracker, useTrackerChange } from "./trackerApi";
 import { Icon } from "../../../components/Icon";
+import { EmptyCard } from "../../../components/EmptyCard";
+import { Fold } from "../../../components/workbench/Fold";
 
 type Open = (act: Act, meeting: Meeting) => void;
 type Change = ReturnType<typeof useTrackerChange>;
@@ -71,36 +73,55 @@ function Rows({ state, page, open, mayChange }: { state: State; page: S["Tracker
   );
 }
 
-/** What the two connections last said, and whether mails go out. */
+const CARDS = {
+  Outlook: { icon: "Meeting", text: "Company meetings and mails from the shared mailbox appear on the engagement." },
+  Aladdin: { icon: "Portfolio", text: "Research notes go to Aladdin when an engagement changes." },
+} as const;
+
+/** The state of a connection in a word: what it last read, or why it does not. */
+function Status({ on, text, wrong }: { on: boolean; text: string; wrong?: boolean }) {
+  return <span className="dk-status" data-on={on || undefined} data-wrong={wrong || undefined}><i aria-hidden="true" />{text}</span>;
+}
+
+/** Outlook, Aladdin and the reminders as three cards: what each does and whether it runs. */
 function Connections({ page, mayChange }: { page: S["TrackerPage"]; mayChange: boolean }) {
   const check = useTrackerChange();
   const ready = page.connections.every((c) => c.needs.length === 0);
   return (
-    <div className="dk-connections">
-      <dl>
-        {page.connections.map(({ name, needs, reading }) => (
-          <div key={name} data-wrong={needs.length > 0 || reading.error ? true : undefined}>
-            <dt>{name}</dt>
-            <dd>{needs.length > 0 ? "Not connected" : reading.error ?? (reading.at ? `Read ${dayMonth(reading.at)}, ${new Date(reading.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : "Not read yet")}</dd>
-          </div>
-        ))}
-        <div><dt>Reminders</dt><dd><a href={REMINDERS_PAGE}>{page.reminders_on ? "On" : "Off"}</a></dd></div>
-      </dl>
-      {ready && mayChange && <button type="button" className="wg-button" disabled={page.checking || check.isPending} aria-busy={page.checking} onClick={() => check.mutate(tracker.check)}>{page.checking ? "Checking…" : "Check now"}</button>}
+    <>
+      <div className="dk-cards">
+        {page.connections.map(({ name, needs, reading }) => {
+          const card = CARDS[name as keyof typeof CARDS];
+          const off = needs.length > 0;
+          const read = reading.error ?? (reading.at ? `Read ${dayMonth(reading.at)}, ${new Date(reading.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : "Not read yet");
+          return (
+            <section key={name} className="dk-card" data-box="card" aria-label={name}>
+              <header><b>{card && <Icon name={card.icon} />}{name}</b><Status on={!off && !reading.error} text={off ? "Not connected" : read} wrong={!off && !!reading.error} /></header>
+              <p>{card?.text}</p>
+              {off && <footer className="muted">Your administrator connects this once.</footer>}
+            </section>
+          );
+        })}
+        <section className="dk-card" data-box="card" aria-label="Reminders">
+          <header><b><Icon name="Alert" />Reminders</b><Status on={page.reminders_on} text={page.reminders_on ? "On" : "Off"} /></header>
+          <p>Promises and next steps that are due come up in the Inbox.</p>
+          <footer><a className="button-link" href={REMINDERS_PAGE}><Icon name="Settings" />{page.reminders_on ? "Reminder settings" : "Turn on in Settings"}</a></footer>
+        </section>
+      </div>
+      {ready && mayChange && <p><button type="button" className="wg-button" disabled={page.checking || check.isPending} aria-busy={page.checking} onClick={() => check.mutate(tracker.check)}><Icon name="Refresh" />{page.checking ? "Checking…" : "Check now"}</button></p>}
       {check.isError && <p className="error-text" role="alert">{detailOf(check.error)}</p>}
-    </div>
+    </>
   );
 }
 
 function SetUp({ connections }: { connections: S["Connection"][] }) {
   return (
-    <section>
-      <h2>Connect Outlook and Aladdin</h2>
+    <Fold title="For the administrator" summary="Where the connections are set up">
       <p>Your administrator enters these settings in <code>backend/.env</code> and restarts ARP. How to get them: <code>docs/OUTLOOK_ALADDIN.md</code>.</p>
       <ul className="dk-setup">
         {connections.map((c) => <li key={c.name} data-done={c.needs.length === 0 || undefined}><i aria-hidden="true" /><p><b>{c.name}</b><small>{c.needs.length === 0 ? "Done" : c.needs.join(", ")}</small></p></li>)}
       </ul>
-    </section>
+    </Fold>
   );
 }
 
@@ -114,16 +135,22 @@ function Loaded({ page, mayChange }: { page: S["TrackerPage"]; mayChange: boolea
   const shown = picked ? [picked] : OPEN.filter((s) => s === "missing" || count(s) > 0);
   return (
     <div className="dk-engagement">
+      <p className="page-sub">Connect the calendar and Aladdin, and ARP keeps meetings and notes in step with the engagements.</p>
       <Connections page={page} mayChange={mayChange} />
-      {needs && <SetUp connections={page.connections} />}
-      {(!needs || page.meetings.length > 0) && (
+      <h2>Matched meetings</h2>
+      {page.meetings.length === 0 ? (
+        <EmptyCard title="No meetings yet" text={needs ? "They appear here once Outlook is connected. Until then you log a contact on the engagement." : "No meeting of the last 60 days or the next 90 days was found."}>
+          <a className="button-link" href="#/stewardiq/log"><Icon name="Add" />Log a contact</a>
+        </EmptyCard>
+      ) : (
         <>
           <div className="dk-cats dk-states" role="group" aria-label="State">
             {ORDER.map((s) => <button key={s} type="button" aria-pressed={s === picked} data-late={(s === "missing" && count(s) > 0) || undefined} onClick={() => setPicked(s === picked ? null : s)}><b>{count(s)}</b>{STATES[s]}</button>)}
           </div>
-          {shown.map((s) => <section key={s}><h2>{STATES[s]}</h2><Rows state={s} page={page} open={(act, m) => setActing({ act, id: m.id })} mayChange={mayChange} /></section>)}
+          {shown.map((s) => <section key={s}><h3>{STATES[s]}</h3><Rows state={s} page={page} open={(act, m) => setActing({ act, id: m.id })} mayChange={mayChange} /></section>)}
         </>
       )}
+      {needs && <SetUp connections={page.connections} />}
     </div>
   );
 }

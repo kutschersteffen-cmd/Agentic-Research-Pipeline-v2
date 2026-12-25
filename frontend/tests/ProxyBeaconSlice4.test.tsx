@@ -54,7 +54,7 @@ describe("Policy and backtest", () => {
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "60" } });
     expect(await screen.findByText("min_attendance_pct 75 → Fires: against")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "What-If Simulator" }));
-    expect(await screen.findByText("Thresholds")).toBeTruthy();
+    expect(await screen.findByText("Limits")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Guidelines & backtest/i }));
     expect((await screen.findAllByText("House voting guidelines")).length).toBeGreaterThan(0);
   });
@@ -74,10 +74,9 @@ describe("What-If Simulator", () => {
     mount(<WhatIf />);
     expect(screen.getByRole("link", { name: "What-If Simulator" }).getAttribute("aria-current")).toBe("page"); // the desk's tabs are here too
     await waitFor(() => expect(preview).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText("Flipped recommendations (1)")).toBeTruthy();
-    expect(screen.getByText("7 items in scope")).toBeTruthy();
+    expect(await screen.findByText("1 of 7 recommendations change")).toBeTruthy();
     expect(screen.getByRole("row", { name: /Test Corp/ }).textContent).toBe("Test Corp2 · Elect Director Carl DahlAGAINSTFORAttendance"); // words, not keys
-    fireEvent.change(screen.getByLabelText(/Min attendance, %/), { target: { value: "65" } });
+    fireEvent.change(screen.getByLabelText("Attendance"), { target: { value: "65" } });
     await waitFor(() => expect(preview).toHaveBeenCalledTimes(2));
     expect(preview.mock.calls[1][0].positions[0].parameters).toEqual({ min_attendance_pct: 65 });
   });
@@ -86,7 +85,7 @@ describe("What-If Simulator", () => {
     const preview = vi.spyOn(votesApi, "preview");
     mount(<WhatIf />, { user_id: "viewer1", name: "viewer1", role: "viewer" as never });
     expect(await screen.findByText("Simulation needs role analyst")).toBeTruthy();
-    await screen.findByText("Thresholds");
+    await screen.findByText("Limits");
     for (const slider of screen.getAllByRole("slider")) expect((slider as HTMLInputElement).disabled).toBe(true);
     expect(preview).not.toHaveBeenCalled();
   });
@@ -222,11 +221,11 @@ describe("What-If Simulator edge cases", () => {
     const g: Guidelines = { positions: [{ issue_id: "board.attendance", action: "against", vote_target: "t", parameters: { min_attendance_pct: null }, rationale: "r" }] };
     const preview = vi.spyOn(votesApi, "preview").mockResolvedValue({ changed: [], unchanged: 1 });
     mount(<WhatIf />, ME, policy({ active: g }));
-    expect(await screen.findByText("No recommendation changes with these thresholds.")).toBeTruthy();
-    expect(screen.getAllByText("Active version: not set").length).toBeGreaterThan(0);
-    fireEvent.change(screen.getByLabelText("Min attendance, %"), { target: { value: "70" } });
+    expect(await screen.findByText("All limits as in force")).toBeTruthy();
+    expect(screen.getAllByText(/not set in force/).length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText("Attendance"), { target: { value: "70" } });
     await waitFor(() => expect(preview).toHaveBeenCalledTimes(2));
-    fireEvent.click(screen.getByRole("button", { name: "Reset to active version" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to the limits in force" }));
     await waitFor(() => expect(preview).toHaveBeenCalledTimes(3));
   });
 });

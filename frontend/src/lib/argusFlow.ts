@@ -58,6 +58,12 @@ export function companiesLocked(
   return !!flow.run_id || (flow.starting && now - Date.parse(flow.starting_at ?? flow.updated_at) < 60_000);
 }
 
+/** The flow as the server will have it once `companyId` is removed: shown at once, so the person does not wait for the server (a long list takes seconds). */
+export function withoutCompany<F extends { companies: { company_id: string }[]; rows: { company_id: string }[]; files: { company_id: string }[]; repeat_rows: { company_id: string }[] }>(flow: F, companyId: string): F {
+  const keep = <T extends { company_id: string }>(list: T[]) => list.filter((x) => x.company_id !== companyId);
+  return { ...flow, companies: keep(flow.companies), rows: keep(flow.rows), files: keep(flow.files), repeat_rows: keep(flow.repeat_rows) };
+}
+
 /** Step 1: the companies table is settled and its documents can be collected. A flow from before the list was confirmed
  * by hand counts as confirmed once it got past step 1. */
 export const companiesConfirmed = (flow: { companies_confirmed?: boolean | null; step?: number }) =>
