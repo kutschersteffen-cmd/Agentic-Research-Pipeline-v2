@@ -27312,6 +27312,12 @@ export interface components {
             };
             held_out: components["schemas"]["Tally"];
             learning: components["schemas"]["Tally"];
+            /**
+             * Reused Answers
+             * @description Some model answers came from the disk cache, so cost and time are too low.
+             * @default false
+             */
+            reused_answers: boolean;
             /** Run Id */
             run_id: string;
             /** Seconds */

@@ -32967,6 +32967,12 @@
      "learning": {
       "$ref": "#/components/schemas/Tally"
      },
+     "reused_answers": {
+      "default": false,
+      "description": "Some model answers came from the disk cache, so cost and time are too low.",
+      "title": "Reused Answers",
+      "type": "boolean"
+     },
      "run_id": {
       "title": "Run Id",
       "type": "string"

@@ -52,12 +52,14 @@ def _verdict(tried: Tried) -> str | None:
         return None
     if max(gains) >= BETTER:
         return "better"
-    return "cheaper" if tried.current.cost_usd and tried.candidate.cost_usd <= CHEAPER * tried.current.cost_usd else None
+    comparable = tried.current.cost_usd and not tried.current.reused_answers and not tried.candidate.reused_answers
+    return "cheaper" if comparable and tried.candidate.cost_usd <= CHEAPER * tried.current.cost_usd else None
 
 
 def _line(label: str, m: Measured) -> str:
     found, right = _shares(_all(m))
-    return f"{label}: found {found:.1%}, right {right:.1%}, {m.cost_usd:.2f} USD, {m.seconds / 60:.0f} min"
+    spent = "some answers reused, so cost and time do not count" if m.reused_answers else f"{m.cost_usd:.2f} USD, {m.seconds / 60:.0f} min"
+    return f"{label}: found {found:.1%}, right {right:.1%}, {spent}"
 
 
 def said(change: dict[str, Any]) -> str:

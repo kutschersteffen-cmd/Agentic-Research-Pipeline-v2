@@ -114,6 +114,8 @@ class JobManager:
             manifest.cache_read_tokens += live.cache_read_tokens
             manifest.cache_creation_tokens += live.cache_creation_tokens
             manifest.estimated_cost_usd += cost_delta_usd
+            if usage is not None and (usage.cached or usage.partly_cached):
+                manifest.params = {**manifest.params, "reused_answers": True}  # cost and time are lower than a fresh run's
             if live.batch:
                 manifest.batch_saved_usd += cost_delta_usd  # at 50% the saving equals the spend
 

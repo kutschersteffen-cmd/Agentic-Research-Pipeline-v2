@@ -52,6 +52,7 @@ class Measured(BaseModel):
     causes: dict[str, int] = Field(description="Cause -> how many errors of the learning values it explains.")
     cost_usd: float
     seconds: float
+    reused_answers: bool = Field(default=False, description="Some model answers came from the disk cache, so cost and time are too low.")
 
 
 # --- the checked values ----------------------------------------------------------------------------------------------
@@ -187,7 +188,8 @@ def measure(run_id: str, schema: DataPointSchema, facts: list[CheckedFact], run_
     done = Measured(
         run_id=run_id, companies=len({f.company_id for f in facts} & set(read.records)), learning=parts[False].total, held_out=parts[True].total,
         fields={i: t for i, t in fields.items() if t != Tally()}, causes=dict(Counter(f.cause for f in findings).most_common()),
-        cost_usd=manifest.estimated_cost_usd if manifest else 0.0, seconds=_seconds(manifest) if manifest else 0.0)
+        cost_usd=manifest.estimated_cost_usd if manifest else 0.0, seconds=_seconds(manifest) if manifest else 0.0,
+        reused_answers=bool(manifest and manifest.params.get("reused_answers")))
     return done, findings, read
 
 

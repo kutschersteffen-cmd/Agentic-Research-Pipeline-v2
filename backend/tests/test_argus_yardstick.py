@@ -155,8 +155,8 @@ USED = AppSettings(parser="text", search="words", reranker="off", rerank_candida
                    reading="pages", pages_per_field=6)
 
 
-def _measured(found: int, right: int, cost: float, *, of=100, sure_wrong=0) -> Measured:
-    return Measured(run_id="r", companies=4, held_out=Tally(), fields={}, causes={}, cost_usd=cost, seconds=60,
+def _measured(found: int, right: int, cost: float, *, of=100, sure_wrong=0, reused=False) -> Measured:
+    return Measured(run_id="r", reused_answers=reused, companies=4, held_out=Tally(), fields={}, causes={}, cost_usd=cost, seconds=60,
                     learning=Tally(found=found, missed=of - found, right=right, wrong=of - right, sure_wrong=sure_wrong))
 
 
@@ -172,8 +172,8 @@ def test_a_tool_is_recommended_only_from_a_measured_gain(candidate, why):
 
 
 @pytest.mark.parametrize("candidate", [
-    _measured(80, 95, 0.9), _measured(95, 90, 1.0), _measured(90, 95, 1.0, sure_wrong=1), _measured(9, 9, 0.1, of=10)],
-    ids=["no gain", "more found but less right", "a wrong value nobody would see", "too few values"])
+    _measured(80, 95, 0.9), _measured(95, 90, 1.0), _measured(90, 95, 1.0, sure_wrong=1), _measured(9, 9, 0.1, of=10), _measured(80, 95, 0.0, reused=True)],
+    ids=["no gain", "more found but less right", "a wrong value nobody would see", "too few values", "cheap only because answers were reused"])
 def test_no_tool_is_recommended(candidate):
     assert _tools(_measured(80, 95, 1.0), candidate) == []
 

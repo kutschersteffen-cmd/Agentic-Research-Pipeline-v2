@@ -16,6 +16,7 @@ class LLMUsage(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
     cached: bool = False
+    partly_cached: bool = False  # a sum over several calls, some of them answered from the disk cache: its cost is too low
     batch: bool = False  # served via the Message Batches API: billed at half price
     provider: str = ""
     fallback_from: str = ""  # the Claude model this call would have used, set when Gemini served it instead

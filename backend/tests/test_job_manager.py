@@ -1,5 +1,6 @@
 from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import JobManager
+from arp.platform.cost_tracker import combine_usage
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import JobStatus
 
@@ -33,6 +34,16 @@ def test_record_progress_keeps_cache_tokens_and_skips_disk_cache_hits(tmp_path, 
     jm.record_progress(run_id, usage=LLMUsage(input_tokens=999, output_tokens=99, cache_read_tokens=9, cached=True))
     m = store.load_manifest(run_id)
     assert (m.input_tokens, m.output_tokens, m.cache_read_tokens, m.cache_creation_tokens) == (1000, 50, 800, 100)
+
+
+def test_a_run_says_when_answers_were_reused(tmp_path, pg):
+    store = RunStore(pg, tmp_path)
+    jm = JobManager(store)
+    run_id = jm.create_run("extraction", {"a": 1}, company_count=2).run_id
+    jm.record_progress(run_id, usage=combine_usage(LLMUsage(input_tokens=5), LLMUsage(input_tokens=5)))
+    assert store.load_manifest(run_id).params == {"a": 1}
+    jm.record_progress(run_id, usage=combine_usage(LLMUsage(input_tokens=5), LLMUsage(input_tokens=5, cached=True)))
+    assert store.load_manifest(run_id).params == {"a": 1, "reused_answers": True}
 
 
 def test_finish_run_completed_when_no_failures(tmp_path, pg):
