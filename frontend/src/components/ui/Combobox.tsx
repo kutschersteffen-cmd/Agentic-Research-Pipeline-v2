@@ -1,5 +1,6 @@
 import "./ui.css";
-import { useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, type KeyboardEvent, type ReactNode } from "react";
+import type { BaseUIEvent } from "@base-ui/react/types";
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Combobox as Base } from "@base-ui/react/combobox";
 import { Icon } from "../Icon";
@@ -22,30 +23,40 @@ function List({ children }: { children: ReactNode }) {
   );
 }
 
-/** A list to pick one of by typing; the field never keeps a text that is not in the list. `onType`: the caller looks the options up,
- * else the list filters itself. */
-export function Combobox({ name, id, placeholder, disabled, options, value, onChange, onType, none = "Nothing matches." }: Field & {
-  options: Option[]; value: Option | null; onChange: (value: Option | null) => void; onType?: (text: string) => void;
+/** With the list closed, Escape belongs to the window or pop-up around the field; Base UI would empty the field instead. */
+const leaveEscape = (e: BaseUIEvent<KeyboardEvent<HTMLInputElement>>) => {
+  if (e.key === "Escape" && e.currentTarget.getAttribute("aria-expanded") !== "true") e.preventBaseUIHandler();
+};
+
+/** A list to pick one of by typing. While the text is not a name of the list, nothing is chosen; such a text goes when the field is left.
+ * `onType`: the caller looks the options up and says when it is `searching`, else the list filters itself. */
+export function Combobox({ name, id, placeholder, disabled, options, value, onChange, onType, searching = false, none = "Nothing matches." }: Field & {
+  options: Option[]; value: Option | null; onChange: (value: Option | null) => void; onType?: (text: string) => void; searching?: boolean;
   /** Stands in the list when no option matches. */
   none?: string;
 }) {
-  const [typed, setTyped] = useState<string | null>(null); // until something is picked or the field is left
-  const named = typed && options.find((o) => o.label.toLowerCase() === typed.trim().toLowerCase());
-  /** A name typed in full counts as picked; any other text goes. */
-  const settle = () => { setTyped(null); if (named) onChange(named); };
+  const [typed, setTyped] = useState<string | null>(null); // null: the field shows the name of `value`
+  const [left, setLeft] = useState(false);
+  const pick = (option: Option | null) => { setTyped(null); onChange(option); };
+  const named = typed === null ? undefined : options.find((o) => o.label.toLowerCase() === typed.trim().toLowerCase());
+  const settle = useEffectEvent(() => { setLeft(false); if (named) pick(named); else setTyped(null); });
+  useEffect(() => { if (left && !searching) settle(); }, [left, searching]); // a name typed in full counts, also when the answer comes later
   return (
     <Base.Root items={options} value={value} disabled={disabled} filter={onType ? null : undefined} isItemEqualToValue={(a, b) => a.value === b.value}
-      onValueChange={onChange} inputValue={typed ?? value?.label ?? ""} onInputValueChange={(text, { reason }) => {
-        const byHand = reason === "input-change" || reason === "input-clear";
-        setTyped(byHand && text ? text : null);
-        if (byHand) onType?.(text);
+      onValueChange={pick} inputValue={typed ?? value?.label ?? ""} onInputValueChange={(text, { reason }) => {
+        if (reason !== "input-change") return; // Base UI also empties the text when the list closes
+        setTyped(text);
+        if (value) onChange(null);
+        onType?.(text);
       }}>
       <Base.InputGroup className="ui-combo">
-        <Base.Input id={id} aria-label={name} placeholder={placeholder} onBlur={settle}
+        <Base.Input id={id} aria-label={name} placeholder={placeholder} onFocus={() => setLeft(false)} onBlur={() => setLeft(true)}
           onKeyDown={(e) => {
+            leaveEscape(e);
             if (e.key !== "Enter" || !typed || e.currentTarget.hasAttribute("aria-activedescendant")) return;
             e.preventDefault(); // a text that is no option yet must not send the form
-            if (named) settle();
+            if (named) pick(named);
+            else e.preventBaseUIHandler(); // the list stays open
           }} />
         {value && !disabled && <Base.Clear className="ui-combo-x" aria-label="Clear"><Icon name="Reject" /></Base.Clear>}
       </Base.InputGroup>
@@ -63,7 +74,7 @@ export function Suggest({ name, id, placeholder, disabled, maxLength, options, v
 }) {
   return (
     <Autocomplete.Root items={options} value={value} onValueChange={onChange} disabled={disabled} openOnInputClick>
-      <Autocomplete.Input id={id} type="text" aria-label={name} placeholder={placeholder} maxLength={maxLength} onBlur={onLeave} onKeyDown={(e) => { if (e.key === "Enter") onLeave?.(); }} />
+      <Autocomplete.Input id={id} type="text" aria-label={name} placeholder={placeholder} maxLength={maxLength} onBlur={onLeave} onKeyDown={(e) => { leaveEscape(e); if (e.key === "Enter") onLeave?.(); }} />
       <List>
         <Autocomplete.List>{(text: string) => <Autocomplete.Item key={text} value={text} className="ui-item">{text}</Autocomplete.Item>}</Autocomplete.List>
       </List>

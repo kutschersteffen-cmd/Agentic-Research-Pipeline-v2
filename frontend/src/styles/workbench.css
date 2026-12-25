@@ -312,7 +312,7 @@
 .wb-page .pf-table tbody tr:hover td { background: none; color: var(--arp-ink); }
 .wb-charts .card { padding: 0; border: 0; background: none; box-shadow: none; }
 /* Every control of the Portfolios pages is 32px high. */
-.page.pf-page :is(button, a.button-link):not(.link-button, .wg-grip, .wb-chip *) { height: 32px; min-height: 32px; padding: 0 10px; border-radius: var(--r-sm); font-size: var(--text-control); font-weight: 500; }
+.page.pf-page :is(button, a.button-link):not(.link-button, .wg-grip, .wb-chip *, [class^="ui-"], .modal-x, .toast-x) { height: 32px; min-height: 32px; padding: 0 10px; border-radius: var(--r-sm); font-size: var(--text-control); font-weight: 500; }
 .wb-page.pf-page button.link-button { height: auto; padding: 0; border: 0; color: var(--arp-teal); }
 .page.pf-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select) { height: 32px; min-height: 32px; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: 400 var(--text-control)/1 var(--font-sans); }
 .page.pf-page input[type="file"] { height: auto; margin: 0; padding: 0; font-size: 12px; }

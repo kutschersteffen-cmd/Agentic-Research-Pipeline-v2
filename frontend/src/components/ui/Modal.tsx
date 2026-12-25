@@ -1,5 +1,5 @@
 import "./ui.css";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog } from "@base-ui/react/dialog";
 import { Icon } from "../Icon";
@@ -49,9 +49,16 @@ export function Modal({ onClose, onAskClose, children, ...panel }: Content & {
   /** Runs instead of every close (X, a press outside, Escape): the caller may ask first, then takes the window away itself. */
   onAskClose?: () => void;
 }) {
+  const listOpen = useRef(false); // when the press began: a press beside the window first closes the list that is open in it
+  useEffect(() => {
+    const look = () => { listOpen.current = !!document.querySelector(".modal-panel .ui-pop"); };
+    window.addEventListener("pointerdown", look, true);
+    return () => window.removeEventListener("pointerdown", look, true);
+  }, []);
   return (
-    <Dialog.Root open onOpenChange={(_open, { event, cancel }) => {
+    <Dialog.Root open onOpenChange={(_open, { event, reason, cancel }) => {
       if (event.defaultPrevented) return cancel(); // a field in the window used this Escape
+      if (reason === "outside-press" && listOpen.current) return cancel();
       if (!onAskClose) return onClose();
       cancel();
       event.preventDefault(); // used up: nothing below the window answers it

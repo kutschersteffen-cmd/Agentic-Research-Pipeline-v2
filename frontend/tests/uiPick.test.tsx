@@ -52,5 +52,33 @@ describe("Combobox", () => {
     typeIn(field(), "Atlantis");
     expect(fireEvent.keyDown(field(), { key: "Enter" })).toBe(false); // prevented, so the browser sends nothing
     expect(sent).not.toHaveBeenCalled();
+    expect(field().value).toBe("Atlantis"); // and the text is still there to correct
+  });
+
+  it("chooses nothing while another text is typed over the picked one", async () => {
+    render(<Host onSend={() => {}} />);
+    await typeAndPick(field(), "bern", "Bern");
+    expect(screen.getByRole("status").textContent).toBe("bern");
+    typeIn(field(), "Chu");
+    expect([field().value, screen.getByRole("status").textContent]).toEqual(["Chu", ""]);
+  });
+
+  it("keeps the picked one when Escape is pressed with the list closed", async () => {
+    render(<Host onSend={() => {}} />);
+    await typeAndPick(field(), "bern", "Bern");
+    await waitFor(() => expect(field().getAttribute("aria-expanded")).toBe("false"));
+    fireEvent.keyDown(field(), { key: "Escape" });
+    expect([field().value, screen.getByRole("status").textContent]).toEqual(["Bern", "bern"]);
+  });
+
+  it("takes a name typed in full although the answer comes after the field was left", async () => {
+    const picked = vi.fn();
+    const list = (options: Option[], searching: boolean) => <Combobox name="City" options={options} value={null} onChange={picked} onType={() => {}} searching={searching} />;
+    const { rerender } = render(list([], true));
+    typeIn(field(), "bern");
+    fireEvent.blur(field());
+    expect([field().value, picked.mock.calls.length]).toEqual(["bern", 0]);
+    rerender(list(CITIES, false));
+    await waitFor(() => expect(picked).toHaveBeenCalledWith(CITIES[0]));
   });
 });

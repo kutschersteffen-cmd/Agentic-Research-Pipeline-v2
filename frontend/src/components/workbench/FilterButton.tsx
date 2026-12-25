@@ -16,7 +16,7 @@ export function FilterButton({ groups }: { groups: FilterGroup[] }) {
         <div className="wb-filter-groups">
           {groups.map((g) => (
             <label key={g.name}>{g.name}
-              <Combobox placeholder={`Any ${g.name.toLowerCase()}`} options={g.options} value={g.options.find((o) => o.value === g.value) ?? null} onChange={(o) => g.onChange(o?.value ?? null)} />
+              <Combobox name={g.name} placeholder={`Any ${g.name.toLowerCase()}`} options={g.options} value={g.options.find((o) => o.value === g.value) ?? null} onChange={(o) => g.onChange(o?.value ?? null)} />
             </label>
           ))}
         </div>

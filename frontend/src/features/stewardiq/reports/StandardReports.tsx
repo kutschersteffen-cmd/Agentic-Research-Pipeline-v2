@@ -32,9 +32,10 @@ function CompanyField({ label, value, onChange }: { label: string; value: string
   const found = useQuery({ queryKey: ["companies", "search", q], enabled: q.length > 0, queryFn: () => api.searchCompanies(q) });
   const options = (found.data ?? []).map((c) => ({ value: c.id, label: c.name }));
   const chosen = !value ? null : picked?.value === value ? picked : named.data ? { value, label: named.data } : null;
+  const searching = q !== text.trim() || (q !== "" && found.isPending);
   return (
     <label>{label}
-      <Combobox placeholder="Start typing a company name" options={options} value={chosen} onType={setText} none={!text.trim() ? "Type a name." : q !== text.trim() || found.isPending ? "Searching…" : undefined}
+      <Combobox name={label} searching={searching} placeholder="Start typing a company name" options={options} value={chosen} onType={setText} none={!text.trim() ? "Type a name." : searching ? "Searching…" : undefined}
         onChange={(company) => { setPicked(company); onChange(company?.value ?? ""); }} />
     </label>
   );

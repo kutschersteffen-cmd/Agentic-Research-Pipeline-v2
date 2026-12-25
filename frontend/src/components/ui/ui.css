@@ -40,6 +40,7 @@
 :root:root:root .ui-select { display: block; box-sizing: border-box; height: 32px; margin: 0; padding: 0 32px 0 10px; overflow: hidden; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill) var(--select-arrow) no-repeat right 10px center; color: var(--text); font: 400 var(--text-control)/1.4 var(--font-sans); text-align: left; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
 :root:root:root .ui-select:active { translate: none; transform: none; }
 .ui-menu > [role="group"] + [role="group"]:not(:has(> p)) { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--arp-line); }
+.ui-menu[data-empty]:not(:has(.ui-none)) { display: none; }
 .ui-combo { position: relative; display: block; }
 .ui-combo > input { width: 100%; }
 .ui-combo:has(.ui-combo-x) > input { padding-right: 34px; }
@@ -91,7 +92,7 @@
   :root:root:root .toast-x { width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .modal-back, .modal-panel, .ui-pop, .toast { animation: ui-in 120ms ease-out; }
+  .modal-back, .modal-panel, .ui-pop:not([data-closed]), .toast { animation: ui-in 120ms ease-out; } /* a closed one goes at once, or two menus are there for a moment */
 }
 @media (prefers-reduced-motion: reduce) {
   :root:root:root :is(.modal-back, .modal-panel, .ui-pop, .toast) { animation: none !important; transition: none !important; }

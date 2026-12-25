@@ -494,7 +494,7 @@ They come from `components/ui`; a new screen never builds its own.
 - **Rows:** fields in a row centre on one line and wrap as a group; checkbox labels and buttons never break mid-label.
 - **Native controls:** a checkbox is 16px (22px on touch) with 4px corners and the button blue when ticked; a native select shows our own arrow; file pickers get a themed button.
 - **List to pick from** (`Select`): looks like a field with an arrow; the list is the box of a menu, the picked row has a tick, headings in 12px. New screens use it instead of a native select.
-- **List to type in** (`Combobox`): shows what matches while typing; a text that is not in the list goes when the field is left. `Suggest` is the same with free text allowed.
+- **List to type in** (`Combobox`): shows what matches while typing; while the text is not a name of the list, nothing is chosen, and it goes when the field is left. `Suggest` is the same with free text allowed.
 - **Switch** (`ui/Switch`): 32 × 18px with a white knob, button blue when on. **Slider** (`Slider`): a 4px track, filled in button blue up to a white 14px knob.
 - **Questions:** before work is lost, ask with `useConfirm` or `useLeaveQuestion`, never with `window.confirm`.
 
