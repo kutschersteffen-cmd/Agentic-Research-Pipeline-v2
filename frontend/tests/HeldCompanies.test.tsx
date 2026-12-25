@@ -16,7 +16,7 @@ it("a company whose name starts with what is typed comes before one that only co
   }));
   render(<QueryClientProvider client={createQueryClient()}><CompanyPicker {...({ busy: false, added: new Set() } as unknown as ComponentProps<typeof CompanyPicker>)} /></QueryClientProvider>);
   await screen.findByRole("checkbox", { name: /RWE AG/ });
-  fireEvent.change(screen.getByPlaceholderText("Name, sector or country"), { target: { value: "rwe" } });
+  fireEvent.change(screen.getByPlaceholderText("Company, sector or country"), { target: { value: "rwe" } });
   const names = screen.getAllByRole("checkbox").map((b) => b.closest("li, label")?.textContent ?? "").filter((n) => /RWE|Norwegian/.test(n));
   expect(names.map((n) => n.trim().slice(0, 9))).toEqual(["RWE AG", "Norwegian"]);
 });

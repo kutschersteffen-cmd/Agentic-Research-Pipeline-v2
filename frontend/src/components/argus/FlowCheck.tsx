@@ -85,6 +85,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
   const [costError, setCostError] = useState("");
   const costNow = settings?.cost_limit_usd;
   const costSave = useRef<Promise<boolean>>(Promise.resolve(true));
+  const costField = useRef<HTMLInputElement>(null);
   /** Stores the typed limit; false when it is not allowed or could not be stored, then it stays in the field with its reason. */
   const saveCost = () => {
     const n = Number(cost);
@@ -107,7 +108,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
   };
   /** Start never runs with another limit than the one typed: it waits for the save, and stops when there was none. */
   const go = async () => {
-    if (cost !== null && !(await costSave.current) && !(await saveCost())) return;
+    if (cost !== null && !(await costSave.current) && !(await saveCost())) return costField.current?.focus(); // the limit is what stops Start, so that is where to go
     onStart();
   };
   const remove = async (id: string, next: string | undefined) => {
@@ -205,6 +206,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
             <label className="flow-check-cost">
               <span className="muted">Stop at (USD)</span>
               <input
+                ref={costField}
                 type="number" inputMode="decimal" min={0.01} step={1}
                 value={cost ?? (costNow ?? "")}
                 disabled={started || !settings}

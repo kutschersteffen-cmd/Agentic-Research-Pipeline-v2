@@ -49,16 +49,21 @@ def _names(page):
 
 
 @pytest.mark.parametrize("width", [1920, 1440, 390])
-def test_the_ways_to_add_companies_span_the_page_above_the_table(page, width):
+def test_the_ways_to_add_companies_stand_beside_what_is_in_the_extraction_above_the_table(page, width):
     page.set_viewport_size({"width": width, "height": 900})
     flow_id = page.request.post(f"{API}/api/argus/flows").json()["flow_id"]
     page.goto(f"{URL}/#/argus/{flow_id}/1")
     band = page.get_by_role("complementary", name="Companies of this study")
+    page.locator(".stp-rail").get_by_role("button", name="Upload", exact=True).click()
     page.locator('.stp-rail input[type="file"]').set_input_files({"name": "one.csv", "mimeType": "text/csv", "buffer": b"name\nUnknown Holding SE\n"})
     page.get_by_role("table", name="Companies").get_by_text("Unknown Holding SE").wait_for()
-    add, table, flow = (loc.bounding_box() for loc in (band, page.locator(".stp-main .table-wrap"), page.locator(".argus-flow .stp")))
-    assert abs(add["width"] - flow["width"]) <= 1 and abs(table["width"] - flow["width"]) <= 1
-    assert add["y"] + add["height"] <= table["y"]  # also on a phone: first the lists to pick from, then the table to confirm
+    add, listed, table, flow = (loc.bounding_box() for loc in (band, page.get_by_role("region", name="In this extraction"), page.locator(".stp-main .table-wrap"), page.locator(".argus-flow .stp")))
+    assert abs(table["width"] - flow["width"]) <= 1
+    if width >= 1440:  # the ways on the left, what the study holds on the right
+        assert add["x"] + add["width"] <= listed["x"] + 1 and abs(add["y"] - listed["y"]) <= 2
+    else:  # a phone: the ways first, then the list
+        assert add["y"] + add["height"] <= listed["y"] + 1
+    assert max(add["y"] + add["height"], listed["y"] + listed["height"]) <= table["y"]  # first the choice, then the table to confirm
     assert page.evaluate("(() => { const t = document.querySelector('.stp-main .table-wrap'); return t.scrollWidth - t.clientWidth })()") <= 0
     assert page.evaluate("document.documentElement.scrollWidth") <= width
 
@@ -69,6 +74,7 @@ def test_many_unmatched_companies_leave_the_table_on_the_screen(page, tmp_path):
     page.goto(f"{URL}/#/argus/{flow_id}/1")  # the Setup panel stays open: the narrowest table
     path = tmp_path / "names.csv"
     path.write_text("name\n" + "".join(f"Unmatched Holding Company Number {i}\n" for i in range(20)))
+    page.locator(".stp-rail").get_by_role("button", name="Upload", exact=True).click()
     page.locator('.stp-rail input[type="file"]').set_input_files(str(path))
     page.get_by_role("region", name="Ask ARP").get_by_role("button").nth(19).wait_for(state="attached")
     assert page.get_by_role("table", name="Companies").bounding_box()["y"] < 750
@@ -83,6 +89,7 @@ def test_start_new_extraction_opens_empty_step_1_and_lists_a_draft(page):
     assert _names(page) == []
     assert page.locator('[role="tablist"]').count() == 0
     # the run list names a draft only once it has a company (spec showcase-argus-fixes, decided item 7)
+    page.locator(".stp-rail").get_by_role("button", name="Upload", exact=True).click()
     page.locator('.stp-rail input[type="file"]').set_input_files({"name": "one.csv", "mimeType": "text/csv", "buffer": b"name\nListed Draft Co\n"})
     page.get_by_role("table", name="Companies").get_by_text("Listed Draft Co").wait_for()
     page.goto(URL + "/#/argus")
@@ -98,6 +105,7 @@ def test_upload_shows_rows_and_survives_reload(page, tmp_path):
     _new_flow(page)
     path = tmp_path / "universe.csv"
     path.write_text(CSV)
+    page.locator(".stp-rail").get_by_role("button", name="Upload", exact=True).click()
     page.locator('input[type="file"]').set_input_files(str(path))
     table = page.get_by_role("table", name="Companies")
     table.get_by_text("Acme").wait_for()
@@ -128,6 +136,7 @@ def test_resolve_identities_starts_one_run_for_the_unmatched(page, tmp_path):
     _new_flow(page)
     path = tmp_path / "universe.csv"
     path.write_text(CSV)
+    page.locator(".stp-rail").get_by_role("button", name="Upload", exact=True).click()
     page.locator('input[type="file"]').set_input_files(str(path))
     page.get_by_role("table", name="Companies").get_by_text("Acme").wait_for()
     assert calls == []
@@ -167,6 +176,7 @@ def test_a_study_and_its_profile_are_saved_beside_start_and_used_in_a_new_one(pa
         bar.get_by_text(f'"My {what} {tag}" saved').wait_for()
 
     new = _new_flow(page)
+    page.locator(".stp-rail").get_by_role("button", name="Earlier extraction", exact=True).click()
     page.get_by_label("Load saved study as draft").select_option(label=f"My study {tag}")
     page.get_by_role("button", name="Load draft").click()
     page.get_by_role("table", name="Companies").get_by_text(f"Saved Co {tag}").wait_for()

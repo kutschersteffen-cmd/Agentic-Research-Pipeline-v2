@@ -135,6 +135,7 @@ describe("Wave 3 Saved Study to Editable Draft loader", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ options: [] }), { status: 200 }));
 
     wrap(<ArgusFlow flowId="flow-1" param="1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Earlier extraction" }));
     const select = await screen.findByLabelText(/Load saved study as draft/i);
     fireEvent.change(select, { target: { value: "flow-prior" } });
     fireEvent.click(screen.getByRole("button", { name: "Load draft" }));
