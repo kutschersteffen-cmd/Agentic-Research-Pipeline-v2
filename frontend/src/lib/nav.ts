@@ -26,6 +26,8 @@ const RETIRED: [string, string][] = [
   // The Client overlay page is gone: its voting rules live under Policy and backtest (spec stewardiq-stewardos, slice 5).
   ["stewardiq/overlay", "#/proxybeacon/policy?view=guidelines"],
   ["stewardship/mandates", "#/proxybeacon/policy?view=guidelines"],
+  // Spec new-screens, slice 8: Argus Documents is gone; its list of documents is the Data Library's.
+  ["argus/docs", "#/library?kind=documents"],
 ];
 
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
@@ -34,6 +36,15 @@ const MOVED: [string, string][] = [
   ["stewardiq/war-room", "issuer360"],
   ["issuerWarRoom", "issuer360"],
 ];
+
+/** The Refine screen (spec new-screens, slice 8) is gone: its picker is Agent ARP, an RFP's thread is the RFP page. A deck's thread
+ * (`#/agent/refine/deck/<id>`) stays; Agent ARP moves a deck that belongs to a presentation to the presentation's thread. */
+function refineMoved(path: string): string | null {
+  const [, agent, refine, kind, id] = path.split("/");
+  if (agent !== "agent" || refine !== "refine") return null;
+  if (!id) return "#/agent"; // `refine`, `refine/rfp` and `refine/deck` without an id
+  return kind === "rfp" ? `#/agent?mode=rfp&project=${id}` : null;
+}
 
 const OLD_REVIEW = "#/review";
 
@@ -202,6 +213,8 @@ export function redirectHash(full: string): string | null {
   if (dataHub) return dataHub;
   const review = reviewMoved(hash);
   if (review) return review;
+  const refine = refineMoved(hash);
+  if (refine) return refine;
   const agentMode = agentModeMoved(hash);
   if (agentMode) return agentMode;
   const under = (id: string) => hash === `#/${id}` || hash.startsWith(`#/${id}/`);

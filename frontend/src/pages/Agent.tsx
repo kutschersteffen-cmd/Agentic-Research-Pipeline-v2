@@ -7,7 +7,7 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import { MiniAppFrame } from "../components/MiniAppFrame";
 import { PanelHost, PanelPortal } from "../components/PanelHost";
 import { EMPTY_DRAFT, PresentOptions, usePresent, type PresentDraft } from "../components/PresentThread";
-import { RefinePicker, RefineStage, RefineStream, useRefine } from "../components/RefineThread";
+import { RefineStage, RefineStream, useRefine } from "../components/RefineThread";
 import { ScreenHead } from "../components/ScreenHead";
 import { readsOf, cleanQuestion, explorationSteps, sourcesOf, stepsOf, type Source, type Step } from "../features/agent/answer";
 import { Calculation, ChatView, Question, turnOfExploration, useExploration, type NextStep } from "../features/agent/ChatView";
@@ -19,6 +19,7 @@ import { SourceView } from "../features/agent/SourceView";
 import { NoSteps, SourceList, StepList } from "../features/agent/StepList";
 import { useConversationScroll } from "../features/agent/useConversationScroll";
 import { ReportBuilder, RfpAnswers, StandardReports } from "../features/stewardiq";
+import { BackgroundAgents } from "./BackgroundAgents";
 import {
   addressMode, COMPOSER_COPY, modeOfSearch, PLAN_CHANGE_COPY, PLAN_EDIT_COPY, PRESENT_TURN_COPY, REFINE_COPY, REFINE_PLACEHOLDER, refineControls, refineDoc, RFP_TURN_COPY, rfpId, rfpPlaceholder, sameThread, threadTitle, type Mode, type Selection,
 } from "../lib/agent";
@@ -78,7 +79,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const refineId = idOf("refine"); // "" is the picker
   const query = new URLSearchParams(search);
   const page = selected === null ? modeOfSearch(search) : null;
-  const document = page === "rfp" || page === "reports" || page === "Present" ? page : null; // a document page stands in the conversation's place
+  const document = page === "rfp" || page === "reports" || page === "agents" || page === "Present" ? page : null; // a document page stands in the conversation's place
   const rfp = page === "rfp" ? rfpId(query.get("project") ?? undefined) : null; // the RFP that is open: the chat box changes its answers
   const address = `${selected?.kind ?? ""}:${selected?.id ?? ""}:${selected ? "" : search}`;
 
@@ -113,6 +114,11 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const oldAsks = useQuery({ queryKey: ["agent", "ask", askId], queryFn: () => api.getAskThread(askId!), enabled: askId !== null });
   const refine = useRefine(refineId ? refineDoc(refineId) : rfp !== null ? { kind: "rfp", docId: String(rfp) } : null);
   const refineCtl = refineControls(canAsk);
+  // A deck that belongs to a presentation has its thread under Presentations (spec new-screens, slice 8); only other decks keep `#/agent/refine/deck/<id>`.
+  const deckOf = refineId ? refineDoc(refineId) : null;
+  const decks = useQuery({ queryKey: ["agent", "presentations"], queryFn: () => api.listPresentations(), enabled: deckOf?.kind === "deck" });
+  const presentationOfDeck = deckOf?.kind === "deck" && decks.data?.some((p) => p.report_id === deckOf.docId) ? deckOf.docId : null;
+  useEffect(() => { if (presentationOfDeck) window.location.replace(`#/agent/presentation/${encodeURIComponent(presentationOfDeck)}`); }, [presentationOfDeck]);
   const reloadLists = useCallback(() => queryClient.invalidateQueries({ queryKey: queryKeys.agentLists }), [queryClient]);
   const present = usePresent(presentId, () => void reloadLists());
   // A step or a storyline that starts to wait for a person, or a plan that ends, changes what the lists and the Inbox badge count.
@@ -289,8 +295,8 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const actions = { canAsk, onCite: cite, onNext: next, onRetry: (q: string) => void (isChat ? chat.retry(q) : (askNew(q), onSelect(null))) };
 
   const empty = isChat && turnCount === 0 && chatId === null;
-  const title = opened ? opened.title : rfp !== null ? refine.project?.investor ?? "RFP answers" : document === "rfp" ? "RFP answers" : document === "reports" ? "Standard reports" : document ? "Presentations"
-    : refineId !== null ? (refineId ? refine.title ?? "Document" : "Refine a document")
+  const title = opened ? opened.title : rfp !== null ? refine.project?.investor ?? "RFP answers" : document === "rfp" ? "RFP answers" : document === "reports" ? "Standard reports" : document === "agents" ? "Background agents" : document ? "Presentations"
+    : refineId !== null ? (refine.title ?? "Document")
     : presentId !== null ? present.manifest?.title || "Presentation"
     : shownPlan ? threadTitle(shownPlan.brief) : shownExploration ? threadTitle(shownExploration.question)
     : askId !== null ? threadTitle(oldAsks.data?.[0]?.question ?? "Chat")
@@ -301,8 +307,9 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     : loadError ? <p className="error-text" role="alert">{askErrorText(loadError)}</p>
     : document === "rfp" ? <RfpAnswers projectId={rfp} refine={refine} onQuestion={setQuestion} focusQuestion={Number(query.get("question")) || null} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
     : document === "reports" ? <StandardReports onSelection={setPageSel} />
+    : document === "agents" ? <BackgroundAgents />
     : document ? <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
-    : refineId !== null ? (refine.doc ? <RefineStream refine={refine} emptyLine={refineCtl.emptyLine} /> : <RefinePicker />)
+    : refineId !== null ? (refine.doc ? <RefineStream refine={refine} emptyLine={refineCtl.emptyLine} /> : null)
     : presentId !== null ? <PresentView key={presentId} p={present} canEdit={canAsk} onFix={(t) => { chat.setDraft(t); input.current?.focus(); }} />
     : planId !== null ? (shownPlan ? <PlanView key={shownPlan.id} plan={shownPlan} canAsk={canAsk} busy={busy} act={act} changing={changed !== null ? changing!.how : null}
         onChanging={(how) => { setChanging(how ? { id: shownPlan.id, how } : null); if (how !== "hand") input.current?.focus(); }} onDeck={() => prefill(`Slides on: ${shownPlan.brief}`, "Present", { kind: "plan", id: shownPlan.id })} /> : <p className="ag-lead loading" role="status">Loading the plan…</p>)
@@ -354,8 +361,9 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   ] : [{ mark: "run", text: "Read the question" }];
   const sources = presentId !== null ? presentSources(present) : shownExploration ? sourcesOf([], shownExploration) : pickedTurn && !(isChat && chat.asking !== null) ? sourcesOf(readsOf(pickedTurn), pickedExploration) : isChat ? sourcesOf(chat.streamReads) : [];
   const calculation = shownExploration ?? lastExploration;
-  const steps = refineId !== null ? (refineId ? <RefineStage refine={refine} canEdit={refineCtl.undo} idPrefix="agent-stage" /> : <p className="ag-lead">Pick a document to see it here.</p>)
+  const steps = refineId !== null ? <RefineStage refine={refine} canEdit={refineCtl.undo} idPrefix="agent-stage" />
     : presentId !== null ? <PresentRecord p={present} canEdit={canAsk} onPick={() => { if (!window.matchMedia(PANEL_DOCKED).matches) hidePanel(); }} />
+    : document === "agents" ? <p className="ag-lead">Two agents that run by themselves. Each only proposes; a person decides.</p>
     : document ? <p className="ag-lead">Pick a presentation to see its slides here.</p>
     : shownPlan ? <><StepList steps={planSteps(shownPlan, changed !== null)} /><PlanRecord plan={shownPlan} /></>
     : making !== null ? <StepList steps={[{ mark: "run", text: making.mode === "Plan" ? "Draft the plan" : "Draft the storyline" }]} />
@@ -407,10 +415,12 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
       <div className="ag-foot">
         {scroll.jump && <button type="button" className="secondary ag-btn ag-jump" onClick={scroll.toLatest}>Jump to latest</button>}
         {[boxError, chat.missed, elsewhere].map((text, i) => text && <p key={i} className="error-text ag-box-error" role="alert">{text}</p>)}
-        <Composer copy={copy} compact={rfp !== null} mode={fixed ? null : mode} onMode={(m) => { setMode(m); setSeed(null); }} input={input} text={chat.draft} onText={chat.setDraft}
-          maxLength={changed !== null ? 2000 : fixed ? undefined : MAX_LENGTH[mode]} readOnly={readOnly} closed={closed} sending={sending} canSend={canSend} onSend={() => void send()}
-          onStop={asking ? () => void chat.stop() : undefined}
-          options={!fixed && mode === "Present" && !readOnly ? <PresentOptions draft={draft} onChange={setDraft} disabled={sending} /> : undefined} />
+        {document !== "agents" && (
+          <Composer copy={copy} compact={rfp !== null} mode={fixed ? null : mode} onMode={(m) => { setMode(m); setSeed(null); }} input={input} text={chat.draft} onText={chat.setDraft}
+            maxLength={changed !== null ? 2000 : fixed ? undefined : MAX_LENGTH[mode]} readOnly={readOnly} closed={closed} sending={sending} canSend={canSend} onSend={() => void send()}
+            onStop={asking ? () => void chat.stop() : undefined}
+            options={!fixed && mode === "Present" && !readOnly ? <PresentOptions draft={draft} onChange={setDraft} disabled={sending} /> : undefined} />
+        )}
       </div>
       <PanelPortal id="agent-steps"><ErrorBoundary resetKey={address}>{steps}</ErrorBoundary></PanelPortal>
       <PanelPortal id="agent-sources">

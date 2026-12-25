@@ -369,10 +369,6 @@
 /* The slot a workspace page's left pane is rendered into (WorkbenchShell): the pane itself is the column. */
 .wb-left-slot { display: contents; }
 
-/* The disclosure button of an expandable table row (RowToggle): the triangle is drawn here so the cell's text stays the row's own. */
-.row-toggle { min-width: 24px; margin-right: 4px; padding: 0 4px; color: var(--arp-ink2); }
-.row-toggle::before { content: "▸"; }
-.row-toggle[aria-expanded="true"]::before { content: "▾"; }
 /* A run's name takes two lines rather than push the time and the links out of the table. */
 .wb-fixed table.plain-table.plain-table td.run-name { min-width: 11rem; max-width: 13rem; line-height: 1.2; white-space: normal; }
 .wb-fixed table.plain-table.plain-table td.run-type { min-width: 9rem; max-width: 10rem; line-height: 1.2; white-space: normal; }

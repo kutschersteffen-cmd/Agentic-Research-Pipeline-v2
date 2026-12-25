@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { useShowPanel } from "../../../lib/contextPanel";
 import { dateText } from "../../../lib/runs";
 import type { S } from "../../../types";
 import { Status } from "./LibraryTables";
 import type { Use } from "./api";
-import { documentHref, kindLabel, shownValue, hrefOf, valueHref } from "./format";
+import { documentHref, entryWords, fieldWords, kindLabel, shownValue, hrefOf, valueHref, valueWords } from "./format";
 
 /** Where the panel does not stand beside the page (below 1101 px), this opens it. */
 export function DetailsButton() {
@@ -26,8 +27,11 @@ function UsedBy({ uses }: { uses: Use[] }) {
   );
 }
 
+const entryLine = (v: S["LibraryDocumentPage"]["value_rows"][number]) => [fieldWords(v.field), entryWords(v.basis)].filter(Boolean).join(", ");
+
 /** The right panel of a document: what it is, the values from it, and what uses it. */
-export function DocumentPane({ doc }: { doc: S["LibraryDocumentPage"] }) {
+export function DocumentPane({ doc, onJump }: { doc: S["LibraryDocumentPage"]; onJump: (factId: number, page: number | null) => void }) {
+  const [pressed, setPressed] = useState<number | null>(null);
   return (
     <div className="lib-pane">
       <dl className="lib-facts">
@@ -41,15 +45,21 @@ export function DocumentPane({ doc }: { doc: S["LibraryDocumentPage"] }) {
       <section className="wb-section">
         <h3>Values from it ({doc.value_rows.length})</h3>
         {doc.value_rows.length === 0 ? <p className="muted">No value quotes this document yet.</p> : (
-          <ul className="wb-lines lib-values">
-            {doc.value_rows.map((v) => (
-              <li key={v.fact_id}>
-                <a href={valueHref(v.fact_id)}>{v.field}{v.year ? `, ${v.year}` : ""}</a>
-                <span>{shownValue(v.value, v.unit)}</span>
-                {v.page && <span className="muted">p. {v.page}</span>}
-              </li>
-            ))}
-          </ul>
+          <>
+            {doc.read && <p className="muted">Press one and the text shows its place.</p>}
+            <ul className="wb-lines lib-values">
+              {doc.value_rows.map((v) => (
+                <li key={v.fact_id} data-pressed={pressed === v.fact_id || undefined}>
+                  <button type="button" className="lib-value" aria-pressed={pressed === v.fact_id} onClick={() => { setPressed(v.fact_id); onJump(v.fact_id, v.page); }}>
+                    <strong>{typeof v.value === "string" ? valueWords(shownValue(v.value, v.unit)) : shownValue(v.value, v.unit)}</strong>
+                    <span className="lib-entry" title={entryLine(v)}>{entryLine(v)}</span>
+                    <span className="muted">{[v.year, v.page && `p. ${v.page}`].filter(Boolean).join(" · ")}</span>
+                  </button>
+                  <a href={valueHref(v.fact_id)} aria-label={`Value page: ${v.field}${v.year ? `, ${v.year}` : ""}`}>Details</a>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
       <UsedBy uses={doc.used_by} />

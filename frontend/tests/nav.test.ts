@@ -102,3 +102,14 @@ test("only the redirect table names the old schema addresses (schema-workbench-a
     .filter((f) => /["'`#]\/(definitions\/(extraction|benchmarks)|transition\/(schemas|indicators))\b/.test(readFileSync(new URL(f, src), "utf8").replace(/\/api\/transition\/\w+/g, "")));
   assert.deepEqual(naming, []); // the table in lib/nav.ts names their parts
 });
+
+test("new-screens slice 8: Argus Documents and the Refine screen are gone and their addresses go to the places that took over (AC-57)", () => {
+  assert.equal(redirectHash("#/argus/docs"), "#/library?kind=documents");
+  assert.equal(redirectHash("#/agent/refine"), "#/agent");
+  assert.equal(redirectHash("#/agent/refine/rfp/p7"), "#/agent?mode=rfp&project=p7");
+  // a deck stays at its own address: Agent ARP moves one that belongs to a presentation, and a deck of the report builder has no other place
+  assert.equal(redirectHash("#/agent/refine/deck/d1"), null);
+  assert.equal(redirectHash("#/agent/refine/rfp"), "#/agent"); // no id: nothing to open
+  assert.equal(redirectHash("#/agent/refine/deck"), "#/agent");
+  assert.equal(redirectHash("#/agent"), null);
+});
