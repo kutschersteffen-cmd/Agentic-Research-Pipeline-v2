@@ -51,7 +51,7 @@ export function Modal({ onClose, onAskClose, children, ...panel }: Content & {
 }) {
   const listOpen = useRef(false); // when the press began: a press beside the window first closes the list that is open in it
   useEffect(() => {
-    const look = () => { listOpen.current = !!document.querySelector(".modal-panel .ui-pop"); };
+    const look = () => { listOpen.current = !!document.querySelector(".modal-panel .ui-pop[data-open]"); };
     window.addEventListener("pointerdown", look, true);
     return () => window.removeEventListener("pointerdown", look, true);
   }, []);
