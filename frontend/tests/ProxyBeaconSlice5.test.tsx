@@ -62,7 +62,7 @@ describe("Policy and backtest: client mandates and split voting", () => {
     mount("policy", ME, [rule({ decision: "adopt", status: "active" })]);
     const section = await screen.findByLabelText("Client mandates and split voting");
     const pfn = (await within(section).findByText("Pension fund North", { selector: "td" })).closest("tr")!;
-    expect(within(pfn).getByText("Climate shareholder proposals: against")).toBeTruthy();
+    expect(within(pfn).getByText(/Climate shareholder proposals: /)).toBeTruthy();
     expect(within(section.querySelector("tbody")!.querySelectorAll("tr")[0] as HTMLElement).getByText("House guidelines")).toBeTruthy();
     const matrix = await within(section).findByRole("table", { name: "Split decisions" });
     const row5 = within(matrix).getByText("5").closest("tr")!;

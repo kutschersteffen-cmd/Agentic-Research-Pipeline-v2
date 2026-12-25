@@ -90,8 +90,9 @@ describe("Layer A ledger", () => {
     stub("analyst");
     mount();
     expect(await screen.findByText("Alpha Steel")).toBeTruthy();
-    expect(screen.getByText("50 columns · 2 rows · 1 held · 1 dialogue excluded")).toBeTruthy();
-    expect(screen.getByText("withheld")).toBeTruthy();
+    expect(screen.getByText("2 rows, 50 columns in the file · 1 held back · 1 dialogue left out")).toBeTruthy();
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Company", "Goal", "Influence level", "Our part", "May it be reported?"]);
+    expect(screen.getByText("Held back")).toBeTruthy();
     expect(screen.getByRole("button", { name: "CSV" })).toBeTruthy();
   });
 });
@@ -119,9 +120,9 @@ describe("Layer B narrative", () => {
     await waitFor(() => expect((screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     const box = (await screen.findByDisplayValue("# FIR VOICE Stewardship Outcome Brief")) as HTMLTextAreaElement;
-    expect(screen.getByText("E8 style check: clean (0 flags)")).toBeTruthy();
+    expect(screen.getByText("Wording check: clean (0 flags)")).toBeTruthy();
     fireEvent.change(box, { target: { value: "we secured it" } });
-    expect(await screen.findByText("E8 style check: flagged (1 flag)", {}, { timeout: 2000 })).toBeTruthy();
+    expect(await screen.findByText("Wording check: flagged (1 flag)", {}, { timeout: 2000 })).toBeTruthy();
     expect(screen.getByText(/Say what the company committed to/)).toBeTruthy();
     const save = screen.getByRole("button", { name: "Save draft" });
     await act(async () => {

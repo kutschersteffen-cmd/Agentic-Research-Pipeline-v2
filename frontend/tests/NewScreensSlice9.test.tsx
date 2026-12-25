@@ -25,8 +25,9 @@ describe("Settings, tab Wording (AC-47)", () => {
     const save = vi.spyOn(api, "saveStewardPolicyVersion").mockResolvedValue({ version: 3 } as never);
     const activate = vi.spyOn(api, "activateStewardPolicy").mockResolvedValue({} as never);
     render(<Wording />);
-    fireEvent.click(await screen.findByRole("button", { name: "Add a phrase" }));
-    fireEvent.change(screen.getAllByLabelText("Phrase")[1], { target: { value: "test phrase" } });
+    fireEvent.change(await screen.findByLabelText("New phrase"), { target: { value: "test phrase" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add phrase" }));
+    expect(document.activeElement).toBe(screen.getAllByLabelText("Phrase")[1]); // the new row is in sight and has the cursor
     fireEvent.click(screen.getByRole("button", { name: "Save as new version" }));
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save.mock.calls[0][1].content).toEqual({ phrases: [{ phrase: "we secured", category: "overclaiming", suggestion: "" }, { phrase: "test phrase", category: "other", suggestion: "" }] });

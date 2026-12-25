@@ -398,16 +398,18 @@ describe("Guidelines with rules", () => {
     const nested = { ...STARTER, positions: [{ ...STARTER.positions[0], parameters: { markets_with_higher_threshold: { EU: 40 }, other: { EU: 1 } } }],
       rules: [{ ...ATTENDANCE, fires_if: { fact: "attendance_pct", op: "<", value: { param: "markets_with_higher_threshold.EU" } } }] };
     mount({ ...WITH, active: nested }, ME, true, undefined, "positions");
-    expect(await screen.findByText(/Other: EU 1 \(Not used by a rule\)/)).toBeTruthy();
-    expect(screen.queryByText(/Markets with higher threshold: EU 40 \(Not used/)).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Attendance" }));
+    const panel = screen.getByRole("complementary", { name: "Panel" });
+    expect(within(panel).getAllByText("Not used by a rule")).toHaveLength(1); // only "Other": the threshold of one market is read by the rule
+    expect(within(panel).getByLabelText("Markets with higher threshold")).toBeTruthy();
   });
 
-  it("marks parameters no rule reads, counts positions with a rule and hides the live check", async () => {
+  it("marks parameters no rule reads, shows which positions a rule checks and hides the live check", async () => {
     mount(WITH, ME, true, undefined, "positions");
-    expect(await screen.findByText(/Max mandates non executive: 5 \(Not used by a rule\)/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Overboarding" }));
+    expect(within(screen.getByRole("complementary", { name: "Panel" })).getByText("Not used by a rule")).toBeTruthy();
     expect(screen.queryByText(/min_attendance_pct 75 \(Not used/)).toBeNull();
-    expect(screen.getByText(/2 have a rule\./)).toBeTruthy();
-    fireEvent.click(screen.getByText("Attendance"));
+    expect(screen.getAllByText("By rule").length).toBeGreaterThanOrEqual(2); // the Checked column says which positions a rule reads
     expect(screen.queryByText("Live guideline check")).toBeNull();
   });
 });

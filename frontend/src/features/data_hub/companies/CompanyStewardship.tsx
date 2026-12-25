@@ -13,6 +13,7 @@ import { LogContact } from "./LogContact";
 import { SetObjective } from "./SetObjective";
 import { ShareholderMeetings } from "./ShareholderMeetings";
 import { Programmes, VoiceAndBarriers } from "./StewardshipPanels";
+import { LoadError } from "../../../components/LoadError";
 import { people, type Contact, type Engagement, type ThemeWithoutObjective } from "./stewardshipPage";
 import { TimelineView } from "./TimelineView";
 import { TopicsView } from "./TopicsView";
@@ -97,6 +98,7 @@ export function CompanyStewardship({ companyRef, companyId, mayAct, openSource }
         <PlannedEngagement page={page.data} topics={topics} planned={data.data.planned} tracker={data.data.tracker} />
         <NextShareholderMeeting meeting={data.data.next_meeting} />
       </div>
+      {room.isError && <LoadError what="The programmes and the briefing" error={room.error} />}
       {room.data && <Programmes companyId={companyId} room={room.data} />}
       <div className="tabs" role="tablist" aria-label="Stewardship views">
         <button type="button" role="tab" aria-selected={!timeline} onClick={() => show("topics")}>

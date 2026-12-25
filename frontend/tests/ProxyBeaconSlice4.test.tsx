@@ -51,7 +51,16 @@ describe("Policy and backtest", () => {
   it("Policy and backtest words the version line, groups the positions and checks a live value", async () => {
     vi.spyOn(votesApi, "ruleCheck").mockResolvedValue({ issue_id: "board.attendance", parameter: "min_attendance_pct", limit: 75, fires: true });
     mount(<ProxyBeacon sub="policy" search="?tab=positions" />);
-    expect(await screen.findByText(/Version 0 · active · bundled draft\. 3 positions, 2 checked automatically\. Illustrative draft/)).toBeTruthy();
+    expect(await screen.findByText("In force")).toBeTruthy(); // the head above the tabs, with the way to the What-If Simulator
+    expect(screen.getByText("Bundled draft")).toBeTruthy();
+    expect(document.querySelector(".pb-head a")?.getAttribute("href")).toBe("#/whatif");
+    expect(screen.getByRole("status").textContent).toBe("3 of 3");
+    fireEvent.change(screen.getByLabelText("Search position"), { target: { value: "over" } }); // the search and the category chips narrow the list
+    expect(screen.getByRole("status").textContent).toBe("1 of 3");
+    fireEvent.change(screen.getByLabelText("Search position"), { target: { value: "" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Category" })).getByRole("button", { name: "Social" }));
+    expect(screen.getByRole("status").textContent).toBe("1 of 3");
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Position", "We vote", "Checked"]);
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "60" } });
     expect(await screen.findByText("min_attendance_pct 75 → Fires: against")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Positions" }).getAttribute("aria-current")).toBe("page"); // the tabs of the policy replaced the view switch
@@ -166,7 +175,7 @@ describe("Policy and backtest actions", () => {
     mount(<ProxyBeacon sub="policy" search="?tab=positions" />);
     const row = (await positionRow("Attendance"));
     fireEvent.click(row);
-    fireEvent.change(within(panelOf()).getByLabelText("min_attendance_pct"), { target: { value: "65" } });
+    fireEvent.change(within(panelOf()).getByLabelText("Min attendance"), { target: { value: "65" } });
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
     expect(await screen.findByText("Test Corp, item 4: for → against, board.attendance")).toBeTruthy();
     expect(preview.mock.calls[0][0].positions[0].parameters).toEqual({ min_attendance_pct: 65 });
@@ -174,7 +183,7 @@ describe("Policy and backtest actions", () => {
     act(() => { expect(canLeave()).toBe(false); });
     expect(screen.getByRole("alertdialog", { name: "Discard your changes?" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
-    fireEvent.change(within(panelOf()).getByLabelText("min_attendance_pct"), { target: { value: "" } });
+    fireEvent.change(within(panelOf()).getByLabelText("Min attendance"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save as version" }));
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save.mock.calls[0][0].positions[0].parameters).toEqual({ min_attendance_pct: null });
@@ -186,14 +195,14 @@ describe("Policy and backtest actions", () => {
     const row = await positionRow("Overboarding");
     fireEvent.click(row);
     const panel = panelOf();
-    expect((within(panel).getByLabelText("flag") as HTMLInputElement).checked).toBe(true);
-    fireEvent.click(within(panel).getByLabelText("flag"));
-    expect((within(panel).getByLabelText("note") as HTMLInputElement).readOnly).toBe(true);
-    expect((within(panel).getByLabelText("list") as HTMLInputElement).value).toBe("[1]");
+    expect((within(panel).getByLabelText("Flag") as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(within(panel).getByLabelText("Flag"));
+    expect((within(panel).getByLabelText("Note") as HTMLInputElement).readOnly).toBe(true);
+    expect((within(panel).getByLabelText("List") as HTMLInputElement).value).toBe("[1]");
     cleanup();
     mount(<ProxyBeacon sub="policy" search="?tab=positions" />, { user_id: "viewer1", name: "viewer1", role: "viewer" as never });
     await positionRow("Overboarding").catch(() => null);
-    await screen.findByText(/^Version 0 · active/);
+    await screen.findByText("In force");
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
   });
 
@@ -204,13 +213,13 @@ describe("Policy and backtest actions", () => {
     await waitFor(() => expect(activate).toHaveBeenCalledWith(1));
     cleanup();
     mount(<ProxyBeacon sub="policy" search="?tab=positions" />, ME, policy({ active_version: 1, versions: two, activations: [{ version: 1, approved_by: "approver2", approved_at: "2025-05-02T00:00:00Z" }] }));
-    expect(await screen.findByText("Version 1 · active · activated by approver2. 3 positions, 2 checked automatically.")).toBeTruthy();
+    expect(await screen.findByText("Version 1, activated by approver2")).toBeTruthy();
   });
 
   it("shows a skipped live check and a refused one", async () => {
     vi.spyOn(votesApi, "ruleCheck").mockResolvedValueOnce({ issue_id: "board.attendance", parameter: "min_attendance_pct", limit: null, fires: null }).mockRejectedValueOnce(new Error("422: No numeric check"));
     mount(<ProxyBeacon sub="policy" search="?tab=positions" />);
-    await screen.findByText(/^Version 0 · active/);
+    await screen.findByText("In force");
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "1" } });
     expect(await screen.findByText("min_attendance_pct not set → Skipped")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "2" } });

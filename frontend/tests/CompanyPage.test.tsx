@@ -39,6 +39,7 @@ const WARROOM = {
 
 const CONTACT = { id: "a1", kind: "dialogue", occurred_at: "2026-11-27T00:00:00+00:00", summary: "Call with IR", actor: null, engagement_id: "E1" };
 let warRoom: unknown = WARROOM;
+let warRoomFails = false;
 let meetings: unknown[] = [];
 let stewardship: Record<string, unknown> = {};
 let holdersReadable = true; // the user may read holdings
@@ -62,6 +63,7 @@ beforeEach(() => {
   posts = [];
   postError = null;
   warRoom = WARROOM;
+  warRoomFails = false;
   meetings = [];
   stewardship = { programmes: [], engagements: [], contacts: [] };
   holdersReadable = true;
@@ -143,7 +145,7 @@ beforeEach(() => {
     if (p.endsWith("/companies/isin_DE0007037129/detail")) return detailStatus === 200 ? json(DETAIL) : json({ detail: "no inputs" }, 404);
     if (p.endsWith("/barriers/matrix")) return json(MATRIX);
     if (p.endsWith("/evidence-audit")) return json({ indicators: [{ id: "ind_0_0", evidence: { quote: "We will exit coal by 2030.", page: 12, doc_id: "d1", title: "RWE annual report", doc_type: "10-K", company_id: "c-rwe", filename: null, source_url: "https://sec.example/rwe.pdf" } }] });
-    if (p === "/api/stewardship/issuers/c-rwe/warroom") return json(warRoom);
+    if (p === "/api/stewardship/issuers/c-rwe/warroom") return warRoomFails ? json({ detail: "The war room is not available." }, 500) : json(warRoom);
     if (p === "/api/stewardship/issuers/c-rwe/brief") return new Response("# Stage gap briefing\nRWE AG", { headers: { "Content-Type": "text/markdown" } });
     if (p === "/api/stewardship/issuers/c-rwe/stewardship") return json(stewardship);
     if (p === "/api/stewardship/issuers/c-rwe/company-360") return json(company360);
@@ -871,6 +873,15 @@ describe("the four tabs (AC-27)", () => {
     expect(screen.getByText(/Some entries are example data/)).toBeTruthy();
     expect(screen.queryByText(/Issuer 360/)).toBeNull(); // the page is the one place of the company (new-screens AC-67)
     expect(nameCount()).toBe(1);
+  });
+
+  it("Stewardship: when the programmes cannot be read, the page says so and the rest stays", async () => {
+    signIn("analyst");
+    warRoomFails = true;
+    renderPage("stewardship", vi.fn());
+    expect((await screen.findAllByRole("alert")).some((a) => a.textContent?.includes("The programmes and the briefing"))).toBe(true);
+    expect(screen.getByText("Planned engagement")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Programmes" })).toBeNull();
   });
 
   const daysAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);

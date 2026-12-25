@@ -121,7 +121,7 @@ export function CompaniesCovered() {
         ))}
       </div>
       <p className="muted">
-        {info.data.issuers} companies{info.data.set_by ? ` · set by ${info.data.set_by}` : ""}
+        {info.data.issuers.toLocaleString("en-US")} companies{info.data.set_by ? ` · set by ${info.data.set_by}` : ""}
         {!reviewer.trim() && " · enter your name under Account on the left rail to change it"}
       </p>
       {choose.isError && <p className="error-text" role="alert">{detailOf(choose.error)}</p>}

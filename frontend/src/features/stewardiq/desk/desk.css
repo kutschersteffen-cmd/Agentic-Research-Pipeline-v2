@@ -277,3 +277,14 @@
 .dk-fact-card dt { color: var(--arp-ink2); }
 .dk-fact-card dd { margin: 0; text-align: right; }
 .dk-fact-card a { display: inline-block; margin-top: 6px; }
+
+/* The engagement ledger: the mark says whether a line may be reported (green yes, amber a person must confirm, grey no level yet). */
+.ledger-gate { display: inline-flex; align-items: center; gap: 6px; }
+.ledger-gate .icon { flex: none; }
+.ledger-yes { color: var(--arp-green); }
+.ledger-person { color: var(--arp-amber); }
+.ledger-no { color: var(--arp-ink3); }
+#main .ledger-table .row-pick { min-height: 0; height: auto; padding: 0; border: 0; background: none; color: var(--arp-ink); font: inherit; font-weight: 600; text-align: left; }
+.rep-line { display: grid; gap: 12px; margin: 0; }
+.rep-line dt { color: var(--arp-ink3); font-size: 13px; }
+.rep-line dd { margin: 2px 0 0; }
