@@ -10,7 +10,7 @@ import { PanelHost } from "./PanelHost";
 
 const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const doc = (n: number) => ({ doc_id: `d${n}`, title: `Report ${n}`, company_id: "RWE", company: "RWE AG", kind: "annual_report", format: "HTML", published_at: "2025-03-20", added_at: "2025-04-01T08:00:00Z", values: n, hidden: false, read: true });
-const value = { fact_id: 7, company_id: "RWE", company: "RWE AG", field: "Scope 3 emissions", value: 41, unit: "Mt", year: 2024, status: "To review", source: null, doc_id: "d1", page: 2, updated_at: "2025-04-01T08:00:00Z" };
+const value = { fact_id: 7, company_id: "RWE", company: "RWE AG", field: "Scope 3 emissions", value: 41, unit: "Mt", year: 2024, status: "To review", source: null, doc_id: "d1", page: 2, basis: "", updated_at: "2025-04-01T08:00:00Z" };
 const answer = (over: object = {}) => ({
   passages: null,
   documents: { total: 12, rows: Array.from({ length: 10 }, (_, i) => doc(i + 1)) },
@@ -162,7 +162,7 @@ describe("a document and a value (AC-62, AC-66)", () => {
 
   it("a value row shows the value in bold with its field and entry below, marks the pressed row and says when the quote is not on the page (new-screens AC-54)", async () => {
     const row = { ...value, field: "severance_cap", value: "cash" };
-    const rows = [{ ...row, fact_id: 7, basis: "Base Salary" }, { ...row, fact_id: 8, basis: "Bonus" }];
+    const rows = [{ ...row, fact_id: 7, basis: "Base Salary" }, { ...row, fact_id: 8, basis: "Bonus" }, { ...row, fact_id: 9, field: "Paid in", value: "short_term", basis: "object:pay_component:base-salary" }, { ...row, fact_id: 10, field: "Risk factor", value: "eu_taxonomy", basis: "r10" }];
     const base = vi.mocked(fetch).getMockImplementation()!;
     vi.mocked(fetch).mockImplementation(async (input, init) => {
       const url = new URL((input instanceof Request ? input.url : String(input)), "http://localhost");
@@ -176,6 +176,8 @@ describe("a document and a value (AC-62, AC-66)", () => {
     expect(first.querySelector("strong")?.textContent).toBe("cash");
     expect(first.textContent).toContain("Severance cap, Base Salary"); // words, not the code
     expect(first.getAttribute("aria-pressed")).toBe("false");
+    expect(pane.getByRole("button", { name: /Paid in, Base salary/ }).querySelector("strong")?.textContent).toBe("Short term"); // the object's name and the value as words, no keys
+    expect(pane.getByRole("button", { name: /Risk factor/ }).textContent).toContain("EU taxonomyRisk factor"); // a bare key such as r10 is left out
     const second = pane.getByRole("button", { name: /Bonus/ });
     fireEvent.click(second);
     await waitFor(() => expect(second.getAttribute("aria-pressed")).toBe("true"));

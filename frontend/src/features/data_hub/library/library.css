@@ -90,5 +90,5 @@
 .lib-values li { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm); }
 .lib-values li[data-pressed] { background: var(--arp-sel); }
 .lib-values .lib-value { display: grid; gap: 2px; flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--arp-ink); font: inherit; text-align: left; cursor: pointer; }
-.lib-values .lib-value strong { font-weight: 600; overflow-wrap: anywhere; }
+.lib-values .lib-value strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-weight: 600; overflow-wrap: anywhere; } /* a long quoted sentence takes two lines; the whole stands in its title */
 .lib-values .lib-value span { overflow-wrap: anywhere; }

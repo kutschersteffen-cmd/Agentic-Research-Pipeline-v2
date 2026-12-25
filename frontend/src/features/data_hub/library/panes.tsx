@@ -4,7 +4,7 @@ import { dateText } from "../../../lib/runs";
 import type { S } from "../../../types";
 import { Status } from "./LibraryTables";
 import type { Use } from "./api";
-import { documentHref, fieldWords, kindLabel, shownValue, hrefOf, valueHref } from "./format";
+import { documentHref, entryWords, fieldWords, kindLabel, shownValue, hrefOf, valueHref, valueWords } from "./format";
 
 /** Where the panel does not stand beside the page (below 1101 px), this opens it. */
 export function DetailsButton() {
@@ -49,8 +49,8 @@ export function DocumentPane({ doc, onJump }: { doc: S["LibraryDocumentPage"]; o
               {doc.value_rows.map((v) => (
                 <li key={v.fact_id} data-pressed={pressed === v.fact_id || undefined}>
                   <button type="button" className="lib-value" aria-pressed={pressed === v.fact_id} onClick={() => { setPressed(v.fact_id); onJump(v.fact_id, v.page); }}>
-                    <strong>{shownValue(v.value, v.unit)}</strong>
-                    <span>{fieldWords(v.field)}{v.basis ? `, ${v.basis}` : ""}</span>
+                    <strong title={shownValue(v.value, v.unit)}>{typeof v.value === "string" ? valueWords(shownValue(v.value, v.unit)) : shownValue(v.value, v.unit)}</strong>
+                    <span>{[fieldWords(v.field), entryWords(v.basis)].filter(Boolean).join(", ")}</span>
                     <span className="muted">{[v.year, v.page && `p. ${v.page}`].filter(Boolean).join(" · ")}</span>
                   </button>
                   <a href={valueHref(v.fact_id)} aria-label={`Value page: ${v.field}${v.year ? `, ${v.year}` : ""}`}>Details</a>

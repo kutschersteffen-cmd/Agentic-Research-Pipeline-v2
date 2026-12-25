@@ -87,3 +87,21 @@ export const counted: Record<Kind, (n: number) => string> = {
 
 /** A field that has no name of its own stands as its code (`severance_cap`): shown as words. */
 export const fieldWords = (field: string): string => /^[a-z0-9]+(_[a-z0-9]+)+$/.test(field) ? field.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : field;
+
+const ACRONYMS = new Set(["eu", "esg", "ghg", "co2", "tcfd", "csrd", "sfdr", "sec", "us", "uk"]);
+/** `short_term` or `base-salary` as words: `Short term`, `Base salary`; known acronyms in capitals. Text with spaces stays as it is. */
+function slugWords(slug: string): string {
+  const words = slug.split(/[_-]/).map((w) => (ACRONYMS.has(w.toLowerCase()) ? w.toUpperCase() : w));
+  return words.join(" ").replace(/^./, (c) => c.toUpperCase());
+}
+const SLUG = /^[a-z0-9]+([_-][a-z0-9]+)+$/;
+
+/** A stored text value as words (`eu_taxonomy` → `EU taxonomy`); a sentence stays as it is. */
+export const valueWords = (text: string): string => (SLUG.test(text) ? slugWords(text) : text);
+
+/** What a value is about within its field, as words: `object:pay_component:base-salary` is `Base salary`; a bare key such as `r10` says nothing and is left out. */
+export function entryWords(basis: string): string {
+  const named = basis.split(":").pop() ?? "";
+  if (/^[a-z]{1,2}\d+$/i.test(named)) return "";
+  return SLUG.test(named) ? slugWords(named) : named;
+}

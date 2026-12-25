@@ -338,3 +338,5 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .sr-made { margin-top: 24px; }
 
 .plan-by-hand[data-empty]:not([open]) > summary { display: none; } /* the empty page has its own button that opens it */
+.ba-card .run-progress { min-width: 0; font-size: 14px; }
+.ba-card .run-progress-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; font-size: 13px; }

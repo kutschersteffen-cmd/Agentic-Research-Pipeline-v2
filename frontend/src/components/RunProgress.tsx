@@ -23,7 +23,7 @@ export function RunProgress({
   onFinish?: () => void;
   /** Called with each manifest a poll loads. */
   onManifest?: (m: RunManifest) => void;
-  /** Its buttons stand as secondary ones, for a card whose one blue button is somewhere else. */
+  /** For a card that is no place for an id: its buttons stand as secondary ones and the run id is left out. */
   quiet?: boolean;
 }) {
   const [manifest, setManifest] = useState<RunManifest | null>(null);
@@ -132,7 +132,7 @@ export function RunProgress({
   return (
     <div className="run-progress">
       <div className="run-progress-header">
-        <strong>{manifest.run_id}</strong>
+        {!quiet && <strong>{manifest.run_id}</strong>}
         <StatusPill status={manifest.status} role="status" />
       </div>
       {manifest.batch_wait && <p className="help-text" role="status">{batchWaitText(manifest.batch_wait)}</p>}
