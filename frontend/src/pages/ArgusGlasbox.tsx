@@ -115,6 +115,9 @@ function stageTotals(companies: CompanyProgress[]) {
   }));
 }
 
+/** A run as the picker says it, in words. */
+const RUN_WORD: Record<string, string> = { completed: "done", partially_completed: "partly done", running: "running", pending: "waiting", failed: "failed", cancelled: "stopped" };
+
 const STATE_WORD: Record<StageStatus, string> = { done: "Done", running: "Running", failed: "Failed", skipped: "Skipped", not_reached: "Waiting" };
 
 /** The first view of Progress (spec new-screens, slice 2): five steps with how many companies are through each, then one row per company. */
@@ -128,7 +131,8 @@ function GlasboxOverview({ companies, streamList, onOpen, selectedId }: { compan
           <li key={t.stage}>
             <strong>{STAGE_LABEL[t.stage]}</strong>
             <div className="gb-wf-track"><div className={`gb-wf-bar gb-wf-${t.tone}`} style={{ width: `${t.total > 0 ? Math.round((t.done / t.total) * 100) : 0}%` }} /></div>
-            <span className="muted">{t.done} of {t.total} {t.total === 1 ? "company" : "companies"}{t.failed > 0 && ` · ${t.failed} failed`}</span>
+            <span className="muted">{t.done} of {t.total} {t.total === 1 ? "company" : "companies"}</span>
+            {t.failed > 0 && <span className="gb-st-failed">{t.failed} failed</span>}
           </li>
         ))}
       </ol>
@@ -432,7 +436,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
           >
             {argusRuns.length === 0 && <option value="">{runsQuery.data ? "No extraction runs" : runsQuery.isError ? "Runs not loaded" : "Loading runs…"}</option>}
             {argusRuns.map((r) => (
-              <option key={r.run_id} value={r.run_id}>{label(r)} ({r.status})</option>
+              <option key={r.run_id} value={r.run_id}>{label(r)}, {RUN_WORD[r.status] ?? r.status}</option>
             ))}
           </select>
         </div>
@@ -458,7 +462,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
               Restart run
             </button>
           )}
-          {currentRunId && <a className="button-link" href={reviewHref(currentRunId)}>Continue to review</a>}
+          {currentRunId && !running && <a className="button-link" href={reviewHref(currentRunId)}>Continue to review</a>}
         </div>
       </div>
 

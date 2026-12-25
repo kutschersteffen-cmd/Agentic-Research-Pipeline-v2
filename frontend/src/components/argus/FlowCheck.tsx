@@ -13,7 +13,7 @@ import { Fold } from "../workbench/Fold";
 import { Menu, MenuItem, MenuLink } from "../ui/Menu";
 import { useListSearch } from "../../lib/useListSearch";
 
-const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const counted = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 /** Companies in the page at first; more load when the list is scrolled to its end (spec new-screens, Many companies). */
 const PAGE = 200;
@@ -30,12 +30,12 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
   onStart: () => void;
   /** A company extracted before with the same schema and files: leave it out of this run, or take it back in. */
   onRepeat: (companyId: string, to: "skip" | "run") => void;
-  /** A company leaves the study. */
-  onRemove: (companyId: string) => void;
+  /** A company leaves the study; true when it did. */
+  onRemove: (companyId: string) => Promise<boolean>;
   /** The schema is taken off the study. */
   onRemoveSchema: () => void;
-  /** The settings template and its overrides changed (the cost limit). */
-  onSettings: (profile: string, overrides: ArgusProfileOverrides) => void;
+  /** The settings template and its overrides changed (the cost limit); true when they were stored. */
+  onSettings: (profile: string, overrides: ArgusProfileOverrides) => Promise<boolean>;
   /** The study was saved under a name. */
   onSaved: (flow: Flow) => void;
 }) {
@@ -81,13 +81,23 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
   const [limit, setLimit] = useState(PAGE);
   const base = only === "none" && without.length > 0 ? without : rows;
   const { shown, search } = useListSearch(base, (r) => `${r.name} ${r.sector}`, "Search company or sector");
-  const [cost, setCost] = useState<string | null>(null); // what is typed in the cost field, until it is saved
+  const [cost, setCost] = useState<string | null>(null); // what is typed in the cost field, until the answer to its save is there
+  const [costError, setCostError] = useState("");
   const costNow = settings?.cost_limit_usd;
-  const saveCost = () => {
+  const saveCost = async () => {
     const n = Number(cost);
+    if (!picked || !settings || cost === null) return;
+    if (cost.trim() === "" || !Number.isFinite(n) || n < 0.01) {
+      setCostError("At least 0.01");
+      return;
+    }
+    setCostError("");
+    if (n !== costNow) await onSettings(picked.name, nextOverrides(picked.settings, flow.settings.overrides ?? NO_OVERRIDES, { cost_limit_usd: n }));
     setCost(null);
-    if (!picked || !settings || cost === null || cost.trim() === "" || !Number.isFinite(n) || n < 0.01 || n === costNow) return;
-    onSettings(picked.name, nextOverrides(picked.settings, flow.settings.overrides ?? NO_OVERRIDES, { cost_limit_usd: n }));
+  };
+  const remove = async (id: string, next: string | undefined) => {
+    if (!(await onRemove(id)) || !next) return;
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-company="${CSS.escape(next)}"] [data-remove]`)?.focus()); // the next row's button, not the page
   };
 
   return (
@@ -103,7 +113,6 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
             <>
               <strong>Ready to start</strong>
               <span>{counted(read.length, "company", "companies")}, {counted(kept.filter((f) => read.some((r) => r.id === f.company_id)).length, "document", "documents")}{without.length > 0 && <span className="await-text"> · {counted(without.length, "company has no document", "companies have no document")} and {without.length === 1 ? "is" : "are"} left out, because a company without a kept document is not read</span>}</span>
-              {lastRun && <span>{lastRun}</span>}
               {note && <span>{note}</span>}
             </>
           ) : (
@@ -139,21 +148,21 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
             <table className="plain-table phone-rows">
               <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col">Report</th><th scope="col" aria-label="Actions" /></tr></thead>
               <tbody>
-                {shown.slice(0, limit).map((r) => (
-                  <tr key={r.id}>
+                {shown.slice(0, limit).map((r, i) => (
+                  <tr key={r.id} data-company={r.id}>
                     <td data-name>{r.name}</td>
                     <td data-label="Sector" className="muted">{r.sector}</td>
                     <td data-label="Report" className={r.documents ? undefined : "await-text"}>{r.documents ? (r.skipped ? "On file, skipped" : "On file") : "None"}</td>
-                    <td className="flow-check-actions" data-do>
+                    <td data-do><span className="flow-check-actions">
                       {r.before && !started && (
                         <Menu label="…" name={`Actions for ${r.name}`} className="link-button" align="right" disabled={busy}>
-                          <MenuLink href={`#/review/extraction/${encodeURIComponent(r.before.run_id)}`}>Extracted {priorDay(r.before)}</MenuLink>
+                          <MenuLink href={`#/review/extraction/${encodeURIComponent(r.before.run_id)}`}>Extracted {priorDay(r.before)} · {r.before.approved} approved, {r.before.waiting} waiting</MenuLink>
                           <MenuItem onClick={() => onRepeat(r.id, r.skipped ? "run" : "skip")}>{r.skipped ? "Run again" : "Skip"}</MenuItem>
                         </Menu>
                       )}
-                      {r.before && started && <a href={`#/review/extraction/${encodeURIComponent(r.before.run_id)}`} className="muted">Extracted {priorDay(r.before)}</a>}
-                      {!started && <button type="button" className="link-button" disabled={busy} aria-busy={busy} aria-label={`Remove ${r.name}`} title={`Remove ${r.name}`} onClick={() => onRemove(r.id)}><Icon name="Reject" /></button>}
-                    </td>
+                      {r.before && started && <a href={`#/review/extraction/${encodeURIComponent(r.before.run_id)}`} className="muted" title={`${r.before.approved} approved, ${r.before.waiting} waiting`}>Extracted {priorDay(r.before)}</a>}
+                      {!started && <button type="button" className="link-button" data-remove disabled={busy} aria-busy={busy} aria-label={`Remove ${r.name}`} title={`Remove ${r.name}`} onClick={() => void remove(r.id, (shown[i + 1] ?? shown[i - 1])?.id)}><Icon name="Reject" /></button>}
+                    </span></td>
                   </tr>
                 ))}
               </tbody>
@@ -164,7 +173,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
           <section className="flow-check-card" data-box="card" aria-label="What to extract">
             <h2><Icon name="Settings" />What to extract</h2>
             <p className="flow-check-name">{schema ? versioned(schema.name, version) : choice ? "—" : "Not chosen yet"}</p>
-            {choice && <p className="muted">{schema ? counted(schema.fields?.length ?? 0, "field", "fields") : "—"}. {rulesLine(flow)}</p>}
+            {choice && <p className="muted">{schema ? counted(schema.fields?.length ?? 0, "field", "fields") : "—"} · Rules: {rulesLine(flow)}</p>}
             <dl className="flow-check-settings">
               {choice && <div><dt>Version</dt><dd>{version ?? "—"}{schema?.release_flag ? ", released" : ""}</dd></div>}
               <div><dt>Settings</dt><dd>{picked?.name ?? flow.settings.profile ?? "Standard"}</dd></div>
@@ -183,12 +192,15 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
               <input
                 type="number" inputMode="decimal" min={0.01} step={1}
                 value={cost ?? (costNow ?? "")}
-                disabled={busy || started || !settings}
-                onChange={(e) => setCost(e.target.value)}
-                onBlur={saveCost}
+                disabled={started || !settings}
+                aria-invalid={costError ? true : undefined}
+                aria-describedby={costError ? "flow-cost-error" : undefined}
+                onChange={(e) => { setCost(e.target.value); setCostError(""); }}
+                onBlur={() => void saveCost()}
                 onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
               />
             </label>
+            {costError && <p id="flow-cost-error" className="error-text" role="alert">{costError}</p>}
             {lastRun && <p className="muted">{lastRun}</p>}
           </section>
         </div>

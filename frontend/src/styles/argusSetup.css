@@ -206,7 +206,7 @@
 .flow-check-tools .button-link { margin: 0 0 0 auto; }
 .flow-check-table { --scroll-h: 480px; } /* at most 480px high, spec new-screens */
 .flow-check-table table.plain-table.plain-table td:last-child { white-space: normal; } /* a narrow laptop wraps it: no sideways scroll */
-.flow-check-table td.flow-check-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.flow-check-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 #main .ag-pd-main .flow-check-actions .link-button { display: inline-flex; align-items: center; margin: 0; color: var(--arp-ink3); }
 #main .ag-pd-main .flow-check-actions .link-button:hover:not(:disabled) { color: var(--arp-ink); }
 .flow-check-side { display: grid; gap: 12px; }
@@ -214,6 +214,8 @@
 .flow-check-card p { margin: 0 0 8px; font-size: 13px; line-height: 20px; }
 .flow-check-card p.flow-check-name { color: var(--arp-ink); font-weight: 600; }
 .flow-check-card-buttons { display: flex; gap: 8px; padding-top: 12px; }
+.flow-check-card-buttons :is(button, .button-link) { margin: 0; }
+.flow-check > .wb-fold { margin-top: 16px; }
 .flow-check-cost { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; font-size: 13px; }
 .flow-check-cost input { width: 120px; margin: 0; }
 .flow-check-settings { margin: 0 0 4px; border-top: 1px solid var(--arp-line); }

@@ -17,7 +17,7 @@ import { ArgusDocuments } from "./ArgusDocuments";
 import { ArgusSource } from "./ArgusSource";
 import "../styles/argusSetup.css";
 import { ArgusSchema } from "./ArgusSchema";
-import type { ArgusDraft, ArgusFlow as Flow, DataPointSchema, RunManifest } from "../types";
+import type { ArgusDraft, ArgusFlow as Flow, ArgusProfileOverrides, DataPointSchema, RunManifest } from "../types";
 import { Icon } from "../components/Icon";
 
 /** Step 1: one row's Name, Ticker, ISIN, LEI and CIK, open for a correction. Saving registers the row again. */
@@ -178,11 +178,24 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   }, [step, identityRuns, refresh]);
 
   /** Starts the run and opens its page. */
+  // The settings saved from Check (the cost limit) do not lock the page: a press on Start that comes while it is saved must not be lost.
+  const settingsSave = useRef<Promise<unknown>>(Promise.resolve());
+  const saveSettings = useStableCallback((profile: string, overrides: ArgusProfileOverrides): Promise<boolean> => {
+    if (!flow) return Promise.resolve(false);
+    changes.current++;
+    const save = api.patchArgusFlow(flow.flow_id, { settings: { ...flow.settings, profile, overrides } }).then(
+      (f) => { setFlow(f); return true; },
+      (e) => { setError(errorDetail(e as Error)); return false; },
+    ).finally(() => { changes.current++; });
+    settingsSave.current = save;
+    return save;
+  });
   const start = useStableCallback(() => {
     if (starting.current || !flow) return;
     starting.current = true;
     void act(async () => {
       try {
+        await settingsSave.current; // a limit typed just before is stored first
         // a company extracted before runs again unless the Check step says Skip; the server wants that said for each one
         if (!canStart(flow.repeat_rows, flow.repeat))
           await api.patchArgusFlow(flow.flow_id, { repeat: { ...Object.fromEntries(flow.repeat_rows.filter((r) => r.kind === "same").map((r) => [r.company_id, "run" as const])), ...flow.repeat } });
@@ -245,9 +258,13 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
       {error && <p className="error-text" role="alert">{error}</p>}
       {step === "check" ? (
         <FlowCheck flow={flow} schema={schema} canRelease={role === "approver"} lastRun={lastRun} busy={busy} onSaved={setFlow} onStart={start} onRepeat={(cid, to) => void act(() => api.patchArgusFlow(flow.flow_id, { repeat: { ...flow.repeat, [cid]: to } }))}
-          onRemove={(cid) => void act(() => api.removeFlowCompany(flow.flow_id, cid))}
+          onRemove={(cid) => act(async () => {
+            const f = await api.removeFlowCompany(flow.flow_id, cid);
+            // the server clears the confirmation on every removal; a list that was confirmed stays confirmed, as Check has no way to confirm
+            return companiesConfirmed(flow) ? api.patchArgusFlow(flow.flow_id, { companies_confirmed: true }) : f;
+          })}
           onRemoveSchema={() => void act(() => api.patchArgusFlow(flow.flow_id, { schema_choice: null, repeat: {} }))}
-          onSettings={(profile, overrides) => void act(() => api.patchArgusFlow(flow.flow_id, { settings: { ...flow.settings, profile, overrides } }))} />
+          onSettings={saveSettings} />
       ) : step === 3 ? (
         <ArgusSchema flow={flow} busy={busy} act={act} unsavedRules={unsavedRules} />
       ) : (
