@@ -25,11 +25,7 @@
 .desk-page.scr-page .desk-nav a.button-link { padding: 0 6px; border-color: transparent; background: none; color: var(--arp-ink2); text-decoration: none; }
 .desk-page.scr-page .desk-nav a.button-link:hover { background: var(--arp-hover); color: var(--arp-ink); }
 .desk-page.scr-page .desk-nav a.button-link[aria-current] { background: var(--arp-sel); color: var(--arp-ink); }
-.desk-menu { position: relative; }
-.desk-menu-box { position: absolute; top: calc(100% + 6px); right: 0; display: grid; min-width: 180px; padding: 6px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); background: var(--arp-rail); }
-.desk-page.scr-page .desk-menu-box > button { justify-content: flex-start; border-color: transparent; background: none; color: var(--arp-ink); font-weight: 400; }
-.desk-page.scr-page .desk-menu-box > button:hover { background: var(--arp-hover); }
-.desk-study { width: 300px; padding: 6px 8px; }
+.desk-study { width: 300px; max-width: 100%; }
 .desk-study p { margin: 0 0 12px; color: var(--arp-ink2); font-size: 14px; line-height: 1.45; }
 
 .desk-body { min-width: 0; padding: 0 9px 20px 22px; overflow-y: auto; scrollbar-gutter: stable; }
@@ -84,9 +80,6 @@
   .desk-tool > p { flex: 1 1 100%; white-space: normal; }
   .desk-nav { padding: 8px 12px 0; }
   .desk-page.scr-page .desk-nav a.button-link { flex: 1; }
-  .desk-menu { position: static; }
-  .desk-menu-box { right: 12px; left: 12px; }
-  .desk-study { width: auto; }
   .desk-body { min-height: 40vh; padding: 0 2px 12px; overflow: visible; }
   .desk-body.desk-report { height: 75vh; padding: 8px 12px; overflow: auto; }
   .desk-page .desk-table th { position: static; }

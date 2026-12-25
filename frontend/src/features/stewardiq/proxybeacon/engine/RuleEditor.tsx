@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Icon } from "../../../../components/Icon";
-import { Modal } from "../../../../components/Modal";
+import { Modal } from "../../../../components/ui/Modal";
 import type { ResearchedMeeting } from "../reviews";
 import type { Position, Rule } from "../votes";
 import { Conditions } from "./Conditions";
@@ -59,7 +59,12 @@ export function RuleEditor({ rule: first, isNew, positions: firstPositions, crit
   const shownPositions = isNew ? positions.map((p) => (p.issue_id === rule.issue_id ? { ...p, group } : p)) : positions;
 
   return (
-    <Modal title={isNew ? "New rule" : "Edit rule"} onClose={onClose} noClose>
+    <Modal title={isNew ? "New rule" : "Edit rule"} onClose={onClose} foot={(
+      <>
+        <button type="button" className="secondary" onClick={onClose}>Cancel</button>
+        <button type="button" disabled={!name.trim()} onClick={apply}><Icon name="Approve" />{isNew ? "Add rule" : "Apply"}</button>
+      </>
+    )}>
       <div className="pe-editor">
         <div className="pe-form">
           <Labelled label="Name" wide><input type="text" aria-label="Rule name" maxLength={80} value={name} onChange={(e) => { setName(e.target.value); setTouched(true); }} /></Labelled>
@@ -122,10 +127,6 @@ export function RuleEditor({ rule: first, isNew, positions: firstPositions, crit
           <h4><Icon name="Watch" />What the rule does</h4>
           {meetings.length > 0 ? <RuleTest rule={shown} positions={shownPositions} rows={criteria} meetings={meetings} ctx={ctx} /> : <p className="pd-quiet">No meeting has finished research, so there is nothing to try the rule on.</p>}
         </div>
-      </div>
-      <div className="pe-foot pd-dockrow">
-        <button type="button" className="secondary" onClick={onClose}>Cancel</button>
-        <button type="button" disabled={!name.trim()} onClick={apply}><Icon name="Approve" />{isNew ? "Add rule" : "Apply"}</button>
       </div>
     </Modal>
   );

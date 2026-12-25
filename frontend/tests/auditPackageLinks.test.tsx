@@ -63,7 +63,7 @@ describe("audit package links", () => {
     expect(names).toEqual(["Continue to inspector", "Download audit package", "Run review", "Export values (CSV)"]);
     expect(link.getAttribute("href")).toMatch(/\/api\/runs\/R\/audit-package\.zip$/);
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("group", { name: "More" })).toBeNull();
-    expect(document.activeElement).toBe(more);
+    expect(screen.queryByRole("dialog", { name: "More" })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(more));
   });
 });

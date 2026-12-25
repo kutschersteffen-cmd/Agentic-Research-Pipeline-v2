@@ -1,5 +1,5 @@
 import { FileFrame } from "./FileLink";
-import { Modal } from "./Modal";
+import { Modal } from "./ui/Modal";
 
 /** A lightweight modal for inspecting a source "in its original form" --
  * either a remote document (streamed through the backend's fetch/cache

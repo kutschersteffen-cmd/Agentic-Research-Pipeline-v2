@@ -40,7 +40,7 @@ async function open(search: string) {
   render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[`/${search}`]}><PanelHost><VotingAnalytics /></PanelHost></MemoryRouter></QueryClientProvider>);
   await waitFor(() => expect(screen.queryByText(/^Loading/)).toBeNull());
 }
-const choose = (menu: string, item: string) => { fireEvent.click(screen.getByRole("button", { name: menu })); fireEvent.click(within(screen.getByRole("group", { name: menu })).getByRole("button", { name: item })); };
+const choose = (menu: string, item: string) => { fireEvent.click(screen.getByRole("button", { name: menu })); fireEvent.click(within(screen.getByRole("menu", { name: menu })).getByRole("menuitem", { name: item })); };
 const place = (html: string) => Object.assign(document.createElement("div"), { innerHTML: html });
 
 describe("the file of a page or a widget", () => {
@@ -84,9 +84,9 @@ describe("the file of a page or a widget", () => {
     await open("?view=benchmark");
     choose("Export", "Word");
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
-    expect(screen.getByRole("button", { name: "PDF" }).hasAttribute("disabled")).toBe(true); // one file at a time
+    expect(screen.getByRole("menuitem", { name: "PDF" }).getAttribute("aria-disabled")).toBe("true"); // one file at a time
     expect(await screen.findByText("The export is too large; leave out widgets or rows.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "PDF" }).hasAttribute("disabled")).toBe(false);
+    expect(screen.getByRole("menuitem", { name: "PDF" }).getAttribute("aria-disabled")).not.toBe("true");
   });
 
   it("gives every vote line of the chosen year as CSV (AC-118)", async () => {

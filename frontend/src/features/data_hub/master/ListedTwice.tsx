@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Modal } from "../../../components/Modal";
+import { Question } from "../../../components/ui/Modal";
 import { PanelHideContext } from "../../../lib/contextPanel";
 import { useListSearch } from "../../../lib/useListSearch";
 import { FigureTable, type Column } from "../portfolios/FigureTable";
@@ -55,13 +55,14 @@ export function ListedTwice({ onDone }: { onDone: Done }) {
         <TwinsPanel key={chosen.key} group={chosen} onDone={(text, changes) => { setOpen(null); onDone(text, changes); }} onClose={() => { setOpen(null); hidePanel(); }} />
       )}
       {asking && (
-        <Modal title="Follow ARP for all?" compact noClose onClose={() => setAsking(false)}>
+        <Question title="Follow ARP for all?" onNo={() => setAsking(false)} foot={(
+          <>
+            <button type="button" className="secondary" disabled={follow.isPending} onClick={() => setAsking(false)}>Cancel</button>
+            <button type="button" disabled={follow.isPending} aria-busy={follow.isPending} onClick={() => follow.mutate()}>Follow ARP</button>
+          </>
+        )}>
           <p>{`ARP will ${inWords(merge, rows.length - merge)}. Each can be undone on its own.`}</p>
-          <div className="wg-actions sm-actions">
-            <button type="button" className="wg-done" disabled={follow.isPending} aria-busy={follow.isPending} onClick={() => follow.mutate()}>Follow ARP</button>
-            <button type="button" className="wg-button" disabled={follow.isPending} onClick={() => setAsking(false)}>Cancel</button>
-          </div>
-        </Modal>
+        </Question>
       )}
     </>
   );

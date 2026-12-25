@@ -10,7 +10,8 @@ import type { DeskRow, DeskTurn } from "../../types";
 import { AnswerTable } from "./AnswerTable";
 import { ReportView, type OpenReport } from "./ReportView";
 import { RowSource } from "./RowSource";
-import { ToolMenu } from "./ToolMenu";
+import { Menu, MenuItem } from "../ui/Menu";
+import { Popover } from "../ui/Popover";
 import { ToolRow } from "./ToolRow";
 import { Icon } from "../Icon";
 
@@ -86,18 +87,16 @@ export function DeskAnswer({ chatId, readsAll }: { chatId: string; readsAll: num
     <>
       <ToolRow text={said ?? act ?? reads} tone={act && !said ? "act" : running ? "work" : undefined}>
         {failure || (act && !rows.some((r) => r.status === "answered")) ? !running && <button type="button" className="secondary" onClick={() => void again()}><Icon name="Refresh" />Try again</button> : <>
-          <ToolMenu icon="Download" label="Export" disabled={running}>
-            {(close) => <>
-              {FILES.map(([fmt, name]) => <button key={fmt} type="button" onClick={() => { close(); void say(downloadRows(turn.question, exportRows(rows, turn), `research-desk-${chat.id}`, fmt), `${name} file saved`); }}>{name}</button>)}
-              <button type="button" onClick={() => { close(); void say(navigator.clipboard.writeText(tableText(exportRows(rows, turn))), "Table copied"); }}><Icon name="Copy" />Copy table</button>
-            </>}
-          </ToolMenu>
-          <ToolMenu label="Turn into an extraction" disabled={running}>
+          <Menu label={<><Icon name="Download" />Export</>} align="right" disabled={running}>
+            {FILES.map(([fmt, name]) => <MenuItem key={fmt} onClick={() => void say(downloadRows(turn.question, exportRows(rows, turn), `research-desk-${chat.id}`, fmt), `${name} file saved`)}>{name}</MenuItem>)}
+            <MenuItem onClick={() => void say(navigator.clipboard.writeText(tableText(exportRows(rows, turn))), "Table copied")}><Icon name="Copy" />Copy table</MenuItem>
+          </Menu>
+          <Popover label="Turn into an extraction" align="right" disabled={running}>
             {(close) => <div className="desk-study">
               <p>Opens a new Argus study with {rows.length === 1 ? "this company" : `these ${rows.length} companies`} and this question as its first field. Values are reviewed and saved there.</p>
               <button type="button" onClick={() => { close(); void toExtraction(); }}><Icon name="Add" />Create the study</button>
             </div>}
-          </ToolMenu>
+          </Popover>
         </>}
       </ToolRow>
       <section className="desk-body" tabIndex={0} aria-label="Answers">

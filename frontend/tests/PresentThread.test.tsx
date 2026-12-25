@@ -142,6 +142,7 @@ describe("Present mode", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Presentation" }));
     fireEvent.change(await composer().findByLabelText("Run"), { target: { value: "run_9" } });
     expect(screen.getByText("Run run_9")).toBeTruthy();
+    fireEvent.click(composer().getByRole("button", { name: "Options (1)" }));
     fireEvent.click(composer().getByRole("button", { name: "Clear" }));
     expect(screen.queryByText("Run run_9")).toBeNull();
     unmount();
@@ -237,7 +238,7 @@ describe("a presentation", () => {
     }));
     render(<ReportBuilder openId={R} onOpen={opened} onSelection={() => undefined} />);
     fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Discard this draft?" })).getByRole("button", { name: "Discard" }));
+    fireEvent.click(within(screen.getByRole("alertdialog", { name: "Discard this draft?" })).getByRole("button", { name: "Discard" }));
     await waitFor(() => expect(opened).toHaveBeenCalledWith(null));
     await act(async () => { arrive(); await new Promise((r) => setTimeout(r, 30)); });
     expect(screen.queryByRole("heading", { name: "3. Review & render" })).toBeNull();

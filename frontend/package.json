@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/bundle-size.mjs",
     "lint": "oxlint",
     "dead-code": "knip --reporter compact",
     "dead-code:check": "knip --max-issues 175 --reporter compact",
@@ -16,6 +16,7 @@
     "dead-code:production": "knip --production --include files --max-issues 0 --reporter compact"
   },
   "dependencies": {
+    "@base-ui/react": "1.10.0",
     "@mermaid-js/layout-elk": "0.2.3",
     "@tanstack/react-query": "^5.108.9",
     "lucide-react": "1.94.0",

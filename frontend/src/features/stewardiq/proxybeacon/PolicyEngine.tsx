@@ -3,7 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { EmptyCard } from "../../../components/EmptyCard";
 import { Icon } from "../../../components/Icon";
-import { Modal } from "../../../components/Modal";
+import { Menu, MenuLink } from "../../../components/ui/Menu";
+import { Question } from "../../../components/ui/Modal";
+import { Toast, type Said } from "../../../components/ui/Toast";
 import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useDebounced } from "../../../lib/useDebounced";
 import { useMe } from "../../../lib/reviewer";
@@ -41,7 +43,6 @@ type Dialog = { kind: "policy"; mode: "new" | "copy" | "rename"; from: VotingPol
   | { kind: "rule"; rule: Rule; isNew: boolean; positions: Position[] };
 /** The dialog for a new criterion stands on top of whatever is open, so a rule being edited stays as it is. */
 type NewCriterion = { done: (key: string, type: string, use: boolean) => void; offerRule: boolean };
-type Undo = { text: string; run: () => Promise<unknown> | void };
 
 function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[]; rows: CriterionRow[]; meetings: ResearchedMeeting[]; version: number | null }) {
   const qc = useQueryClient();
@@ -60,7 +61,7 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [criterion, setCriterion] = useState<NewCriterion | null>(null);
-  const [undo, setUndo] = useState<Undo | null>(null);
+  const [said, setSaid] = useState<Said | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => { if (version !== null) { const p = policies.find((x) => x.version === version); if (p) setViewedPolicy(p.name); } }, [version, policies]);
@@ -126,7 +127,7 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
     try {
       await engineApi.hide(p.version);
       if (p.version === viewing.version) setViewedPolicy(HOUSE);
-      setUndo({ text: `Policy "${p.name}" deleted.`, run: async () => { await engineApi.restore(p.version); setViewedPolicy(p.name); await refresh(); } });
+      setSaid({ text: `Policy "${p.name}" deleted.`, undo: async () => { await engineApi.restore(p.version); setViewedPolicy(p.name); await refresh(); } });
       setError("");
       await refresh();
     } catch (e) { setError(errorDetail(e)); }
@@ -151,7 +152,7 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
     const tests = (current.tests ?? []).filter((t) => t.rule_id === r.rule_id);
     const required = current.positions.find((p) => p.issue_id === r.issue_id)?.required ?? false;
     setDraft(withoutRule(current, r.rule_id));
-    setUndo({ text: `Rule "${nameOfRule(r)}" deleted.`, run: () => setDrafts((d) => { const c = d[at] ?? base.data; return c ? { ...d, [at]: putBack(c, r, index, tests, required) } : d; }) });
+    setSaid({ text: `Rule "${nameOfRule(r)}" deleted.`, undo: () => setDrafts((d) => { const c = d[at] ?? base.data; return c ? { ...d, [at]: putBack(c, r, index, tests, required) } : d; }) });
   };
   const applyRule = (rule: Rule, positions: Position[], group: GroupId) => {
     if (!current) return;
@@ -161,14 +162,11 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
 
   const waiting = viewing.status === "waiting";
   const more = (
-    <details className="pe-more">
-      <summary><Icon name="Settings" />More</summary>
-      <div role="menu">
-        <a role="menuitem" href={`#${rulesPath(viewing.version)}`} onClick={(e) => { e.preventDefault(); navigate(rulesPath(viewing.version)); }}>Rule tests</a>
-        <a role="menuitem" href={`#/proxybeacon/policy?view=guidelines&version=${viewing.version}`} onClick={(e) => { e.preventDefault(); navigate(`/proxybeacon/policy?view=guidelines&version=${viewing.version}`); }}>Position texts and mandates</a>
-        <a role="menuitem" href="#/proxybeacon/policy?view=seasons" onClick={(e) => { e.preventDefault(); navigate("/proxybeacon/policy?view=seasons"); }}>Seasons</a>
-      </div>
-    </details>
+    <Menu label={<><Icon name="Settings" />More</>}>
+      <MenuLink href={`#${rulesPath(viewing.version)}`}>Rule tests</MenuLink>
+      <MenuLink href={`#/proxybeacon/policy?view=guidelines&version=${viewing.version}`}>Position texts and mandates</MenuLink>
+      <MenuLink href="#/proxybeacon/policy?view=seasons">Seasons</MenuLink>
+    </Menu>
   );
 
   return (
@@ -179,12 +177,7 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
         onCopy={(p) => setDialog({ kind: "policy", mode: "copy", from: p })} onRename={(p) => setDialog({ kind: "policy", mode: "rename", from: p })} onDelete={(p) => void hide(p)}
         onNew={() => setDialog({ kind: "policy", mode: "new", from: viewing })} onExamples={() => examples.mutate()}
       />
-      {undo && (
-        <p className="pe-undo" role="status"><Icon name="Done" />{undo.text}{" "}
-          <button type="button" className="link-button" onClick={() => { const u = undo; setUndo(null); void u.run(); }}><Icon name="Undo" />Undo</button>
-          <button type="button" className="link-button" aria-label="Dismiss" title="Dismiss" onClick={() => setUndo(null)}><Icon name="Reject" /></button>
-        </p>
-      )}
+      <Toast said={said} onGone={() => setSaid(null)} />
       {error && <p className="error-text" role="alert">{error}</p>}
 
       <section className="pe-engine" aria-label={`Rules engine: ${viewing.name}`}>
@@ -248,13 +241,14 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
         <CriterionDialog rows={rows} offerRule={criterion.offerRule} onClose={() => setCriterion(null)} onDone={(key, type, use) => { setCriterion(null); void refresh().then(() => criterion.done(key, type, use)); }} />
       )}
       {dialog?.kind === "release" && (
-        <Modal title="Send for release?" onClose={() => setDialog(null)} compact noClose>
-          <p className="pd-ask">“{viewing.name}” goes out together with its backtest{viewing.numbers ? ` on ${nItems(viewing.numbers.decided + viewing.numbers.refer)}` : ""}. {me?.approves_own ? "You release it in the Review Queue." : "A second person has to release it."} Until then the house policy stays in force.</p>
-          <div className="pd-dockrow">
-            <button type="button" disabled={release.isPending} aria-busy={release.isPending} onClick={() => release.mutate()}>Send for release</button>
+        <Question title="Send for release?" onNo={() => setDialog(null)} foot={(
+          <>
             <button type="button" className="secondary" onClick={() => setDialog(null)}>Cancel</button>
-          </div>
-        </Modal>
+            <button type="button" disabled={release.isPending} aria-busy={release.isPending} onClick={() => release.mutate()}>Send for release</button>
+          </>
+        )}>
+          <p>“{viewing.name}” goes out together with its backtest{viewing.numbers ? ` on ${nItems(viewing.numbers.decided + viewing.numbers.refer)}` : ""}. {me?.approves_own ? "You release it in the Review Queue." : "A second person has to release it."} Until then the house policy stays in force.</p>
+        </Question>
       )}
     </div>
   );

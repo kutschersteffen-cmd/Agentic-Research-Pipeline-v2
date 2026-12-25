@@ -283,9 +283,9 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 
 ### Ground and surfaces
 - **Ground** (`--arp-ground`, legacy `--bg`; Marine #08090A, Schneeweiß #FFFFFF): the page.
-- **Rail** (`--arp-rail`, legacy `--sidebar-bg`): the sidebar, the workspace pane, the context panel, menus and the phone bar.
+- **Rail** (`--arp-rail`, legacy `--sidebar-bg`): the sidebar, the workspace pane, the context panel and the phone bar.
 - **Wash** (`--arp-wash`): the quietest step beside the ground, today only behind the table heads in StewardIQ. Cards take the card tone, not the wash.
-- **Band / card** (`--arp-band` = `--well`, `--arp-card` = `--panel`): wells, table heads, inputs, the panels of older screens and every card (`data-box`): a grey surface one small step from the page, plus the card edge.
+- **Band / card** (`--arp-band` = `--well`, `--arp-card` = `--panel`): wells, the panels of older screens and every card (`data-box`): a grey surface one small step from the page, plus the card edge.
 - **Hover** and **Selection** (`--arp-hover`, `--arp-sel`): row hover; the current sidebar row and selected items.
 - **Line** (`--arp-line`): hairlines and dividers. **Card edge** (`--arp-cardEdge` = `--panel-border`) and **ghost edge** (`--arp-ghostEdge` = `--panel-border-strong`): card borders, ghost buttons, the hover edge.
 - **Field edge** (`--arp-segLine` = `--field-border`): form fields only; it clears 3:1 on the field and the page (WCAG 1.4.11), which the hairline does not.
@@ -341,7 +341,7 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 - **Body** (Geist 400, 15px, 1.45, `--track-body`): the base size of the page, for reading text that sets no size of its own. Help text stays at about 70ch.
 - **Sidebar** rows Geist 14px. It has no group titles: a hairline parts the objects from the workspaces.
 - **Workspace pane** (the left column, `.wb-list`), one form in every workspace: the name in the 44px bar, group titles Geist 500 13px in `--arp-ink3`, one 30px row per screen in Geist 13px, the open screen on `--arp-sel`. No lines between rows, no second line under a name, no dot unless it carries a state (a flow's steps); a count stands at the right end, 12px mono in `--arp-ink3`, or in amber when it counts what waits on a person (Argus: Open reviews).
-- **Label** (mono 500, 13px): run IDs, step labels, table meta. 13px is the floor for text people must read; the pane name (10.5px), the count on a badge (11px), keys (12px, `--text-2xs`) and meta notes (12px) are the only exceptions.
+- **Label** (mono 500, 13px): run IDs, step labels, table meta. 13px is the floor for text people must read; the pane name (10.5px), the count on a badge (11px), keys, menu headings, tooltips (12px, `--text-2xs`) and meta notes (12px) are the only exceptions.
 - Numbers in tables and tiles use `font-variant-numeric: tabular-nums`.
 - Company amounts read in billions from one billion up and in millions below, always with the unit (`716.9 USD bn`, `512 USD m`); amounts side by side in a row share one unit, the company list always uses billions, a table of extracted values always uses millions (`8,500 EUR m`; a bare `$` stays as the report prints it), and the tooltip holds the stored amount. Use `valueText()` in `features/data_hub/companies/ledgerFormat.ts`.
 
@@ -366,7 +366,7 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 
 **Sizes.** From 1101px the context panel is a column that pushes the page; below that it lies over the page. The sidebar shrinks to 56px, icons with a tooltip, when the person collapses it, or by itself while the panel is a column in a window under 1400px. At 759px and less the sidebar becomes a 56px bar at the bottom, and the workspace pane is the page until a row is opened. `document.documentElement.scrollWidth` never exceeds the viewport width.
 
-**Scrollbars** look the same wherever something scrolls and follow the theme: thin, the thumb in `--arp-scroll` (dark #63666D, light #8F8E95), the track transparent. Set once in `styles/scroll.css`; no component styles its own.
+**Scrollbars** look the same wherever something scrolls and follow the theme: 10px wide, a round 6px thumb in `--arp-scroll` (dark #63666D, light #8F8E95), the track transparent. Set once in `styles/scroll.css`; no component styles its own.
 
 **Spacing** runs on a 4px base (4, 8, 12, 16, 24, 32, 48), plus two half steps for dense parts: 2px (`--s-0_5`) and 6px (`--s-1_5`). New padding, margin and gap values read from these tokens or the spec's numbers rather than ad-hoc pixels. Groups are tight (8–12px inside), sections generous (24–48px between). Object pages such as a company are denser: 16px between sections, 6px above and below a table row.
 
@@ -375,7 +375,7 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 Depth comes from the ground, rail and card steps and from 1px hairlines. Nothing on the page takes a shadow; only floating layers (popovers, menus, the command palette, toasts, dialogs, a context panel over the page) do, with `--shadow-lg`, small menus with `--shadow-md`.
 
 ### Named Rules
-**The Hairline Rule.** Panes and sections are divided by 1px `--arp-line`; never a filled band or a shadow. A fill with a frame marks one of the six `data-box` kinds, or a small card that carries the same look by its own class (`.va-card`, `.rs-card`, `.argus-ask`, `.rv-ask`); in new work use `data-box`.
+**The Hairline Rule.** Panes and sections are divided by 1px `--arp-line`; never a filled band or a shadow; only the foot of a card or a window, where its commands stand, is a grey band. A fill with a frame marks one of the six `data-box` kinds, or a small card that carries the same look by its own class (`.va-card`, `.rs-card`, `.argus-ask`, `.rv-ask`); in new work use `data-box`.
 
 **The Card Rule.** Small cards are good for single things that stand side by side or that the reader picks out: a fact, a document, an item, a form, a set of choices. Never one large card around a whole page section, never a card around other cards, and none around a table or its rows. If the page reads the same without the frame, leave it out. Portfolio Analytics and Voting Analytics have no cards: their charts stand free (owner, 2026-12-24). An empty page shows one card (`EmptyCard`): what is missing and the button for the next step.
 
@@ -389,7 +389,9 @@ Glows are status light, not elevation: only the node that is working on Argus Pr
 | --- | --- |
 | What a person presses or fills in: buttons, fields, selects; rows of a navigation | 8px, `--r-sm` |
 | Toggle bars, filter chips, counts, status pills | round, `--r-pill` |
-| What holds other things: cards, dialogs, menus, popovers | 12px, `--r-lg` |
+| What holds other things: cards, windows | 12px, `--r-lg` |
+| Menus and pop-ups | 8px, `--r-menu` |
+| Short messages | 16px, `--r-toast` |
 | Tables, tabs, chart segments | square |
 | Checkboxes | 4px, `--r-check` |
 | Tags, badges, marks | 2px, `--r-xs` |
@@ -447,7 +449,7 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 ### Buttons
 - **Primary:** `--arp-btn` fill, `--arp-onBtn` text, 32px high, 10px side padding, 8px corners, 14px text, weight 500 (44px high on touch): one size for every button on every screen, only the colour ranks them; hover darkens slightly, so the white text stays readable. No screen has a second primary colour.
 - **Ghost:** `--arp-ghost` fill, `--arp-ghostEdge` border, ink text; hover `--arp-hover`.
-- **Group:** the commands at the right of a page's bar and those of a voting rule stand together: no gap, one line between two, corners only at the ends. On a phone, where they wrap, the page bar's keep their gaps.
+- **Group:** the commands at the right of a page's bar, in the head of a widget and of a voting rule stand together: no gap, one line between two, corners only at the ends. On a phone, where they wrap, the page bar's keep their gaps.
 - **Focus:** the 3px ring (see Signal and status).
 - **In tables:** per-row actions are compact outlined buttons (28px, the same text), never a column of solid primaries.
 - **Disabled:** the control in its own colours at 50% opacity, for buttons and fields alike.
@@ -476,6 +478,16 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 
 ### Windows
 - A long description or a form with many fields opens in a window (`Modal`) over the page, not in a narrow column beside the list. Short details of a picked row stay in the right panel. Example: a field in the Schema Workbench, whose window fills the screen on a phone.
+- **Closing:** an X at the top right (`Close`), Escape and a press outside do the same; where work would be lost they ask first. The focus goes back to the button that opened the window.
+- **Foot:** the buttons stand on a grey band (`--arp-hover`) under a hairline, `Cancel` first, the main button at the right (`foot` of `Modal`).
+- **Question** (`Question`, `useConfirm`): a small window without an X; a press outside leaves it open, Escape means no.
+
+### Menus, messages, tooltips
+They come from `components/ui`; a new screen never builds its own.
+- **Menu** (`Menu`): commands behind one button. Rows 32px (44px on touch), 14px text, the row under the pointer or the focus on `--arp-hover`, a heading in 12px. Arrow keys, Home, End and typing a letter move in it.
+- **Pop-up** (`Popover`): the same box, for fields and links.
+- **Short message** (`Toast`): at the bottom right, on a phone above the bar. It goes after 6 seconds, not while the pointer or the focus is on it; one with `Undo` stays until it is dismissed.
+- **Tooltip:** write a `title`; `Tooltips` shows it after 400ms, at once on keyboard focus, 12px on ink. Keys at its end, `(Ctrl K)`, are drawn as a key.
 
 ### Inputs / Fields
 - **Style:** no fill in Schneeweiß, card fill in Marine (`--field-fill`); field edge, `--r-sm`, 32px high, 10px side padding, 14px text (16px and 44px high on touch).
@@ -518,7 +530,7 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - **Don't** use the run colour on the Orb or its mark except while an agent works.
 - **Don't** put a thick line on one side of a box, card, chip, quote or selected row, neither as a border nor as an inset shadow. Mark a state with a square, a fill or a thin line all round.
 - **Don't** animate a drawing while its status is unchanged, except the black hole on the landing page.
-- **Don't** put a shadow or a filled band on the page, or a large card around a section, a table or other cards (the Card Rule).
+- **Don't** put a shadow or a filled band on the page (the foot of a card or a window is the exception), or a large card around a section, a table or other cards (the Card Rule).
 - **Don't** load fonts or images from another host.
 - **Don't** use emoji as icons or status markers; draw icons in the shared stroke family. (The ✎ on "Proposed" is a text glyph, not an icon.)
 - **Don't** hard-code colours or fonts in components (third-party editors included); follow the live theme.

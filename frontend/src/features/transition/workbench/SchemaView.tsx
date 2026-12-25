@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Modal } from "../../../components/Modal";
+import { Question } from "../../../components/ui/Modal";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
 import { WORKBENCH, schemaPath } from "../../../lib/schemaAddress";
 import type { DataPointSchema, FieldDefinition, SchemaOverviewRow } from "../../../types";
@@ -160,15 +160,16 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
         <FieldTable fields={shown.fields} chosen={field?.field_id} tags={tags} asks onChoose={open} />
       </section>
       {side === "delete" && field && (
-        <Modal title="Delete this field?" compact noClose onAskClose={() => { if (!busy) show("edit", form); }} onClose={() => show("edit", form)}>
+        <Question title="Delete this field?" onNo={() => { if (!busy) show("edit", form); }} foot={(
+          <>
+            <button type="button" className="secondary" disabled={busy} onClick={() => show("edit", form)}>Keep it</button>
+            <button type="button" className="danger-outline" disabled={busy} aria-busy={busy} onClick={() => void remove()}><Icon name="Remove" />Delete field</button>
+          </>
+        )}>
           <p>{field.name}</p>
           <p className="muted">Released versions keep their fields.</p>
           {error && <p className="error-text" role="alert">{error}</p>}
-          <div className="toolbar">
-            <button type="button" className="danger-outline" disabled={busy} aria-busy={busy} onClick={() => void remove()}><Icon name="Remove" />Delete field</button>
-            <button type="button" className="secondary" disabled={busy} onClick={() => show("edit", form)}>Keep it</button>
-          </div>
-        </Modal>
+        </Question>
       )}
       {(formOpen || side === "read") && (field || side === "new") && (
         <FieldWindow
@@ -191,9 +192,9 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
             >
               <div className="toolbar">
                 {error && <p className="error-text" role="alert">{error}</p>}
-                <button type="submit" disabled={busy} aria-busy={busy}>{side === "new" ? "Add field" : "Save"}</button>
-                <button type="button" className="secondary" disabled={busy} onClick={closeWindow}>Cancel</button>
                 {side === "edit" && <button type="button" className="link-button swb-delete" disabled={busy} onClick={askDelete}>Delete field</button>}
+                <button type="button" className="secondary" disabled={busy} onClick={closeWindow}>Cancel</button>
+                <button type="submit" disabled={busy} aria-busy={busy}>{side === "new" ? "Add field" : "Save"}</button>
               </div>
             </FieldEditor>
           )}

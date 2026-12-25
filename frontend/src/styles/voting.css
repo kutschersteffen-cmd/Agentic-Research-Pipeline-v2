@@ -14,27 +14,21 @@
 :root:root .va-button[aria-pressed="true"] { background: var(--arp-sel); }
 :root:root .va-button.va-main { border-color: var(--arp-btn); background: var(--arp-btn); color: var(--arp-onBtn); font-weight: 500; }
 :root:root .va-button.va-main:hover:not(:disabled) { background: var(--arp-btn); filter: brightness(0.92); }
-:root:root .va-button.va-wide { width: 100%; }
-.va-pop:has(> .va-wide) { flex: 100 1 170px; max-width: 360px; }
+.va-wide { flex: 100 1 170px; max-width: 360px; }
 .va-wide b { overflow: hidden; text-overflow: ellipsis; font-weight: 500; line-height: 1.4; }
 .va-wide small { color: var(--arp-ink3); font-size: 13px; }
 .va-caret { flex: none; margin-left: auto; color: var(--arp-ink3); }
 .va-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.modal-body .va-actions { margin-top: 16px; }
 
-.va-pop { position: relative; display: inline-flex; min-width: 0; max-width: 100%; }
-.va-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; display: grid; min-width: 240px; max-height: min(70vh, 560px); overflow: auto; padding: 6px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); background: var(--arp-ground); box-shadow: 0 12px 32px rgb(0 0 0 / 0.3); }
-.va-menu[data-align="right"] { left: auto; right: 0; }
-.va-menu p { margin: 0; padding: 8px 10px 4px; color: var(--arp-ink3); font-size: 13px; }
-.va-menu hr { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid var(--arp-line); }
+.va-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; display: grid; min-width: 240px; max-height: min(70vh, 560px); overflow: auto; padding: 6px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-menu); background: var(--arp-ground); box-shadow: 0 12px 32px rgb(0 0 0 / 0.3); }
 :root:root .va-menu > button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; margin: 0; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--arp-ink); font: 400 14px/1.3 var(--font-sans); text-align: left; white-space: nowrap; }
 :root:root .va-menu > button:is(:hover, [aria-current="true"]):not(:disabled) { background: var(--arp-hover); }
 :root:root .va-menu > button[aria-current="true"] { font-weight: 500; }
+.va-menu p { margin: 0; padding: 8px 10px; color: var(--arp-ink3); font-size: 13px; }
 .va-menu small { margin-left: auto; padding-left: 16px; color: var(--arp-ink3); font-size: 13px; font-weight: 400; }
 .va-colors { display: inline-flex; gap: 2px; }
 .va-colors i { width: 14px; height: 14px; border-radius: 2px; }
 .va-form { display: grid; gap: 12px; }
-.va-menu .va-form { width: 280px; padding: 8px; }
 :root:root :is(.va-form, .va-panel) p { margin: 0; }
 .va-form .va-button { justify-content: center; }
 .va-field { display: grid; gap: 4px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
@@ -83,24 +77,19 @@
 .va-year { fill: none; stroke: var(--arp-ink3); stroke-width: 1.5; pointer-events: none; }
 .va-year[data-against] { fill: var(--c1); stroke: var(--c1); }
 
-.va-toast { position: fixed; left: 50%; bottom: 24px; z-index: 60; max-width: 90vw; padding: 10px 16px; border-radius: var(--r-lg); background: var(--arp-ink); color: var(--arp-ground); font-size: 14px; transform: translateX(-50%); visibility: hidden; }
-.va-toast[data-shown] { visibility: visible; }
-:root:root .va-toast button { margin: 0 0 0 14px; padding: 0; border: 0; background: transparent; color: inherit; font: 500 14px/1.3 var(--font-sans); text-decoration: underline; }
 
 @media (max-width: 759px) {
   .va-bar { position: relative; top: 0; }
-  .va-bar .va-pop { position: static; } /* a box as wide as its content would leave the screen on the left */
-  .va-bar .va-menu { top: 100%; right: 0; left: 0; }
   .va-space { display: none; }
   .va .wg-head:has(> .seg) > div { flex-basis: calc(100% - 44px); } /* the buttons share the line below the title */
-  .va-pop:has(> .va-wide) { flex-basis: 100%; max-width: none; }
+  .va-wide { flex-basis: 100%; max-width: none; }
   .va-menu { max-width: calc(100vw - 32px); }
   .va-menu small { white-space: normal; }
 }
 
 /* The company page: search, head, timeline, details. */
 .va-search { position: relative; flex: 60 1 130px; max-width: 380px; }
-.va-search + .va-pop:has(> .va-wide) { flex-basis: 110px; }
+.va-search + .va-wide { flex-basis: 110px; }
 .va-search input { width: 100%; height: 32px; margin: 0; padding: 0 10px; font-size: var(--text-control); }
 .va-search .va-menu { width: 100%; max-height: 330px; }
 :root:root .va-search .va-menu > button { height: auto; white-space: normal; }
@@ -164,7 +153,7 @@
 .va-facts dd { margin: 0; color: var(--arp-ink); overflow-wrap: anywhere; }
 .va-facts dd[data-missing] { color: var(--arp-ink3); }
 @media (max-width: 759px) {
-  .va-search, .va-search + .va-pop:has(> .va-wide) { flex-basis: 100%; max-width: none; }
+  .va-search, .va-search + .va-wide { flex-basis: 100%; max-width: none; }
   .va-switches .seg { flex: 0 1 auto; }
 }
 

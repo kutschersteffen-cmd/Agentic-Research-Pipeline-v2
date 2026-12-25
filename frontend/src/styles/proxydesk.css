@@ -102,7 +102,6 @@ div.pd-paper { padding-top: 120px; background: var(--arp-band); }
 .scr-page.st-meridian .pd-page .pd-above { margin-top: 18px; }
 .pd-field { display: grid; gap: 5px; color: var(--arp-ink2); }
 .pd-field :is(input, select) { width: 100%; color: var(--arp-ink); font-size: var(--text-control); }
-.scr-page.st-meridian .pd-page .pd-ask { margin: 10px 0 18px; }
 .pd-inline { display: flex; white-space: nowrap; align-items: center; gap: 8px; color: var(--arp-ink2); font-size: 14px; }
 .pd-limits input { width: 84px; height: 32px; padding: 0 10px; text-align: right; }
 .pd-limits td { height: 44px; }

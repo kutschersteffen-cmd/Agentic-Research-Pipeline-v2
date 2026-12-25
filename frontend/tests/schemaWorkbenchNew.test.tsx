@@ -116,7 +116,7 @@ describe("New schema", () => {
     expect(canLeave()).toBe(true); // nothing typed: no question
     type("Schema name", "Other");
     fireEvent.click(await screen.findByText("My plan"));
-    expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    expect(screen.getByRole("alertdialog", { name: "Discard your changes?" })).toBeTruthy();
     click("Keep editing");
     expect([path(), input("Schema name").value]).toEqual(["/new", "Other"]);
     act(() => { expect(canLeave()).toBe(false); }); // the app asks this before it shows another address

@@ -10,14 +10,14 @@ import { detailOf } from "../../../../lib/board";
 import { PanelHideContext } from "../../../../lib/contextPanel";
 import { useMe } from "../../../../lib/reviewer";
 import { useStableCallback } from "../../../../lib/useStableCallback";
-import { Ask } from "../../voting/Ask";
+import { openUnsaved, useConfirm } from "../../../../lib/useConfirm";
 import { FileItems } from "../../voting/FileItems";
 import { FileStage } from "../../voting/FileStage";
 import { saveFile, type FileFormat, type Sheet } from "../../voting/files";
-import { Menu } from "../../voting/Menu";
+import { Menu } from "../../../../components/ui/Menu";
+import { Toast, type Said } from "../../../../components/ui/Toast";
 import { StyleMenu } from "../../voting/StyleMenu";
 import { useChartStyle } from "../../voting/useChartStyle";
-import { useToast } from "../../voting/useToast";
 import { Waiting } from "../DeskPage";
 import { useThemeNames } from "../standardsApi";
 import { useFigures } from "./api";
@@ -70,8 +70,8 @@ export function FigureBoard({ place, year, years, onYear, lead, after }: {
   const close = () => { setPanel(null); hidePanel(); };
   const openBehind = useStableCallback((behind: Behind) => setPanel({ kind: "behind", behind }));
   const { shown, query } = useShown(year, compare, place, openBehind);
-  const [said, setSaid] = useToast();
-  const [leaving, setLeaving] = useState<string | null>(null);
+  const [said, setSaid] = useState<Said | null>(null);
+  const { ask, dialog: question } = useConfirm();
   /** The file that is being made. `read`: its widgets are drawn and read, the server writes it. */
   const [file, setFile] = useState<{ format: FileFormat; title: string; widgets: BoardWidget[]; read?: boolean } | null>(null);
   const mayChange = useMe()?.role !== "viewer"; // the server decides; until it answers nothing is hidden
@@ -84,7 +84,7 @@ export function FigureBoard({ place, year, years, onYear, lead, after }: {
   const { draft } = board;
   const widgets = draft?.widgets ?? [];
   const edited = panel?.kind === "edit" ? widgets.find((w) => w.id === panel.id) : undefined;
-  const pick = (key: string) => { close(); if (draft?.edited) setLeaving(key); else board.open(key); };
+  const pick = (key: string) => { close(); if (draft?.edited) ask(openUnsaved(draft.title), () => board.open(key)); else board.open(key); };
   const add = (kind: Kind) => { const id = board.add(kind); added.current = id; setPanel({ kind: "edit", id }); };
   const makeFile = file || !shown ? null : (format: FileFormat, title: string, of: BoardWidget[]) => { setFile({ format, title, widgets: of }); setSaid({ text: "The file is being made.", lasting: true }); };
   const endFile = (text: string) => { setFile(null); setSaid({ text }); };
@@ -115,7 +115,8 @@ export function FigureBoard({ place, year, years, onYear, lead, after }: {
           {mayChange && draft && (draft.edited || draft.own) && <button type="button" className="wg-button" onClick={() => setPanel({ kind: "save" })}>Save</button>}
           <StyleMenu className="wg-button" style={style} onStyle={setStyle} />
           <Menu className="wg-button" label="Export" align="right">
-            {(done) => <><p>All widgets of the dashboard</p><FileItems save={makeFile && widgets.length ? (format) => makeFile(format, `Engagement figures ${year}`, widgets) : null} close={done} /></>}
+            <p>All widgets of the dashboard</p>
+            <FileItems save={makeFile && widgets.length ? (format) => makeFile(format, `Engagement figures ${year}`, widgets) : null} />
           </Menu>
           <button type="button" className="wg-button" disabled={!draft || widgets.length >= MOST_WIDGETS} onClick={() => setPanel({ kind: "add" })}>Add widget</button>
         </span>
@@ -158,7 +159,7 @@ export function FigureBoard({ place, year, years, onYear, lead, after }: {
           )}
         </SidePanel>
       )}
-      {leaving && <Ask title="Open without saving?" text={`Your changes to “${draft?.title}” are not saved yet.`} yes="Open without saving" onYes={() => board.open(leaving)} onClose={() => setLeaving(null)} />}
+      {question}
       {file && !file.read && shown && (
         <FileStage format={file.format} palette={style.palette} onDrawn={sendFile} onFailed={endFile} parts={file.widgets.map((w) => {
           const body = (table: boolean) => (isHidden(w.kind, shown) ? <p className="wg-note">You may not see holdings.</p> : <WidgetBody widget={{ ...w, table }} shown={shown} values={style.values} />);
@@ -168,7 +169,7 @@ export function FigureBoard({ place, year, years, onYear, lead, after }: {
           };
         })} />
       )}
-      <div className="va-toast" role="status" data-shown={said !== null || undefined}>{said?.text}</div>
+      <Toast said={said} onGone={() => setSaid(null)} />
     </div>
   );
 }

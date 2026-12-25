@@ -62,7 +62,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); setMe(null); });
 const open = (tab?: string) => render(<QueryClientProvider client={createQueryClient()}><VoicePage tab={tab} /></QueryClientProvider>);
 const press = (name: string | RegExp, within_: ReturnType<typeof within> | typeof screen = screen) => fireEvent.click(within_.getByRole("button", { name }));
 const companies = () => within(screen.getByRole("region", { name: "Engagements" })).queryAllByRole("button").map((b) => b.textContent);
-const openGoal = async () => { open(); fireEvent.click(await screen.findByRole("button", { name: "Beta Power" })); await screen.findByText("Records used"); return within(document.querySelector("dialog")!); };
+const openGoal = async () => { open(); fireEvent.click(await screen.findByRole("button", { name: "Beta Power" })); await screen.findByText("Records used"); return within(screen.getByRole("dialog")); };
 const lastSent = async (n = 1) => { await waitFor(() => expect(sent).toHaveLength(n)); return sent[n - 1]; };
 const area = (dialog: ReturnType<typeof within>, name: string) => within(dialog.getByRole("region", { name }));
 
@@ -191,7 +191,7 @@ it("asks for terms and names long enough before anything is sent", async () => {
 it("shows a viewer no button that changes anything (AC-48)", async () => {
   signIn("viewer");
   const dialog = await openGoal();
-  expect(dialog.getAllByRole("button").map((b) => b.textContent)).toEqual(["Close"]);
+  expect(dialog.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Close"]);
   expect(dialog.getByRole("link", { name: "Open engagement" }).getAttribute("href")).toBe("#/engagements/e-g2");
 });
 

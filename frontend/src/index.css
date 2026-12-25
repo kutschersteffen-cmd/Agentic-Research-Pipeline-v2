@@ -127,6 +127,8 @@
      holds other things (cards, dialogs, menus), --r-check for checkboxes, --r-pill for toggle bars, chips and counts, --r-xs for marks and bars in charts. Tables stay square. */
   --r-xs: 2px;
   --r-check: 4px;
+  --r-menu: 8px;
+  --r-toast: 16px;
   --r-sm: 8px;
   --r-md: 8px;
   --r-lg: 12px;
@@ -324,7 +326,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 /* Browser surfaces follow the palette: bare links, file pickers. :where keeps
    these at zero specificity so any component rule still wins. */
 :where(a) { color: var(--accent); text-decoration: none; }
-:where(#main p a, .ctx-body p a, dialog p a) { text-decoration: underline; text-underline-offset: 2px; } /* a link in a sentence is told apart by more than its colour */
+:where(#main p a, .ctx-body p a, .modal-panel p a) { text-decoration: underline; text-underline-offset: 2px; } /* a link in a sentence is told apart by more than its colour */
 ::file-selector-button { margin-right: var(--s-2); padding: var(--s-1) var(--s-3); border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: transparent; color: var(--arp-ink); font: inherit; font-weight: 500; cursor: pointer; }
 ::file-selector-button:hover { background: var(--hover-fill); }
 input[type="file"] { color: var(--muted); font-size: var(--text-sm); }
@@ -782,26 +784,6 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 
 .inline-block { margin-top: var(--s-2); }
 
-/* Modals are native <dialog>s (components/Modal.tsx). The dialog carries no
-   padding so a click on it can only be a backdrop click; .modal-body pads. */
-dialog.modal-panel {
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: var(--shadow-lg);
-  border: 1px solid var(--panel-border);
-  border-radius: var(--r-lg);
-  padding: 0;
-  width: min(900px, 100% - 48px);
-  height: min(80vh, 100% - 48px);
-  max-width: none;
-  max-height: none;
-}
-/* A confirmation sizes to its content rather than holding a document-sized frame. */
-dialog.modal-panel.modal-compact { width: min(520px, 100% - 32px); height: fit-content; max-height: calc(100% - 32px); }
-dialog.modal-panel::backdrop { background: oklch(20% 0.014 58 / 0.55); }
-.modal-body { display: flex; flex-direction: column; height: 100%; padding: var(--s-4); }
-.modal-header { display: flex; justify-content: space-between; align-items: center; }
-dialog.modal-panel .modal-header h3 { margin: 0; color: var(--arp-ink); font-size: 16px; font-weight: 600; text-transform: none; }
 /* Stays white: it shows a PDF/source page, which is paper; the hairline frames it as a page in Night. */
 .modal-iframe { flex: 1; border: 1px solid var(--panel-border); background: white; border-radius: var(--r-sm); margin-top: var(--s-2); }
 .modal-text {
@@ -1397,10 +1379,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .agent-params { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
 .agent-calls { list-style: none; padding: 0; margin: 0; }
 /* Present threads (spec presentation-agent) */
-.present-options { flex: none; }
-.present-options > summary { cursor: pointer; font-size: var(--text-sm); }
-/* The options float over the page above the composer, so opening them moves nothing. */
-.present-controls { position: absolute; z-index: 5; bottom: calc(100% + var(--s-2)); left: 0; display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-2); max-width: 100%; max-height: 50vh; overflow-y: auto; padding: var(--s-3); border: 1px solid var(--panel-border-strong); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--shadow-md); }
+.present-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; max-width: 640px; }
 .present-controls label { display: grid; min-width: 0; max-width: 100%; gap: 2px; font-size: 0.85rem; }
 .present-controls select { width: auto; max-width: 100%; margin: 0; }
 .present-attach { flex-basis: 100%; min-width: 0; }
@@ -1455,13 +1434,9 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .board-block-head { display: flex; align-items: center; gap: var(--s-1_5); margin-bottom: var(--s-2); min-width: 0; }
 .board-title { flex: 0 1 auto; min-width: 0; margin: 0; font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; cursor: grab; }
 .board-label { flex: none; font-size: var(--text-xs); color: var(--muted); border: 1px solid var(--panel-border); border-radius: var(--r-pill); padding: 0 var(--s-1_5); line-height: 1.6; }
-.board-menu { position: relative; margin-left: auto; flex: none; }
+.board-menu { margin-left: auto; flex: none; }
 .board-menu-button { margin: 0; padding: 0 var(--s-2); min-width: 32px; min-height: 32px; line-height: 1; background: transparent; color: var(--muted); border: 1px solid transparent; font-size: var(--text-md); }
 .board-menu-button:hover:not(:disabled), .board-menu-button[aria-expanded="true"] { background: var(--accent-tint); color: var(--text); }
-.board-menu-list { position: absolute; right: 0; top: calc(100% + var(--s-1)); z-index: 5; list-style: none; margin: 0; padding: var(--s-1); min-width: 12rem; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); box-shadow: var(--shadow-md); }
-.board-menu-list button { display: block; width: 100%; margin: 0; padding: var(--s-1_5) var(--s-2); text-align: left; background: transparent; color: var(--text); font-size: var(--text-sm); }
-.board-menu-list button:hover:not(:disabled), .board-menu-list button:focus-visible { background: var(--accent-tint); }
-.board-menu-list button.danger-text { color: color-mix(in oklch, var(--low) 80%, var(--text)); }
 .board-note { overflow-wrap: anywhere; }
 .board-note > :first-child { margin-top: 0; }
 .board-note > :last-child { margin-bottom: 0; }
@@ -1633,13 +1608,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 /* Phone: Votes and Holdings have too many columns for 365px, so each row stacks as label · value lines. */
 /* Workbench filter builder (pages/steward/workbenchFilters.tsx): Add filter ▾, one chip per filter, each chip opening
    the control its indicator's type needs. Monochrome: a filter never asks a person to act. */
-.wb-filter { position: relative; display: inline-flex; }
-.wb-filter-menu { width: 20rem; }
-.wb-filter-menu input[type="search"] { width: 100%; margin-bottom: var(--s-2); }
 /* Two handles on one track: the inputs overlap, only their thumbs take the pointer. */
-@media (max-width: 760px) {
-  .wb-filter { position: static; }
-}
 .status-exploratory { color: var(--muted); }
 .status-exploratory::before { background: transparent; outline: 1px dashed currentColor; outline-offset: -1px; }
 /* Ink words on every row ground (green text was 4.05:1 on a selected row); the square keeps the green. */

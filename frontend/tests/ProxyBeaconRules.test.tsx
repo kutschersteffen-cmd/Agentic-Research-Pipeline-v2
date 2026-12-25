@@ -185,9 +185,9 @@ describe("Rules view", () => {
     await open();
     fireEvent.click(await screen.findByRole("button", { name: "New rule" }));
     fireEvent.click(screen.getByRole("button", { name: "What-If Simulator" }));
-    expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    expect(screen.getByRole("alertdialog", { name: "Discard your changes?" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.getByRole("button", { name: "Rules" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "What-If Simulator" }));
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
@@ -372,7 +372,7 @@ describe("Rules view, editing", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run all tests" }));
     fireEvent.change(within(panel()).getByLabelText("On missing"), { target: { value: "against" } });
     expect(canLeave()).toBe(false);
-    expect(await screen.findByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    expect(await screen.findByRole("alertdialog", { name: "Discard your changes?" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     expect(canLeave()).toBe(false);
     finish(CHECK);

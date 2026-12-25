@@ -133,7 +133,7 @@ describe("Setup", () => {
     await waitFor(() => expect(canLeave()).toBe(true));
     window.location.hash = "#/argus/projects/esg/runs";
     act(() => expect(canLeave()).toBe(false));
-    expect(await screen.findByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    expect(await screen.findByRole("alertdialog", { name: "Discard your changes?" })).toBeTruthy();
     fireEvent.click(button("Keep editing"));
     expect((screen.getByLabelText("When a new report arrives") as HTMLInputElement).checked).toBe(true);
   });

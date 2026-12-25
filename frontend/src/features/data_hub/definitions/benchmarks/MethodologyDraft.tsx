@@ -1,9 +1,8 @@
 import { useState } from "react";
 import type { components } from "../../../../api/schema.gen";
-import { Modal } from "../../../../components/Modal";
 import { apiMessage } from "../../../../lib/apiError";
 import { newSchemaHref } from "../../../../lib/schemaAddress";
-import { SchemaDraftForm } from "../SchemaDraftForm";
+import { SchemaDraftWindow } from "../SchemaDraftWindow";
 import { useSchemaDraft } from "../useSchemaDraft";
 import { setDraft } from "./api";
 import { benchmarkHref } from "./format";
@@ -19,11 +18,7 @@ function DraftDialog({ bm, onStarted, onClose }: { bm: View; onStarted: (v: View
     }
     onClose();
   }
-  return (
-    <Modal title="Draft from the methodology document" onClose={onClose}>
-      <SchemaDraftForm name={bm.name} onStarted={link} onCancel={onClose} />
-    </Modal>
-  );
+  return <SchemaDraftWindow name={bm.name} onStarted={link} onClose={onClose} />;
 }
 
 /** Under the Schema select: `Draft from the methodology document`, then `Drafting…` and, once ready, the link to review the

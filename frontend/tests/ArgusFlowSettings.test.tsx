@@ -190,7 +190,7 @@ describe("Settings of an extraction", () => {
     await waitFor(() => expect(button("Delete").disabled).toBe(false));
     expect(act).not.toHaveBeenCalled();
     fireEvent.click(button("Delete"));
-    const asked = () => within(screen.getByRole("dialog", { name: "Delete the template Quick?" }));
+    const asked = () => within(screen.getByRole("alertdialog", { name: "Delete the template Quick?" }));
     fireEvent.click(asked().getByRole("button", { name: "Cancel" }));
     expect(del).not.toHaveBeenCalled();
     fireEvent.click(button("Delete"));

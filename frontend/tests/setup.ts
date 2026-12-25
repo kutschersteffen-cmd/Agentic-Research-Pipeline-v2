@@ -6,3 +6,6 @@ configure({ asyncUtilTimeout: 5000 });
 
 // jsdom lays nothing out and has no Range.getBoundingClientRect, which lib/pressedButton.ts reads a label's width from.
 if (typeof Range !== "undefined") Range.prototype.getBoundingClientRect ??= () => new DOMRect(0, 0, 40, 16);
+
+// jsdom hides every element with a `popover` attribute and has no showPopover, with which components/ui draws windows, menus and messages.
+if (typeof HTMLElement !== "undefined") HTMLElement.prototype.showPopover ??= function show(this: HTMLElement) { this.style.display = "block"; };
