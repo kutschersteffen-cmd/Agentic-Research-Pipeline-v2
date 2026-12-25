@@ -13,7 +13,7 @@ type Answer = S["AnswerViewIn"]["answer"];
 type FormProps = { page: OnePage; onDone: () => void };
 
 /** The next meeting that is known, else the last one. */
-export function meetingDay(meetings: S["IssuerMeeting"][]): string | null {
+function meetingDay(meetings: S["IssuerMeeting"][]): string | null {
   const next = meetings.filter(isUpcoming).map((m) => m.meeting_date!).sort()[0];
   return next ?? meetings.flatMap((m) => m.meeting_date ?? []).sort().at(-1) ?? null;
 }

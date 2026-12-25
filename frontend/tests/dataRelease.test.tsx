@@ -249,7 +249,8 @@ describe("New state", () => {
   it("says that nothing is loaded", async () => {
     hub = { in_use: null, new: null, waiting: null, points: [] };
     open();
-    expect(await screen.findByText("Nothing is loaded yet.")).toBeTruthy();
+    expect(await screen.findByText("No new data to release")).toBeTruthy();
+    expect(screen.getByText("Load a file first. ARP then shows what changes before anyone uses it.")).toBeTruthy();
     cleanup();
     hub.in_use = START;
     open();
@@ -260,7 +261,8 @@ describe("New state", () => {
 describe("Earlier states and going back (AC-75)", () => {
   it("lists the released states", async () => {
     open("states");
-    expect(await screen.findByText("No state has been released yet.")).toBeTruthy();
+    expect(await screen.findByText("No earlier state")).toBeTruthy();
+    expect(screen.getByText("The first release creates it.")).toBeTruthy();
     cleanup();
     states = [RELEASED, state({ state_id: "s1", name: "State of 2 Nov 2026", as_of: "2026-11-02", status: "earlier", released_at: "2026-11-05T10:00:00" })];
     open("states");

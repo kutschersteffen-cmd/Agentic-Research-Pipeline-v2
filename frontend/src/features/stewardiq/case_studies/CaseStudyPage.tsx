@@ -122,7 +122,7 @@ function Parts({ content: c, state, companyId, issueId, onChanged }: { content: 
         <p className="muted">{periodText(c.header)}</p>
         {canEdit && (draft ? (
           <span className="cs-actions">
-            <button type="button" disabled={save.isPending} aria-busy={save.isPending} onClick={saveDraft}><Icon name="Save" />Save</button>
+            <button type="button" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending} onClick={saveDraft}><Icon name="Save" />Save</button>
             <button type="button" className="secondary" disabled={save.isPending} onClick={() => setDraft(null)}>Cancel</button>
           </span>
         ) : <button type="button" className="wg-button" onClick={startEditing}><Icon name="Edit" />Edit</button>)}

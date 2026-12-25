@@ -1,7 +1,7 @@
 import "../../../styles/argusScreens.css";
 import "../../../styles/stewardMeridian.css";
 import "../../../styles/reviewQueue.css";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
 import { EmptyCard } from "../../../components/EmptyCard";
@@ -25,11 +25,15 @@ export function StewardReviewQueue() {
   const q = useQuery({ queryKey: reviewKey, queryFn: reviewApi.queue });
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [kind, setKind] = useState<string | null>(null); // the chip: one kind, or all
+  const [chosen, setKind] = useState<string | null>(null); // the chip: one kind, or all
   const items = q.data?.items ?? [];
+  const kinds = [...new Set(items.map(kindLabel))];
+  const kind = chosen && kinds.includes(chosen) ? chosen : null; // a kind whose last entry is decided falls back to All
   const [picked, setPicked] = useState<string | null>(null);
   const { shown, search } = useListSearch(items, (i) => `${kindName(i)} ${titleOf(i)} ${i.company ?? ""} ${stagedLine(i)}`, "Search the queue");
   const listed = kind ? shown.filter((i) => kindLabel(i) === kind) : shown;
+  const listedNow = useRef(listed); // `press` lives in the panel's memo and must see the list as it is now
+  useEffect(() => { listedNow.current = listed; });
 
   async function press(item: ReviewItem, verb: Verb) {
     const key = rowKey(item);
@@ -37,7 +41,7 @@ export function StewardReviewQueue() {
     setErrors((e) => ({ ...e, [key]: "" }));
     try {
       await decide(item, verb);
-      const same = items.filter((i) => !kind || kindLabel(i) === kind);
+      const same = listedNow.current; // the list as shown, search included
       const at = same.findIndex((i) => rowKey(i) === key);
       const next = same[at + 1] ?? same[at - 1]; // the next entry opens; the last one hands over to the one before it
       setPicked(next ? rowKey(next) : null);
@@ -95,7 +99,6 @@ export function StewardReviewQueue() {
   }, [item, me, busy, errors, kind, items]);
   useContextSelection(selection);
 
-  const kinds = [...new Set(items.map(kindLabel))];
   const mine = items.filter((i) => !needsLine(i, me)).length; // those this person may decide
   const waiting = items.length - mine;
   return (

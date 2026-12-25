@@ -166,4 +166,15 @@ describe("Review Queue page", () => {
     await waitFor(() => expect(screen.queryByText("2 need your decision")).toBeTruthy());
     expect(within(screen.getByRole("complementary", { name: "Panel" })).getByText("second letter")).toBeTruthy(); // the next entry is open
   });
+
+  it("falls back to all kinds when the last entry of the chosen kind is decided", async () => {
+    const queue = { items: [item({}), OVERRIDE], ballots: 0, to_decide: 0 };
+    mount(as("approver2", "approver"), queue);
+    await screen.findByText("2 need your decision");
+    fireEvent.click(within(screen.getByRole("group", { name: "Kind" })).getByRole("button", { name: "Outreach draft" }));
+    vi.spyOn(typedApi, "POST").mockImplementation(async () => { queue.items.shift(); return { data: {}, response: new Response() } as never; });
+    fireEvent.click(open("letter on climate").getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(screen.queryByText("1 needs your decision")).toBeTruthy());
+    expect(within(screen.getByRole("table")).getByText(OVERRIDE.title)).toBeTruthy(); // the table shows what is left, not an empty list
+  });
 });

@@ -44,7 +44,7 @@
 .pb-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--arp-ink2); }
 .pb-classform label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--arp-ink2); }
 .pb-whatif { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
-@media (min-width: 900px) { .pb-whatif { grid-template-columns: minmax(0, 480px) minmax(0, 1fr); } }
+@media (min-width: 1280px) { .pb-whatif { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); } } /* narrower screens stack the limits over the table, so the table keeps its width */
 .pb-whatif-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .pb-whatif-head p { margin: 0; }
 .pb-slider > span { display: flex; flex-direction: column; gap: 2px; }

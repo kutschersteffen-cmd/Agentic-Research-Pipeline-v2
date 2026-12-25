@@ -6,8 +6,8 @@ import { workbench } from "../../../lib/transitionWorkbench";
 import { useIssuerMeetings } from "../../data_hub/companies/companyQueries";
 import { downloadBrief } from "./engagementApi";
 import { millions } from "./engagementList";
-import { meetingDay } from "./EngagementPanel";
-import { engagementPath, lastContact, metaText, stageText, type OnePage } from "./engagements";
+import { isUpcoming } from "../../data_hub/companies/companyStewardship";
+import { engagementPath, metaText, stageText, type OnePage } from "./engagements";
 import { valueText } from "./standards";
 import { Icon } from "../../../components/Icon";
 
@@ -31,15 +31,17 @@ export function Prepare({ page }: { page: OnePage }) {
   const file = useMutation({ mutationFn: () => downloadBrief(page.engagement_id, format) });
   const company = page.company_uuid ?? undefined;
   const meetings = useIssuerMeetings(company);
-  const meeting = meetings.data && meetingDay(meetings.data);
+  const meeting = meetings.data?.filter(isUpcoming).map((m) => m.meeting_date!).sort()[0]; // a meeting still to come; none is said as none
   const analysis = useQuery({ queryKey: ["transition", "analysis"], queryFn: workbench.analysis, enabled: company !== undefined });
-  const plan = analysis.data?.companies.find((c) => c.company.toLowerCase() === page.company.toLowerCase());
-  const last = lastContact(page.events);
+  const plan = analysis.data?.companies.find((c) => c.issuer_ref === page.company_id) ?? analysis.data?.companies.find((c) => c.company.toLowerCase() === page.company.toLowerCase());
+  const contacts = page.events.filter((e) => e.contact_id).slice(0, 3);
   const open = page.promises.filter((p) => p.status === "open");
+  const kept = page.promises.filter((p) => p.status === "verified");
   return (
     <>
       <div className="dk-bar pf-filters">
         <a href={engagementPath(page.engagement_id)}>Back to the engagement</a>
+        <a href="#/stewardiq/log"><Icon name="Note" />Log this meeting</a>
         <span className="pf-end wg-actions">
           <select aria-label="Format" value={format} onChange={(e) => setFormat(e.target.value as Format)}><option value="docx">Word</option><option value="pdf">PDF</option></select>
           <button type="button" className="wg-button" disabled={file.isPending} aria-busy={file.isPending} onClick={() => file.mutate()}><Icon name="Download" />Export</button>
@@ -52,7 +54,7 @@ export function Prepare({ page }: { page: OnePage }) {
           <h2>What we want</h2>
           <p>{page.goal ?? page.question ?? "No goal yet"}</p>
           <h2>Where we stand</h2>
-          {last ? <p>{last.title}{last.at && <span className="muted">, {dayMonth(last.at)}</span>}{last.text && <><br />{last.text}</>}</p> : <p className="muted">No contact yet.</p>}
+          {contacts.length === 0 ? <p className="muted">No contact yet.</p> : <ul>{contacts.map((c) => <li key={c.contact_id}>{c.title}{c.at && <span className="muted">, {dayMonth(c.at)}</span>}{c.text && <><br />{c.text}</>}</li>)}</ul>}
           {page.next_step && <p>Next step: {page.next_step.text}{page.next_step.due && `, ${dayMonth(page.next_step.due)}`}</p>}
           {page.not_met.length > 0 && (
             <>
@@ -62,6 +64,12 @@ export function Prepare({ page }: { page: OnePage }) {
           )}
           <h2>Open promises</h2>
           {open.length === 0 ? <p className="muted">None.</p> : <ul>{open.map((p) => <li key={p.commitment_id}>{p.text}{p.due && <span className="muted">, due {dayMonth(p.due)}</span>}</li>)}</ul>}
+          {kept.length > 0 && (
+            <>
+              <h2>Kept promises</h2>
+              <ul>{kept.map((p) => <li key={p.commitment_id}>{p.text}<span className="muted">. Kept</span></li>)}</ul>
+            </>
+          )}
           <h2>Questions</h2>
           {page.open_questions.length === 0 ? <p className="muted">None are open from earlier contacts.</p> : <ul>{page.open_questions.map((q, i) => <li key={i}>{q.question}{q.asked_on && <span className="muted">, asked on {dayMonth(q.asked_on)}</span>}</li>)}</ul>}
         </article>
