@@ -679,6 +679,26 @@ describe("New extraction setup", () => {
     expect(start).not.toHaveBeenCalled();
   });
 
+  it("Check: two removals, the first refused while the second is still on its way, then Start: nothing starts", async () => {
+    stubSettings();
+    const three = flow({ ...READY, companies: [{ company_id: "c1", name: "Acme" }, { company_id: "c2", name: "Beta" }, { company_id: "c3", name: "Gamma" }] });
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(three as never);
+    const calls: ((ok: boolean) => void)[] = [];
+    const remove = vi.spyOn(api, "removeFlowCompany").mockImplementation((() => new Promise((resolve, reject) => { calls.push((ok) => (ok ? resolve(three) : reject(new Error("500: store down")))); })) as never);
+    vi.spyOn(api, "patchArgusFlow").mockResolvedValue(three as never); // the confirmation after a removal that worked
+    const start = vi.spyOn(api, "startArgusFlow").mockResolvedValue(flow({ run_id: "R9" }) as never);
+    mount("check");
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Beta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Gamma" }));
+    await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+    calls[0](false); // the first is refused; the second goes on
+    await waitFor(() => expect(remove).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    calls[1](true);
+    expect((await screen.findByRole("alert")).textContent).toContain("store down");
+    expect(start).not.toHaveBeenCalled();
+  });
+
   it("Companies: a correction form that is open keeps what was typed when a company above it is removed", async () => {
     stubSettings();
     vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);

@@ -198,7 +198,8 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   });
   // A company leaves the list at once; the server follows one removal after the other (lib/flowRemovals.ts).
   const [removing, setRemoving] = useState(() => removalsWaiting(flowId) > 0);
-  const refused = useRef(0); // removals the server refused, so that a Start that waited for them knows
+  const refusedText = useRef("");
+  const refused = useRef(0); // removals of the batch now on its way that the server refused, so that a Start that waited for them knows
   const [refocus, setRefocus] = useState<{ id: string } | null>(null); // a removal that failed: the keyboard goes back to its button, as the company is back in the list
   useEffect(() => {
     if (refocus) document.querySelector<HTMLElement>(`[data-in-extraction="${CSS.escape(refocus.id)}"] [data-remove]`)?.focus();
@@ -207,12 +208,14 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
     if (!flow) return Promise.resolve(false);
     const id = flow.flow_id;
     const at = flow.rows.findIndex((r) => r.company_id === companyId);
+    const name = flow.rows[at]?.name ?? "The company";
     const keepConfirmed = companiesConfirmed(flow); // the server clears the confirmation on every removal, and these pages have no way to confirm
     changes.current++;
     setError("");
     setFlow((f) => f && withoutCompany(f, companyId));
     setEditing((e) => (e && at >= 0 && at < e.row ? { ...e, row: e.row - 1 } : e && at === e.row ? null : e)); // a form open further down moves up with its row
     setRemoving(true);
+    if (removalsWaiting(id) === 0) refused.current = 0; // a new batch
     void queueRemoval(id, async () => {
       const removed = await api.removeFlowCompany(id, companyId);
       return keepConfirmed ? api.patchArgusFlow(id, { companies_confirmed: true }) : removed;
@@ -220,7 +223,8 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
       (last) => ({ last, failed: false }),
       async (e) => {
         refused.current++;
-        setError(errorDetail(e as Error));
+        refusedText.current = `${name} could not be removed: ${errorDetail(e as Error)}`;
+        setError(refusedText.current);
         return { last: await api.getArgusFlow(id).catch(() => null), failed: true }; // what the server holds, since the list shows a removal that did not happen
       },
     ).then(({ last, failed }) => {
@@ -242,9 +246,9 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
     void act(async () => {
       try {
         await settingsSave.current; // a limit typed just before is stored first
-        const refusedBefore = refused.current;
+        const waited = removalsWaiting(flow.flow_id) > 0;
         await removalsSettled(flow.flow_id); // and a company taken out just before is out on the server
-        if (refused.current !== refusedBefore) return; // one was refused: the company is back, the page says why, and nothing starts without the person seeing it
+        if (waited && refused.current > 0) { setError(refusedText.current); return; } // one was refused: the company is back, the page says why, and nothing starts that the person did not see
         // a company extracted before runs again unless the Check step says Skip; the server wants that said for each one
         if (!canStart(flow.repeat_rows, flow.repeat))
           await api.patchArgusFlow(flow.flow_id, { repeat: { ...Object.fromEntries(flow.repeat_rows.filter((r) => r.kind === "same").map((r) => [r.company_id, "run" as const])), ...flow.repeat } });
