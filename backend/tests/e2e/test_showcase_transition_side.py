@@ -95,10 +95,10 @@ def calibration_cells(page, flag):
                if r.request.method == "POST" else r.fallback())
     page.route("**/api/calibration/runs/calibration_1/results*", lambda r: r.fulfill(json={"total": 1, "results": [flag]}))
     page.goto(f"{URL}/#/backgroundAgents")
-    page.get_by_role("tab", name="Calibration Agent").click()
-    page.get_by_role("button", name="Check now").click()
-    page.get_by_role("button", name="Refresh results").click()
-    row = page.locator("tr", has=page.get_by_text("theme_1", exact=True))
+    card = page.get_by_role("region", name="Calibration Agent")  # one card per agent on the page
+    card.get_by_role("button", name="Check now").click()
+    card.get_by_role("button", name="Refresh results").click()
+    row = card.locator("tr", has=page.get_by_text("theme_1", exact=True))
     row.wait_for()
     return row.locator("td").nth(1), row.locator("td").nth(2)
 
