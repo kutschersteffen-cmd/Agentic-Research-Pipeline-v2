@@ -46,7 +46,9 @@
 @media (max-width: 560px) { .tb-dist li { grid-template-columns: 1fr; gap: 4px; } }
 
 /* Plan Assessments (spec new-screens, slice 6): two points on one line from 0 to 100 %, the filled one what the company does, the open one what it says. */
+.ti-plans { min-width: 880px; }
 .ti-plans :is(th, td).num { text-align: right; }
+.ti-plans td.num .ti-cell { justify-content: flex-end; } /* the figures stand under their heads, at the right */
 .ti-plans th:nth-child(1) { width: 22%; }
 .ti-plans th:nth-child(2) { width: 20%; }
 .ti-line { position: relative; display: block; height: 14px; min-width: 120px; }
@@ -59,7 +61,9 @@
 .ti-key-does { background: var(--arp-ink); }
 .ti-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
 .ti-filters .chips { margin: 0; }
-.ti-filters .ti-search { flex: 0 1 17rem; min-width: 0; margin-left: 0; }
+.ti-filters .ti-search { flex: 1 1 8rem; max-width: 17rem; min-width: 0; margin-left: 0; }
+.ti-view { display: flex; align-items: center; gap: 12px; margin-left: auto; } /* the key and the order wrap together, never one alone */
+.ti-view .ti-legend { margin-left: 0; }
 
 /* the company page: the line under the title, and how complete each data set is */
 .ti-company-line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 8px; }

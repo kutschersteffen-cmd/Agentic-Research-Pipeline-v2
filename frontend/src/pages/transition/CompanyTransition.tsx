@@ -113,13 +113,16 @@ function Overview({ d, onTab }: { d: CompanyDetail; onTab: (t: CompanyTab) => vo
       </div>
       <h2>How complete the data is</h2>
       <ul className="ti-complete">
-        {sets.map(([id, p]) => (
-          <li key={id}>
-            <span>{COMPLETE_NAME[id] ?? PRESET_TITLE[id] ?? PRESET_LABEL[id] ?? id}</span>
-            <span className="ti-meter" role="progressbar" aria-label={`${COMPLETE_NAME[id] ?? id}: ${fmtPct(p.pct)}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.pct)}><i style={{ width: `${Math.max(0, Math.min(100, p.pct))}%` }} /></span>
-            <span className="ti-meter-value">{fmtPct(p.pct)}</span>
-          </li>
-        ))}
+        {sets.map(([id, p]) => {
+          const name = COMPLETE_NAME[id] ?? id;
+          return (
+            <li key={id}>
+              <span>{name}</span>
+              <span className="ti-meter" role="progressbar" aria-label={`${name}: ${fmtPct(p.pct)}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.pct)}><i style={{ width: `${Math.max(0, Math.min(100, p.pct))}%` }} /></span>
+              <span className="ti-meter-value">{fmtPct(p.pct)}</span>
+            </li>
+          );
+        })}
       </ul>
     </>
   );
