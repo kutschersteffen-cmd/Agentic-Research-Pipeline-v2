@@ -342,7 +342,7 @@
   .page.pf-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select) { min-height: 44px; }
 }
 /* A list of portfolios shows about 7.5 rows (the cut row says there is more), then scrolls under its fixed column heads. */
-.pf-page .pf-scroll { max-height: calc(33px + 7.5 * 36px); overflow: auto; scroll-padding-top: 33px; }
+.pf-page .pf-scroll { max-height: calc(40px + 7.5 * 36px); overflow: auto; scroll-padding-top: 40px; }
 .pf-scroll .pf-table { margin-top: 0; border-collapse: separate; border-spacing: 0; }
 .pf-page .pf-scroll .pf-table thead th { position: sticky; top: 0; z-index: 1; background: var(--arp-ground); }
 
