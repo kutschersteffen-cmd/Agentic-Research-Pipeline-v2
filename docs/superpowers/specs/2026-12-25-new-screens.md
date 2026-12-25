@@ -73,7 +73,7 @@ Order, agreed with the `shadcn-look` thread: 1 can start at once. Slice 2 comes 
 - **Outlook & Tracker** (`tracker`): three cards with the state of Outlook, Aladdin and reminders; the matched meetings; server settings in a closed fold, without values.
 - **Case study** (`casestudy`): reads like a text, one `Edit`, and in the panel what is missing before the release.
 - **Prepare** a conversation (`prepare`): left goal, stage, promises, questions; right holdings and the company's plan.
-- **Empty pages** (`empty`, `letters`, `release`, `present`): each says what will stand here and has one next step. The picture `empty.webp` shows all four.
+- **Empty pages** (`empty`, `letters`, `release`, `present`): each says what will stand here and has one next step. The picture `empty.webp` shows the first (`#/stewardiq/settings`, tab `Team`); the others are `#/engagements/letters` and `/closed`, `#/release`, and Presentations in Agent ARP. A button stands only where the app has that function today.
 
 ### 6. Design Studio, without its start page, Policies & Pathways and Evidence
 
@@ -87,7 +87,7 @@ Order, agreed with the `shadcn-look` thread: 1 can start at once. Slice 2 comes 
 
 ### 7. Theme Lab
 
-- **Theme Radar** (`radar`): the chart in the app's type, chips, a calm table. A point or a row opens the theme in the panel, where it becomes a candidate.
+- **Theme Radar** (`radar`): the chart in the app's type, chips, a calm table. A point or a row opens the theme in the panel, with today's decisions and words: `Promote`, `Not a candidate`, `Disconfirm`, `Watch`, each with its reason field, and locked with today's sentence while no run has found the theme as a candidate. The prototype's `Make candidate` is not built, because ARP has no such function.
 - **Drivers and one driver** (`drivers`, `driver`): kinds, regions and stages in words; the page of a driver shows the activities it moves and the companies behind them. `Drivers` keeps its place behind the button on Theme Radar.
 - **Theme Builder, Companies and Activities** (`tlcomp`, `tlstep`): real lists to tick for regions and sectors; the table shows once an index or portfolio is chosen; a theme without a graph says so and offers `Build theme graph`.
 
@@ -166,7 +166,8 @@ Earlier acceptance rows that name an address or page this spec removes. Their hi
 | AC-31 | 6 | an approver, `#/transitionBarrier?tab=pathways` | a change of Steel to 81 is proposed, approved and the page reloaded | Steel shows 81 % | holdout |
 | AC-32 | 6 | a person who is not an approver | the page of AC-31 is opened | no button `Approve` | holdout |
 | AC-33 | 6 | an approver | `#/transition/pathways/cell/PWR-T1/European%20Union` is opened, `Low` proposed with a reason, then approved in the panel of `PWR-T1` on `#/transitionBarrier`; the page is reloaded | the first address became `#/transitionBarrier/propose/PWR-T1/European%20Union`; at the end table and panel both read `Low` for the European Union (it was `High`), and the bar of the European Union counts one `Low` more | holdout |
-| AC-34 | 7 | `#/emergingThemes` | a row is pressed and `Make candidate` in the panel; the page is reloaded | the theme's status is `Candidate` | holdout |
+| ~~AC-34~~ | 7 | | | retired 25 Dec 2026: `Make candidate` does not exist in ARP; replaced by AC-75 | |
+| AC-75 | 7 | `#/emergingThemes`, a theme with the status `To review` | its row is pressed, a reason typed and `Not a candidate` pressed in the panel; the page is reloaded | the theme's status is `Rejected`, and the panel shows the reason | holdout |
 | AC-35 | 7 | `#/drivers` | the list is read | 4 rows; no cell reads `regulation`, `policy`, `in_effect`, `in_force`, `adopted` or `proposed` in small letters | holdout |
 | AC-36 | 7 | Theme Builder, `Companies`, no index chosen | the page is read; then `DAX` is chosen | first no table and `Start run` locked; then a table with the companies of DAX | holdout |
 | AC-37 | 8 | `KMI_proxy_statement_2026.txt` in the library (its `doc_id` read from the library) | the page is opened | the fold `File header` is closed, and the text outside the fold starts with `UNITED STATES SECURITIES AND EXCHANGE COMMISSION` | holdout |
