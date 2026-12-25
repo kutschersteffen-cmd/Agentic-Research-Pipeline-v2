@@ -95,6 +95,8 @@
 
 /* The frame of the graph: search and views above it, counts below; the cards are in themeGraph.css. */
 .tb-graph { border: solid var(--arp-line); border-width: 1px 0; }
+.tb-graph-wait { min-height: 460px; }
+@media (max-width: 759px) { .tb-graph-wait { min-height: 760px; } :root:root:root .tb-graph-head .seg > button { padding: 0 9px; } } /* all four views fit a phone */
 .tb-graph-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 7px 8px 7px 12px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 13px; }
 .tb-page .tb-graph-head input { box-sizing: border-box; width: 140px; height: 32px; min-height: 0; margin: 0; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: 400 var(--text-control)/1.4 var(--font-sans); }
 .tb-graph-scroll { overflow-x: auto; padding: 14px 12px 4px; }
