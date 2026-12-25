@@ -132,3 +132,13 @@ it("the panel writes a word the way the table does", async () => {
   const panel = await screen.findByRole("tabpanel", { name: "Value" });
   expect(within(panel.querySelector<HTMLElement>("[aria-label='Fields of this object']")!).getByText("Base")).toBeTruthy();
 });
+
+it("a field the model left without a value reads as a dash in the table and in the panel", async () => {
+  rows = [record("c1", [fact("paid", "Pay component:Annual bonus", { value: 800 }), fact("cap", "Pay component:Annual bonus", { value: null, value_state: "not_found" })])];
+  mount();
+  const table = await objects();
+  expect(table.getByRole("button", { name: "Annual bonus, Cap" }).textContent).toBe("—");
+  fireEvent.click(table.getByRole("rowheader", { name: "Annual bonus" }));
+  const panel = await screen.findByRole("tabpanel", { name: "Value" });
+  expect(within(panel.querySelector<HTMLElement>("[aria-label='Fields of this object']")!).getAllByText("—").length).toBeGreaterThan(0);
+});
