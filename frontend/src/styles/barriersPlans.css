@@ -46,7 +46,9 @@
 @media (max-width: 560px) { .tb-dist li { grid-template-columns: 1fr; gap: 4px; } }
 
 /* Plan Assessments (spec new-screens, slice 6): two points on one line from 0 to 100 %, the filled one what the company does, the open one what it says. */
+.ti-plans { min-width: 880px; }
 .ti-plans :is(th, td).num { text-align: right; }
+@media (min-width: 760px) { .ti-plans td.num .ti-cell { justify-content: flex-end; } } /* the figures stand under their heads, at the right; on a phone the row is a list with labels at the left */
 .ti-plans th:nth-child(1) { width: 22%; }
 .ti-plans th:nth-child(2) { width: 20%; }
 .ti-line { position: relative; display: block; height: 14px; min-width: 120px; }
@@ -59,13 +61,21 @@
 .ti-key-does { background: var(--arp-ink); }
 .ti-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
 .ti-filters .chips { margin: 0; }
+.ti-filters .ti-search { flex: 1 1 8rem; max-width: 17rem; min-width: 0; margin-left: 0; }
+.ti-view { display: flex; align-items: center; gap: 12px; margin-left: auto; } /* the key and the order wrap together, never one alone */
+.ti-view .ti-legend { margin-left: 0; }
 
 /* the company page: the line under the title, and how complete each data set is */
 .ti-company-line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 8px; }
 .ti-company-line .scr-id { margin: 0; flex: 1 1 auto; }
 .ti-company-line .ti-all { margin-left: auto; }
-.ti-complete { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; max-width: 720px; }
-.ti-complete li { display: grid; grid-template-columns: 11rem 1fr; align-items: center; gap: 12px; font-size: 14px; }
+.ti-complete { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.ti-complete li { display: grid; grid-template-columns: 10rem minmax(0, 1fr) 4rem; align-items: center; gap: 12px; font-size: 14px; }
+.ti-meter { display: block; height: 4px; overflow: hidden; border-radius: 2px; background: var(--arp-hover); }
+.ti-meter i { display: block; height: 100%; background: var(--arp-btn); }
+.ti-meter-value { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .ti-complete li { grid-template-columns: minmax(0, 1fr) 4rem; } .ti-complete .ti-meter { grid-column: 1 / -1; grid-row: 2; } }
+.ti-compare .ti-line { margin: 4px 0 12px; }
 .ti-question dt { color: var(--arp-ink2); }
 .ti-question dd { margin: 0 0 12px; }
 .ti-page a.button-link { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); font: 500 var(--text-control)/1 var(--font-sans); text-decoration: none; white-space: nowrap; }
@@ -76,9 +86,10 @@
 .tb-mark > i { display: inline-block; width: 9px; height: 9px; box-sizing: border-box; border: 1.5px solid var(--arp-ink3); }
 .tb-mark-H > i { border-color: var(--arp-green); background: var(--arp-green); }
 .tb-mark-L > i { border-color: var(--arp-red); background: var(--arp-red); }
-#main .tb-dist-seg.tb-seg-H { background: var(--arp-green); color: #fff; justify-content: center; }
+#main .tb-dist-seg.tb-seg-H { background: var(--arp-green); color: var(--arp-ground); justify-content: center; }
 #main .tb-dist-seg.tb-seg-M { background: color-mix(in srgb, var(--arp-ink3) 20%, var(--arp-ground)); justify-content: center; }
-#main .tb-dist-seg.tb-seg-L { background: var(--arp-red); color: #fff; justify-content: center; }
+#main .tb-dist-seg.tb-seg-L { background: var(--arp-red); color: var(--arp-ground); justify-content: center; }
+:root[data-theme="light"] #main .tb-dist-seg:is(.tb-seg-H, .tb-seg-L) { color: #fff; } /* the light fills are dark enough for white text; the dark theme's fills are light */
 .tb-legend { display: flex; gap: 16px; margin: -16px 0 16px; font-size: 13px; color: var(--arp-ink2); }
 .tb-conditions { table-layout: fixed; width: 100%; min-width: 0; }
 .tb-conditions th:first-child { width: 38%; }

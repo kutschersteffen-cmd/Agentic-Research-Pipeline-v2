@@ -1,7 +1,7 @@
 import { sameInAll } from "../../lib/columns";
 import { ScreenHead } from "../../components/ScreenHead";
 import { Fold } from "../../components/workbench/Fold";
-import { Progress } from "../../components/ui/Progress";
+import { Dumbbell } from "./PlanAnalysis";
 import { Select } from "../../components/ui/Select";
 import { Switch } from "../../components/ui/Switch";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -100,6 +100,7 @@ function Overview({ d, onTab }: { d: CompanyDetail; onTab: (t: CompanyTab) => vo
       <div className="ti-compare">
         <div className="card ti-card" data-box="card">
           <h2>Says and does</h2>
+          {walk != null && talk != null && <Dumbbell does={walk} says={talk} />}
           <p>{gapSentence(walk, talk)}</p>
           <div className="toolbar"><button type="button" className="secondary" onClick={() => onTab("questions")}>See the questions</button></div>
         </div>
@@ -112,9 +113,16 @@ function Overview({ d, onTab }: { d: CompanyDetail; onTab: (t: CompanyTab) => vo
       </div>
       <h2>How complete the data is</h2>
       <ul className="ti-complete">
-        {sets.map(([id, p]) => (
-          <li key={id}><span>{PRESET_TITLE[id] ?? PRESET_LABEL[id] ?? id}</span><Progress percent={Math.round(p.pct)}>{fmtPct(p.pct)}</Progress></li>
-        ))}
+        {sets.map(([id, p]) => {
+          const name = COMPLETE_NAME[id] ?? id;
+          return (
+            <li key={id}>
+              <span>{name}</span>
+              <span className="ti-meter" role="progressbar" aria-label={`${name}: ${fmtPct(p.pct)}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.pct)}><i style={{ width: `${Math.max(0, Math.min(100, p.pct))}%` }} /></span>
+              <span className="ti-meter-value">{fmtPct(p.pct)}</span>
+            </li>
+          );
+        })}
       </ul>
     </>
   );
@@ -145,7 +153,6 @@ function Questions({ d, audit, auditError }: { d: CompanyDetail; audit: Evidence
         content: (
           <dl className="run-facts ti-question">
             <dt>Answer</dt><dd>{answer(row.answer)}</dd>
-            <dt>How it is judged</dt><dd>{row.classification === "walk" ? "Counts as what the company does (walk)." : "Counts as what the company says (talk)."}{row.guideline && <> {row.guideline}</>}</dd>
             <dt>Review</dt><dd>{a ? REVIEW_LABEL[a.review_status] : "—"}</dd>
             <dt>Rule check</dt><dd>{a?.rule_check === "pass" ? "Passed" : a?.rule_check === "fail" ? "Failed" : "—"}</dd>
             <dt>Quote</dt>
@@ -153,6 +160,7 @@ function Questions({ d, audit, auditError }: { d: CompanyDetail; audit: Evidence
               {a?.evidence?.quote ? <q>{a.evidence.quote}</q> : "—"}
               {cite ? <> <button type="button" className="link-button" onClick={() => openSource.current(cite)}>p. {cite.page}</button></> : a?.evidence?.page ? <> <span className="muted">p. {a.evidence.page}</span></> : null}
             </dd>
+            <dt>How it is judged</dt><dd>{row.classification === "walk" ? "Counts as what the company does (walk)." : "Counts as what the company says (talk)."}{row.guideline && <> {row.guideline}</>}</dd>
           </dl>
         ),
       }],
@@ -333,6 +341,14 @@ function Actions({ d, audit, auditError }: { d: CompanyDetail; audit: EvidenceAu
 }
 
 const BARRIERS = [["tech", "Technology"], ["regulatory", "Regulation"], ["demand", "Demand"]] as const;
+
+/** The names of the bars of `How complete the data is`. */
+const COMPLETE_NAME: Record<string, string> = {
+  transition_plan_indicators: "Plan questions",
+  sch_transition_capex: "Capital spending",
+  sch_transition_plan_actions: "Actions",
+  sch_transition_delivery_kpis: "Key figures",
+};
 
 const PRESET_TITLE: Record<string, string> = {
   transition_plan_indicators: "Plan indicators",

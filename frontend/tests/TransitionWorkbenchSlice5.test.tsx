@@ -33,14 +33,15 @@ const AUDIT = {
 const detail = (ref: string, company: string) => ({
   issuer_ref: ref, company, sector: "Power & Utilities", region: "European Union",
   walk_talk: { walk_pct: 40, talk_pct: 60 }, capex: { actual_pct: null, benchmark_pct: 95, gap_pp: null, benchmark_status: "bundled" },
-  redlines: { breached: 0, flags: 0, barrier_rating: null }, abatement_on_l_or_m_tech_pct: 60, coverage: { pct: 50, presets: {} },
-  walk_talk_indicators: AUDIT.indicators.map((i) => ({ id: i.id, identifier: null, category: i.category, classification: i.classification, question: `Question ${i.id}`, guideline: "", answer: i.value })),
+  redlines: { breached: 0, flags: 0, barrier_rating: null }, abatement_on_l_or_m_tech_pct: 60, coverage: { pct: 50, presets },
+  walk_talk_indicators: AUDIT.indicators.map((i) => ({ id: i.id, identifier: null, category: i.category, classification: i.classification, question: `Question ${i.id}`, guideline: i.classification === "talk" ? "Counts only with a date." : "", answer: i.value })),
   capex_detail: { ry_pct: null, ry1_pct: null, benchmark: { low_carbon_capex_pct: 95, status: "bundled", proposed: null }, rd_tests: [], delivery_kpis: [] },
   redline_checks: [], internal_carbon_price: null, scenario_prices: [], barrier_exposure: [], levers: [],
   companies: [{ issuer_ref: "iss_volt", company: "Volt Power AG" }, { issuer_ref: "iss_steel", company: "Nordstahl AG" }],
 });
 
 let role = "analyst";
+let presets: Record<string, { pct: number }> = {};
 let auditCompanies: string[];
 const calls: string[] = [];
 
@@ -58,6 +59,7 @@ function renderAt(path: string) {
 beforeEach(() => {
   role = "analyst";
   auditCompanies = [];
+  presets = {};
   calls.length = 0;
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal("matchMedia", vi.fn().mockImplementation((q: string) => ({ matches: false, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() })));
@@ -123,6 +125,24 @@ describe("Evidence & Action-Barriers, as tabs of the company page", () => {
     const panel = await screen.findByRole("complementary", { name: "Context" });
     expect(within(panel).getByText("Analyst input")).toBeTruthy();
     expect(within(panel).getByText("Failed")).toBeTruthy();
+    // the long guideline comes last, after the review, the rule check and the quote
+    expect([...panel.querySelectorAll("dt")].map((t) => t.textContent)).toEqual(["Answer", "Review", "Rule check", "Quote", "How it is judged"]);
+  });
+
+  it("draws the walk and talk points and one bar per data set on the Overview", async () => {
+    presets = { transition_plan_indicators: { pct: 56.9 }, sch_transition_capex: { pct: 6.7 }, sch_transition_plan_actions: { pct: 0 }, sch_transition_delivery_kpis: { pct: 0 }, other_set: { pct: 12 } };
+    renderAt("/transition/company/iss_volt?tab=overview");
+    expect((await screen.findByRole("img", { name: "Does 40%, says 60%" })).className).toBe("ti-line");
+    const bars = screen.getAllByRole("progressbar");
+    expect(bars.map((b) => b.getAttribute("aria-label"))).toEqual(["Plan questions: 56.9%", "Capital spending: 6.7%", "Actions: 0%", "Key figures: 0%", "other_set: 12%"]);
+    expect(screen.getByText("56.9%")).toBeTruthy();
+  });
+
+  it("says in the panel that a talk question counts as what the company says, with its guideline", async () => {
+    renderAt("/transition/company/iss_volt?tab=questions");
+    fireEvent.click(await screen.findByRole("button", { name: "Question tp_g_1" }));
+    const panel = await screen.findByRole("complementary", { name: "Context" });
+    expect(within(panel).getByText(/Counts as what the company says \(talk\)\. Counts only with a date\./)).toBeTruthy();
   });
 
   it("switches companies on the page", async () => {

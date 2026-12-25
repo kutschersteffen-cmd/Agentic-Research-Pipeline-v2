@@ -90,6 +90,7 @@ function Conditions({ condition }: { condition: string | null }) {
   if (matrix.isError) return <LoadError what="The barriers" error={matrix.error} />;
   if (!m) return <p className="muted loading" role="status">Loading…</p>;
   const count = (r: Rating) => cellsOf(m).filter((c) => c.rating === r).length;
+  const open = cellsOf(m).filter((c) => c.proposed).length;
   return (
     <>
       <div className="stat-tile-grid">
@@ -105,7 +106,7 @@ function Conditions({ condition }: { condition: string | null }) {
           <button type="button" aria-pressed={pillar === ALL} onClick={() => setPillar(ALL)}>All</button>
           {PILLARS.map((p) => <button key={p} type="button" aria-pressed={pillar === p} onClick={() => setPillar(p)}>{p}</button>)}
         </div>
-        <span className="muted ti-count">{rows.length} of {m.criteria.length}</span>
+        <span className="muted ti-count">{rows.length} of {m.criteria.length}{open > 0 && ` · ${open} open proposal${open === 1 ? "" : "s"}`}</span>
       </div>
       <div className="table-wrap scroll-box tb-matrix-box">
         <table className="data-table tb-conditions phone-rows">
@@ -227,7 +228,7 @@ function RegionRating({ cell, region, code }: { cell: MatrixCell; region: string
         </div>
       )}
       {error && <p className="error-text" role="alert">{error}</p>}
-      <p className="toolbar"><a className="button-link" href={proposeCellHref(code, region)}>Propose new rating</a><a href={cellHash(code, region)}>How this rating is derived</a></p>
+      <p className="toolbar"><a className="button-link secondary" href={proposeCellHref(code, region)}>Propose new rating</a><a href={cellHash(code, region)}>How this rating is derived</a></p>
       {history.data && history.data.length > 0 && <History entries={history.data} />}
     </section>
   );

@@ -59,10 +59,12 @@ export function PlanAnalysis() {
               <button type="button" aria-pressed={breached} onClick={() => setBreached(!breached)}>Red line crossed</button>
               <button type="button" aria-pressed={talkHeavy} onClick={() => setTalkHeavy(!talkHeavy)}>Says far more than it does</button>
             </div>
-            <span className="ti-legend" aria-hidden="true"><i className="ti-key ti-key-does" />Does (walk) <i className="ti-key ti-key-says" />Says (talk)</span>
-            <div className="seg" role="group" aria-label="Order">
-              <button type="button" aria-pressed={order === "gap"} onClick={() => setOrder("gap")}>Largest gap</button>
-              <button type="button" aria-pressed={order === "name"} onClick={() => setOrder("name")}>Name</button>
+            <div className="ti-view">
+              <span className="ti-legend" aria-hidden="true"><i className="ti-key ti-key-does" />Does (walk) <i className="ti-key ti-key-says" />Says (talk)</span>
+              <div className="seg" role="group" aria-label="Order">
+                <button type="button" aria-pressed={order === "gap"} onClick={() => setOrder("gap")}>Largest gap</button>
+                <button type="button" aria-pressed={order === "name"} onClick={() => setOrder("name")}>Name</button>
+              </div>
             </div>
           </div>
           <div className="table-wrap scroll-box ti-plans-box">
@@ -102,7 +104,7 @@ function Tile({ value, label }: { value: string; label: string }) {
 
 
 /** Two points on one line from 0 to 100 %: what the company does (filled) and what it says (open). */
-function Dumbbell({ does, says }: { does: number | null; says: number | null }) {
+export function Dumbbell({ does, says }: { does: number | null; says: number | null }) {
   if (does == null && says == null) return <span className="muted">Not answered yet</span>;
   const at = (v: number) => `${Math.max(0, Math.min(100, v))}%`;
   const [lo, hi] = does != null && says != null ? [Math.min(does, says), Math.max(does, says)] : [null, null];
