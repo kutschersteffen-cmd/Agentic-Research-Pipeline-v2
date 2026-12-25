@@ -10,7 +10,7 @@ import { UniversePicker } from "../components/UniversePicker";
 import { activatable } from "../lib/activatable";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { Sparkline } from "../components/workbench/Sparkline";
-import { countBy, filterThemes, FLAGS, flagLabel, flagLine, historyText, one, statusGroup, statusLabel, STATUSES, type StatusGroup } from "../lib/radar";
+import { countBy, filterThemes, FLAGS, flagLabel, flagLine, historyText, one, sourceMixText, statusGroup, statusLabel, STATUSES, type StatusGroup } from "../lib/radar";
 import { intervalError, SCHEDULE_SAVED } from "../lib/emergingThemes";
 import { useRadar } from "../lib/useRadar";
 import type { EmergingThemesScheduleConfig, RadarFlag, RadarTheme } from "../types";
@@ -57,6 +57,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
   const shown = filterThemes(themes, flags, statuses)
     .filter((t) => words.every((w) => t.label.toLowerCase().includes(w)))
     .sort((a, b) => (sort === "jump" ? b.burst - a.burst : mentions(b) - mentions(a)));
+  const other = themes.some((t) => (t.source_mix.research ?? 0) + (t.source_mix.jobs ?? 0) > 0); // a column only once a scan has counted these
   const flagCounts = countBy(themes, (t) => t.flag);
   const statusCounts = countBy(themes, (t) => statusGroup(t.status));
   const selected = themes.find((t) => t.radar_id === selectedId) ?? null;
@@ -111,7 +112,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
   return (
     <div className="page scr-page">
       <RdLabHead title="Theme Radar" purpose="Topics that news, regulators and filings suddenly write about more often. A theme keeps one id from scan to scan; its trend compares its share of mentions with its own last four scans."
-        actions={<><a className="button-link secondary" href="#/drivers"><Icon name="Policy" />Drivers</a><button type="button" className="secondary" onClick={() => { setScanOpen(true); document.getElementById("radar-scan")?.scrollIntoView?.({ block: "start" }); }}><Icon name="Refresh" />Scan now</button></>} />
+        actions={<><a className="button-link secondary" href="#/drivers"><Icon name="Policy" />Drivers</a><button type="button" className="secondary" onClick={() => { setScanOpen(true); setTimeout(() => document.getElementById("radar-scan")?.scrollIntoView?.({ block: "start" }), 0); }}><Icon name="Refresh" />Scan now</button></>} />
 
       <div className="radar-layout" aria-busy={radar.isPending}>
         <section className="radar-card">
@@ -127,18 +128,10 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
             <p className="muted">No themes yet. Run a scan below, or turn on the automatic schedule.</p>
           ) : (
             <>
-              <div className="radar-find">
+              {shown.length > 0 && <RadarChart themes={shown} selectedId={selectedId} onSelect={setSelectedId} />}
+              <div className="radar-bar">
                 <input type="search" aria-label="Search theme" placeholder="Search theme" value={find} onChange={(e) => setFind(e.target.value)} />
-                <span className="radar-sort"><span className="muted">Sort by</span>
-                  <span className="seg" role="group" aria-label="Sort by">
-                    <button type="button" aria-pressed={sort === "jump"} onClick={() => setSort("jump")}>Jump</button>
-                    <button type="button" aria-pressed={sort === "mentions"} onClick={() => setSort("mentions")}>Mentions</button>
-                  </span>
-                </span>
-              </div>
-              <div className="radar-filters">
-                <div className="chips" role="group" aria-label="Flag">
-                  <span className="radar-group-name" aria-hidden="true">Flag</span>
+                <div className="chips" role="group" aria-label="Trend">
                   {FLAGS.filter((f) => flagCounts[f.id] || flags.has(f.id)).map((f) => (
                     <button key={f.id} data-flag={f.id} aria-pressed={flags.has(f.id)} onClick={() => setFlags(toggled(flags, f.id))}>
                       {f.label} <span className="radar-count">{flagCounts[f.id]}</span>
@@ -146,42 +139,45 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
                   ))}
                 </div>
                 <div className="chips" role="group" aria-label="Status">
-                  <span className="radar-group-name" aria-hidden="true">Status</span>
                   {STATUSES.filter((s) => statusCounts[s.id] || statuses.has(s.id)).map((s) => (
                     <button key={s.id} data-status={s.id} aria-pressed={statuses.has(s.id)} onClick={() => setStatuses(toggled(statuses, s.id))}>
                       {s.label} <span className="radar-count">{statusCounts[s.id]}</span>
                     </button>
                   ))}
                 </div>
+                <span className="radar-sort"><span className="muted">Sort by</span>
+                  <span className="seg" role="group" aria-label="Sort by">
+                    <button type="button" aria-pressed={sort === "jump"} onClick={() => setSort("jump")}>Jump</button>
+                    <button type="button" aria-pressed={sort === "mentions"} onClick={() => setSort("mentions")}>Mentions</button>
+                  </span>
+                </span>
               </div>
               {shown.length === 0 ? (
                 <p className="muted">No theme matches these filters.</p>
               ) : (
-                <>
-                  <RadarChart themes={shown} selectedId={selectedId} onSelect={setSelectedId} />
-                  <div className="radar-table-wrap">
-                    <table className="data-table radar-table" aria-label="Themes on the radar">
-                      <thead>
-                        <tr><th>Theme</th><th>Trend</th><th>Last 6 scans</th><th className="r">Jump</th><th className="r">News</th><th className="r">Regulators</th><th className="r">Filings</th><th className="r">Companies</th><th>Status</th></tr>
-                      </thead>
-                      <tbody>
-                        {shown.map((t) => (
-                          <tr key={t.radar_id} data-radar-id={t.radar_id} data-selected={t.radar_id === selectedId || undefined} className="clickable-row" {...activatable(() => setSelectedId(t.radar_id))}>
-                            <td>{t.label}</td>
-                            <td><span className="radar-flag" data-tone={t.flag}>{flagLabel(t.flag)}</span></td>
-                            <td className="mono radar-history"><Sparkline counts={t.history.map((h) => h.mention_count)} /><span className="visually-hidden">{historyText(t)}</span></td>
-                            <td className="mono r">{one(t.burst)}</td>
-                            <td className="mono r">{t.source_mix.news || "—"}</td>
-                            <td className="mono r">{t.source_mix.regulators || "—"}</td>
-                            <td className="mono r">{t.source_mix.filings || "—"}</td>
-                            <td className="mono r">{t.company_count}</td>
-                            <td className={statusGroup(t.status) === "review" ? "radar-review" : "muted"}>{statusLabel(t.status)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
+                <div className="radar-table-wrap">
+                  <table className="data-table radar-table phone-rows" aria-label="Themes on the radar">
+                    <thead>
+                      <tr><th>Theme</th><th>Trend</th><th className="r">Jump</th><th className="r">News</th><th className="r">Regulators</th><th className="r">Filings</th>{other && <th className="r">Other</th>}<th>Status</th><th className="r">Companies</th><th>Last 6 scans</th></tr>
+                    </thead>
+                    <tbody>
+                      {shown.map((t) => (
+                        <tr key={t.radar_id} data-radar-id={t.radar_id} data-selected={t.radar_id === selectedId || undefined} className="clickable-row" {...activatable(() => setSelectedId(t.radar_id))}>
+                          <td data-name>{t.label}</td>
+                          <td data-label="Trend"><span className="radar-flag" data-tone={t.flag}>{flagLabel(t.flag)}</span></td>
+                          <td data-label="Jump" className="mono r">{one(t.burst)}</td>
+                          <td data-label="News" className="mono r">{t.source_mix.news || "—"}</td>
+                          <td data-label="Regulators" className="mono r">{t.source_mix.regulators || "—"}</td>
+                          <td data-label="Filings" className="mono r">{t.source_mix.filings || "—"}</td>
+                          {other && <td data-label="Other" className="r">{sourceMixText({ research: t.source_mix.research ?? 0, jobs: t.source_mix.jobs ?? 0 }) || "—"}</td>}
+                          <td data-label="Status" className={statusGroup(t.status) === "review" ? "radar-review" : "muted"}>{statusLabel(t.status)}</td>
+                          <td data-label="Companies" className="mono r">{t.company_count}</td>
+                          <td data-wide className="mono radar-history"><Sparkline counts={t.history.map((h) => h.mention_count)} /><span className="visually-hidden">{historyText(t)}</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </>
           )}

@@ -108,7 +108,7 @@ describe("the Drivers list (AC-30, AC-31b, AC-34)", () => {
       ["IRA", "Policy", "European Union", "Adopted", "2 approved"],
     ]);
     expect(within(table).getByRole("link", { name: "CBAM" }).getAttribute("href")).toBe("#/drivers/drv_cbam");
-    expect(document.querySelector(".page-bar")!.textContent).toMatch(/^Drivers/); // the title only, no breadcrumb
+    expect(document.querySelector(".page-bar")!.textContent).toMatch(/^Theme RadarDrivers/); // the way back to Theme Radar, then the title
   });
 
   it("filters by kind through the API", async () => {
@@ -188,24 +188,27 @@ describe("the Drivers list (AC-30, AC-31b, AC-34)", () => {
 describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
   it("shows the source quote, the links with their evidence, and the impact", async () => {
     renderIn(<DriverPage driverId="drv_cbam" />);
-    const links = (await screen.findByRole("heading", { name: "Links" })).parentElement!;
+    const links = (await screen.findByRole("heading", { name: "Which activities it moves" })).closest("section")!;
     expect(screen.getAllByText("The levy applies from 2026.", { exact: false })).toHaveLength(3); // the source, then the evidence of each link
     expect(within(links).getAllByRole("link", { name: "Steel input" })[0].getAttribute("href")).toBe("#/rdLab/activities/T/1");
-    expect(rowsOf(within(links).getByRole("table")).map((r) => [r[0], ...r.slice(1, 4), r[5]?.replace(/ApproveReject/, "")])).toEqual([
-      ["Steel input T v1", "negative", "cost", "strong", "approved"],
-      ["Scrap trade T v1", "positive", "cost", "strong", "proposed"],
+    expect(rowsOf(within(links).getByRole("table")).map((r) => [r[0].split("Reason and source")[0], ...r.slice(1, 4), r[4]?.replace(/ApproveReject/, "")])).toEqual([
+      ["Steel input Material · T", "Negative", "Cost", "Strong", "Approved"],
+      ["Scrap trade Material · T", "Positive", "Cost", "Strong", "Proposed"],
     ]);
-    expect(document.querySelector(".page-bar")!.textContent).toBe("CBAM");
-    const impactSection = screen.getByRole("heading", { name: "Impact" }).parentElement!;
-    await within(impactSection).findByRole("heading", { name: "Companies" });
-    const [nodes, companies] = within(impactSection).getAllByRole("table");
-    expect(rowsOf(nodes)).toEqual([
-      ["Steel input", "T v1", "0", "negative", "cost", "strong"],
-      ["Steel product", "T v1", "1", "negative", "cost", "medium"],
-    ]);
+    expect(document.querySelector(".page-bar")!.textContent).toBe("Theme RadarDriversCBAM");
+    expect(document.querySelector(".scr-lead")?.textContent ?? "").toContain("Law, European Union, in force");
+    const section = (await screen.findByRole("heading", { name: "Companies" })).parentElement!.parentElement!;
+    await within(section).findByText("Alpha");
+    const companies = within(section).getByRole("table");
     expect(rowsOf(companies)).toEqual([
-      ["Alpha", "Steel making +1 more", "negative", "medium", "40 %"],
-      ["Beta", "Scrap trade", "negative", "weak", "20–45 %"],
+      ["Alpha", "Steel making +1 more", "Negative", "Medium", "40 %"],
+      ["Beta", "Scrap trade", "Negative", "Weak", "20–45 %"],
+    ]);
+    fireEvent.click(screen.getByText("What else it reaches"));
+    const nodes = screen.getAllByRole("table").find((t) => within(t).queryByText("Distance"))!;
+    expect(rowsOf(nodes)).toEqual([
+      ["Steel input", "T", "Direct", "Negative", "Cost", "Strong"],
+      ["Steel product", "T", "1 step further", "Negative", "Cost", "Medium"],
     ]);
     expect(within(companies).getByRole("link", { name: "Alpha" }).getAttribute("href")).toBe("#/companies/c-a");
   });
@@ -217,17 +220,17 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
     cleanup();
     impact = { ...IMPACT, companies: [] };
     renderIn(<DriverPage driverId="drv_cbam" />);
-    expect(await screen.findByText("No companies exposed to these nodes yet.")).toBeTruthy();
+    expect(await screen.findByText("No companies exposed to these activities yet.")).toBeTruthy();
   });
 
   it("shows the companies of a driver that has only code links, without a Nodes table", async () => {
     impact = { ...IMPACT, nodes: [] };
     renderIn(<DriverPage driverId="drv_cbam" />);
-    const impactSection = (await screen.findByRole("heading", { name: "Impact" })).parentElement!;
-    await within(impactSection).findByRole("heading", { name: "Companies" });
-    expect(within(impactSection).queryByRole("heading", { name: "Nodes" })).toBeNull();
-    expect(within(impactSection).queryByText("No approved links yet.")).toBeNull();
-    expect(rowsOf(within(impactSection).getByRole("table"))[0][0]).toBe("Alpha");
+    const section = (await screen.findByRole("heading", { name: "Companies" })).parentElement!.parentElement!;
+    await within(section).findByText("Alpha");
+    expect(screen.queryByText("What else it reaches")).toBeNull();
+    expect(within(section).queryByText("No approved links yet.")).toBeNull();
+    expect(rowsOf(within(section).getByRole("table"))[0][0]).toBe("Alpha");
   });
 
   it("an approver approves a link someone else proposed", async () => {
@@ -267,7 +270,7 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
     vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "u1", name: "u1", role: "analyst" });
     detail = { ...DETAIL, links: [...DETAIL.links, link("drl_3", "rejected", "u1", { review_reason: "wrong" })] };
     renderIn(<DriverPage driverId="drv_cbam" />);
-    await screen.findByText("rejected");
+    await screen.findByText("Rejected");
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
     expect(screen.getByText("· wrong")).toBeTruthy();
   });

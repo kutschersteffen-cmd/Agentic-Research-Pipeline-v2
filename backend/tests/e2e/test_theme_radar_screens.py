@@ -62,7 +62,7 @@ def test_radar_lists_filters_and_opens_a_panel(page):  # AC-30, AC-33, AC-38
     page.locator("[data-flag=rising]").click()
     page.locator("tr[data-radar-id=r1]").click()
     panel = page.get_by_role("complementary", name="Context")
-    panel.get_by_text("Accelerating · burst 73.6 · share 20.0% vs 4.0% baseline").wait_for()
+    panel.get_by_text("Accelerating · jump 73.6 · share 20.0% vs 4.0% baseline").wait_for()
     assert panel.get_by_role("table", name="Scan history").locator("tbody tr").count() == 6
 
 

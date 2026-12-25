@@ -33,7 +33,13 @@ export const driverHash = (driverId: string) => `#/drivers/${encodeURIComponent(
 /** `2 approved · 1 proposed`; the proposed part is left out when there is none. */
 export const linksText = (approved: number, proposed: number): string => `${approved} approved${proposed ? ` · ${proposed} proposed` : ""}`;
 
-export const versionText = (taxonomyId: string, version: number | null) => `${taxonomyId} v${version}`;
+/** A word of the API as the screens say it: `positive` as `Positive`. */
+export const cap = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1);
+/** The theme graph of a taxonomy by its name, not its id: `tax_electrolyser_makers` as `Electrolyser makers`. */
+export const themeText = (taxonomyId: string): string => cap(taxonomyId.replace(/^tax_/, "").replace(/_/g, " "));
+/** What a node is, in a word. */
+export const nodeKindText = (kind: string | null | undefined): string =>
+  ({ BusinessActivity: "Activity", ProductTechnology: "Technology", InputMaterial: "Material", Application: "Application" })[kind ?? ""] ?? "";
 
 type Hit = S["DriverHit"];
 /** Where a hit came from: the node's name, or the code that reached the company. */

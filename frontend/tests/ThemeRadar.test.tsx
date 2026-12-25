@@ -60,7 +60,7 @@ describe("Theme Radar page", () => {
     await screen.findByRole("heading", { name: "Theme Radar" });
     await waitFor(() => expect(rowIds()).toEqual(["r1", "r3", "r2", "r4", "r5"]));
     const cells = Array.from(document.querySelectorAll("tr[data-radar-id=r1] td")).map((c) => c.textContent);
-    expect(cells).toEqual(["Sodium-ion batteries", "Accelerating", "5 · 5 · 5 · 5 · 6 · 20", "73.6", "10", "4", "6", "9", "Not a candidate"]);
+    expect(cells).toEqual(["Sodium-ion batteries", "Accelerating", "73.6", "10", "4", "6", "Not a candidate", "9", "5 · 5 · 5 · 5 · 6 · 20"]);
     expect(screen.queryByRole("button", { name: "View candidates" })).toBeNull();
     expect(screen.getByText("Run a scan now")).toBeTruthy(); // closed folds
     expect(await screen.findByText("Automatic schedule")).toBeTruthy();
@@ -104,7 +104,7 @@ describe("Theme Radar page", () => {
     setup();
     await screen.findByText("Sodium-ion batteries", { selector: "td" });
     const texts = (name: string) => within(screen.getByRole("group", { name })).getAllByRole("button").map((b) => b.textContent);
-    expect(texts("Flag")).toEqual(["Accelerating 1", "Rising 1", "New this scan 1", "Steady 1", "Cooling 1"]);
+    expect(texts("Trend")).toEqual(["Accelerating 1", "Rising 1", "New 1", "Steady 1", "Cooling 1"]);
     expect(texts("Status")).toEqual(["To review 1", "Already a theme 1", "Rejected 1", "Not a candidate 2"]);
   });
 
@@ -142,7 +142,7 @@ describe("Theme Radar page", () => {
     fireEvent.click(document.querySelector("tr[data-radar-id=r1]")!);
     const panel = screen.getByRole("complementary", { name: "Context" });
     expect(within(panel).getByRole("heading", { name: "Sodium-ion batteries" })).toBeTruthy();
-    expect(within(panel).getByText("Accelerating · burst 73.6 · share 20.0% vs 5.0% baseline")).toBeTruthy();
+    expect(within(panel).getByText("Accelerating · jump 73.6 · share 20.0% vs 5.0% baseline")).toBeTruthy();
     const rows = within(within(panel).getByRole("table", { name: "Scan history" })).getAllByRole("row");
     expect(rows).toHaveLength(7);
     expect(rows[1].textContent).toBe("2026-W45" + "20" + "20.0%" + "0.0");

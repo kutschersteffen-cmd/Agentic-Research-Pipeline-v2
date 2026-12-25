@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { typedApi, unwrap } from "../api/typedClient";
 import { Field } from "../components/DriverField";
 import { RdLabHead } from "../components/RdLabHead";
-import { KINDS, STAGES, driverHash, kindText, linksText, placeText, stageLabel, stageText } from "../lib/drivers";
+import { KINDS, STAGES, driverHash, kindText, linksText, placeText, stageLabel } from "../lib/drivers";
 import { errorDetail } from "../lib/themeLayers";
 import { useMe } from "../lib/reviewer";
 import { Icon } from "../components/Icon";
@@ -31,7 +31,7 @@ export function Drivers() {
   const { shown, search } = useListSearch(list.data ?? [], (d) => `${d.title} ${placeText(d.jurisdiction)}`, "Search driver", true);
   return (
     <div className="page scr-page drv-page">
-      <RdLabHead title="Drivers" purpose="Laws, policies and technology that move themes, with the companies they reach."
+      <RdLabHead title="Drivers" above={[{ label: "Theme Radar", href: "#/emergingThemes" }]} purpose="Laws, policies and technology that move themes, with the companies they reach."
         actions={canWrite && !creating ? <button type="button" onClick={() => setCreating(true)}><Icon name="Add" />New driver</button> : undefined} />
       {creating ? <NewDriver onCancel={() => setCreating(false)} /> : (
         <>
@@ -49,16 +49,16 @@ export function Drivers() {
           {list.isError && <LoadError what="The drivers" error={list.error} />}
           {list.isPending && <p className="muted loading" role="status">Loading the drivers…</p>}
           {list.data?.length === 0 && (filtered
-            ? <EmptyCard title="No driver of this kind" text="Add one, or let the agent propose it." />
+            ? <EmptyCard title="No driver of this kind" text="Take another kind or stage, or add one with New driver." />
             : <EmptyCard title="No drivers yet" text={EMPTY} />)}
           {list.data && list.data.length > 0 && (
             <div className="table-wrap">
-              <table className="data-table stack-on-phone">
+              <table className="data-table phone-rows">
                 <thead><tr><th>Driver</th><th>Kind</th><th>Where</th><th>Stage</th><th>Links</th></tr></thead>
                 <tbody>
                   {shown.map((d) => (
                     <tr key={d.driver_id}>
-                      <td data-label="Driver"><a href={driverHash(d.driver_id)}>{d.title}</a></td>
+                      <td data-name><a href={driverHash(d.driver_id)}>{d.title}</a></td>
                       <td data-label="Kind">{kindText(d.kind)}</td>
                       <td data-label="Where">{placeText(d.jurisdiction)}</td>
                       <td data-label="Stage">{stageLabel(d.stage)}</td>
@@ -108,11 +108,11 @@ function NewDriver({ onCancel }: { onCancel: () => void }) {
   return (
     <form className="drv-form" onSubmit={submit}>
       <Field label="Key"><input name="key" required pattern="[a-z0-9_]{1,60}" title="Lower-case letters, digits and underscores" /></Field>
-      <Field label="Kind"><select name="kind" defaultValue={KINDS[0]}>{KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</select></Field>
+      <Field label="Kind"><select name="kind" defaultValue={KINDS[0]}>{KINDS.map((k) => <option key={k} value={k}>{kindText(k)}</option>)}</select></Field>
       <Field wide label="Title"><input name="title" required maxLength={200} /></Field>
       <Field wide label="Summary"><textarea name="summary" rows={2} /></Field>
       <Field label="Jurisdiction"><input name="jurisdiction" required placeholder="EU, DE, US or global" /></Field>
-      <Field label="Stage"><select name="stage" defaultValue="proposed">{STAGES.map((s) => <option key={s} value={s}>{stageText(s)}</option>)}</select></Field>
+      <Field label="Stage"><select name="stage" defaultValue="proposed">{STAGES.map((s) => <option key={s} value={s}>{stageLabel(s)}</option>)}</select></Field>
       <Field label="As of"><input name="stage_date" type="date" /></Field>
       <Field wide label="Source URL"><input name="url" type="url" required placeholder="https://" /></Field>
       <Field wide label="Quote"><textarea name="quote" required rows={2} /></Field>
