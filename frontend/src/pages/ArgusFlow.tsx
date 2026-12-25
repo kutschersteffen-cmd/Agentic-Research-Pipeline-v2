@@ -5,6 +5,7 @@ import { AskArpCard } from "../components/argus/AskArpCard";
 import type { UnsavedRules } from "../components/argus/FlowRules";
 import { FlowCheck } from "../components/argus/FlowCheck";
 import { FlowCompanies } from "../components/argus/FlowCompanies";
+import { LoadError } from "../components/LoadError";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { canStart, checkHref, companiesConfirmed, companiesLocked, continueFilesLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, priorDay, setupTarget, typedCompany, withoutCompany } from "../lib/argusFlow";
 import { companiesSummary } from "../lib/argusStart";
@@ -68,6 +69,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [reads, setReads] = useState(0); // `Try again` after the first read failed
   // The step 1 row being edited: its position and name, not its company_id, which an identity result can change
   // while the form is open. `opened` is the id it was opened under, the form's key, so what was typed stays.
   const [editing, setEditing] = useState<{ row: number; name: string; opened: string } | null>(null);
@@ -134,7 +136,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
       (f) => { if (at === changes.current) { setFlow(f); setRemoving(removalsWaiting(flowId) > 0); } },
       (e: Error) => at === changes.current && (/not found/i.test(e.message) ? setMissing(true) : setError(errorDetail(e))),
     );
-  }, [flowId, param]);
+  }, [flowId, param, reads]);
 
   useEffect(() => {
     if (step !== 1) return;
@@ -269,7 +271,13 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
         <a href="#/argus">Back to Argus View</a>
       </div>
     );
-  if (!flow) return <div className="page"><header className="page-bar" />{error ? <p className="error-text" role="alert">{error}</p> : <p className="muted loading" role="status">Loading…</p>}</div>;
+  if (!flow)
+    return (
+      <div className="page">
+        <ScreenHead title="New extraction" />
+        {error ? <LoadError what="The extraction" error={error} onRetry={() => { setError(""); setReads((n) => n + 1); }} /> : <p className="muted loading" role="status">Loading…</p>}
+      </div>
+    );
 
   const unmatched = flow.rows.filter((r) => r.problem);
   const identity = identityStatus(flow.identity_run_id, flow.identity?.status ?? null, unmatched.length);

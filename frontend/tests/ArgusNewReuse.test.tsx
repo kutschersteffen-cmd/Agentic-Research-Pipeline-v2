@@ -1,6 +1,6 @@
 // #/argus/new opens the draft nobody has touched instead of making one per visit (audit F2-05).
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { api } from "../src/api/client";
 import { ArgusNew } from "../src/pages/ArgusStart";
 
@@ -28,6 +28,20 @@ describe("ArgusNew", () => {
     render(<ArgusNew preset={null} />);
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("#/argus/new/1"));
+    vi.unstubAllGlobals();
+  });
+
+  it("says that it could not start, and Try again starts one", async () => {
+    vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
+    const create = vi.spyOn(api, "createArgusFlow").mockRejectedValueOnce(new Error("500: Internal Server Error")).mockResolvedValue({ flow_id: "new" } as never);
+    const replace = vi.fn();
+    vi.stubGlobal("location", { ...window.location, replace });
+    render(<ArgusNew preset={null} />);
+    expect((await screen.findByRole("alert")).textContent).toContain("The extraction could not be started: The server had a problem.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("New extraction");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("#/argus/new/1"));
+    expect(create).toHaveBeenCalledTimes(2);
     vi.unstubAllGlobals();
   });
 
