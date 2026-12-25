@@ -133,6 +133,7 @@ test("the old views of the policy are its tabs, with the version kept (new-scree
     ["#/proxybeacon/policy?view=rules&version=3", "#/proxybeacon/policy?tab=tests&version=3"],
     ["#/proxybeacon/policy?view=guidelines&meeting=m1", "#/proxybeacon/policy?tab=mandates&meeting=m1"],
     ["#/proxybeacon/policy?view=whatif", "#/whatif"],
+    ["#/proxybeacon/policy?view=whatif&version=2", "#/whatif?version=2"],
   ];
   for (const [from, to] of cases) assert.equal(redirectHash(from), to, from);
   for (const stays of ["#/proxybeacon/policy", "#/proxybeacon/policy?view=backtest", "#/proxybeacon/policy?tab=positions&version=2"]) assert.equal(redirectHash(stays), null, stays);

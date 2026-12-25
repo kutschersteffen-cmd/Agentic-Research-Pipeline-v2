@@ -48,7 +48,7 @@ function stewardiqMoved(hash: string, query: string): string | null {
   const params = new URLSearchParams(query);
   const view = params.get("view");
   const tab = view && ({ guidelines: params.has("meeting") ? "mandates" : "positions", seasons: "seasons", rules: "tests" } as Record<string, string>)[view];
-  if (view === "whatif") return "#/whatif";
+  if (view === "whatif") return params.has("version") ? `#/whatif?${new URLSearchParams({ version: params.get("version")! })}` : "#/whatif";
   if (!tab) return null;
   params.delete("view");
   return `#/proxybeacon/policy?${new URLSearchParams({ tab, ...Object.fromEntries(params) })}`;
