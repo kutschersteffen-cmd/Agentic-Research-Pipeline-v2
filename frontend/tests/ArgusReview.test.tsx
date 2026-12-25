@@ -350,6 +350,19 @@ describe("Review: several values at once", () => {
     await waitFor(() => expect(within(chosen()).getByText("Field b")).toBeTruthy());
   });
 
+  it("A from the checkbox of a row that is not the open one decides nothing", async () => {
+    stub();
+    const sent = vi.spyOn(api, "decideItem").mockResolvedValue(final);
+    mount();
+    await ready();
+    fireEvent.click(tickOf("Field c"));
+    fireEvent.keyDown(tickOf("Field c"), { key: "a" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(sent).not.toHaveBeenCalled();
+    fireEvent.keyDown(tickOf("Field a"), { key: "a" }); // the open row's own checkbox
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+  });
+
   it("AC-59: with sign-in my first approval waits for a second reviewer and the row has no checkbox; only values offer one", async () => {
     const mine = (key: string) => ({ ...value(key, []), state: "first_done", decision: { mine: true } }) as unknown as ReviewItem;
     stub([mine("a"), value("b", []), { ...value("c", []), kind: "conflict" } as ReviewItem]);

@@ -249,7 +249,9 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     const onBox = e.target instanceof HTMLInputElement && e.target.type === "checkbox"; // a tick is no typing: the keys work from it too
     if (onBox ? e.ctrlKey || e.altKey || e.metaKey || modalOpen() : !plainKey(e.nativeEvent)) return;
     const k = e.key.toLowerCase();
-    if (["arrowdown", "arrowup", "j", "k"].includes(k)) {
+    const moves = ["arrowdown", "arrowup", "j", "k"].includes(k);
+    if (onBox && !moves && (e.target as HTMLElement).closest("tr")?.getAttribute("aria-current") !== "true") return; // A, R and E decide the open value, so from a tick only when its row is the open one
+    if (moves) {
       e.preventDefault();
       const to = at + (k === "arrowdown" || k === "j" ? 1 : -1);
       focusChosen.current = rows[Math.min(Math.max(to, 0), rows.length - 1)]?.key !== chosenKey;
