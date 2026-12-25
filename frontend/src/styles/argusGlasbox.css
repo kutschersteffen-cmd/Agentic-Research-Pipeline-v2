@@ -117,3 +117,16 @@
 .gb-chain[data-finished] .gb-node-count { margin-left: 0; white-space: nowrap; }
 .gb-chain[data-finished] :is(.gb-handle, .gb-edge) { display: none; }
 .gb-flow-wrap:has([data-finished]) { height: auto; }
+
+/* Progress, Overview (spec new-screens, slice 2): five steps with a bar each, then a row per company. */
+.gb-overview { display: grid; gap: 16px; }
+.gb-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.gb-steps li { display: grid; align-content: start; gap: 6px; min-width: 0; font-size: 13px; }
+.gb-steps .gb-wf-bar:not(.gb-wf-failed) { background: var(--arp-run); } /* a progress track takes the run colour (DESIGN.md) */
+.gb-steps strong { font-weight: 600; color: var(--arp-ink); }
+.gb-overview .list-search { margin: 0; }
+.gb-overview-table { --scroll-h: 480px; }
+@media (max-width: 760px) { .gb-steps { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+#main .gb-overview td.gb-st-running { color: var(--arp-run); }
+#main .gb-overview td.gb-st-done { color: var(--arp-green); }
+#main .gb-overview td.gb-st-failed { color: var(--arp-red); }

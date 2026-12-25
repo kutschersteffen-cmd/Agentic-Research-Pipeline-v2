@@ -1,3 +1,4 @@
+import { LineIcon } from "../LineIcon";
 import "../../styles/stewardMeridian.css";
 import { useQuery } from "@tanstack/react-query";
 import { Icon, PageIcon } from "../Icon";
@@ -39,7 +40,7 @@ export function StewardIQList({ hash, search, onPick }: { hash: string; search?:
   return (
     <aside className="wb-list" aria-label="StewardIQ" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
       <div className="wb-list-body">
-        <h2><a href="#/stewardiq">StewardIQ</a></h2>
+        <h2><LineIcon name="StewardIQ" size={16} /><a href="#/stewardiq">StewardIQ</a></h2>
         {me && me.role !== "viewer" && <button type="button" className="secondary st-nav-log" aria-current={hash.startsWith("#/stewardiq/log") ? "page" : undefined} onClick={() => { navigate("/stewardiq/log"); onPick(); }}><Icon name="Note" />Log contact</button>}
         {groups.map((g) => (
           <div key={g.title}>
