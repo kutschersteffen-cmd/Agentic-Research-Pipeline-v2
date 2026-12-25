@@ -291,6 +291,11 @@ describe("the document pages", () => {
     fireEvent.keyDown(profile, { key: "Escape" });
     expect(open()).toBe("false");
     await waitFor(() => expect(document.activeElement).toBe(options));
+    fireEvent.click(options);
+    expect(open()).toBe("true");
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(document.body);
+    await waitFor(() => expect(open()).toBe("false")); // a press outside closes it
     unmount();
     render(<Screen search="?mode=rfp" />);
     await screen.findByText("No RFPs yet.");
