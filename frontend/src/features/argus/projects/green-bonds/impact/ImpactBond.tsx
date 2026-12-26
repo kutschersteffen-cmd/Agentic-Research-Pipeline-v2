@@ -90,6 +90,19 @@ function CriterionSource({ criterion: c }: { criterion: Criterion }) {
   return <>{c.said_by!.charAt(0).toUpperCase() + c.said_by!.slice(1)}, {c.document_url ? <a href={c.document_url} target="_blank" rel="noreferrer">{page}</a> : page}<small className="muted gbo-under">“{c.quote}” {c.document}</small></>;
 }
 
+/** Which part of the proceeds pays running costs instead of assets, as far as the report says. */
+function OperatingCosts({ stated }: { stated: BondDetail["criteria"]["operating_costs"] }) {
+  const page = stated && `page ${stated.page}`;
+  return (
+    <section aria-label="Operating costs">
+      <h3 className="aprj-sub">Operating costs (OpEx)</h3>
+      <p>{!stated ? "Not stated" : stated.share === null ? "Among the uses, but the report does not say how much" : `${stated.share.toLocaleString("en", { maximumFractionDigits: 1 })} % of the allocated proceeds`}</p>
+      {stated && <p className="muted">{stated.note && `${stated.note}. `}{stated.document}, {stated.document_url ? <a href={stated.document_url} target="_blank" rel="noreferrer">{page}</a> : page}: “{stated.quote}”</p>}
+      <p className="muted">Running costs work only in the year they are paid, assets for many years. ICMA allows supporting expenditure. The European standard allows only some costs, such as maintenance, research and renovation, from the three years before the issue.</p>
+    </section>
+  );
+}
+
 /** Which criteria of ICMA and the EU standard the bond meets as far as ARP can tell, with who says it and where. */
 function Criteria({ profile }: { profile: BondDetail["criteria"] }) {
   const of = (standard: Criterion["standard"]) => profile.criteria.filter((c) => c.standard === standard);
@@ -98,6 +111,7 @@ function Criteria({ profile }: { profile: BondDetail["criteria"] }) {
       <h2 id="gbi-criteria" className="aprj-sub">Green bond criteria</h2>
       <CriteriaTable title="ICMA Green Bond Principles" criteria={of("icma")} />
       <CriteriaTable title="European Green Bond Standard" note={profile.european_label ? "The bond is a European Green Bond" : "Comparison only: the bond does not have the European label"} criteria={of("eu")} />
+      <OperatingCosts stated={profile.operating_costs} />
     </section>
   );
 }

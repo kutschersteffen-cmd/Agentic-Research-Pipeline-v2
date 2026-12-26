@@ -186,7 +186,7 @@ def changes(portfolio_id: str, before: str, after: str) -> ListComparison:
 
 def _reported(pool: Pool, rates: dict[str, float]) -> list[ReportedFigure]:
     left_out, doubted = not_counted(pool, Rules(), rates), doubts(pool, rates)
-    return [ReportedFigure(**f.model_dump(), not_counted=left_out.get(f.ref), rule=rule_of(left_out.get(f.ref)), doubt=doubted.get(f.ref)) for f in pool.figures if f.field != criteria.FIELD]
+    return [ReportedFigure(**f.model_dump(), not_counted=left_out.get(f.ref), rule=rule_of(left_out.get(f.ref)), doubt=doubted.get(f.ref)) for f in pool.figures if f.field not in criteria.PROFILE_ONLY]
 
 
 def bond(security_id: str) -> BondDetail:

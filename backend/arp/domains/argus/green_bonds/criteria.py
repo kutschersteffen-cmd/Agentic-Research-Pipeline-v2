@@ -15,6 +15,8 @@ from arp.domains.argus.green_bonds.model import MEASURES, Figure, Pool, Relation
 from arp.domains.argus.green_bonds.shares import NOT_ALLOCATED, uses_of
 
 FIELD = "criterion"
+OPERATING = "operating_costs"  # per cent of the proceeds; without a value the report names such costs but not their part
+PROFILE_ONLY = {FIELD, OPERATING}  # shown in the profile, not among the reported figures
 Status = Literal["met", "partly", "not_met", "not_due", "not_verifiable"]
 Standard = Literal["icma", "eu"]
 Found = tuple[Status, str | None]  # with a note where the status alone would puzzle a reader
@@ -32,7 +34,7 @@ NAMES: dict[str, tuple[Standard, str]] = {
     "eu_report": ("eu", "Reviewed allocation report in the EU format"),
     "eu_impact": ("eu", "Impact report in the EU format"),
 }
-NO_IMPACT = {FIELD, "pool_amount", "use_of_proceeds", "project_region", "eu_taxonomy", "sdg_link"}  # every other field measures an effect
+NO_IMPACT = {*PROFILE_ONLY, "pool_amount", "use_of_proceeds", "project_region", "eu_taxonomy", "sdg_link"}  # every other field measures an effect
 LEAST_ALIGNED = 85  # per cent of the proceeds, Regulation (EU) 2023/2631, Article 5
 MOST_OUTSIDE = 0.01  # of the allocated proceeds: rounding
 
@@ -50,9 +52,21 @@ class Criterion(BaseModel):
     quote: str | None = None
 
 
+class OperatingCosts(BaseModel):
+    """The part of the proceeds that pays running costs instead of assets. No criterion: ICMA allows it, the EU standard only in part."""
+
+    share: float | None = Field(description="Per cent of the allocated proceeds; null when the report names such costs but not their part.")
+    note: str | None = Field(default=None, description="How ARP got the share where the page does not print it.")
+    document: str
+    document_url: str | None = None
+    page: int
+    quote: str
+
+
 class CriteriaProfile(BaseModel):
     european_label: bool = Field(description="The bond is a European Green Bond; without the label the EU criteria are only a comparison.")
     criteria: list[Criterion]
+    operating_costs: OperatingCosts | None = Field(default=None, description="Null when no report read says anything about it.")
 
 
 def profile(pools: list[tuple[Relation, Pool]], issue_year: int | None, year: int, eur_per_unit: dict[str, float]) -> CriteriaProfile:
@@ -64,8 +78,14 @@ def profile(pools: list[tuple[Relation, Pool]], issue_year: int | None, year: in
     label = "eu_factsheet" in said and said["eu_factsheet"].value_text == "met"
     impact = (said["impact"].value_text, None) if "impact" in said else _impact(covering, label, eur_per_unit)
     derived = _derived(covering, impact, label, reviewed="review_after" in said)
-    return CriteriaProfile(european_label=label, criteria=[
+    return CriteriaProfile(european_label=label, operating_costs=_operating_costs(covering), criteria=[
         _stated(key, said[key]) if key in said else _criterion(key, *derived.get(key, ("not_verifiable", "The documents read do not say it"))) for key in NAMES])
+
+
+def _operating_costs(pool: Pool) -> OperatingCosts | None:
+    stated = next((f for f in pool.figures if f.field == OPERATING), None)
+    return stated and OperatingCosts(
+        share=stated.value, note=stated.label, document=stated.document, document_url=stated.document_url, page=stated.page, quote=stated.quote)
 
 
 def _without_report(pools: list[tuple[Relation, Pool]], new: bool) -> list[Criterion]:

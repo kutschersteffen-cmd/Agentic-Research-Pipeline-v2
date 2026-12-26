@@ -31411,6 +31411,17 @@
       "description": "The bond is a European Green Bond; without the label the EU criteria are only a comparison.",
       "title": "European Label",
       "type": "boolean"
+     },
+     "operating_costs": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OperatingCosts"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null when no report read says anything about it."
      }
     },
     "required": [
@@ -31525,6 +31536,66 @@
      "status"
     ],
     "title": "Criterion",
+    "type": "object"
+   },
+   "OperatingCosts": {
+    "description": "The part of the proceeds that pays running costs instead of assets. No criterion: ICMA allows it, the EU standard only in part.",
+    "properties": {
+     "document": {
+      "title": "Document",
+      "type": "string"
+     },
+     "document_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Url"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "How ARP got the share where the page does not print it.",
+      "title": "Note"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Per cent of the allocated proceeds; null when the report names such costs but not their part.",
+      "title": "Share"
+     }
+    },
+    "required": [
+     "share",
+     "document",
+     "page",
+     "quote"
+    ],
+    "title": "OperatingCosts",
     "type": "object"
    },
    "BondResult": {

@@ -15,7 +15,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from arp.domains.argus.green_bonds.calculation import calculate, counted_figures, not_counted
 from arp.domains.argus.green_bonds.checks import MILLION, doubts
-from arp.domains.argus.green_bonds.criteria import FIELD
+from arp.domains.argus.green_bonds.criteria import PROFILE_ONLY
 from arp.domains.argus.green_bonds.model import (
     MEASURES,
     BondPool,
@@ -78,7 +78,7 @@ def documents(data: CalculationInput) -> list[tuple[str, str, str]]:
     """Every report the figures come from: its name, its address, the pages with a figure."""
     pages: dict[tuple[str, str], set[int]] = {}
     for pool in data.pools.values():
-        for f in [f for f in pool.figures if f.field != FIELD]:
+        for f in [f for f in pool.figures if f.field not in PROFILE_ONLY]:
             pages.setdefault((f.document, (f.document_url or "").split("#")[0]), set()).add(f.page)
     return [(name, address, ", ".join(map(str, sorted(found)))) for (name, address), found in sorted(pages.items())]
 

@@ -26965,6 +26965,8 @@ export interface components {
              * @description The bond is a European Green Bond; without the label the EU criteria are only a comparison.
              */
             european_label: boolean;
+            /** @description Null when no report read says anything about it. */
+            operating_costs?: components["schemas"]["OperatingCosts"] | null;
         };
         /** Criterion */
         Criterion: {
@@ -27000,6 +27002,30 @@ export interface components {
              * @enum {string}
              */
             status: "met" | "partly" | "not_met" | "not_due" | "not_verifiable";
+        };
+        /**
+         * OperatingCosts
+         * @description The part of the proceeds that pays running costs instead of assets. No criterion: ICMA allows it, the EU standard only in part.
+         */
+        OperatingCosts: {
+            /** Document */
+            document: string;
+            /** Document Url */
+            document_url?: string | null;
+            /**
+             * Note
+             * @description How ARP got the share where the page does not print it.
+             */
+            note?: string | null;
+            /** Page */
+            page: number;
+            /** Quote */
+            quote: string;
+            /**
+             * Share
+             * @description Per cent of the allocated proceeds; null when the report names such costs but not their part.
+             */
+            share: number | null;
         };
         /** BondResult */
         BondResult: {

@@ -36,7 +36,7 @@ const figure = (over: Partial<ReportedFigure>): ReportedFigure => ({ ref: "f1", 
   document: "alpha.pdf", document_url: "https://example.com/alpha.pdf#page=7", page: 7, quote: "1,000 t", not_counted: null, rule: null, doubt: null, ...over }) as ReportedFigure;
 const DETAIL = { security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alpha", currency: "EUR", coupon_pct: 4, maturity: "2030-05-01", issue_size: 100e6, green_label: null, source: "Prospectus",
   held: [{ portfolio_id: "P", portfolio: "Fund P", as_of_date: "2026-06-30", nominal: 10e6 }],
-  criteria: { european_label: false, criteria: [
+  criteria: { european_label: false, operating_costs: { share: 12.54, note: "25 of 200", document: "report.pdf", document_url: null, page: 5, quote: "OPEX 25" }, criteria: [
     { key: "review_after", standard: "icma", name: "External review of the report", status: "met", note: null, said_by: "auditor Beta", document: "report.pdf", document_url: "https://example.com/r.pdf", page: 7, quote: "limited assurance" },
     { key: "selection", standard: "icma", name: "Selection of projects is described", status: "not_verifiable", note: "The documents read do not say it", said_by: null, document: null, document_url: null, page: null, quote: null },
     { key: "eu_factsheet", standard: "eu", name: "European Green Bond factsheet", status: "not_met", note: "No European label", said_by: null, document: null, document_url: null, page: null, quote: null }] },
@@ -309,6 +309,9 @@ describe("results of a dated list", () => {
     expect(icma.getByRole("link", { name: "page 7" }).getAttribute("href")).toBe("https://example.com/r.pdf");
     expect(icma.getByText("Cannot be verified")).toBeTruthy();
     expect(screen.getByText(/Comparison only/)).toBeTruthy();
+    const costs = within(screen.getByRole("region", { name: "Operating costs" }));
+    expect(costs.getByText("12.5 % of the allocated proceeds")).toBeTruthy();
+    expect(costs.getByText(/25 of 200\. report\.pdf, page 5/)).toBeTruthy();
     expect(screen.getByText("Read from a picture on the page")).toBeTruthy();
     expect(screen.getByText("Not confirmed")).toBeTruthy();
     expect(screen.getByText("Look again: 0.003 t of CO2 for each MWh")).toBeTruthy();

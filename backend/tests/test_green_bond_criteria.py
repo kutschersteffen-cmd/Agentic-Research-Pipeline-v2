@@ -82,3 +82,15 @@ def test_the_note_on_the_taxonomy_says_why_it_is_only_partly_met(value, status, 
 def test_impact_told_only_in_a_text_also_counts_for_the_comparison_with_the_eu():
     found = _status(_profile(WIND, _said("impact", "partly")))
     assert (found["impact"], found["eu_impact"]) == ("partly", "partly")
+
+
+@pytest.mark.parametrize("share", [12.5, 0, None])
+def test_the_part_that_pays_operating_costs_is_shown_with_its_page_and_is_no_criterion(share):
+    without = _profile(WIND)
+    found = _profile(WIND, _figure("operating_costs", share, unit="pct", label="20 of 200"))
+    assert (found.operating_costs.share, found.operating_costs.note, found.operating_costs.page) == (share, "20 of 200", 3)
+    assert found.criteria == without.criteria and without.operating_costs is None
+
+
+def test_operating_costs_stated_for_an_older_bond_do_not_count():
+    assert _profile(_figure("operating_costs", 5), relation="older_bond").operating_costs is None
