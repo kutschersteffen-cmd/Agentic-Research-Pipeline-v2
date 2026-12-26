@@ -18,10 +18,10 @@ sources:
     resource: repo://backend/pyproject.toml
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
-generated: { by: "claude-code", at: "2026-12-24T21:43:41.614Z" }
+generated: { by: "claude-code", at: "2026-12-26T01:24:57.418Z" }
 verified:
   - by: openwiki/0.7.2
-    at: 2026-12-24T21:43:41.614Z
+    at: 2026-12-26T01:24:57.418Z
 ---
 
 # Quickstart
@@ -117,4 +117,4 @@ The wiki focuses on the extraction, grounding and publish path, the runtime that
 it: Argus projects, the Data Hub and stewardship voting. For the other functions, start from their sections in `README.md` and their documents in `docs/`. Index construction, strategy
 replication, Decision Studio and Superset BI were removed in v2 and are not to be brought back (`AGENTS.md`
 lists what is removed). When a page and the source disagree, the source wins; the wiki was last regenerated on
-2026-12-24 and changes after that are not in it.
+2026-12-26 and changes after that are not in it.

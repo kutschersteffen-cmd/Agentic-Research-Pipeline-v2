@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8fd110a530e4d4ea49ca0d7ff234a9224cb1ad48d66b7cda0f24f92aea4f3575",
+  "pageVersion": "sha256:9633cb7976cd31af1aae32d39727d07feea8c8136137b159a4e6601fbb95b231",
   "claims": [
     {
       "id": "claim_2a361844f4934d6f8f65dfc6a08785e6",
@@ -123,10 +123,34 @@
           "version": "repo-lines-v1:sha256:b6654179da0dd0d7992f470cef3d4c9cc614ba9921a671e7913ce7a7dff99bf4:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTQwYTRhNDliOTgwZjVhNTY4NmJiYmU5NmRjZTllZWM0OTQyMWJlMTAxZGY0MWI4ZTMwM2RlYWU2ZWUxOGQ1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzdhYzA1YWUwMjkzNTlhZjkxYjQ3NzY5YjgyMWNiZDU0MDJiZjBlY2Q0ZjE3NGYxMzc0YmE1YTAwOTAwMGVkOSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_99e1451864e3410f86a60ddd270c0eee",
+      "statement": "The Data Library search can be limited to one run: it then returns the documents the run cites, its values and the run itself, without passages or lists, and answers 404 for an unknown run.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/api/routers/data_library.py#L99-L128",
+          "version": "repo-lines-v1:sha256:83c9ea070959516198d2b43fd8c1b8fbb88c75ba0b4aba3aa608af6a6bf410a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzMTY4NWI0ZWRmNjg4MGZhMTZmNDljMmU2YjMwZjNjOWViZDBhMzllOTc4YzYyNDQyN2JiYWZmNTg1ZDUyMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5NzZhOGY1MWViNDYzYmUwOTZkMmIxMTRiMmQ1MzRhM2QxZDE4MmFmNDExZDE3MDNjM2U1MzFjMGE0MjhkZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxN2U3YTIyNzdkZGU5MmI5NTYyYThhNDA1ZDBkM2I5YmZlMzRiMzM3ZTMyZTE3ZGM0NzdkYmQ0NjBjM2Q0NWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlM2YwMmUyNzdkNWEwNmE0MWZlNGVmNjhhNGNjYjRlZDE0Y2QzOTkzYWVmMjUyOGJmODg3OTFjODE3MTE5YWQifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/data_hub/library/search.py#L104-L113",
+          "version": "repo-lines-v1:sha256:ae3bf80ab87fa86b1360125b26e2c9f791981ecc843c4c3618de7eb67f8c1216:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhYzA4MGM2NGIxN2VkZWY4OWU4OGNmODA2YzIyYmFhNjFhZGRhN2IzOWY4ZjkzZGUxM2U2ZGJjMzVkODQ3OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmOGMzZDljZDVmN2U4ODRmMDcwNjI4NmZmNWVjMThlMTZiYWI3ZmUxZTEwMjkxNjJjMGE3MGFkMjMyM2UzNWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExNjU0NjgzMGU0N2UxYTYzOTg1MzU4ZDM3MjBhMmNjMDg3YWNjM2MwNGIwNDlkYTM3NmFiZjk1ZjlmNGU2YTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkODc4N2I2YjcxYzE0ODU5OGFmMmU3NDlhNGM1NzEyYTIzMDMxM2EzYWE5NTIxMzI5OWI4MjU2ZTNjNTcyYjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_475b61953a3f4e509f8bd1961c71db3d",
+      "statement": "A universe saved from chosen companies carries the ISIN, LEI and CIK of the company register, and keeps a company unknown to the portfolio data when its name is sent.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/api/routers/design_studio_send.py#L66-L91",
+          "version": "repo-lines-v1:sha256:75c1470df7ee0c706ebcef666fe77d6cf2f36fabb3d87c392ed56e83eaa05cd8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwZWE2YzMzN2NmNWJkZmQ4MjA2MjY4NGZkZGE1NGI4ZDVjNjhjMTIzNjVhNDAyMjFjYmFmMzFiMjU4ZjM2NmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA2OThkZGJlOTEwODRhMGE0Y2I2MDUyOWQ2ZDU0ZDRhN2I2MDcwZmE2YWExYzNjMGZmNDc2NDQzYWZjMTIyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxMDA4MTI5MjFkMTZlMTVkNWM3OTg3ODVhYzIzOGM3NzM1NTIyYmFhNmUwMWNkYWFmMDYyN2E3YzdkNTA4MDMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-12-24T21:43:41.614Z"
+    "at": "2026-12-26T01:24:57.418Z"
   }
 }
