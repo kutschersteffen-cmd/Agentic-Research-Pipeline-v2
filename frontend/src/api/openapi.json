@@ -32060,7 +32060,7 @@
       "$ref": "#/components/schemas/ImpactResult"
      },
      "same_again": {
-      "description": "Calculating again from the saved inputs gives exactly the saved result.",
+      "description": "Calculating again from the saved inputs gives exactly the saved result, lines beside the total aside.",
       "title": "Same Again",
       "type": "boolean"
      },

@@ -3,11 +3,13 @@
 # ruff: noqa: F811 - the fixtures are imported
 from __future__ import annotations
 
+import uuid
+
 import pytest
 from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError
 
-from arp.db.green_bond_models import ImpactFigure
+from arp.db.green_bond_models import ImpactCalculation, ImpactFigure
 from arp.db.postgres_models import SecurityModel
 from arp.db.session import transaction
 from arp.domains.argus.green_bonds import service
@@ -90,6 +92,16 @@ def test_a_saved_calculation_stays_the_same_after_a_correction(client):
     again = client.get(f"{API}/calculations/{saved.json()['calculation_id']}").json()
     assert (again["same_again"], again["avoided"], _avoided(client)) == (True, 100, 200)
     assert len(client.get(f"{API}/calculations", params={"portfolio_id": "P"}).json()["calculations"]) == 1
+
+
+def test_a_calculation_saved_before_the_lines_beside_the_total_had_kinds_still_opens(client):
+    service.import_package(_package(), "ana")
+    saved = client.post(f"{API}/calculations", json={"portfolio_id": "P", "as_of_date": DAY}).json()["calculation_id"]
+    with transaction() as session:
+        row = session.get(ImpactCalculation, uuid.UUID(saved))
+        row.result = {**row.result, "derived": [{"security_id": "x", "ref": "f", "years": 4}]}
+    again = client.get(f"{API}/calculations/{saved}")
+    assert again.status_code == 200 and again.json()["same_again"]
 
 
 def test_an_uploaded_list_adds_new_bonds_and_shows_the_changes(client):

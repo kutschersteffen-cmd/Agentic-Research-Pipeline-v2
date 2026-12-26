@@ -27256,7 +27256,7 @@ export interface components {
             result: components["schemas"]["ImpactResult"];
             /**
              * Same Again
-             * @description Calculating again from the saved inputs gives exactly the saved result.
+             * @description Calculating again from the saved inputs gives exactly the saved result, lines beside the total aside.
              */
             same_again: boolean;
             /**
