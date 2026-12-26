@@ -40,11 +40,16 @@ def test_figures_that_fit_raise_no_doubt():
 
 
 @pytest.mark.parametrize(("changes", "doubted", "why"), [
-    ({"co2": 40}, {"co2", "mwh"}, "0.0004 t of CO2 for each MWh"), ({"co2": 40e6}, {"co2", "mwh"}, "4e+02 t of CO2 for each MWh"),
-    ({"power": 40_000}, {"mwh", "mw"}, "0.0% of full power"), ({"power": 0.04}, {"mwh", "mw"}, "of full power")])
-def test_a_unit_read_a_thousand_times_wrong_is_noticed(changes, doubted, why):
+    ({"co2": 40e6}, {"co2", "mwh"}, "4e+02 t of CO2 for each MWh"),
+    ({"power": 0.04}, {"mwh", "mw"}, "of full power")])
+def test_a_unit_that_makes_the_impact_a_thousand_times_too_large_is_noticed(changes, doubted, why):
     found = _doubts(*_plant(**changes))
     assert set(found) == doubted and all(why in w for w in found.values())
+
+
+@pytest.mark.parametrize("figures", [_plant(co2=40), _plant(power=200), [_figure(value=4)]])
+def test_a_figure_that_looks_small_is_no_doubt(figures):
+    assert _doubts(*figures) == {}
 
 
 def test_the_financed_part_beside_the_energy_of_whole_plants_may_look_small():
@@ -55,11 +60,9 @@ def test_a_field_named_twice_for_a_project_is_not_compared():
     assert _doubts(*_plant(co2=40, allocated_amount=1e6), _figure("re_generation", 1, ref="more", label="Wind"), _figure("re_capacity", 1, ref="mw2", label="Wind")) == {}
 
 
-def test_almost_no_tonnes_for_the_money_are_a_doubt_and_still_count():
-    figure = _figure(value=4)
-    assert _doubts(figure) == {"f": "Less than 0.05 t per EUR 1 million"}
-    (bond,) = calculate(_input([figure])).bonds
-    assert (bond.state, bond.doubtful) == ("counted", 1)
+def test_a_figure_in_doubt_still_counts():
+    (bond,) = calculate(_input(_plant(co2=140_000))).bonds
+    assert (bond.state, bond.doubtful) == ("counted", 2)
 
 
 _PROMISE = _figure("promised_share", None, ref="promise", label="The framework", page=9)
@@ -157,9 +160,11 @@ def test_the_package_for_auditors_holds_what_was_saved_with_checksums(client):
 
 
 def test_a_bond_shows_which_figure_to_look_at_again(client):
-    service.import_package(_package(value=4), "ana")
+    package = _package()
+    package.figures[0].allocated_amount = package.figures[0].reference_amount = 50e6
+    service.import_package(package, "ana")
     pool = client.get(f"{API}/bonds/{_bond_id(client)}").json()["pools"][0]
-    assert (pool["allocated_share"], pool["figures"][0]["not_counted"], pool["figures"][0]["doubt"]) == (1, None, "Less than 0.05 t per EUR 1 million")
+    assert (pool["allocated_share"], pool["figures"][0]["not_counted"], pool["figures"][0]["doubt"]) == (1, None, "The allocated proceeds of the bonds are 2 times the amount the figure relates to")
 
 
 def _bond_id(client) -> str:

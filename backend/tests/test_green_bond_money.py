@@ -36,8 +36,8 @@ def test_shares_in_percent_are_not_compared_with_an_amount():
 
 
 @pytest.mark.parametrize(("level", "issued", "fits"), [
-    ("bond", {"EUR": 100e6}, True), ("bond", {"USD": 200e6}, True), ("bond", {"EUR": 104e6}, True), ("bond", {"EUR": 50e6}, False), ("bond", {"EUR": 1e9}, False),
-    ("portfolio", {"EUR": 10e6}, True), ("portfolio", {"EUR": 60e6, "USD": 80e6}, True), ("portfolio", {"EUR": 200e6}, False), ("portfolio", {"EUR": 0.1e6}, False),
+    ("bond", {"EUR": 100e6}, True), ("bond", {"USD": 200e6}, True), ("bond", {"EUR": 104e6}, True), ("bond", {"EUR": 50e6}, True), ("bond", {"EUR": 1e9}, False),
+    ("portfolio", {"EUR": 10e6}, True), ("portfolio", {"EUR": 60e6, "USD": 80e6}, True), ("portfolio", {"EUR": 200e6}, False), ("portfolio", {"EUR": 0.1e6}, True),
     ("portfolio", {}, True), ("portfolio", {"SEK": 1e9}, True),
 ])
 def test_the_bonds_of_a_report_never_get_more_than_it_reports(level, issued, fits):

@@ -1,9 +1,9 @@
-"""Whether the figures of a report fit together. A doubt excludes nothing by itself: it says what does not fit and which other reading
-would, so that a second look searches the report for exactly that, and a person decides what the report leaves open."""
+"""Whether the figures of a report fit together. The limits stand against too much impact, never against too little. A doubt
+excludes nothing by itself: it says what does not fit and which other reading would, so that a second look searches the report for
+exactly that, and a person decides what the report leaves open."""
 
 from __future__ import annotations
 
-import math
 import re
 from collections import defaultdict
 from collections.abc import Iterator
@@ -11,10 +11,9 @@ from collections.abc import Iterator
 from arp.domains.argus.green_bonds.frame import (
     HOURS,
     MOST_SAVED_PER_M2,
-    TONNES_PER_MWH,
-    TONNES_PER_MWH_SAVED,
-    cost_per_mw,
-    hours_at_full_power,
+    MOST_TONNES_PER_MWH,
+    least_cost_per_mw,
+    most_hours_at_full_power,
     technology_of,
 )
 from arp.domains.argus.green_bonds.model import Figure, Pool, Rules
@@ -22,7 +21,6 @@ from arp.domains.argus.green_bonds.money import money_doubts
 from arp.extraction.second_look import OpenPoint
 
 MILLION = 1e6
-LEAST_PER_MILLION = 0.05  # tonnes a year; the lowest of the figures checked by hand, 0.09, lies above it
 LIFETIME = (2, 60)  # years a figure for several years can cover
 _BUILDINGS = re.compile(r"building|housing|residential|office|homes?\b|real estate|mortgage", re.I)
 PROMISED_SHARE = "promised_share"  # field of a statement: the framework or its review says that only the financed part is reported
@@ -56,10 +54,6 @@ def doubts(pool: Pool, eur_per_unit: dict[str, float]) -> dict[str, str]:
                 found.setdefault(f.ref, why)
     for f, why in money_doubts(pool, eur_per_unit):
         found.setdefault(f.ref, why)
-    for f in pool.figures:
-        least = tonnes_per_million(f, eur_per_unit) if f.field == "ghg_avoided" and f.value else None
-        if least is not None and least < LEAST_PER_MILLION:
-            found.setdefault(f.ref, f"Less than {LEAST_PER_MILLION} t per EUR 1 million")
     for f, why in _against_the_framework(pool):
         found.setdefault(f.ref, why)
     return found
@@ -106,50 +100,41 @@ def _same_projects(pool: Pool) -> list[Own]:
 
 def _misfits(own: Own, eur_per_unit: dict[str, float]) -> Iterator[Misfit]:
     co2, energy, power, saved, area = (own.get(name) for name in ("ghg_avoided", "re_generation", "re_capacity", "energy_savings", "certified_area_m2"))
-    if co2 and (of := energy or saved):
-        limits = TONNES_PER_MWH if energy else TONNES_PER_MWH_SAVED
-        if not _fits(co2, of, limits):
-            yield (co2, of), f"{co2.value / of.value:.2g} t of CO2 for each MWh; {limits[0]} to {limits[1]} is usual"
+    if co2 and (of := energy or saved) and _too_much(co2, of, MOST_TONNES_PER_MWH):
+        yield (co2, of), f"{co2.value / of.value:.2g} t of CO2 for each MWh; no grid avoids more than {MOST_TONNES_PER_MWH}"
     if saved and area and saved.value * 1000 / area.value > MOST_SAVED_PER_M2:
         yield (saved, area), f"{saved.value * 1000 / area.value:,.0f} kWh saved for each m²; not even the worst buildings use more than {MOST_SAVED_PER_M2}"
     if power:
         yield from _plant_misfits(power, energy, eur_per_unit)
-    if energy and (bought := _energy_for_the_money(energy, eur_per_unit)):
-        least, most = bought
-        if energy.value > most and energy.whole_project is False and energy.yearly is not False:
-            yield (energy,), f"New {technology_of(energy.label or '').name} for this money can generate at most {most:,.0f} MWh a year"
-        elif energy.value < least:
-            yield (energy,), f"New {technology_of(energy.label or '').name} for this money generates at least {least:,.0f} MWh a year"
+    if energy and energy.whole_project is False and energy.yearly is not False and (most := _most_energy_for_the_money(energy, eur_per_unit)) and energy.value > most:
+        yield (energy,), f"New {technology_of(energy.label or '').name} for this money can generate at most {most:,.0f} MWh a year"
 
 
 def _plant_misfits(power: Figure, energy: Figure | None, eur_per_unit: dict[str, float]) -> Iterator[Misfit]:
     technology = technology_of(power.label or "")
-    hours = hours_at_full_power(technology)
-    if energy and not _fits(energy, power, hours):
-        usual = f"{hours[0] / HOURS:.0%} to {hours[1] / HOURS:.0%} is usual for {technology.name}"
-        yield (energy, power), f"The plants would run at {energy.value / (power.value * HOURS):.1%} of full power; {usual}"
-    cost, rate = cost_per_mw(technology, eur_per_unit.get("USD")), eur_per_unit.get(power.reference_currency or "")
-    if cost and rate and power.allocated_amount:
+    hours = most_hours_at_full_power(technology)
+    if energy and _too_much(energy, power, hours):
+        yield (energy, power), f"The plants would run at {energy.value / (power.value * HOURS):.1%} of full power; {technology.name} reaches at most {hours / HOURS:.0%}"
+    cost, rate = least_cost_per_mw(technology, eur_per_unit.get("USD")), eur_per_unit.get(power.reference_currency or "")
+    if cost and rate and power.allocated_amount and power.whole_project is False:
         paid = power.allocated_amount * rate / power.value
-        if (paid < cost[0] and power.whole_project is False) or paid > cost[1]:
-            yield (power,), f"EUR {paid / MILLION:,.2f} million for each MW; building {technology.name} costs {cost[0] / MILLION:.2f} to {cost[1] / MILLION:.2f}"
+        if paid < cost:
+            yield (power,), f"EUR {paid / MILLION:,.2f} million for each MW; building {technology.name} costs at least {cost / MILLION:.2f}"
 
 
-def _energy_for_the_money(energy: Figure, eur_per_unit: dict[str, float]) -> tuple[float, float] | None:
-    """MWh a year of the plants the amount can pay for: the dearest at the worst place, and the cheapest at the best."""
+def _most_energy_for_the_money(energy: Figure, eur_per_unit: dict[str, float]) -> float | None:
+    """MWh a year of the plants the amount can pay for: the cheapest at the best place."""
     technology, rate = technology_of(energy.label or ""), eur_per_unit.get(energy.reference_currency or "")
-    cost, (low, high) = cost_per_mw(technology, eur_per_unit.get("USD")), hours_at_full_power(technology)
+    cost = least_cost_per_mw(technology, eur_per_unit.get("USD"))
     if not cost or not rate or not energy.allocated_amount:
         return None
-    paid = energy.allocated_amount * rate
-    return paid / cost[1] * low, paid / cost[0] * high
+    return energy.allocated_amount * rate / cost * most_hours_at_full_power(technology)
 
 
-def _fits(a: Figure, b: Figure, usual: tuple[float, float]) -> bool:
-    """Whether a / b lies in the usual range, given what each figure stands for: one year or several, whole plants or a financed part."""
-    low, high = usual
+def _too_much(a: Figure, b: Figure, most: float) -> bool:
+    """Whether a / b lies above the limit, given what each figure stands for: one year or several, whole plants or a financed part."""
     if (a.yearly is False) != (several := b.yearly is False and b.field != "re_capacity"):
-        low, high = (low / LIFETIME[1], high / LIFETIME[0]) if several else (low * LIFETIME[0], high * LIFETIME[1])
-    if a.whole_project != b.whole_project:
-        low, high = low if a.whole_project and not a.financing_share else 0, high if b.whole_project else math.inf
-    return low <= a.value / b.value <= high
+        most = most / LIFETIME[0] if several else most * LIFETIME[1]
+    if a.whole_project != b.whole_project and not b.whole_project:
+        return False
+    return a.value / b.value > most

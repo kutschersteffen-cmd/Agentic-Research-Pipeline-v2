@@ -8,7 +8,6 @@ from arp.domains.argus.green_bonds.model import Figure, Pool, Position
 
 SAME = 0.01  # rounding: in 51 reports the uses add up to 99.4 to 100.2 % of the printed amount
 SAME_BOND = 0.05  # a report relates to the net proceeds, a bond is known by its nominal, and the rates of two days differ
-SMALLEST_PART = 0.005  # of a pool: the smallest that the bonds of one issuer in a list make up is 6.6 %
 USUAL_PRICE = (0.4, 1.6)  # of the nominal; long bonds with a low coupon stand at 0.68
 
 
@@ -48,10 +47,9 @@ def _bonds_and_reference(pool: Pool, eur_per_unit: dict[str, float]) -> Iterator
     if not pool.issued or not all(currency in eur_per_unit for currency in pool.issued):
         return
     bonds = sum(size * eur_per_unit[currency] for currency, size in pool.issued.items()) * pool.allocated_share
-    low = 1 - SAME_BOND if pool.level == "bond" else SMALLEST_PART
     for f in pool.figures:
         rate = eur_per_unit.get(f.reference_currency or "")
-        if f.reference_amount and rate and not low <= (part := bonds / (f.reference_amount * rate)) <= 1 + SAME_BOND:
+        if f.reference_amount and rate and (part := bonds / (f.reference_amount * rate)) > 1 + SAME_BOND:
             yield f, f"The allocated proceeds of the bonds are {part:.3g} times the amount the figure relates to"
 
 

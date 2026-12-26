@@ -39,7 +39,7 @@ def test_plants_far_too_cheap_are_whole_plants_and_not_the_financed_part():
     assert _checked(_of("re_capacity", 2000, whole_project=True))[0] == {}
 
 
-@pytest.mark.parametrize(("label", "hours", "fits"), [("Solar", 1200, True), ("Solar", 4500, False), ("Offshore wind", 4500, True), ("Onshore wind", 1000, False), ("Renewables", 4500, True)])
+@pytest.mark.parametrize(("label", "hours", "fits"), [("Solar", 1200, True), ("Solar", 4500, False), ("Offshore wind", 4500, True), ("Onshore wind", 1000, True), ("Onshore wind", 8000, False), ("Renewables", 4500, True)])
 def test_the_hours_at_full_power_depend_on_the_technology(label, hours, fits):
     assert (_checked(_of("re_capacity", 50, label), _of("re_generation", 50 * hours, label))[0] == {}) == fits
 
