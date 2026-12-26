@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from arp.domains.argus.green_bonds.checks import MILLION, doubts, highest_believed, tonnes_per_million
+from arp.domains.argus.green_bonds.checks import MILLION, doubts, highest_believed, per_million
 from arp.domains.argus.green_bonds.derived import derived_of
 from arp.domains.argus.green_bonds.environmental_goals import goal_figures_of, goal_shares, goals_of, main_goal
 from arp.domains.argus.green_bonds.model import (
@@ -88,7 +88,7 @@ def held_part(figure: Figure, pool: Pool, held_eur: float, eur_per_unit: dict[st
 
 
 def _above_belief(figure: Figure, rules: Rules, eur_per_unit: dict[str, float]) -> bool:
-    tonnes = tonnes_per_million(figure, eur_per_unit) if figure.field == "ghg_avoided" else None
+    tonnes = per_million(figure, eur_per_unit) if figure.field == "ghg_avoided" else None
     return tonnes is not None and tonnes > highest_believed(figure, rules)
 
 

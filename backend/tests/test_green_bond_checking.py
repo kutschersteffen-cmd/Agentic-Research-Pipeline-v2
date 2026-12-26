@@ -54,6 +54,13 @@ def test_a_building_cannot_save_more_energy_than_the_worst_buildings_use():
     assert _checked(area, _of("energy_savings", 1000, "Offices"))[0] == {} and set(_checked(area, _of("energy_savings", 1_000_000, "Offices"))[0]) == {"certified_area_m2", "energy_savings"}
 
 
+def test_the_money_can_save_only_so_much_energy():
+    assert _checked(_of("energy_savings", 300_000, "Efficient lighting"))[0] == {}
+    found, readings = _checked(_of("energy_savings", 1_000_000, "Efficient lighting"))
+    assert "10,000 MWh saved a year for each EUR 1 million" in found["energy_savings"] and ("unit", "1,000 times smaller") in readings["energy_savings"]
+    assert _checked(_of("energy_savings", 1_000_000, "Efficient lighting", whole_project=True))[0] == {}
+
+
 # The reports
 
 

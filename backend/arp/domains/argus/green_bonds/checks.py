@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from arp.domains.argus.green_bonds.frame import (
     HOURS,
     MOST_SAVED_PER_M2,
+    MOST_SAVED_PER_MILLION,
     MOST_TONNES_PER_MWH,
     least_cost_per_mw,
     most_hours_at_full_power,
@@ -30,8 +31,8 @@ Own = dict[str, Figure]  # field -> the figure of one group of projects and year
 Misfit = tuple[tuple[Figure, ...], str]
 
 
-def tonnes_per_million(figure: Figure, eur_per_unit: dict[str, float]) -> float | None:
-    """Tonnes for each EUR 1 million behind the figure; without an amount of its own, the whole one it relates to."""
+def per_million(figure: Figure, eur_per_unit: dict[str, float]) -> float | None:
+    """The figure for each EUR 1 million behind it; without an amount of its own, the whole one it relates to."""
     amount = figure.allocated_amount or figure.reference_amount
     rate = eur_per_unit.get(figure.reference_currency or "")
     if not amount or not rate or figure.value is None:
@@ -104,6 +105,9 @@ def _misfits(own: Own, eur_per_unit: dict[str, float]) -> Iterator[Misfit]:
         yield (co2, of), f"{co2.value / of.value:.2g} t of CO2 for each MWh; no grid avoids more than {MOST_TONNES_PER_MWH}"
     if saved and area and saved.value * 1000 / area.value > MOST_SAVED_PER_M2:
         yield (saved, area), f"{saved.value * 1000 / area.value:,.0f} kWh saved for each m²; not even the worst buildings use more than {MOST_SAVED_PER_M2}"
+    part_of_the_money = saved and saved.yearly is not False and (saved.whole_project is False or saved.financing_share)
+    if part_of_the_money and (found := per_million(saved, eur_per_unit) or 0) > MOST_SAVED_PER_MILLION:
+        yield (saved,), f"{found:,.0f} MWh saved a year for each EUR 1 million; renovating buildings saves at most {MOST_SAVED_PER_MILLION:,.0f}"
     if power:
         yield from _plant_misfits(power, energy, eur_per_unit)
     if energy and energy.whole_project is False and energy.yearly is not False and (most := _most_energy_for_the_money(energy, eur_per_unit)) and energy.value > most:

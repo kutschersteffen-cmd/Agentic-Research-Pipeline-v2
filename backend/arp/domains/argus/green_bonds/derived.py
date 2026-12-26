@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 
-from arp.domains.argus.green_bonds.checks import highest_believed, tonnes_per_million
+from arp.domains.argus.green_bonds.checks import highest_believed, per_million
 from arp.domains.argus.green_bonds.model import CalculationInput, DerivedFigure, DerivedKind, Figure, Pool, Position
 from arp.domains.argus.green_bonds.rulebook import ENABLED
 
@@ -54,7 +54,7 @@ def derived_of(pool: Pool, position: Position, held_eur: float, data: Calculatio
         if not kind or not years or not rate or not f.reference_amount:
             continue
         yearly = f.value * (f.financing_share or 1) / years
-        if (tonnes_per_million(f, data.eur_per_unit) or 0) / years <= highest_believed(f, data.rules):
+        if (per_million(f, data.eur_per_unit) or 0) / years <= highest_believed(f, data.rules):
             out.append(DerivedFigure(
                 kind=kind, share_known=share_known(f), security_id=position.security_id, bond=position.name, ref=f.ref, label=f.label, stated=f.value,
                 years=years, yearly=yearly, amount=yearly * pool.allocated_share * held_eur / (f.reference_amount * rate), document=f.document, page=f.page))

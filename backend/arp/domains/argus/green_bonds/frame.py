@@ -43,6 +43,10 @@ MOST_TONNES_PER_MWH = 1.35
 # kWh a year and m². German energy certificates (GEG, Anlage 10) class homes from A+, up to 30, to H, above 250. Twice that stands for
 # the worst buildings, and no refurbishment saves more than a building used.
 MOST_SAVED_PER_M2 = 500
+# MWh a year for each EUR 1 million. European Commission, Comprehensive study of building energy renovation activities (November 2019),
+# Tables 5, 8, 11 and 13, pages 23, 27, 31 and 34 of the file: primary energy saved for the money in light, medium and deep renovations
+# of 27 countries, 2012 to 2016. The 95th percentile of the 158 values is 2,448; the average deep renovation of homes saves 557.
+MOST_SAVED_PER_MILLION = 2448 * MARGIN
 
 
 def technology_of(text: str) -> Technology:
