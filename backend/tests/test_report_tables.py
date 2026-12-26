@@ -10,7 +10,7 @@ import pytest
 from arp.extraction import object_reading, page_evidence
 from arp.extraction.extractor_agent import PeriodValue
 from arp.extraction.object_reading import FactDraft, ObjectDraft, ObjectQuestion
-from arp.extraction.page_evidence import with_picture_pages, with_wide_reading
+from arp.extraction.page_evidence import MAX_WORDED_PAGES, with_picture_pages, with_wide_reading, with_worded_pages, worded_pages
 from arp.extraction.table_sums import misread_rows, printed_numbers
 from arp.normalise.currency import report_currency
 from arp.normalise.units import convert
@@ -171,6 +171,31 @@ def test_wide_reading_adds_the_pages_beside_a_page_found_and_those_with_figures(
     found = [page_evidence._page(doc, n) for n in (1, 2, 5)]
     assert [c.page for c in with_wide_reading(found, [doc])] == [1, 2, 5, 3, 4, 6, 8]
     assert with_wide_reading([], [doc]) == []
+
+
+@pytest.mark.parametrize(("text", "read"), [
+    ("Avoided emissions 12 ktCO2e in 2024 and 14 in 2025", True),  # the unit inside a longer one
+    ("AVOIDED 12 tco2 34 56", True),
+    ("Vermiedene Emissionen 12 14 tCO2 16", True),  # the beginning of a word
+    ("Avoided emissions 12 tCO2", False),  # one number
+    ("Avoided 12 14 16 tonnes", False),  # another unit
+    ("Unavoided 12 14 16 tCO2", False),  # not the beginning
+    ("Power of 12 14 16 MW avoided", True),
+    ("The 12 14 16 MWs avoided", False),  # two letters stand alone
+])
+def test_a_page_with_a_unit_a_word_and_numbers_is_read(text, read):
+    assert worded_pages(["Contents", text], ["tCO2", "MW"], ["avoid", "vermied"]) == ([2] if read else [])
+
+
+def test_worded_pages_join_what_the_search_found_once():
+    doc = _document(["Contents", "Avoided 12 14 16 tCO2", "text", "Avoided 1 2 3 tCO2"])
+    found = [page_evidence._page(doc, n) for n in (3, 2)]
+    assert [c.page for c in with_worded_pages(found, [doc], ["tCO2"], ["avoid"])] == [3, 2, 4]
+
+
+def test_a_long_report_keeps_the_pages_with_the_most_figures_in_order():
+    texts = ["Avoided 12 14 16 tCO2"] * 30 + ["Avoided 1,200 1,400 1,600 tCO2"] * MAX_WORDED_PAGES
+    assert worded_pages(texts, ["tCO2"], ["avoid"]) == list(range(31, 31 + MAX_WORDED_PAGES))
 
 
 # --- a table against its printed total ---

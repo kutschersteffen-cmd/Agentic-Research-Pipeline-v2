@@ -39919,6 +39919,16 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Page Units
+             * @description Units as reports print them, e.g. 'tCO2' or 'EUR'.
+             */
+            page_units?: string[];
+            /**
+             * Page Words
+             * @description Beginnings of words, in every language of the reports. With page_units, every page that prints one of the units, one of these words and some numbers is read, whatever the search finds.
+             */
+            page_words?: string[];
+            /**
              * Read Wide
              * @description Also read the pages beside each page found and those with the most figures: about two thirds more pages.
              * @default false

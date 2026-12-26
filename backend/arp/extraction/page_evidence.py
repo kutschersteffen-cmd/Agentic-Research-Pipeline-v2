@@ -24,7 +24,10 @@ PICTURE_SHARE = 0.2  # of the page's area
 CHART_STROKES = 100
 FIGURE_PAGES = 10  # per document
 MAX_UNITS = 5  # units on a page beyond which more of them say nothing new
+MIN_NUMBERS = 3  # on a page worth reading
+MAX_WORDED_PAGES = 60  # per document; only an annual report has more pages with units, words and numbers
 _FIGURE = re.compile(r"\d[\d.,]{2,}")
+_NUMBER = re.compile(r"\d[\d.,]*")
 _UNIT = re.compile(r"CO2|CO₂|tonnes|avoided|\b[kMG]Wh?\b|TWh|[€$£]|\b(?:EUR|USD|GBP)\b|million|\bmn\b", re.I)
 
 
@@ -82,6 +85,43 @@ def with_wide_reading(found: list[DocumentChunk], documents: list[SourceDocument
         if near:
             extra += [_page(doc, p) for p in sorted(near | _figure_pages(doc)) if (doc.doc_id, p) not in taken and 1 <= p <= len(page_starts(doc)) + 1]
     return [*found, *extra]
+
+
+def with_worded_pages(found: list[DocumentChunk], documents: list[SourceDocument], units: list[str], words: list[str]) -> list[DocumentChunk]:
+    """`found` plus every page that prints one of the units, one of the words and some numbers. No search has to rank such a
+    page high, so a table under an unusual title is read as well."""
+    taken = {(c.doc_id, c.page) for c in found if isinstance(c, PageChunk)}
+    pages = ((doc, page) for doc in documents for page in worded_pages(_page_texts(doc), units, words))
+    return [*found, *(_page(doc, page) for doc, page in pages if (doc.doc_id, page) not in taken)]
+
+
+def worded_pages(texts: list[str], units: list[str], words: list[str]) -> list[int]:
+    """The numbers of those pages, in order; of a long document the ones with the most figures, units and different words."""
+    unit, word = _any_of(units, whole=True), _any_of(words, whole=False)
+    weight: dict[int, tuple[int, int]] = {}
+    for page, text in enumerate(texts, 1):
+        numbers, printed, said = len(_NUMBER.findall(text)), len(unit.findall(text)), {m.casefold() for m in word.findall(text)}
+        if numbers >= MIN_NUMBERS and printed and said:
+            weight[page] = len(_FIGURE.findall(text)) * min(MAX_UNITS, printed), len(said)
+    def behind(page: int) -> int:  # how many pages have more figures and units, and how many more words
+        return sum(sum(other[i] > weight[page][i] for other in weight.values()) for i in (0, 1))
+
+    return sorted(sorted(weight, key=behind)[:MAX_WORDED_PAGES])
+
+
+def _any_of(terms: list[str], *, whole: bool) -> re.Pattern:
+    """A unit counts inside a longer one (tCO2 in ktCO2e), unless it has two letters; a word counts by its beginning."""
+    def pattern(term: str) -> str:
+        short = whole and len(term) < 3
+        start = r"(?<![^\W\d_])" if term[0].isalpha() and (short or not whole) else ""
+        return start + re.escape(term) + (r"(?![^\W\d_])" if short and term[-1].isalpha() else "")
+
+    return re.compile("|".join(map(pattern, terms)), re.IGNORECASE)
+
+
+def _page_texts(doc: SourceDocument) -> list[str]:
+    bounds = [0, *page_starts(doc), len(doc.full_text)]
+    return [doc.full_text[start:end] for start, end in zip(bounds, bounds[1:], strict=False)]
 
 
 def _figure_pages(doc: SourceDocument) -> set[int]:

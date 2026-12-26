@@ -6,8 +6,18 @@ import pytest
 from pydantic import ValidationError
 
 from arp.config import Settings
-from arp.extraction.object_reading import Answers, FactDraft, ObjectDraft, ObjectReading, ObjectSecondReading
+from arp.extraction.object_reading import (
+    MAX_BLOCKS,
+    Answers,
+    FactDraft,
+    ObjectDraft,
+    ObjectQuestion,
+    ObjectReading,
+    ObjectSecondReading,
+    read_objects,
+)
 from arp.extraction.object_rows import slug_of
+from arp.extraction.page_evidence import _page as _page_chunk
 from arp.extraction.pipeline import _extract_company
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
@@ -409,6 +419,23 @@ async def test_pages_with_images_whatever_the_reading_setting(fake_llm, tmp_path
     assert "[page=2 | doc_type=sustainability_report | image=1]" in llm.prompts[0]
     assert pages[1] in llm.prompts[0] and "web page" in llm.prompts[0]
     assert [len(i) for i in llm.images] == [1, 1] and llm.prompts[0] == llm.prompts[1]
+
+
+async def test_a_page_the_search_misses_is_read_for_its_unit_and_word(fake_llm):
+    table = "Rejets, Scope emissions 61.3 Mt CO2e, 60 en 2024, 59 en 2023"
+    pages = [_page("Scope 1 emissions"), *[_page("Contents")] * 3, _page(table)]
+    llm = fake_llm(_script([_object(_gross(quote=table, page=5))]))
+    worded = EMISSIONS.model_copy(update={"max_pages": 1, "page_units": ["CO2"], "page_words": ["rejet"]})
+    (row,) = await _run(llm, _schema(SCOPE1, types=(worded,)), _document(pages))
+    assert table in llm.prompts[0] and row.citations[0].page == 5 and _reasons(row) == []
+
+
+async def test_a_long_document_is_read_in_parts():
+    llm = _Models(lambda name, prompt: [])
+    question = ObjectQuestion("Acme", EMISSIONS, [SCOPE1], [])
+    doc = _document([_page(f"Page {n}") for n in range(1, MAX_BLOCKS + 3)])
+    reading = await read_objects(question, [_page_chunk(doc, n) for n in range(1, MAX_BLOCKS + 3)], llm)
+    assert [_blocks(p) for p in llm.prompts] == [MAX_BLOCKS, 2] and len(reading.usages) == 2
 
 
 async def test_no_page_no_call(fake_llm):  # AC-46

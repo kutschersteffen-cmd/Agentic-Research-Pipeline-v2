@@ -68661,6 +68661,26 @@
       "title": "Name",
       "type": "string"
      },
+     "page_units": {
+      "description": "Units as reports print them, e.g. 'tCO2' or 'EUR'.",
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 40,
+      "title": "Page Units",
+      "type": "array"
+     },
+     "page_words": {
+      "description": "Beginnings of words, in every language of the reports. With page_units, every page that prints one of the units, one of these words and some numbers is read, whatever the search finds.",
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 60,
+      "title": "Page Words",
+      "type": "array"
+     },
      "read_wide": {
       "default": false,
       "description": "Also read the pages beside each page found and those with the most figures: about two thirds more pages.",

@@ -4,6 +4,7 @@ and the answer, a list of objects with their facts. What the facts become is in 
 from __future__ import annotations
 
 import asyncio
+import itertools
 import logging
 from dataclasses import dataclass
 
@@ -20,6 +21,7 @@ from arp.extraction.page_evidence import (
     with_images,
     with_picture_pages,
     with_wide_reading,
+    with_worded_pages,
 )
 from arp.planning.doc_routing import same_kind
 from arp.platform.llm.base import LLMClient, LLMUsage
@@ -30,6 +32,7 @@ from arp.schemas.object_types import ObjectType
 logger = logging.getLogger(__name__)
 
 MAX_UNPAGED_PASSAGES = 24  # of all documents without pages together
+MAX_BLOCKS = 30  # of one call
 MAX_ANSWER_TOKENS = 32_768  # a long list of facts, each with its quote
 READING_SECONDS = 240  # a list too long for one answer: reading each half of the pages is faster than waiting longer
 
@@ -114,7 +117,9 @@ def object_evidence(object_type: ObjectType, documents: list[SourceDocument], se
     unpaged = [d for d in wanted if not d.page_breaks]
     pages = settings.model_copy(update={"evidence_max_pages": object_type.max_pages})
     found = ranked_pages(_search(object_type, paged, pages, passages_wanted(pages)), paged, pages)
-    if object_type.read_wide:
+    if object_type.page_units and object_type.page_words:
+        found = with_worded_pages(found, paged, object_type.page_units, object_type.page_words)
+    elif object_type.read_wide:
         found = with_wide_reading(found, paged)
     found = with_picture_pages(found, paged)
     return with_images([*found, *_search(object_type, unpaged, settings, MAX_UNPAGED_PASSAGES)], wanted)
@@ -153,7 +158,13 @@ def _prompt(question: ObjectQuestion, evidence: list[DocumentChunk]) -> str:
 async def read_objects(
     question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[ObjectReading] = ObjectReading,
 ) -> Reading:
-    """One reading of the evidence. When the call fails or its answer never fits, each half of the evidence is read once."""
+    """One reading of the evidence, in parts when it is long: a model skips lines when it reads a whole annual report at once."""
+    parts = await asyncio.gather(*(_read_part(question, list(part), llm, answer) for part in itertools.batched(evidence, MAX_BLOCKS)))
+    return Reading([o for p in parts for o in p.objects], [u for p in parts for u in p.usages], failed=sum(p.failed for p in parts))
+
+
+async def _read_part(question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[ObjectReading]) -> Reading:
+    """When the call fails or its answer never fits, each half of the part is read once."""
     whole = await _read(question, evidence, llm, answer)
     if whole:
         return Reading(whole[0].objects, [whole[1]])

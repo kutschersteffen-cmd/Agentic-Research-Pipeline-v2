@@ -37,6 +37,10 @@ class ObjectType(BaseModel):
     standard_refs: list[str] = Field(default_factory=list, description="Disclosure standards, e.g. 'ESRS E1-6'.")
     max_pages: int = Field(default=14, ge=1, le=20)
     read_wide: bool = Field(default=False, description="Also read the pages beside each page found and those with the most figures: about two thirds more pages.")
+    page_units: list[Query] = Field(default_factory=list, max_length=40, description="Units as reports print them, e.g. 'tCO2' or 'EUR'.")
+    page_words: list[Query] = Field(default_factory=list, max_length=60, description=(
+        "Beginnings of words, in every language of the reports. With page_units, every page that prints one of the units, one of these words "
+        "and some numbers is read, whatever the search finds."))
     dated: bool = Field(default=True, description="False: the facts have no reporting year of their own, as for a target.")
 
 
