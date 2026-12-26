@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
 import { Engagements } from "../src/features/stewardiq/engagements/Engagements";
 import { paletteItems } from "../src/lib/commandPalette";
+import { ScreenTitleContext } from "../src/lib/screenTitle";
 
 const show = (sub?: string) => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><Engagements sub={sub} /></MemoryRouter></QueryClientProvider>);
 
@@ -23,6 +24,12 @@ describe("thematic universes", () => {
     show("universes");
     expect((await screen.findByRole("heading", { level: 1, name: "Thematic universes" })).textContent).toBe("Thematic universes");
     expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Engagements" }).getAttribute("href")).toBe("#/engagements");
+  });
+  it("names the browser tab Thematic universes", async () => {
+    const reported: (string | null)[] = [];
+    render(<ScreenTitleContext.Provider value={(t) => reported.push(t)}><QueryClientProvider client={createQueryClient()}><MemoryRouter><Engagements sub="universes" /></MemoryRouter></QueryClientProvider></ScreenTitleContext.Provider>);
+    await screen.findByRole("heading", { level: 1, name: "Thematic universes" });
+    expect(reported).toContain("Thematic universes");
   });
   it("stands in the command palette", () => {
     expect(paletteItems([], []).find((i) => i.label === "Thematic universes")?.href).toBe("#/engagements/universes");

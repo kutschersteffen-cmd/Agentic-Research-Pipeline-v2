@@ -36,7 +36,7 @@ export function Engagements({ sub, rest = [], search = "" }: { sub: string | und
   if (sub !== "universes") return <OneEngagement key={sub} id={sub} view={rest[0]} />;
   return (
     <section className="page scr scr-page eng-page st-meridian">
-      <ScreenHead title="Thematic universes" above={[{ label: "Engagements", href: "#/engagements" }]} aside={<a className="st-ghost" href="#/proxybeacon/analytics">Proxy Desk</a>} />
+      <ScreenHead reportTitle title="Thematic universes" above={[{ label: "Engagements", href: "#/engagements" }]} aside={<a className="st-ghost" href="#/proxybeacon/analytics">Proxy Desk</a>} />
       <UniversesTab />
     </section>
   );
