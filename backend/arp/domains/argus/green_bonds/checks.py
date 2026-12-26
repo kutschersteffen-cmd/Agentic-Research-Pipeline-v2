@@ -4,6 +4,7 @@ would, so that a second look searches the report for exactly that, and a person 
 from __future__ import annotations
 
 import math
+import re
 from collections import defaultdict
 from collections.abc import Iterator
 
@@ -16,13 +17,14 @@ from arp.domains.argus.green_bonds.frame import (
     hours_at_full_power,
     technology_of,
 )
-from arp.domains.argus.green_bonds.model import Figure, Pool
+from arp.domains.argus.green_bonds.model import Figure, Pool, Rules
 from arp.domains.argus.green_bonds.money import money_doubts
 from arp.extraction.second_look import OpenPoint
 
 MILLION = 1e6
 LEAST_PER_MILLION = 0.05  # tonnes a year; the lowest of the figures checked by hand, 0.09, lies above it
 LIFETIME = (2, 60)  # years a figure for several years can cover
+_BUILDINGS = re.compile(r"building|housing|residential|office|homes?\b|real estate|mortgage", re.I)
 SLIP = 1000  # a unit read wrong: kWh for MWh, kt for t
 
 Own = dict[str, Figure]  # field -> the figure of one group of projects and year
@@ -36,6 +38,12 @@ def tonnes_per_million(figure: Figure, eur_per_unit: dict[str, float]) -> float 
     if not amount or not rate or figure.value is None:
         return None
     return figure.value * (figure.financing_share or 1) / (amount * rate) * MILLION
+
+
+def highest_believed(figure: Figure, rules: Rules) -> float:
+    """Tonnes a year for each EUR 1 million above which the figure is not believed."""
+    buildings = _BUILDINGS.search(f"{figure.category or ''} {figure.label or ''}")
+    return rules.highest_avoided_per_million_buildings if buildings else rules.highest_avoided_per_million
 
 
 def doubts(pool: Pool, eur_per_unit: dict[str, float]) -> dict[str, str]:

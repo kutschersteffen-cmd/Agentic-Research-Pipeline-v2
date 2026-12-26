@@ -30,7 +30,7 @@ function Figures({ figures }: { figures: ReportedFigure[] }) {
             {shown.map((f) => (
               <tr key={f.ref}>
                 <td>{fieldName(f.field)}<small className="muted gbo-under">{about(f)}</small></td>
-                <td className="gbo-num"><span className="mono">{valueText(f)}</span>{measured(f) && <small className="muted gbo-under">{f.not_counted ? `Not counted: ${f.not_counted}` : `Counted, for ${f.reference_currency} ${millions(f.reference_amount!)}`}</small>}{f.doubt && !f.not_counted && <small className="gbo-under" data-need>Look again: {f.doubt}</small>}</td>
+                <td className="gbo-num"><span className="mono">{valueText(f)}</span>{measured(f) && <small className="muted gbo-under">{f.not_counted ? `Not counted: ${f.not_counted}` : `Counted, for ${f.reference_currency} ${millions(f.reference_amount!)}`}</small>}{f.rule && <small className="muted gbo-under">Rule {f.rule.number}: {f.rule.source}</small>}{f.doubt && !f.not_counted && <small className="gbo-under" data-need>Look again: {f.doubt}</small>}</td>
                 <td>{f.document_url ? <a href={f.document_url} target="_blank" rel="noreferrer">Page {f.page}</a> : `Page ${f.page}`}<small className="muted gbo-under">{f.quote ? `“${f.quote}”` : "Read from a picture on the page"}</small></td>
               </tr>
             ))}

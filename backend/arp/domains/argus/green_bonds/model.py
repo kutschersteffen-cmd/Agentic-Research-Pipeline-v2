@@ -10,6 +10,7 @@ Level = Literal["bond", "issue_year", "portfolio"]
 ReportState = Literal["read", "not_accessible", "not_found"]
 Relation = Literal["covers", "older_bond"]
 Measure = Literal["ghg_avoided", "re_capacity", "re_generation", "energy_savings"]
+DerivedKind = Literal["average", "upper_limit", "enabled"]
 BondState = Literal["counted", "not_usable", "not_reported", "older_bond_only", "not_accessible", "not_found", "not_read"]
 
 MEASURES: tuple[Measure, ...] = ("ghg_avoided", "re_capacity", "re_generation", "energy_savings")
@@ -144,14 +145,17 @@ class StateCount(BaseModel):
 
 
 class DerivedFigure(BaseModel):
-    """A figure over several years, divided by the years of its period. The report does not state the yearly value."""
+    """Avoided CO2 a year beside the total: an average over the years of a period, an upper limit where the report does not say
+    which part of the projects is financed, or CO2 that others avoid whom the projects connect."""
 
+    kind: DerivedKind
+    share_known: bool = Field(description="False: the whole projects are taken, so the amount is an upper limit.")
     security_id: str
     bond: str
     ref: str
     label: str | None
-    stated: float = Field(description="As the report gives it, for the whole period.")
-    years: float
+    stated: float = Field(description="As the report gives it, for its whole period.")
+    years: float = Field(description="The years of the printed period; 1 for a yearly figure.")
     yearly: float
     amount: float = Field(description="Tonnes a year for the nominal held.")
     document: str
@@ -177,4 +181,4 @@ class ImpactResult(BaseModel):
     uses: list[PortfolioPart]
     regions: list[PortfolioPart]
     bonds: list[BondResult]
-    derived: list[DerivedFigure] = Field(default=[], description="Avoided CO2 a year derived from figures over several years; in no total.")
+    derived: list[DerivedFigure] = Field(default=[], description="Avoided CO2 a year that is no plain yearly figure of the financed part; in no total.")

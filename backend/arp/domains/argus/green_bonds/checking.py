@@ -19,6 +19,7 @@ from arp.domains.argus.green_bonds.checks import doubts, open_points
 from arp.domains.argus.green_bonds.intake import write_figures
 from arp.domains.argus.green_bonds.model import MEASURES, CalculationInput, Figure, Level, Pool
 from arp.domains.argus.green_bonds.package import FigureEntry
+from arp.domains.argus.green_bonds.rulebook import WRONG
 from arp.domains.argus.projects.store import Conflict, NotFound
 from arp.extraction.second_look import OpenPoint, Report, SecondLook, printed_as, said_at_the_figure, second_look
 
@@ -100,7 +101,7 @@ def confirm(session: Session, figure_id: int, value: float | None, wrong: str | 
     if _newest(session, row.ref) is not row:
         raise Conflict("Someone corrected this figure in the meantime. Load the list again.")
     if wrong:
-        _next_version(session, row, {"left_out": f"Not right on the page: {wrong}"}, by)
+        _next_version(session, row, {"left_out": f"{WRONG} {wrong}"}, by)
         return
     note, version = None, row.version
     if value is not None and value != row.value:

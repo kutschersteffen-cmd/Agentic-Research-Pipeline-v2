@@ -31553,7 +31553,7 @@
     "type": "object"
    },
    "DerivedFigure": {
-    "description": "A figure over several years, divided by the years of its period. The report does not state the yearly value.",
+    "description": "Avoided CO2 a year beside the total: an average over the years of a period, an upper limit where the report does not say\nwhich part of the projects is financed, or CO2 that others avoid whom the projects connect.",
     "properties": {
      "amount": {
       "description": "Tonnes a year for the nominal held.",
@@ -31566,6 +31566,15 @@
      },
      "document": {
       "title": "Document",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "average",
+       "upper_limit",
+       "enabled"
+      ],
+      "title": "Kind",
       "type": "string"
      },
      "label": {
@@ -31591,8 +31600,13 @@
       "title": "Security Id",
       "type": "string"
      },
+     "share_known": {
+      "description": "False: the whole projects are taken, so the amount is an upper limit.",
+      "title": "Share Known",
+      "type": "boolean"
+     },
      "stated": {
-      "description": "As the report gives it, for the whole period.",
+      "description": "As the report gives it, for its whole period.",
       "title": "Stated",
       "type": "number"
      },
@@ -31601,11 +31615,14 @@
       "type": "number"
      },
      "years": {
+      "description": "The years of the printed period; 1 for a yearly figure.",
       "title": "Years",
       "type": "number"
      }
     },
     "required": [
+     "kind",
+     "share_known",
      "security_id",
      "bond",
      "ref",
@@ -31650,7 +31667,7 @@
      },
      "derived": {
       "default": [],
-      "description": "Avoided CO2 a year derived from figures over several years; in no total.",
+      "description": "Avoided CO2 a year that is no plain yearly figure of the financed part; in no total.",
       "items": {
        "$ref": "#/components/schemas/DerivedFigure"
       },
@@ -32041,6 +32058,39 @@
      "per_million"
     ],
     "title": "SavedCalculation",
+    "type": "object"
+   },
+   "Rule": {
+    "properties": {
+     "number": {
+      "title": "Number",
+      "type": "integer"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "then": {
+      "enum": [
+       "counts",
+       "own_line",
+       "stays_out"
+      ],
+      "title": "Then",
+      "type": "string"
+     },
+     "when": {
+      "title": "When",
+      "type": "string"
+     }
+    },
+    "required": [
+     "number",
+     "when",
+     "then",
+     "source"
+    ],
+    "title": "Rule",
     "type": "object"
    },
    "AddedList": {
@@ -32530,6 +32580,17 @@
       ],
       "title": "Region"
      },
+     "rule": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Rule"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The rule of the rulebook that keeps the figure out of the total."
+     },
      "second_look": {
       "anyOf": [
        {
@@ -32634,7 +32695,8 @@
      "page",
      "quote",
      "not_counted",
-     "doubt"
+     "doubt",
+     "rule"
     ],
     "title": "ReportedFigure",
     "type": "object"

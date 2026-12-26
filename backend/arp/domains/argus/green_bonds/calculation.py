@@ -7,10 +7,9 @@ reported, never as zero."""
 
 from __future__ import annotations
 
-import re
 from collections import defaultdict
 
-from arp.domains.argus.green_bonds.checks import MILLION, doubts, tonnes_per_million
+from arp.domains.argus.green_bonds.checks import MILLION, doubts, highest_believed, tonnes_per_million
 from arp.domains.argus.green_bonds.derived import derived_of
 from arp.domains.argus.green_bonds.model import (
     MEASURES,
@@ -31,10 +30,10 @@ from arp.domains.argus.green_bonds.model import (
     Total,
 )
 from arp.domains.argus.green_bonds.money import position_doubt
+from arp.domains.argus.green_bonds.rulebook import NO_AMOUNT, NO_RATE, OTHER_AMOUNT, SEVERAL_YEARS, SHARE_UNKNOWN, TOO_MUCH
 from arp.domains.argus.green_bonds.shares import regions_of, uses_of
 
 ROUNDING = 1.02  # printed amounts of projects add up to a little more than their printed total
-_BUILDINGS = re.compile(r"building|housing|residential|office|homes?\b|real estate|mortgage", re.I)
 
 
 def why_not_counted(figure: Figure, rules: Rules, eur_per_unit: dict[str, float]) -> str | None:
@@ -42,15 +41,15 @@ def why_not_counted(figure: Figure, rules: Rules, eur_per_unit: dict[str, float]
     if figure.left_out:
         return figure.left_out
     if figure.value is None or not figure.reference_amount or not figure.reference_currency:
-        return "The report gives no amount the figure relates to"
+        return NO_AMOUNT
     if figure.yearly is False and figure.field != "re_capacity":  # installed capacity is a stock, not a yearly flow
-        return "The figure covers several years"
+        return SEVERAL_YEARS
     if figure.whole_project is not False and not figure.financing_share:
-        return "The report does not say which part of the project is financed"
+        return SHARE_UNKNOWN
     if figure.reference_currency not in eur_per_unit:
-        return f"No exchange rate for {figure.reference_currency}"
+        return f"{NO_RATE} {figure.reference_currency}"
     if _above_belief(figure, rules, eur_per_unit):
-        return f"More than {_highest(figure, rules):,.0f} t per EUR 1 million"
+        return f"{TOO_MUCH} {highest_believed(figure, rules):,.0f} t per EUR 1 million"
     return None
 
 
@@ -67,7 +66,7 @@ def not_counted(pool: Pool, rules: Rules, eur_per_unit: dict[str, float]) -> dic
     for (_, reference, currency), figures in related.items():
         projects = sum(f.allocated_amount or 0 for f in figures) or (_spent(pool, currency) if one_amount else 0)
         if projects > ROUNDING * reference:
-            reasons |= {f.ref: "The projects cost more than the amount the figure relates to" for f in figures}
+            reasons |= {f.ref: OTHER_AMOUNT for f in figures}
     return reasons
 
 
@@ -86,12 +85,7 @@ def held_part(figure: Figure, pool: Pool, held_eur: float, eur_per_unit: dict[st
 
 def _above_belief(figure: Figure, rules: Rules, eur_per_unit: dict[str, float]) -> bool:
     tonnes = tonnes_per_million(figure, eur_per_unit) if figure.field == "ghg_avoided" else None
-    return tonnes is not None and tonnes > _highest(figure, rules)
-
-
-def _highest(figure: Figure, rules: Rules) -> float:
-    buildings = _BUILDINGS.search(f"{figure.category or ''} {figure.label or ''}")
-    return rules.highest_avoided_per_million_buildings if buildings else rules.highest_avoided_per_million
+    return tonnes is not None and tonnes > highest_believed(figure, rules)
 
 
 def counted_figures(pool: Pool, field: Measure, data: CalculationInput) -> list[Figure]:
@@ -158,14 +152,15 @@ def _bond(position: Position, data: CalculationInput) -> BondResult:
 
 
 def _derived(bonds: list[BondResult], data: CalculationInput) -> list[DerivedFigure]:
-    """Only of bonds that have no avoided CO2 in the total, so nobody adds up two answers about the same money."""
+    """What the reports about the bonds say beside the total. Two reports about the same bond are never added up."""
     positions = {p.security_id: p for p in data.positions}
     out: list[DerivedFigure] = []
     for bond in bonds:
         position, rate = positions[bond.security_id], data.eur_per_unit.get(bond.currency)
         covering = [data.pools[link.pool_id] for link in position.pools if link.relation == "covers"]
-        if rate and bond.state != "counted":
-            out += next((found for p in covering if (found := derived_of(p, position, position.nominal * rate, data))), [])
+        if rate:
+            counted = bond.state == "counted"
+            out += next((found for p in covering if (found := derived_of(p, position, position.nominal * rate, data, counted))), [])
     return out
 
 

@@ -10,6 +10,7 @@ from collections.abc import Iterable
 
 from pydantic import BaseModel
 
+from arp.domains.argus.green_bonds import rulebook
 from arp.domains.argus.green_bonds.model import Level
 from arp.domains.argus.green_bonds.package import FigureEntry, Package, PoolBondEntry, PoolEntry
 from arp.schemas.common import Citation
@@ -18,9 +19,9 @@ from arp.schemas.datapoints import ExtractedField
 IMPACT = {"gbf_avoided_co2": "ghg_avoided", "gbf_capacity": "re_capacity", "gbf_generation": "re_generation", "gbf_energy_savings": "energy_savings"}
 REFERENCES = ("gbf_reference_amount", "gbf_eligible_assets", "gbf_allocated")  # the first the report states
 EFFECTS = {  # what a CO2 figure can be other than avoided
-    "stored": "The CO2 is stored, not avoided",
-    "emitted": "The projects emit this CO2",
-    "enabled": "The CO2 is avoided by others whom the projects only connect",
+    "stored": rulebook.STORED,
+    "emitted": rulebook.EMITTED,
+    "enabled": rulebook.ENABLED,
 }
 SAME_SUM = 0.001  # of a total: how far its parts may miss it by rounding
 _ISIN = re.compile(r"\b[A-Z]{2}[A-Z0-9]{9}\d\b")
@@ -120,7 +121,7 @@ def _figures(rows: list[ExtractedField], pool_id: str) -> list[FigureEntry]:
                 whole_project={"financed": False, "whole_project": True}.get(answers.get("share", "")),
                 allocated_amount=named if row in counted and named else used.get(row.object_name), reference_amount=_amount(reference) if reference else None,
                 reference_currency=reference.canonical_unit if reference else None,
-                left_out="Part of another figure of the report" if row in doubled else _left_out(row, answers)))
+                left_out=rulebook.PART if row in doubled else _left_out(row, answers)))
     return figures
 
 
@@ -147,15 +148,15 @@ def _allocated_share(rows: list[ExtractedField]) -> float:
 
 def _left_out(row: ExtractedField, answers: dict[str, str]) -> str | None:
     if row.review_reasons:
-        return "The value waits for a person"
+        return rulebook.WAITS
     if "level" not in answers:
-        return "The report does not say which bonds the figure is for"
+        return rulebook.NO_LEVEL
     if row.field_id != "gbf_avoided_co2":
         return None
     if "effect" not in answers:
-        return "The report does not say whether the CO2 is avoided"
+        return rulebook.NO_EFFECT
     if "span" not in answers:
-        return "The report does not say whether the figure is for one year"
+        return rulebook.NO_SPAN
     return EFFECTS.get(answers["effect"])
 
 

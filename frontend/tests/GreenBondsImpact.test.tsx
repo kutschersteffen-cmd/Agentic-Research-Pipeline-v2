@@ -33,10 +33,10 @@ const CHANGES = { read_before: 0.4, read_after: 0.9, per_million_before: 0, per_
   bonds: [{ security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alpha", currency: "EUR", change: "new", nominal_before: null, nominal_after: 10e6, avoided_before: null, avoided_after: 100, state: "counted" },
     { security_id: "c", isin: "XS3", name: "Gamma 2027", issuer: "Gamma", currency: "EUR", change: "gone", nominal_before: 1e6, nominal_after: null, avoided_before: null, avoided_after: null, state: "not_read" }] } as unknown as Comparison;
 const figure = (over: Partial<ReportedFigure>): ReportedFigure => ({ ref: "f1", field: "ghg_avoided", value: 1000, value_text: null, unit: "tCO2e", category: null, region: null, label: null, reference_amount: 100e6, reference_currency: "EUR",
-  document: "alpha.pdf", document_url: "https://example.com/alpha.pdf#page=7", page: 7, quote: "1,000 t", not_counted: null, doubt: null, ...over }) as ReportedFigure;
+  document: "alpha.pdf", document_url: "https://example.com/alpha.pdf#page=7", page: 7, quote: "1,000 t", not_counted: null, rule: null, doubt: null, ...over }) as ReportedFigure;
 const DETAIL = { security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alpha", currency: "EUR", coupon_pct: 4, maturity: "2030-05-01", issue_size: 100e6, green_label: null, source: "Prospectus",
   held: [{ portfolio_id: "P", portfolio: "Fund P", as_of_date: "2026-06-30", nominal: 10e6 }],
-  pools: [{ name: "Alpha report", level: "bond", relation: "covers", allocated_share: 0.35, figures: [figure({ doubt: "0.003 t of CO2 for each MWh" }), figure({ ref: "f2", value: 9000, quote: "", not_counted: "a figure for several years" })] }] };
+  pools: [{ name: "Alpha report", level: "bond", relation: "covers", allocated_share: 0.35, figures: [figure({ doubt: "0.003 t of CO2 for each MWh" }), figure({ ref: "f2", value: 9000, quote: "", not_counted: "a figure for several years", rule: { number: 1, when: "The figure covers several years", then: "own_line", source: "ICMA handbook, p. 8" } })] }] };
 const SUMS = { total: 100, bonds: [{ security_id: "a", name: "Alpha 2030", level: "bond", held_eur: 10e6, allocated_share: 0.35, amount: 100,
   lines: [{ stated: 2857, financed_part: true, reference_amount: 110e6, reference_currency: "USD", reference_eur: 100e6, amount: 100, pages: [{ document: "alpha.pdf", page: 7 }, { document: "alpha.pdf", page: 9 }] }] }] };
 const GOALS_NAMED = { bonds: 1, goals: [7, 13, 11, 9, 12, 6, 3].map((goal) => ({ goal, bonds: 1, share_of_volume: 0.5 })) };
@@ -197,12 +197,16 @@ describe("overview of a dated list", () => {
     expect(await screen.findByRole("link", { name: "See the changes" })).toBeTruthy();
   });
 
-  it("shows a derived yearly value beside the result, not in it", async () => {
-    IMPACT.derived = [{ security_id: "b", bond: "Beta 2031", ref: "f9", label: "Recycled material, 2022-2025", stated: 4000, years: 4, yearly: 1000, amount: 50, document: "beta.pdf", page: 4 }];
+  it("shows averages, upper limits and enabled CO₂ on lines of their own, not in the result", async () => {
+    const line = { security_id: "b", bond: "Beta 2031", ref: "f9", label: "Recycled material, 2022-2025", stated: 4000, years: 4, yearly: 1000, amount: 50, document: "beta.pdf", page: 4, share_known: true };
+    IMPACT.derived = [
+      { ...line, kind: "average" }, { ...line, kind: "upper_limit", ref: "f10", years: 1, amount: 70, share_known: false }, { ...line, kind: "enabled", ref: "f11", years: 1, amount: 900, share_known: false }];
     open("");
-    const derived = await screen.findByRole("region", { name: "Derived, not in the total" });
-    expect(derived.textContent).toContain("50 t a year.");
-    expect(within(derived).getByRole("row", { name: /Beta 2031.*4,000.*4.*50/ })).toBeTruthy();
+    const beside = await screen.findByRole("region", { name: "Not in the total" });
+    expect(within(beside).getAllByText(/t a year$/, { selector: "summary" }).map((s) => s.textContent)).toEqual([
+      "Upper limit: 70 t a year", "Enabled by grids: 900 t a year", "Average over several years: 50 t a year"]);
+    expect(within(beside).getByRole("row", { name: /Beta 2031.*Divided by 4 years.*4,000.*50/, hidden: true })).toBeTruthy();
+    expect(within(beside).getAllByText(/Financed part not stated/)).toHaveLength(1);
     expect(screen.getByLabelText("Key figures").textContent).toContain("Avoided CO₂100 t");
     IMPACT.derived = [];
   });
@@ -295,6 +299,7 @@ describe("results of a dated list", () => {
     expect(pages).toContain("https://example.com/alpha.pdf#page=7");
     expect(screen.getByText("“1,000 t”")).toBeTruthy();
     expect(screen.getByText("Not counted: a figure for several years")).toBeTruthy();
+    expect(screen.getByText("Rule 1: ICMA handbook, p. 8")).toBeTruthy();
     expect(screen.getByText("Read from a picture on the page")).toBeTruthy();
     expect(screen.getByText("Not confirmed")).toBeTruthy();
     expect(screen.getByText("Look again: 0.003 t of CO2 for each MWh")).toBeTruthy();

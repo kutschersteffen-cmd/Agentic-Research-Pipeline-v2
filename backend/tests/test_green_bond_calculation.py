@@ -182,8 +182,8 @@ def test_a_yearly_value_is_derived_from_a_period_and_stays_out_of_the_total():
 
 
 @pytest.mark.parametrize("changes", [
-    {"label": "over the entire period"}, {"whole_project": True, "financing_share": None}, {"value": 4e12}, {"reference_amount": None}])
-def test_nothing_is_derived_without_a_period_a_share_or_a_believable_value(changes):
+    {"label": "over the entire period"}, {"value": 4e12}, {"reference_amount": None}, {"left_out": "The CO2 is stored, not avoided"}])
+def test_nothing_is_derived_without_a_period_or_a_believable_value(changes):
     figure = _figure(**{"value": 4000, "yearly": False, "label": "cumulative 2022-2025", **changes})
     assert calculate(_input([figure])).derived == []
 

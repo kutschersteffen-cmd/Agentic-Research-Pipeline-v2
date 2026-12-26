@@ -27021,7 +27021,8 @@ export interface components {
         };
         /**
          * DerivedFigure
-         * @description A figure over several years, divided by the years of its period. The report does not state the yearly value.
+         * @description Avoided CO2 a year beside the total: an average over the years of a period, an upper limit where the report does not say
+         *     which part of the projects is financed, or CO2 that others avoid whom the projects connect.
          */
         DerivedFigure: {
             /**
@@ -27033,6 +27034,11 @@ export interface components {
             bond: string;
             /** Document */
             document: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "average" | "upper_limit" | "enabled";
             /** Label */
             label: string | null;
             /** Page */
@@ -27042,13 +27048,21 @@ export interface components {
             /** Security Id */
             security_id: string;
             /**
+             * Share Known
+             * @description False: the whole projects are taken, so the amount is an upper limit.
+             */
+            share_known: boolean;
+            /**
              * Stated
-             * @description As the report gives it, for the whole period.
+             * @description As the report gives it, for its whole period.
              */
             stated: number;
             /** Yearly */
             yearly: number;
-            /** Years */
+            /**
+             * Years
+             * @description The years of the printed period; 1 for a yearly figure.
+             */
             years: number;
         };
         /**
@@ -27066,7 +27080,7 @@ export interface components {
             by_state: components["schemas"]["StateCount"][];
             /**
              * Derived
-             * @description Avoided CO2 a year derived from figures over several years; in no total.
+             * @description Avoided CO2 a year that is no plain yearly figure of the financed part; in no total.
              * @default []
              */
             derived: components["schemas"]["DerivedFigure"][];
@@ -27252,6 +27266,20 @@ export interface components {
             /** Saved By */
             saved_by: string;
         };
+        /** Rule */
+        Rule: {
+            /** Number */
+            number: number;
+            /** Source */
+            source: string;
+            /**
+             * Then
+             * @enum {string}
+             */
+            then: "counts" | "own_line" | "stays_out";
+            /** When */
+            when: string;
+        };
         /** AddedList */
         AddedList: {
             /** Already There */
@@ -27407,6 +27435,8 @@ export interface components {
             reference_currency?: string | null;
             /** Region */
             region?: string | null;
+            /** @description The rule of the rulebook that keeps the figure out of the total. */
+            rule: components["schemas"]["Rule"] | null;
             /**
              * Second Look
              * @description What the search of the report found about a figure that does not fit.

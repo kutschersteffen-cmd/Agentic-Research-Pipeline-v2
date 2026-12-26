@@ -25,6 +25,7 @@ from arp.domains.argus.green_bonds.from_reading import HeldBond, package_of
 from arp.domains.argus.green_bonds.list_file import rates_from_prices, read_list
 from arp.domains.argus.green_bonds.model import Figure, ImpactResult, Level, Pool, Relation, ReportState, Rules
 from arp.domains.argus.green_bonds.package import ListEntry, Package
+from arp.domains.argus.green_bonds.rulebook import Rule, rule_of
 from arp.domains.argus.green_bonds.workbook import workbook
 from arp.domains.argus.projects.sources import bond_issuers
 from arp.domains.argus.projects.store import Invalid, NotFound
@@ -45,6 +46,7 @@ class SavedCalculations(BaseModel):
 class ReportedFigure(Figure):
     not_counted: str | None = Field(description="Why the figure stays out of the calculation; null when it counts or is no measure of impact.")
     doubt: str | None = Field(description="Why the figure does not fit the others of the report; it counts all the same.")
+    rule: Rule | None = Field(description="The rule of the rulebook that keeps the figure out of the total.")
 
 
 class PoolOfBond(BaseModel):
@@ -183,7 +185,7 @@ def changes(portfolio_id: str, before: str, after: str) -> ListComparison:
 
 def _reported(pool: Pool, rates: dict[str, float]) -> list[ReportedFigure]:
     left_out, doubted = not_counted(pool, Rules(), rates), doubts(pool, rates)
-    return [ReportedFigure(**f.model_dump(), not_counted=left_out.get(f.ref), doubt=doubted.get(f.ref)) for f in pool.figures]
+    return [ReportedFigure(**f.model_dump(), not_counted=left_out.get(f.ref), rule=rule_of(left_out.get(f.ref)), doubt=doubted.get(f.ref)) for f in pool.figures]
 
 
 def bond(security_id: str) -> BondDetail:

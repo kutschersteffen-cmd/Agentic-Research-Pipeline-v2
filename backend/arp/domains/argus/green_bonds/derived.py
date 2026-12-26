@@ -1,13 +1,15 @@
-"""Yearly values derived from figures that cover several years. A report states such a figure for a period; divided by the
-years of that period it is an average, which the report itself does not state. It is shown with its own sum and is never
-part of a total. Without a printed period nothing is derived: ARP does not guess how long a project runs."""
+"""Avoided CO2 that is shown beside the total and never in it (rules 1, 3 and 9 of the rulebook): an average over the years of a
+printed period, an upper limit where the report does not say which part of the projects is financed, and CO2 that others avoid
+whom the projects connect. Without a printed period no average is made: ARP does not guess how long a project runs."""
 
 from __future__ import annotations
 
 import re
 from datetime import date, datetime
 
-from arp.domains.argus.green_bonds.model import CalculationInput, DerivedFigure, Figure, Pool, Position
+from arp.domains.argus.green_bonds.checks import highest_believed, tonnes_per_million
+from arp.domains.argus.green_bonds.model import CalculationInput, DerivedFigure, DerivedKind, Figure, Pool, Position
+from arp.domains.argus.green_bonds.rulebook import ENABLED
 
 DAYS_PER_YEAR = 365.25
 _YEAR = r"(?:19|20)\d{2}"
@@ -41,19 +43,33 @@ def _day(text: str) -> date | None:
     return None
 
 
-def derived_of(pool: Pool, position: Position, held_eur: float, data: CalculationInput) -> list[DerivedFigure]:
-    """The avoided CO2 a year that follows from the pool's figures over several years, for the nominal held."""
+def derived_of(pool: Pool, position: Position, held_eur: float, data: CalculationInput, counted: bool) -> list[DerivedFigure]:
+    """What a pool's figures say beside the total, for the nominal held. `counted`: the bond has yearly figures in the total;
+    a figure over several years can then be about the same tonnes and is left aside."""
     out = []
     for f in pool.figures:
-        years = years_of(f"{f.label or ''} {f.quote}") if f.field == "ghg_avoided" and f.yearly is False and f.value else None
+        kind = _kind(f)
+        years = 1.0 if f.yearly is not False else None if counted else years_of(f"{f.label or ''} {f.quote}")
         rate = data.eur_per_unit.get(f.reference_currency or "")
-        if years and rate and f.reference_amount and _share_known(f):
-            yearly = f.value * (f.financing_share or 1) / years
-            if yearly / (f.reference_amount * rate) * 1e6 <= data.rules.highest_avoided_per_million:
-                out.append(DerivedFigure(
-                    security_id=position.security_id, bond=position.name, ref=f.ref, label=f.label, stated=f.value, years=years, yearly=yearly,
-                    amount=yearly * pool.allocated_share * held_eur / (f.reference_amount * rate), document=f.document, page=f.page))
+        if not kind or not years or not rate or not f.reference_amount:
+            continue
+        yearly = f.value * (f.financing_share or 1) / years
+        if (tonnes_per_million(f, data.eur_per_unit) or 0) / years <= highest_believed(f, data.rules):
+            out.append(DerivedFigure(
+                kind=kind, share_known=_share_known(f), security_id=position.security_id, bond=position.name, ref=f.ref, label=f.label, stated=f.value,
+                years=years, yearly=yearly, amount=yearly * pool.allocated_share * held_eur / (f.reference_amount * rate), document=f.document, page=f.page))
     return out
+
+
+def _kind(figure: Figure) -> DerivedKind | None:
+    """The line a figure belongs to; none for one that counts or that stays out altogether."""
+    if figure.field != "ghg_avoided" or not figure.value or figure.left_out not in (None, ENABLED):
+        return None
+    if figure.left_out:
+        return "enabled"
+    if not _share_known(figure):
+        return "upper_limit"
+    return "average" if figure.yearly is False else None
 
 
 def _share_known(figure: Figure) -> bool:

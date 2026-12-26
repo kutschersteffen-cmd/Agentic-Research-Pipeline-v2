@@ -6,6 +6,7 @@
 .gbi-stack { display: grid; gap: 28px; min-width: 0; }
 .gbi-two table { width: 100%; }
 
+.gbi-line summary { padding: 8px 0; cursor: pointer; }
 .gbi-since { margin: 0; }
 #main .aprj .aprj-figure dd.gbi-key { margin: 6px 0 2px; color: var(--arp-ink); font: 600 24px/1.2 var(--font-sans); font-variant-numeric: tabular-nums; }
 #main .aprj .aprj-figure:first-child dd.gbi-key { font-size: 32px; line-height: 1.1; }
