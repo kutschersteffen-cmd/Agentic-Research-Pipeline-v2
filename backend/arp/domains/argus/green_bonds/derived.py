@@ -56,7 +56,7 @@ def derived_of(pool: Pool, position: Position, held_eur: float, data: Calculatio
         yearly = f.value * (f.financing_share or 1) / years
         if (tonnes_per_million(f, data.eur_per_unit) or 0) / years <= highest_believed(f, data.rules):
             out.append(DerivedFigure(
-                kind=kind, share_known=_share_known(f), security_id=position.security_id, bond=position.name, ref=f.ref, label=f.label, stated=f.value,
+                kind=kind, share_known=share_known(f), security_id=position.security_id, bond=position.name, ref=f.ref, label=f.label, stated=f.value,
                 years=years, yearly=yearly, amount=yearly * pool.allocated_share * held_eur / (f.reference_amount * rate), document=f.document, page=f.page))
     return out
 
@@ -67,10 +67,10 @@ def _kind(figure: Figure) -> DerivedKind | None:
         return None
     if figure.left_out:
         return "enabled"
-    if not _share_known(figure):
+    if not share_known(figure):
         return "upper_limit"
     return "average" if figure.yearly is False else None
 
 
-def _share_known(figure: Figure) -> bool:
+def share_known(figure: Figure) -> bool:
     return figure.whole_project is False or bool(figure.financing_share)

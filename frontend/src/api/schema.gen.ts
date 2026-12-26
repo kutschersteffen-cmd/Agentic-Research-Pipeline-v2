@@ -26904,7 +26904,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "counted" | "not_usable" | "not_reported" | "older_bond_only" | "not_accessible" | "not_found" | "not_read";
+            state: "counted" | "other_goal" | "not_usable" | "not_reported" | "older_bond_only" | "not_accessible" | "not_found" | "not_read";
         };
         /** ChangeGroup */
         ChangeGroup: {
@@ -27043,6 +27043,14 @@ export interface components {
              * @default 0
              */
             doubtful: number;
+            /**
+             * Goals
+             * @description Part of the proceeds for each goal; a use without a clear goal is in none.
+             * @default {}
+             */
+            goals: {
+                [key: string]: number;
+            };
             /** Isin */
             isin: string | null;
             /** Issuer */
@@ -27054,6 +27062,11 @@ export interface components {
              * @description What cannot be right about the line of the list.
              */
             list_doubt?: string | null;
+            /**
+             * Main Goal
+             * @description The goal at least half of the allocated proceeds serve.
+             */
+            main_goal?: ("climate" | "adaptation" | "water" | "circular_economy" | "pollution" | "biodiversity") | null;
             /** Market Value Eur */
             market_value_eur: number;
             /**
@@ -27087,7 +27100,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "counted" | "not_usable" | "not_reported" | "older_bond_only" | "not_accessible" | "not_found" | "not_read";
+            state: "counted" | "other_goal" | "not_usable" | "not_reported" | "older_bond_only" | "not_accessible" | "not_found" | "not_read";
             /**
              * Uses
              * @default {}
@@ -27143,6 +27156,70 @@ export interface components {
             years: number;
         };
         /**
+         * GoalFigure
+         * @description What a report measures for another goal than CO2, for the nominal held. Never converted into CO2, never added across measures.
+         */
+        GoalFigure: {
+            /**
+             * Amount
+             * @description For the nominal held: a year, or for land the area.
+             */
+            amount: number;
+            /** Bond */
+            bond: string;
+            /** Document */
+            document: string;
+            /**
+             * Kind
+             * @description `average`: a sum for several years, divided by them. `upper_limit`: the financed part is not stated.
+             * @enum {string}
+             */
+            kind: "counted" | "average" | "upper_limit";
+            /** Label */
+            label: string | null;
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "material_reused" | "waste_treated" | "water_saved" | "wastewater_treated" | "drinking_water" | "land_managed";
+            /** Page */
+            page: number;
+            /** Ref */
+            ref: string;
+            /** Security Id */
+            security_id: string;
+            /**
+             * Stated
+             * @description As the report gives it, for its whole period.
+             */
+            stated: number;
+            /**
+             * Years
+             * @description The years of the printed period; 1 for a yearly figure and for land.
+             */
+            years: number;
+        };
+        /** GoalShare */
+        GoalShare: {
+            /**
+             * Bonds
+             * @description Bonds with any part of their proceeds for the goal.
+             */
+            bonds: number;
+            /**
+             * Goal
+             * @enum {string}
+             */
+            goal: "climate" | "adaptation" | "water" | "circular_economy" | "pollution" | "biodiversity";
+            /**
+             * Main Goal Of
+             * @description Bonds with at least half of their allocated proceeds for the goal.
+             */
+            main_goal_of: number;
+            /** Share Of Volume */
+            share_of_volume: number;
+        };
+        /**
          * ImpactResult
          * @description What a portfolio's green bonds achieve on one date.
          */
@@ -27161,6 +27238,18 @@ export interface components {
              * @default []
              */
             derived: components["schemas"]["DerivedFigure"][];
+            /**
+             * Goal Figures
+             * @description What the reports measure for other goals than CO2.
+             * @default []
+             */
+            goal_figures: components["schemas"]["GoalFigure"][];
+            /**
+             * Goals
+             * @description What the proceeds are for, the largest part first.
+             * @default []
+             */
+            goals: components["schemas"]["GoalShare"][];
             /** Portfolio */
             portfolio: string;
             /** Portfolio Id */
@@ -27226,6 +27315,12 @@ export interface components {
              */
             count_older_bonds: boolean;
             /**
+             * Goals
+             * @description Whether each use has an environmental goal and other goals than climate have lines of their own. False where a result was saved before this rule.
+             * @default false
+             */
+            goals: boolean;
+            /**
              * Highest Avoided Per Million
              * @description Tonnes per year and EUR 1 million allocated above which a figure is not believed.
              * @default 3000
@@ -27248,7 +27343,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "counted" | "not_usable" | "not_reported" | "older_bond_only" | "not_accessible" | "not_found" | "not_read";
+            state: "counted" | "other_goal" | "not_usable" | "not_reported" | "older_bond_only" | "not_accessible" | "not_found" | "not_read";
         };
         /** Total */
         Total: {
@@ -27360,6 +27455,13 @@ export interface components {
         /** UseInScope */
         UseInScope: {
             eu: components["schemas"]["Verdict"];
+            /**
+             * Goal
+             * @description What the use is for; null where neither the report nor ICMA's mapping says it.
+             */
+            goal?: ("climate" | "adaptation" | "water" | "circular_economy" | "pollution" | "biodiversity") | null;
+            /** Goal Source */
+            goal_source?: string | null;
             icma: components["schemas"]["Verdict"];
             /**
              * Name

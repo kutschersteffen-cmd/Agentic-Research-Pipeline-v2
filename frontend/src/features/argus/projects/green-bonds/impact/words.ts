@@ -1,4 +1,4 @@
-import type { BondState, Criterion, Level, Measure } from "./impactApi";
+import type { BondState, Criterion, EnvironmentalGoal, GoalMeasure, Level, Measure } from "./impactApi";
 
 // How the pages of Green Bonds name and write what the API sends.
 
@@ -12,6 +12,7 @@ export const MEASURES: Record<Measure, { name: string; unit: string }> = {
 /** `need`: a person has to do something before the bond can have a figure. */
 export const STATES: Record<BondState, { name: string; what: string; need?: true }> = {
   counted: { name: "Counted", what: "The report covers the bond and gives a yearly figure" },
+  other_goal: { name: "Main goal is not climate", what: "The money is for recycling, water or nature, so a missing CO₂ figure is no gap" },
   not_usable: { name: "Figure cannot be used", what: "A figure for several years, for grids, or without the amount it relates to" },
   not_reported: { name: "No CO₂ figure reported", what: "The report gives none; it is not zero" },
   older_bond_only: { name: "Report on an older bond only", what: "Its figures do not count for this bond" },
@@ -20,13 +21,26 @@ export const STATES: Record<BondState, { name: string; what: string; need?: true
   not_read: { name: "Not read yet", what: "Nobody has looked for a report of this bond", need: true },
 };
 
+export const ENVIRONMENT: Record<EnvironmentalGoal, string> = {
+  climate: "Climate protection", adaptation: "Adaptation to climate change", water: "Water", circular_economy: "Circular economy", pollution: "Less pollution", biodiversity: "Biodiversity and land",
+};
+
+export const GOAL_MEASURES: Record<GoalMeasure, { name: string; unit: string }> = {
+  material_reused: { name: "Waste avoided or material reused", unit: "t a year" },
+  waste_treated: { name: "Waste treated", unit: "t a year" },
+  water_saved: { name: "Water saved or reused", unit: "m³ a year" },
+  wastewater_treated: { name: "Wastewater treated", unit: "m³ a year" },
+  drinking_water: { name: "Drinking water supplied", unit: "m³ a year" },
+  land_managed: { name: "Land managed sustainably", unit: "ha" },
+};
+
 export const LEVELS: Record<Level, string> = { bond: "This bond", issue_year: "All bonds of the issue year", portfolio: "The issuer's whole green portfolio" };
 
 export const CRITERION_STATUS: Record<Criterion["status"], string> = { met: "Met", partly: "Partly met", not_met: "Not met", not_due: "Not due yet", not_verifiable: "Cannot be verified" };
 
 const FIELDS: Record<string, string> = {
   pool_amount: "Total amount", use_of_proceeds: "Use of proceeds", project_region: "Region of the projects", eu_taxonomy: "EU taxonomy", sdg_link: "UN goal (SDG)",
-  water_saved_m3: "Water saved", water_treated_m3: "Water treated", waste_avoided_t: "Waste avoided", waste_treated_t: "Waste treated", material_recycled_t: "Material recycled",
+  water_saved_m3: "Water saved", water_treated_m3: "Water treated", drinking_water_m3: "Drinking water supplied", waste_avoided_t: "Waste avoided", waste_treated_t: "Waste treated", material_recycled_t: "Material recycled",
   households_supplied: "Households supplied", people_served: "People served", passengers: "Passengers", ev_financed: "Electric vehicles financed", certified_area_m2: "Certified floor area",
   homes_financed: "Homes financed", network_km: "Network length", land_hectares: "Land area", absolute_emissions_t: "Emissions of the projects", ghg_captured: "CO₂ captured", other: "Other figure",
 };

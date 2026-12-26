@@ -50,6 +50,13 @@ def test_projects_with_the_same_verdicts_share_a_row():
     assert [(r.name, round(r.share, 2)) for r in rows] == [("Power purchase agreements", 0.7), ("Alternative Energy", 0.3)]
 
 
+def test_a_use_shows_its_goal_and_who_says_it():
+    said = _use("Factory", "Pollution Prevention and Control").model_copy(update={"field": "main_goal", "value_text": "climate", "document": "report.pdf", "page": 4, "quote": "to cut CO2"})
+    rows = uses_in_scope([_use("Factory", "Pollution Prevention and Control"), _use("Reuse", "Circular Economy"), _use("Many things", "Mixed")], False, {"Pollution Prevention and Control": said})
+    assert {r.name: (r.goal, r.goal_source) for r in rows} == {
+        "Factory": ("climate", "report.pdf, page 4: “to cut CO2”"), "Reuse": ("circular_economy", "ICMA Green Project Mapping, June 2021, Annex A"), "Many things": (None, None)}
+
+
 def test_uses_without_amounts_have_no_share():
     assert uses_in_scope([_use("Solar", value=None)], taxonomy_met=False)[0].share is None
 

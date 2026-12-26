@@ -11,6 +11,7 @@ from collections import defaultdict
 
 from arp.domains.argus.green_bonds.checks import MILLION, doubts, highest_believed, tonnes_per_million
 from arp.domains.argus.green_bonds.derived import derived_of
+from arp.domains.argus.green_bonds.environmental_goals import goal_figures_of, goal_shares, goals_of, main_goal
 from arp.domains.argus.green_bonds.model import (
     MEASURES,
     BondResult,
@@ -18,6 +19,7 @@ from arp.domains.argus.green_bonds.model import (
     CalculationInput,
     DerivedFigure,
     Figure,
+    GoalFigure,
     ImpactResult,
     LevelTotal,
     Measure,
@@ -145,23 +147,32 @@ def _bond(position: Position, data: CalculationInput) -> BondResult:
     for pool in pools:
         if not result.uses and (uses := uses_of(pool)):
             result.uses = uses
+            if data.rules.goals:
+                result.goals = goals_of(pool, uses)
+                result.main_goal = main_goal(result.goals, uses)
         if not result.regions:
             result.regions = regions_of(pool, result.uses)
     result.state = _state(pools, position, "ghg_avoided" in result.measures)
+    if result.state in ("not_usable", "not_reported") and result.main_goal not in (None, "climate"):
+        result.state = "other_goal"  # a missing CO2 figure is a gap only where the money is for the climate
     return result
 
 
-def _derived(bonds: list[BondResult], data: CalculationInput) -> list[DerivedFigure]:
-    """What the reports about the bonds say beside the total. Two reports about the same bond are never added up."""
+def _beside(bonds: list[BondResult], data: CalculationInput) -> tuple[list[DerivedFigure], list[GoalFigure]]:
+    """What the reports about the bonds say beside the total, for CO2 and for other goals. Two reports about the same bond are
+    never added up."""
     positions = {p.security_id: p for p in data.positions}
-    out: list[DerivedFigure] = []
+    derived: list[DerivedFigure] = []
+    for_goals: list[GoalFigure] = []
     for bond in bonds:
         position, rate = positions[bond.security_id], data.eur_per_unit.get(bond.currency)
         covering = [data.pools[link.pool_id] for link in position.pools if link.relation == "covers"]
         if rate:
-            counted = bond.state == "counted"
-            out += next((found for p in covering if (found := derived_of(p, position, position.nominal * rate, data, counted))), [])
-    return out
+            held_eur, counted = position.nominal * rate, bond.state == "counted"
+            derived += next((found for p in covering if (found := derived_of(p, position, held_eur, data, counted))), [])
+            if data.rules.goals:
+                for_goals += next((found for p in covering if (found := goal_figures_of(p, position, held_eur, data))), [])
+    return derived, for_goals
 
 
 def _total(bonds: list[BondResult], measure: Measure, volume_eur: float) -> Total:
@@ -198,7 +209,9 @@ def _by_state(bonds: list[BondResult]) -> list[StateCount]:
 
 def calculate(data: CalculationInput) -> ImpactResult:
     bonds = [_bond(p, data) for p in data.positions]
+    derived, for_goals = _beside(bonds, data)
     return ImpactResult(
         portfolio_id=data.portfolio_id, portfolio=data.portfolio, as_of_date=data.as_of_date, volume_eur=data.volume_eur, rules=data.rules,
         totals={m: _total(bonds, m, data.volume_eur) for m in MEASURES}, by_level=_by_level(bonds), by_state=_by_state(bonds),
-        uses=_shares(bonds, "uses"), regions=_shares(bonds, "regions"), bonds=bonds, derived=_derived(bonds, data))
+        uses=_shares(bonds, "uses"), regions=_shares(bonds, "regions"), bonds=bonds, derived=derived,
+        goals=goal_shares(bonds), goal_figures=for_goals)

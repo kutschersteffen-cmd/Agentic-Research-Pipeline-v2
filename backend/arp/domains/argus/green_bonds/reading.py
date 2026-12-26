@@ -131,7 +131,7 @@ def calculation_input(session: Session, portfolio_id: str, as_of_date: str, rule
     needed = {s.currency for _, s in rows} | {f.reference_currency for p in pools.values() for f in p.figures if f.reference_currency}
     return CalculationInput(
         portfolio_id=portfolio_id, portfolio=session.get_one(PortfolioModel, portfolio_id).name, as_of_date=as_of_date, volume_eur=entry.volume_eur,
-        eur_per_unit=with_average_rates(entry.eur_per_unit, needed, int(as_of_date[:4])), pools=pools, rules=rules or Rules(),
+        eur_per_unit=with_average_rates(entry.eur_per_unit, needed, int(as_of_date[:4])), pools=pools, rules=rules or Rules(goals=True),
         positions=[Position(
             security_id=s.security_id, isin=s.isin, name=s.name, issuer=names.get(issuers.get(s.security_id)), currency=s.currency,
             nominal=h.quantity or 0, issue_size=sizes.get(s.security_id), market_value_eur=h.market_value_eur or 0, pools=links.get(s.security_id, [])) for h, s in rows])

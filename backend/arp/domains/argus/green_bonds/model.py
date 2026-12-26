@@ -11,7 +11,10 @@ ReportState = Literal["read", "not_accessible", "not_found"]
 Relation = Literal["covers", "older_bond"]
 Measure = Literal["ghg_avoided", "re_capacity", "re_generation", "energy_savings"]
 DerivedKind = Literal["average", "upper_limit", "enabled"]
-BondState = Literal["counted", "not_usable", "not_reported", "older_bond_only", "not_accessible", "not_found", "not_read"]
+EnvironmentalGoal = Literal["climate", "adaptation", "water", "circular_economy", "pollution", "biodiversity"]
+GoalMeasure = Literal["material_reused", "waste_treated", "water_saved", "wastewater_treated", "drinking_water", "land_managed"]
+GoalFigureKind = Literal["counted", "average", "upper_limit"]
+BondState = Literal["counted", "other_goal", "not_usable", "not_reported", "older_bond_only", "not_accessible", "not_found", "not_read"]
 
 MEASURES: tuple[Measure, ...] = ("ghg_avoided", "re_capacity", "re_generation", "energy_savings")
 
@@ -82,6 +85,7 @@ class Rules(BaseModel):
     count_older_bonds: bool = Field(default=False, description="Whether a report of an older bond counts for a newer bond of the same framework.")
     highest_avoided_per_million: float = Field(default=3000, description="Tonnes per year and EUR 1 million allocated above which a figure is not believed.")
     highest_avoided_per_million_buildings: float = Field(default=500, description="The same limit for buildings, which save far less per euro: it notices a unit read a thousand times too large.")
+    goals: bool = Field(default=False, description="Whether each use has an environmental goal and other goals than climate have lines of their own. False where a result was saved before this rule.")
 
 
 class CalculationInput(BaseModel):
@@ -121,6 +125,8 @@ class BondResult(BaseModel):
     list_doubt: str | None = Field(default=None, description="What cannot be right about the line of the list.")
     uses: dict[str, float] = {}
     regions: dict[str, float] = {}
+    goals: dict[EnvironmentalGoal, float] = Field(default={}, description="Part of the proceeds for each goal; a use without a clear goal is in none.")
+    main_goal: EnvironmentalGoal | None = Field(default=None, description="The goal at least half of the allocated proceeds serve.")
 
 
 class Total(BaseModel):
@@ -162,6 +168,29 @@ class DerivedFigure(BaseModel):
     page: int
 
 
+class GoalFigure(BaseModel):
+    """What a report measures for another goal than CO2, for the nominal held. Never converted into CO2, never added across measures."""
+
+    measure: GoalMeasure
+    kind: GoalFigureKind = Field(description="`average`: a sum for several years, divided by them. `upper_limit`: the financed part is not stated.")
+    security_id: str
+    bond: str
+    ref: str
+    label: str | None
+    stated: float = Field(description="As the report gives it, for its whole period.")
+    years: float = Field(description="The years of the printed period; 1 for a yearly figure and for land.")
+    amount: float = Field(description="For the nominal held: a year, or for land the area.")
+    document: str
+    page: int
+
+
+class GoalShare(BaseModel):
+    goal: EnvironmentalGoal
+    share_of_volume: float
+    bonds: int = Field(description="Bonds with any part of their proceeds for the goal.")
+    main_goal_of: int = Field(description="Bonds with at least half of their allocated proceeds for the goal.")
+
+
 class PortfolioPart(BaseModel):
     name: str
     share_of_volume: float
@@ -182,3 +211,5 @@ class ImpactResult(BaseModel):
     regions: list[PortfolioPart]
     bonds: list[BondResult]
     derived: list[DerivedFigure] = Field(default=[], description="Avoided CO2 a year that is no plain yearly figure of the financed part; in no total.")
+    goals: list[GoalShare] = Field(default=[], description="What the proceeds are for, the largest part first.")
+    goal_figures: list[GoalFigure] = Field(default=[], description="What the reports measure for other goals than CO2.")

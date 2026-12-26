@@ -11,13 +11,15 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from arp.domains.argus.green_bonds.calculation import not_counted
+from arp.domains.argus.green_bonds.environmental_goals import FIELD as MAIN_GOAL
+from arp.domains.argus.green_bonds.environmental_goals import stated_goals
 from arp.domains.argus.green_bonds.model import MEASURES, Figure, Pool, Relation, Rules
 from arp.domains.argus.green_bonds.scope import UseInScope, uses_in_scope
 from arp.domains.argus.green_bonds.shares import NOT_ALLOCATED, uses_of
 
 FIELD = "criterion"
 OPERATING = "operating_costs"  # per cent of the proceeds; without a value the report names such costs but not their part
-PROFILE_ONLY = {FIELD, OPERATING}  # shown in the profile, not among the reported figures
+PROFILE_ONLY = {FIELD, OPERATING, MAIN_GOAL}  # shown in the profile, not among the reported figures
 Status = Literal["met", "partly", "not_met", "not_due", "not_verifiable"]
 Standard = Literal["icma", "eu"]
 Found = tuple[Status, str | None]  # with a note where the status alone would puzzle a reader
@@ -83,7 +85,7 @@ def profile(pools: list[tuple[Relation, Pool]], issue_year: int | None, year: in
     taxonomy = said.get("eu_taxonomy")
     # At 85 % aligned the criterion is met, but nobody knows which uses are the other 15 %.
     aligned = taxonomy is not None and taxonomy.value_text == "met" and (taxonomy.value is None or taxonomy.value >= 100)
-    uses = uses_in_scope([f for f in covering.figures if f.field == "use_of_proceeds"], aligned)
+    uses = uses_in_scope([f for f in covering.figures if f.field == "use_of_proceeds"], aligned, stated_goals(covering))
     return CriteriaProfile(european_label=label, uses=uses, operating_costs=_operating_costs(covering), criteria=[
         _stated(key, said[key]) if key in said else _criterion(key, *derived.get(key, ("not_verifiable", "The documents read do not say it"))) for key in NAMES])
 

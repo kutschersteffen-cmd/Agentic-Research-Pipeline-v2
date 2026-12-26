@@ -28,6 +28,7 @@
   .gbi-two { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 520px) {
+  #main .aprj :is(.gbi-line, .gbi-environment) :is(th, td) { padding-inline: 6px; white-space: normal; }
   #main .aprj .gbi-bars > div { grid-template-columns: minmax(0, 1fr) auto; }
   #main .aprj .gbi-bars dd { grid-template-columns: 52px 88px; }
   .gbi-bars .aprj-bar { display: none; }

@@ -55,6 +55,8 @@ RULES = {rule.number: rule for rule in (
     Rule(number=13, when="The figure is not believable or waits for a person: it stays out", then="stays_out", source=OWN),
     Rule(number=14, when="Unit or currency cannot be converted: no value", then="stays_out", source=f"{HANDBOOK}, p. 9"),
     Rule(number=15, when="The report gives no figure: not reported, never zero and never estimated", then="stays_out", source=f"EU 2023/2631, Annex III, section 5; no estimate: {OWN}"),
+    Rule(number=16, when="The proceeds mainly serve another goal than climate: a missing CO2 figure is no gap; what the report measures has a line of its own, never converted into CO2",
+         then="own_line", source=f"ICMA Green Project Mapping, June 2021, Annex A; the lines of their own: {OWN}"),
 )}
 
 RULE_OF_REASON = {

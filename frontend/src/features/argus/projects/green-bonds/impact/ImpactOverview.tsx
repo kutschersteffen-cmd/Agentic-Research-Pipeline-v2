@@ -8,8 +8,9 @@ import type { Project } from "../../../../../types";
 import { useCanEdit } from "../../useCanEdit";
 import { AddList } from "./AddList";
 import { impactApi, impactKey, useChanges, useGoals, useImpact, type Impact, type Measure, type Portfolio } from "./impactApi";
+import { GoalLines } from "./GoalLines";
 import { ListPicker, listHref, useChosen, type Chosen } from "./ListPicker";
-import { amountText, GOALS, LEVELS, MEASURES, partName, rangeText, shareText, signed, STATES } from "./words";
+import { amountText, ENVIRONMENT, GOALS, LEVELS, MEASURES, partName, rangeText, shareText, signed, STATES } from "./words";
 import "./impact.css";
 
 const at = ({ portfolio, day }: Chosen) => ({ portfolio: portfolio.portfolio_id, day });
@@ -119,6 +120,31 @@ function Gaps({ project, chosen, states }: { project: Project; chosen: Chosen; s
   );
 }
 
+/** What the money is for, and what the reports measure for other goals than CO₂. */
+function EnvironmentalGoals({ impact }: { impact: Impact }) {
+  const goals = impact.goals ?? [];
+  const figures = impact.goal_figures ?? [];
+  if (goals.length === 0) return null;
+  return (
+    <section className="gbi-environment" aria-labelledby="gbi-environment">
+      <h2 id="gbi-environment" className="aprj-sub">Environmental goals</h2>
+      <div className="gbi-two">
+        <div>
+          <table className="plain-table">
+            <thead><tr><th scope="col">Goal</th><th scope="col" className="gbo-num">Of portfolio</th><th scope="col" className="gbo-num">Main goal of bonds</th></tr></thead>
+            <tbody>{goals.map((g) => <tr key={g.goal}><td>{ENVIRONMENT[g.goal]}</td><td className="mono gbo-num">{g.share_of_volume < 0.0005 ? "< 0.1 %" : shareText(g.share_of_volume)}</td><td className="mono gbo-num">{g.main_goal_of}</td></tr>)}</tbody>
+          </table>
+          <p className="muted">What the report says comes first, else ICMA’s mapping of project categories. The main goal takes at least half of the allocated money.</p>
+        </div>
+        <div>
+          {figures.length === 0 ? <p className="muted">No report gives a figure for another goal than CO₂ that can be shared out.</p> : <GoalLines figures={figures} />}
+          <p className="muted">In proportion to the amount held, like CO₂. Never converted into CO₂ and never added to each other. “At most” means the report does not say which part the bond financed.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 type DerivedFigure = NonNullable<Impact["derived"]>[number];
 const LINES: { kind: DerivedFigure["kind"]; name: string; what: string }[] = [
   { kind: "upper_limit", name: "Upper limit", what: "The report does not say which part of the projects the bonds financed, so the whole projects are taken. The true amount is lower or the same." },
@@ -210,6 +236,7 @@ function Result({ project, chosen }: { project: Project; chosen: Chosen }) {
         <Gaps project={project} chosen={chosen} states={data.by_state} />
         <div className="gbi-stack"><Levels levels={data.by_level} /><UnGoals chosen={chosen} all={data.bonds.length} /></div>
       </div>
+      <EnvironmentalGoals impact={data} />
       <Derived figures={data.derived ?? []} />
     </>
   );

@@ -11,7 +11,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from arp.domains.argus.green_bonds.model import Figure
+from arp.domains.argus.green_bonds.environmental_goals import MAPPING, goal_of
+from arp.domains.argus.green_bonds.model import EnvironmentalGoal, Figure
 from arp.domains.argus.green_bonds.shares import NOT_ALLOCATED
 
 Scope = Literal["in_scope", "with_condition", "needs_person", "silent", "out_of_scope", "not_allocated"]
@@ -31,6 +32,8 @@ class UseInScope(BaseModel):
     share: float | None = Field(description="Part of the proceeds the report splits; null when it gives no amounts.")
     icma: Verdict
     eu: Verdict
+    goal: EnvironmentalGoal | None = Field(default=None, description="What the use is for; null where neither the report nor ICMA's mapping says it.")
+    goal_source: str | None = None
 
 
 UNALLOCATED = (Verdict(scope="not_allocated", reason="May be invested for a time; the issuer says how", source=f"{GUIDANCE} 2.1.4, p. 12"),
@@ -92,8 +95,9 @@ def _first(table: tuple[tuple[str, Verdict], ...], name: str) -> Verdict | None:
     return next((verdict for pattern, verdict in table if re.search(pattern, name)), None)
 
 
-def uses_in_scope(uses: list[Figure], taxonomy_met: bool) -> list[UseInScope]:
-    """One row for each category and pair of verdicts, the largest part first."""
+def uses_in_scope(uses: list[Figure], taxonomy_met: bool, stated: dict[str | None, Figure] | None = None) -> list[UseInScope]:
+    """One row for each category and pair of verdicts, the largest part first. `stated`: the goals the report names itself."""
+    stated = stated or {}
     def key(row: tuple[Figure, tuple[Verdict, Verdict]]) -> tuple[str, str, str]:
         return row[0].category or "", row[1][0].reason, row[1][1].reason
     judged = sorted(((use, verdicts(use, taxonomy_met)) for use in uses), key=key)
@@ -103,5 +107,6 @@ def uses_in_scope(uses: list[Figure], taxonomy_met: bool) -> list[UseInScope]:
         same = list(group)
         first, (icma, eu) = same[0]
         amount = sum(use.value or 0 for use, _ in same)
-        rows.append(UseInScope(name=(first.label if len(same) == 1 else None) or first.category or "Other", share=amount / total if total else None, icma=icma, eu=eu))
+        goal, said = goal_of(first.category, stated), stated.get(first.category)
+        rows.append(UseInScope(goal=goal, goal_source=f"{said.document}, page {said.page}: “{said.quote}”" if said else MAPPING if goal else None, name=(first.label if len(same) == 1 else None) or first.category or "Other", share=amount / total if total else None, icma=icma, eu=eu))
     return sorted(rows, key=lambda row: -(row.share or 0))

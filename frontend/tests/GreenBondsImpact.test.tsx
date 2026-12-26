@@ -215,6 +215,23 @@ describe("overview of a dated list", () => {
     IMPACT.derived = [];
   });
 
+  it("shows the environmental goals and what counts for them beside CO₂", async () => {
+    const line = { security_id: "a", bond: "Alpha 2030", ref: "g1", label: "Pallets reused", document: "report.pdf", page: 6, years: 1 };
+    IMPACT.goals = [{ goal: "climate", share_of_volume: 0.4, bonds: 2, main_goal_of: 1 }, { goal: "adaptation", share_of_volume: 0.0001, bonds: 1, main_goal_of: 0 }];
+    IMPACT.goal_figures = [
+      { ...line, measure: "material_reused", kind: "upper_limit", ref: "g2", stated: 4000, years: 4, amount: 700 }, { ...line, measure: "material_reused", kind: "counted", stated: 9000, amount: 238 },
+      { ...line, measure: "material_reused", kind: "average", ref: "g3", stated: 60, years: 2, amount: 3 }, { ...line, measure: "drinking_water", kind: "upper_limit", ref: "g4", stated: 5000, amount: 900 }];
+    open("");
+    const goals = await screen.findByRole("region", { name: "Environmental goals" });
+    expect(within(goals).getByRole("row", { name: "Climate protection 40.0 % 1" })).toBeTruthy();
+    expect(within(goals).getByRole("row", { name: /Adaptation.*< 0.1 %/ })).toBeTruthy();
+    expect([...goals.querySelectorAll("summary")].map((s) => s.textContent)).toEqual([
+      "Waste avoided or material reused: 241 t a year, and at most 700 more", "Drinking water supplied: at most 900 m³ a year"]);
+    expect(within(goals).getByRole("row", { name: /upper limit; divided by 4 years 4,000 ≤ 700/, hidden: true })).toBeTruthy();
+    expect(screen.getByLabelText("Key figures").textContent).toContain("Avoided CO₂100 t");
+    delete IMPACT.goals; delete IMPACT.goal_figures;
+  });
+
   it("lists the UN goals, the first six before the others, and gives the amount beside each share", async () => {
     open("");
     const goals = await screen.findByRole("region", { name: "UN goals the reports name" });

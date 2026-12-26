@@ -5,8 +5,9 @@ import { Figure } from "../../ProjectOverview";
 import { SearchList } from "../../SearchList";
 import { SumLines, SumPages } from "./Calculation";
 import { useBond, useImpact, useSums, type BondDetail, type Criterion, type ReportedFigure } from "./impactApi";
+import { GoalLines } from "./GoalLines";
 import { listHref, type Chosen } from "./ListPicker";
-import { amountText, CRITERION_STATUS, fieldName, LEVELS, MEASURES, millions, partName, SCOPES, shareText, STATES } from "./words";
+import { amountText, CRITERION_STATUS, ENVIRONMENT, fieldName, LEVELS, MEASURES, millions, partName, SCOPES, shareText, STATES } from "./words";
 
 const isMoney = (f: ReportedFigure) => /^[A-Z]{3}$/.test(f.unit ?? "");
 function valueText(f: ReportedFigure): string {
@@ -105,7 +106,7 @@ function Uses({ uses }: { uses: UseInScope[] }) {
         <tbody>
           {uses.map((u) => (
             <tr key={`${u.name} ${u.icma.reason} ${u.eu.reason}`}>
-              <td>{partName(u.name)}{u.share !== null && <small className="muted gbo-under">{shareText(u.share)} of the proceeds</small>}</td>
+              <td>{partName(u.name)}{u.share !== null && <small className="muted gbo-under">{shareText(u.share)} of the proceeds</small>}{u.goal && <small className="muted gbo-under">Goal: {ENVIRONMENT[u.goal]}. {u.goal_source}</small>}</td>
               <Verdict verdict={u.icma} />
               <Verdict verdict={u.eu} />
             </tr>
@@ -155,6 +156,7 @@ export function ImpactBond({ project, chosen, securityId }: { project: Project; 
   if (!bond) return <p className="muted loading" role="status">Loading…</p>;
   const row = impact?.bonds.find((b) => b.security_id === securityId);
   const avoided = row?.measures.ghg_avoided;
+  const forGoals = (impact?.goal_figures ?? []).filter((f) => f.security_id === securityId);
   return (
     <>
       <div className="aprj-back">{back} <strong>{bond.name}</strong> <span className="mono muted">{bond.isin}</span></div>
@@ -163,12 +165,14 @@ export function ImpactBond({ project, chosen, securityId }: { project: Project; 
           <dl className="aprj-figures" aria-label="Key figures">
             <Figure label="Avoided CO₂, t a year" value={avoided ? amountText(avoided.amount) : "–"} />
             <Figure label="Nominal held" value={`${row.currency} ${millions(row.nominal)}`} />
+            {row.main_goal && <Figure label="Main goal" value={ENVIRONMENT[row.main_goal]} />}
             <Figure label="Of portfolio" value={shareText(row.share_of_volume)} />
           </dl>
           <p>
             <span data-need={STATES[row.state].need}>{STATES[row.state].name}.</span> {row.level ? `Report covers: ${LEVELS[row.level].toLowerCase()}.` : `${STATES[row.state].what}.`}
             {sum && <><SumLines sum={sum} /><small className="gbo-under"><SumPages sum={sum} project={project} at={at} /></small></>}
           </p>
+          {forGoals.length > 0 && <section aria-labelledby="gbi-beside"><h2 id="gbi-beside" className="aprj-sub">Beside CO₂</h2><GoalLines figures={forGoals} open /></section>}
         </>
       ) : impact && <p>{chosen.portfolio.name} did not hold this bond on {dayMonth(chosen.day)}.</p>}
       <div className="gbi-two"><section aria-labelledby="gbi-terms"><h2 id="gbi-terms" className="aprj-sub">Terms</h2><Terms bond={bond} /></section><Held held={bond.held} /></div>

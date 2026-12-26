@@ -129,7 +129,53 @@ def test_rule_15_no_figure_is_not_reported_and_never_zero():
     assert bond.state == "not_reported" and "ghg_avoided" not in bond.measures
 
 
+def _with_goals(*figures: Figure) -> ImpactResult:
+    held = [Position(security_id="0", isin=None, name="Alpha", issuer="Alpha", currency="EUR", nominal=10e6, market_value_eur=10e6, pools=[BondPool(pool_id="p", relation="covers")])]
+    pool = Pool(pool_id="p", name="Report", level="portfolio", report_state="read", figures=list(figures))
+    return calculate(CalculationInput(portfolio_id="P", portfolio="Fund", as_of_date="2026-06-30", volume_eur=20e6, eur_per_unit=RATES, positions=held, pools={"p": pool}, rules=Rules(goals=True)))
+
+
+def _use(category: str, part: float) -> Figure:
+    return _figure(ref=category, field="use_of_proceeds", category=category, value=part, unit="pct")
+
+
+@pytest.mark.parametrize(("category", "said", "state"), [
+    ("Circular Economy", None, "other_goal"), ("Sustainable Water and Wastewater Management", None, "other_goal"),
+    ("Green Building", None, "not_reported"), ("Mixed", None, "not_reported"),
+    ("Pollution Prevention and Control", "climate", "not_reported"), ("Other", "circular_economy", "other_goal")])
+def test_rule_16_a_missing_co2_figure_is_a_gap_only_where_the_money_is_for_the_climate(category, said, state):
+    """What the report says comes before ICMA's mapping; a use neither of them explains stays a gap."""
+    stated = [_figure(ref="said", field="main_goal", category=category, value=None, value_text=said)] if said else []
+    assert _with_goals(_use(category, 100), *stated).bonds[0].state == state
+
+
+def test_rule_16_half_of_the_allocated_proceeds_make_the_main_goal():
+    result = _with_goals(_use("Circular Economy", 20), _use("Green Building", 15), _use("Unallocated", 65))
+    assert result.bonds[0].main_goal == "circular_economy" and result.bonds[0].goals == {"circular_economy": 0.2, "climate": 0.15}
+    assert [(g.goal, g.share_of_volume, g.bonds, g.main_goal_of) for g in result.goals] == [("circular_economy", 0.1, 1, 1), ("climate", 0.075, 1, 0)]
+    assert _with_goals(_use("Circular Economy", 40), _use("Green Building", 30), _use("Other", 30)).bonds[0].main_goal is None
+
+
+def test_rule_16_a_figure_that_counts_for_co2_stays_counted():
+    result = _with_goals(_use("Circular Economy", 100), _figure())
+    assert result.bonds[0].state == "counted" and _total(result) == 100
+
+
+@pytest.mark.parametrize(("changes", "line"), [
+    ({}, ("counted", 1, 100)), ({"whole_project": True}, ("upper_limit", 1, 100)), ({"whole_project": True, "financing_share": 0.5}, ("counted", 1, 50)),
+    ({"yearly": False, "label": "2022-2025"}, ("average", 4, 25)), ({"yearly": False}, None), ({"left_out": "Only a minority stake"}, None),
+    ({"reference_amount": None}, None), ({"field": "land_hectares", "yearly": False}, ("counted", 1, 100)), ({"field": "network_km"}, None)])
+def test_rule_16_other_measures_have_their_own_lines_and_never_reach_the_total(changes, line):
+    result = _with_goals(_figure(**{"field": "waste_treated_t", **changes}))
+    assert [(f.kind, f.years, f.amount) for f in result.goal_figures] == ([line] if line else []) and _total(result) == 0
+
+
+def test_rule_16_an_average_is_left_aside_beside_a_yearly_figure_of_the_same_measure():
+    result = _with_goals(_figure(field="waste_avoided_t"), _figure(ref="sum", field="material_recycled_t", yearly=False, label="2022-2025"), _figure(ref="water", field="water_saved_m3"))
+    assert [(f.measure, f.kind) for f in result.goal_figures] == [("material_reused", "counted"), ("water_saved", "counted")]
+
+
 def test_every_reason_has_its_rule_and_every_rule_its_source():
     reasons = {value for name, value in inspect.getmembers(rulebook) if name.isupper() and isinstance(value, str)} - {rulebook.OWN, rulebook.HANDBOOK}
-    assert reasons == set(RULE_OF_REASON) and set(RULES) == set(range(1, 16)) and all(rule.source for rule in RULES.values())
+    assert reasons == set(RULE_OF_REASON) and set(RULES) == set(range(1, 17)) and all(rule.source for rule in RULES.values())
     assert rule_of("The forest is sold") is None and rule_of(None) is None

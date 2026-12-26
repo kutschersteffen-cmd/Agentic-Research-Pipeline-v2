@@ -104,6 +104,26 @@ def test_a_calculation_saved_before_the_lines_beside_the_total_had_kinds_still_o
     assert again.status_code == 200 and again.json()["same_again"]
 
 
+def test_a_calculation_saved_before_the_goals_existed_still_opens(client):
+    """Without the rule in its inputs a saved calculation keeps its states and shows no goals."""
+    package = _package()
+    package.figures = [package.figures[0].model_copy(update={"ref": "use", "field": "use_of_proceeds", "category": "Circular Economy", "value": 100, "unit": "pct"})]
+    service.import_package(package, "ana")
+    saved = client.post(f"{API}/calculations", json={"portfolio_id": "P", "as_of_date": DAY}).json()["calculation_id"]
+    now = client.get(f"{API}/calculations/{saved}").json()
+    assert now["same_again"] and now["result"]["bonds"][0]["state"] == "other_goal" and now["result"]["goals"][0]["goal"] == "circular_economy"
+    with transaction() as session:
+        row = session.get(ImpactCalculation, uuid.UUID(saved))
+        row.inputs = {**row.inputs, "rules": {k: v for k, v in row.inputs["rules"].items() if k != "goals"}}
+        old = {k: v for k, v in row.result.items() if k not in ("goals", "goal_figures")}
+        old["rules"] = row.inputs["rules"]
+        old["bonds"] = [{**{k: v for k, v in b.items() if k not in ("goals", "main_goal")}, "state": "not_reported"} for b in old["bonds"]]
+        old["by_state"] = [{**s, "state": "not_reported"} for s in old["by_state"]]
+        row.result = old
+    before = client.get(f"{API}/calculations/{saved}").json()
+    assert before["same_again"] and before["result"]["bonds"][0]["state"] == "not_reported" and before["result"]["goals"] == []
+
+
 def test_an_uploaded_list_adds_new_bonds_and_shows_the_changes(client):
     service.import_package(_package(), "ana")
     answer = _upload(client, f"{ALPHA};Alpha 2030;Alpha;EUR;20,000,000;20000000\n{BETA};Beta 2031;Beta;EUR;5000000;5000000\n")

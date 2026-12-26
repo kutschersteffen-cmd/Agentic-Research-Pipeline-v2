@@ -31260,6 +31260,7 @@
      "state": {
       "enum": [
        "counted",
+       "other_goal",
        "not_usable",
        "not_reported",
        "older_bond_only",
@@ -31619,6 +31620,25 @@
       "title": "Doubtful",
       "type": "integer"
      },
+     "goals": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "default": {},
+      "description": "Part of the proceeds for each goal; a use without a clear goal is in none.",
+      "propertyNames": {
+       "enum": [
+        "climate",
+        "adaptation",
+        "water",
+        "circular_economy",
+        "pollution",
+        "biodiversity"
+       ]
+      },
+      "title": "Goals",
+      "type": "object"
+     },
      "isin": {
       "anyOf": [
        {
@@ -31668,6 +31688,26 @@
       ],
       "description": "What cannot be right about the line of the list.",
       "title": "List Doubt"
+     },
+     "main_goal": {
+      "anyOf": [
+       {
+        "enum": [
+         "climate",
+         "adaptation",
+         "water",
+         "circular_economy",
+         "pollution",
+         "biodiversity"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The goal at least half of the allocated proceeds serve.",
+      "title": "Main Goal"
      },
      "market_value_eur": {
       "title": "Market Value Eur",
@@ -31728,6 +31768,7 @@
      "state": {
       "enum": [
        "counted",
+       "other_goal",
        "not_usable",
        "not_reported",
        "older_bond_only",
@@ -31846,6 +31887,132 @@
     "title": "DerivedFigure",
     "type": "object"
    },
+   "GoalFigure": {
+    "description": "What a report measures for another goal than CO2, for the nominal held. Never converted into CO2, never added across measures.",
+    "properties": {
+     "amount": {
+      "description": "For the nominal held: a year, or for land the area.",
+      "title": "Amount",
+      "type": "number"
+     },
+     "bond": {
+      "title": "Bond",
+      "type": "string"
+     },
+     "document": {
+      "title": "Document",
+      "type": "string"
+     },
+     "kind": {
+      "description": "`average`: a sum for several years, divided by them. `upper_limit`: the financed part is not stated.",
+      "enum": [
+       "counted",
+       "average",
+       "upper_limit"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "measure": {
+      "enum": [
+       "material_reused",
+       "waste_treated",
+       "water_saved",
+       "wastewater_treated",
+       "drinking_water",
+       "land_managed"
+      ],
+      "title": "Measure",
+      "type": "string"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "ref": {
+      "title": "Ref",
+      "type": "string"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     },
+     "stated": {
+      "description": "As the report gives it, for its whole period.",
+      "title": "Stated",
+      "type": "number"
+     },
+     "years": {
+      "description": "The years of the printed period; 1 for a yearly figure and for land.",
+      "title": "Years",
+      "type": "number"
+     }
+    },
+    "required": [
+     "measure",
+     "kind",
+     "security_id",
+     "bond",
+     "ref",
+     "label",
+     "stated",
+     "years",
+     "amount",
+     "document",
+     "page"
+    ],
+    "title": "GoalFigure",
+    "type": "object"
+   },
+   "GoalShare": {
+    "properties": {
+     "bonds": {
+      "description": "Bonds with any part of their proceeds for the goal.",
+      "title": "Bonds",
+      "type": "integer"
+     },
+     "goal": {
+      "enum": [
+       "climate",
+       "adaptation",
+       "water",
+       "circular_economy",
+       "pollution",
+       "biodiversity"
+      ],
+      "title": "Goal",
+      "type": "string"
+     },
+     "main_goal_of": {
+      "description": "Bonds with at least half of their allocated proceeds for the goal.",
+      "title": "Main Goal Of",
+      "type": "integer"
+     },
+     "share_of_volume": {
+      "title": "Share Of Volume",
+      "type": "number"
+     }
+    },
+    "required": [
+     "goal",
+     "share_of_volume",
+     "bonds",
+     "main_goal_of"
+    ],
+    "title": "GoalShare",
+    "type": "object"
+   },
    "ImpactResult": {
     "description": "What a portfolio's green bonds achieve on one date.",
     "properties": {
@@ -31881,6 +32048,24 @@
        "$ref": "#/components/schemas/DerivedFigure"
       },
       "title": "Derived",
+      "type": "array"
+     },
+     "goal_figures": {
+      "default": [],
+      "description": "What the reports measure for other goals than CO2.",
+      "items": {
+       "$ref": "#/components/schemas/GoalFigure"
+      },
+      "title": "Goal Figures",
+      "type": "array"
+     },
+     "goals": {
+      "default": [],
+      "description": "What the proceeds are for, the largest part first.",
+      "items": {
+       "$ref": "#/components/schemas/GoalShare"
+      },
+      "title": "Goals",
       "type": "array"
      },
      "portfolio": {
@@ -32029,6 +32214,12 @@
       "title": "Count Older Bonds",
       "type": "boolean"
      },
+     "goals": {
+      "default": false,
+      "description": "Whether each use has an environmental goal and other goals than climate have lines of their own. False where a result was saved before this rule.",
+      "title": "Goals",
+      "type": "boolean"
+     },
      "highest_avoided_per_million": {
       "default": 3000,
       "description": "Tonnes per year and EUR 1 million allocated above which a figure is not believed.",
@@ -32058,6 +32249,7 @@
      "state": {
       "enum": [
        "counted",
+       "other_goal",
        "not_usable",
        "not_reported",
        "older_bond_only",
@@ -32306,6 +32498,37 @@
     "properties": {
      "eu": {
       "$ref": "#/components/schemas/Verdict"
+     },
+     "goal": {
+      "anyOf": [
+       {
+        "enum": [
+         "climate",
+         "adaptation",
+         "water",
+         "circular_economy",
+         "pollution",
+         "biodiversity"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the use is for; null where neither the report nor ICMA's mapping says it.",
+      "title": "Goal"
+     },
+     "goal_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goal Source"
      },
      "icma": {
       "$ref": "#/components/schemas/Verdict"

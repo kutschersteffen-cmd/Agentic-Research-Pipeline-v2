@@ -87,6 +87,14 @@ def test_the_excel_file_leads_from_the_total_to_the_reported_figure():
     assert [c.value for c in book["Not counted"][2]][6] == "The figure covers several years"
 
 
+def test_the_excel_file_lists_the_other_goals_apart():
+    data = _input([_figure(field="waste_treated_t", whole_project=True)])
+    data = data.model_copy(update={"rules": data.rules.model_copy(update={"goals": True})})
+    book = load_workbook(io.BytesIO(workbook(data, calculate(data))))
+    assert [c.value for c in book["Other goals"][2]][:1] == ["Waste treated, t a year"] and book["Other goals"]["D2"].value.startswith("Upper limit")
+    assert book["Other goals"]["G2"].value == pytest.approx(100) and book["Summary"]["E7"].value == 0
+
+
 def test_a_quote_from_a_report_never_becomes_a_formula():
     data = _input([_figure(quote='=HYPERLINK("http://x")\x0b')])
     cell = load_workbook(io.BytesIO(workbook(data, calculate(data))))["Figures"]["R2"]

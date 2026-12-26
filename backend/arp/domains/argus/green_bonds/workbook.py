@@ -30,7 +30,7 @@ from arp.domains.argus.green_bonds.model import (
 NAMES = {"ghg_avoided": "Avoided CO2, t a year", "re_capacity": "Renewable capacity, MW", "re_generation": "Renewable energy, MWh a year",
          "energy_savings": "Energy saved, MWh a year"}
 STATES: dict[BondState, str] = {
-    "counted": "Counted", "not_usable": "Figure cannot be used", "not_reported": "Not reported", "older_bond_only": "Older bond only",
+    "counted": "Counted", "other_goal": "Main goal is not climate", "not_usable": "Figure cannot be used", "not_reported": "Not reported", "older_bond_only": "Older bond only",
     "not_accessible": "Report blocked", "not_found": "No report found", "not_read": "Not read yet"}
 LEVELS: dict[Level, str] = {"bond": "This bond", "issue_year": "Bonds of one issue year", "portfolio": "All green bonds of the issuer"}
 
@@ -47,6 +47,11 @@ FIGURES = {
 NOT_COUNTED = {
     "ISIN": (16, TEXT), "Bond": (32, TEXT), "Measure": (28, TEXT), "Project": (30, TEXT), "Reported value": (16, "#,##0.##"), "Unit": (9, TEXT),
     "Why it is not counted": (52, TEXT), "Document": (34, TEXT), "Page": (7, TEXT), "Quote": (50, TEXT), "Address": (40, TEXT)}
+GOALS = {"material_reused": "Waste avoided or material reused, t a year", "waste_treated": "Waste treated, t a year", "water_saved": "Water saved or reused, m3 a year",
+         "wastewater_treated": "Wastewater treated, m3 a year", "drinking_water": "Drinking water supplied, m3 a year", "land_managed": "Land managed sustainably, ha"}
+KINDS = {"counted": "Counts", "average": "Average over several years", "upper_limit": "Upper limit: financed part not stated"}
+OTHER_GOALS = {"Measure": (42, TEXT), "Bond": (32, TEXT), "Project": (44, TEXT), "Counts as": (34, TEXT), "Reported value": (18, "#,##0.##"), "Years": (8, "0.0"),
+               "ARP: held part": (18, TONNES), "Document": (34, TEXT), "Page": (7, TEXT)}
 SUMMARY = ["Measure", "Held part", "Per EUR 1 million of the portfolio", "Bonds with a figure", "ARP: held part", "Difference to ARP"]
 NOTES = [
     "Held part = reported value x financed part x allocated part x nominal held in EUR / amount the figure relates to in EUR.",
@@ -66,6 +71,9 @@ def workbook(data: CalculationInput, result: ImpactResult) -> bytes:
     _summary(book.active, result, len(bonds))
     _table(book.create_sheet("Bonds"), BONDS, _bonds(result, bonds, rates, last=len(figures) + 1))
     _table(book.create_sheet("Figures"), FIGURES, figures)
+    if result.goal_figures:
+        _table(book.create_sheet("Other goals"), OTHER_GOALS, (
+            [GOALS[f.measure], f.bond, f.label, KINDS[f.kind], f.stated, f.years, f.amount, f.document, f.page] for f in sorted(result.goal_figures, key=lambda f: list(GOALS).index(f.measure))))
     _table(book.create_sheet("Not counted"), NOT_COUNTED, _not_counted(data, bonds))
     _table(book.create_sheet("Exchange rates"), {"Currency": (12, TEXT), "EUR per unit": (16, RATE)}, data.eur_per_unit.items())
     _table(book.create_sheet("Sources"), {"Document": (50, TEXT), "Address": (80, TEXT), "Pages with a figure": (40, TEXT)}, documents(data))
