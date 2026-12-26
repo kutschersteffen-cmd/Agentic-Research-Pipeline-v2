@@ -27257,6 +27257,12 @@ export interface components {
             /** Regions */
             regions: components["schemas"]["PortfolioPart"][];
             rules: components["schemas"]["Rules"];
+            /**
+             * Stages
+             * @description The avoided CO2 of the total by whether it has happened.
+             * @default []
+             */
+            stages: components["schemas"]["StageLine"][];
             /** Totals */
             totals: {
                 [key: string]: components["schemas"]["Total"];
@@ -27332,6 +27338,72 @@ export interface components {
              * @default 500
              */
             highest_avoided_per_million_buildings: number;
+            /**
+             * Stages
+             * @description Whether the result says how much of the avoided CO2 has happened. False where it was saved before that.
+             * @default false
+             */
+            stages: boolean;
+        };
+        /** StageLine */
+        StageLine: {
+            /**
+             * Amount
+             * @description Tonnes a year for the nominal held. All lines together are the total.
+             */
+            amount: number;
+            /** Bond */
+            bond: string;
+            /** Document */
+            document: string;
+            /** Label */
+            label: string | null;
+            /** Page */
+            page: number;
+            /**
+             * Part
+             * @description Of the figure; 1 where the report does not split it.
+             */
+            part: number;
+            /** Quote */
+            quote: string;
+            /** Ref */
+            ref: string;
+            /** Security Id */
+            security_id: string;
+            /**
+             * Stage
+             * @description `realised`: running and measured. `modelled`: running, the quantity is estimated. `expected`: not running yet or a forecast. `open`: mixed or not stated.
+             * @enum {string}
+             */
+            stage: "realised" | "modelled" | "expected" | "open";
+            /** Why */
+            why: string | null;
+        };
+        /**
+         * StagePart
+         * @description Whether the quantity behind an avoided CO2 figure, or behind a part of it, is real.
+         */
+        StagePart: {
+            /** Document */
+            document: string;
+            /** Page */
+            page: number;
+            /**
+             * Part
+             * @description Of the figure; 1 where the report does not split it.
+             */
+            part: number;
+            /** Quote */
+            quote: string;
+            /**
+             * Stage
+             * @description `realised`: running and measured. `modelled`: running, the quantity is estimated. `expected`: not running yet or a forecast. `open`: mixed or not stated.
+             * @enum {string}
+             */
+            stage: "realised" | "modelled" | "expected" | "open";
+            /** Why */
+            why: string | null;
         };
         /** StateCount */
         StateCount: {
@@ -27649,6 +27721,12 @@ export interface components {
              * @description What the search of the report found about a figure that does not fit.
              */
             second_look?: string | null;
+            /**
+             * Stages
+             * @description For avoided CO2: whether it has happened.
+             * @default []
+             */
+            stages: components["schemas"]["StagePart"][];
             /** Timing */
             timing?: string | null;
             /** Unit */

@@ -28,12 +28,14 @@ from arp.domains.argus.green_bonds.model import (
     PortfolioPart,
     Position,
     Rules,
+    StageLine,
     StateCount,
     Total,
 )
 from arp.domains.argus.green_bonds.money import position_doubt
 from arp.domains.argus.green_bonds.rulebook import NO_AMOUNT, NO_RATE, OTHER_AMOUNT, SEVERAL_YEARS, SHARE_UNKNOWN, TOO_MUCH
 from arp.domains.argus.green_bonds.shares import regions_of, uses_of
+from arp.domains.argus.green_bonds.stages import STAGES, stage_parts
 
 ROUNDING = 1.02  # printed amounts of projects add up to a little more than their printed total
 
@@ -207,6 +209,18 @@ def _by_state(bonds: list[BondResult]) -> list[StateCount]:
     return sorted(counts, key=lambda c: (c.state != "counted", -c.share_of_volume))
 
 
+def _stages(bonds: list[BondResult], data: CalculationInput) -> list[StageLine]:
+    """The avoided CO2 of the total, figure by figure and stage by stage."""
+    nominal = {p.security_id: p.nominal for p in data.positions}
+    lines = []
+    for bond in (b for b in bonds if b.pool_id and "ghg_avoided" in b.measures):
+        pool, held_eur = data.pools[bond.pool_id or ""], nominal[bond.security_id] * data.eur_per_unit[bond.currency]
+        for f in counted_figures(pool, "ghg_avoided", data):
+            amount = held_part(f, pool, held_eur, data.eur_per_unit)
+            lines += [StageLine(security_id=bond.security_id, bond=bond.name, ref=f.ref, label=f.label, amount=amount * p.part, **p.model_dump()) for p in stage_parts(f, pool)]
+    return sorted(lines, key=lambda line: (STAGES.index(line.stage), -line.amount))
+
+
 def calculate(data: CalculationInput) -> ImpactResult:
     bonds = [_bond(p, data) for p in data.positions]
     derived, for_goals = _beside(bonds, data)
@@ -214,4 +228,4 @@ def calculate(data: CalculationInput) -> ImpactResult:
         portfolio_id=data.portfolio_id, portfolio=data.portfolio, as_of_date=data.as_of_date, volume_eur=data.volume_eur, rules=data.rules,
         totals={m: _total(bonds, m, data.volume_eur) for m in MEASURES}, by_level=_by_level(bonds), by_state=_by_state(bonds),
         uses=_shares(bonds, "uses"), regions=_shares(bonds, "regions"), bonds=bonds, derived=derived,
-        goals=goal_shares(bonds), goal_figures=for_goals)
+        goals=goal_shares(bonds), goal_figures=for_goals, stages=_stages(bonds, data) if data.rules.stages else [])

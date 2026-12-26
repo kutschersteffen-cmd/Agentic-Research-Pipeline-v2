@@ -67,11 +67,12 @@ def names_field(label: str, name: str) -> bool:
 
 
 def contradictions(texts: list[tuple[str, str]], answers: dict[str, str]) -> list[str]:
-    """Where the page says something else about a number than the reading answered. `texts`: (what it is, its words)."""
+    """Where the page says something else about a number than the reading answered. An answer that no words are known for, such as
+    `modelled`, contradicts none. `texts`: (what it is, its words)."""
     problems = []
     for question, given in sorted(answers.items()):
         said = [(source, meant) for source, text in texts for meant in answers_said(question, text)]
-        if said and all(meant != given for _, meant in said):
+        if given in _SAID.get(question, {}) and said and all(meant != given for _, meant in said):
             problems.append(f"{said[0][0]} says {question}={said[0][1]}, the reading says {given}.")
     return problems
 

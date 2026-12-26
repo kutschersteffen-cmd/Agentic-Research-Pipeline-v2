@@ -24,6 +24,7 @@ from arp.domains.argus.green_bonds.model import (
     CalculationInput,
     Figure,
     ImpactResult,
+    ImpactStage,
     Level,
 )
 
@@ -52,6 +53,10 @@ GOALS = {"material_reused": "Waste avoided or material reused, t a year", "waste
 KINDS = {"counted": "Counts", "average": "Average over several years", "upper_limit": "Upper limit: financed part not stated"}
 OTHER_GOALS = {"Measure": (42, TEXT), "Bond": (32, TEXT), "Project": (44, TEXT), "Counts as": (34, TEXT), "Reported value": (18, "#,##0.##"), "Years": (8, "0.0"),
                "ARP: held part": (18, TONNES), "Document": (34, TEXT), "Page": (7, TEXT)}
+STAGE_NAMES: dict[ImpactStage, str] = {
+    "realised": "Realised: running and measured", "modelled": "Estimated for running projects", "expected": "Expected: planned, being built or a forecast", "open": "Mixed or not stated"}
+STAGES = {"Stage": (42, TEXT), "Bond": (32, TEXT), "Project": (44, TEXT), "ARP: held part": (18, TONNES), "Part of the figure": (12, PART), "Why": (60, TEXT), "Document": (34, TEXT),
+          "Page": (7, TEXT), "Quote": (50, TEXT)}
 SUMMARY = ["Measure", "Held part", "Per EUR 1 million of the portfolio", "Bonds with a figure", "ARP: held part", "Difference to ARP"]
 NOTES = [
     "Held part = reported value x financed part x allocated part x nominal held in EUR / amount the figure relates to in EUR.",
@@ -71,6 +76,8 @@ def workbook(data: CalculationInput, result: ImpactResult) -> bytes:
     _summary(book.active, result, len(bonds))
     _table(book.create_sheet("Bonds"), BONDS, _bonds(result, bonds, rates, last=len(figures) + 1))
     _table(book.create_sheet("Figures"), FIGURES, figures)
+    if result.stages:
+        _table(book.create_sheet("Stages"), STAGES, ([STAGE_NAMES[s.stage], s.bond, s.label, s.amount, s.part, s.why, s.document, s.page, s.quote] for s in result.stages))
     if result.goal_figures:
         _table(book.create_sheet("Other goals"), OTHER_GOALS, (
             [GOALS[f.measure], f.bond, f.label, KINDS[f.kind], f.stated, f.years, f.amount, f.document, f.page] for f in sorted(result.goal_figures, key=lambda f: list(GOALS).index(f.measure))))
@@ -107,7 +114,10 @@ def _summary(sheet: Worksheet, result: ImpactResult, bonds: int) -> None:
             cell.number_format = TONNES
     for row, note in enumerate(NOTES, start=12):
         _add(sheet, row, [note])
-    for column, width in zip("ABCDEF", (30, 18, 34, 20, 18, 18), strict=True):
+    for row, name in enumerate(STAGE_NAMES.values() if result.stages else (), start=12 + len(NOTES) + 1):
+        _add(sheet, row, [name, _Formula(f'=SUMIF(Stages!A:A,A{row},Stages!D:D)')])
+        sheet[f"B{row}"].number_format = TONNES
+    for column, width in zip("ABCDEF", (42, 18, 34, 20, 18, 18), strict=True):
         sheet.column_dimensions[column].width = width
 
 

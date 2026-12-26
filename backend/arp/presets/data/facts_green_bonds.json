@@ -525,7 +525,7 @@
      "name": "CO2 effect of the projects",
      "type": "number",
      "unit": "tCO2e",
-     "definition": "Tonnes of greenhouse gas the report states for the projects, as printed and without a minus sign: what they avoid or reduce, store or emit. When the same saving is printed for the whole projects, for the issuer's part and for the part allocated to the bonds, take each and tell them apart by level and share. When it is printed location-based and market-based, take the location-based one. effect: avoided for emissions avoided, saved or reduced; stored for carbon taken up, captured or held in forests, soils or materials; emitted for emissions the projects still cause, embodied carbon included; enabled when other plants or customers avoid them and the projects only connect or supply them, as a power line does for wind farms. span: year for one year or per year, total for several years or the whole life of the projects. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, or when the report sets it against its own amount of loans, assets or spending; whole_project when it is the whole project although the issuer or the bonds paid for a part. timing: expected for an estimate made in advance, measured for a result of a past year.",
+     "definition": "Tonnes of greenhouse gas the report states for the projects, as printed and without a minus sign: what they avoid or reduce, store or emit. When the same saving is printed for the whole projects, for the issuer's part and for the part allocated to the bonds, take each and tell them apart by level and share. When it is printed location-based and market-based, take the location-based one. effect: avoided for emissions avoided, saved or reduced; stored for carbon taken up, captured or held in forests, soils or materials; emitted for emissions the projects still cause, embodied carbon included; enabled when other plants or customers avoid them and the projects only connect or supply them, as a power line does for wind farms. span: year for one year or per year, total for several years or the whole life of the projects. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, or when the report sets it against its own amount of loans, assets or spending; whole_project when it is the whole project although the issuer or the bonds paid for a part. timing: measured when the projects run and the quantity behind the figure was measured in the reporting year; modelled when they run and it comes from a model, an energy certificate or an average; expected when they are planned or being built, or for a forecast of later years; mixed when the report puts these together. null when the report does not say it.",
      "not_to_use": "An intensity per euro or square metre, a saving per vehicle or product, a reduction expected only for a later year such as 2035, a figure of the whole company, or the change of the issuer's own emissions from one year to the next.",
      "keywords": [
       "avoided emissions",
@@ -555,7 +555,9 @@
       ],
       "timing": [
        "expected",
-       "measured"
+       "measured",
+       "modelled",
+       "mixed"
       ]
      }
     },
@@ -564,7 +566,7 @@
      "name": "Renewable energy capacity",
      "type": "number",
      "unit": "MW",
-     "definition": "Installed capacity of the renewable energy projects. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, or when the report sets it against its own amount of loans, assets or spending; whole_project when it is the whole project although the issuer or the bonds paid for a part. timing: expected for an estimate made in advance, measured for a result of a past year.",
+     "definition": "Installed capacity of the renewable energy projects. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, or when the report sets it against its own amount of loans, assets or spending; whole_project when it is the whole project although the issuer or the bonds paid for a part. timing: measured when the projects run and the quantity behind the figure was measured in the reporting year; modelled when they run and it comes from a model, an energy certificate or an average; expected when they are planned or being built, or for a forecast of later years; mixed when the report puts these together. null when the report does not say it.",
      "not_to_use": "Capacity of power lines, substations or batteries.",
      "keywords": [
       "installed capacity",
@@ -583,7 +585,9 @@
       ],
       "timing": [
        "expected",
-       "measured"
+       "measured",
+       "modelled",
+       "mixed"
       ]
      }
     },
@@ -592,7 +596,7 @@
      "name": "Renewable energy generated per year",
      "type": "number",
      "unit": "MWh",
-     "definition": "Electricity or heat from renewable sources the projects generate in one year. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, or when the report sets it against its own amount of loans, assets or spending; whole_project when it is the whole project although the issuer or the bonds paid for a part. timing: expected for an estimate made in advance, measured for a result of a past year.",
+     "definition": "Electricity or heat from renewable sources the projects generate in one year. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, or when the report sets it against its own amount of loans, assets or spending; whole_project when it is the whole project although the issuer or the bonds paid for a part. timing: measured when the projects run and the quantity behind the figure was measured in the reporting year; modelled when they run and it comes from a model, an energy certificate or an average; expected when they are planned or being built, or for a forecast of later years; mixed when the report puts these together. null when the report does not say it.",
      "not_to_use": "Energy that is transmitted or distributed, or a total over several years.",
      "keywords": [
       "annual generation",
@@ -611,7 +615,9 @@
       ],
       "timing": [
        "expected",
-       "measured"
+       "measured",
+       "modelled",
+       "mixed"
       ]
      }
     },
@@ -620,7 +626,7 @@
      "name": "Energy saved per year",
      "type": "number",
      "unit": "MWh",
-     "definition": "Energy the projects save in one year. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, or when the report sets it against its own amount of loans, assets or spending; whole_project when it is the whole project although the issuer or the bonds paid for a part. timing: expected for an estimate made in advance, measured for a result of a past year.",
+     "definition": "Energy the projects save in one year. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, or when the report sets it against its own amount of loans, assets or spending; whole_project when it is the whole project although the issuer or the bonds paid for a part. timing: measured when the projects run and the quantity behind the figure was measured in the reporting year; modelled when they run and it comes from a model, an energy certificate or an average; expected when they are planned or being built, or for a forecast of later years; mixed when the report puts these together. null when the report does not say it.",
      "not_to_use": "Energy use after the project, savings per square metre, or a total over several years.",
      "keywords": [
       "energy savings",
@@ -639,7 +645,9 @@
       ],
       "timing": [
        "expected",
-       "measured"
+       "measured",
+       "modelled",
+       "mixed"
       ]
      }
     }

@@ -13,6 +13,7 @@ Measure = Literal["ghg_avoided", "re_capacity", "re_generation", "energy_savings
 DerivedKind = Literal["average", "upper_limit", "enabled"]
 EnvironmentalGoal = Literal["climate", "adaptation", "water", "circular_economy", "pollution", "biodiversity"]
 GoalMeasure = Literal["material_reused", "waste_treated", "water_saved", "wastewater_treated", "drinking_water", "land_managed"]
+ImpactStage = Literal["realised", "modelled", "expected", "open"]
 GoalFigureKind = Literal["counted", "average", "upper_limit"]
 BondState = Literal["counted", "other_goal", "not_usable", "not_reported", "older_bond_only", "not_accessible", "not_found", "not_read"]
 
@@ -86,6 +87,7 @@ class Rules(BaseModel):
     highest_avoided_per_million: float = Field(default=3000, description="Tonnes per year and EUR 1 million allocated above which a figure is not believed.")
     highest_avoided_per_million_buildings: float = Field(default=500, description="The same limit for buildings, which save far less per euro: it notices a unit read a thousand times too large.")
     goals: bool = Field(default=False, description="Whether each use has an environmental goal and other goals than climate have lines of their own. False where a result was saved before this rule.")
+    stages: bool = Field(default=False, description="Whether the result says how much of the avoided CO2 has happened. False where it was saved before that.")
 
 
 class CalculationInput(BaseModel):
@@ -184,6 +186,25 @@ class GoalFigure(BaseModel):
     page: int
 
 
+class StagePart(BaseModel):
+    """Whether the quantity behind an avoided CO2 figure, or behind a part of it, is real."""
+
+    stage: ImpactStage = Field(description="`realised`: running and measured. `modelled`: running, the quantity is estimated. `expected`: not running yet or a forecast. `open`: mixed or not stated.")
+    part: float = Field(description="Of the figure; 1 where the report does not split it.")
+    why: str | None
+    document: str
+    page: int
+    quote: str
+
+
+class StageLine(StagePart):
+    security_id: str
+    bond: str
+    ref: str
+    label: str | None
+    amount: float = Field(description="Tonnes a year for the nominal held. All lines together are the total.")
+
+
 class GoalShare(BaseModel):
     goal: EnvironmentalGoal
     share_of_volume: float
@@ -213,3 +234,4 @@ class ImpactResult(BaseModel):
     derived: list[DerivedFigure] = Field(default=[], description="Avoided CO2 a year that is no plain yearly figure of the financed part; in no total.")
     goals: list[GoalShare] = Field(default=[], description="What the proceeds are for, the largest part first.")
     goal_figures: list[GoalFigure] = Field(default=[], description="What the reports measure for other goals than CO2.")
+    stages: list[StageLine] = Field(default=[], description="The avoided CO2 of the total by whether it has happened.")

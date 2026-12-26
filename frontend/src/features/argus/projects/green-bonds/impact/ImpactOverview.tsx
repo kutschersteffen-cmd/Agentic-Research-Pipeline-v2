@@ -7,10 +7,11 @@ import { dayMonth } from "../../../../../lib/issuer360";
 import type { Project } from "../../../../../types";
 import { useCanEdit } from "../../useCanEdit";
 import { AddList } from "./AddList";
-import { impactApi, impactKey, useChanges, useGoals, useImpact, type Impact, type Measure, type Portfolio } from "./impactApi";
+import { impactApi, impactKey, useChanges, useGoals, useImpact, type Impact, type Measure, type Portfolio, type Stage } from "./impactApi";
 import { GoalLines } from "./GoalLines";
+import { StageFigures } from "./StageFigures";
 import { ListPicker, listHref, useChosen, type Chosen } from "./ListPicker";
-import { amountText, ENVIRONMENT, GOALS, LEVELS, MEASURES, partName, rangeText, shareText, signed, STATES } from "./words";
+import { amountText, ENVIRONMENT, GOALS, LEVELS, MEASURES, partName, rangeText, shareText, signed, STAGES, STATES } from "./words";
 import "./impact.css";
 
 const at = ({ portfolio, day }: Chosen) => ({ portfolio: portfolio.portfolio_id, day });
@@ -120,6 +121,29 @@ function Gaps({ project, chosen, states }: { project: Project; chosen: Chosen; s
   );
 }
 
+/** How much of the avoided CO₂ has happened. */
+function Stages({ lines }: { lines: NonNullable<Impact["stages"]> }) {
+  if (lines.length === 0) return null;
+  const all = lines.reduce((sum, s) => sum + s.amount, 0);
+  return (
+    <section className="gbi-environment" aria-labelledby="gbi-stages">
+      <h2 id="gbi-stages" className="aprj-sub">Has the avoided CO₂ happened?</h2>
+      <table className="plain-table">
+        <thead><tr><th scope="col">Level</th><th scope="col" className="gbo-num">Bonds</th><th scope="col" className="gbo-num">t a year</th><th scope="col" className="gbo-num">Of the total</th></tr></thead>
+        <tbody>
+          {(Object.keys(STAGES) as Stage[]).map((stage) => {
+            const own = lines.filter((s) => s.stage === stage);
+            const amount = own.reduce((sum, s) => sum + s.amount, 0);
+            return <tr key={stage}><td>{STAGES[stage].name}<small className="muted gbo-under">{STAGES[stage].what}</small></td><td className="mono gbo-num">{new Set(own.map((s) => s.security_id)).size}</td><td className="mono gbo-num">{amountText(amount)}</td><td className="mono gbo-num">{shareText(amount / all)}</td></tr>;
+          })}
+        </tbody>
+      </table>
+      <p className="muted">Avoided CO₂ is always calculated against what would have happened otherwise. The level says whether the quantity behind it is real. It never changes the total. A bond can have figures on several levels.</p>
+      <details className="gbi-line"><summary>All {lines.length} figures with reason and page</summary><StageFigures lines={lines} bonds /></details>
+    </section>
+  );
+}
+
 /** What the money is for, and what the reports measure for other goals than CO₂. */
 function EnvironmentalGoals({ impact }: { impact: Impact }) {
   const goals = impact.goals ?? [];
@@ -224,6 +248,7 @@ function Result({ project, chosen }: { project: Project; chosen: Chosen }) {
           <a href={listHref(project, "results", at(chosen), { view: "check" })} data-need={avoided.confirmed < avoided.amount || undefined}>Check figures</a>
         </p>
       )}
+      <Stages lines={data.stages ?? []} />
       {chosen.before && <SinceLast project={project} chosen={chosen} before={chosen.before} />}
       <div className="gbi-two">
         <Shares id="gbi-uses" title="Use of proceeds" parts={data.uses} volume={data.volume_eur} note="Share of the portfolio. Bonds whose report gives no split are left out." />

@@ -89,6 +89,38 @@ def test_rule_8_an_expected_figure_counts_and_keeps_its_mark():
     assert _total(_result(figure)) == 100 and figure.timing == "expected"
 
 
+def _stage(stage: str, of: str = "f", part: float | None = None) -> Figure:
+    return _figure(ref=f"stage:{of}:{stage}", field="impact_stage", category=of, value=part, value_text=stage, label="Why", page=8, quote="as said")
+
+
+def _stages(*figures: Figure, rules: Rules = Rules(stages=True)) -> list[tuple]:
+    pool = Pool(pool_id="p", name="Report", level="portfolio", report_state="read", figures=list(figures))
+    held = Position(security_id="1", isin=None, name="Alpha", issuer="Alpha", currency="EUR", nominal=10e6, market_value_eur=10e6, pools=[BondPool(pool_id="p", relation="covers")])
+    result = calculate(CalculationInput(portfolio_id="P", portfolio="Fund", as_of_date="2026-06-30", volume_eur=20e6, eur_per_unit=RATES, positions=[held], pools={"p": pool}, rules=rules))
+    assert not rules.stages or sum(s.amount for s in result.stages) == pytest.approx(_total(result))
+    return [(s.stage, s.amount, s.why, s.page) for s in result.stages]
+
+
+@pytest.mark.parametrize(("read", "stage", "why"), [
+    ("measured", "realised", None), ("modelled", "modelled", None), ("expected", "expected", None), ("mixed", "open", "The report puts them together"),
+    (None, "open", "The report does not say it")])
+def test_rule_8_the_reading_gives_the_stage_and_silence_stays_open(read, stage, why):
+    assert _stages(_figure(timing=read)) == [(stage, 100, why, 3)]
+
+
+def test_rule_8_a_statement_with_its_page_comes_before_the_reading_and_changes_no_total():
+    assert _stages(_figure(timing="expected"), _stage("realised")) == [("realised", 100, "Why", 8)]
+    assert _stages(_figure(timing="expected"), _stage("realised", of="other"), _stage("done")) == [("expected", 100, None, 3)]
+
+
+def test_rule_8_a_figure_the_report_splits_has_each_part_in_its_stage():
+    assert _stages(_figure(), _stage("expected", part=30), _stage("modelled", part=60)) == [("modelled", pytest.approx(200 / 3), "Why", 8), ("expected", pytest.approx(100 / 3), "Why", 8)]
+
+
+def test_rule_8_only_counted_figures_have_a_stage_in_the_result():
+    assert _stages(_figure(yearly=False)) == [] == _stages(_figure(), rules=Rules())
+
+
 def test_rule_9_what_a_grid_enables_is_a_line_of_its_own_also_beside_counted_figures():
     grid = _figure(ref="grid", left_out=rulebook.ENABLED)
     result = _result(_figure(allocated_amount=50e6), grid)

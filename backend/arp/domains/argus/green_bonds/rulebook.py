@@ -46,7 +46,7 @@ RULES = {rule.number: rule for rule in (
     Rule(number=5, when="The report covers several bonds together: each takes its part per euro", then="counts", source=f"{HANDBOOK}, p. 7; EU 2023/2631, Art. 4"),
     Rule(number=6, when="Amount and figure belong to different projects: no value", then="stays_out", source=f"{HANDBOOK}, p. 9"),
     Rule(number=7, when="The same tonnes stand in the report twice: they count once", then="stays_out", source=f"{HANDBOOK}, pp. 12 and 15"),
-    Rule(number=8, when="The figure is expected, not measured: it counts and is marked", then="counts", source=f"{HANDBOOK}, p. 8; the mark: {OWN}"),
+    Rule(number=8, when="A figure counts whether it is realised, modelled for running projects or expected, and shows which", then="counts", source=f"{HANDBOOK}, p. 8; the mark: {OWN}"),
     Rule(number=9, when="The projects connect others who avoid the CO2: a line of its own", then="own_line",
          source=f"ICMA Green Enabling Projects Guidance, June 2024, question 6; the line of its own: {OWN}"),
     Rule(number=10, when="CO2 is stored or emitted: never offset against avoided CO2", then="stays_out", source=f"{HANDBOOK}, pp. 12 and 15"),

@@ -32086,6 +32086,15 @@
      "rules": {
       "$ref": "#/components/schemas/Rules"
      },
+     "stages": {
+      "default": [],
+      "description": "The avoided CO2 of the total by whether it has happened.",
+      "items": {
+       "$ref": "#/components/schemas/StageLine"
+      },
+      "title": "Stages",
+      "type": "array"
+     },
      "totals": {
       "additionalProperties": {
        "$ref": "#/components/schemas/Total"
@@ -32231,9 +32240,155 @@
       "description": "The same limit for buildings, which save far less per euro: it notices a unit read a thousand times too large.",
       "title": "Highest Avoided Per Million Buildings",
       "type": "number"
+     },
+     "stages": {
+      "default": false,
+      "description": "Whether the result says how much of the avoided CO2 has happened. False where it was saved before that.",
+      "title": "Stages",
+      "type": "boolean"
      }
     },
     "title": "Rules",
+    "type": "object"
+   },
+   "StageLine": {
+    "properties": {
+     "amount": {
+      "description": "Tonnes a year for the nominal held. All lines together are the total.",
+      "title": "Amount",
+      "type": "number"
+     },
+     "bond": {
+      "title": "Bond",
+      "type": "string"
+     },
+     "document": {
+      "title": "Document",
+      "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "part": {
+      "description": "Of the figure; 1 where the report does not split it.",
+      "title": "Part",
+      "type": "number"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "ref": {
+      "title": "Ref",
+      "type": "string"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     },
+     "stage": {
+      "description": "`realised`: running and measured. `modelled`: running, the quantity is estimated. `expected`: not running yet or a forecast. `open`: mixed or not stated.",
+      "enum": [
+       "realised",
+       "modelled",
+       "expected",
+       "open"
+      ],
+      "title": "Stage",
+      "type": "string"
+     },
+     "why": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Why"
+     }
+    },
+    "required": [
+     "stage",
+     "part",
+     "why",
+     "document",
+     "page",
+     "quote",
+     "security_id",
+     "bond",
+     "ref",
+     "label",
+     "amount"
+    ],
+    "title": "StageLine",
+    "type": "object"
+   },
+   "StagePart": {
+    "description": "Whether the quantity behind an avoided CO2 figure, or behind a part of it, is real.",
+    "properties": {
+     "document": {
+      "title": "Document",
+      "type": "string"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "part": {
+      "description": "Of the figure; 1 where the report does not split it.",
+      "title": "Part",
+      "type": "number"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "stage": {
+      "description": "`realised`: running and measured. `modelled`: running, the quantity is estimated. `expected`: not running yet or a forecast. `open`: mixed or not stated.",
+      "enum": [
+       "realised",
+       "modelled",
+       "expected",
+       "open"
+      ],
+      "title": "Stage",
+      "type": "string"
+     },
+     "why": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Why"
+     }
+    },
+    "required": [
+     "stage",
+     "part",
+     "why",
+     "document",
+     "page",
+     "quote"
+    ],
+    "title": "StagePart",
     "type": "object"
    },
    "StateCount": {
@@ -33104,6 +33259,15 @@
       ],
       "description": "What the search of the report found about a figure that does not fit.",
       "title": "Second Look"
+     },
+     "stages": {
+      "default": [],
+      "description": "For avoided CO2: whether it has happened.",
+      "items": {
+       "$ref": "#/components/schemas/StagePart"
+      },
+      "title": "Stages",
+      "type": "array"
      },
      "timing": {
       "anyOf": [

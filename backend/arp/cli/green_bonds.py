@@ -54,7 +54,7 @@ def calculate_cmd(
 ) -> None:
     """Prints what the bonds of a list achieve."""
     try:
-        result = service.impact(portfolio_id, as_of_date, Rules(count_older_bonds=older_bonds, goals=True))
+        result = service.impact(portfolio_id, as_of_date, Rules(count_older_bonds=older_bonds, goals=True, stages=True))
     except ProjectError as error:
         raise _fail(str(error)) from error
     for measure, total in result.totals.items():

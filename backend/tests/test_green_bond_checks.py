@@ -110,6 +110,17 @@ def test_the_excel_file_leads_from_the_total_to_the_reported_figure():
     assert [c.value for c in book["Not counted"][2]][6] == "The figure covers several years"
 
 
+def test_the_excel_file_adds_up_the_stages_of_the_avoided_co2():
+    data = _input([_figure(timing="measured", allocated_amount=50e6), _figure(ref="plan", timing="expected", allocated_amount=50e6)])
+    data = data.model_copy(update={"rules": data.rules.model_copy(update={"stages": True})})
+    result = calculate(data)
+    book = load_workbook(io.BytesIO(workbook(data, result)))
+    assert [row[0].value for row in book["Stages"].iter_rows(min_row=2)] == ["Realised: running and measured", "Expected: planned, being built or a forecast"]
+    assert sum(row[3].value for row in book["Stages"].iter_rows(min_row=2)) == pytest.approx(result.totals["ghg_avoided"].amount)
+    assert [book["Summary"][f"A{r}"].value for r in (16, 18)] == ["Realised: running and measured", "Expected: planned, being built or a forecast"]
+    assert book["Summary"]["B16"].value == "=SUMIF(Stages!A:A,A16,Stages!D:D)"
+
+
 def test_the_excel_file_lists_the_other_goals_apart():
     data = _input([_figure(field="waste_treated_t", whole_project=True)])
     data = data.model_copy(update={"rules": data.rules.model_copy(update={"goals": True})})

@@ -82,6 +82,8 @@ def test_the_two_of_co2_and_m2_is_no_footnote(report):
     ("Impact is shown pro rata.", {"share": "whole_project"}, True),
     ("Impact is shown pro rata.", {"share": "financed"}, False),
     ("Based on expected annual generation.", {"timing": "measured"}, True),
+    ("Based on expected annual generation.", {"timing": "modelled"}, False),
+    ("Based on expected annual generation.", {"timing": "mixed"}, False),
     ("Source: national grid factors.", {"span": "year", "share": "financed", "timing": "measured"}, False)])
 def test_a_footnote_that_says_something_else_stops_the_value(text, answers, stops):
     assert bool(contradictions(notes_as_texts([Note("1", text)]), answers)) == stops

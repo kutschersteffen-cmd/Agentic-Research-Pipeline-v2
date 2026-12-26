@@ -215,6 +215,21 @@ describe("overview of a dated list", () => {
     IMPACT.derived = [];
   });
 
+  it("says how much of the avoided CO₂ has happened, with reason and page, on the overview and the bond", async () => {
+    const line = { security_id: "a", bond: "Alpha 2030", ref: "f1", label: "Wind farms", document: "report.pdf", quote: "in operation", part: 1 };
+    IMPACT.stages = [{ ...line, stage: "realised", part: 0.7, amount: 70, page: 8, why: "Projects with actual production" }, { ...line, stage: "expected", part: 0.3, amount: 30, page: 9, why: "Being built" }];
+    open("");
+    const stages = await screen.findByRole("region", { name: "Has the avoided CO₂ happened?" });
+    expect(within(stages).getByRole("row", { name: /^Realised ?The projects run.* 1 70 70.0 %$/ })).toBeTruthy();
+    expect(within(stages).getByRole("row", { name: /^Mixed or not stated.* 0 0 0.0 %$/ })).toBeTruthy();
+    expect(within(stages).getByRole("row", { name: /Alpha 2030.*Projects with actual production.*page 8.*70 ?70.0 % of the figure/, hidden: true })).toBeTruthy();
+    cleanup();
+    open("results?bond=a");
+    const own = await screen.findByRole("region", { name: "Has the avoided CO₂ happened?" });
+    expect(within(own).getByRole("row", { name: /^Wind farms ?Expected.*Being built.*page 9/ })).toBeTruthy();
+    delete IMPACT.stages;
+  });
+
   it("shows the environmental goals and what counts for them beside CO₂", async () => {
     const line = { security_id: "a", bond: "Alpha 2030", ref: "g1", label: "Pallets reused", document: "report.pdf", page: 6, years: 1 };
     IMPACT.goals = [{ goal: "climate", share_of_volume: 0.4, bonds: 2, main_goal_of: 1 }, { goal: "adaptation", share_of_volume: 0.0001, bonds: 1, main_goal_of: 0 }];

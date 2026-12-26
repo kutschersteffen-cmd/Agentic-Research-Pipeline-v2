@@ -104,6 +104,29 @@ def test_a_calculation_saved_before_the_lines_beside_the_total_had_kinds_still_o
     assert again.status_code == 200 and again.json()["same_again"]
 
 
+def test_a_calculation_saved_before_the_stages_existed_still_opens(client):
+    service.import_package(_package(), "ana")
+    saved = client.post(f"{API}/calculations", json={"portfolio_id": "P", "as_of_date": DAY}).json()["calculation_id"]
+    now = client.get(f"{API}/calculations/{saved}").json()
+    assert now["same_again"] and [s["stage"] for s in now["result"]["stages"]] == ["open"]
+    with transaction() as session:
+        row = session.get(ImpactCalculation, uuid.UUID(saved))
+        row.inputs = {**row.inputs, "rules": {k: v for k, v in row.inputs["rules"].items() if k != "stages"}}
+        row.result = {**{k: v for k, v in row.result.items() if k != "stages"}, "rules": row.inputs["rules"]}
+    before = client.get(f"{API}/calculations/{saved}").json()
+    assert before["same_again"] and before["result"]["stages"] == []
+
+
+def test_a_bond_shows_the_stage_of_each_co2_figure_and_not_the_statement_itself(client):
+    package = _package()
+    said = package.figures[0].model_copy(update={"ref": "said", "field": "impact_stage", "category": package.figures[0].ref, "value": None, "value_text": "modelled", "label": "Energy labels", "page": 9})
+    package.figures = [*package.figures, said]
+    service.import_package(package, "ana")
+    bond = next(b for b in client.get(f"{API}/impact", params={"portfolio_id": "P", "as_of_date": DAY}).json()["bonds"] if b["pool_id"])
+    figures = client.get(f"{API}/bonds/{bond['security_id']}").json()["pools"][0]["figures"]
+    assert [(f["field"], f["stages"][0]["stage"], f["stages"][0]["page"]) for f in figures] == [("ghg_avoided", "modelled", 9)]
+
+
 def test_a_calculation_saved_before_the_goals_existed_still_opens(client):
     """Without the rule in its inputs a saved calculation keeps its states and shows no goals."""
     package = _package()

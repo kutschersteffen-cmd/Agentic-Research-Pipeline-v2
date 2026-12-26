@@ -6,8 +6,9 @@ import { SearchList } from "../../SearchList";
 import { SumLines, SumPages } from "./Calculation";
 import { useBond, useImpact, useSums, type BondDetail, type Criterion, type ReportedFigure } from "./impactApi";
 import { GoalLines } from "./GoalLines";
+import { StageFigures } from "./StageFigures";
 import { listHref, type Chosen } from "./ListPicker";
-import { amountText, CRITERION_STATUS, ENVIRONMENT, fieldName, LEVELS, MEASURES, millions, partName, SCOPES, shareText, STATES } from "./words";
+import { amountText, CRITERION_STATUS, ENVIRONMENT, fieldName, LEVELS, MEASURES, millions, partName, SCOPES, shareText, STAGES, STATES } from "./words";
 
 const isMoney = (f: ReportedFigure) => /^[A-Z]{3}$/.test(f.unit ?? "");
 function valueText(f: ReportedFigure): string {
@@ -31,7 +32,7 @@ function Figures({ figures }: { figures: ReportedFigure[] }) {
             {shown.map((f) => (
               <tr key={f.ref}>
                 <td>{fieldName(f.field)}<small className="muted gbo-under">{about(f)}</small></td>
-                <td className="gbo-num"><span className="mono">{valueText(f)}</span>{measured(f) && <small className="muted gbo-under">{f.not_counted ? `Not counted: ${f.not_counted}` : `Counted, for ${f.reference_currency} ${millions(f.reference_amount!)}`}</small>}{f.rule && <small className="muted gbo-under">Rule {f.rule.number}: {f.rule.source}</small>}{f.doubt && (f.not_counted ? <small className="muted gbo-under">{f.doubt}</small> : <small className="gbo-under" data-need>Look again: {f.doubt}</small>)}</td>
+                <td className="gbo-num"><span className="mono">{valueText(f)}</span>{measured(f) && <small className="muted gbo-under">{f.not_counted ? `Not counted: ${f.not_counted}` : `Counted, for ${f.reference_currency} ${millions(f.reference_amount!)}`}</small>}{f.stages && f.stages.length > 0 && <small className="muted gbo-under">{f.stages.map((s) => STAGES[s.stage].name).join(" and ")}</small>}{f.rule && <small className="muted gbo-under">Rule {f.rule.number}: {f.rule.source}</small>}{f.doubt && (f.not_counted ? <small className="muted gbo-under">{f.doubt}</small> : <small className="gbo-under" data-need>Look again: {f.doubt}</small>)}</td>
                 <td>{f.document_url ? <a href={f.document_url} target="_blank" rel="noreferrer">Page {f.page}</a> : `Page ${f.page}`}<small className="muted gbo-under">{f.quote ? `“${f.quote}”` : "Read from a picture on the page"}</small></td>
               </tr>
             ))}
@@ -157,6 +158,7 @@ export function ImpactBond({ project, chosen, securityId }: { project: Project; 
   const row = impact?.bonds.find((b) => b.security_id === securityId);
   const avoided = row?.measures.ghg_avoided;
   const forGoals = (impact?.goal_figures ?? []).filter((f) => f.security_id === securityId);
+  const stages = (impact?.stages ?? []).filter((s) => s.security_id === securityId);
   return (
     <>
       <div className="aprj-back">{back} <strong>{bond.name}</strong> <span className="mono muted">{bond.isin}</span></div>
@@ -172,6 +174,7 @@ export function ImpactBond({ project, chosen, securityId }: { project: Project; 
             <span data-need={STATES[row.state].need}>{STATES[row.state].name}.</span> {row.level ? `Report covers: ${LEVELS[row.level].toLowerCase()}.` : `${STATES[row.state].what}.`}
             {sum && <><SumLines sum={sum} /><small className="gbo-under"><SumPages sum={sum} project={project} at={at} /></small></>}
           </p>
+          {stages.length > 0 && <section aria-labelledby="gbi-stages"><h2 id="gbi-stages" className="aprj-sub">Has the avoided CO₂ happened?</h2><StageFigures lines={stages} /></section>}
           {forGoals.length > 0 && <section aria-labelledby="gbi-beside"><h2 id="gbi-beside" className="aprj-sub">Beside CO₂</h2><GoalLines figures={forGoals} open /></section>}
         </>
       ) : impact && <p>{chosen.portfolio.name} did not hold this bond on {dayMonth(chosen.day)}.</p>}

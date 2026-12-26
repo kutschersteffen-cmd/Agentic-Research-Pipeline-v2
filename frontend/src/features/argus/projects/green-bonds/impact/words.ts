@@ -1,4 +1,4 @@
-import type { BondState, Criterion, EnvironmentalGoal, GoalMeasure, Level, Measure } from "./impactApi";
+import type { BondState, Criterion, EnvironmentalGoal, GoalMeasure, Level, Measure, Stage } from "./impactApi";
 
 // How the pages of Green Bonds name and write what the API sends.
 
@@ -19,6 +19,14 @@ export const STATES: Record<BondState, { name: string; what: string; need?: true
   not_accessible: { name: "Report blocked", what: "The issuer's website refuses; download the report by hand", need: true },
   not_found: { name: "No report found", what: "The issuer seems to have published none yet" },
   not_read: { name: "Not read yet", what: "Nobody has looked for a report of this bond", need: true },
+};
+
+/** Whether avoided CO₂ has happened, the surest first. */
+export const STAGES: Record<Stage, { name: string; what: string }> = {
+  realised: { name: "Realised", what: "The projects run, and the quantity was measured in the reporting year" },
+  modelled: { name: "Estimated in operation", what: "The projects run; the quantity comes from a model, an energy certificate or an average" },
+  expected: { name: "Expected", what: "Planned or being built, or a forecast for later years" },
+  open: { name: "Mixed or not stated", what: "The report puts running and future projects together, or does not say which they are" },
 };
 
 export const ENVIRONMENT: Record<EnvironmentalGoal, string> = {

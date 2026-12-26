@@ -18,7 +18,7 @@ DISTINGUISH: dict[str, tuple[str, ...]] = {  # key -> its allowed answers, in th
     "per": (),  # what a rate is divided by: any id
     "s2": ("location", "market"),
     "share": ("financed", "whole_project"),
-    "timing": ("expected", "measured"),
+    "timing": ("expected", "measured", "modelled", "mixed"),
     "effect": ("avoided", "stored", "emitted", "enabled"),
     "span": ("year", "total"),
 }
