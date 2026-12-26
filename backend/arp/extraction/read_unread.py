@@ -18,11 +18,11 @@ from arp.extraction.object_rows import Row, RowContext
 from arp.extraction.page_evidence import image_option
 from arp.extraction.page_layout import read_layout
 from arp.extraction.read_again import AGAIN_SECONDS, Said
-from arp.extraction.unread_figures import figures_with_units
+from arp.extraction.unread_figures import MONEY, figures_with_units
 from arp.normalise.units import lookup_unit
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocumentChunk
-from arp.schemas.datapoints import FieldDefinition
+from arp.schemas.datapoints import FieldDataType, FieldDefinition
 
 logger = logging.getLogger(__name__)
 
@@ -75,17 +75,28 @@ A first reading of these report pages passed over the figures listed. Say of eac
 
 
 def unread_figures(rows: list[Row], ctx: RowContext) -> list[Unread]:
-    """Blocking: reads the layout of every page the readers saw."""
-    features = [(f, unit.dimension) for f in ctx.fields.values() if f.unit and (unit := lookup_unit(f.unit))]
-    read = [abs(float(fact.typed.value)) for row in rows for fact in (row.fact, row.twin) if fact and type(fact.typed.value) in (int, float)]
+    """Blocking: reads the layout of every page the readers saw. Reports are full of money that is no value of the object type, so
+    an amount counts as passed over only on a page where a reader found another value of its feature."""
+    facts = [fact for row in rows for fact in (row.fact, row.twin) if fact]
+    read = [abs(float(f.typed.value)) for f in facts if type(f.typed.value) in (int, float)]
+    places = {(f.field.field_id, f.citation.doc_id, f.draft.page) for f in facts}
+    features = [(f, dimension) for f in ctx.fields.values() if (dimension := _dimension(f))]
     found: dict[Unread, None] = {}
     for doc_id, page in sorted({(b.doc_id, b.page) for b in ctx.evidence if b.page}) if features else []:
-        layout = read_layout(ctx.documents_by_id[doc_id].local_path, page)
+        here = [(f, d) for f, d in features if d != MONEY or (f.field_id, doc_id, page) in places]
+        layout = read_layout(ctx.documents_by_id[doc_id].local_path, page) if here else None
         for figure in figures_with_units(layout) if layout else []:
-            of = tuple(f for f, dimension in features if figure.can_be(dimension))
+            of = tuple(f for f, dimension in here if figure.can_be(dimension))
             if of and not any(math.isclose(abs(n), r, rel_tol=1e-9) for n in figure.values for r in read):
                 found[Unread(doc_id, page, figure.text, figure.label, of)] = None
     return list(found)
+
+
+def _dimension(field: FieldDefinition) -> str | None:
+    if field.data_type == FieldDataType.CURRENCY_AMOUNT:
+        return MONEY
+    unit = lookup_unit(field.unit) if field.unit else None
+    return unit.dimension if unit else None
 
 
 async def ask_unread(

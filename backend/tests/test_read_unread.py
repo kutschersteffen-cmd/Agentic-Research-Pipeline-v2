@@ -6,7 +6,7 @@ import pytest
 
 from arp.extraction.page_layout import read_layout
 from arp.extraction.read_unread import FigureReply, ReadUnread
-from arp.extraction.unread_figures import figures_with_units
+from arp.extraction.unread_figures import MONEY, figures_with_units
 from arp.normalise.units import dimensions_in
 from arp.platform.llm.base import LLMUsage
 from tests.test_object_types import _document, _object, _page, _reasons, _run, _schema, _spec
@@ -35,8 +35,17 @@ def _found(path) -> list[tuple]:
     return [(f.text, f.label) for f in figures_with_units(read_layout(path, 1))]
 
 
-def test_a_table_gives_the_figures_of_the_columns_with_a_physical_unit(report):  # noqa: F811
-    assert _found(report(*_table())) == [("48,000", "Wind power"), ("9,500", "Solar"), ("2,700", "Solar in Spain")]
+def test_a_table_gives_the_figures_of_the_columns_with_a_unit_or_a_currency(report):  # noqa: F811
+    found = figures_with_units(read_layout(report(*_table()), 1))
+    assert [(f.text, f.label) for f in found if f.can_be("emissions")] == [("48,000", "Wind power"), ("9,500", "Solar"), ("2,700", "Solar in Spain")]
+    assert [(f.text, f.label) for f in found if f.can_be(MONEY)] == [("1,250", "Wind power"), ("310", "Solar"), ("90", "Solar in Spain")]
+
+
+@pytest.mark.parametrize(("line", "figures"), [
+    ("The remaining £21 million is used in 2026.", ["21"]), ("In 2025 we paid EUR 268 million to 30 ports.", ["268"]), ("We used 43 USDm for ships.", ["43"]),
+    ("EUR: as at 31/12/2025", []), ("Allocated EUR 40%", []), ("Avoided 12.5 tCO2e per EUR 1 million", ["12.5", "1"])])
+def test_a_currency_can_stand_before_its_number_and_a_date_or_a_share_is_no_amount(report, line, figures):  # noqa: F811
+    assert [text for text, _ in _found(report((LABEL, 100, line)))] == figures
 
 
 def test_the_unit_can_stand_in_the_name_of_the_row_or_behind_the_number(report):  # noqa: F811
@@ -115,3 +124,17 @@ async def test_nothing_is_asked_when_every_figure_was_read(document):
     llm = _Readers(every, every, lambda reader: {})
     await _rows(llm, document)
     assert llm.asked == []
+
+
+USED = _spec("fc_used", data_type="currency_amount", unit="EUR")
+
+
+@pg
+async def test_an_amount_is_asked_for_only_on_a_page_with_another_amount_of_the_feature(document):
+    wind = _object(_fact(1250, QUOTE, "fc_used", "EUR m", 2025, 1), name="Wind power")
+    llm = _Readers([wind], [wind], lambda reader: {})
+    await _run(llm, _schema(USED), document)
+    assert llm.asked == [("ReadUnread", ["310", "90"]), ("SecondReadUnread", ["310", "90"])]
+    llm = _Readers([_wind()], [_wind()], lambda reader: {})
+    await _run(llm, _schema(AVOIDED, USED), document)
+    assert llm.asked[0] == ("ReadUnread", ["9,500", "2,700"])

@@ -120,6 +120,18 @@ def dimensions_in(text: str) -> set[str]:
     return found - {"mass"} | {"emissions"} if _CO2.search(text) else found
 
 
+def names_money(text: str) -> bool:
+    """Whether a text names a currency, as in "EUR m" or "€"."""
+    return _money_words().search(_clean(text)) is not None
+
+
+@cache
+def _money_words() -> re.Pattern:
+    names = [a for a, u in _units().items() if u.dimension == "currency"]
+    signs, codes = "".join(n for n in names if not n.isalpha()), "|".join(n for n in names if n.isalpha())
+    return re.compile(rf"[{re.escape(signs)}]|(?<![^\W\d_])(?:{codes})(?:k|m|mn|bn)?(?![^\W\d_])", re.IGNORECASE)  # "EURm" too
+
+
 @cache
 def _guarded_spellings() -> frozenset[str]:
     return frozenset(_clean(r["alias"]) for r in _read(UNITS_TABLE) if _norm(r["alias"]) in _CASE_GUARDED)
