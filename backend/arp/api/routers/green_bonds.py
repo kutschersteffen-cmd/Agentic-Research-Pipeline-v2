@@ -19,6 +19,7 @@ from arp.domains.argus.green_bonds.checking import ToCheck, stored_report
 from arp.domains.argus.green_bonds.comparison import ListComparison
 from arp.domains.argus.green_bonds.model import ImpactResult
 from arp.domains.argus.green_bonds.reading import CheckedCalculation, SavedCalculation
+from arp.domains.argus.green_bonds.sums import Goals, ImpactSums
 from arp.extraction.page_layout import text_in_box
 from arp.holdings.file_source import Mapping, read_sheet
 from arp.ingestion.pdf_page import find_boxes, render_page
@@ -68,6 +69,18 @@ async def get_impact(portfolio_id: str, as_of_date: date) -> ImpactResult:
 async def get_workbook(portfolio_id: str, as_of_date: date) -> Response:
     """The result of a list as an Excel file whose totals are formulas over the reported figures."""
     return _file(await asyncio.to_thread(service.impact_workbook, portfolio_id, as_of_date.isoformat()), f"green-bonds-{as_of_date}.xlsx", XLSX)
+
+
+@router.get("/impact/sums")
+async def get_sums(portfolio_id: str, as_of_date: date) -> ImpactSums:
+    """How avoided CO2 adds up: for each bond the nominal held, the amount the report relates to, its figure and its pages."""
+    return await asyncio.to_thread(service.impact_sums, portfolio_id, as_of_date.isoformat())
+
+
+@router.get("/impact/goals")
+async def get_goals(portfolio_id: str, as_of_date: date) -> Goals:
+    """The UN goals the reports about the bonds name."""
+    return await asyncio.to_thread(service.goals, portfolio_id, as_of_date.isoformat())
 
 
 @router.get("/changes")

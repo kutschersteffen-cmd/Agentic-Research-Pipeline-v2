@@ -1,6 +1,7 @@
 import { LoadError } from "../../../../../components/LoadError";
 import type { Project } from "../../../../../types";
 import { SearchList } from "../../SearchList";
+import { Calculation } from "./Calculation";
 import { Changes } from "./Changes";
 import { CheckFigures } from "./CheckFigures";
 import { ImpactBond } from "./ImpactBond";
@@ -11,8 +12,8 @@ import { SavedResults } from "./SavedResults";
 import { amountText, LEVELS, millions, shareText, STATES } from "./words";
 import "./impact.css";
 
-type View = "bonds" | "check" | "changes" | "saved";
-const VIEWS: [View, string][] = [["bonds", "By bond"], ["check", "Check figures"], ["changes", "Changes"], ["saved", "Saved results"]];
+type View = "bonds" | "calculation" | "check" | "changes" | "saved";
+const VIEWS: [View, string][] = [["bonds", "By bond"], ["calculation", "Calculation"], ["check", "Check figures"], ["changes", "Changes"], ["saved", "Saved results"]];
 
 function ByBond({ project, chosen, state }: { project: Project; chosen: Chosen; state: BondState | null }) {
   const at = { portfolio: chosen.portfolio.portfolio_id, day: chosen.day };
@@ -60,7 +61,7 @@ function ByBond({ project, chosen, state }: { project: Project; chosen: Chosen; 
   );
 }
 
-/** `#/argus/projects/green-bonds/results[?portfolio=&day=&view=check|changes|saved&state=&bond=]`: the bonds of one list, one bond, the figures to check, the changes since another list, or the saved results. */
+/** `#/argus/projects/green-bonds/results[?portfolio=&day=&view=calculation|check|changes|saved&state=&bond=]`: the bonds of one list, one bond, how the total adds up, the figures to check, the changes since another list, or the saved results. */
 export function ImpactResults({ project, portfolios, search }: { project: Project; portfolios: Portfolio[]; search: string }) {
   const chosen = useChosen(portfolios, search);
   const params = new URLSearchParams(search);
@@ -79,6 +80,7 @@ export function ImpactResults({ project, portfolios, search }: { project: Projec
         <ListPicker portfolios={portfolios} chosen={chosen} onChoose={(portfolio, day) => { window.location.hash = listHref(project, "results", { portfolio, day }, more); }} />
       </div>
       {view === "bonds" && <ByBond project={project} chosen={chosen} state={state} />}
+      {view === "calculation" && <Calculation key={`${at.portfolio} ${at.day}`} project={project} chosen={chosen} />}
       {view === "check" && <CheckFigures key={`${at.portfolio} ${at.day}`} project={project} chosen={chosen} asked={params.get("page")} />}
       {view === "changes" && <Changes project={project} chosen={chosen} />}
       {view === "saved" && <SavedResults portfolio={chosen.portfolio.portfolio_id} />}

@@ -75,8 +75,13 @@ def _spent(pool: Pool, currency: str) -> float:
     return sum(f.value or 0 for f in pool.figures if f.field == "use_of_proceeds" and f.unit == currency)
 
 
-def _financed(figure: Figure) -> float:
+def financed(figure: Figure) -> float:
     return (figure.value or 0) * (figure.financing_share or 1)
+
+
+def held_part(figure: Figure, pool: Pool, held_eur: float, eur_per_unit: dict[str, float]) -> float:
+    """What a counted figure adds for a nominal of `held_eur`."""
+    return financed(figure) * pool.allocated_share * held_eur / (figure.reference_amount * eur_per_unit[figure.reference_currency])
 
 
 def _above_belief(figure: Figure, rules: Rules, eur_per_unit: dict[str, float]) -> bool:
@@ -98,9 +103,9 @@ def _measure(pool: Pool, field: Measure, held_eur: float, data: CalculationInput
     amount = low = high = confirmed = 0.0
     figures = counted_figures(pool, field, data)
     for f in figures:
-        held_part = _financed(f) * pool.allocated_share * held_eur / (f.reference_amount * data.eur_per_unit[f.reference_currency])
-        amount += held_part
-        confirmed += held_part if f.confirmed_by else 0
+        added = held_part(f, pool, held_eur, data.eur_per_unit)
+        amount += added
+        confirmed += added if f.confirmed_by else 0
         part = (f.allocated_amount or 0) / f.reference_amount
         low += part
         high += part if f.allocated_amount is not None else float(bool(f.value))

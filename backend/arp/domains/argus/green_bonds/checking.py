@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from arp.db.green_bond_models import ImpactFigure, ImpactFigureCheck
-from arp.domains.argus.green_bonds.calculation import calculate, counted_figures
+from arp.domains.argus.green_bonds.calculation import calculate, counted_figures, held_part
 from arp.domains.argus.green_bonds.checks import doubts, open_points
 from arp.domains.argus.green_bonds.intake import write_figures
 from arp.domains.argus.green_bonds.model import MEASURES, CalculationInput, Figure, Level, Pool
@@ -79,8 +79,7 @@ def to_check(data: CalculationInput, folder: Path) -> ToCheck:
             pool = data.pools[bond.pool_id]
             used_by[bond.pool_id].append(bond)
             for f in (f for m in bond.measures for f in counted_figures(pool, m, data)):
-                part = (f.value or 0) * (f.financing_share or 1) * pool.allocated_share * position.nominal * data.eur_per_unit[position.currency]
-                held[f.ref] += part / (f.reference_amount * data.eur_per_unit[f.reference_currency])
+                held[f.ref] += held_part(f, pool, position.nominal * data.eur_per_unit[position.currency], data.eur_per_unit)
     found = []
     for pool_id, bonds in used_by.items():
         pool = data.pools[pool_id]

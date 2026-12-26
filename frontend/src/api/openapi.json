@@ -32655,6 +32655,193 @@
     "title": "SavedCalculations",
     "type": "object"
    },
+   "BondSum": {
+    "properties": {
+     "allocated_share": {
+      "title": "Allocated Share",
+      "type": "number"
+     },
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "held_eur": {
+      "title": "Held Eur",
+      "type": "number"
+     },
+     "level": {
+      "enum": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ],
+      "title": "Level",
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/SumLine"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "security_id",
+     "name",
+     "level",
+     "held_eur",
+     "allocated_share",
+     "amount",
+     "lines"
+    ],
+    "title": "BondSum",
+    "type": "object"
+   },
+   "Goal": {
+    "properties": {
+     "bonds": {
+      "title": "Bonds",
+      "type": "integer"
+     },
+     "goal": {
+      "description": "Number of the UN Sustainable Development Goal.",
+      "title": "Goal",
+      "type": "integer"
+     },
+     "share_of_volume": {
+      "title": "Share Of Volume",
+      "type": "number"
+     }
+    },
+    "required": [
+     "goal",
+     "bonds",
+     "share_of_volume"
+    ],
+    "title": "Goal",
+    "type": "object"
+   },
+   "Goals": {
+    "description": "A bond can name several goals, so the goals overlap and are never added up.",
+    "properties": {
+     "bonds": {
+      "description": "Bonds whose report names at least one goal.",
+      "title": "Bonds",
+      "type": "integer"
+     },
+     "goals": {
+      "items": {
+       "$ref": "#/components/schemas/Goal"
+      },
+      "title": "Goals",
+      "type": "array"
+     }
+    },
+    "required": [
+     "bonds",
+     "goals"
+    ],
+    "title": "Goals",
+    "type": "object"
+   },
+   "ImpactSums": {
+    "description": "The bonds with avoided CO2, the largest amounts first.",
+    "properties": {
+     "bonds": {
+      "items": {
+       "$ref": "#/components/schemas/BondSum"
+      },
+      "title": "Bonds",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "number"
+     }
+    },
+    "required": [
+     "total",
+     "bonds"
+    ],
+    "title": "ImpactSums",
+    "type": "object"
+   },
+   "ReportPage": {
+    "properties": {
+     "document": {
+      "title": "Document",
+      "type": "string"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "document",
+     "page"
+    ],
+    "title": "ReportPage",
+    "type": "object"
+   },
+   "SumLine": {
+    "description": "The figures of a report that relate to one amount: held / reference x allocated x stated = amount.",
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "financed_part": {
+      "description": "The report states whole projects, and `stated` is the part it says is financed.",
+      "title": "Financed Part",
+      "type": "boolean"
+     },
+     "pages": {
+      "items": {
+       "$ref": "#/components/schemas/ReportPage"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "reference_amount": {
+      "title": "Reference Amount",
+      "type": "number"
+     },
+     "reference_currency": {
+      "title": "Reference Currency",
+      "type": "string"
+     },
+     "reference_eur": {
+      "title": "Reference Eur",
+      "type": "number"
+     },
+     "stated": {
+      "description": "Tonnes a year in the report, the financed part where it states whole projects.",
+      "title": "Stated",
+      "type": "number"
+     }
+    },
+    "required": [
+     "stated",
+     "financed_part",
+     "reference_amount",
+     "reference_currency",
+     "reference_eur",
+     "amount",
+     "pages"
+    ],
+    "title": "SumLine",
+    "type": "object"
+   },
    "AcceptedYear": {
     "additionalProperties": false,
     "properties": {
@@ -85681,6 +85868,112 @@
      }
     },
     "summary": "Get Impact",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/impact/goals": {
+   "get": {
+    "description": "The UN goals the reports about the bonds name.",
+    "operationId": "get_goals_api_argus_green_bonds_impact_goals_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "portfolio_id",
+      "required": true,
+      "schema": {
+       "title": "Portfolio Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "as_of_date",
+      "required": true,
+      "schema": {
+       "format": "date",
+       "title": "As Of Date",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Goals"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Goals",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/impact/sums": {
+   "get": {
+    "description": "How avoided CO2 adds up: for each bond the nominal held, the amount the report relates to, its figure and its pages.",
+    "operationId": "get_sums_api_argus_green_bonds_impact_sums_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "portfolio_id",
+      "required": true,
+      "schema": {
+       "title": "Portfolio Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "as_of_date",
+      "required": true,
+      "schema": {
+       "format": "date",
+       "title": "As Of Date",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImpactSums"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Sums",
     "tags": [
      "argus"
     ]

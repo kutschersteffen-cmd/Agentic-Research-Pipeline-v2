@@ -3,7 +3,8 @@ import { dayMonth } from "../../../../../lib/issuer360";
 import type { Project } from "../../../../../types";
 import { Figure } from "../../ProjectOverview";
 import { SearchList } from "../../SearchList";
-import { useBond, useImpact, type BondDetail, type ReportedFigure } from "./impactApi";
+import { SumLines, SumPages } from "./Calculation";
+import { useBond, useImpact, useSums, type BondDetail, type ReportedFigure } from "./impactApi";
 import { listHref, type Chosen } from "./ListPicker";
 import { amountText, fieldName, LEVELS, MEASURES, millions, partName, shareText, STATES } from "./words";
 
@@ -68,6 +69,8 @@ export function ImpactBond({ project, chosen, securityId }: { project: Project; 
   const at = { portfolio: chosen.portfolio.portfolio_id, day: chosen.day };
   const { data: bond, error } = useBond(securityId);
   const { data: impact } = useImpact(at.portfolio, at.day);
+  const { data: sums } = useSums(at.portfolio, at.day);
+  const sum = sums?.bonds.find((b) => b.security_id === securityId);
   const back = <a href={listHref(project, "results", at)}>← All bonds</a>;
   if (error) return <><p className="aprj-back">{back}</p><LoadError what="The bond" error={error} /></>;
   if (!bond) return <p className="muted loading" role="status">Loading…</p>;
@@ -83,7 +86,10 @@ export function ImpactBond({ project, chosen, securityId }: { project: Project; 
             <Figure label="Nominal held" value={`${row.currency} ${millions(row.nominal)}`} />
             <Figure label="Of portfolio" value={shareText(row.share_of_volume)} />
           </dl>
-          <p><span data-need={STATES[row.state].need}>{STATES[row.state].name}.</span> {row.level ? `Report covers: ${LEVELS[row.level].toLowerCase()}.` : `${STATES[row.state].what}.`}</p>
+          <p>
+            <span data-need={STATES[row.state].need}>{STATES[row.state].name}.</span> {row.level ? `Report covers: ${LEVELS[row.level].toLowerCase()}.` : `${STATES[row.state].what}.`}
+            {sum && <><SumLines sum={sum} /><small className="gbo-under"><SumPages sum={sum} project={project} at={at} /></small></>}
+          </p>
         </>
       ) : impact && <p>{chosen.portfolio.name} did not hold this bond on {dayMonth(chosen.day)}.</p>}
       <div className="gbi-two"><section aria-labelledby="gbi-terms"><h2 id="gbi-terms" className="aprj-sub">Terms</h2><Terms bond={bond} /></section><Held held={bond.held} /></div>

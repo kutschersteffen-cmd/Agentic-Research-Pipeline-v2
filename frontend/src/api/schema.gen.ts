@@ -998,6 +998,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/green-bonds/impact/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Goals
+         * @description The UN goals the reports about the bonds name.
+         */
+        get: operations["get_goals_api_argus_green_bonds_impact_goals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/impact/sums": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sums
+         * @description How avoided CO2 adds up: for each bond the nominal held, the amount the report relates to, its figure and its pages.
+         */
+        get: operations["get_sums_api_argus_green_bonds_impact_sums_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/green-bonds/impact/workbook": {
         parameters: {
             query?: never;
@@ -27397,6 +27437,94 @@ export interface components {
             /** Calculations */
             calculations: components["schemas"]["SavedCalculation"][];
         };
+        /** BondSum */
+        BondSum: {
+            /** Allocated Share */
+            allocated_share: number;
+            /** Amount */
+            amount: number;
+            /** Held Eur */
+            held_eur: number;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "bond" | "issue_year" | "portfolio";
+            /** Lines */
+            lines: components["schemas"]["SumLine"][];
+            /** Name */
+            name: string;
+            /** Security Id */
+            security_id: string;
+        };
+        /** Goal */
+        Goal: {
+            /** Bonds */
+            bonds: number;
+            /**
+             * Goal
+             * @description Number of the UN Sustainable Development Goal.
+             */
+            goal: number;
+            /** Share Of Volume */
+            share_of_volume: number;
+        };
+        /**
+         * Goals
+         * @description A bond can name several goals, so the goals overlap and are never added up.
+         */
+        Goals: {
+            /**
+             * Bonds
+             * @description Bonds whose report names at least one goal.
+             */
+            bonds: number;
+            /** Goals */
+            goals: components["schemas"]["Goal"][];
+        };
+        /**
+         * ImpactSums
+         * @description The bonds with avoided CO2, the largest amounts first.
+         */
+        ImpactSums: {
+            /** Bonds */
+            bonds: components["schemas"]["BondSum"][];
+            /** Total */
+            total: number;
+        };
+        /** ReportPage */
+        ReportPage: {
+            /** Document */
+            document: string;
+            /** Page */
+            page: number;
+        };
+        /**
+         * SumLine
+         * @description The figures of a report that relate to one amount: held / reference x allocated x stated = amount.
+         */
+        SumLine: {
+            /** Amount */
+            amount: number;
+            /**
+             * Financed Part
+             * @description The report states whole projects, and `stated` is the part it says is financed.
+             */
+            financed_part: boolean;
+            /** Pages */
+            pages: components["schemas"]["ReportPage"][];
+            /** Reference Amount */
+            reference_amount: number;
+            /** Reference Currency */
+            reference_currency: string;
+            /** Reference Eur */
+            reference_eur: number;
+            /**
+             * Stated
+             * @description Tonnes a year in the report, the financed part where it states whole projects.
+             */
+            stated: number;
+        };
         /** AcceptedYear */
         AcceptedYear: {
             /** Fiscal Year */
@@ -47291,6 +47419,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImpactResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_goals_api_argus_green_bonds_impact_goals_get: {
+        parameters: {
+            query: {
+                portfolio_id: string;
+                as_of_date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Goals"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sums_api_argus_green_bonds_impact_sums_get: {
+        parameters: {
+            query: {
+                portfolio_id: string;
+                as_of_date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpactSums"];
                 };
             };
             /** @description Validation Error */

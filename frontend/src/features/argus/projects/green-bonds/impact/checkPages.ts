@@ -31,3 +31,11 @@ export function typedNumber(text: string): number | null {
   const plain = text.replace(/[,\s\u2019']/g, "");
   return /^-?\d+(\.\d+)?$/.test(plain) ? Number(plain) : null;
 }
+
+const digits = (text: string) => text.replace(/\D/g, "").replace(/^0+|0+$/g, "");
+
+/** The number of a quote that states the value, as printed: 6,387,000 MWh is "6,387" in a column of GWh. `null` when none does. */
+export function printedNumber(value: number | null, quote: string): string | null {
+  if (!value) return null;
+  return quote.match(/\d[\d.,]*\d|\d/g)?.find((n) => digits(n) === digits(String(value))) ?? null;
+}

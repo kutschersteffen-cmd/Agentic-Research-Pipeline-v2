@@ -16,7 +16,7 @@ from arp.db.models import Company
 from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
 from arp.db.runs import RunStore
 from arp.db.session import transaction
-from arp.domains.argus.green_bonds import checking, intake, reading
+from arp.domains.argus.green_bonds import checking, intake, reading, sums
 from arp.domains.argus.green_bonds.audit_package import audit_package
 from arp.domains.argus.green_bonds.calculation import calculate, not_counted
 from arp.domains.argus.green_bonds.checks import doubts
@@ -163,6 +163,18 @@ def impact(portfolio_id: str, as_of_date: str, rules: Rules | None = None) -> Im
     with transaction() as session:
         data = reading.calculation_input(session, portfolio_id, as_of_date, rules)
     return calculate(data)
+
+
+def impact_sums(portfolio_id: str, as_of_date: str) -> sums.ImpactSums:
+    with transaction() as session:
+        data = reading.calculation_input(session, portfolio_id, as_of_date)
+    return sums.sums(data)
+
+
+def goals(portfolio_id: str, as_of_date: str) -> sums.Goals:
+    with transaction() as session:
+        data = reading.calculation_input(session, portfolio_id, as_of_date)
+    return sums.goals(data)
 
 
 def changes(portfolio_id: str, before: str, after: str) -> ListComparison:

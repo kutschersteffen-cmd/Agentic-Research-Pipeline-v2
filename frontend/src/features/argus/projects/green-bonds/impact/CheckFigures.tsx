@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
+import { api } from "../../../../../api/client";
 import { Icon } from "../../../../../components/Icon";
 import { LoadError } from "../../../../../components/LoadError";
 import { PdfPageView } from "../../../../../components/PdfPageView";
 import { errorDetail } from "../../../../../lib/barrier";
-import type { Project } from "../../../../../types";
+import { overlaps } from "../../../../../lib/pageBoxes";
+import type { PageBox, Project } from "../../../../../types";
 import { useCanEdit } from "../../useCanEdit";
-import { isOpen, openOf, pagesToCheck, typedNumber, type PageToCheck } from "./checkPages";
+import { isOpen, openOf, pagesToCheck, printedNumber, typedNumber, type PageToCheck } from "./checkPages";
 import { impactApi, impactKey, reportUrl, useToCheck, type FigureToCheck } from "./impactApi";
 import { listHref, type Chosen } from "./ListPicker";
 import { amountText, fieldName, LEVELS, partName } from "./words";
@@ -82,6 +84,30 @@ function useKeys(keys: Record<string, () => void>) {
   });
 }
 
+/** The number in the quote that is the figure, when the quote says more than that. */
+function numberIn(f: FigureToCheck): string | undefined {
+  const number = printedNumber(f.value, f.quote);
+  return number && number !== f.quote ? number : undefined;
+}
+
+/** Where a figure stands on its page: its number, or the whole quote when the number cannot be told in it. */
+async function placeOf(f: FigureToCheck): Promise<PageBox[]> {
+  const url = reportUrl(f.document);
+  const number = numberIn(f);
+  const [quote, printed] = await Promise.all([f.quote, ...(number ? [number] : [])].map((text) => api.documentPageBoxes(url, f.page, text)));
+  const inQuote = printed?.boxes.filter((b) => quote.boxes.some((q) => overlaps(q, b))) ?? [];
+  return inQuote.length > 0 ? inQuote : quote.boxes;
+}
+
+/** Where the figures of a page stand on it, so that a person also sees what nobody read. */
+function useMarks(page: PageToCheck, pick: (f: FigureToCheck) => void) {
+  const quoted = page.figures.filter((f) => f.has_page && f.quote);
+  const found = useQueries({
+    queries: quoted.map((f) => ({ queryKey: ["figure-place", f.document, f.page, f.quote, f.value], queryFn: () => placeOf(f), staleTime: Infinity, retry: false })),
+  });
+  return quoted.map((f, i) => ({ id: f.ref, name: `${fieldName(f.field)}, ${f.value === null ? "no number" : amountText(f.value)}`, boxes: found[i].data ?? [], onPick: () => pick(f) }));
+}
+
 /** The list of pages with the picked one opened to its figures, and beside it the page itself. */
 function PageCheck({ pages, page, href, onDone }: { pages: PageToCheck[]; page: PageToCheck; href: (page: PageToCheck) => string; onDone: () => void }) {
   const queryClient = useQueryClient();
@@ -97,6 +123,7 @@ function PageCheck({ pages, page, href, onDone }: { pages: PageToCheck[]; page: 
   const open = openOf(page);
   const plain = open.filter((f) => !f.doubt); // a doubted figure is answered on its own, never with the others
   const pick = (f: FigureToCheck | undefined) => { if (f) { setRef(f.ref); setForm(null); setShown(page.page); } };
+  const marks = useMarks(page, pick);
   const answer = useMutation({
     mutationFn: async ({ figures, seen }: { figures: FigureToCheck[]; seen: Seen }) => { for (const f of figures) await impactApi.check(f.figure_id, seen); },
     onSuccess: (_, { figures }) => {
@@ -136,7 +163,7 @@ function PageCheck({ pages, page, href, onDone }: { pages: PageToCheck[]; page: 
       </nav>
       <section aria-label="Page of the report">
         {figure.has_page
-          ? <PdfPageView rawUrl={reportUrl(page.document)} page={shown} pages={null} onPage={setShown} zoom={zoom} onZoom={setZoom} mark={(shown === page.page && figure.quote) || undefined} />
+          ? <PdfPageView rawUrl={reportUrl(page.document)} page={shown} pages={null} onPage={setShown} zoom={zoom} onZoom={setZoom} mark={(shown === page.page && figure.quote) || undefined} value={shown === page.page ? numberIn(figure) : undefined} others={shown === page.page ? marks.filter((m) => m.id !== figure.ref) : []} />
           : <p className="scr-empty">ARP does not hold this report. {figure.document_url && <a href={`${figure.document_url}#page=${page.page}`} target="_blank" rel="noreferrer">Open page {page.page} at the issuer</a>}</p>}
       </section>
     </div>

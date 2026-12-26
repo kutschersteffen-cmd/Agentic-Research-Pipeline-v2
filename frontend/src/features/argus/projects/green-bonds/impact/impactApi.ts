@@ -15,11 +15,14 @@ export type BondDetail = Served<S["BondDetail"]>;
 export type ReportedFigure = BondDetail["pools"][number]["figures"][number];
 export type ToCheck = Served<S["ToCheck"]>;
 export type FigureToCheck = ToCheck["figures"][number];
+export type BondSum = Served<S["ImpactSums"]>["bonds"][number];
 export type NewList = { portfolio: string; portfolioId?: string; date: string; volume: number; file: File };
 
 const get = {
   portfolios: () => typedApi.GET("/api/argus/green-bonds/portfolios").then((r) => unwrap(r).portfolios as Portfolio[]),
   impact: (portfolio_id: string, as_of_date: string) => typedApi.GET("/api/argus/green-bonds/impact", { params: { query: { portfolio_id, as_of_date } } }).then((r) => unwrap(r) as Impact),
+  sums: (portfolio_id: string, as_of_date: string) => typedApi.GET("/api/argus/green-bonds/impact/sums", { params: { query: { portfolio_id, as_of_date } } }).then((r) => unwrap(r) as Served<S["ImpactSums"]>),
+  goals: (portfolio_id: string, as_of_date: string) => typedApi.GET("/api/argus/green-bonds/impact/goals", { params: { query: { portfolio_id, as_of_date } } }).then((r) => unwrap(r) as Served<S["Goals"]>),
   changes: (portfolio_id: string, before: string, after: string) =>
     typedApi.GET("/api/argus/green-bonds/changes", { params: { query: { portfolio_id, before, after } } }).then((r) => unwrap(r) as Comparison),
   bond: (security_id: string) => typedApi.GET("/api/argus/green-bonds/bonds/{security_id}", { params: { path: { security_id } } }).then((r) => unwrap(r) as BondDetail),
@@ -59,6 +62,8 @@ const own = (...key: string[]) => [...impactKey, ...key];
 
 export const usePortfolios = () => useQuery({ queryKey: own("portfolios"), queryFn: get.portfolios });
 export const useImpact = (portfolio: string, day: string) => useQuery({ queryKey: own("impact", portfolio, day), queryFn: () => get.impact(portfolio, day) });
+export const useSums = (portfolio: string, day: string) => useQuery({ queryKey: own("sums", portfolio, day), queryFn: () => get.sums(portfolio, day) });
+export const useGoals = (portfolio: string, day: string) => useQuery({ queryKey: own("goals", portfolio, day), queryFn: () => get.goals(portfolio, day) });
 export const useChanges = (portfolio: string, before: string, after: string) =>
   useQuery({ queryKey: own("changes", portfolio, before, after), queryFn: () => get.changes(portfolio, before, after) });
 export const useBond = (securityId: string) => useQuery({ queryKey: own("bond", securityId), queryFn: () => get.bond(securityId) });

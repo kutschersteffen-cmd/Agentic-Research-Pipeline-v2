@@ -7,7 +7,8 @@ import { SETUP } from "./projectSetup";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { ArgusProject } from "../src/pages/ArgusProject";
-import { pagesToCheck, typedNumber } from "../src/features/argus/projects/green-bonds/impact/checkPages";
+import { pagesToCheck, printedNumber, typedNumber } from "../src/features/argus/projects/green-bonds/impact/checkPages";
+import type { PageBox } from "../src/types";
 import type { BondImpact, Comparison, FigureToCheck, Impact, ReportedFigure } from "../src/features/argus/projects/green-bonds/impact/impactApi";
 import { rangeText, signed } from "../src/features/argus/projects/green-bonds/impact/words";
 import type { ArgusProfileOverrides, Project } from "../src/types";
@@ -36,16 +37,19 @@ const figure = (over: Partial<ReportedFigure>): ReportedFigure => ({ ref: "f1", 
 const DETAIL = { security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alpha", currency: "EUR", coupon_pct: 4, maturity: "2030-05-01", issue_size: 100e6, green_label: null, source: "Prospectus",
   held: [{ portfolio_id: "P", portfolio: "Fund P", as_of_date: "2026-06-30", nominal: 10e6 }],
   pools: [{ name: "Alpha report", level: "bond", relation: "covers", allocated_share: 0.35, figures: [figure({ doubt: "0.003 t of CO2 for each MWh" }), figure({ ref: "f2", value: 9000, quote: "", not_counted: "a figure for several years" })] }] };
+const SUMS = { total: 100, bonds: [{ security_id: "a", name: "Alpha 2030", level: "bond", held_eur: 10e6, allocated_share: 0.35, amount: 100,
+  lines: [{ stated: 2857, financed_part: true, reference_amount: 110e6, reference_currency: "USD", reference_eur: 100e6, amount: 100, pages: [{ document: "alpha.pdf", page: 7 }, { document: "alpha.pdf", page: 9 }] }] }] };
+const GOALS_NAMED = { bonds: 1, goals: [7, 13, 11, 9, 12, 6, 3].map((goal) => ({ goal, bonds: 1, share_of_volume: 0.5 })) };
 const SAVED = { calculation_id: "k1", portfolio_id: "P", as_of_date: "2026-06-30", avoided: 100, per_million: 5, saved_at: "2026-12-25T12:00:00Z", saved_by: "ana" };
 
 const toCheck = (over: Partial<FigureToCheck>): FigureToCheck => ({ ...figure({}), figure_id: 1, version: 1, pool: "Alpha report", level: "bond", issuer: "Alpha", bonds: 1, held_part: 100, yearly: true, whole_project: false, confirmed_by: null, second_look: null, has_page: true, ...over }) as FigureToCheck;
 const FIGURES = { confirmed: 0, total: 400, figures: [toCheck({ doubt: "0.003 t of CO2 for each MWh" }), toCheck({ figure_id: 2, ref: "f2", field: "re_generation", value: 5000, unit: "MWh", held_part: 500 }),
   toCheck({ figure_id: 3, ref: "f3", document: "beta.pdf", page: 2, issuer: "Beta", held_part: 300, quote: "3,000 t" })] };
 
-interface World { figures: { figures: FigureToCheck[]; confirmed: number; total: number }; checked: { id: string; body: unknown }[]; lists: unknown; listsStatus?: number; sameAgain: boolean; calls: { method: string; path: string }[] }
+interface World { figures: { figures: FigureToCheck[]; confirmed: number; total: number }; checked: { id: string; body: unknown }[]; lists: unknown; listsStatus?: number; sameAgain: boolean; boxes: (address: string) => PageBox[]; calls: { method: string; path: string }[] }
 
 function open(page: string, over: Partial<World> = {}): World {
-  const w: World = { lists: { portfolios: LISTS }, sameAgain: true, calls: [], figures: FIGURES, checked: [], ...over };
+  const w: World = { lists: { portfolios: LISTS }, sameAgain: true, boxes: () => [], calls: [], figures: FIGURES, checked: [], ...over };
   vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = input instanceof Request ? input : null;
@@ -57,12 +61,14 @@ function open(page: string, over: Partial<World> = {}): World {
     if (path === P) return json(project);
     if (path === `${G}/portfolios`) return json(w.lists, w.listsStatus);
     if (path === `${G}/impact`) return json(IMPACT);
+    if (path === `${G}/impact/sums`) return json(SUMS);
+    if (path === `${G}/impact/goals`) return json(GOALS_NAMED);
     if (path === `${G}/figures`) return json(w.figures);
     if (path.startsWith(`${G}/figures/`)) {
       w.checked.push({ id: path.split("/").at(-2)!, body: req ? await req.clone().json() : JSON.parse(String(init?.body)) });
       return new Response(null, { status: 204 });
     }
-    if (path.endsWith("/boxes")) return json({ boxes: [] });
+    if (path.endsWith("/boxes")) return json({ boxes: w.boxes(decodeURIComponent((req ? req.url : String(input)).replaceAll("+", " "))) });
     if (path.startsWith(`${G}/reports/`)) return new Response("png", { headers: { "Content-Type": "image/png" } });
     if (path === `${G}/changes`) return json(CHANGES);
     if (path === `${G}/bonds/a`) return json(DETAIL);
@@ -113,6 +119,14 @@ describe("check figures", () => {
     expect(await screen.findByText("This bond")).toBeTruthy();
   });
 
+  it("outlines the other read figures of the page, and a click on one opens it", async () => {
+    open("results?view=check&page=alpha.pdf%3A7", { boxes: (text) => (text.includes("5,000") ? [{ l: 0.6, t: 0.6, r: 0.7, b: 0.62 }] : []),
+      figures: { ...FIGURES, figures: [toCheck({}), toCheck({ figure_id: 2, ref: "f2", field: "re_generation", value: 5000, unit: "MWh", quote: "5,000 MWh" })] } });
+    fireEvent.load(await screen.findByRole("img", { name: "Page 7" }));
+    fireEvent.click(await screen.findByTitle(/5,000/));
+    await waitFor(() => expect(screen.queryByTitle(/5,000/)).toBeNull());
+  });
+
   it("goes through the figures and answers with single keys", async () => {
     const w = open("results?view=check&page=alpha.pdf%3A7");
     await screen.findByRole("button", { name: /^Right/ });
@@ -157,6 +171,14 @@ describe("check figures", () => {
     Reflect.deleteProperty(Element.prototype, "scrollIntoView");
   });
 
+  it("finds the number of a quote that states the value, in whatever unit it is printed", () => {
+    expect(printedNumber(6387000, "6,387 3,451,712")).toBe("6,387");
+    expect(printedNumber(3451712, "6,387 3,451,712")).toBe("3,451,712");
+    expect(printedNumber(296867.7, "2,201,816.4 MWh 296,867.7 tCO2eq")).toBe("296,867.7");
+    expect(printedNumber(5, "12 and 14")).toBeNull();
+    expect(printedNumber(0, "0")).toBeNull();
+  });
+
   it("reads numbers as an English report prints them", () => {
     expect(["1,250.5", "12 000", "-3", "1.2.3", "12 t", ""].map(typedNumber)).toEqual([1250.5, 12000, -3, null, null, null]);
     expect(pagesToCheck([toCheck({ field: "re_capacity" })])[0].tonnes).toBe(0);
@@ -167,8 +189,9 @@ describe("overview of a dated list", () => {
   it("shows the result, why bonds have no figure and what changed", async () => {
     open("");
     const figures = await screen.findByLabelText("Key figures");
-    expect(figures.textContent).toContain("Avoided CO₂, t a year100");
-    expect(figures.textContent).toContain("1 of 2");
+    expect(figures.textContent).toContain("Avoided CO₂100 t");
+    expect(figures.textContent).toContain("Bonds with a figure1of 2 bonds");
+    expect(within(figures).getByRole("link", { name: "See the calculation" }).getAttribute("href")).toContain("view=calculation");
     const gap = screen.getByRole("link", { name: "Report blocked" });
     expect(gap.getAttribute("href")).toContain("state=not_accessible");
     expect(await screen.findByRole("link", { name: "See the changes" })).toBeTruthy();
@@ -180,8 +203,26 @@ describe("overview of a dated list", () => {
     const derived = await screen.findByRole("region", { name: "Derived, not in the total" });
     expect(derived.textContent).toContain("50 t a year.");
     expect(within(derived).getByRole("row", { name: /Beta 2031.*4,000.*4.*50/ })).toBeTruthy();
-    expect(screen.getByLabelText("Key figures").textContent).toContain("Avoided CO₂, t a year100");
+    expect(screen.getByLabelText("Key figures").textContent).toContain("Avoided CO₂100 t");
     IMPACT.derived = [];
+  });
+
+  it("lists the UN goals, the first six before the others, and gives the amount beside each share", async () => {
+    open("");
+    const goals = await screen.findByRole("region", { name: "UN goals the reports name" });
+    expect(within(goals).getAllByRole("row")).toHaveLength(7);
+    fireEvent.click(within(goals).getByRole("button", { name: "Show all 7 goals" }));
+    expect(within(goals).getAllByRole("row")).toHaveLength(8);
+    expect(goals.textContent).toContain("Reports of 1 of 2 bonds name goals.");
+    expect(screen.getByRole("region", { name: "Use of proceeds" }).textContent).toContain("50.0 %EUR 10 m");
+  });
+
+  it("shows how each bond adds to the total, with links to the pages", async () => {
+    open("results?portfolio=P&day=2026-06-30&view=calculation");
+    const row = (await screen.findByRole("link", { name: "Alpha 2030" })).closest("tr")!;
+    expect(row.textContent).toContain("EUR 10 m held ÷ EUR 100 m (USD 110 m) in the report × 2,857 t, the financed part × 35.0 % allocated");
+    expect(within(row).getAllByRole("link", { name: /^Page/ }).map((a) => a.textContent)).toEqual(["Page 7", "Page 9"]);
+    expect(within(row).getByRole("link", { name: "Page 9" }).getAttribute("href")).toContain("view=check");
   });
 
   it("says a measure no report gives is not reported, never zero", async () => {
@@ -249,8 +290,9 @@ describe("results of a dated list", () => {
 
   it("shows every figure of a bond with page, quote and why it does not count", async () => {
     open("results?portfolio=P&day=2026-06-30&bond=a");
-    const [page] = await screen.findAllByRole("link", { name: "Page 7" });
-    expect(page.getAttribute("href")).toBe("https://example.com/alpha.pdf#page=7");
+    await screen.findByText(/EUR 10 m held/);
+    const pages = screen.getAllByRole("link", { name: "Page 7" }).map((a) => a.getAttribute("href"));
+    expect(pages).toContain("https://example.com/alpha.pdf#page=7");
     expect(screen.getByText("“1,000 t”")).toBeTruthy();
     expect(screen.getByText("Not counted: a figure for several years")).toBeTruthy();
     expect(screen.getByText("Read from a picture on the page")).toBeTruthy();

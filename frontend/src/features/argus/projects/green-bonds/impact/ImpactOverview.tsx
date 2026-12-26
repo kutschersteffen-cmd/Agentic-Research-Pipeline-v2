@@ -1,22 +1,28 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "../../../../../components/Icon";
 import { LoadError } from "../../../../../components/LoadError";
 import { errorDetail } from "../../../../../lib/barrier";
 import { dayMonth } from "../../../../../lib/issuer360";
 import type { Project } from "../../../../../types";
-import { Figure } from "../../ProjectOverview";
 import { useCanEdit } from "../../useCanEdit";
 import { AddList } from "./AddList";
-import { impactApi, impactKey, useChanges, useImpact, type Impact, type Measure, type Portfolio } from "./impactApi";
+import { impactApi, impactKey, useChanges, useGoals, useImpact, type Impact, type Measure, type Portfolio } from "./impactApi";
 import { ListPicker, listHref, useChosen, type Chosen } from "./ListPicker";
-import { amountText, LEVELS, MEASURES, partName, rangeText, shareText, signed, STATES } from "./words";
+import { amountText, GOALS, LEVELS, MEASURES, partName, rangeText, shareText, signed, STATES } from "./words";
 import "./impact.css";
 
 const at = ({ portfolio, day }: Chosen) => ({ portfolio: portfolio.portfolio_id, day });
 
+const MOST_GOALS = 6;
+
+/** One of the four numbers a reader takes away, large, with what it means under it. */
+function KeyFigure({ label, value, children }: { label: string; value: string; children: ReactNode }) {
+  return <div className="aprj-figure"><dt>{label}</dt><dd className="gbi-key">{value}</dd><dd className="muted">{children}</dd></div>;
+}
+
 /** Parts of the portfolio as bars; the longest fills its track. */
-function Shares({ id, title, parts, note }: { id: string; title: string; parts: Impact["uses"]; note: string }) {
+function Shares({ id, title, parts, volume, note }: { id: string; title: string; parts: Impact["uses"]; volume: number; note: string }) {
   const shown = parts.filter((p) => p.share_of_volume >= 0.0005);
   const most = Math.max(...shown.map((p) => p.share_of_volume), 0);
   return (
@@ -27,7 +33,7 @@ function Shares({ id, title, parts, note }: { id: string; title: string; parts: 
           {shown.map((p) => (
             <div key={p.name}>
               <dt>{partName(p.name)}</dt>
-              <dd><span className="aprj-bar" aria-hidden="true"><i data-kind={p.name === "Unallocated" ? undefined : "approved"} style={{ width: `${(100 * p.share_of_volume) / most}%` }} /></span><span className="mono">{shareText(p.share_of_volume)}</span></dd>
+              <dd><span className="aprj-bar" aria-hidden="true"><i data-kind={p.name === "Unallocated" ? undefined : "approved"} style={{ width: `${(100 * p.share_of_volume) / most}%` }} /></span><span className="mono">{shareText(p.share_of_volume)}</span><span className="mono muted">EUR {amountText((p.share_of_volume * volume) / 1e6)} m</span></dd>
             </div>
           ))}
         </dl>
@@ -51,6 +57,30 @@ function OtherMeasures({ totals }: { totals: Impact["totals"] }) {
           })}
         </tbody>
       </table>
+    </section>
+  );
+}
+
+/** The UN goals the reports name. They overlap, so no bars and no sum. */
+function UnGoals({ chosen, all }: { chosen: Chosen; all: number }) {
+  const { data, error } = useGoals(chosen.portfolio.portfolio_id, chosen.day);
+  const [open, setOpen] = useState(false);
+  if (error) return <LoadError what="The UN goals" error={error} />;
+  if (!data) return null;
+  const shown = open ? data.goals : data.goals.slice(0, MOST_GOALS);
+  return (
+    <section aria-labelledby="gbi-goals">
+      <h2 id="gbi-goals" className="aprj-sub">UN goals the reports name</h2>
+      {data.goals.length === 0 ? <p className="muted">No report names one.</p> : (
+        <>
+          <table className="plain-table">
+            <thead><tr><th scope="col">Goal</th><th scope="col" className="gbo-num">Bonds</th><th scope="col" className="gbo-num">Of portfolio</th></tr></thead>
+            <tbody>{shown.map((g) => <tr key={g.goal}><td>{g.goal} {GOALS[g.goal]}</td><td className="mono gbo-num">{g.bonds}</td><td className="mono gbo-num">{shareText(g.share_of_volume)}</td></tr>)}</tbody>
+          </table>
+          {!open && data.goals.length > MOST_GOALS && <button type="button" className="btn-ghost" onClick={() => setOpen(true)}>Show all {data.goals.length} goals</button>}
+          <p className="muted">Reports of {data.bonds} of {all} bonds name goals. A bond can name several, so they do not add up.</p>
+        </>
+      )}
     </section>
   );
 }
@@ -147,10 +177,10 @@ function Result({ project, chosen }: { project: Project; chosen: Chosen }) {
   return (
     <>
       <dl className="aprj-figures" aria-label="Key figures">
-        <Figure label="Avoided CO₂, t a year" value={amountText(avoided.amount)} href={listHref(project, "results", at(chosen))} />
-        <Figure label="Per EUR 1 million, t a year" value={amountText(avoided.per_million)} />
-        <Figure label="Bonds with a figure" value={`${avoided.bonds} of ${data.bonds.length}`} />
-        <Figure label="Portfolio covered" value={rangeText(avoided.covered_low, avoided.covered_high)} />
+        <KeyFigure label="Avoided CO₂" value={`${amountText(avoided.amount)} t`}>a year. {avoided.amount > 0 && <a href={listHref(project, "results", at(chosen), { view: "calculation" })}>See the calculation</a>}</KeyFigure>
+        <KeyFigure label="Per EUR 1 million" value={`${amountText(avoided.per_million)} t`}>a year, over the whole portfolio</KeyFigure>
+        <KeyFigure label="Bonds with a figure" value={String(avoided.bonds)}>of {data.bonds.length} bonds</KeyFigure>
+        <KeyFigure label="Covered" value={rangeText(avoided.covered_low, avoided.covered_high)}>of the portfolio</KeyFigure>
       </dl>
       <p className="muted">EUR {amountText(data.volume_eur / 1e6)} million, cash included. {source ? `${source}. ` : ""}Only figures the issuers report count: yearly, for this bond or a pool it belongs to, in proportion to the amount held.</p>
       {avoided.amount > 0 && (
@@ -161,14 +191,17 @@ function Result({ project, chosen }: { project: Project; chosen: Chosen }) {
       )}
       {chosen.before && <SinceLast project={project} chosen={chosen} before={chosen.before} />}
       <div className="gbi-two">
+        <Shares id="gbi-uses" title="Use of proceeds" parts={data.uses} volume={data.volume_eur} note="Share of the portfolio. Bonds whose report gives no split are left out." />
+        <div className="gbi-stack">
+          <Shares id="gbi-regions" title="Regions" parts={data.regions} volume={data.volume_eur} note="Share of the portfolio, by where the projects are." />
+          <OtherMeasures totals={data.totals} />
+        </div>
+      </div>
+      <div className="gbi-two">
         <Gaps project={project} chosen={chosen} states={data.by_state} />
-        <div className="gbi-stack"><Levels levels={data.by_level} /><OtherMeasures totals={data.totals} /></div>
+        <div className="gbi-stack"><Levels levels={data.by_level} /><UnGoals chosen={chosen} all={data.bonds.length} /></div>
       </div>
       <Derived figures={data.derived ?? []} />
-      <div className="gbi-two">
-        <Shares id="gbi-uses" title="Use of proceeds" parts={data.uses} note="Share of the portfolio. Bonds whose report gives no split are left out." />
-        <Shares id="gbi-regions" title="Regions" parts={data.regions} note="Share of the portfolio, by where the projects are." />
-      </div>
     </>
   );
 }
