@@ -28,7 +28,7 @@ export const valueHref = (id: number): string => `#/library/value/${id}`;
 export function hrefOf(use: Pick<Use, "kind" | "id">): string | null {
   const id = encodeURIComponent(use.id);
   if (use.kind === "run") return `#/argus/runs?run=${id}`;
-  if (use.kind === "report") return "#/agent?mode=presentation";
+  if (use.kind === "report") return `#/agent?mode=presentation&id=${id}`;
   return use.kind === "company" ? `#/companies/${id}` : null;
 }
 export function listHref(list: Answer["lists"]["rows"][number]): string | null {
