@@ -128,6 +128,12 @@ function Result({ project, chosen }: { project: Project; chosen: Chosen }) {
         <Figure label="Portfolio covered" value={rangeText(avoided.covered_low, avoided.covered_high)} />
       </dl>
       <p className="muted">EUR {amountText(data.volume_eur / 1e6)} million, cash included. {source ? `${source}. ` : ""}Only figures the issuers report count: yearly, for this bond or a pool it belongs to, in proportion to the amount held.</p>
+      {avoided.amount > 0 && (
+        <p className="gbi-since">
+          A person has confirmed <span className="mono">{amountText(avoided.confirmed)}</span> of <span className="mono">{amountText(avoided.amount)}</span> t on the page of the report.{" "}
+          <a href={listHref(project, "results", at(chosen), { view: "check" })} data-need={avoided.confirmed < avoided.amount || undefined}>Check figures</a>
+        </p>
+      )}
       {chosen.before && <SinceLast project={project} chosen={chosen} before={chosen.before} />}
       <div className="gbi-two">
         <Gaps project={project} chosen={chosen} states={data.by_state} />

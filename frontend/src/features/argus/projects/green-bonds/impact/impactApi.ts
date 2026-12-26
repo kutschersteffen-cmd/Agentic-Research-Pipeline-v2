@@ -13,6 +13,8 @@ export type Comparison = Served<S["ListComparison"]>;
 export type BondChange = Comparison["bonds"][number];
 export type BondDetail = Served<S["BondDetail"]>;
 export type ReportedFigure = BondDetail["pools"][number]["figures"][number];
+export type ToCheck = Served<S["ToCheck"]>;
+export type FigureToCheck = ToCheck["figures"][number];
 export type NewList = { portfolio: string; portfolioId?: string; date: string; volume: number; file: File };
 
 const get = {
@@ -21,11 +23,16 @@ const get = {
   changes: (portfolio_id: string, before: string, after: string) =>
     typedApi.GET("/api/argus/green-bonds/changes", { params: { query: { portfolio_id, before, after } } }).then((r) => unwrap(r) as Comparison),
   bond: (security_id: string) => typedApi.GET("/api/argus/green-bonds/bonds/{security_id}", { params: { path: { security_id } } }).then((r) => unwrap(r) as BondDetail),
+  toCheck: (portfolio_id: string, as_of_date: string) =>
+    typedApi.GET("/api/argus/green-bonds/figures", { params: { query: { portfolio_id, as_of_date } } }).then((r) => unwrap(r) as ToCheck),
   saved: (portfolio_id: string) => typedApi.GET("/api/argus/green-bonds/calculations", { params: { query: { portfolio_id } } }).then((r) => unwrap(r).calculations as Served<S["SavedCalculation"]>[]),
   savedOne: (calculation_id: string) => typedApi.GET("/api/argus/green-bonds/calculations/{calculation_id}", { params: { path: { calculation_id } } }).then((r) => unwrap(r) as Served<S["CheckedCalculation"]>),
 };
 
 export const impactApi = {
+  /** What a person saw on the page: nothing more to say, another number, or why the figure must not count. */
+  check: (figure_id: number, seen: { value?: number; wrong?: string }) =>
+    typedApi.POST("/api/argus/green-bonds/figures/{figure_id}/check", { params: { path: { figure_id } }, body: seen }).then((r) => unwrap(r)),
   save: (portfolio_id: string, as_of_date: string) => typedApi.POST("/api/argus/green-bonds/calculations", { body: { portfolio_id, as_of_date } }).then((r) => unwrap(r)),
   addList: ({ portfolio, portfolioId, date, volume, file }: NewList) => {
     const form = new FormData();
@@ -44,6 +51,9 @@ export const fileUrl = {
   auditPackage: (calculationId: string) => `${API_BASE}/api/argus/green-bonds/calculations/${calculationId}/package`,
 };
 
+/** A stored report; `PdfPageView` asks for its pages under this address. */
+export const reportUrl = (document: string) => `${API_BASE}/api/argus/green-bonds/reports/${encodeURIComponent(document)}`;
+
 export const impactKey = ["argus", "green-bonds"] as const;
 const own = (...key: string[]) => [...impactKey, ...key];
 
@@ -52,5 +62,6 @@ export const useImpact = (portfolio: string, day: string) => useQuery({ queryKey
 export const useChanges = (portfolio: string, before: string, after: string) =>
   useQuery({ queryKey: own("changes", portfolio, before, after), queryFn: () => get.changes(portfolio, before, after) });
 export const useBond = (securityId: string) => useQuery({ queryKey: own("bond", securityId), queryFn: () => get.bond(securityId) });
+export const useToCheck = (portfolio: string, day: string) => useQuery({ queryKey: own("to-check", portfolio, day), queryFn: () => get.toCheck(portfolio, day) });
 export const useSaved = (portfolio: string) => useQuery({ queryKey: own("saved", portfolio), queryFn: () => get.saved(portfolio) });
 export const useSavedOne = (id: string) => useQuery({ queryKey: own("saved-one", id), queryFn: () => get.savedOne(id) });

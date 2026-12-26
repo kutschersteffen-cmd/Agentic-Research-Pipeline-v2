@@ -21,3 +21,31 @@
 @media (max-width: 900px) {
   .gbi-two { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Check figures: the report pages, the figures of one page, the page itself. */
+.gbc { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.gbc ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.gbc small { display: block; font-weight: 400; overflow-wrap: anywhere; }
+.gbc-list { max-height: 76vh; overflow-y: auto; }
+#main .aprj .gbc-list a { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: var(--r-sm); color: inherit; text-decoration: none; }
+#main .aprj .gbc-list a:hover { background: var(--arp-hover); }
+#main .aprj .gbc-list a[aria-current] { background: var(--arp-sel); }
+.gbc-list strong, .gbc-pick strong { font-weight: 500; }
+.gbc-list .mono { white-space: nowrap; }
+.gbc-figures { display: grid; gap: 8px; margin: 2px 0 12px 10px; padding-left: 4px; border-left: 1px solid var(--arp-line); }
+.gbc-figure { display: grid; gap: 8px; padding: 10px; border-radius: var(--r-sm); }
+.gbc-figure[data-picked] { background: var(--arp-sel); }
+.gbc-figure p { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+#main .aprj .gbc-pick { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font-weight: 400; text-align: left; white-space: normal; }
+.gbc-value { text-align: right; }
+.gbc-value small { display: inline; }
+.gbc-actions, .gbc-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.gbc-form label { flex: 1 1 100%; }
+.gbc kbd { font: inherit; opacity: 0.7; }
+#main .aprj p[data-need] { color: var(--arp-amber); }
+
+@media (max-width: 900px) {
+  .gbc { grid-template-columns: minmax(0, 1fr); }
+  .gbc-list { max-height: 55vh; }
+  .gbc kbd { display: none; }
+}

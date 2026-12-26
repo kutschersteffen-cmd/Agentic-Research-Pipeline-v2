@@ -7,7 +7,8 @@ import { SETUP } from "./projectSetup";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { ArgusProject } from "../src/pages/ArgusProject";
-import type { BondImpact, Comparison, Impact, ReportedFigure } from "../src/features/argus/projects/green-bonds/impact/impactApi";
+import { pagesToCheck, typedNumber } from "../src/features/argus/projects/green-bonds/impact/checkPages";
+import type { BondImpact, Comparison, FigureToCheck, Impact, ReportedFigure } from "../src/features/argus/projects/green-bonds/impact/impactApi";
 import { rangeText, signed } from "../src/features/argus/projects/green-bonds/impact/words";
 import type { ArgusProfileOverrides, Project } from "../src/types";
 
@@ -19,7 +20,7 @@ const project: Project = { project_id: "green-bonds", name: "Green Bonds", unive
 const LISTS = [{ portfolio_id: "P", name: "Fund P", dates: [{ as_of_date: "2026-06-30", volume_eur: 20e6, source: "June report" }, { as_of_date: "2025-12-31", volume_eur: 20e6, source: null }] }];
 
 const COVERED = { covered_low: 0.5, covered_high: 0.5 };
-const total = (amount: number, bonds: number) => ({ amount, bonds, per_million: amount / 20, ...COVERED });
+const total = (amount: number, bonds: number) => ({ amount, bonds, confirmed: 0, per_million: amount / 20, ...COVERED });
 const bond = (over: Partial<BondImpact>): BondImpact => ({ security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alpha", currency: "EUR", nominal: 10e6, market_value_eur: 10e6, share_of_volume: 0.5, state: "counted", level: "bond",
   measures: { ghg_avoided: { amount: 100, ...COVERED } }, uses: {}, regions: {}, doubtful: 0, ...over });
 const BLOCKED = bond({ security_id: "b", isin: "XS2", name: "Beta 2031", issuer: "Beta", state: "not_accessible", level: null, measures: {}, share_of_volume: 0.25 });
@@ -37,10 +38,15 @@ const DETAIL = { security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alp
   pools: [{ name: "Alpha report", level: "bond", relation: "covers", allocated_share: 0.35, figures: [figure({ doubt: "0.003 t of CO2 for each MWh" }), figure({ ref: "f2", value: 9000, quote: "", not_counted: "a figure for several years" })] }] };
 const SAVED = { calculation_id: "k1", portfolio_id: "P", as_of_date: "2026-06-30", avoided: 100, per_million: 5, saved_at: "2026-12-25T12:00:00Z", saved_by: "ana" };
 
-interface World { lists: unknown; listsStatus?: number; sameAgain: boolean; calls: { method: string; path: string }[] }
+const toCheck = (over: Partial<FigureToCheck>): FigureToCheck => ({ ...figure({}), figure_id: 1, version: 1, pool: "Alpha report", level: "bond", issuer: "Alpha", bonds: 1, held_part: 100, yearly: true, whole_project: false, confirmed_by: null, second_look: null, has_page: true, ...over }) as FigureToCheck;
+const FIGURES = { confirmed: 0, total: 400, figures: [toCheck({ doubt: "0.003 t of CO2 for each MWh" }), toCheck({ figure_id: 2, ref: "f2", field: "re_generation", value: 5000, unit: "MWh", held_part: 500 }),
+  toCheck({ figure_id: 3, ref: "f3", document: "beta.pdf", page: 2, issuer: "Beta", held_part: 300, quote: "3,000 t" })] };
+
+interface World { figures: { figures: FigureToCheck[]; confirmed: number; total: number }; checked: { id: string; body: unknown }[]; lists: unknown; listsStatus?: number; sameAgain: boolean; calls: { method: string; path: string }[] }
 
 function open(page: string, over: Partial<World> = {}): World {
-  const w: World = { lists: { portfolios: LISTS }, sameAgain: true, calls: [], ...over };
+  const w: World = { lists: { portfolios: LISTS }, sameAgain: true, calls: [], figures: FIGURES, checked: [], ...over };
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = input instanceof Request ? input : null;
     const path = new URL(req ? req.url : String(input), "http://x").pathname;
@@ -51,6 +57,13 @@ function open(page: string, over: Partial<World> = {}): World {
     if (path === P) return json(project);
     if (path === `${G}/portfolios`) return json(w.lists, w.listsStatus);
     if (path === `${G}/impact`) return json(IMPACT);
+    if (path === `${G}/figures`) return json(w.figures);
+    if (path.startsWith(`${G}/figures/`)) {
+      w.checked.push({ id: path.split("/").at(-2)!, body: req ? await req.clone().json() : JSON.parse(String(init?.body)) });
+      return new Response(null, { status: 204 });
+    }
+    if (path.endsWith("/boxes")) return json({ boxes: [] });
+    if (path.startsWith(`${G}/reports/`)) return new Response("png", { headers: { "Content-Type": "image/png" } });
     if (path === `${G}/changes`) return json(CHANGES);
     if (path === `${G}/bonds/a`) return json(DETAIL);
     if (path === `${G}/calculations`) return method === "POST" ? json(SAVED, 201) : json({ calculations: [SAVED] });
@@ -69,6 +82,77 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.location.hash = "";
+});
+
+describe("check figures", () => {
+  it("opens the page with the most tonnes and lists the others behind it", async () => {
+    open("results?view=check");
+    const pages = await screen.findByRole("navigation", { name: "Report pages" });
+    expect(within(pages).getAllByRole("link").map((a) => a.textContent)).toEqual(["BetaPage 2, 1 open300 t", "AlphaPage 7, 2 open100 t"]);
+    expect(within(pages).getByRole("link", { name: /Beta/ }).getAttribute("aria-current")).toBe("true");
+    expect(await screen.findByRole("img", { name: "Page 2" })).toBeTruthy();
+  });
+
+  it("confirms every open figure of a page with one click", async () => {
+    const plain = FIGURES.figures.map((f) => ({ ...f, doubt: null }));
+    const w = open("results?view=check&page=alpha.pdf%3A7", { figures: { ...FIGURES, figures: plain } });
+    fireEvent.click(await screen.findByRole("button", { name: "All 2 open figures are right" }));
+    await waitFor(() => expect(w.checked).toEqual([{ id: "1", body: {} }, { id: "2", body: {} }]));
+    await waitFor(() => expect(window.location.hash).toContain("page=beta.pdf"));
+  });
+
+  it("leaves a doubted figure out of the click for all", async () => {
+    const third = toCheck({ figure_id: 4, ref: "f4", field: "re_capacity", unit: "MW", value: 3 });
+    const w = open("results?view=check&page=alpha.pdf%3A7", { figures: { ...FIGURES, figures: [...FIGURES.figures, third] } });
+    fireEvent.click(await screen.findByRole("button", { name: "The 2 figures without a doubt are right" }));
+    await waitFor(() => expect(w.checked.map((c) => c.id).sort()).toEqual(["2", "4"]));
+  });
+
+  it("says no period for a capacity, which has none", async () => {
+    open("results?view=check", { figures: { ...FIGURES, figures: [toCheck({ field: "re_capacity", yearly: false })] } });
+    expect(await screen.findByText("This bond")).toBeTruthy();
+  });
+
+  it("goes through the figures and answers with single keys", async () => {
+    const w = open("results?view=check&page=alpha.pdf%3A7");
+    await screen.findByRole("button", { name: /^Right/ });
+    fireEvent.keyDown(document.body, { key: "j" });
+    fireEvent.keyDown(document.body, { key: "a" });
+    await waitFor(() => expect(w.checked).toEqual([{ id: "2", body: {} }]));
+  });
+
+  it("takes another number only when it is one, and typing it triggers no key", async () => {
+    const w = open("results?view=check&page=alpha.pdf%3A7");
+    fireEvent.click(await screen.findByRole("button", { name: /^Other number/ }));
+    const input = screen.getByLabelText("Number on the page, in tCO2e");
+    fireEvent.change(input, { target: { value: "abc" } });
+    expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
+    fireEvent.keyDown(input, { key: "a" });
+    fireEvent.change(input, { target: { value: "1,250.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(w.checked).toEqual([{ id: "1", body: { value: 1250.5 } }]));
+  });
+
+  it("stops a figure only with a reason, and names what the rules doubt", async () => {
+    const w = open("results?view=check&page=alpha.pdf%3A7");
+    expect((await screen.findByText("0.003 t of CO2 for each MWh")).hasAttribute("data-need")).toBe(true);
+    fireEvent.keyDown(document.body, { key: "r" });
+    fireEvent.change(await screen.findByLabelText("Why it must not count"), { target: { value: "It is a lifetime figure" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(w.checked).toEqual([{ id: "1", body: { wrong: "It is a lifetime figure" } }]));
+  });
+
+  it("offers nothing to answer once a person confirmed, and links the issuer when ARP has no report", async () => {
+    open("results?view=check", { figures: { ...FIGURES, confirmed: 100, figures: [toCheck({ confirmed_by: "ben", has_page: false })] } });
+    expect(await screen.findByText("Confirmed by ben")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Right/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Open page 7 at the issuer" })).toBeTruthy();
+  });
+
+  it("reads numbers as an English report prints them", () => {
+    expect(["1,250.5", "12 000", "-3", "1.2.3", "12 t", ""].map(typedNumber)).toEqual([1250.5, 12000, -3, null, null, null]);
+    expect(pagesToCheck([toCheck({ field: "re_capacity" })])[0].tonnes).toBe(0);
+  });
 });
 
 describe("overview of a dated list", () => {
