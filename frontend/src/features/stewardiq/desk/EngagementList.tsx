@@ -66,7 +66,7 @@ export function EngagementList({ state, rows }: { state: State; rows: Row[] }) {
         <DeskSearch />
         <Switch label="Lead" options={{ all: "All", mine: "Mine" }} value={leads} onChange={setLeads} />
         {state === "open" && <Switch label="Show" options={{ all: "All", escalated: `Escalated, ${led.filter(escalated).length}`, votes: `Vote to check, ${led.filter(votes).length}` }} value={show} onChange={setShow} />}
-        <span className="pf-end wg-actions">{me?.role !== "viewer" && <a className="wg-button" href={newEngagementPath()}>New engagement</a>}</span>
+        <span className="pf-end wg-actions"><a className="wg-button" href="#/engagements/universes">Thematic universes</a>{me?.role !== "viewer" && <a className="wg-button" href={newEngagementPath()}>New engagement</a>}</span>
       </div>
       {search}
       {picked.length === 0 && state === "closed" && show === "all" && leads === "all" ? <EmptyCard title="No closed engagement yet" text="An engagement moves here when all its goals are done." />

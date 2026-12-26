@@ -683,6 +683,7 @@ describe("step 5, Results", () => {
     expect(screen.getByText("1 company still waits for a decision and is left out.")).toBeTruthy();
     expect(await screen.findByText("These ratings are not approved yet.")).toBeTruthy();
     expect(["High exposure", "Medium exposure", "Low exposure"].map((l) => (screen.getByLabelText(new RegExp(l)) as HTMLInputElement).checked)).toEqual([true, true, true]);
+    expect(["High exposure (Pure play)", "Medium exposure (Significant)", "Low exposure (Minor)"].every((l) => screen.getByLabelText(l, { exact: false }))).toBe(true); // the panel names the word the table uses
     expect(screen.getByLabelText(/High exposure/).closest("label")!.textContent).toContain("1"); // Omicron waits for a decision, Nu is rated None
     expect((screen.getByLabelText("Name of the universe") as HTMLInputElement).value).toBe("Electrolyser makers, version 1");
     fireEvent.click(screen.getByLabelText(/Low exposure/));
