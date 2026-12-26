@@ -102,6 +102,7 @@ def test_a_calculation_saved_before_the_lines_beside_the_total_had_kinds_still_o
         row.result = {**row.result, "derived": [{"security_id": "x", "ref": "f", "years": 4}]}
     again = client.get(f"{API}/calculations/{saved}")
     assert again.status_code == 200 and again.json()["same_again"]
+    assert client.get(f"{API}/calculations/{saved}/release").json()["missing"]
 
 
 def test_the_doubts_of_a_saved_calculation_follow_todays_checks(client):

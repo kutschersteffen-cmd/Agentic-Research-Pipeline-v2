@@ -78,7 +78,8 @@ def confirm_assignment(session: Session, security_id: str, pool_id: str, by: str
 def missing_for_release(session: Session, row: ImpactCalculation) -> list[str]:
     """Everything that keeps a saved result inside ARP. The confirmed figures are those of the saved result: whoever confirms more
     saves again. Documents and assignments are looked up as they are today."""
-    result, data = ImpactResult.model_validate(row.result), CalculationInput.model_validate(row.inputs)
+    result = ImpactResult.model_validate({**row.result, "derived": []})  # the lines beside the total may have an older shape
+    data = CalculationInput.model_validate(row.inputs)
     total, missing = result.totals["ghg_avoided"], []
     if total.confirmed < LEAST_CONFIRMED * total.amount:
         missing.append(f"A person has confirmed {_share(total.confirmed, total.amount)} of the avoided CO₂ in this result; {100 * LEAST_CONFIRMED:.0f} % are needed")
