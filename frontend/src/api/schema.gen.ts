@@ -26956,6 +26956,51 @@ export interface components {
              */
             to_read: number;
         };
+        /** CriteriaProfile */
+        CriteriaProfile: {
+            /** Criteria */
+            criteria: components["schemas"]["Criterion"][];
+            /**
+             * European Label
+             * @description The bond is a European Green Bond; without the label the EU criteria are only a comparison.
+             */
+            european_label: boolean;
+        };
+        /** Criterion */
+        Criterion: {
+            /** Document */
+            document?: string | null;
+            /** Document Url */
+            document_url?: string | null;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @description Why the status is not simply met.
+             */
+            note?: string | null;
+            /** Page */
+            page?: number | null;
+            /** Quote */
+            quote?: string | null;
+            /**
+             * Said By
+             * @description Who says it; null when ARP derived it from the figures of the report.
+             */
+            said_by?: string | null;
+            /**
+             * Standard
+             * @enum {string}
+             */
+            standard: "icma" | "eu";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "met" | "partly" | "not_met" | "not_due" | "not_verifiable";
+        };
         /** BondResult */
         BondResult: {
             /** Currency */
@@ -27297,6 +27342,7 @@ export interface components {
         BondDetail: {
             /** Coupon Pct */
             coupon_pct?: number | null;
+            criteria: components["schemas"]["CriteriaProfile"];
             /** Currency */
             currency: string;
             /** Green Label */

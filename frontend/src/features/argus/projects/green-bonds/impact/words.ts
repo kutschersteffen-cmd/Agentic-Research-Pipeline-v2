@@ -1,4 +1,4 @@
-import type { BondState, Level, Measure } from "./impactApi";
+import type { BondState, Criterion, Level, Measure } from "./impactApi";
 
 // How the pages of Green Bonds name and write what the API sends.
 
@@ -21,6 +21,8 @@ export const STATES: Record<BondState, { name: string; what: string; need?: true
 };
 
 export const LEVELS: Record<Level, string> = { bond: "This bond", issue_year: "All bonds of the issue year", portfolio: "The issuer's whole green portfolio" };
+
+export const CRITERION_STATUS: Record<Criterion["status"], string> = { met: "Met", partly: "Partly met", not_met: "Not met", not_due: "Not due yet", not_verifiable: "Cannot be verified" };
 
 const FIELDS: Record<string, string> = {
   pool_amount: "Total amount", use_of_proceeds: "Use of proceeds", project_region: "Region of the projects", eu_taxonomy: "EU taxonomy", sdg_link: "UN goal (SDG)",

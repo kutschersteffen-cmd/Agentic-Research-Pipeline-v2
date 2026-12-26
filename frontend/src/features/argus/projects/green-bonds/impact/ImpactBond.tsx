@@ -4,9 +4,9 @@ import type { Project } from "../../../../../types";
 import { Figure } from "../../ProjectOverview";
 import { SearchList } from "../../SearchList";
 import { SumLines, SumPages } from "./Calculation";
-import { useBond, useImpact, useSums, type BondDetail, type ReportedFigure } from "./impactApi";
+import { useBond, useImpact, useSums, type BondDetail, type Criterion, type ReportedFigure } from "./impactApi";
 import { listHref, type Chosen } from "./ListPicker";
-import { amountText, fieldName, LEVELS, MEASURES, millions, partName, shareText, STATES } from "./words";
+import { amountText, CRITERION_STATUS, fieldName, LEVELS, MEASURES, millions, partName, shareText, STATES } from "./words";
 
 const isMoney = (f: ReportedFigure) => /^[A-Z]{3}$/.test(f.unit ?? "");
 function valueText(f: ReportedFigure): string {
@@ -64,6 +64,44 @@ function Held({ held }: { held: BondDetail["held"] }) {
   );
 }
 
+function CriteriaTable({ title, note, criteria }: { title: string; note?: string; criteria: Criterion[] }) {
+  return (
+    <section aria-label={title}>
+      <h3 className="aprj-sub">{title}</h3>
+      <p className="muted">{criteria.filter((c) => c.status === "met").length} of {criteria.length} met{note && `. ${note}`}</p>
+      <table className="plain-table gbi-criteria">
+        <thead><tr><th scope="col">Criterion</th><th scope="col">Status</th><th scope="col">Who says it</th></tr></thead>
+        <tbody>
+          {criteria.map((c) => (
+            <tr key={c.key}>
+              <td>{c.name}</td>
+              <td>{CRITERION_STATUS[c.status]}{c.note && <small className="muted gbo-under">{c.note}</small>}</td>
+              <td>{c.said_by ? <CriterionSource criterion={c} /> : c.status === "met" || c.status === "partly" || c.status === "not_met" ? "ARP, from the figures in the report" : "–"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function CriterionSource({ criterion: c }: { criterion: Criterion }) {
+  const page = `page ${c.page}`;
+  return <>{c.said_by!.charAt(0).toUpperCase() + c.said_by!.slice(1)}, {c.document_url ? <a href={c.document_url} target="_blank" rel="noreferrer">{page}</a> : page}<small className="muted gbo-under">“{c.quote}” {c.document}</small></>;
+}
+
+/** Which criteria of ICMA and the EU standard the bond meets as far as ARP can tell, with who says it and where. */
+function Criteria({ profile }: { profile: BondDetail["criteria"] }) {
+  const of = (standard: Criterion["standard"]) => profile.criteria.filter((c) => c.standard === standard);
+  return (
+    <section aria-labelledby="gbi-criteria">
+      <h2 id="gbi-criteria" className="aprj-sub">Green bond criteria</h2>
+      <CriteriaTable title="ICMA Green Bond Principles" criteria={of("icma")} />
+      <CriteriaTable title="European Green Bond Standard" note={profile.european_label ? "The bond is a European Green Bond" : "Comparison only: the bond does not have the European label"} criteria={of("eu")} />
+    </section>
+  );
+}
+
 /** One bond: its share of the reported figures on the chosen day, its terms, and every reported figure with page and quote. */
 export function ImpactBond({ project, chosen, securityId }: { project: Project; chosen: Chosen; securityId: string }) {
   const at = { portfolio: chosen.portfolio.portfolio_id, day: chosen.day };
@@ -93,6 +131,7 @@ export function ImpactBond({ project, chosen, securityId }: { project: Project; 
         </>
       ) : impact && <p>{chosen.portfolio.name} did not hold this bond on {dayMonth(chosen.day)}.</p>}
       <div className="gbi-two"><section aria-labelledby="gbi-terms"><h2 id="gbi-terms" className="aprj-sub">Terms</h2><Terms bond={bond} /></section><Held held={bond.held} /></div>
+      <Criteria profile={bond.criteria} />
       {bond.pools.filter((p) => p.figures.length > 0).map((p) => (
         <section key={p.name} aria-label={p.name}>
           <h2 className="aprj-sub">{p.name}</h2>

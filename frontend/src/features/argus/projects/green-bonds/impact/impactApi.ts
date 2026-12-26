@@ -13,6 +13,7 @@ export type Comparison = Served<S["ListComparison"]>;
 export type BondChange = Comparison["bonds"][number];
 export type BondDetail = Served<S["BondDetail"]>;
 export type ReportedFigure = BondDetail["pools"][number]["figures"][number];
+export type Criterion = BondDetail["criteria"]["criteria"][number];
 export type ToCheck = Served<S["ToCheck"]>;
 export type FigureToCheck = ToCheck["figures"][number];
 export type BondSum = Served<S["ImpactSums"]>["bonds"][number];

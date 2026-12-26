@@ -16,7 +16,7 @@ from arp.db.models import Company
 from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
 from arp.db.runs import RunStore
 from arp.db.session import transaction
-from arp.domains.argus.green_bonds import checking, intake, reading, sums
+from arp.domains.argus.green_bonds import checking, criteria, intake, reading, sums
 from arp.domains.argus.green_bonds.audit_package import audit_package
 from arp.domains.argus.green_bonds.calculation import calculate, not_counted
 from arp.domains.argus.green_bonds.checks import doubts
@@ -80,6 +80,7 @@ class BondDetail(BaseModel):
     source: str | None = None
     held: list[HeldOn]
     pools: list[PoolOfBond]
+    criteria: criteria.CriteriaProfile
 
 
 class NewList(BaseModel):
@@ -185,7 +186,7 @@ def changes(portfolio_id: str, before: str, after: str) -> ListComparison:
 
 def _reported(pool: Pool, rates: dict[str, float]) -> list[ReportedFigure]:
     left_out, doubted = not_counted(pool, Rules(), rates), doubts(pool, rates)
-    return [ReportedFigure(**f.model_dump(), not_counted=left_out.get(f.ref), rule=rule_of(left_out.get(f.ref)), doubt=doubted.get(f.ref)) for f in pool.figures]
+    return [ReportedFigure(**f.model_dump(), not_counted=left_out.get(f.ref), rule=rule_of(left_out.get(f.ref)), doubt=doubted.get(f.ref)) for f in pool.figures if f.field != criteria.FIELD]
 
 
 def bond(security_id: str) -> BondDetail:
@@ -206,7 +207,9 @@ def bond(security_id: str) -> BondDetail:
         needed = {f.reference_currency for p in pools.values() for f in p.figures if f.reference_currency}
         day, stated = (held[0][0].as_of_date, held[0][2]) if held else (date.today().isoformat(), {})
         rates = reading.with_average_rates(stated, needed, int(day[:4]))
+        own = links.get(security_id, [])
         return BondDetail(
+            criteria=criteria.profile([(link.relation, pools[link.pool_id]) for link in own], terms.issue_year if terms else None, int(day[:4]), rates),
             security_id=security_id, isin=security.isin, name=security.name, currency=security.currency,
             issuer=session.get_one(Company, issuer).name if issuer else None,
             **({key: getattr(terms, key) for key in intake.TERMS} if terms else {}),
@@ -214,7 +217,7 @@ def bond(security_id: str) -> BondDetail:
                   for h, name, _ in held],
             pools=[PoolOfBond(
                 **pools[link.pool_id].model_dump(include={"name", "level", "allocated_share", "report_state"}), relation=link.relation,
-                figures=_reported(pools[link.pool_id], rates)) for link in links.get(security_id, [])])
+                figures=_reported(pools[link.pool_id], rates)) for link in own])
 
 
 def add_list(new: NewList, sheet: list[tuple[int, dict]], by: str) -> AddedList:

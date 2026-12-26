@@ -19,6 +19,8 @@
 
 .gbi-fact { display: contents; }
 .gbi-figures td { vertical-align: top; }
+.gbi-criteria { width: 100%; table-layout: fixed; }
+.gbi-criteria td { vertical-align: top; overflow-wrap: break-word; }
 .gbi-figures small { overflow-wrap: anywhere; }
 #main .aprj :is(a, span)[data-need] { color: var(--arp-amber); }
 

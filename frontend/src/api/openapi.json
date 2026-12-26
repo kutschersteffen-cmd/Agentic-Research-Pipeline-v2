@@ -31398,6 +31398,135 @@
     "title": "ListComparison",
     "type": "object"
    },
+   "CriteriaProfile": {
+    "properties": {
+     "criteria": {
+      "items": {
+       "$ref": "#/components/schemas/Criterion"
+      },
+      "title": "Criteria",
+      "type": "array"
+     },
+     "european_label": {
+      "description": "The bond is a European Green Bond; without the label the EU criteria are only a comparison.",
+      "title": "European Label",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "european_label",
+     "criteria"
+    ],
+    "title": "CriteriaProfile",
+    "type": "object"
+   },
+   "Criterion": {
+    "properties": {
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document"
+     },
+     "document_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Url"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Why the status is not simply met.",
+      "title": "Note"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "said_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Who says it; null when ARP derived it from the figures of the report.",
+      "title": "Said By"
+     },
+     "standard": {
+      "enum": [
+       "icma",
+       "eu"
+      ],
+      "title": "Standard",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "met",
+       "partly",
+       "not_met",
+       "not_due",
+       "not_verifiable"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "standard",
+     "name",
+     "status"
+    ],
+    "title": "Criterion",
+    "type": "object"
+   },
    "BondResult": {
     "properties": {
      "currency": {
@@ -32139,6 +32268,9 @@
       ],
       "title": "Coupon Pct"
      },
+     "criteria": {
+      "$ref": "#/components/schemas/CriteriaProfile"
+     },
      "currency": {
       "title": "Currency",
       "type": "string"
@@ -32250,7 +32382,8 @@
      "issuer",
      "currency",
      "held",
-     "pools"
+     "pools",
+     "criteria"
     ],
     "title": "BondDetail",
     "type": "object"
