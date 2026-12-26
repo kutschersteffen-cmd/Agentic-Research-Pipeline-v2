@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from arp.checks.numeric import candidates
+from arp.extraction.page_ocr import words_in_picture
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +25,8 @@ WIDEST_HEADING = 15  # times a word's height: a wider line above a column runs a
 NAME_LINES = 3  # lines above and below a row's numbers that can belong to its name
 PAGE_FOOT, PAGE_HEAD = 0.6, 0.1  # of the page: a table that goes on reaches below the one, the running title ends at the other
 MIN_NOTE = 12  # characters
+PICTURE = 0.1  # of the page: a smaller picture is a logo or an icon
+FEW_NUMBERS = 10  # of three digits or more: a page with this many has its tables as text
 _SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 _SIGN = r"(?:\d{1,2}|\*{1,3}|[†‡§]|[a-h])"
 _SIGNS = re.compile(rf"{_SIGN}(?:\s*[,;]\s*{_SIGN})*")
@@ -68,7 +71,7 @@ class PageLayout:
 
     def table(self) -> list[list[str]]:
         """Every row of the page: its text left of the numbers, then one cell for each column of numbers."""
-        rows = [_cells(row) for row in _rows(self.words)]
+        rows = [cells_of(row) for row in rows_of_words(self.words)]
         columns = _number_columns([c for row in rows for c in row if _NUMBER_CELL.fullmatch(c.text)])
         return [_in_columns(row, columns) for row in rows] if columns else []
 
@@ -95,29 +98,29 @@ class PageLayout:
 
     def headings_of(self, value: float) -> list[str]:
         """The text above each column that prints the number."""
-        return [text for place in self.places_of(value) if (text := self._heading(place))]
+        return [text for place in self.places_of(value) if (text := self.heading_above(place))]
 
-    def _heading(self, place: Word) -> str:
+    def heading_above(self, place: Word) -> str:
         """The text above a number's column; where a table goes on from the page before without its heading, the one there."""
         top, text = self._heading_top(place), ""
         if top is not None:
             h = place.height
-            above = [w for w in self.words if top - 1 <= w.y0 and w.y1 <= place.y0 + 1 and not _ONLY_NUMBER.fullmatch(w.text)]
-            texts = [t for row in _rows(above) for cell in _cells(row)
+            above = [w for w in self.words if top - 1 <= w.y0 and w.y1 <= place.y0 + 1 and not is_number(w.text)]
+            texts = [t for row in rows_of_words(above) for cell in cells_of(row)
                      for t in ([cell] if cell.x1 - cell.x0 < WIDEST_HEADING * h else [w for w in row if cell.x0 <= w.x0 < cell.x1])]
             text = " ".join(t.text for t in texts if min(t.x1, place.x1 + h) > max(t.x0, place.x0 - h))
         if text or not self._starts_with_numbers(place) or (before := self.before()) is None:
             return text
-        return before._heading(last) if (last := before._last_in_column(place)) else ""
+        return before.heading_above(last) if (last := before._last_in_column(place)) else ""
 
     def _starts_with_numbers(self, place: Word) -> bool:
         """Nothing but numbers stands above it up to the running title of the page."""
-        return all(_ONLY_NUMBER.fullmatch(w.text) for w in self.words
+        return all(is_number(w.text) for w in self.words
                    if PAGE_HEAD * self.height < w.y0 and w.y1 <= place.y0 + 1 and min(w.x1, place.x1) > max(w.x0, place.x0))
 
     def _last_in_column(self, place: Word) -> Word | None:
         """The lowest number of this page in the column that `place` continues on the next page."""
-        column = [w for w in self.words if _ONLY_NUMBER.fullmatch(w.text) and w.y0 > PAGE_FOOT * self.height
+        column = [w for w in self.words if is_number(w.text) and w.y0 > PAGE_FOOT * self.height
                   and min(abs(w.x0 - place.x0), abs(w.x1 - place.x1), abs(w.x0 + w.x1 - place.x0 - place.x1) / 2) < place.height / 2]
         return max(column, key=lambda w: w.y1, default=None)
 
@@ -134,11 +137,11 @@ class PageLayout:
         h, y, top = place.height, place.y0, None
         above = [w for w in self.words if w.y1 <= place.y0 + 1 and min(w.x1, place.x1 + h) > max(w.x0, place.x0 - h)]
         for w in sorted(above, key=lambda w: -w.y1):
-            is_number = _ONLY_NUMBER.fullmatch(w.text) is not None
-            if y - w.y1 > (4 if top is None else 1.6) * h or (is_number and top is not None):
+            number = is_number(w.text)
+            if y - w.y1 > (4 if top is None else 1.6) * h or (number and top is not None):
                 break
             y = min(y, w.y0)
-            top = top if is_number else y
+            top = top if number else y
         return top
 
 
@@ -170,7 +173,7 @@ def text_in_box(path: str, page: int, left: float, top: float, right: float, bot
         box = pymupdf.Rect(left * sheet.rect.width, top * sheet.rect.height, right * sheet.rect.width, bottom * sheet.rect.height)
         words = _layout(sheet).words
     inside = [w for w in words if box.x0 <= (w.x0 + w.x1) / 2 <= box.x1 and box.y0 <= w.middle <= box.y1]
-    return "\n".join(" ".join(w.text for w in row) for row in _rows(inside))
+    return "\n".join(" ".join(w.text for w in row) for row in rows_of_words(inside))
 
 
 def _layout(page) -> PageLayout:
@@ -179,7 +182,32 @@ def _layout(page) -> PageLayout:
     lines = [[(s, _word(s["bbox"], s["text"], turned)) for s in line["spans"] if s["text"].strip()]
              for block in page.get_text("dict")["blocks"] for line in block.get("lines", [])]
     signs, notes = _footnotes([line for line in lines if line])
-    return PageLayout([_without_mark(w, signs) for w in words], signs, notes, page.rect.height)
+    words = [_without_mark(w, signs) for w in words]
+    return PageLayout([*words, *_words_in_pictures(page, words)], signs, notes, page.rect.height)
+
+
+def _words_in_pictures(page, words: list[Word]) -> list[Word]:
+    """A table pasted as a picture: what stands in the large pictures of a page whose own text has few numbers."""
+    import pymupdf
+
+    sheet = abs(page.rect.width * page.rect.height)
+    pictures = [box for i in page.get_image_info() if abs((box := pymupdf.Rect(i["bbox"]) * page.rotation_matrix & page.rect).get_area()) > PICTURE * sheet]
+    if not pictures or sum(len(re.sub(r"\D", "", w.text)) >= 3 for w in words) >= FEW_NUMBERS:
+        return []
+    return [w for w in _pictured(page.parent.name, page.number) if any(box.contains(((w.x0 + w.x1) / 2, w.middle)) for box in pictures)]
+
+
+@functools.lru_cache(maxsize=256)
+def _pictured(path: str, index: int) -> list[Word]:
+    """The words of a page as its picture shows them; none where the package that reads them is missing."""
+    import pymupdf
+
+    try:
+        with pymupdf.open(path) as pdf:
+            return [Word(*w) for w in words_in_picture(pdf[index])]
+    except RuntimeError:
+        logger.warning("the picture on page %d of %s is not read", index + 1, path, exc_info=True)
+        return []
 
 
 def _word(box, text: str, turned) -> Word:
@@ -212,7 +240,7 @@ def _marks(signs: list[Word]) -> str:
 # The table
 
 
-def _rows(words: list[Word]) -> list[list[Word]]:
+def rows_of_words(words: list[Word]) -> list[list[Word]]:
     rows: list[list[Word]] = []
     for w in sorted(words, key=lambda w: (w.middle, w.x0)):
         if rows and w.middle - sum(o.middle for o in rows[-1]) / len(rows[-1]) < SAME_ROW * max(w.height, rows[-1][0].height):
@@ -222,7 +250,7 @@ def _rows(words: list[Word]) -> list[list[Word]]:
     return [sorted(row, key=lambda w: w.x0) for row in rows]
 
 
-def _cells(row: list[Word]) -> list[Word]:
+def cells_of(row: list[Word]) -> list[Word]:
     cells: list[Word] = []
     for w in row:
         last = cells[-1] if cells else None
@@ -231,6 +259,10 @@ def _cells(row: list[Word]) -> list[Word]:
         else:
             cells.append(w)
     return cells
+
+
+def is_number(text: str) -> bool:
+    return _ONLY_NUMBER.fullmatch(text) is not None
 
 
 def _number_columns(numbers: list[Word]) -> list[tuple[float, float]]:

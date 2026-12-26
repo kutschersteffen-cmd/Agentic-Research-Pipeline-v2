@@ -48,6 +48,7 @@ _SPACED_CO2 = re.compile(r"\bCO 2(?!\d)")
 _JOIN = r"(?: (?:of|de|di|d['’]) ?|-|\.)"
 _MASS_OF_CO2 = re.compile(
     rf"\b(?:({'|'.join(sorted(_MASS, key=len, reverse=True))}|(?-i:k?g))(?:{_JOIN}| )?|((?-i:[Mk]?t)){_JOIN})(?=CO2)", re.IGNORECASE)
+_TONS_AGAIN = re.compile(r"(?<=tCO2)(e?) (?:metric )?ton(?:ne)?s\b")  # "9,396 tCO2 tons" names its unit twice
 _EDGE = re.compile(r"^[-–(\s]+|[-–(,;:\s]+$")
 
 
@@ -60,7 +61,7 @@ def _clean(text: str) -> str:
     text = _EDGE.sub("", re.sub(r"\s+", " ", text.translate(_DIGITS)))
     text = _MASS_OF_CO2.sub(_mass_of_co2, _SPACED_CO2.sub("CO2", text))
     text = _THOUSANDS.sub(r"thousand \1", text)
-    return _CO2E.sub(lambda m: "CO2e" if m[0][:3].upper() == "CO2" else "e", text)
+    return _CO2E.sub(lambda m: "CO2e" if m[0][:3].upper() == "CO2" else "e", _TONS_AGAIN.sub(r"\1", text))
 
 
 def _norm(text: str) -> str:
@@ -97,6 +98,26 @@ def lookup_unit(text: str) -> UnitInfo | None:
     if info is not None and key in _CASE_GUARDED and _clean(text) not in _guarded_spellings():
         return replace(info, ambiguous=True)
     return info
+
+
+_NO_PHYSICAL_UNIT = {"currency", "percent", "count", "dimension", "duration"}
+_CO2 = re.compile(r"CO ?2", re.IGNORECASE)
+_INTENSITY = re.compile(r"\S+ ?(?:/|\bper\b) ?(?!(?:year|yr|annum|a|an|año|jahr)\b)[^\W\d_]+\d?", re.IGNORECASE)  # "gCO2/kWh", not "t CO2/year"
+
+
+@cache
+def _unit_words() -> re.Pattern:
+    """Every physical unit of the table as a whole word, the longest first."""
+    aliases = sorted((a for a, u in _units().items() if u.dimension not in _NO_PHYSICAL_UNIT and not u.ambiguous), key=len, reverse=True)
+    return re.compile(rf"(?<![^\W\d_])(?:{'|'.join(map(re.escape, aliases))})(?![\w])", re.IGNORECASE)
+
+
+def dimensions_in(text: str) -> set[str]:
+    """The physical dimensions a text names a unit of, "emissions" also for the bare gas: "GHG avoided (kt of CO2)". A unit per
+    another one ("gCO2/kWh") is neither."""
+    text = _INTENSITY.sub(" ", _clean(text))
+    found = {_units()[m.casefold()].dimension for m in _unit_words().findall(text)}
+    return found - {"mass"} | {"emissions"} if _CO2.search(text) else found
 
 
 @cache

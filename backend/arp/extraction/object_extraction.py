@@ -22,6 +22,7 @@ from arp.extraction.object_reading import (
 )
 from arp.extraction.object_rows import RowContext, compared, not_found_row, rows_of
 from arp.extraction.read_again import ROUNDS, ReadAgain, SecondReadAgain, ask, open_points, with_replies
+from arp.extraction.read_unread import ReadUnread, SecondReadUnread, ask_unread, explained, unread_figures, with_figures
 from arp.job_runtime import run_trace, trace
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import CompanyRef, DocumentChunk, ProvenanceInfo, SourceDocument
@@ -74,20 +75,23 @@ async def extract_object_type(run: ObjectRun, object_type: ObjectType, fields: l
         object_type=object_type, fields={f.field_id: f for f in fields}, known=known, evidence=evidence,
         documents_by_id={d.doc_id: d for d in run.documents}, fuzzy_threshold=run.settings.grounding_fuzzy_threshold,
         fiscal_year_end=run.company.fiscal_year_end, latest_period=max(run.planned_periods, default=None))
-    first, second = await _until_nothing_new(run, question, first, second, context)
+    asked: dict[str, set] = {"extractor": set(), "verifier": set()}
+    first, second = await _until_nothing_new(run, question, first, second, context, asked)
+    first, second, unread = await _with_unread(run, question, first, second, context)
+    if unread:
+        first, second = await _until_nothing_new(run, question, first, second, context, asked)
     found = await asyncio.to_thread(rows_of, first.objects, second.objects, context, _provenance(run, first, second))
     rows = {f.field_id: [r for r in found if r.field_id == f.field_id]
             or [not_found_row(f, "extraction_failed" if first.failed else "passages_silent")] for f in fields}
-    return ObjectResult(rows, [*first.usages, *second.usages], _traces(rows, evidence, first, second))
+    return ObjectResult(rows, [*first.usages, *second.usages], _traces(rows, evidence, first, second, unread))
 
 
 async def _until_nothing_new(
-    run: ObjectRun, question: ObjectQuestion, first: Reading, second: Reading, context: RowContext,
+    run: ObjectRun, question: ObjectQuestion, first: Reading, second: Reading, context: RowContext, asked: dict[str, set],
 ) -> tuple[Reading, Reading]:
     """Asks each reader what is still open after comparing the two readings; no point is asked of a reader twice."""
     if not (first.answered and second.answered):
         return first, second
-    asked: dict[str, set] = {"extractor": set(), "verifier": set()}
     for _ in range(ROUNDS):
         rows = await asyncio.to_thread(compared, first.objects, second.objects, context)
         points = await asyncio.to_thread(open_points, rows, context)
@@ -103,6 +107,25 @@ async def _until_nothing_new(
         first = replace(first, objects=with_replies(first.objects, mine), usages=[*first.usages, *cost])
         second = replace(second, objects=with_replies(second.objects, others), usages=[*second.usages, *others_cost])
     return first, second
+
+
+async def _with_unread(
+    run: ObjectRun, question: ObjectQuestion, first: Reading, second: Reading, context: RowContext,
+) -> tuple[Reading, Reading, list[dict]]:
+    """The readings with what both readers say about the figures neither has, and those figures with their answers."""
+    if not first.answered:
+        return first, second, []
+    rows = await asyncio.to_thread(compared, first.objects, second.objects, context)
+    figures = await asyncio.to_thread(unread_figures, rows, context)
+    if not figures:
+        return first, second, []
+    async with run.limit:
+        mine, cost = await ask_unread(question, figures, context.evidence, run.llm, ReadUnread)
+        others, others_cost = (await ask_unread(question, figures, context.evidence, run.second_reader, SecondReadUnread)
+                               if second.answered and run.second_reader else ([], []))
+    return (replace(first, objects=with_figures(first.objects, mine), usages=[*first.usages, *cost]),
+            replace(second, objects=with_figures(second.objects, others), usages=[*second.usages, *others_cost]),
+            explained(figures, mine, others))
 
 
 def _nothing_found(fields: list[FieldDefinition]) -> ObjectResult:
@@ -131,11 +154,12 @@ def _provenance(run: ObjectRun, first: Reading, second: Reading):
         schema_version=run.schema_version, field_version=field.version)
 
 
-def _traces(rows: dict[str, list[ExtractedField]], evidence: list[DocumentChunk], first: Reading, second: Reading) -> dict[str, dict]:
-    """Every field shows the type's shared evidence and readings; of a reading in halves, the usage is the first half's."""
+def _traces(rows: dict[str, list[ExtractedField]], evidence: list[DocumentChunk], first: Reading, second: Reading, unread: list[dict]) -> dict[str, dict]:
+    """Every field shows the type's shared evidence and readings, and the figures nobody read that have its unit; of a reading in halves, the usage is the first half's."""
     passages = [trace.passage(c) for c in evidence]
     extractor = trace.call(first.usages[0], ObjectReading(objects=first.objects)) if first.usages else None
     verifier = (trace.verifier_call(second.usages[0], ObjectSecondReading(objects=second.objects), blind=True, verdict=None)
                 if second.usages else None)
-    return {field_id: trace.field_entry(field_id, passages=passages, extractor=extractor, verifier=verifier,
-                                        not_found_reason=field_rows[0].not_found_reason) for field_id, field_rows in rows.items()}
+    return {field_id: {**trace.field_entry(field_id, passages=passages, extractor=extractor, verifier=verifier,
+                                           not_found_reason=field_rows[0].not_found_reason),
+                       **({"unread": own} if (own := [u for u in unread if field_id in u["features"]]) else {})} for field_id, field_rows in rows.items()}

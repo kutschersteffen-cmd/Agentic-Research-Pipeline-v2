@@ -18,7 +18,7 @@ def _yearly(unit: str, printed: str) -> float | None:
 
 
 @pytest.mark.parametrize("printed", [
-    "tCO2e", "t CO₂e", "t CO 2 e", "tCO2-eq", "tonnes of CO2 equivalent", "Tonnen CO2", "tonnes de CO2e", "t-CO2", "metric ton of CO2", "(tCO2e)",
+    "tCO2e", "t CO₂e", "t CO 2 e", "tCO2-eq", "tonnes of CO2 equivalent", "Tonnen CO2", "tonnes de CO2e", "t-CO2", "metric ton of CO2", "(tCO2e)", "tCO2 tons",
     "tCO2e/an", "tCO2e/y", "tCO2/yr.", "tonnes CO2 per year.", "tonnes de CO2e par an", "t CO2 p.a.", "t CO2e pro Jahr"])
 def test_a_tonne_of_co2_in_every_spelling(printed):
     assert _yearly("tCO2e", printed) == 2
