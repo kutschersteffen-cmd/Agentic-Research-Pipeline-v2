@@ -46,6 +46,8 @@ class SavedCalculation(BaseModel):
     as_of_date: str
     saved_by: str
     saved_at: datetime
+    released_by: str | None = None
+    released_at: datetime | None = None
     avoided: float
     per_million: float
 
@@ -141,6 +143,7 @@ def _saved(row: ImpactCalculation) -> SavedCalculation:
     total = row.result["totals"]["ghg_avoided"]
     return SavedCalculation(
         calculation_id=row.calculation_id, as_of_date=row.as_of_date, saved_by=row.saved_by, saved_at=row.saved_at,
+        released_by=row.released_by, released_at=row.released_at,
         avoided=total["amount"], per_million=total["per_million"])
 
 

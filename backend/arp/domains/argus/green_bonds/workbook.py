@@ -12,11 +12,13 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
+from pydantic import BaseModel
 
+from arp.domains.argus.green_bonds.bond_checks import BondCheck
 from arp.domains.argus.green_bonds.calculation import calculate, counted_figures, not_counted
 from arp.domains.argus.green_bonds.checks import MILLION, doubts
 from arp.domains.argus.green_bonds.criteria import PROFILE_ONLY
-from arp.domains.argus.green_bonds.financed_share import passage_of, share_open
+from arp.domains.argus.green_bonds.financed_share import said
 from arp.domains.argus.green_bonds.model import (
     MEASURES,
     BondPool,
@@ -27,9 +29,9 @@ from arp.domains.argus.green_bonds.model import (
     ImpactResult,
     ImpactStage,
     Level,
-    Pool,
 )
 from arp.domains.argus.green_bonds.money import shared_over
+from arp.domains.argus.green_bonds.taxonomy import TaxonomyProfile
 
 NAMES = {"ghg_avoided": "Avoided CO2, t a year", "re_capacity": "Renewable capacity, MW", "re_generation": "Renewable energy, MWh a year",
          "energy_savings": "Energy saved, MWh a year"}
@@ -61,6 +63,14 @@ STAGE_NAMES: dict[ImpactStage, str] = {
     "realised": "Realised: running and measured", "modelled": "Estimated for running projects", "expected": "Expected: planned, being built or a forecast", "open": "Mixed or not stated"}
 STAGES = {"Stage": (42, TEXT), "Bond": (32, TEXT), "Project": (44, TEXT), "ARP: held part": (18, TONNES), "Part of the figure": (12, PART), "Why": (60, TEXT), "Document": (34, TEXT),
           "Page": (7, TEXT), "Quote": (50, TEXT)}
+CHECKS = {"ISIN": (16, TEXT), "Bond": (32, TEXT), "Excluded activities": (60, TEXT), "Conduct of the issuer": (44, TEXT), "Proof of the green label": (50, TEXT),
+          "Documents with kind and date": (50, TEXT), "Report belongs to the bond": (50, TEXT)}
+CHECK_STATES = {"fine": "In order", "person": "Needs a person", "open": "Open", "not_needed": "Not needed"}
+GAR = {"climate": "Climate criterion met, with proof", "enabling": "Of it enabling", "transitional": "Of it transitional", "claimed": "Called aligned, without proof", "nuclear": "Nuclear power",
+       "gas": "Fossil gas", "dnsh": "No significant harm to other goals", "safeguards": "Minimum safeguards", "aligned": "Aligned: all three with proof"}
+GAR_PARTS = set(GAR) - {"dnsh", "safeguards"}
+PROOF = {"confirmed": "Confirmed by a reviewer", "evidenced": "Shown in the report", "claimed": "Only claimed", "open": "Not stated", "below": "Below the limit", "no_activity": "No activity"}
+TAXONOMY = {"ISIN": (16, TEXT), "Bond": (32, TEXT), **{name: (18, PART if key in GAR_PARTS else TEXT) for key, name in GAR.items()}}
 SUMMARY = ["Measure", "Held part", "Per EUR 1 million of the portfolio", "Bonds with a figure", "ARP: held part", "Difference to ARP"]
 NOTES = [
     "Held part = reported value x financed part x allocated part x nominal held in EUR / amount the figure relates to in EUR. Where the bonds of a report raised more than that amount, their proceeds take its place: together they get at most the whole figure.",
@@ -69,8 +79,15 @@ NOTES = [
 ]
 
 
-def workbook(data: CalculationInput, result: ImpactResult) -> bytes:
-    """`result`: what ARP calculated from `data`, or calculated when it was saved."""
+class BondSheets(BaseModel):
+    """Bond -> its checks, and its uses against the EU taxonomy."""
+
+    checks: dict[str, list[BondCheck]]
+    taxonomy: dict[str, TaxonomyProfile]
+
+
+def workbook(data: CalculationInput, result: ImpactResult, more: BondSheets | None = None) -> bytes:
+    """`result`: what ARP calculated from `data`, or calculated when it was saved. `more`: what ARP knows about the bonds today, beside the figures."""
     bonds = calculate(data).bonds
     rate_rows = {currency: row for row, currency in enumerate(data.eur_per_unit, start=2)}
     rates = {currency: _Formula(f"='Exchange rates'!B{row}") for currency, row in rate_rows.items()}
@@ -85,12 +102,22 @@ def workbook(data: CalculationInput, result: ImpactResult) -> bytes:
     if result.goal_figures:
         _table(book.create_sheet("Other goals"), OTHER_GOALS, (
             [GOALS[f.measure], f.bond, f.label, KINDS[f.kind], f.stated, f.years, f.amount, f.document, f.page] for f in sorted(result.goal_figures, key=lambda f: list(GOALS).index(f.measure))))
+    if more:
+        _table(book.create_sheet("Checks"), CHECKS, ([b.isin, b.name, *(f"{CHECK_STATES[c.state]}: {c.note}" for c in more.checks.get(b.security_id, []))] for b in bonds))
+        _table(book.create_sheet("EU taxonomy"), TAXONOMY, ([b.isin, b.name, *_taxonomy(more.taxonomy.get(b.security_id))] for b in bonds))
     _table(book.create_sheet("Not counted"), NOT_COUNTED, _not_counted(data, bonds))
     _table(book.create_sheet("Exchange rates"), {"Currency": (12, TEXT), "EUR per unit": (16, RATE)}, data.eur_per_unit.items())
     _table(book.create_sheet("Sources"), {"Document": (50, TEXT), "Address": (80, TEXT), "Pages with a figure": (40, TEXT)}, documents(data))
     out = io.BytesIO()
     book.save(out)
     return out.getvalue()
+
+
+def _taxonomy(profile: TaxonomyProfile | None) -> list[object]:
+    if profile is None:
+        return [None] * len(GAR)
+    dnsh, safeguards = profile.tests
+    return [getattr(profile.ratio, name) if name in GAR_PARTS else PROOF[(dnsh if name == "dnsh" else safeguards).level] for name in GAR]
 
 
 def documents(data: CalculationInput) -> list[tuple[str, str, str]]:
@@ -151,16 +178,8 @@ def _figures(data: CalculationInput, bonds: list[BondResult], rates: dict[str, _
             yield [isin, name, NAMES[measure], _project(f), f.value, f.unit, f.financing_share or 1, pool.allocated_share, f.reference_amount, f.reference_currency,
                    rates[f.reference_currency or ""], nominal, rate, _Formula(f"=E{row}*G{row}*H{row}*L{row}*M{row}/{divisor}"), f.year,
                    f.document, f.page, f.quote, f.document_url, f.confirmed_by, None if f.confirmed_by else doubted.get(f.ref),
-                   over if over > relates else None, _said(f, pool)]
+                   over if over > relates else None, said(f, pool) or "Not stated in the report"]
             row += 1
-
-
-def _said(f: Figure, pool: Pool) -> str | None:
-    """Empty where the report gives the share itself, which stands in its own column."""
-    if share_open(f, pool):
-        return "Not stated in the report"
-    passage = None if f.financing_share else passage_of(f, pool)
-    return f"Page {passage.page}: “{passage.quote}”" if passage else None
 
 
 def _not_counted(data: CalculationInput, bonds: list[BondResult]) -> Iterator[list[object]]:

@@ -43,7 +43,7 @@ def _upload(client, rows: str, day: str = NEXT_DAY):
 
 def test_a_package_brings_bonds_issuers_and_a_result_and_the_second_time_nothing(client):
     first = service.import_package(_package(), "ana")
-    assert first.model_dump() == {"issuers": 1, "bonds": 1, "pools": 1, "figures": 1, "lists": 1}
+    assert first.model_dump() == {"issuers": 1, "bonds": 1, "pools": 1, "figures": 1, "documents": 0, "lists": 1}
     assert set(service.import_package(_package(), "ana").model_dump().values()) == {0}
     assert _avoided(client) == 100
     (portfolio,) = client.get(f"{API}/portfolios").json()["portfolios"]

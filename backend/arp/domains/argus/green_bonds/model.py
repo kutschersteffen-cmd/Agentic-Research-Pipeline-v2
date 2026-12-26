@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+DocumentKind = Literal["report", "framework", "review", "annual_report", "other"]
 Level = Literal["bond", "issue_year", "portfolio"]
 ReportState = Literal["read", "not_accessible", "not_found"]
 Relation = Literal["covers", "older_bond"]

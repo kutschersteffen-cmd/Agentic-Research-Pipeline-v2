@@ -31,6 +31,7 @@ from arp.db import models as m
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
+from arp.domains.argus.green_bonds import report_search
 from arp.domains.argus.projects import analysis, calibration
 from arp.domains.data_hub import public as data_hub
 from arp.domains.data_hub.public import library_intake
@@ -646,6 +647,13 @@ def project_calibration_gave_up(params: dict, error: str) -> None:
 
 def sweep_project_calibrations(dsn: str) -> int:
     return calibration.sweep(dsn)
+
+
+async def green_bond_report_search(params: dict) -> None:
+    outcome = await report_search.search_reports(build_web_search_client(get_settings().discovery_user_agent))
+    logger.info("Green bond report search: %s", outcome.model_dump())
+    if outcome.stopped:
+        raise SearchUnreachable("The search engine refused several questions in a row.")
 
 
 async def tracker_check(params: dict) -> None:

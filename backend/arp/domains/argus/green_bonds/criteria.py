@@ -14,15 +14,17 @@ from arp.domains.argus.green_bonds.calculation import not_counted
 from arp.domains.argus.green_bonds.checks import PROMISED_SHARE
 from arp.domains.argus.green_bonds.environmental_goals import FIELD as MAIN_GOAL
 from arp.domains.argus.green_bonds.environmental_goals import stated_goals
+from arp.domains.argus.green_bonds.exclusions import FIELD as CONDUCT
 from arp.domains.argus.green_bonds.financed_share import FIELD as FINANCED_PART
 from arp.domains.argus.green_bonds.model import MEASURES, Figure, Pool, Relation, Rules
 from arp.domains.argus.green_bonds.scope import UseInScope, uses_in_scope
 from arp.domains.argus.green_bonds.shares import NOT_ALLOCATED, uses_of
 from arp.domains.argus.green_bonds.stages import FIELD as STAGE
+from arp.domains.argus.green_bonds.taxonomy import FIELDS as TAXONOMY
 
 FIELD = "criterion"
 OPERATING = "operating_costs"  # per cent of the proceeds; without a value the report names such costs but not their part
-PROFILE_ONLY = {FIELD, OPERATING, MAIN_GOAL, PROMISED_SHARE, STAGE, FINANCED_PART}  # statements, not among the reported figures
+PROFILE_ONLY = {FIELD, OPERATING, MAIN_GOAL, PROMISED_SHARE, STAGE, FINANCED_PART, CONDUCT, *TAXONOMY}  # statements, not among the reported figures
 Status = Literal["met", "partly", "not_met", "not_due", "not_verifiable"]
 Standard = Literal["icma", "eu"]
 Found = tuple[Status, str | None]  # with a note where the status alone would puzzle a reader
@@ -42,6 +44,7 @@ NAMES: dict[str, tuple[Standard, str]] = {
 }
 NO_IMPACT = {*PROFILE_ONLY, "pool_amount", "use_of_proceeds", "project_region", "eu_taxonomy", "sdg_link"}  # every other field measures an effect
 LEAST_ALIGNED = 85  # per cent of the proceeds, Regulation (EU) 2023/2631, Article 5
+NO_PERCENT = "The document gives no per cent between 0 and 100, so nobody knows how much is aligned"
 MOST_OUTSIDE = 0.01  # of the allocated proceeds: rounding
 
 
@@ -142,9 +145,15 @@ def _impact(pool: Pool, label: bool, eur_per_unit: dict[str, float]) -> Found:
     return "not_met", "The report read gives no effect in figures"
 
 
+def _percent(value: float | None) -> bool:
+    return value is not None and 0 <= value <= 100
+
+
 def _stated(key: str, statement: Figure) -> Criterion:
     note = "Only a part of it is described" if statement.value_text == "partly" and key != "eu_taxonomy" else None
-    if key == "eu_taxonomy" and statement.value is not None:
+    if key == "eu_taxonomy" and not _percent(statement.value) and (statement.value is not None or statement.value_text == "partly"):
+        note = NO_PERCENT
+    elif key == "eu_taxonomy" and statement.value is not None:
         whole = statement.value_text == "met" or statement.value < LEAST_ALIGNED
         note = f"{statement.value:g} % according to the document" if whole else "Not every part of the taxonomy test is confirmed"
     return _criterion(key, statement.value_text, note).model_copy(update={

@@ -65,3 +65,8 @@ def test_regions_and_percentages_never_add_up_to_more_than_the_whole():
     assert set(_doubts(total, region(60e9, "de"), region(20e6, "fr"))) == {"de", "fr"}
     assert set(_doubts(region(80, "de", "pct"), region(40, "fr", "pct"))) == {"de", "fr"}
     assert _doubts(region(80, "de", "pct"), region(20, "fr", "pct")) == {}
+
+
+def test_uses_in_two_currencies_are_noticed_because_they_do_not_add_up():
+    found = _doubts(_money("use_of_proceeds", 60e6, "wind"), _money("use_of_proceeds", 40e6, "solar", "USD"))
+    assert found == dict.fromkeys(("wind", "solar"), "The report gives its uses in more than one unit: EUR, USD")

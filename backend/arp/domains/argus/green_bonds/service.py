@@ -16,18 +16,31 @@ from arp.db.models import Company
 from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
 from arp.db.runs import RunStore
 from arp.db.session import transaction
-from arp.domains.argus.green_bonds import checking, criteria, intake, reading, sums
+from arp.domains.argus.green_bonds import checking, criteria, intake, reading, report_search, sign_off, sums
 from arp.domains.argus.green_bonds.audit_package import audit_package
+from arp.domains.argus.green_bonds.bond_checks import BondCheck, ChecksOfList
 from arp.domains.argus.green_bonds.calculation import calculate, not_counted
 from arp.domains.argus.green_bonds.checks import doubts
 from arp.domains.argus.green_bonds.comparison import ListComparison, compare
-from arp.domains.argus.green_bonds.financed_share import share_open
+from arp.domains.argus.green_bonds.exclusions import Exclusions
+from arp.domains.argus.green_bonds.financed_share import said, share_open
 from arp.domains.argus.green_bonds.from_reading import HeldBond, package_of
 from arp.domains.argus.green_bonds.list_file import rates_from_prices, read_list
-from arp.domains.argus.green_bonds.model import Figure, ImpactResult, Level, Pool, Relation, ReportState, Rules, StagePart
+from arp.domains.argus.green_bonds.model import (
+    MEASURES,
+    Figure,
+    ImpactResult,
+    Level,
+    Pool,
+    Relation,
+    ReportState,
+    Rules,
+    StagePart,
+)
 from arp.domains.argus.green_bonds.package import ListEntry, Package
 from arp.domains.argus.green_bonds.rulebook import Rule, rule_of
 from arp.domains.argus.green_bonds.stages import stage_parts
+from arp.domains.argus.green_bonds.taxonomy import TaxonomyProfile, taxonomy
 from arp.domains.argus.green_bonds.workbook import workbook
 from arp.domains.argus.projects.sources import bond_issuers
 from arp.domains.argus.projects.store import Invalid, NotFound
@@ -50,16 +63,20 @@ class ReportedFigure(Figure):
     doubt: str | None = Field(description="Why the figure does not fit the others of the report; it counts all the same.")
     stages: list[StagePart] = Field(default=[], description="For avoided CO2: whether it has happened.")
     share_open: bool = Field(default=False, description="For avoided CO2 that counts: the report does not say that it is the financed part.")
+    financed_part: str | None = Field(default=None, description="For a measure of impact: how ARP knows which part of the projects it stands for; null where the report leaves it open.")
     rule: Rule | None = Field(description="The rule of the rulebook that keeps the figure out of the total.")
 
 
 class PoolOfBond(BaseModel):
+    pool_id: str
     name: str
     level: Level
     allocated_share: float
     report_state: ReportState
     relation: Relation
+    confirmed_by: str | None = Field(description="Who confirmed that the report belongs to the bond in this way.")
     figures: list[ReportedFigure]
+    taxonomy: TaxonomyProfile | None = Field(default=None, description="The uses against the EU taxonomy; null for an older bond or without amounts.")
 
 
 class HeldOn(BaseModel):
@@ -85,6 +102,8 @@ class BondDetail(BaseModel):
     held: list[HeldOn]
     pools: list[PoolOfBond]
     criteria: criteria.CriteriaProfile
+    checks: list[BondCheck]
+    exclusions: Exclusions
 
 
 class NewList(BaseModel):
@@ -193,7 +212,7 @@ def _reported(pool: Pool, rates: dict[str, float]) -> list[ReportedFigure]:
     return [ReportedFigure(
         **f.model_dump(), not_counted=left_out.get(f.ref), rule=rule_of(left_out.get(f.ref)), doubt=doubted.get(f.ref),
         stages=stage_parts(f, pool) if f.field == "ghg_avoided" else [],
-        share_open=f.field == "ghg_avoided" and f.ref not in left_out and share_open(f, pool)) for f in pool.figures if f.field not in criteria.PROFILE_ONLY]
+        financed_part=said(f, pool) if f.field in MEASURES else None, share_open=f.field == "ghg_avoided" and f.ref not in left_out and share_open(f, pool)) for f in pool.figures if f.field not in criteria.PROFILE_ONLY]
 
 
 def bond(security_id: str) -> BondDetail:
@@ -214,8 +233,10 @@ def bond(security_id: str) -> BondDetail:
         needed = {f.reference_currency for p in pools.values() for f in p.figures if f.reference_currency}
         day, stated = (held[0][0].as_of_date, held[0][2]) if held else (date.today().isoformat(), {})
         rates = reading.with_average_rates(stated, needed, int(day[:4]))
-        own = links.get(security_id, [])
+        own, confirmed = links.get(security_id, []), {link.pool.pool_id: link.confirmed_by for link in sign_off.links_of(session, pools, [security_id]).get(security_id, [])}
+        checked, found = sign_off.checks_of_bond(session, security_id, pools, int(day[:4]))
         return BondDetail(
+            checks=checked, exclusions=found,
             criteria=criteria.profile([(link.relation, pools[link.pool_id]) for link in own], terms.issue_year if terms else None, int(day[:4]), rates),
             security_id=security_id, isin=security.isin, name=security.name, currency=security.currency,
             issuer=session.get_one(Company, issuer).name if issuer else None,
@@ -223,8 +244,8 @@ def bond(security_id: str) -> BondDetail:
             held=[HeldOn(portfolio_id=h.portfolio_id, portfolio=name, as_of_date=h.as_of_date, nominal=h.quantity, market_value_eur=h.market_value_eur)
                   for h, name, _ in held],
             pools=[PoolOfBond(
-                **pools[link.pool_id].model_dump(include={"name", "level", "allocated_share", "report_state"}), relation=link.relation,
-                figures=_reported(pools[link.pool_id], rates)) for link in own])
+                **pools[link.pool_id].model_dump(include={"pool_id", "name", "level", "allocated_share", "report_state"}), relation=link.relation, confirmed_by=confirmed[link.pool_id],
+                figures=_reported(pools[link.pool_id], rates), taxonomy=taxonomy(pools[link.pool_id]) if link.relation == "covers" else None) for link in own])
 
 
 def add_list(new: NewList, sheet: list[tuple[int, dict]], by: str) -> AddedList:
@@ -282,7 +303,41 @@ def store_reports(folder: Path, reports: Path) -> int:
 def impact_workbook(portfolio_id: str, as_of_date: str) -> bytes:
     with transaction() as session:
         data = reading.calculation_input(session, portfolio_id, as_of_date)
-    return workbook(data, calculate(data))
+        more = sign_off.sheets_of(session, data)
+    return workbook(data, calculate(data), more)
+
+
+def bond_checks(portfolio_id: str, as_of_date: str) -> ChecksOfList:
+    with transaction() as session:
+        return sign_off.checks_of_list(session, reading.calculation_input(session, portfolio_id, as_of_date))
+
+
+def confirm_assignment(security_id: str, pool_id: str, by: str) -> None:
+    with transaction() as session:
+        sign_off.confirm_assignment(session, security_id, pool_id, by)
+
+
+def release_state(calculation_id: uuid.UUID) -> sign_off.ReleaseState:
+    with transaction() as session:
+        row = session.get(ImpactCalculation, calculation_id)
+        if row is None:
+            raise NotFound("ARP has no such calculation.")
+        return sign_off.ReleaseState(missing=sign_off.missing_for_release(session, row))
+
+
+def release(calculation_id: uuid.UUID, by: str, approves_own: bool) -> None:
+    with transaction() as session:
+        sign_off.release(session, calculation_id, by, approves_own)
+
+
+def report_finds() -> report_search.Finds:
+    with transaction() as session:
+        return report_search.finds(session)
+
+
+def decide_find(find_id: int, decision: report_search.Decision, by: str) -> None:
+    with transaction() as session:
+        report_search.decide(session, find_id, decision, by)
 
 
 def calculation_package(calculation_id: uuid.UUID) -> bytes:

@@ -9904,6 +9904,24 @@
     "title": "Boxes",
     "type": "object"
    },
+   "FindDecision": {
+    "additionalProperties": false,
+    "properties": {
+     "decision": {
+      "enum": [
+       "useful",
+       "dismissed"
+      ],
+      "title": "Decision",
+      "type": "string"
+     }
+    },
+    "required": [
+     "decision"
+    ],
+    "title": "FindDecision",
+    "type": "object"
+   },
    "ListRef": {
     "additionalProperties": false,
     "properties": {
@@ -30824,6 +30842,90 @@
     "title": "SavedProfile",
     "type": "object"
    },
+   "BondCheck": {
+    "properties": {
+     "key": {
+      "enum": [
+       "exclusions",
+       "conduct",
+       "label",
+       "documents",
+       "assignment"
+      ],
+      "title": "Key",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "fine",
+       "person",
+       "open",
+       "not_needed"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "state",
+     "note"
+    ],
+    "title": "BondCheck",
+    "type": "object"
+   },
+   "ChecksOfBond": {
+    "properties": {
+     "checks": {
+      "items": {
+       "$ref": "#/components/schemas/BondCheck"
+      },
+      "title": "Checks",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     },
+     "share_of_volume": {
+      "description": "Part of the portfolio.",
+      "title": "Share Of Volume",
+      "type": "number"
+     }
+    },
+    "required": [
+     "security_id",
+     "name",
+     "share_of_volume",
+     "checks"
+    ],
+    "title": "ChecksOfBond",
+    "type": "object"
+   },
+   "ChecksOfList": {
+    "properties": {
+     "bonds": {
+      "items": {
+       "$ref": "#/components/schemas/ChecksOfBond"
+      },
+      "title": "Bonds",
+      "type": "array"
+     }
+    },
+    "required": [
+     "bonds"
+    ],
+    "title": "ChecksOfList",
+    "type": "object"
+   },
    "FigureToCheck": {
     "properties": {
      "allocated_amount": {
@@ -31606,6 +31708,112 @@
      "quote"
     ],
     "title": "OperatingCosts",
+    "type": "object"
+   },
+   "ExclusionRow": {
+    "properties": {
+     "limit": {
+      "title": "Limit",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "point": {
+      "title": "Point",
+      "type": "string"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Part of the allocated proceeds whose name points to the activity; null where the report gives no amounts.",
+      "title": "Share"
+     },
+     "state": {
+      "enum": [
+       "fine",
+       "person",
+       "open",
+       "not_needed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "uses": {
+      "description": "The uses that point to it, as the report names them.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Uses",
+      "type": "array"
+     }
+    },
+    "required": [
+     "point",
+     "name",
+     "share",
+     "limit",
+     "state",
+     "uses"
+    ],
+    "title": "ExclusionRow",
+    "type": "object"
+   },
+   "Exclusions": {
+    "description": "`state` is about the financed activities; the conduct of the issuer stands beside it.",
+    "properties": {
+     "conduct": {
+      "enum": [
+       "fine",
+       "person",
+       "open",
+       "not_needed"
+      ],
+      "title": "Conduct",
+      "type": "string"
+     },
+     "conduct_note": {
+      "title": "Conduct Note",
+      "type": "string"
+     },
+     "note": {
+      "description": "What the state rests on.",
+      "title": "Note",
+      "type": "string"
+     },
+     "rows": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ExclusionRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "state": {
+      "enum": [
+       "fine",
+       "person",
+       "open",
+       "not_needed"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state",
+     "note",
+     "conduct",
+     "conduct_note"
+    ],
+    "title": "Exclusions",
     "type": "object"
    },
    "BondResult": {
@@ -32495,6 +32703,29 @@
       "title": "Per Million",
       "type": "number"
      },
+     "released_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
+     "released_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released By"
+     },
      "result": {
       "$ref": "#/components/schemas/ImpactResult"
      },
@@ -32607,6 +32838,29 @@
       "title": "Per Million",
       "type": "number"
      },
+     "released_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
+     "released_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released By"
+     },
      "saved_at": {
       "format": "date-time",
       "title": "Saved At",
@@ -32626,6 +32880,132 @@
      "per_million"
     ],
     "title": "SavedCalculation",
+    "type": "object"
+   },
+   "Find": {
+    "properties": {
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "find_id": {
+      "title": "Find Id",
+      "type": "integer"
+     },
+     "found_at": {
+      "format": "date-time",
+      "title": "Found At",
+      "type": "string"
+     },
+     "issuer": {
+      "title": "Issuer",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "new",
+       "useful",
+       "dismissed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "find_id",
+     "issuer",
+     "title",
+     "url",
+     "state",
+     "found_at",
+     "decided_by"
+    ],
+    "title": "Find",
+    "type": "object"
+   },
+   "Finds": {
+    "properties": {
+     "finds": {
+      "items": {
+       "$ref": "#/components/schemas/Find"
+      },
+      "title": "Finds",
+      "type": "array"
+     },
+     "last_search": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LastSearch"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "finds"
+    ],
+    "title": "Finds",
+    "type": "object"
+   },
+   "LastSearch": {
+    "description": "The newest search a person asked for.",
+    "properties": {
+     "asked_at": {
+      "format": "date-time",
+      "title": "Asked At",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "queued",
+       "running",
+       "done",
+       "failed",
+       "cancelled"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state",
+     "asked_at"
+    ],
+    "title": "LastSearch",
+    "type": "object"
+   },
+   "SearchSchedule": {
+    "properties": {
+     "enabled": {
+      "default": false,
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "interval_hours": {
+      "default": 168,
+      "minimum": 24.0,
+      "title": "Interval Hours",
+      "type": "integer"
+     }
+    },
+    "title": "SearchSchedule",
     "type": "object"
    },
    "Rule": {
@@ -32793,6 +33173,13 @@
    },
    "BondDetail": {
     "properties": {
+     "checks": {
+      "items": {
+       "$ref": "#/components/schemas/BondCheck"
+      },
+      "title": "Checks",
+      "type": "array"
+     },
      "coupon_pct": {
       "anyOf": [
        {
@@ -32810,6 +33197,9 @@
      "currency": {
       "title": "Currency",
       "type": "string"
+     },
+     "exclusions": {
+      "$ref": "#/components/schemas/Exclusions"
      },
      "green_label": {
       "anyOf": [
@@ -32919,7 +33309,9 @@
      "currency",
      "held",
      "pools",
-     "criteria"
+     "criteria",
+     "checks",
+     "exclusions"
     ],
     "title": "BondDetail",
     "type": "object"
@@ -33010,6 +33402,18 @@
       "title": "Allocated Share",
       "type": "number"
      },
+     "confirmed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Who confirmed that the report belongs to the bond in this way.",
+      "title": "Confirmed By"
+     },
      "figures": {
       "items": {
        "$ref": "#/components/schemas/ReportedFigure"
@@ -33030,6 +33434,10 @@
       "title": "Name",
       "type": "string"
      },
+     "pool_id": {
+      "title": "Pool Id",
+      "type": "string"
+     },
      "relation": {
       "enum": [
        "covers",
@@ -33046,14 +33454,27 @@
       ],
       "title": "Report State",
       "type": "string"
+     },
+     "taxonomy": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TaxonomyProfile"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The uses against the EU taxonomy; null for an older bond or without amounts."
      }
     },
     "required": [
+     "pool_id",
      "name",
      "level",
      "allocated_share",
      "report_state",
      "relation",
+     "confirmed_by",
      "figures"
     ],
     "title": "PoolOfBond",
@@ -33156,6 +33577,18 @@
      "figure_id": {
       "title": "Figure Id",
       "type": "integer"
+     },
+     "financed_part": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "For a measure of impact: how ARP knows which part of the projects it stands for; null where the report leaves it open.",
+      "title": "Financed Part"
      },
      "financing_share": {
       "anyOf": [
@@ -33401,6 +33834,23 @@
     "title": "SavedCalculations",
     "type": "object"
    },
+   "ReleaseState": {
+    "properties": {
+     "missing": {
+      "description": "What still has to be done before the result can be released.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
+     }
+    },
+    "required": [
+     "missing"
+    ],
+    "title": "ReleaseState",
+    "type": "object"
+   },
    "BondSum": {
     "properties": {
      "allocated_share": {
@@ -33599,6 +34049,287 @@
      "pages"
     ],
     "title": "SumLine",
+    "type": "object"
+   },
+   "GreenAssetRatio": {
+    "description": "Parts of the proceeds a bank would enter for the bond. `aligned`: all three tests have proof; the two tests are taken over the\nwhole proceeds, so it is the most the proof can cover.",
+    "properties": {
+     "aligned": {
+      "title": "Aligned",
+      "type": "number"
+     },
+     "claimed": {
+      "description": "Called aligned, without proof.",
+      "title": "Claimed",
+      "type": "number"
+     },
+     "climate": {
+      "description": "Climate criterion of the activity met, with proof.",
+      "title": "Climate",
+      "type": "number"
+     },
+     "enabling": {
+      "description": "Of the climate part.",
+      "title": "Enabling",
+      "type": "number"
+     },
+     "gas": {
+      "description": "Of the proceeds, whatever the level.",
+      "title": "Gas",
+      "type": "number"
+     },
+     "nuclear": {
+      "description": "Of the proceeds, whatever the level.",
+      "title": "Nuclear",
+      "type": "number"
+     },
+     "transitional": {
+      "description": "Of the climate part.",
+      "title": "Transitional",
+      "type": "number"
+     }
+    },
+    "required": [
+     "climate",
+     "claimed",
+     "aligned",
+     "enabling",
+     "transitional",
+     "nuclear",
+     "gas"
+    ],
+    "title": "GreenAssetRatio",
+    "type": "object"
+   },
+   "TaxonomyProfile": {
+    "properties": {
+     "ratio": {
+      "$ref": "#/components/schemas/GreenAssetRatio"
+     },
+     "tests": {
+      "items": {
+       "$ref": "#/components/schemas/TaxonomyTest"
+      },
+      "title": "Tests",
+      "type": "array"
+     },
+     "uses": {
+      "items": {
+       "$ref": "#/components/schemas/TaxonomyUse"
+      },
+      "title": "Uses",
+      "type": "array"
+     }
+    },
+    "required": [
+     "uses",
+     "tests",
+     "ratio"
+    ],
+    "title": "TaxonomyProfile",
+    "type": "object"
+   },
+   "TaxonomyTest": {
+    "properties": {
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document"
+     },
+     "document_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Url"
+     },
+     "key": {
+      "enum": [
+       "dnsh",
+       "safeguards"
+      ],
+      "title": "Key",
+      "type": "string"
+     },
+     "level": {
+      "enum": [
+       "confirmed",
+       "evidenced",
+       "claimed",
+       "open",
+       "below",
+       "no_activity"
+      ],
+      "title": "Level",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "share": {
+      "description": "Part of the proceeds the statement covers.",
+      "title": "Share",
+      "type": "number"
+     },
+     "why": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Why"
+     }
+    },
+    "required": [
+     "key",
+     "level",
+     "share"
+    ],
+    "title": "TaxonomyTest",
+    "type": "object"
+   },
+   "TaxonomyUse": {
+    "properties": {
+     "activity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Code and name of the activity; null where the name of the use does not show one.",
+      "title": "Activity"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document"
+     },
+     "document_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Url"
+     },
+     "level": {
+      "enum": [
+       "confirmed",
+       "evidenced",
+       "claimed",
+       "open",
+       "below",
+       "no_activity"
+      ],
+      "title": "Level",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "enum": [
+         "enabling",
+         "transitional",
+         "own"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "share": {
+      "description": "Part of the proceeds.",
+      "title": "Share",
+      "type": "number"
+     },
+     "why": {
+      "description": "What proves it, or what the criterion asks for and the report does not say.",
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "share",
+     "activity",
+     "role",
+     "level",
+     "why"
+    ],
+    "title": "TaxonomyUse",
     "type": "object"
    },
    "AcceptedYear": {
@@ -86291,6 +87022,51 @@
     ]
    }
   },
+  "/api/argus/green-bonds/bonds/{security_id}/reports/{pool_id}/confirm": {
+   "post": {
+    "description": "A person checked that the report belongs to the bond in the way ARP says.",
+    "operationId": "confirm_report_api_argus_green_bonds_bonds__security_id__reports__pool_id__confirm_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "security_id",
+      "required": true,
+      "schema": {
+       "title": "Security Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "pool_id",
+      "required": true,
+      "schema": {
+       "title": "Pool Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Confirm Report",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/green-bonds/calculations": {
    "get": {
     "description": "The saved results of a portfolio, newest first.",
@@ -86450,6 +87226,85 @@
      }
     },
     "summary": "Get Package",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/calculations/{calculation_id}/release": {
+   "get": {
+    "description": "What still has to be done before the saved result can be released.",
+    "operationId": "get_release_state_api_argus_green_bonds_calculations__calculation_id__release_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReleaseState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Release State",
+    "tags": [
+     "argus"
+    ]
+   },
+   "post": {
+    "description": "An approver who did not save the result releases it.",
+    "operationId": "release_calculation_api_argus_green_bonds_calculations__calculation_id__release_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Release Calculation",
     "tags": [
      "argus"
     ]
@@ -86670,6 +87525,59 @@
     ]
    }
   },
+  "/api/argus/green-bonds/impact/checks": {
+   "get": {
+    "description": "What is in order around each bond of a list, as ARP knows it today: excluded activities, label, documents, assignment.",
+    "operationId": "get_checks_api_argus_green_bonds_impact_checks_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "portfolio_id",
+      "required": true,
+      "schema": {
+       "title": "Portfolio Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "as_of_date",
+      "required": true,
+      "schema": {
+       "format": "date",
+       "title": "As Of Date",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChecksOfList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Checks",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/green-bonds/impact/goals": {
    "get": {
     "description": "The UN goals the reports about the bonds name.",
@@ -86881,6 +87789,153 @@
      }
     },
     "summary": "Get Portfolios",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/report-finds": {
+   "get": {
+    "description": "What the web search found for issuers without a current report, new ones first.",
+    "operationId": "get_report_finds_api_argus_green_bonds_report_finds_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Finds"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Report Finds",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/report-finds/schedule": {
+   "get": {
+    "operationId": "get_search_schedule_api_argus_green_bonds_report_finds_schedule_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SearchSchedule"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Search Schedule",
+    "tags": [
+     "argus"
+    ]
+   },
+   "put": {
+    "operationId": "put_search_schedule_api_argus_green_bonds_report_finds_schedule_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SearchSchedule"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SearchSchedule"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Search Schedule",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/report-finds/search": {
+   "post": {
+    "description": "The worker searches, one question for each issuer. Only names of issuers leave ARP.",
+    "operationId": "search_reports_api_argus_green_bonds_report_finds_search_post",
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Search Reports",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/report-finds/{find_id}": {
+   "post": {
+    "operationId": "decide_find_api_argus_green_bonds_report_finds__find_id__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "find_id",
+      "required": true,
+      "schema": {
+       "title": "Find Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FindDecision"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Decide Find",
     "tags": [
      "argus"
     ]

@@ -14,15 +14,20 @@ from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import settings_dep
 from arp.checks.numeric import candidates
 from arp.config import Settings
-from arp.domains.argus.green_bonds import service
+from arp.db.session import require_dsn
+from arp.domains.argus.green_bonds import report_search, service
+from arp.domains.argus.green_bonds.bond_checks import ChecksOfList
 from arp.domains.argus.green_bonds.checking import ToCheck, stored_report
 from arp.domains.argus.green_bonds.comparison import ListComparison
 from arp.domains.argus.green_bonds.model import ImpactResult
 from arp.domains.argus.green_bonds.reading import CheckedCalculation, SavedCalculation
+from arp.domains.argus.green_bonds.sign_off import ReleaseState
 from arp.domains.argus.green_bonds.sums import Goals, ImpactSums
 from arp.extraction.page_layout import text_in_box
 from arp.holdings.file_source import Mapping, read_sheet
 from arp.ingestion.pdf_page import find_boxes, render_page
+from arp.job_runtime.jobs import enqueue
+from arp.runtime.schedulers import get_green_bond_search_scheduler
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 _AS_IT_IS = Mapping(provider="green_bonds", columns={})
@@ -46,6 +51,12 @@ class Box(BaseModel):
 
 class Boxes(BaseModel):
     boxes: list[Box]
+
+
+class FindDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    decision: report_search.Decision
 
 
 class BoxText(BaseModel):
@@ -83,6 +94,12 @@ async def get_goals(portfolio_id: str, as_of_date: date) -> Goals:
     return await asyncio.to_thread(service.goals, portfolio_id, as_of_date.isoformat())
 
 
+@router.get("/impact/checks")
+async def get_checks(portfolio_id: str, as_of_date: date) -> ChecksOfList:
+    """What is in order around each bond of a list, as ARP knows it today: excluded activities, label, documents, assignment."""
+    return await asyncio.to_thread(service.bond_checks, portfolio_id, as_of_date.isoformat())
+
+
 @router.get("/changes")
 async def get_changes(portfolio_id: str, before: date, after: date) -> ListComparison:
     """New, gone and changed bonds between two lists, and what each group does to avoided CO2."""
@@ -93,6 +110,40 @@ async def get_changes(portfolio_id: str, before: date, after: date) -> ListCompa
 async def get_bond(security_id: str) -> service.BondDetail:
     """One bond: terms, where it is held, and every reported figure with its page and quote."""
     return await asyncio.to_thread(service.bond, security_id)
+
+
+@router.post("/bonds/{security_id}/reports/{pool_id}/confirm", status_code=204)
+async def confirm_report(security_id: str, pool_id: str, principal: Principal = Depends(require_role("analyst"))) -> None:
+    """A person checked that the report belongs to the bond in the way ARP says."""
+    await asyncio.to_thread(service.confirm_assignment, security_id, pool_id, principal.user_id)
+
+
+@router.get("/report-finds")
+async def get_report_finds() -> report_search.Finds:
+    """What the web search found for issuers without a current report, new ones first."""
+    return await asyncio.to_thread(service.report_finds)
+
+
+@router.post("/report-finds/search", status_code=202)
+def search_reports(settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst"))) -> None:
+    """The worker searches, one question for each issuer. Only names of issuers leave ARP."""
+    enqueue(require_dsn(settings), report_search.JOB, {})
+
+
+@router.get("/report-finds/schedule")
+def get_search_schedule() -> report_search.SearchSchedule:
+    return get_green_bond_search_scheduler().load_config()
+
+
+@router.put("/report-finds/schedule")
+def put_search_schedule(body: report_search.SearchSchedule, _: Principal = Depends(require_role("analyst"))) -> report_search.SearchSchedule:
+    get_green_bond_search_scheduler().save_config(body)
+    return body
+
+
+@router.post("/report-finds/{find_id}", status_code=204)
+async def decide_find(find_id: int, body: FindDecision, principal: Principal = Depends(require_role("analyst"))) -> None:
+    await asyncio.to_thread(service.decide_find, find_id, body.decision, principal.user_id)
 
 
 def _reports(settings: Settings = Depends(settings_dep)) -> Path:
@@ -170,6 +221,18 @@ async def save_calculation(body: ListRef, principal: Principal = Depends(require
 async def get_calculation(calculation_id: uuid.UUID) -> CheckedCalculation:
     """A saved result, and whether its saved inputs still give it."""
     return await asyncio.to_thread(service.checked_calculation, calculation_id)
+
+
+@router.get("/calculations/{calculation_id}/release")
+async def get_release_state(calculation_id: uuid.UUID) -> ReleaseState:
+    """What still has to be done before the saved result can be released."""
+    return await asyncio.to_thread(service.release_state, calculation_id)
+
+
+@router.post("/calculations/{calculation_id}/release", status_code=204)
+async def release_calculation(calculation_id: uuid.UUID, principal: Principal = Depends(require_role("approver"))) -> None:
+    """An approver who did not save the result releases it."""
+    await asyncio.to_thread(service.release, calculation_id, principal.user_id, principal.approves_own)
 
 
 @router.get("/calculations/{calculation_id}/package", response_class=Response)

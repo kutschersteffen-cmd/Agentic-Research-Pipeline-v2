@@ -10,6 +10,7 @@ import { AddList } from "./AddList";
 import { impactApi, impactKey, useChanges, useGoals, useImpact, type Impact, type Measure, type Portfolio, type Stage } from "./impactApi";
 import { GoalLines } from "./GoalLines";
 import { StageFigures } from "./StageFigures";
+import { ListChecks } from "./ListChecks";
 import { ListPicker, listHref, useChosen, type Chosen } from "./ListPicker";
 import { amountText, ENVIRONMENT, GOALS, LEVELS, MEASURES, partName, rangeText, shareText, signed, STAGES, STATES } from "./words";
 import "./impact.css";
@@ -117,6 +118,7 @@ function Gaps({ project, chosen, states }: { project: Project; chosen: Chosen; s
           ))}
         </tbody>
       </table>
+      <p><a href={listHref(project, "results", at(chosen), { view: "reports" })}>Look for new reports</a></p>
     </section>
   );
 }
@@ -266,6 +268,7 @@ function Result({ project, chosen }: { project: Project; chosen: Chosen }) {
       )}
       <Stages lines={data.stages ?? []} />
       <ShareNotStated project={project} chosen={chosen} bonds={data.bonds} />
+      <ListChecks project={project} chosen={chosen} />
       {chosen.before && <SinceLast project={project} chosen={chosen} before={chosen.before} />}
       <div className="gbi-two">
         <Shares id="gbi-uses" title="Use of proceeds" parts={data.uses} volume={data.volume_eur} note="Share of the portfolio. Bonds whose report gives no split are left out." />

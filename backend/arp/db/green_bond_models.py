@@ -32,6 +32,8 @@ LEVELS = ("bond", "issue_year", "portfolio")
 RELATIONS = ("covers", "older_bond")
 CHECK_OUTCOMES = ("confirmed", "looked_again")
 REPORT_STATES = ("read", "not_accessible", "not_found")
+DOCUMENT_KINDS = ("report", "framework", "review", "annual_report", "other")
+FIND_STATES = ("new", "useful", "dismissed")
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -88,6 +90,8 @@ class ImpactPoolBond(Base):
     security_id: Mapped[str] = mapped_column(Text, ForeignKey("securities.security_id"), primary_key=True)
     relation: Mapped[str] = mapped_column(Text)
     note: Mapped[str | None] = mapped_column(Text)
+    confirmed_by: Mapped[str | None] = mapped_column(Text)  # who checked that the report belongs to the bond in this way
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ImpactFigure(Base):
@@ -175,3 +179,41 @@ class ImpactCalculation(Base):
     result: Mapped[dict] = mapped_column(JSONB)
     saved_by: Mapped[str] = mapped_column(Text)
     saved_at: Mapped[datetime] = _now()
+    released_by: Mapped[str | None] = mapped_column(Text)  # an approver who did not save it
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ImpactDocument(Base):
+    """What kind of document a figure comes from, and its date. The name is the one the figures give."""
+
+    __tablename__ = "impact_documents"
+    __table_args__ = (
+        CheckConstraint(_in("kind", DOCUMENT_KINDS), name="ck_impact_documents_kind"),
+        CheckConstraint(r"dated ~ '^\d{4}-\d{2}(-\d{2})?$'", name="ck_impact_documents_dated"),
+    )
+
+    document: Mapped[str] = mapped_column(Text, primary_key=True)
+    kind: Mapped[str] = mapped_column(Text)
+    dated: Mapped[str] = mapped_column(Text)  # year and month, with the day where the document prints one
+    note: Mapped[str | None] = mapped_column(Text)
+    added_by: Mapped[str] = mapped_column(Text)
+    added_at: Mapped[datetime] = _now()
+
+
+class ImpactReportFind(Base):
+    """A document the web search found for an issuer. It never becomes a source by itself: a person decides."""
+
+    __tablename__ = "impact_report_finds"
+    __table_args__ = (
+        UniqueConstraint("company_id", "url", name="uq_impact_report_finds_company_url"),
+        CheckConstraint(_in("state", FIND_STATES), name="ck_impact_report_finds_state"),
+    )
+
+    find_id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    company_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("companies.id", name="fk_impact_report_finds_company_id"))
+    url: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(Text, server_default=text("'new'"))
+    found_at: Mapped[datetime] = _now()
+    decided_by: Mapped[str | None] = mapped_column(Text)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

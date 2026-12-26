@@ -18,6 +18,7 @@
 .gbi-stack .btn-ghost { margin-top: 10px; }
 
 .gbi-fact { display: contents; }
+.gbi-missing { margin: 0; padding-left: 18px; color: var(--arp-amber); font-size: 13px; }
 .gbi-figures td { vertical-align: top; }
 .gbi-stages { width: 100%; }
 #main .aprj .gbi-environment td.mono { white-space: nowrap; }

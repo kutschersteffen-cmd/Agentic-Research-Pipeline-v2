@@ -8,12 +8,13 @@ import { ImpactBond } from "./ImpactBond";
 import { DownloadFile } from "./DownloadFile";
 import { fileUrl, useImpact, type BondState, type Portfolio } from "./impactApi";
 import { ListPicker, listHref, useChosen, type Chosen } from "./ListPicker";
+import { ReportFinds } from "./ReportFinds";
 import { SavedResults } from "./SavedResults";
 import { amountText, LEVELS, millions, shareText, STATES } from "./words";
 import "./impact.css";
 
-type View = "bonds" | "calculation" | "check" | "changes" | "saved";
-const VIEWS: [View, string][] = [["bonds", "By bond"], ["calculation", "Calculation"], ["check", "Check figures"], ["changes", "Changes"], ["saved", "Saved results"]];
+type View = "bonds" | "calculation" | "check" | "changes" | "reports" | "saved";
+const VIEWS: [View, string][] = [["bonds", "By bond"], ["calculation", "Calculation"], ["check", "Check figures"], ["changes", "Changes"], ["reports", "New reports"], ["saved", "Saved results"]];
 
 function ByBond({ project, chosen, state }: { project: Project; chosen: Chosen; state: BondState | null }) {
   const at = { portfolio: chosen.portfolio.portfolio_id, day: chosen.day };
@@ -61,7 +62,7 @@ function ByBond({ project, chosen, state }: { project: Project; chosen: Chosen; 
   );
 }
 
-/** `#/argus/projects/green-bonds/results[?portfolio=&day=&view=calculation|check|changes|saved&state=&bond=]`: the bonds of one list, one bond, how the total adds up, the figures to check, the changes since another list, or the saved results. */
+/** `#/argus/projects/green-bonds/results[?portfolio=&day=&view=calculation|check|changes|reports|saved&state=&bond=]`: the bonds of one list, one bond, how the total adds up, the figures to check, the changes since another list, the reports the web search found, or the saved results. */
 export function ImpactResults({ project, portfolios, search }: { project: Project; portfolios: Portfolio[]; search: string }) {
   const chosen = useChosen(portfolios, search);
   const params = new URLSearchParams(search);
@@ -83,6 +84,7 @@ export function ImpactResults({ project, portfolios, search }: { project: Projec
       {view === "calculation" && <Calculation key={`${at.portfolio} ${at.day}`} project={project} chosen={chosen} />}
       {view === "check" && <CheckFigures key={`${at.portfolio} ${at.day}`} project={project} chosen={chosen} asked={params.get("page")} />}
       {view === "changes" && <Changes project={project} chosen={chosen} />}
+      {view === "reports" && <ReportFinds />}
       {view === "saved" && <SavedResults portfolio={chosen.portfolio.portfolio_id} />}
     </div>
   );

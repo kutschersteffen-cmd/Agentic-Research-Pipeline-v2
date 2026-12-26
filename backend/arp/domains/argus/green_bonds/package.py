@@ -7,7 +7,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from arp.domains.argus.green_bonds.model import Level, Relation, ReportState
+from arp.domains.argus.green_bonds.model import DocumentKind, Level, Relation, ReportState
 
 
 def _isin(value: str) -> str:
@@ -86,6 +86,15 @@ class FigureEntry(_Strict):
     quote: str = Field(description="Empty when the figure was read from a picture on the page.")
 
 
+class DocumentEntry(_Strict):
+    """Kind and date of a document the figures name. A result is released only once every document it counts has both."""
+
+    document: str = Field(min_length=1)
+    kind: DocumentKind
+    dated: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])(-\d{2})?$", description="Year and month, with the day where the document prints one.")
+    note: str | None = None
+
+
 class PositionEntry(_Strict):
     isin: Isin
     nominal: float = Field(gt=0)
@@ -107,4 +116,5 @@ class Package(_Strict):
     bonds: list[BondEntry] = []
     pools: list[PoolEntry] = []
     figures: list[FigureEntry] = []
+    documents: list[DocumentEntry] = []
     lists: list[ListEntry] = []

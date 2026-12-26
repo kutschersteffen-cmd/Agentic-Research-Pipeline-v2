@@ -99,3 +99,10 @@ def test_operating_costs_stated_for_an_older_bond_do_not_count():
 @pytest.mark.parametrize(("share", "scope"), [(None, "in_scope"), (100, "in_scope"), (85, "with_condition")])
 def test_uses_count_as_aligned_only_where_the_report_says_so_for_all_of_them(share, scope):
     assert _profile(WIND, _said("eu_taxonomy", value=share)).uses[0].eu.scope == scope
+
+
+@pytest.mark.parametrize(("status", "value", "note"), [
+    ("partly", 40, "40 % according to the document"), ("partly", None, "no per cent"), ("partly", 140, "no per cent"), ("met", 100, "100 % according")])
+def test_partly_aligned_needs_a_per_cent(status, value, note):
+    [found] = [c for c in _profile(WIND, _said("eu_taxonomy", status, value=value)).criteria if c.key == "eu_taxonomy"]
+    assert note in (found.note or "")

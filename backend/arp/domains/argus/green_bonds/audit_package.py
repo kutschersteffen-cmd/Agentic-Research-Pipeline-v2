@@ -15,7 +15,7 @@ from arp.domains.argus.green_bonds.workbook import documents, workbook
 README = """Green bond impact: {portfolio}, holdings of {day}
 
 Avoided CO2: {avoided:,.1f} t a year, {per_million:,.2f} t for each EUR 1 million of the portfolio.
-Saved {saved_at} by {saved_by}. {again}
+Saved {saved_at} by {saved_by}. {released} {again}
 
 result.xlsx     The result with formulas. Each total leads back to the reported figure, its page and the exchange rate.
 sources.csv     The reports the figures come from, with address and pages. The reports themselves are not in this package.
@@ -31,7 +31,8 @@ def audit_package(saved: CheckedCalculation, inputs: dict) -> bytes:
     files = {
         "README.txt": README.format(
             portfolio=data.portfolio, day=data.as_of_date, avoided=saved.avoided, per_million=saved.per_million, saved_at=f"{saved.saved_at:%Y-%m-%d %H:%M} UTC",
-            saved_by=saved.saved_by, again=again).encode(),
+            saved_by=saved.saved_by, again=again,
+            released=f"Released {saved.released_at:%Y-%m-%d} by {saved.released_by}." if saved.released_at else "Not released.").encode(),
         "result.xlsx": workbook(data, saved.result),
         "sources.csv": _sources(data),
         "inputs.json": json.dumps(inputs, indent=1, ensure_ascii=False).encode(),

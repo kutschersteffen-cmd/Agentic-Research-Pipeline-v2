@@ -1,4 +1,4 @@
-import type { BondState, Criterion, EnvironmentalGoal, GoalMeasure, Level, Measure, Stage } from "./impactApi";
+import type { BondState, CheckKey, CheckState, Criterion, EnvironmentalGoal, GoalMeasure, Level, Measure, Stage, TaxonomyProfile } from "./impactApi";
 
 // How the pages of Green Bonds name and write what the API sends.
 
@@ -45,6 +45,17 @@ export const GOAL_MEASURES: Record<GoalMeasure, { name: string; unit: string }> 
 export const LEVELS: Record<Level, string> = { bond: "This bond", issue_year: "All bonds of the issue year", portfolio: "The issuer's whole green portfolio" };
 
 export const CRITERION_STATUS: Record<Criterion["status"], string> = { met: "Met", partly: "Partly met", not_met: "Not met", not_due: "Not due yet", not_verifiable: "Cannot be verified" };
+
+export const CHECKS: Record<CheckKey, { name: string; what: string }> = {
+  exclusions: { name: "Excluded activities", what: "Whether the bond pays for weapons, tobacco, coal, oil, gas or electricity with much CO₂" },
+  conduct: { name: "Conduct of the issuer", what: "Whether the issuer breaks the UN Global Compact or the OECD Guidelines" },
+  label: { name: "Proof of the green label", what: "Whether a document of the issuer calls the bond green" },
+  documents: { name: "Documents with kind and date", what: "Needed for each document before a result is released" },
+  assignment: { name: "Report belongs to the bond", what: "Whether a person has confirmed it" },
+};
+export const CHECK_STATES: Record<CheckState, string> = { fine: "In order", person: "Needs a person", open: "Open", not_needed: "Not needed" };
+export const PROOF: Record<TaxonomyProfile["uses"][number]["level"], string> = { confirmed: "Confirmed by a reviewer", evidenced: "Shown in the report", claimed: "Only claimed", open: "Not stated", below: "Below the limit", no_activity: "On no list" };
+export const ROLES = { enabling: "enabling", transitional: "transitional" };
 
 const FIELDS: Record<string, string> = {
   pool_amount: "Total amount", use_of_proceeds: "Use of proceeds", project_region: "Region of the projects", eu_taxonomy: "EU taxonomy", sdg_link: "UN goal (SDG)",

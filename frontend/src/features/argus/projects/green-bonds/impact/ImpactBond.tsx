@@ -5,7 +5,9 @@ import { Figure } from "../../ProjectOverview";
 import { SearchList } from "../../SearchList";
 import { SumLines, SumPages } from "./Calculation";
 import { useBond, useImpact, useSums, type BondDetail, type Criterion, type ReportedFigure } from "./impactApi";
+import { Assignment, BondChecks } from "./BondChecks";
 import { GoalLines } from "./GoalLines";
+import { TaxonomyUses } from "./TaxonomyUses";
 import { StageFigures } from "./StageFigures";
 import { listHref, type Chosen } from "./ListPicker";
 import { amountText, CRITERION_STATUS, ENVIRONMENT, fieldName, LEVELS, MEASURES, millions, partName, SCOPES, shareText, STAGES, STATES } from "./words";
@@ -32,7 +34,7 @@ function Figures({ figures }: { figures: ReportedFigure[] }) {
             {shown.map((f) => (
               <tr key={f.ref}>
                 <td>{fieldName(f.field)}<small className="muted gbo-under">{about(f)}</small></td>
-                <td className="gbo-num"><span className="mono">{valueText(f)}</span>{measured(f) && <small className="muted gbo-under">{f.not_counted ? `Not counted: ${f.not_counted}` : `Counted, for ${f.reference_currency} ${millions(f.reference_amount!)}`}</small>}{f.stages && f.stages.length > 0 && <small className="muted gbo-under">{f.stages.map((s) => STAGES[s.stage].name).join(" and ")}</small>}{f.share_open && <small className="muted gbo-under">The report does not say that this is the financed part</small>}{f.rule && <small className="muted gbo-under">Rule {f.rule.number}: {f.rule.source}</small>}{f.doubt && (f.not_counted ? <small className="muted gbo-under">{f.doubt}</small> : <small className="gbo-under" data-need>Look again: {f.doubt}</small>)}</td>
+                <td className="gbo-num"><span className="mono">{valueText(f)}</span>{measured(f) && <small className="muted gbo-under">{f.not_counted ? `Not counted: ${f.not_counted}` : `Counted, for ${f.reference_currency} ${millions(f.reference_amount!)}`}</small>}{f.stages && f.stages.length > 0 && <small className="muted gbo-under">{f.stages.map((s) => STAGES[s.stage].name).join(" and ")}</small>}{f.share_open ? <small className="muted gbo-under">The report does not say that this is the financed part</small> : f.financed_part && <small className="muted gbo-under">Financed part: {f.financed_part}</small>}{f.rule && <small className="muted gbo-under">Rule {f.rule.number}: {f.rule.source}</small>}{f.doubt && (f.not_counted ? <small className="muted gbo-under">{f.doubt}</small> : <small className="gbo-under" data-need>Look again: {f.doubt}</small>)}</td>
                 <td>{f.document_url ? <a href={f.document_url} target="_blank" rel="noreferrer">Page {f.page}</a> : `Page ${f.page}`}<small className="muted gbo-under">{f.quote ? `“${f.quote}”` : "Read from a picture on the page"}</small></td>
               </tr>
             ))}
@@ -49,7 +51,7 @@ function Terms({ bond }: { bond: BondDetail }) {
     ["Issuer", bond.issuer], ["Coupon", bond.coupon_pct === null ? null : `${bond.coupon_pct} %`], ["Matures", bond.maturity === "perpetual" || bond.maturity?.startsWith("9999") ? "No fixed date" : bond.maturity && dayMonth(bond.maturity)],
     ["Issue size", bond.issue_size === null ? null : `${bond.currency} ${millions(bond.issue_size)}`],
     ["Held of the issue", newest?.nominal && bond.issue_size ? shareText(newest.nominal / bond.issue_size) : null],
-    ["Green label", bond.green_label ?? "Not confirmed"], ["Source of the terms", bond.source],
+    ["Green label", bond.green_label ?? (bond.checks.some((c) => c.key === "label" && c.state === "fine") ? "Shown by a document of the issuer" : "Not confirmed")], ["Source of the terms", bond.source],
   ];
   return <dl className="aprj-facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k} className="gbi-fact"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
@@ -179,11 +181,14 @@ export function ImpactBond({ project, chosen, securityId }: { project: Project; 
         </>
       ) : impact && <p>{chosen.portfolio.name} did not hold this bond on {dayMonth(chosen.day)}.</p>}
       <div className="gbi-two"><section aria-labelledby="gbi-terms"><h2 id="gbi-terms" className="aprj-sub">Terms</h2><Terms bond={bond} /></section><Held held={bond.held} /></div>
+      <BondChecks checks={bond.checks} exclusions={bond.exclusions} />
       <Criteria profile={bond.criteria} />
+      {bond.pools.filter((p) => p.taxonomy).slice(0, 1).map((p) => <TaxonomyUses key={p.pool_id} profile={p.taxonomy!} />)}
       {bond.pools.filter((p) => p.figures.length > 0).map((p) => (
         <section key={p.name} aria-label={p.name}>
           <h2 className="aprj-sub">{p.name}</h2>
           <p className="muted">{p.relation === "older_bond" ? "This report covers an older bond of the issuer, so nothing in it counts here." : `Covers: ${LEVELS[p.level].toLowerCase()}.${p.allocated_share < 1 ? ` ${shareText(p.allocated_share)} of the proceeds are allocated, so its figures count for that part.` : ""}`} {p.figures[0].document}</p>
+          <Assignment securityId={securityId} pool={p} />
           <Figures figures={p.figures} />
         </section>
       ))}

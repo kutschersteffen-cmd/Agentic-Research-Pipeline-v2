@@ -40,20 +40,31 @@ const DETAIL = { security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alp
     { key: "review_after", standard: "icma", name: "External review of the report", status: "met", note: null, said_by: "auditor Beta", document: "report.pdf", document_url: "https://example.com/r.pdf", page: 7, quote: "limited assurance" },
     { key: "selection", standard: "icma", name: "Selection of projects is described", status: "not_verifiable", note: "The documents read do not say it", said_by: null, document: null, document_url: null, page: null, quote: null },
     { key: "eu_factsheet", standard: "eu", name: "European Green Bond factsheet", status: "not_met", note: "No European label", said_by: null, document: null, document_url: null, page: null, quote: null }] },
-  pools: [{ name: "Alpha report", level: "bond", relation: "covers", allocated_share: 0.35, figures: [figure({ doubt: "0.003 t of CO2 for each MWh", share_open: true }), figure({ ref: "f2", value: 9000, quote: "", not_counted: "a figure for several years", doubt: "The framework (page 9) promises only the financed share", rule: { number: 1, when: "The figure covers several years", then: "own_line", source: "ICMA handbook, p. 8" } })] }] };
+  checks: [{ key: "exclusions", state: "person", note: "The uses of the proceeds in the report: Gas" }, { key: "conduct", state: "open", note: "No source" }, { key: "label", state: "open", note: "Only the list says so" },
+    { key: "documents", state: "fine", note: "alpha.pdf (2026-04)" }, { key: "assignment", state: "person", note: "Nobody has confirmed it" }],
+  exclusions: { state: "person", note: "Gas", conduct: "open", conduct_note: "No source", rows: [{ point: "f", name: "Gas", share: 0.6, limit: 0.5, state: "person", uses: ["Natural gas network"] }, { point: "b", name: "Tobacco", share: 0, limit: 0, state: "fine", uses: [] }] },
+  pools: [{ pool_id: "alpha-1", confirmed_by: null, name: "Alpha report", level: "bond", relation: "covers", allocated_share: 0.35,
+    taxonomy: { uses: [{ name: "Wind farms", share: 0.4, activity: "CCM 4.1-4.3 Solar and wind power", role: "own", level: "evidenced", why: "The technology is the criterion", document: "alpha.pdf", document_url: null, page: 4, quote: "Wind farms" },
+      { name: "Hydropower", share: 0.6, activity: "CCM 4.5 Hydropower", role: "own", level: "open", why: "Not stated: run-of-river", document: null, document_url: null, page: null, quote: null }],
+    tests: [{ key: "dnsh", level: "claimed", share: 1, why: "A promise", document: "alpha.pdf", document_url: null, page: 5, quote: "no harm" }, { key: "safeguards", level: "open", share: 0, why: null, document: null, document_url: null, page: null, quote: null }],
+    ratio: { climate: 0.4, claimed: 0, aligned: 0, enabling: 0.1, transitional: 0, nuclear: 0, gas: 0.25 } },
+    figures: [figure({ doubt: "0.003 t of CO2 for each MWh", share_open: true }), figure({ ref: "f2", value: 9000, quote: "", not_counted: "a figure for several years", doubt: "The framework (page 9) promises only the financed share", rule: { number: 1, when: "The figure covers several years", then: "own_line", source: "ICMA handbook, p. 8" } })] }] };
 const SUMS = { total: 100, bonds: [{ security_id: "a", name: "Alpha 2030", level: "bond", held_eur: 10e6, allocated_share: 0.35, amount: 100,
   lines: [{ stated: 2857, financed_part: true, reference_amount: 110e6, reference_currency: "USD", reference_eur: 100e6, amount: 100, pages: [{ document: "alpha.pdf", page: 7 }, { document: "alpha.pdf", page: 9 }] }] }] };
 const GOALS_NAMED = { bonds: 1, goals: [7, 13, 11, 9, 12, 6, 3].map((goal) => ({ goal, bonds: 1, share_of_volume: 0.5 })) };
-const SAVED = { calculation_id: "k1", portfolio_id: "P", as_of_date: "2026-06-30", avoided: 100, per_million: 5, saved_at: "2026-12-25T12:00:00Z", saved_by: "ana" };
+const SAVED = { calculation_id: "k1", portfolio_id: "P", as_of_date: "2026-06-30", avoided: 100, per_million: 5, saved_at: "2026-12-25T12:00:00Z", saved_by: "ana", released_by: null, released_at: null };
+const LIST_CHECKS = { bonds: [{ security_id: "a", name: "Alpha 2030", share_of_volume: 0.5, checks: DETAIL.checks }, { security_id: "b", name: "Beta 2031", share_of_volume: 0.25, checks: DETAIL.checks.map((c) => ({ ...c, state: "fine" })) }] };
+const FINDS = { last_search: { state: "failed", asked_at: "2026-12-25T11:00:00Z" }, finds: [{ find_id: 9, issuer: "Beta", title: "Green bond report 2026", url: "https://beta.example/report.pdf", state: "new", found_at: "2026-12-25T12:00:00Z", decided_by: null },
+  { find_id: 8, issuer: "Alpha", title: "Allocation report", url: "https://alpha.example/a.pdf", state: "dismissed", found_at: "2026-12-24T12:00:00Z", decided_by: "ana" }] };
 
 const toCheck = (over: Partial<FigureToCheck>): FigureToCheck => ({ ...figure({}), figure_id: 1, version: 1, pool: "Alpha report", level: "bond", issuer: "Alpha", bonds: 1, held_part: 100, yearly: true, whole_project: false, confirmed_by: null, second_look: null, has_page: true, ...over }) as FigureToCheck;
 const FIGURES = { confirmed: 0, total: 400, figures: [toCheck({ doubt: "0.003 t of CO2 for each MWh" }), toCheck({ figure_id: 2, ref: "f2", field: "re_generation", value: 5000, unit: "MWh", held_part: 500 }),
   toCheck({ figure_id: 3, ref: "f3", document: "beta.pdf", page: 2, issuer: "Beta", held_part: 300, quote: "3,000 t" })] };
 
-interface World { figures: { figures: FigureToCheck[]; confirmed: number; total: number }; checked: { id: string; body: unknown }[]; lists: unknown; listsStatus?: number; sameAgain: boolean; boxes: (address: string) => PageBox[]; calls: { method: string; path: string }[] }
+interface World { figures: { figures: FigureToCheck[]; confirmed: number; total: number }; checked: { id: string; body: unknown }[]; lists: unknown; listsStatus?: number; sameAgain: boolean; missing: string[]; boxes: (address: string) => PageBox[]; calls: { method: string; path: string }[] }
 
 function open(page: string, over: Partial<World> = {}): World {
-  const w: World = { lists: { portfolios: LISTS }, sameAgain: true, boxes: () => [], calls: [], figures: FIGURES, checked: [], ...over };
+  const w: World = { lists: { portfolios: LISTS }, sameAgain: true, missing: ["A person has confirmed 0 %"], boxes: () => [], calls: [], figures: FIGURES, checked: [], ...over };
   vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = input instanceof Request ? input : null;
@@ -66,6 +77,13 @@ function open(page: string, over: Partial<World> = {}): World {
     if (path === `${G}/portfolios`) return json(w.lists, w.listsStatus);
     if (path === `${G}/impact`) return json(IMPACT);
     if (path === `${G}/impact/sums`) return json(SUMS);
+    if (path === `${G}/impact/checks`) return json(LIST_CHECKS);
+    if (path === `${G}/bonds/a/reports/alpha-1/confirm`) return new Response(null, { status: 204 });
+    if (path === `${G}/report-finds`) return json(FINDS);
+    if (path === `${G}/report-finds/schedule`) return json({ enabled: false, interval_hours: 168 });
+    if (path === `${G}/report-finds/search`) return json({ job_id: "j" }, 202);
+    if (path === `${G}/report-finds/9`) return new Response(null, { status: 204 });
+    if (path === `${G}/calculations/k1/release`) return method === "POST" ? new Response(null, { status: 204 }) : json({ missing: w.missing });
     if (path === `${G}/impact/goals`) return json(GOALS_NAMED);
     if (path === `${G}/figures`) return json(w.figures);
     if (path.startsWith(`${G}/figures/`)) {
@@ -391,5 +409,61 @@ describe("results of a dated list", () => {
 describe("words", () => {
   it("writes ranges and changes", () => {
     expect([rangeText(0.221, 0.255), rangeText(0.5, 0.501), signed(-379), signed(0.01), signed(34.9)]).toEqual(["22 to 26 %", "50 %", "−379", "0", "+34.9"]);
+  });
+});
+
+describe("the checks and what people sign", () => {
+  it("counts the bonds in order for each check and names those with an excluded activity", async () => {
+    open("");
+    const section = await screen.findByRole("region", { name: "Checks around the bonds" });
+    const row = within(section).getByRole("row", { name: /Excluded activities/ });
+    expect(within(row).getAllByRole("cell").slice(1).map((c) => c.textContent)).toEqual(["1", "1", "0"]);
+    expect(within(section).getByRole("link", { name: "Alpha 2030" }).getAttribute("href")).toContain("bond=a");
+    expect(within(section).getByText("No check changes the total.", { exact: false })).toBeTruthy();
+  });
+
+  it("shows the checks of a bond, the use that points to an excluded activity and the proof for the taxonomy", async () => {
+    open("results?bond=a");
+    const checks = await screen.findByRole("region", { name: "Checks around the bond" });
+    expect(within(checks).getAllByText("Needs a person")).toHaveLength(2);
+    expect(within(checks).getByText("Natural gas network")).toBeTruthy();
+    expect(within(checks).queryByText("Tobacco")).toBeNull();
+    const taxonomy = screen.getByRole("region", { name: "EU taxonomy" });
+    expect(within(taxonomy).getByRole("row", { name: /^Fossil gas/ }).textContent).toContain("25.0 %");
+    expect(within(taxonomy).getByRole("row", { name: /^Hydropower/ }).textContent).toContain("Not stated");
+  });
+
+  it("asks once more before a person confirms that a report belongs to the bond", async () => {
+    const w = open("results?bond=a");
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
+    expect(w.calls.some((c) => c.path.endsWith("/confirm"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Yes, confirm" }));
+    await waitFor(() => expect(w.calls).toContainEqual({ method: "POST", path: `${G}/bonds/a/reports/alpha-1/confirm` }));
+  });
+
+  it("says what keeps a saved result from being released, and offers no button", async () => {
+    open("results?view=saved");
+    fireEvent.click(await screen.findByRole("button", { name: "What is missing?" }));
+    expect(await screen.findByText("A person has confirmed 0 %")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Release" })).toBeNull();
+  });
+
+  it("releases a result with nothing missing", async () => {
+    const w = open("results?view=saved", { missing: [] });
+    fireEvent.click(await screen.findByRole("button", { name: "What is missing?" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Release" }));
+    await waitFor(() => expect(w.calls).toContainEqual({ method: "POST", path: `${G}/calculations/k1/release` }));
+  });
+
+  it("searches for new reports on a click, and a person decides about each find", async () => {
+    const w = open("results?view=reports");
+    fireEvent.click(await screen.findByRole("button", { name: "Search now" }));
+    expect(await screen.findByText(/The search engine refused the last search/)).toBeTruthy();
+    await waitFor(() => expect(w.calls).toContainEqual({ method: "POST", path: `${G}/report-finds/search` }));
+    expect(screen.getAllByRole("button", { name: "Useful" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Useful" }));
+    await waitFor(() => expect(w.calls).toContainEqual({ method: "POST", path: `${G}/report-finds/9` }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Search every week" }));
+    await waitFor(() => expect(w.calls).toContainEqual({ method: "PUT", path: `${G}/report-finds/schedule` }));
   });
 });

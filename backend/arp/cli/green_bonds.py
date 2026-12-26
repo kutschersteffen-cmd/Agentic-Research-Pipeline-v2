@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import typer
@@ -9,9 +10,11 @@ from pydantic import ValidationError
 
 from arp.cli._shared import _run_store, cli_principal
 from arp.config import get_settings
+from arp.discovery.site_finder import build_web_search_client
 from arp.domains.argus.green_bonds import service
 from arp.domains.argus.green_bonds.model import Rules
 from arp.domains.argus.green_bonds.package import Package
+from arp.domains.argus.green_bonds.report_search import search_reports
 from arp.domains.argus.projects.store import ProjectError
 
 green_bonds_app = typer.Typer(help="Green Bonds: load bonds, figures and lists, and calculate a list.")
@@ -80,3 +83,10 @@ def look_again_cmd(portfolio_id: str, as_of_date: str) -> None:
     except ProjectError as error:
         raise _fail(str(error)) from error
     typer.echo(f"{done.figures} figures looked at again, {done.settled} settled by the report, {done.without_report} without a stored report")
+
+
+@green_bonds_app.command("find-reports")
+def find_reports_cmd() -> None:
+    """Searches the web for reports ARP does not have yet. Only the names of issuers leave ARP."""
+    outcome = asyncio.run(search_reports(build_web_search_client(get_settings().discovery_user_agent)))
+    typer.echo(f"{outcome.searched} issuers searched, {outcome.found} new finds" + (". Stopped: the search engine refuses more questions" if outcome.stopped else ""))

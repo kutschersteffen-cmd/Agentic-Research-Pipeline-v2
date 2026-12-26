@@ -26,6 +26,7 @@ def _bonds(pool: Pool, eur_per_unit: dict[str, float]) -> float | None:
 
 
 def money_doubts(pool: Pool, eur_per_unit: dict[str, float]) -> Iterator[tuple[Figure, str]]:
+    yield from _currencies(pool)
     yield from _uses_and_total(pool)
     yield from _parts_and_whole(pool)
     yield from _bonds_and_reference(pool, eur_per_unit)
@@ -42,6 +43,15 @@ def _uses_and_total(pool: Pool) -> Iterator[tuple[Figure, str]]:
     if uses and abs(spent / total.value - 1) > SAME:
         for f in (total, *uses):
             yield f, f"The uses add up to {spent / total.value:.1%} of the amount of the report"
+
+
+def _currencies(pool: Pool) -> Iterator[tuple[Figure, str]]:
+    """Uses in two currencies cannot be added up, so neither can the parts of the proceeds."""
+    uses = [f for f in pool.figures if f.field == "use_of_proceeds" and f.value and not f.left_out]
+    units = sorted({f.unit or "no unit" for f in uses})
+    if len(units) > 1:
+        for f in uses:
+            yield f, f"The report gives its uses in more than one unit: {', '.join(units)}"
 
 
 def _parts_and_whole(pool: Pool) -> Iterator[tuple[Figure, str]]:

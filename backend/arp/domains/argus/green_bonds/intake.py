@@ -7,15 +7,15 @@ import uuid
 from collections.abc import Iterable
 
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import case, func, null, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from arp.db.company_merge import not_merged_away
-from arp.db.green_bond_models import BondList, BondTerms, ImpactFigure, ImpactPool, ImpactPoolBond
+from arp.db.green_bond_models import BondList, BondTerms, ImpactDocument, ImpactFigure, ImpactPool, ImpactPoolBond
 from arp.db.models import Company
 from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
-from arp.domains.argus.green_bonds.package import BondEntry, FigureEntry, ListEntry, Package, PoolEntry
+from arp.domains.argus.green_bonds.package import BondEntry, DocumentEntry, FigureEntry, ListEntry, Package, PoolEntry
 from arp.domains.argus.projects.store import Conflict, Invalid
 
 TERMS = ("coupon_pct", "issue_year", "maturity", "issue_size", "green_label", "source")
@@ -28,6 +28,7 @@ class Written(BaseModel):
     bonds: int = 0
     pools: int = 0
     figures: int = 0
+    documents: int = 0
     lists: int = 0
 
 
@@ -86,8 +87,10 @@ def _write_pools(session: Session, pools: list[PoolEntry], issuers: dict[str, uu
         session.flush()
         for bond in entry.bonds:
             row = {"pool_id": entry.pool_id, "security_id": _known(ids, bond.isin), "relation": bond.relation, "note": bond.note}
-            session.execute(insert(ImpactPoolBond).values(row).on_conflict_do_update(
-                index_elements=["pool_id", "security_id"], set_={"relation": bond.relation, "note": bond.note}))
+            same = ImpactPoolBond.relation == bond.relation  # another relation than the one a person confirmed has to be confirmed again
+            session.execute(insert(ImpactPoolBond).values(row).on_conflict_do_update(index_elements=["pool_id", "security_id"], set_={
+                "relation": bond.relation, "note": bond.note, "confirmed_by": case((same, ImpactPoolBond.confirmed_by), else_=null()),
+                "confirmed_at": case((same, ImpactPoolBond.confirmed_at), else_=null())}))
     return added
 
 
@@ -103,6 +106,19 @@ def write_figures(session: Session, figures: list[FigureEntry], by: str) -> int:
         session.add(ImpactFigure(**figure.model_dump(), version=version + 1, added_by=by))
         newest[figure.ref] = (version + 1, figure)
         added += 1
+    session.flush()
+    return added
+
+
+def _write_documents(session: Session, documents: list[DocumentEntry], by: str) -> int:
+    added = 0
+    for entry in documents:
+        row = session.get(ImpactDocument, entry.document)
+        added += row is None
+        row = row or ImpactDocument(document=entry.document, added_by=by)
+        for key, value in entry.model_dump(exclude={"document"}).items():
+            setattr(row, key, value)
+        session.add(row)
     session.flush()
     return added
 
@@ -147,4 +163,5 @@ def write_package(session: Session, package: Package, by: str) -> Written:
     issuers, new_issuers = _issuer_ids(session, [*(b.issuer for b in package.bonds), *(p.issuer for p in package.pools)])
     return Written(
         issuers=new_issuers, bonds=_write_bonds(session, package.bonds, issuers), pools=_write_pools(session, package.pools, issuers),
-        figures=write_figures(session, package.figures, by), lists=sum(write_list(session, entry, by) for entry in package.lists))
+        figures=write_figures(session, package.figures, by), documents=_write_documents(session, package.documents, by),
+        lists=sum(write_list(session, entry, by) for entry in package.lists))

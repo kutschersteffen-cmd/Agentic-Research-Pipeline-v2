@@ -854,6 +854,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/green-bonds/bonds/{security_id}/reports/{pool_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Report
+         * @description A person checked that the report belongs to the bond in the way ARP says.
+         */
+        post: operations["confirm_report_api_argus_green_bonds_bonds__security_id__reports__pool_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/green-bonds/calculations": {
         parameters: {
             query?: never;
@@ -912,6 +932,30 @@ export interface paths {
         get: operations["get_package_api_argus_green_bonds_calculations__calculation_id__package_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/calculations/{calculation_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Release State
+         * @description What still has to be done before the saved result can be released.
+         */
+        get: operations["get_release_state_api_argus_green_bonds_calculations__calculation_id__release_get"];
+        put?: never;
+        /**
+         * Release Calculation
+         * @description An approver who did not save the result releases it.
+         */
+        post: operations["release_calculation_api_argus_green_bonds_calculations__calculation_id__release_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -990,6 +1034,26 @@ export interface paths {
          * @description What the bonds of one list achieve, calculated now from the current figures.
          */
         get: operations["get_impact_api_argus_green_bonds_impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/impact/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Checks
+         * @description What is in order around each bond of a list, as ARP knows it today: excluded activities, label, documents, assignment.
+         */
+        get: operations["get_checks_api_argus_green_bonds_impact_checks_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1092,6 +1156,81 @@ export interface paths {
         get: operations["get_portfolios_api_argus_green_bonds_portfolios_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/report-finds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report Finds
+         * @description What the web search found for issuers without a current report, new ones first.
+         */
+        get: operations["get_report_finds_api_argus_green_bonds_report_finds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/report-finds/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Search Schedule */
+        get: operations["get_search_schedule_api_argus_green_bonds_report_finds_schedule_get"];
+        /** Put Search Schedule */
+        put: operations["put_search_schedule_api_argus_green_bonds_report_finds_schedule_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/report-finds/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search Reports
+         * @description The worker searches, one question for each issuer. Only names of issuers leave ARP.
+         */
+        post: operations["search_reports_api_argus_green_bonds_report_finds_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/report-finds/{find_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Find */
+        post: operations["decide_find_api_argus_green_bonds_report_finds__find_id__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -20259,6 +20398,14 @@ export interface components {
             /** Boxes */
             boxes: components["schemas"]["Box"][];
         };
+        /** FindDecision */
+        FindDecision: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "useful" | "dismissed";
+        };
         /** ListRef */
         ListRef: {
             /**
@@ -26761,6 +26908,40 @@ export interface components {
              */
             settings: components["schemas"]["FlowSettings"];
         };
+        /** BondCheck */
+        BondCheck: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "exclusions" | "conduct" | "label" | "documents" | "assignment";
+            /** Note */
+            note: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "fine" | "person" | "open" | "not_needed";
+        };
+        /** ChecksOfBond */
+        ChecksOfBond: {
+            /** Checks */
+            checks: components["schemas"]["BondCheck"][];
+            /** Name */
+            name: string;
+            /** Security Id */
+            security_id: string;
+            /**
+             * Share Of Volume
+             * @description Part of the portfolio.
+             */
+            share_of_volume: number;
+        };
+        /** ChecksOfList */
+        ChecksOfList: {
+            /** Bonds */
+            bonds: components["schemas"]["ChecksOfBond"][];
+        };
         /** FigureToCheck */
         FigureToCheck: {
             /** Allocated Amount */
@@ -27032,6 +27213,58 @@ export interface components {
              * @description Per cent of the allocated proceeds; null when the report names such costs but not their part.
              */
             share: number | null;
+        };
+        /** ExclusionRow */
+        ExclusionRow: {
+            /** Limit */
+            limit: number;
+            /** Name */
+            name: string;
+            /** Point */
+            point: string;
+            /**
+             * Share
+             * @description Part of the allocated proceeds whose name points to the activity; null where the report gives no amounts.
+             */
+            share: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "fine" | "person" | "open" | "not_needed";
+            /**
+             * Uses
+             * @description The uses that point to it, as the report names them.
+             */
+            uses: string[];
+        };
+        /**
+         * Exclusions
+         * @description `state` is about the financed activities; the conduct of the issuer stands beside it.
+         */
+        Exclusions: {
+            /**
+             * Conduct
+             * @enum {string}
+             */
+            conduct: "fine" | "person" | "open" | "not_needed";
+            /** Conduct Note */
+            conduct_note: string;
+            /**
+             * Note
+             * @description What the state rests on.
+             */
+            note: string;
+            /**
+             * Rows
+             * @default []
+             */
+            rows: components["schemas"]["ExclusionRow"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "fine" | "person" | "open" | "not_needed";
         };
         /** BondResult */
         BondResult: {
@@ -27464,6 +27697,10 @@ export interface components {
             calculation_id: string;
             /** Per Million */
             per_million: number;
+            /** Released At */
+            released_at?: string | null;
+            /** Released By */
+            released_by?: string | null;
             result: components["schemas"]["ImpactResult"];
             /**
              * Same Again
@@ -27514,6 +27751,10 @@ export interface components {
             calculation_id: string;
             /** Per Million */
             per_million: number;
+            /** Released At */
+            released_at?: string | null;
+            /** Released By */
+            released_by?: string | null;
             /**
              * Saved At
              * Format: date-time
@@ -27521,6 +27762,64 @@ export interface components {
             saved_at: string;
             /** Saved By */
             saved_by: string;
+        };
+        /** Find */
+        Find: {
+            /** Decided By */
+            decided_by: string | null;
+            /** Find Id */
+            find_id: number;
+            /**
+             * Found At
+             * Format: date-time
+             */
+            found_at: string;
+            /** Issuer */
+            issuer: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "new" | "useful" | "dismissed";
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** Finds */
+        Finds: {
+            /** Finds */
+            finds: components["schemas"]["Find"][];
+            last_search?: components["schemas"]["LastSearch"] | null;
+        };
+        /**
+         * LastSearch
+         * @description The newest search a person asked for.
+         */
+        LastSearch: {
+            /**
+             * Asked At
+             * Format: date-time
+             */
+            asked_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "running" | "done" | "failed" | "cancelled";
+        };
+        /** SearchSchedule */
+        SearchSchedule: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Interval Hours
+             * @default 168
+             */
+            interval_hours: number;
         };
         /** Rule */
         Rule: {
@@ -27585,11 +27884,14 @@ export interface components {
         };
         /** BondDetail */
         BondDetail: {
+            /** Checks */
+            checks: components["schemas"]["BondCheck"][];
             /** Coupon Pct */
             coupon_pct?: number | null;
             criteria: components["schemas"]["CriteriaProfile"];
             /** Currency */
             currency: string;
+            exclusions: components["schemas"]["Exclusions"];
             /** Green Label */
             green_label?: string | null;
             /** Held */
@@ -27646,6 +27948,11 @@ export interface components {
         PoolOfBond: {
             /** Allocated Share */
             allocated_share: number;
+            /**
+             * Confirmed By
+             * @description Who confirmed that the report belongs to the bond in this way.
+             */
+            confirmed_by: string | null;
             /** Figures */
             figures: components["schemas"]["ReportedFigure"][];
             /**
@@ -27655,6 +27962,8 @@ export interface components {
             level: "bond" | "issue_year" | "portfolio";
             /** Name */
             name: string;
+            /** Pool Id */
+            pool_id: string;
             /**
              * Relation
              * @enum {string}
@@ -27665,6 +27974,8 @@ export interface components {
              * @enum {string}
              */
             report_state: "read" | "not_accessible" | "not_found";
+            /** @description The uses against the EU taxonomy; null for an older bond or without amounts. */
+            taxonomy?: components["schemas"]["TaxonomyProfile"] | null;
         };
         /** Portfolios */
         Portfolios: {
@@ -27697,6 +28008,11 @@ export interface components {
             field: string;
             /** Figure Id */
             figure_id: number;
+            /**
+             * Financed Part
+             * @description For a measure of impact: how ARP knows which part of the projects it stands for; null where the report leaves it open.
+             */
+            financed_part?: string | null;
             /** Financing Share */
             financing_share?: number | null;
             /** Label */
@@ -27769,6 +28085,14 @@ export interface components {
         SavedCalculations: {
             /** Calculations */
             calculations: components["schemas"]["SavedCalculation"][];
+        };
+        /** ReleaseState */
+        ReleaseState: {
+            /**
+             * Missing
+             * @description What still has to be done before the result can be released.
+             */
+            missing: string[];
         };
         /** BondSum */
         BondSum: {
@@ -27862,6 +28186,116 @@ export interface components {
              * @description Tonnes a year in the report, the financed part where it states whole projects.
              */
             stated: number;
+        };
+        /**
+         * GreenAssetRatio
+         * @description Parts of the proceeds a bank would enter for the bond. `aligned`: all three tests have proof; the two tests are taken over the
+         *     whole proceeds, so it is the most the proof can cover.
+         */
+        GreenAssetRatio: {
+            /** Aligned */
+            aligned: number;
+            /**
+             * Claimed
+             * @description Called aligned, without proof.
+             */
+            claimed: number;
+            /**
+             * Climate
+             * @description Climate criterion of the activity met, with proof.
+             */
+            climate: number;
+            /**
+             * Enabling
+             * @description Of the climate part.
+             */
+            enabling: number;
+            /**
+             * Gas
+             * @description Of the proceeds, whatever the level.
+             */
+            gas: number;
+            /**
+             * Nuclear
+             * @description Of the proceeds, whatever the level.
+             */
+            nuclear: number;
+            /**
+             * Transitional
+             * @description Of the climate part.
+             */
+            transitional: number;
+        };
+        /** TaxonomyProfile */
+        TaxonomyProfile: {
+            ratio: components["schemas"]["GreenAssetRatio"];
+            /** Tests */
+            tests: components["schemas"]["TaxonomyTest"][];
+            /** Uses */
+            uses: components["schemas"]["TaxonomyUse"][];
+        };
+        /** TaxonomyTest */
+        TaxonomyTest: {
+            /** Document */
+            document?: string | null;
+            /** Document Url */
+            document_url?: string | null;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "dnsh" | "safeguards";
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "confirmed" | "evidenced" | "claimed" | "open" | "below" | "no_activity";
+            /** Page */
+            page?: number | null;
+            /** Quote */
+            quote?: string | null;
+            /**
+             * Share
+             * @description Part of the proceeds the statement covers.
+             */
+            share: number;
+            /** Why */
+            why?: string | null;
+        };
+        /** TaxonomyUse */
+        TaxonomyUse: {
+            /**
+             * Activity
+             * @description Code and name of the activity; null where the name of the use does not show one.
+             */
+            activity: string | null;
+            /** Document */
+            document?: string | null;
+            /** Document Url */
+            document_url?: string | null;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "confirmed" | "evidenced" | "claimed" | "open" | "below" | "no_activity";
+            /** Name */
+            name: string;
+            /** Page */
+            page?: number | null;
+            /** Quote */
+            quote?: string | null;
+            /** Role */
+            role: ("enabling" | "transitional" | "own") | null;
+            /**
+             * Share
+             * @description Part of the proceeds.
+             */
+            share: number;
+            /**
+             * Why
+             * @description What proves it, or what the criterion asks for and the report does not say.
+             */
+            why: string;
         };
         /** AcceptedYear */
         AcceptedYear: {
@@ -47536,6 +47970,36 @@ export interface operations {
             };
         };
     };
+    confirm_report_api_argus_green_bonds_bonds__security_id__reports__pool_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                security_id: string;
+                pool_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_calculations_api_argus_green_bonds_calculations_get: {
         parameters: {
             query: {
@@ -47644,6 +48108,66 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_release_state_api_argus_green_bonds_calculations__calculation_id__release_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_calculation_api_argus_green_bonds_calculations__calculation_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -47777,6 +48301,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImpactResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_checks_api_argus_green_bonds_impact_checks_get: {
+        parameters: {
+            query: {
+                portfolio_id: string;
+                as_of_date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecksOfList"];
                 };
             };
             /** @description Validation Error */
@@ -47933,6 +48489,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Portfolios"];
+                };
+            };
+        };
+    };
+    get_report_finds_api_argus_green_bonds_report_finds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Finds"];
+                };
+            };
+        };
+    };
+    get_search_schedule_api_argus_green_bonds_report_finds_schedule_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchSchedule"];
+                };
+            };
+        };
+    };
+    put_search_schedule_api_argus_green_bonds_report_finds_schedule_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchSchedule"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchSchedule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_reports_api_argus_green_bonds_report_finds_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    decide_find_api_argus_green_bonds_report_finds__find_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                find_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
