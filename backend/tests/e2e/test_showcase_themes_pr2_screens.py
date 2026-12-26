@@ -70,7 +70,7 @@ def test_plan_step_waiting_links_to_review(page):  # AC-62, AC-64, AC-128
     page.goto(f"{URL}/#/plans/p1")
     links = page.locator("main").get_by_role("link", name="Review it", exact=True)
     links.first.wait_for()
-    assert [links.nth(i).get_attribute("href") for i in range(links.count())] == ["#/review/extraction/r_1", "#/agent?mode=presentation&id=7"]
+    assert [links.nth(i).get_attribute("href") for i in range(links.count())] == ["#/review/extraction/r_1", "#/agent?mode=presentation"]
 
 
 def test_plans_list_follows_the_open_plan(page):  # AC-90
