@@ -32,6 +32,7 @@ from arp.schemas.review import ReasonCode
 MAX_SLUG = 60
 MIN_ROW_WORDS, ROW_WORDS_SHARE = 5, 0.9  # a table row found on its page word by word (`_by_words`)
 _WORD = re.compile(r"\w[\w.,%/-]*\w|\w")
+_NUMBER_TEXT = re.compile(r"[-+(]?\d[\d.,\s'’]*\)?")
 _ISIN = re.compile(r"\b[A-Z]{2}[A-Z0-9]{9}\d\b")
 _YES_NO = {"yes": True, "true": True, "no": False, "false": False}
 
@@ -267,9 +268,8 @@ def _by_words(cite: Citation, draft: FactDraft, block: DocumentChunk, doc: Sourc
     for m in _WORD.finditer(block.text):
         on_page.setdefault(m[0].casefold(), []).append(m)
     share = len(words & on_page.keys()) / len(words) if words else 0.0
-    number = isinstance(draft.value, (int, float)) and not isinstance(draft.value, bool)
-    if number:
-        pointer = next((w for w in quoted if any(math.isclose(abs(float(draft.value)), abs(n), rel_tol=1e-9) for n in candidates(w))), None)
+    if number := _numbers(draft):
+        pointer = next((w for w in quoted if any(math.isclose(abs(v), abs(n), rel_tol=1e-9) for v in number for n in candidates(w))), None)
     else:
         pointer = max(quoted, key=len, default=None)
     places = on_page.get(pointer.casefold(), []) if pointer else []
@@ -279,11 +279,20 @@ def _by_words(cite: Citation, draft: FactDraft, block: DocumentChunk, doc: Sourc
 
 def _by_row(cite: Citation, draft: FactDraft, name: str, block: DocumentChunk, doc: SourceDocument) -> Citation | None:
     """A quote put together from a table's image: the table on the named page prints the value in the row of the object's name."""
-    if type(draft.value) not in (int, float):
+    if not (number := _numbers(draft)):
         return None
-    at = next((m for m in _WORD.finditer(block.text) if any(math.isclose(abs(draft.value), abs(n), rel_tol=1e-9) for n in candidates(m[0]))), None)
+    value = number[0]
+    at = next((m for m in _WORD.finditer(block.text) if any(math.isclose(abs(value), abs(n), rel_tol=1e-9) for n in candidates(m[0]))), None)
     layout = read_layout(doc.local_path, block.page, page_text(doc, block.page)) if at and block.page else None
-    return _cited_at(cite, at, block, doc, 1.0) if layout and row_prints(layout, name, draft.value) else None
+    return _cited_at(cite, at, block, doc, 1.0) if layout and row_prints(layout, name, value) else None
+
+
+def _numbers(draft: FactDraft) -> list[float]:
+    """The one number the reading gave, also when it wrote it as text ("12.5"); empty for words, yes or no."""
+    if isinstance(draft.value, str):
+        found = candidates(draft.value) if _NUMBER_TEXT.fullmatch(draft.value.strip()) else []
+        return found if len(found) == 1 else []
+    return [] if isinstance(draft.value, bool) else [float(draft.value)]
 
 
 def _cited_at(cite: Citation, at: re.Match, block: DocumentChunk, doc: SourceDocument, share: float) -> Citation:
@@ -303,15 +312,31 @@ def _quote_has_value(spec: FieldDefinition, typed: TypedValue, quote: str) -> bo
 
 
 def _tables_apart(facts: list[Fact], others: list[Fact]) -> list[Fact]:
-    """Two tables with rows of the same names, such as the parent's and the subsidiary's: a value that both readings have beside
-    another one from an earlier page is a fact of its own, named after its page."""
+    """Two tables with rows of the same names, such as the parent's and the subsidiary's or one table per bond: a value that both
+    readings have beside another one from an earlier page is a fact of its own. It takes the other reading's name where that
+    tells the tables apart, else its page."""
     # shortcut: the page keeps the two apart, not the table's title; next year's report can print it on another page
-    first: dict[tuple, Fact] = {}
-    for f in sorted((f for f in (*facts, *others) if f.citation.page), key=lambda f: f.citation.page):
-        first.setdefault(f.row_key, f)
-    return [replace(f, slug=f"{f.slug}-p{f.citation.page}", object_name=f"{f.object_name} (page {f.citation.page})")
-            if (home := first.get(f.row_key)) and f.citation.page and f.citation.page > home.citation.page and not _same_value(f, home)
-            and any(f.row_key == o.row_key and f.citation.page == o.citation.page and _same_value(f, o) for o in others) else f for f in facts]
+    lines: dict[tuple, list[Fact]] = {}  # the same line of every table
+    for f in sorted((f for f in (*facts, *others) if _page_of(f)), key=_page_of):
+        lines.setdefault((f.field.field_id, f.typed.period_end, f.slug), []).append(f)
+
+    def apart(f: Fact) -> Fact:
+        page = _page_of(f)
+        same_line = lines[f.field.field_id, f.typed.period_end, f.slug] if page else []
+        earlier = [h for h in same_line if _page_of(h) < page and not _same_value(f, h) and _compatible(h, f)]
+        twins = [o for o in others if _page_of(o) == page and _same_but_open(f, o)] if earlier else []
+        if named := next((o for o in twins if o.slug != f.slug), None):
+            return replace(f, slug=named.slug, object_name=named.object_name)
+        if twins and any(h.row_key == f.row_key for h in earlier):
+            return replace(f, slug=f"{f.slug}-p{page}", object_name=f"{f.object_name} (page {page})")
+        return f
+
+    return [apart(f) for f in facts]
+
+
+def _page_of(fact: Fact) -> int | None:
+    """The page the quote was found on; the one the reading named when the quote alone does not say where, such as "5%"."""
+    return fact.citation.page or fact.draft.page
 
 
 def _merged(facts: list[Fact], note: str, source: str) -> list[Row]:
@@ -350,9 +375,10 @@ def _confirm(rows: list[Row], second: list[Fact], ctx: RowContext) -> list[Fact]
 
 
 def _join(row: Row, twin: Fact, ctx: RowContext) -> None:
-    """One fact from two readings of one value: its year and its answers from whichever has them. It is confirmed when only the
+    """One fact from two readings of one value: its year, its answers and its place on the page from whichever has them. It is confirmed when only the
     year was missing and the page prints that year. A distinction the two answer differently has no answer."""
     fact, dated = row.fact, twin if row.fact.year_missing else row.fact
+    found = twin if twin.grounded and not fact.grounded else fact  # the reading whose quote is on the page
     page = next((b.text for b in ctx.evidence if b.doc_id == fact.citation.doc_id and b.page == fact.citation.page), "")
     row.confirmed = fact.answers == twin.answers and str(dated.draft.year) in page
     row.note = "Both readings agree." if row.confirmed else "Both readings have the value; only one says what it stands for."
@@ -362,8 +388,8 @@ def _join(row: Row, twin: Fact, ctx: RowContext) -> None:
     if row.disputed:
         row.note = f"Both readings have the value, but not what it stands for: {'; '.join(_dispute(k, fact, twin) for k in row.disputed)}."
     answers = {k: v for k in DISTINGUISH if k not in row.disputed and (v := fact.answers.get(k) or twin.answers.get(k))}
-    row.fact = replace(fact, answers=answers, typed=dated.typed,
-                       printed=dated.printed, year_missing=dated.year_missing)
+    row.fact = replace(fact, answers=answers, typed=dated.typed, printed=dated.printed, year_missing=dated.year_missing,
+                       citation=found.citation, grounded=found.grounded)
 
 
 def _dispute(key: str, fact: Fact, twin: Fact) -> str:
@@ -373,13 +399,17 @@ def _dispute(key: str, fact: Fact, twin: Fact) -> str:
 
 def _same_but_open(a: Fact, b: Fact) -> bool:
     """The same figure, where no answer contradicts another."""
-    return _same_figure(a, b) and all(b.answers.get(k, v) == v for k, v in a.answers.items())
+    return _same_figure(a, b) and _compatible(a, b)
+
+
+def _compatible(a: Fact, b: Fact) -> bool:
+    return all(b.answers.get(k, v) == v for k, v in a.answers.items())
 
 
 def _same_figure(a: Fact, b: Fact) -> bool:
     """The same value of the same object on the same page, where at most one has no year."""
     same_year = a.typed.period_end == b.typed.period_end or a.year_missing != b.year_missing
-    if (a.field.field_id, a.citation.page) != (b.field.field_id, b.citation.page) or not same_year or not _same_value(a, b):
+    if (a.field.field_id, _page_of(a)) != (b.field.field_id, _page_of(b)) or not same_year or not _same_value(a, b):
         return False
     words = [set(f.slug.split("-")) for f in (a, b)]
     return _same_object(a, b) or words[0] <= words[1] or words[1] <= words[0]

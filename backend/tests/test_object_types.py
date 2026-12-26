@@ -235,6 +235,47 @@ async def test_a_name_with_one_more_word_is_another_object_with_the_same_printed
     assert [r.object_name for r in rows] == ["Wind", "Wind (subsidiary)"]
 
 
+async def test_a_number_given_as_text_is_found_on_its_page_like_a_number(fake_llm):
+    report = _document([_page("Contents"), _page("Scope 1 emissions of the sites", "2024 : 0.7 Mt", "2025: 0.8 Mt")])
+    (row,) = await _run(fake_llm(_script([_object(_gross("0.8", "2025: 0.8 Mt", level="site"), name="Lengfurt")])), _schema(SCOPE1), report)
+    assert (row.value, row.citations[0].page, "not_grounded" in _reasons(row)) == (0.8, 2, False)
+
+
+def _two_tables(first_names, second_names, quotes):
+    """The same line in two tables: 0.7 on page 2, 0.8 on page 3."""
+    pages = [(0.7, 2, quotes[0]), (0.8, 3, quotes[1])]
+    return [[_object(_gross(value, quote, page=page, level="site"), name=name) for name, (value, page, quote) in zip(names, pages, strict=True)]
+            for names in (first_names, second_names)]
+
+
+async def test_the_same_line_of_two_tables_takes_the_name_that_tells_them_apart(fake_llm):
+    report = _document([_page("Contents"), _page("Scope 1 emissions of the sites 0.7 Mt"), _page("Scope 1 emissions of the sites 0.8 Mt")])
+    first, second = _two_tables(["Sites", "Sites"], ["Sites bond A", "Sites bond B"], ["emissions of the sites 0.7 Mt", "emissions of the sites 0.8 Mt"])
+    rows = await _run(fake_llm(_script(first, second)), _schema(SCOPE1), report)
+    assert sorted((r.value, r.object_name, bool(r.alternatives)) for r in rows) == [(0.7, "Sites", False), (0.8, "Sites bond B", False)]
+
+
+async def test_a_value_of_both_readings_points_at_the_quote_that_is_on_the_page(fake_llm):
+    first, second = _object(_gross(quote="61.3 in words of no page", gas=None)), _object(_gross())
+    (row,) = await _run(fake_llm(_script([first], [second])), _schema(SCOPE1))
+    assert (row.value, row.citations[0].page, "not_grounded" in _reasons(row)) == (61.3, 2, False)
+
+
+async def test_the_two_tables_stay_apart_when_a_reading_left_a_distinction_open_in_one(fake_llm):
+    report = _document([_page("Contents"), _page("Scope 1 emissions of the sites 0.7 Mt"), _page("Scope 1 emissions of the sites 0.8 Mt")])
+    first, second = _two_tables(["Sites", "Sites"], ["Sites", "Sites bond B"], ["emissions of the sites 0.7 Mt", "emissions of the sites 0.8 Mt"])
+    first[0].facts[0].answers.gas = None
+    rows = await _run(fake_llm(_script(first, second)), _schema(SCOPE1), report)
+    assert sorted((r.value, r.object_name) for r in rows) == [(0.7, "Sites"), (0.8, "Sites bond B")]
+
+
+async def test_a_number_its_page_prints_twice_is_kept_apart_by_the_page_both_readings_name(fake_llm):
+    report = _document([_page("Contents"), _page("Scope 1 emissions of the sites 0.7 Mt"), _page("Scope 1 emissions 0.8 Mt", "In the chart 0.8 Mt")])
+    first, second = _two_tables(["Sites", "Sites"], ["Sites", "Sites"], ["emissions of the sites 0.7 Mt", "0.8"])
+    rows = await _run(fake_llm(_script(first, second)), _schema(SCOPE1), report)
+    assert sorted((r.value, r.object_name, "not_grounded" in _reasons(r)) for r in rows) == [(0.7, "Sites", False), (0.8, "Sites (page 3)", True)]
+
+
 @pytest.mark.parametrize("paged", [True, False])
 async def test_a_yes_of_another_object_confirms_nothing(fake_llm, paged):  # AC-37a, AC-37c
     report = _document([_page("Contents"), _page("The bonus plan has a performance measure", QUANTIFIED_A),
