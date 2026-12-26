@@ -61,6 +61,12 @@ class Note:
     text: str
 
 
+@dataclass(frozen=True)
+class Cell:
+    text: str
+    heading: str
+
+
 @dataclass
 class PageLayout:
     words: list[Word] = field(default_factory=list)
@@ -101,6 +107,18 @@ class PageLayout:
     def headings_of(self, value: float) -> list[str]:
         """The text above each column that prints the number."""
         return [text for place in self.places_of(value) if (text := self.heading_above(place))]
+
+    def table_headings_of(self, value: float) -> list[str]:
+        """The text above each place that prints the number, when it stands in a cell of its own everywhere; none for a number that
+        is also printed in a sentence."""
+        cells = self.cells_with(value)
+        return [c.heading for c in cells] if all(c.heading and _NUMBER_CELL.fullmatch(c.text) for c in cells) else []
+
+    def cells_with(self, value: float) -> list[Cell]:
+        """The whole text of each cell that prints the number, with the heading of its column."""
+        cells = [c for row in rows_of_words(self.words) for c in cells_of(row)]
+        return [Cell(c.text, self.heading_above(p)) for p in self.places_of(value) for c in cells
+                if c.x0 <= p.x0 and p.x1 <= c.x1 and c.y0 <= p.middle <= c.y1]
 
     def labels_of(self, value: float) -> list[str]:
         """The text left of each place that prints the number, also where its lines and the number's stand at other heights; empty

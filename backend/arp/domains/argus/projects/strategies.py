@@ -18,6 +18,7 @@ from arp.checks.stop_words import says, words_of
 from arp.domains.argus.projects.measure import RunRead
 from arp.domains.argus.projects.yardstick import CheckedFact, Finding, is_right, shown
 from arp.extraction.page_evidence import worded_pages
+from arp.extraction.special_cases import KINDS, UNKNOWN
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition
 from arp.schemas.object_types import ObjectType
 
@@ -52,6 +53,15 @@ class Rule(BaseModel):
     word: str
     on: str
     source: str
+
+
+class SpecialCaseCount(BaseModel):
+    """One kind of `arp.extraction.special_cases.KINDS` in the newest run."""
+
+    kind: str
+    name: str
+    by_rule: int
+    to_person: int
 
 
 # --- what a run gives a trial ----------------------------------------------------------------------------------------
@@ -131,6 +141,13 @@ class Known:
                 for entry in (trace.get("fields") or {}).values() for u in entry.get("unread") or []}
         late = sum(len(a) == 2 and bool(a[0]) and a[0] == a[1] for a in said.values())
         return late, sum(len(a) < 2 or a[0] != a[1] for a in said.values())
+
+    def special_cases(self) -> list[SpecialCaseCount]:
+        """How often the newest run met each kind of special case, the unknown ones first."""
+        met = Counter((c["kind"], c["needs_person"]) for record in self._read.records.values() for row in record.get("fields") or []
+                      for c in row.get("special_cases") or [])
+        counts = [SpecialCaseCount(kind=kind, name=k.name, by_rule=met[kind, False], to_person=met[kind, True]) for kind, k in KINDS.items()]
+        return sorted((c for c in counts if c.by_rule or c.to_person), key=lambda c: (c.kind != UNKNOWN, -c.to_person, -c.by_rule))
 
     def is_name(self, word: str) -> bool:
         return any(word.casefold() in name.casefold() for name in self.names)

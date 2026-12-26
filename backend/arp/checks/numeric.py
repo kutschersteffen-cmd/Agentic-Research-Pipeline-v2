@@ -3,13 +3,14 @@
 A citation inside a parsed table carries ``Citation.table_ref``: its unit note or caption
 gives the scale and its row label is the row checked. Without one (no table structure, as
 for non-Docling formats), captions are read from the text before the span and the row is
-the span's text line. Deferred: column-label checks.
+the span's text line. The heading of a column is judged by `arp.extraction.special_cases`.
 """
 
 from __future__ import annotations
 
 import math
 import re
+from collections.abc import Iterable
 
 from arp.core.whole_numbers import SPACES, spaced_thousands, whole_numbers
 from arp.normalise.locale import parse_number as _parse_number
@@ -138,6 +139,26 @@ def says(text: str, word: str) -> bool:
     as short as a unit, not a longer one ("MW" is not in "MWh")."""
     end = r"(?!\w)" if len(word) < 4 else ""
     return any(not _OPPOSITE.search(text, 0, m.start()) for m in re.finditer(re.escape(word) + end, text, re.IGNORECASE))
+
+
+def _in_any_form(phrase: str) -> str:
+    """"use of proceeds" -> "use of proceed": the last word can end otherwise."""
+    first, _, last = phrase.rpartition(" ")
+    return f"{first} {last[:STEM]}".strip()
+
+
+def names_another(spec: FieldDefinition, text: str, fields: Iterable[FieldDefinition]) -> str | None:
+    """The other numeric field that a text clearly names, by a search word that is no unit or by all of its name; None when the
+    text names this field in any way."""
+    if any(says(text, w) for w in (*map(_in_any_form, spec.seed_keywords), *(w[:STEM] for w in telling_words(spec.name)))):
+        return None
+    for other in fields:
+        name = [w[:STEM] for w in telling_words(other.name) if w.casefold() not in _COMMON]
+        searched = [_in_any_form(k) for k in other.seed_keywords if len(k) >= STEM]
+        if other.field_id != spec.field_id and other.data_type in NUMERIC_TYPES and (
+                any(says(text, w) for w in searched) or name and all(says(text, w) for w in name)):
+            return other.name
+    return None
 
 
 def check_row_label(spec: FieldDefinition, field: ExtractedField, ctx) -> list[CheckResult]:

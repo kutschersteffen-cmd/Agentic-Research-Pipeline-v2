@@ -199,3 +199,11 @@ def test_a_rule_that_works_in_another_project_is_taken_over_where_it_does_no_har
     checked._run(env, {a: rows})
     checked._analyse(env)
     assert [(r["word"], r["on"], r["cases"]) for r in env.client.get(URL).json()["rules"]] == [("cumulative", "f1", [])]
+
+
+def test_the_kinds_of_special_case_a_run_met_are_counted_the_unknown_ones_first():
+    def met(*kinds: tuple[str, bool]) -> dict:
+        return _money(1.0, "q") | {"special_cases": [{"kind": k, "needs_person": person, "detail": ""} for k, person in kinds]}
+
+    known = _known({"a": [met(("unit", True), ("unit", False)), _money(2.0, "q")], "b": [met(("unknown", True)), met(("unit", True))]}, [])
+    assert [(c.kind, c.by_rule, c.to_person) for c in known.special_cases()] == [("unknown", 0, 1), ("unit", 1, 2)]

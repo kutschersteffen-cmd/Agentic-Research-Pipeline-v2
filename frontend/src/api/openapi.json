@@ -33864,6 +33864,15 @@
       "title": "Settled Cases",
       "type": "integer"
      },
+     "special_cases": {
+      "default": [],
+      "description": "The kinds of special case the newest run met, the unknown ones first.",
+      "items": {
+       "$ref": "#/components/schemas/SpecialCaseCount"
+      },
+      "title": "Special Cases",
+      "type": "array"
+     },
      "updated_at": {
       "anyOf": [
        {
@@ -36114,6 +36123,35 @@
      "sources"
     ],
     "title": "SourceList",
+    "type": "object"
+   },
+   "SpecialCaseCount": {
+    "description": "One kind of `arp.extraction.special_cases.KINDS` in the newest run.",
+    "properties": {
+     "by_rule": {
+      "title": "By Rule",
+      "type": "integer"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "to_person": {
+      "title": "To Person",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "name",
+     "by_rule",
+     "to_person"
+    ],
+    "title": "SpecialCaseCount",
     "type": "object"
    },
    "ProjectThemes": {

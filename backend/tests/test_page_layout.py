@@ -104,15 +104,15 @@ AMOUNT = FieldDefinition(field_id="amount", name="amount", description="d", data
                          object_type="use", distinguish={"level": ["portfolio"], "span": ["year", "total"]})
 
 
-async def _rows(fake_llm, path: str, first: float, second: float) -> list:
+async def _rows(fake_llm, path: str, first: float, second: float, *more: FieldDefinition) -> list:
     def solar(value: float) -> ObjectDraft:
         answers = object_reading.Answers(level="portfolio", span="year")
         return ObjectDraft(name="Solar", facts=[FactDraft(
             field_id="amount", value=value, unit="EUR million", year=2025, page=1, quote=f"Solar {value:g} EUR million", answers=answers)])
 
-    document = _document([_page("Allocated amount by use", "Solar 310 EUR million", "Solar 90 EUR million")], local_path=path)
+    document = _document([_page("Allocated amount by use", "Solar 310 EUR million", "Solar 90 EUR million", "Solar 9500 EUR million")], local_path=path)
     llm = fake_llm(_script([solar(first)], [solar(second)]))
-    return [r for r in await _run(llm, _schema(AMOUNT, types=(USE,)), document) if r.value is not None]
+    return [r for r in await _run(llm, _schema(AMOUNT, *more, types=(USE,)), document) if r.value is not None]
 
 
 async def test_the_table_settles_a_conflict_and_the_other_reading_stays_visible(fake_llm, pg, report):
@@ -251,3 +251,19 @@ async def test_a_value_without_its_label_in_the_quote_is_checked_against_the_lab
 def test_a_number_printed_beside_two_labels_has_both(report):
     layout = read_layout(report((LABEL, 100, "Allocated amount"), (FIRST, 100, "310"), (LABEL, 200, "Net proceeds"), (FIRST, 200, "310")), 1)
     assert [names_field(label, "Allocated amount") for label in layout.labels_of(310)] == [True, False]
+
+
+def test_a_number_in_a_table_has_a_heading_and_one_in_a_sentence_has_none(report):
+    layout = read_layout(report(*_table((LABEL, 300, "We spent 310 on Solar"))), 1)
+    assert layout.table_headings_of(9500) == ["Avoided tCO2e"]
+    assert layout.table_headings_of(310) == []  # also printed in a sentence: which of the two is meant is open
+
+
+async def test_a_value_under_the_heading_of_another_metric_waits_for_a_person(fake_llm, pg, report):
+    saved = FieldDefinition(field_id="saved", name="Avoided emissions", description="d", data_type="number", unit="t", extraction_instructions="i",
+                            object_type="use", seed_keywords=["avoided"])
+    path = report(*_table())
+    (right,), (wrong,) = [await _rows(fake_llm, path, v, v, saved) for v in (310, 9500)]
+    assert right.review_reasons == [] and [c.kind for c in right.special_cases] == ["whole_pool"]
+    assert [(c.kind, c.needs_person) for c in wrong.special_cases if c.kind != "whole_pool"] == [("other_metric", True)]
+    assert wrong.review_reasons == [ReasonCode.CHECK_FAILED] and "Special case, the heading or row names another metric" in wrong.verifier_notes

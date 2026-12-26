@@ -9,24 +9,34 @@ import math
 import re
 import unicodedata
 from collections.abc import Callable
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
-from arp.checks.numeric import candidates
+from arp.checks.numeric import candidates, numbers_in
+from arp.extraction.fact_rows import Fact, Row, same_value
 from arp.extraction.object_reading import FactDraft, ObjectDraft
 from arp.extraction.page_evidence import page_text
-from arp.extraction.page_layout import Note, PageLayout, read_layout
+from arp.extraction.page_layout import PageLayout, read_layout
 from arp.extraction.page_rules import contradictions, names_field, notes_as_texts, page_answers, row_prints, shown
+from arp.extraction.special_cases import KINDS, UNKNOWN, special_cases
 from arp.extraction.table_sums import misread_rows, printed_numbers
 from arp.grounding import ground_citations
 from arp.normalise.currency import printed_currency
 from arp.normalise.locale import citation_decimal
 from arp.normalise.units import lookup_unit
-from arp.normalise.value import NUMERIC, TypedValue, printed_amount, typed_value
+from arp.normalise.value import NUMERIC, TypedValue, typed_value
 from arp.retrieval.evidence import contains_phrase
 from arp.schemas.common import Citation, DocumentChunk, ProvenanceInfo, SourceDocument, TableRef
-from arp.schemas.datapoints import Alternative, ExtractedField, FieldDataType, FieldDefinition, PeriodValue, ValueState
-from arp.schemas.object_types import BASIS_PREFIX, DISTINGUISH, OPTIONAL, ObjectType
+from arp.schemas.datapoints import (
+    Alternative,
+    ExtractedField,
+    FieldDataType,
+    FieldDefinition,
+    PeriodValue,
+    SpecialCase,
+    ValueState,
+)
+from arp.schemas.object_types import DISTINGUISH, OPTIONAL, ObjectType
 from arp.schemas.review import ReasonCode
 
 MAX_SLUG = 60
@@ -49,57 +59,6 @@ class RowContext:
     latest_period: str | None  # the period of a fact without a year
 
 
-@dataclass(frozen=True)
-class Fact:
-    field: FieldDefinition
-    object_name: str
-    slug: str
-    answers: dict[str, str]
-    typed: TypedValue
-    printed: PeriodValue
-    citation: Citation  # its `passage_id` names the block of the prompt when it is grounded
-    grounded: bool
-    year_missing: bool
-    draft: FactDraft  # what the model answered
-
-    @property
-    def basis(self) -> str:
-        return ":".join([f"{BASIS_PREFIX}{self.field.object_type}", self.slug, *(f"{k}={v}" for k, v in self.answers.items())])
-
-    @property
-    def row_key(self) -> tuple:
-        return self.field.field_id, self.typed.period_end, self.basis
-
-    @property
-    def unanswered(self) -> list[str]:
-        return [k for k in DISTINGUISH if k in self.field.distinguish and k not in self.answers]
-
-
-@dataclass
-class Row:
-    """One fact that becomes a row, and what else was read for the same field, period and basis."""
-
-    fact: Fact
-    note: str
-    source: str  # the reading its fact is from: extractor or verifier
-    confirmed: bool = False
-    twin: Fact | None = None  # the other reading's fact with this value, where one of the two left a distinction open
-    others: list[tuple[Fact, str]] = field(default_factory=list)  # (fact with another value, the reading it is from)
-    answers_read: frozenset[str] = frozenset()  # with a twin: the distinctions this row's own reading answered
-    disputed: dict[str, tuple[str, str]] = field(default_factory=dict)  # distinction -> this reading's answer, the twin's
-    fits_as: float | None = None  # the number with which its table adds up to the printed total, when the one read does not
-    settled: bool = False  # the readings differ and the table on the page supports this one
-    footnotes: list[Note] = field(default_factory=list)  # those marked at the number on its page
-    contradicted: list[str] = field(default_factory=list)  # what the page says about the number against its answers
-    elsewhere: list[str] = field(default_factory=list)  # what a footnote not marked at the number says against its answers
-    label: str | None = None  # the text beside the number on its page, where it names the field
-
-    @property
-    def left_open(self) -> list[str]:
-        """The distinctions this row's own reading did not answer, also where the twin did."""
-        return self.fact.unanswered if self.twin is None else [k for k in self.fact.field.distinguish if k not in self.answers_read]
-
-
 def slug_of(name: str, same_as: str | None, known: list[str]) -> str:
     if same_as in known:
         return same_as
@@ -113,7 +72,7 @@ def slug_of(name: str, same_as: str | None, known: list[str]) -> str:
 
 
 def rows_of(first: list[ObjectDraft], second: list[ObjectDraft], ctx: RowContext, provenance: Callable[[FieldDefinition], ProvenanceInfo]) -> list[ExtractedField]:
-    return [_extracted(row, provenance(row.fact.field)) for row in compared(first, second, ctx)]
+    return [_extracted(row, special_cases(row, ctx.fields.values()), provenance(row.fact.field)) for row in compared(first, second, ctx)]
 
 
 def compared(first: list[ObjectDraft], second: list[ObjectDraft], ctx: RowContext) -> list[Row]:
@@ -180,14 +139,28 @@ def _check_pages(rows: list[Row], documents_by_id: dict[str, SourceDocument], ev
             row.footnotes = layout.notes_of(float(fact.typed.value))
             labels = layout.labels_of(float(fact.typed.value))
             row.label = labels[0] if labels and all(names_field(label, fact.field.name) for label in labels) else None
+            row.beside = " / ".join(dict.fromkeys(labels)) if all(labels) and not row.label else None
+            row.heading = None if row.label else " / ".join(dict.fromkeys(layout.table_headings_of(float(fact.typed.value)))) or None
+            row.line, row.cells = _line_of(fact.citation, documents_by_id), layout.cells_with(float(fact.typed.value))
             headings = [("The heading of the column", text) for text in layout.headings_of(float(fact.typed.value))]
             if row.twin and not row.confirmed and not row.disputed:
                 _let_the_page_answer(row, layout, evidence)
-            row.contradicted = contradictions([*notes_as_texts(row.footnotes), *headings], fact.answers)
+            beside = [*notes_as_texts(row.footnotes), *headings]
+            row.contradicted = {k: said[0] for k, v in sorted(fact.answers.items()) if (said := contradictions(beside, {k: v}))}
             row.elsewhere = contradictions(notes_as_texts([n for n in layout.notes.values() if n not in row.footnotes]), fact.answers)
         # every other reading is looked up on its own page and on this one: one name can stand in several tables
         row.settled = bool(others) and printed(fact.object_name, fact) and not any(
             f.citation.page is None or printed(fact.object_name, f) or row_prints(layout, fact.object_name, float(f.typed.value)) for f in others)
+
+
+def _line_of(citation: Citation, documents_by_id: dict[str, SourceDocument]) -> str | None:
+    """The line of the document's text the value stands in, where it has more than one number."""
+    if citation.char_start is None or citation.char_end is None:
+        return None
+    text = documents_by_id[citation.doc_id].full_text
+    end = text.find("\n", citation.char_end)
+    line = text[text.rfind("\n", 0, citation.char_start) + 1:end if end >= 0 else len(text)].strip()
+    return line if len(numbers_in(line)) > 1 else None
 
 
 def _let_the_page_answer(row: Row, layout: PageLayout, evidence: list[DocumentChunk]) -> None:
@@ -326,12 +299,12 @@ def _tables_apart(facts: list[Fact], others: list[Fact]) -> list[Fact]:
     def apart(f: Fact) -> Fact:
         page = _page_of(f)
         same_line = lines[f.field.field_id, f.typed.period_end, f.slug] if page else []
-        earlier = [h for h in same_line if _page_of(h) < page and not _same_value(f, h) and _compatible(h, f)]
+        earlier = [h for h in same_line if _page_of(h) < page and not same_value(f, h) and _compatible(h, f)]
         twins = [o for o in others if _page_of(o) == page and _same_but_open(f, o)] if earlier else []
         if named := next((o for o in twins if o.slug != f.slug), None):
-            return replace(f, slug=named.slug, object_name=named.object_name)
+            return replace(f, slug=named.slug, object_name=named.object_name, also_on_page=_page_of(earlier[0]))
         if twins and any(h.row_key == f.row_key for h in earlier):
-            return replace(f, slug=f"{f.slug}-p{page}", object_name=f"{f.object_name} (page {page})")
+            return replace(f, slug=f"{f.slug}-p{page}", object_name=f"{f.object_name} (page {page})", also_on_page=_page_of(earlier[0]))
         return f
 
     return [apart(f) for f in facts]
@@ -347,7 +320,7 @@ def _merged(facts: list[Fact], note: str, source: str) -> list[Row]:
     rows: dict[tuple, Row] = {}
     for fact in facts:
         row = rows.setdefault(fact.row_key, Row(fact, note, source))
-        if not any(_same_value(fact, seen) for seen in (row.fact, *(o for o, _ in row.others))):
+        if not any(same_value(fact, seen) for seen in (row.fact, *(o for o, _ in row.others))):
             row.others.append((fact, source))
     return list(rows.values())
 
@@ -357,7 +330,7 @@ def _confirm(rows: list[Row], second: list[Fact], ctx: RowContext) -> list[Fact]
     the row of its own object before any other."""
     spare: list[Fact] = []
     for fact in second:  # the same value twice in one reading is one fact
-        if not any(fact.row_key == s.row_key and _same_value(fact, s) for s in spare):
+        if not any(fact.row_key == s.row_key and same_value(fact, s) for s in spare):
             spare.append(fact)
     for same_object in (True, False):
         for row in rows:
@@ -412,14 +385,14 @@ def _compatible(a: Fact, b: Fact) -> bool:
 def _same_figure(a: Fact, b: Fact) -> bool:
     """The same value of the same object on the same page, where at most one has no year."""
     same_year = a.typed.period_end == b.typed.period_end or a.year_missing != b.year_missing
-    if (a.field.field_id, _page_of(a)) != (b.field.field_id, _page_of(b)) or not same_year or not _same_value(a, b):
+    if (a.field.field_id, _page_of(a)) != (b.field.field_id, _page_of(b)) or not same_year or not same_value(a, b):
         return False
     words = [set(f.slug.split("-")) for f in (a, b)]
     return _same_object(a, b) or words[0] <= words[1] or words[1] <= words[0]
 
 
 def _agree(a: Fact, b: Fact) -> bool:
-    if (a.field.field_id, a.typed.period_end, a.answers) != (b.field.field_id, b.typed.period_end, b.answers) or not _same_value(a, b):
+    if (a.field.field_id, a.typed.period_end, a.answers) != (b.field.field_id, b.typed.period_end, b.answers) or not same_value(a, b):
         return False
     return _same_object(a, b) or _same_place(a.citation, b.citation)  # equal values recur between objects: 25 % of two metrics
 
@@ -437,61 +410,32 @@ def _same_place(a: Citation, b: Citation) -> bool:
     return a.grounded and b.grounded and a.doc_id == b.doc_id and a.char_start < b.char_end and b.char_start < a.char_end
 
 
-def _same_value(a: Fact, b: Fact) -> bool:
-    x, y = a.typed.value, b.typed.value
-    if a.field.data_type not in NUMERIC or isinstance(x, str) or isinstance(y, str):
-        return str(x).strip().casefold() == str(y).strip().casefold()
-    if a.typed.canonical_value is not None or b.typed.canonical_value is not None:
-        return _same_amount((a.typed.canonical_value, a.typed.canonical_unit), (b.typed.canonical_value, b.typed.canonical_unit))
-    return _same_amount(_printed(a), _printed(b))
 
 
-def _printed(fact: Fact) -> tuple[float, str | None]:
-    """The printed number after its scale word and its unit; as printed when the scale word is unclear."""
-    unit, raw = fact.printed.unit_text, fact.printed.raw_value_text
-    return printed_amount(float(fact.typed.value), unit, raw) or (float(fact.typed.value), unit)
-
-
-def _same_amount(a: tuple[float | None, str | None], b: tuple[float | None, str | None]) -> bool:
-    return a[0] is not None and b[0] is not None and a[1] == b[1] and math.isclose(a[0], b[0], rel_tol=1e-6)
-
-
-def _are_parts(row: Row) -> bool:
-    """The other values are the parts the row's own value is the sum of: a country's total beside its lines by category."""
-    parts: list[Fact] = []
-    for other, _ in row.others:
-        if not any(_same_value(other, p) for p in parts):
-            parts.append(other)
-    numbers = [f.typed.canonical_value for f in (row.fact, *parts)]
-    return len(parts) > 1 and all(n is not None and n > 0 for n in numbers) and math.isclose(numbers[0], sum(numbers[1:]), rel_tol=1e-6)
-
-
-def _extracted(row: Row, provenance: ProvenanceInfo) -> ExtractedField:
+def _extracted(row: Row, cases: list[SpecialCase], provenance: ProvenanceInfo) -> ExtractedField:
     fact, tv = row.fact, row.fact.typed
     citation = fact.citation
-    if row.label and citation.table_ref is None:  # the quoted line can hold the number without its label
-        citation = citation.model_copy(update={"table_ref": TableRef(table_id=f"page {citation.page}", row_label=row.label)})
-    conflict = bool(row.others) and not row.settled and not _are_parts(row)
+    if (row.label or row.heading) and citation.table_ref is None:  # the quoted line can hold the number without its label
+        citation = citation.model_copy(update={"table_ref": TableRef(table_id=f"page {citation.page}", row_label=row.label, col_label=row.heading)})
     needed = [k for k in fact.unanswered if k not in row.disputed and (k not in OPTIONAL or not row.confirmed)]  # both say that the report does not say it
     problems = [
         (ReasonCode.UNVERIFIED_LIST_ITEM, not row.confirmed and not row.settled, None),
-        (ReasonCode.CONFLICT, conflict, None),
+        (ReasonCode.CONFLICT, row.in_conflict, None),
         (ReasonCode.NOT_GROUNDED, not fact.grounded, "The quote was not found or does not contain the value."),
         (ReasonCode.CITES_EXCLUDED_KEYWORD, contains_phrase(fact.citation.quote, fact.field.exclusion_keywords), None),
         (ReasonCode.CHECK_FAILED, bool(needed), f"The report does not say: {', '.join(needed)}."),
-        (ReasonCode.CHECK_FAILED, row.fits_as is not None, f"The table adds up to its printed total only with {row.fits_as:,g} here." if row.fits_as is not None else None),
-        (ReasonCode.CHECK_FAILED, bool(row.contradicted), " ".join(row.contradicted)),
+        *((KINDS[c.kind].reason, c.needs_person, f"Special case, {KINDS[c.kind].name}: {c.detail}" if c.kind != UNKNOWN else None) for c in cases),
     ]
     reasons = list(dict.fromkeys(code for code, applies, _ in problems if applies))
     settled = ["The table on the page has this value in the row of this name, and none of the others."] if row.settled else []
     notes = [row.note, *settled, *(note for _, applies, note in problems if applies and note), *map(shown, row.footnotes),
-             *(f"Not marked at this number: {problem}" for problem in row.elsewhere), *tv.notes]
+             *(f"Not marked at this number: {problem}" for problem in row.elsewhere), *(n for n in tv.notes if not any(c.needs_person and n in c.detail for c in cases))]
     return ExtractedField(
         field_id=fact.field.field_id, field_name=fact.field.name, value=tv.value, raw_value_text=fact.printed.raw_value_text,
         citations=[citation], confidence=1.0 if row.confirmed or row.settled else 0.5, grounded=fact.grounded,
         alternatives=[Alternative(value=o.typed.value, raw_value_text=o.printed.raw_value_text, source=source, citations=[o.citation])
                       for o, source in row.others],
-        verifier_notes=" ".join(notes), conflicting_sources=conflict,
+        verifier_notes=" ".join(notes), conflicting_sources=row.in_conflict, special_cases=cases,
         review_reasons=[*reasons, *(r for r in tv.reasons if r not in reasons)], provenance=provenance,
         value_state=tv.value_state, unit=tv.unit, canonical_value=tv.canonical_value, canonical_unit=tv.canonical_unit,
         scale_applied=tv.scale_applied, period_text=tv.period_text, period_start=tv.period_start, period_end=tv.period_end,

@@ -272,7 +272,8 @@ describe("the findings book", () => {
   const BOOK: FindingsBook = {
     entries: [kind({}), kind({ field_id: "esg__f2", cause: "value_missed", state: "person", open: 2, settled: 3 })],
     rules: [{ rule_id: "rule_1", kind: "stop_word", word: "cumulative", on: "esg__f1", source: "f1", cases: [], active: true, learned_at: "2026-12-26T00:00:00Z", helped: 4, fired_wrongly: 1 }],
-    open_cases: 3, settled_cases: 3, open_figures: 2, late_figures: 1, updated_at: "2026-12-26T00:00:00Z",
+    open_cases: 3, settled_cases: 3, open_figures: 2, late_figures: 1,
+    special_cases: [{ kind: "unknown", name: "unknown", by_rule: 0, to_person: 2 }, { kind: "unit", name: "a unit or currency to convert", by_rule: 5, to_person: 1 }], updated_at: "2026-12-26T00:00:00Z",
   };
 
   it("says what is open, marks what needs a person and lets one turn a learned rule off", async () => {
@@ -280,6 +281,7 @@ describe("the findings book", () => {
     mount(w);
     const book = await screen.findByRole("region", { name: "Findings book" });
     expect(book.textContent).toContain("3 checked values are open, 3 settled. 2 printed figures have no agreed explanation yet. 1 value was found only when ARP asked again.");
+    expect(book.textContent).toContain("Special cases: 5 settled by a rule, 3 for a person, 2 of these of an unknown kind.");
     const kinds = within(within(book).getByRole("region", { name: "Kinds of error" })).getAllByRole("row");
     expect(kinds[1].textContent).toContain("Rule learned, holds from the next run");
     expect(within(kinds[1]).getByText(/Rule learned/).closest("[data-need]")).toBeNull();

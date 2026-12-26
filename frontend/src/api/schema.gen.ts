@@ -27909,6 +27909,12 @@ export interface components {
              * @default 0
              */
             settled_cases: number;
+            /**
+             * Special Cases
+             * @description The kinds of special case the newest run met, the unknown ones first.
+             * @default []
+             */
+            special_cases: components["schemas"]["SpecialCaseCount"][];
             /** Updated At */
             updated_at?: string | null;
         };
@@ -28740,6 +28746,20 @@ export interface components {
         SourceList: {
             /** Sources */
             sources: components["schemas"]["arp__domains__argus__projects__model__Source"][];
+        };
+        /**
+         * SpecialCaseCount
+         * @description One kind of `arp.extraction.special_cases.KINDS` in the newest run.
+         */
+        SpecialCaseCount: {
+            /** By Rule */
+            by_rule: number;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** To Person */
+            to_person: number;
         };
         /** ProjectThemes */
         ProjectThemes: {

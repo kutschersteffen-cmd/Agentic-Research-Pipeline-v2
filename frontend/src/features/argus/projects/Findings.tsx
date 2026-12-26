@@ -33,10 +33,14 @@ export function Findings({ projectId, canEdit, fieldName }: { projectId: string;
   );
 }
 
-function summary({ open_cases: open, settled_cases: settled, open_figures: figures, late_figures: late }: FindingsBook): string {
+function summary({ open_cases: open, settled_cases: settled, open_figures: figures, late_figures: late, special_cases: cases }: FindingsBook): string {
   const parts = [open === 0 ? "No checked value is open." : `${open} checked ${open === 1 ? "value is" : "values are"} open, ${settled} settled.`];
   if (figures > 0) parts.push(`${figures} printed ${figures === 1 ? "figure has" : "figures have"} no agreed explanation yet.`);
   if (late > 0) parts.push(`${late} ${late === 1 ? "value was" : "values were"} found only when ARP asked again.`);
+  const byRule = cases.reduce((n, c) => n + c.by_rule, 0);
+  const toPerson = cases.reduce((n, c) => n + c.to_person, 0);
+  const unknown = cases.find((c) => c.kind === "unknown")?.to_person ?? 0;
+  if (cases.length > 0) parts.push(`Special cases: ${byRule} settled by a rule, ${toPerson} for a person, ${unknown} of these of an unknown kind.`);
   return parts.join(" ");
 }
 

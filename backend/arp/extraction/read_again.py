@@ -18,8 +18,9 @@ from pydantic import BaseModel, Field
 
 from arp.checks.numeric import candidates
 from arp.extraction.extractor_agent import format_evidence
+from arp.extraction.fact_rows import Fact, Row
 from arp.extraction.object_reading import Answers, FactDraft, ObjectDraft, ObjectQuestion, feature
-from arp.extraction.object_rows import Fact, Row, RowContext
+from arp.extraction.object_rows import RowContext
 from arp.extraction.page_evidence import image_option
 from arp.extraction.page_layout import PageLayout, read_layout
 from arp.extraction.page_rules import answers_said, row_named
