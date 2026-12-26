@@ -138,3 +138,32 @@ year,years,1,duration,0
 years,years,1,duration,0
 month,years,0.08333333333333333,duration,0
 months,years,0.08333333333333333,duration,0
+sqm,m2,1,area,0
+sq m,m2,1,area,0
+sq.m,m2,1,area,0
+sq. m,m2,1,area,0
+m 2,m2,1,area,0
+square metre,m2,1,area,0
+square metres,m2,1,area,0
+square meter,m2,1,area,0
+square meters,m2,1,area,0
+Quadratmeter,m2,1,area,0
+ft2,m2,0.09290304,area,0
+square foot,m2,0.09290304,area,0
+square feet,m2,0.09290304,area,0
+m 3,m3,1,volume,0
+cbm,m3,1,volume,0
+Kubikmeter,m3,1,volume,0
+gallons,m3,0.003785412,volume,1
+TW,MW,1000000,power,0
+MWel,MW,1,power,0
+MWe,MW,1,power,0
+MWp,MW,1,power,1
+kWp,MW,0.001,power,1
+GWp,MW,1000,power,1
+MWac,MW,1,power,0
+MWdc,MW,1,power,1
+tons CO2,tCO2e,1,emissions,1
+tons CO2e,tCO2e,1,emissions,1
+tons of CO2,tCO2e,1,emissions,1
+tons of CO2e,tCO2e,1,emissions,1

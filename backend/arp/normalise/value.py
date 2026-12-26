@@ -34,7 +34,8 @@ _CURRENCY_NAME = re.compile(r"(?:u\.?s\.?\s+)?dollars?|euros?", re.IGNORECASE)
 _SCALE_BEFORE_CURRENCY = re.compile(r"\b([TkKM])(?=€|(?:EUR|USD|GBP|CHF)\b)")  # "TEUR", "T€", "kEUR", "MEUR"
 _SCALE_AFTER_CURRENCY = re.compile(r"([$€£¥]|\b(?:EUR|USD|GBP|CHF))(?=(?:k|m|mn|mm|bn|mio|mrd)\b)", re.IGNORECASE)  # "$M", "€bn"
 _PREFIX_SCALE = {"T": "thousand ", "k": "thousand ", "K": "thousand ", "M": "million "}
-_YEARLY = re.compile(r"\s*(?:/|\bper\b)\s*(?:years?|yr|a|annum)\s*$|[\s,]*(?:\bp\.?\s?a\b\.?|\bannually|\byearly)\s*$", re.IGNORECASE)
+_YEARLY = re.compile(r"\s*(?:/|\b(?:per|pro|par|al|a)\b)\s*(?:years?|yr|y|a|annum|an|année|jahr|año|anno)\s*\.?\s*$|"
+                     r"[\s,]*(?:\bp\.?\s?a\b\.?|\bannually|\byearly|\bjährlich)\s*\.?\s*$", re.IGNORECASE)
 PER_YEAR = "per year"  # the key of `unit_texts` for a field that holds a yearly amount: "tCO2e/year", "MWh p.a." are its tCO2e, MWh
 _PER_UNIT_FIELD = re.compile(r"share|\beps\b|dividend|aktie|\bper\b|price|\barpu\b", re.IGNORECASE)
 

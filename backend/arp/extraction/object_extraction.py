@@ -4,7 +4,7 @@ read them on their own, and returns the rows of every field of the type."""
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sqlalchemy import select
 
@@ -20,7 +20,8 @@ from arp.extraction.object_reading import (
     object_evidence,
     read_objects,
 )
-from arp.extraction.object_rows import RowContext, not_found_row, rows_of
+from arp.extraction.object_rows import RowContext, compared, not_found_row, rows_of
+from arp.extraction.read_again import ROUNDS, ReadAgain, SecondReadAgain, ask, open_points, with_replies
 from arp.job_runtime import run_trace, trace
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import CompanyRef, DocumentChunk, ProvenanceInfo, SourceDocument
@@ -73,10 +74,35 @@ async def extract_object_type(run: ObjectRun, object_type: ObjectType, fields: l
         object_type=object_type, fields={f.field_id: f for f in fields}, known=known, evidence=evidence,
         documents_by_id={d.doc_id: d for d in run.documents}, fuzzy_threshold=run.settings.grounding_fuzzy_threshold,
         fiscal_year_end=run.company.fiscal_year_end, latest_period=max(run.planned_periods, default=None))
+    first, second = await _until_nothing_new(run, question, first, second, context)
     found = await asyncio.to_thread(rows_of, first.objects, second.objects, context, _provenance(run, first, second))
     rows = {f.field_id: [r for r in found if r.field_id == f.field_id]
             or [not_found_row(f, "extraction_failed" if first.failed else "passages_silent")] for f in fields}
     return ObjectResult(rows, [*first.usages, *second.usages], _traces(rows, evidence, first, second))
+
+
+async def _until_nothing_new(
+    run: ObjectRun, question: ObjectQuestion, first: Reading, second: Reading, context: RowContext,
+) -> tuple[Reading, Reading]:
+    """Asks each reader what is still open after comparing the two readings; no point is asked of a reader twice."""
+    if not (first.answered and second.answered):
+        return first, second
+    asked: dict[str, set] = {"extractor": set(), "verifier": set()}
+    for _ in range(ROUNDS):
+        rows = await asyncio.to_thread(compared, first.objects, second.objects, context)
+        points = await asyncio.to_thread(open_points, rows, context)
+        new = {reader: [p for p in points[reader] if p not in asked[reader]] for reader in points}
+        if not any(new.values()):
+            break
+        async with run.limit:
+            (mine, cost), (others, others_cost) = await asyncio.gather(
+                ask(question, new["extractor"], context.evidence, run.llm, ReadAgain),
+                ask(question, new["verifier"], context.evidence, run.second_reader, SecondReadAgain))
+        for reader in asked:
+            asked[reader].update(new[reader])
+        first = replace(first, objects=with_replies(first.objects, mine), usages=[*first.usages, *cost])
+        second = replace(second, objects=with_replies(second.objects, others), usages=[*second.usages, *others_cost])
+    return first, second
 
 
 def _nothing_found(fields: list[FieldDefinition]) -> ObjectResult:

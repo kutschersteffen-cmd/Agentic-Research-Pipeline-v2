@@ -22,6 +22,7 @@ DISTINGUISH: dict[str, tuple[str, ...]] = {  # key -> its allowed answers, in th
     "effect": ("avoided", "stored", "emitted", "enabled"),
     "span": ("year", "total"),
 }
+OPTIONAL = {"timing"}  # what a report often leaves open: a value counts without it, once two readings found nothing about it
 _FREE_ANSWER = re.compile(r"[a-z0-9_]+")
 Query = Annotated[str, StringConstraints(min_length=1)]
 

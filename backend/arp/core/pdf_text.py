@@ -84,10 +84,16 @@ def page_text(page: PageObject) -> str:
 
 def pymupdf_page_text(page: pymupdf.Page) -> str:
     """`page.get_text("text")`, with a gap between a number and a digit raised beside it."""
+    return "".join(pymupdf_blocks(page))
+
+
+def pymupdf_blocks(page: pymupdf.Page) -> list[str]:
+    """The same text, one entry for each block of the page."""
     import pymupdf  # the [parsing] extra; the caller has it, as it has the page
 
-    parts: list[str] = []
+    blocks: list[str] = []
     for block in page.get_text("dict", flags=pymupdf.TEXTFLAGS_TEXT)["blocks"]:
+        parts: list[str] = []
         for line in block["lines"]:
             up = line["dir"][1], -line["dir"][0]  # y grows downwards here
             last: _Glyphs | None = None
@@ -98,7 +104,8 @@ def pymupdf_page_text(page: pymupdf.Page) -> str:
                 parts.append(span["text"])
                 last = glyphs
             parts.append("\n")
-    return "".join(parts)
+        blocks.append("".join(parts))
+    return blocks
 
 
 def _with_restated_font(operations: list) -> Iterator[tuple]:

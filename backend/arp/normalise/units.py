@@ -36,11 +36,29 @@ _DIGITS = str.maketrans("₂²³", "223")
 
 _THOUSANDS = re.compile(r"^([$€£]|[A-Z]{3}) ?['’]?000s?$")  # "€000", "EUR '000"
 # The many spellings of "CO2 equivalent" read as the table's one: "CO2 eq.", "CO2-eq", "CO2 equivalents", "CO2 e".
-_CO2E = re.compile(r"\bCO2[ -]?e(?:q\b\.?|quivalents?\b)?(?![a-z])|(?<=[a-z]CO2)[ -]?e(?:q\b\.?|quivalents?\b)?(?![a-z])", re.IGNORECASE)
+_CO2E = re.compile(r"\bCO2[ -]?e(?:q\b\.?|quivalents?\b|quivalente?s?\b)?(?![a-z])|(?<=[a-z]CO2)[ -]?e(?:q\b\.?|quivalents?\b)?(?![a-z])", re.IGNORECASE)
+
+
+# One gas and one ton, however a report spells them: "CO 2", "tonnes of CO2", "Tonnen CO2", "kgCO2", "t-CO2". Plain "tons" stays as
+# it is: a report from the United States can mean short tons.
+_MASS = {"tonne": "t", "tonnes": "t", "tonnen": "t", "toneladas": "t", "tonnellate": "t", "metric ton": "t", "metric tons": "t", "metric tonne": "t",
+         "metric tonnes": "t", "kilogram": "kg", "kilograms": "kg", "kilogramm": "kg", "kilotonne": "kt", "kilotonnes": "kt", "kilotonnen": "kt",
+         "ktonne": "kt", "ktonnes": "kt", "megatonne": "Mt", "megatonnes": "Mt"}
+_SPACED_CO2 = re.compile(r"\bCO 2(?!\d)")
+_JOIN = r"(?: (?:of|de|di|d['’]) ?|-|\.)"
+_MASS_OF_CO2 = re.compile(
+    rf"\b(?:({'|'.join(sorted(_MASS, key=len, reverse=True))}|(?-i:k?g))(?:{_JOIN}| )?|((?-i:[Mk]?t)){_JOIN})(?=CO2)", re.IGNORECASE)
+_EDGE = re.compile(r"^[-–(\s]+|[-–(,;:\s]+$")
+
+
+def _mass_of_co2(m: re.Match) -> str:
+    mass = m[1] or m[2]
+    return f"{_MASS.get(mass.casefold(), mass)} "
 
 
 def _clean(text: str) -> str:
-    text = re.sub(r"\s+", " ", text.translate(_DIGITS)).strip()
+    text = _EDGE.sub("", re.sub(r"\s+", " ", text.translate(_DIGITS)))
+    text = _MASS_OF_CO2.sub(_mass_of_co2, _SPACED_CO2.sub("CO2", text))
     text = _THOUSANDS.sub(r"thousand \1", text)
     return _CO2E.sub(lambda m: "CO2e" if m[0][:3].upper() == "CO2" else "e", text)
 

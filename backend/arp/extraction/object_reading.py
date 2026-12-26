@@ -8,6 +8,7 @@ import logging
 from dataclasses import dataclass
 
 from pydantic import BaseModel, Field
+from pydantic.json_schema import SkipJsonSchema
 
 from arp.config import Settings
 from arp.extraction.extractor_agent import format_evidence
@@ -53,6 +54,7 @@ class FactDraft(BaseModel):
     page: int | None = Field(default=None, description="The `page` of the block the quote is from.")
     quote: str = Field(default="", description="Verbatim substring of the evidence, at most 30 words.")
     answers: Answers | None = None
+    because: SkipJsonSchema[dict[str, str]] = Field(default_factory=dict)  # distinction -> the words a later answer rests on (`read_again.py`)
 
 
 class ObjectDraft(BaseModel):
@@ -126,7 +128,7 @@ def _search(object_type: ObjectType, documents: list[SourceDocument], settings: 
                              queries=tuple(others), esrs_refs=tuple(object_type.standard_refs), spread=True, best_first=True)
 
 
-def _feature(field: FieldDefinition) -> str:
+def feature(field: FieldDefinition) -> str:
     kind = field.data_type.value + (f" in {field.unit}" if field.unit else "")
     asked = "; ".join(f"{key}: {', '.join(answers)}" for key, answers in field.distinguish.items())
     return "\n".join(line for line in (
@@ -142,7 +144,7 @@ def _prompt(question: ObjectQuestion, evidence: list[DocumentChunk]) -> str:
     return "\n\n".join([
         f"Company: {question.company_name}",
         f"Object type: {t.name}\n{t.description}",
-        "Features:\n" + "\n".join(_feature(f) for f in question.fields),
+        "Features:\n" + "\n".join(feature(f) for f in question.fields),
         year,
         f"Known objects: {', '.join(question.known) or 'none'}",
         f"Evidence:\n{format_evidence(evidence, header=('page', 'doc_type', 'section', 'unit_note'))}"])
