@@ -27380,7 +27380,7 @@ export interface components {
              * Scope
              * @enum {string}
              */
-            scope: "in_scope" | "with_condition" | "silent" | "out_of_scope" | "not_allocated";
+            scope: "in_scope" | "with_condition" | "needs_person" | "silent" | "out_of_scope" | "not_allocated";
             /** Source */
             source: string;
         };

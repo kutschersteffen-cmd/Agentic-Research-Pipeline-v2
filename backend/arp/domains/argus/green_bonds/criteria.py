@@ -80,7 +80,9 @@ def profile(pools: list[tuple[Relation, Pool]], issue_year: int | None, year: in
     label = "eu_factsheet" in said and said["eu_factsheet"].value_text == "met"
     impact = (said["impact"].value_text, None) if "impact" in said else _impact(covering, label, eur_per_unit)
     derived = _derived(covering, impact, label, reviewed="review_after" in said)
-    aligned = "eu_taxonomy" in said and said["eu_taxonomy"].value_text == "met"
+    taxonomy = said.get("eu_taxonomy")
+    # At 85 % aligned the criterion is met, but nobody knows which uses are the other 15 %.
+    aligned = taxonomy is not None and taxonomy.value_text == "met" and (taxonomy.value is None or taxonomy.value >= 100)
     uses = uses_in_scope([f for f in covering.figures if f.field == "use_of_proceeds"], aligned)
     return CriteriaProfile(european_label=label, uses=uses, operating_costs=_operating_costs(covering), criteria=[
         _stated(key, said[key]) if key in said else _criterion(key, *derived.get(key, ("not_verifiable", "The documents read do not say it"))) for key in NAMES])

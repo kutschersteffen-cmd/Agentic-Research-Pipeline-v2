@@ -48,4 +48,4 @@ export const signed = (value: number) => (Math.abs(value) < 0.05 ? "0" : `${valu
 export const rangeText = (low: number, high: number) => (Math.round(100 * low) === Math.round(100 * high) ? `${Math.round(100 * low)} %` : `${Math.round(100 * low)} to ${Math.round(100 * high)} %`);
 
 /** How a standard stands to a use of proceeds. */
-export const SCOPES = { in_scope: "In scope", with_condition: "With a condition", silent: "Not named", out_of_scope: "Out of scope", not_allocated: "Not allocated yet" };
+export const SCOPES = { in_scope: "In scope", with_condition: "With a condition", needs_person: "A person decides", silent: "Not named", out_of_scope: "Out of scope", not_allocated: "Not allocated yet" };

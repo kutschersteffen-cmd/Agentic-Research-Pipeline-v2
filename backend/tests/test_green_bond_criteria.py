@@ -94,3 +94,8 @@ def test_the_part_that_pays_operating_costs_is_shown_with_its_page_and_is_no_cri
 
 def test_operating_costs_stated_for_an_older_bond_do_not_count():
     assert _profile(_figure("operating_costs", 5), relation="older_bond").operating_costs is None
+
+
+@pytest.mark.parametrize(("share", "scope"), [(None, "in_scope"), (100, "in_scope"), (85, "with_condition")])
+def test_uses_count_as_aligned_only_where_the_report_says_so_for_all_of_them(share, scope):
+    assert _profile(WIND, _said("eu_taxonomy", value=share)).uses[0].eu.scope == scope

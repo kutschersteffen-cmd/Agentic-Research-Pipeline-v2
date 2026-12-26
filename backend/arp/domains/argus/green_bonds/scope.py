@@ -1,7 +1,7 @@
 """Whether ICMA's Green Bond Principles and the European Green Bond Standard name a use of proceeds, with the passage that decides it.
 
 ARP goes by the text alone. Where a standard neither names nor excludes a use, it is `silent`: ICMA's list of categories is
-open, so silence is no exclusion. The EU verdict is a comparison for bonds without the European label."""
+open, so silence is no exclusion. Where the name of the use hides what decides, it `needs_person`: ARP never picks the milder reading. The EU verdict is a comparison for bonds without the European label."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from arp.domains.argus.green_bonds.model import Figure
 from arp.domains.argus.green_bonds.shares import NOT_ALLOCATED
 
-Scope = Literal["in_scope", "with_condition", "silent", "out_of_scope", "not_allocated"]
+Scope = Literal["in_scope", "with_condition", "needs_person", "silent", "out_of_scope", "not_allocated"]
 P3, P4 = "Green Bond Principles 2025, p. 3", "Green Bond Principles 2025, p. 4"
 GUIDANCE = "ICMA Guidance Handbook, June 2026, question"
 ART_4, ART_5 = "EU 2023/2631, Art. 4(1)", "EU 2023/2631, Art. 5(1)"
@@ -56,6 +56,8 @@ ICMA: tuple[tuple[str, Verdict], ...] = tuple((pattern, Verdict(scope=scope, rea
     (r"carrying value", "with_condition", "Investors expect actual spending, not the value of assets", f"{GUIDANCE} 2.1.12, p. 13"),
     (r"\bcement|clinker|primary production", "with_condition", "Industry with fossil fuel must disclose more", f"{GUIDANCE} 2.1.18, p. 15"),
     (r"agricultur|farming", "with_condition", "Only environmentally sustainable agriculture", P4),
+    (r"district heat", "with_condition", "Heat from fossil fuel must disclose more; the name does not show the fuel", f"{GUIDANCE} 2.1.18, p. 15"),
+    (r"^pollution prevention\W+(and )?control$", "needs_person", "Only the category is named; it can hold waste to energy and fossil plants", P3),
 ))
 EU: tuple[tuple[str, Verdict], ...] = tuple((pattern, Verdict(scope="out_of_scope", reason=reason, source=source)) for pattern, reason, source in (
     (r"employment|social hous", "A social purpose is no activity of the taxonomy", ART_4),
@@ -65,6 +67,9 @@ EU: tuple[tuple[str, Verdict], ...] = tuple((pattern, Verdict(scope="out_of_scop
     (r"agricultur|farming", "Farming is on no list; at most within the 15 % left open", ART_5),
     (r"\bepc\W+b\b", "Energy class B is not enough: class A or the best 15 % are needed", f"{ART_4}; activity 7.7"),
 ))
+# Asked only where the report does not call the proceeds aligned.
+EU_UNCLEAR = re.compile(r"circular economy adapted|eco-efficient (products|solutions)|^sustainable (products|materials)")
+EU_WHICH_PRODUCT = Verdict(scope="needs_person", reason="Only some products are on a list, such as plastic packaging and electronics", source="EU 2023/2486, Annex II, 1.1 and 1.2")
 TOO_BROAD = Verdict(scope="silent", reason="Described too broadly to match a category", source=P3)
 EU_STATED = Verdict(scope="in_scope", reason="The report calls the proceeds aligned with the taxonomy", source=ART_4)
 EU_OPEN = Verdict(scope="with_condition", reason="Only with proof that the activity meets the taxonomy", source=ART_4)
@@ -74,12 +79,13 @@ def verdicts(use: Figure, taxonomy_met: bool) -> tuple[Verdict, Verdict]:
     """What ICMA and the EU standard say. `taxonomy_met`: the documents call the proceeds as a whole aligned."""
     if use.category == NOT_ALLOCATED:
         return UNALLOCATED
-    name = (use.label or "").lower()
+    name = (use.label or use.category or "").lower()
     icma = _first(ICMA, name)
     if icma is None:
         reason, source = CATEGORIES.get(use.category or "", (None, None))
         icma = Verdict(scope="in_scope", reason=reason, source=source) if reason else TOO_BROAD
-    return icma, _first(EU, name) or (EU_STATED if taxonomy_met else EU_OPEN)
+    unstated = EU_WHICH_PRODUCT if EU_UNCLEAR.search(name) else EU_OPEN
+    return icma, _first(EU, name) or (EU_STATED if taxonomy_met else unstated)
 
 
 def _first(table: tuple[tuple[str, Verdict], ...], name: str) -> Verdict | None:

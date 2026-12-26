@@ -32347,6 +32347,7 @@
       "enum": [
        "in_scope",
        "with_condition",
+       "needs_person",
        "silent",
        "out_of_scope",
        "not_allocated"

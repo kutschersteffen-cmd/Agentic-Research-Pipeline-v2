@@ -1,5 +1,9 @@
 """How a use of proceeds stands to the text of ICMA's principles and of the European Green Bond Standard."""
 
+import json
+import os
+from pathlib import Path
+
 import pytest
 
 from arp.domains.argus.green_bonds.model import Figure
@@ -24,6 +28,12 @@ def _use(label: str | None, category: str | None = "Alternative Energy", value: 
     ("EPC 'A' rated homes", "Green Building", "in_scope", "with_condition"),
     ("Replacement of rolling stock", "Low-carbon Transportation", "in_scope", "with_condition"),
     ("Various", "Mixed", "silent", "with_condition"),
+    ("District heating network", "Energy Efficiency", "with_condition", "with_condition"),
+    ("Pollution Prevention and Control", "Pollution Prevention and Control", "needs_person", "with_condition"),
+    (None, "Pollution Prevention and Control", "needs_person", "with_condition"),
+    ("Pollution prevention and control: waste collection", "Pollution Prevention and Control", "in_scope", "with_condition"),
+    ("Circular economy adapted products and processes", "Circular Economy", "in_scope", "needs_person"),
+    ("Sustainable Products and Materials", "Circular Economy", "with_condition", "needs_person"),
     (None, "Unallocated", "not_allocated", "not_allocated")])
 def test_the_text_of_each_standard_decides(label, category, icma, eu):
     found = verdicts(_use(label, category), taxonomy_met=False)
@@ -42,3 +52,22 @@ def test_projects_with_the_same_verdicts_share_a_row():
 
 def test_uses_without_amounts_have_no_share():
     assert uses_in_scope([_use("Solar", value=None)], taxonomy_met=False)[0].share is None
+
+
+def test_a_report_that_calls_the_proceeds_aligned_answers_which_products_they_are():
+    assert verdicts(_use("Circular economy adapted products", "Circular Economy"), taxonomy_met=True)[1].scope == "in_scope"
+
+
+STRICTNESS = {"in_scope": 0, "with_condition": 1, "needs_person": 1, "silent": 2, "out_of_scope": 3, "not_allocated": 4}
+
+
+@pytest.mark.skipif("ARP_SCOPE_TABLE" not in os.environ, reason="set ARP_SCOPE_TABLE to a table of uses classified by hand")
+def test_no_use_is_judged_milder_than_in_the_table():
+    """The table holds the uses of a real portfolio, so it stays outside the repository."""
+    milder = []
+    for row in json.loads(Path(os.environ["ARP_SCOPE_TABLE"]).read_text()):
+        found = verdicts(_use(row["label"], row["category"]), row["taxonomy_met"])
+        for standard, verdict in zip(("icma", "eu"), found, strict=True):
+            if verdict.scope != "needs_person" and STRICTNESS[verdict.scope] < STRICTNESS[row[standard]]:
+                milder.append((standard, row["category"], row["label"], row[standard], verdict.scope))
+    assert milder == []

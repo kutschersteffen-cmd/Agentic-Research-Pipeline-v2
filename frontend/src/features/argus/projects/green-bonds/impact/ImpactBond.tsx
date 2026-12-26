@@ -91,7 +91,7 @@ function CriterionSource({ criterion: c }: { criterion: Criterion }) {
 }
 
 type UseInScope = NonNullable<BondDetail["criteria"]["uses"]>[number];
-const Verdict = ({ verdict: v }: { verdict: UseInScope["icma"] }) => <td>{SCOPES[v.scope]}<small className="muted gbo-under">{v.reason}</small><small className="muted gbo-under">{v.source}</small></td>;
+const Verdict = ({ verdict: v }: { verdict: UseInScope["icma"] }) => <td><span data-need={v.scope === "needs_person" || undefined}>{SCOPES[v.scope]}</span><small className="muted gbo-under">{v.reason}</small><small className="muted gbo-under">{v.source}</small></td>;
 
 /** What the proceeds pay for, and whether the text of each standard names it. */
 function Uses({ uses }: { uses: UseInScope[] }) {
