@@ -149,6 +149,14 @@ describe("check figures", () => {
     expect(screen.getByRole("link", { name: "Open page 7 at the issuer" })).toBeTruthy();
   });
 
+  it("can be left where scrolling answers with a promise, as in new browsers", async () => {
+    Element.prototype.scrollIntoView = (() => Promise.resolve()) as unknown as Element["scrollIntoView"];
+    open("results?view=check");
+    await screen.findByRole("navigation", { name: "Report pages" });
+    expect(cleanup).not.toThrow();
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+
   it("reads numbers as an English report prints them", () => {
     expect(["1,250.5", "12 000", "-3", "1.2.3", "12 t", ""].map(typedNumber)).toEqual([1250.5, 12000, -3, null, null, null]);
     expect(pagesToCheck([toCheck({ field: "re_capacity" })])[0].tonnes).toBe(0);

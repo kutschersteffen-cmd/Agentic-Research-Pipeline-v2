@@ -91,7 +91,7 @@ function PageCheck({ pages, page, href, onDone }: { pages: PageToCheck[]; page: 
   const [shown, setShown] = useState(page.page);
   const [zoom, setZoom] = useState(START_ZOOM);
   const current = useRef<HTMLAnchorElement>(null);
-  useEffect(() => current.current?.scrollIntoView?.({ block: "nearest" }), []); // the parent starts this anew for every page
+  useEffect(() => { current.current?.scrollIntoView?.({ block: "nearest" }); }, []); // the parent starts this anew for every page
   const at = Math.max(0, page.figures.findIndex((f) => f.ref === ref));
   const figure = page.figures[at];
   const open = openOf(page);
