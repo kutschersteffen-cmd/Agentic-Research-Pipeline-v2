@@ -67,6 +67,7 @@ class PageLayout:
     signs: list[Word] = field(default_factory=list)  # the footnote marks, each where it stands
     notes: dict[str, Note] = field(default_factory=dict)  # mark -> the note at the foot of the page
     height: float = 0.0
+    parsed: str = ""  # the page's text from the PDF parser, whose Markdown tables are a second reading of its rows
     before: Callable[[], PageLayout | None] = field(default=lambda: None, repr=False)  # the page before, for a table that goes on
 
     def table(self) -> list[list[str]]:
@@ -77,9 +78,10 @@ class PageLayout:
 
     def named_rows(self) -> list[tuple[list[str], list[str]]]:
         """Each row with numbers: every way to read its name, and its cells. A long name is broken into lines, and the numbers
-        stand beside one of them, so the name can go on in the lines above and below that hold no number."""
+        stand beside one of them, so the name can go on in the lines above and below that hold no number. The parser's tables
+        add their rows: it knows merged cells and drawn lines, and fails on other tables than the places of the words do."""
         rows = [(row[0], [c for c in row[1:] if c]) for row in self.table()]
-        named = []
+        named = _rows_in_markdown(self.parsed)
         for i, (name, cells) in enumerate(rows):
             if cells:
                 above = _names_only(rows[max(0, i - NAME_LINES):i][::-1])[::-1]
@@ -145,8 +147,9 @@ class PageLayout:
         return top
 
 
-def read_layout(path: str | None, page: int) -> PageLayout | None:
-    """The layout of the 1-indexed page; None when there is no such page or no way to read it. Blocking."""
+def read_layout(path: str | None, page: int, parsed: str = "") -> PageLayout | None:
+    """The layout of the 1-indexed page, with its text from the parser when the caller has it; None when there is no such page
+    or no way to read it. Blocking."""
     if not path or not path.lower().endswith(".pdf") or not Path(path).is_file():
         return None
     try:
@@ -156,6 +159,7 @@ def read_layout(path: str | None, page: int) -> PageLayout | None:
             layout = _layout(pdf[page - 1]) if 1 <= page <= len(pdf) else None
         if layout:
             layout.before = functools.partial(read_layout, path, page - 1)
+            layout.parsed = parsed
         return layout
     except Exception:  # noqa: BLE001 -- a second look at the page: without it the value keeps the checks it has
         logger.warning("the layout of page %d of %s is not known", page, path, exc_info=True)
@@ -284,6 +288,18 @@ def _in_columns(row: list[Word], columns: list[tuple[float, float]]) -> list[str
         at = best + 1 if shared > 0 else sum(right < c.x0 for _, right in columns)
         cells[at] = f"{cells[at]} {c.text}".strip()
     return cells
+
+
+def _rows_in_markdown(text: str) -> list[tuple[list[str], list[str]]]:
+    """The rows of a text's pipe tables: the first cell with words names a row, the cells after it are its numbers."""
+    named = []
+    for line in text.splitlines():
+        if line.lstrip().startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            at = next((i for i, c in enumerate(cells) if re.search(r"[^\W\d_]{2}", c)), None)
+            if at is not None and (after := [c for c in cells[at + 1:] if c]):
+                named.append(([cells[at]], after))
+    return named
 
 
 def _names_only(rows: list[tuple[str, list[str]]]) -> list[str]:

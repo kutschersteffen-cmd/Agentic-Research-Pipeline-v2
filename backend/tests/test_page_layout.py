@@ -92,6 +92,14 @@ def test_only_a_row_of_exactly_this_name_prints_the_value(report):
     assert row_prints(layout, "Solar", 310) and row_prints(layout, "SOLAR", 9500) and not row_prints(layout, "Solar", 90)
 
 
+def test_the_parsers_table_is_a_second_reading_of_the_rows(report):
+    parsed = "Results\n\n| Category | Region | tCO2e |\n|---|---|---|\n| Clean transport and storage | | 2,838 |\n| 1 | Water | 77 |\nHeat | 55 |"
+    layout = read_layout(report(*_table()), 1, parsed)
+    assert row_prints(layout, "Clean transport and storage", 2838) and row_prints(layout, "Water", 77)
+    assert row_prints(layout, "Solar", 310)  # the rows found by place stay
+    assert not row_prints(layout, "Water", 2838) and not row_prints(layout, "Heat", 55)  # another row, and no table
+
+
 AMOUNT = FieldDefinition(field_id="amount", name="amount", description="d", data_type="currency_amount", unit="EUR", extraction_instructions="i",
                          object_type="use", distinguish={"level": ["portfolio"], "span": ["year", "total"]})
 

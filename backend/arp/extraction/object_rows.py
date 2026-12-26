@@ -14,6 +14,7 @@ from pathlib import Path
 
 from arp.checks.numeric import candidates
 from arp.extraction.object_reading import FactDraft, ObjectDraft
+from arp.extraction.page_evidence import page_text
 from arp.extraction.page_layout import Note, PageLayout, read_layout
 from arp.extraction.page_rules import contradictions, notes_as_texts, page_answers, row_prints, shown
 from arp.extraction.table_sums import misread_rows, printed_numbers
@@ -150,7 +151,8 @@ def _check_pages(rows: list[Row], documents_by_id: dict[str, SourceDocument], ev
     """Reads the layout of each value's page for its footnotes and, where the readings differ, for the table's own answer."""
     @functools.cache
     def layout_of(doc_id: str, page: int | None) -> PageLayout | None:
-        return read_layout(documents_by_id[doc_id].local_path, page) if page else None
+        doc = documents_by_id[doc_id]
+        return read_layout(doc.local_path, page, page_text(doc, page)) if page else None
 
     def printed(name: str, fact: Fact) -> bool:
         layout = layout_of(fact.citation.doc_id, fact.citation.page)
@@ -268,7 +270,7 @@ def _by_row(cite: Citation, draft: FactDraft, name: str, block: DocumentChunk, d
     if type(draft.value) not in (int, float):
         return None
     at = next((m for m in _WORD.finditer(block.text) if any(math.isclose(abs(draft.value), abs(n), rel_tol=1e-9) for n in candidates(m[0]))), None)
-    layout = read_layout(doc.local_path, block.page) if at else None
+    layout = read_layout(doc.local_path, block.page, page_text(doc, block.page)) if at and block.page else None
     return _cited_at(cite, at, block, doc, 1.0) if layout and row_prints(layout, name, draft.value) else None
 
 

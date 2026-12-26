@@ -135,6 +135,12 @@ def _page_texts(doc: SourceDocument) -> list[str]:
     return [doc.full_text[start:end] for start, end in zip(bounds, bounds[1:], strict=False)]
 
 
+def page_text(doc: SourceDocument, page: int) -> str:
+    """What the parser read on the 1-indexed page; empty without pages."""
+    texts = _page_texts(doc) if doc.page_breaks else []
+    return texts[page - 1] if 1 <= page <= len(texts) else ""
+
+
 def _figure_pages(doc: SourceDocument) -> set[int]:
     bounds = [0, *page_starts(doc), len(doc.full_text)]
     texts = {p: doc.full_text[bounds[p - 1]:bounds[p]] for p in range(1, len(bounds))}
