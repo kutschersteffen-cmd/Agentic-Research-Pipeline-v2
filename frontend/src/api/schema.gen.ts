@@ -26967,6 +26967,12 @@ export interface components {
             european_label: boolean;
             /** @description Null when no report read says anything about it. */
             operating_costs?: components["schemas"]["OperatingCosts"] | null;
+            /**
+             * Uses
+             * @description What the proceeds pay for, against the text of both standards.
+             * @default []
+             */
+            uses: components["schemas"]["UseInScope"][];
         };
         /** Criterion */
         Criterion: {
@@ -27350,6 +27356,33 @@ export interface components {
             then: "counts" | "own_line" | "stays_out";
             /** When */
             when: string;
+        };
+        /** UseInScope */
+        UseInScope: {
+            eu: components["schemas"]["Verdict"];
+            icma: components["schemas"]["Verdict"];
+            /**
+             * Name
+             * @description The category, or the name in the report where only one use falls under it.
+             */
+            name: string;
+            /**
+             * Share
+             * @description Part of the proceeds the report splits; null when it gives no amounts.
+             */
+            share: number | null;
+        };
+        /** Verdict */
+        Verdict: {
+            /** Reason */
+            reason: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "in_scope" | "with_condition" | "silent" | "out_of_scope" | "not_allocated";
+            /** Source */
+            source: string;
         };
         /** AddedList */
         AddedList: {

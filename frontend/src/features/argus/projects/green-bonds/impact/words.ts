@@ -46,3 +46,6 @@ export const millions = (value: number) => `${(value / 1e6).toLocaleString("en-U
 export const signed = (value: number) => (Math.abs(value) < 0.05 ? "0" : `${value > 0 ? "+" : "−"}${amountText(Math.abs(value))}`);
 /** `22 to 26 %`, or one figure where both ends round to the same. */
 export const rangeText = (low: number, high: number) => (Math.round(100 * low) === Math.round(100 * high) ? `${Math.round(100 * low)} %` : `${Math.round(100 * low)} to ${Math.round(100 * high)} %`);
+
+/** How a standard stands to a use of proceeds. */
+export const SCOPES = { in_scope: "In scope", with_condition: "With a condition", silent: "Not named", out_of_scope: "Out of scope", not_allocated: "Not allocated yet" };

@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from arp.domains.argus.green_bonds.calculation import not_counted
 from arp.domains.argus.green_bonds.model import MEASURES, Figure, Pool, Relation, Rules
+from arp.domains.argus.green_bonds.scope import UseInScope, uses_in_scope
 from arp.domains.argus.green_bonds.shares import NOT_ALLOCATED, uses_of
 
 FIELD = "criterion"
@@ -67,6 +68,7 @@ class CriteriaProfile(BaseModel):
     european_label: bool = Field(description="The bond is a European Green Bond; without the label the EU criteria are only a comparison.")
     criteria: list[Criterion]
     operating_costs: OperatingCosts | None = Field(default=None, description="Null when no report read says anything about it.")
+    uses: list[UseInScope] = Field(default=[], description="What the proceeds pay for, against the text of both standards.")
 
 
 def profile(pools: list[tuple[Relation, Pool]], issue_year: int | None, year: int, eur_per_unit: dict[str, float]) -> CriteriaProfile:
@@ -78,7 +80,9 @@ def profile(pools: list[tuple[Relation, Pool]], issue_year: int | None, year: in
     label = "eu_factsheet" in said and said["eu_factsheet"].value_text == "met"
     impact = (said["impact"].value_text, None) if "impact" in said else _impact(covering, label, eur_per_unit)
     derived = _derived(covering, impact, label, reviewed="review_after" in said)
-    return CriteriaProfile(european_label=label, operating_costs=_operating_costs(covering), criteria=[
+    aligned = "eu_taxonomy" in said and said["eu_taxonomy"].value_text == "met"
+    uses = uses_in_scope([f for f in covering.figures if f.field == "use_of_proceeds"], aligned)
+    return CriteriaProfile(european_label=label, uses=uses, operating_costs=_operating_costs(covering), criteria=[
         _stated(key, said[key]) if key in said else _criterion(key, *derived.get(key, ("not_verifiable", "The documents read do not say it"))) for key in NAMES])
 
 

@@ -31422,6 +31422,15 @@
        }
       ],
       "description": "Null when no report read says anything about it."
+     },
+     "uses": {
+      "default": [],
+      "description": "What the proceeds pay for, against the text of both standards.",
+      "items": {
+       "$ref": "#/components/schemas/UseInScope"
+      },
+      "title": "Uses",
+      "type": "array"
      }
     },
     "required": [
@@ -32291,6 +32300,71 @@
      "source"
     ],
     "title": "Rule",
+    "type": "object"
+   },
+   "UseInScope": {
+    "properties": {
+     "eu": {
+      "$ref": "#/components/schemas/Verdict"
+     },
+     "icma": {
+      "$ref": "#/components/schemas/Verdict"
+     },
+     "name": {
+      "description": "The category, or the name in the report where only one use falls under it.",
+      "title": "Name",
+      "type": "string"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Part of the proceeds the report splits; null when it gives no amounts.",
+      "title": "Share"
+     }
+    },
+    "required": [
+     "name",
+     "share",
+     "icma",
+     "eu"
+    ],
+    "title": "UseInScope",
+    "type": "object"
+   },
+   "Verdict": {
+    "properties": {
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "scope": {
+      "enum": [
+       "in_scope",
+       "with_condition",
+       "silent",
+       "out_of_scope",
+       "not_allocated"
+      ],
+      "title": "Scope",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "scope",
+     "reason",
+     "source"
+    ],
+    "title": "Verdict",
     "type": "object"
    },
    "AddedList": {

@@ -6,7 +6,7 @@ import { SearchList } from "../../SearchList";
 import { SumLines, SumPages } from "./Calculation";
 import { useBond, useImpact, useSums, type BondDetail, type Criterion, type ReportedFigure } from "./impactApi";
 import { listHref, type Chosen } from "./ListPicker";
-import { amountText, CRITERION_STATUS, fieldName, LEVELS, MEASURES, millions, partName, shareText, STATES } from "./words";
+import { amountText, CRITERION_STATUS, fieldName, LEVELS, MEASURES, millions, partName, SCOPES, shareText, STATES } from "./words";
 
 const isMoney = (f: ReportedFigure) => /^[A-Z]{3}$/.test(f.unit ?? "");
 function valueText(f: ReportedFigure): string {
@@ -90,6 +90,32 @@ function CriterionSource({ criterion: c }: { criterion: Criterion }) {
   return <>{c.said_by!.charAt(0).toUpperCase() + c.said_by!.slice(1)}, {c.document_url ? <a href={c.document_url} target="_blank" rel="noreferrer">{page}</a> : page}<small className="muted gbo-under">“{c.quote}” {c.document}</small></>;
 }
 
+type UseInScope = NonNullable<BondDetail["criteria"]["uses"]>[number];
+const Verdict = ({ verdict: v }: { verdict: UseInScope["icma"] }) => <td>{SCOPES[v.scope]}<small className="muted gbo-under">{v.reason}</small><small className="muted gbo-under">{v.source}</small></td>;
+
+/** What the proceeds pay for, and whether the text of each standard names it. */
+function Uses({ uses }: { uses: UseInScope[] }) {
+  if (!uses.length) return null;
+  return (
+    <section aria-label="Uses of the proceeds">
+      <h3 className="aprj-sub">Uses of the proceeds against the standards</h3>
+      <p className="muted">ICMA’s list is open: “not named” is no exclusion.</p>
+      <table className="plain-table gbi-criteria">
+        <thead><tr><th scope="col">Use</th><th scope="col">ICMA</th><th scope="col">EU standard</th></tr></thead>
+        <tbody>
+          {uses.map((u) => (
+            <tr key={`${u.name} ${u.icma.reason} ${u.eu.reason}`}>
+              <td>{partName(u.name)}{u.share !== null && <small className="muted gbo-under">{shareText(u.share)} of the proceeds</small>}</td>
+              <Verdict verdict={u.icma} />
+              <Verdict verdict={u.eu} />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 /** Which part of the proceeds pays running costs instead of assets, as far as the report says. */
 function OperatingCosts({ stated }: { stated: BondDetail["criteria"]["operating_costs"] }) {
   const page = stated && `page ${stated.page}`;
@@ -111,6 +137,7 @@ function Criteria({ profile }: { profile: BondDetail["criteria"] }) {
       <h2 id="gbi-criteria" className="aprj-sub">Green bond criteria</h2>
       <CriteriaTable title="ICMA Green Bond Principles" criteria={of("icma")} />
       <CriteriaTable title="European Green Bond Standard" note={profile.european_label ? "The bond is a European Green Bond" : "Comparison only: the bond does not have the European label"} criteria={of("eu")} />
+      <Uses uses={profile.uses ?? []} />
       <OperatingCosts stated={profile.operating_costs} />
     </section>
   );
