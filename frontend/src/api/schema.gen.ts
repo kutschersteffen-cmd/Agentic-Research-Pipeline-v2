@@ -26980,6 +26980,38 @@ export interface components {
             };
         };
         /**
+         * DerivedFigure
+         * @description A figure over several years, divided by the years of its period. The report does not state the yearly value.
+         */
+        DerivedFigure: {
+            /**
+             * Amount
+             * @description Tonnes a year for the nominal held.
+             */
+            amount: number;
+            /** Bond */
+            bond: string;
+            /** Document */
+            document: string;
+            /** Label */
+            label: string | null;
+            /** Page */
+            page: number;
+            /** Ref */
+            ref: string;
+            /** Security Id */
+            security_id: string;
+            /**
+             * Stated
+             * @description As the report gives it, for the whole period.
+             */
+            stated: number;
+            /** Yearly */
+            yearly: number;
+            /** Years */
+            years: number;
+        };
+        /**
          * ImpactResult
          * @description What a portfolio's green bonds achieve on one date.
          */
@@ -26992,6 +27024,12 @@ export interface components {
             by_level: components["schemas"]["LevelTotal"][];
             /** By State */
             by_state: components["schemas"]["StateCount"][];
+            /**
+             * Derived
+             * @description Avoided CO2 a year derived from figures over several years; in no total.
+             * @default []
+             */
+            derived: components["schemas"]["DerivedFigure"][];
             /** Portfolio */
             portfolio: string;
             /** Portfolio Id */

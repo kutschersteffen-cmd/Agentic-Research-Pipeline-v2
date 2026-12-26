@@ -143,6 +143,21 @@ class StateCount(BaseModel):
     share_of_volume: float
 
 
+class DerivedFigure(BaseModel):
+    """A figure over several years, divided by the years of its period. The report does not state the yearly value."""
+
+    security_id: str
+    bond: str
+    ref: str
+    label: str | None
+    stated: float = Field(description="As the report gives it, for the whole period.")
+    years: float
+    yearly: float
+    amount: float = Field(description="Tonnes a year for the nominal held.")
+    document: str
+    page: int
+
+
 class PortfolioPart(BaseModel):
     name: str
     share_of_volume: float
@@ -162,3 +177,4 @@ class ImpactResult(BaseModel):
     uses: list[PortfolioPart]
     regions: list[PortfolioPart]
     bonds: list[BondResult]
+    derived: list[DerivedFigure] = Field(default=[], description="Avoided CO2 a year derived from figures over several years; in no total.")

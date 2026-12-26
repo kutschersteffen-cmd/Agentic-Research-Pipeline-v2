@@ -166,6 +166,16 @@ describe("overview of a dated list", () => {
     expect(await screen.findByRole("link", { name: "See the changes" })).toBeTruthy();
   });
 
+  it("shows a derived yearly value beside the result, not in it", async () => {
+    IMPACT.derived = [{ security_id: "b", bond: "Beta 2031", ref: "f9", label: "Recycled material, 2022-2025", stated: 4000, years: 4, yearly: 1000, amount: 50, document: "beta.pdf", page: 4 }];
+    open("");
+    const derived = await screen.findByRole("region", { name: "Derived, not in the total" });
+    expect(derived.textContent).toContain("50 t a year.");
+    expect(within(derived).getByRole("row", { name: /Beta 2031.*4,000.*4.*50/ })).toBeTruthy();
+    expect(screen.getByLabelText("Key figures").textContent).toContain("Avoided CO₂, t a year100");
+    IMPACT.derived = [];
+  });
+
   it("says a measure no report gives is not reported, never zero", async () => {
     open("");
     const row = (await screen.findByText("Energy saved")).closest("tr")!;

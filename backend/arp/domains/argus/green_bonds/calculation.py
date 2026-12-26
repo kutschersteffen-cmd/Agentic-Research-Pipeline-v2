@@ -11,11 +11,13 @@ import re
 from collections import defaultdict
 
 from arp.domains.argus.green_bonds.checks import MILLION, doubts, tonnes_per_million
+from arp.domains.argus.green_bonds.derived import derived_of
 from arp.domains.argus.green_bonds.model import (
     MEASURES,
     BondResult,
     BondState,
     CalculationInput,
+    DerivedFigure,
     Figure,
     ImpactResult,
     LevelTotal,
@@ -150,6 +152,18 @@ def _bond(position: Position, data: CalculationInput) -> BondResult:
     return result
 
 
+def _derived(bonds: list[BondResult], data: CalculationInput) -> list[DerivedFigure]:
+    """Only of bonds that have no avoided CO2 in the total, so nobody adds up two answers about the same money."""
+    positions = {p.security_id: p for p in data.positions}
+    out: list[DerivedFigure] = []
+    for bond in bonds:
+        position, rate = positions[bond.security_id], data.eur_per_unit.get(bond.currency)
+        covering = [data.pools[link.pool_id] for link in position.pools if link.relation == "covers"]
+        if rate and bond.state != "counted":
+            out += next((found for p in covering if (found := derived_of(p, position, position.nominal * rate, data))), [])
+    return out
+
+
 def _total(bonds: list[BondResult], measure: Measure, volume_eur: float) -> Total:
     found = [(b.share_of_volume, b.measures[measure]) for b in bonds if measure in b.measures]
     amount = sum(m.amount for _, m in found)
@@ -187,4 +201,4 @@ def calculate(data: CalculationInput) -> ImpactResult:
     return ImpactResult(
         portfolio_id=data.portfolio_id, portfolio=data.portfolio, as_of_date=data.as_of_date, volume_eur=data.volume_eur, rules=data.rules,
         totals={m: _total(bonds, m, data.volume_eur) for m in MEASURES}, by_level=_by_level(bonds), by_state=_by_state(bonds),
-        uses=_shares(bonds, "uses"), regions=_shares(bonds, "regions"), bonds=bonds)
+        uses=_shares(bonds, "uses"), regions=_shares(bonds, "regions"), bonds=bonds, derived=_derived(bonds, data))

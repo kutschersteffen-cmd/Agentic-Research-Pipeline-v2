@@ -31552,6 +31552,74 @@
     "title": "BondResult",
     "type": "object"
    },
+   "DerivedFigure": {
+    "description": "A figure over several years, divided by the years of its period. The report does not state the yearly value.",
+    "properties": {
+     "amount": {
+      "description": "Tonnes a year for the nominal held.",
+      "title": "Amount",
+      "type": "number"
+     },
+     "bond": {
+      "title": "Bond",
+      "type": "string"
+     },
+     "document": {
+      "title": "Document",
+      "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "ref": {
+      "title": "Ref",
+      "type": "string"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     },
+     "stated": {
+      "description": "As the report gives it, for the whole period.",
+      "title": "Stated",
+      "type": "number"
+     },
+     "yearly": {
+      "title": "Yearly",
+      "type": "number"
+     },
+     "years": {
+      "title": "Years",
+      "type": "number"
+     }
+    },
+    "required": [
+     "security_id",
+     "bond",
+     "ref",
+     "label",
+     "stated",
+     "years",
+     "yearly",
+     "amount",
+     "document",
+     "page"
+    ],
+    "title": "DerivedFigure",
+    "type": "object"
+   },
    "ImpactResult": {
     "description": "What a portfolio's green bonds achieve on one date.",
     "properties": {
@@ -31578,6 +31646,15 @@
        "$ref": "#/components/schemas/StateCount"
       },
       "title": "By State",
+      "type": "array"
+     },
+     "derived": {
+      "default": [],
+      "description": "Avoided CO2 a year derived from figures over several years; in no total.",
+      "items": {
+       "$ref": "#/components/schemas/DerivedFigure"
+      },
+      "title": "Derived",
       "type": "array"
      },
      "portfolio": {

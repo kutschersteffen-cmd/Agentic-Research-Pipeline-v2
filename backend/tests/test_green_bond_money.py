@@ -56,3 +56,12 @@ def test_a_line_of_the_list_that_cannot_be_right(changes, doubt):
     data.positions[0] = data.positions[0].model_copy(update={"issue_size": 500e6, **changes})
     found = position_doubt(data.positions[0], RATES)
     assert (doubt in found if doubt else found is None) and calculate(data).bonds[0].list_doubt == found
+
+
+def test_regions_and_percentages_never_add_up_to_more_than_the_whole():
+    region = lambda value, ref, unit="EUR": _money("project_region", value, ref, unit)  # noqa: E731
+    total = _money("pool_amount", 100e6, "total")
+    assert _doubts(total, region(60e6, "de"), region(20e6, "fr")) == {}  # a report may name the main regions only
+    assert set(_doubts(total, region(60e9, "de"), region(20e6, "fr"))) == {"de", "fr"}
+    assert set(_doubts(region(80, "de", "pct"), region(40, "fr", "pct"))) == {"de", "fr"}
+    assert _doubts(region(80, "de", "pct"), region(20, "fr", "pct")) == {}

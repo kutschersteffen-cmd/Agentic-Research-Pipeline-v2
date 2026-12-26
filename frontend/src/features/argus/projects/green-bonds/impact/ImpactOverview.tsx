@@ -89,6 +89,31 @@ function Gaps({ project, chosen, states }: { project: Project; chosen: Chosen; s
   );
 }
 
+/** Averages ARP worked out from figures over several years: beside the result, never in it. */
+function Derived({ figures }: { figures: NonNullable<Impact["derived"]> }) {
+  if (figures.length === 0) return null;
+  return (
+    <section aria-labelledby="gbi-derived">
+      <h2 id="gbi-derived" className="aprj-sub">Derived, not in the total</h2>
+      <p>
+        <span className="mono">{amountText(figures.reduce((sum, f) => sum + f.amount, 0))}</span> t a year. These reports state figures for several years; ARP divided them by the
+        years of the printed period.
+      </p>
+      <table className="plain-table">
+        <thead><tr><th scope="col">Bond</th><th scope="col" className="gbo-num">In the report</th><th scope="col" className="gbo-num">Years</th><th scope="col" className="gbo-num">t a year</th></tr></thead>
+        <tbody>
+          {figures.map((f) => (
+            <tr key={`${f.security_id}:${f.ref}`}>
+              <td>{f.bond}<small className="muted gbo-under">{f.label}, page {f.page}</small></td>
+              <td className="mono gbo-num">{amountText(f.stated)}</td><td className="mono gbo-num">{f.years}</td><td className="mono gbo-num">{amountText(f.amount)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 function SinceLast({ project, chosen, before }: { project: Project; chosen: Chosen; before: string }) {
   const { data } = useChanges(chosen.portfolio.portfolio_id, before, chosen.day);
   if (!data) return null;
@@ -139,6 +164,7 @@ function Result({ project, chosen }: { project: Project; chosen: Chosen }) {
         <Gaps project={project} chosen={chosen} states={data.by_state} />
         <div className="gbi-stack"><Levels levels={data.by_level} /><OtherMeasures totals={data.totals} /></div>
       </div>
+      <Derived figures={data.derived ?? []} />
       <div className="gbi-two">
         <Shares id="gbi-uses" title="Use of proceeds" parts={data.uses} note="Share of the portfolio. Bonds whose report gives no split are left out." />
         <Shares id="gbi-regions" title="Regions" parts={data.regions} note="Share of the portfolio, by where the projects are." />

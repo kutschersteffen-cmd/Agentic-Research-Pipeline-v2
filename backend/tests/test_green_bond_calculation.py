@@ -7,6 +7,7 @@ from pydantic import ValidationError
 
 from arp.domains.argus.green_bonds.calculation import calculate, not_counted, why_not_counted
 from arp.domains.argus.green_bonds.comparison import compare
+from arp.domains.argus.green_bonds.derived import years_of
 from arp.domains.argus.green_bonds.list_file import rates_from_prices, read_list
 from arp.domains.argus.green_bonds.model import BondPool, CalculationInput, Figure, Pool, Position, Rules
 from arp.domains.argus.green_bonds.package import BondEntry
@@ -163,3 +164,29 @@ def test_a_list_file_names_the_missing_column_and_the_wrong_row():
         read_list([(2, _row()), (3, _row(ISIN="US0378331006"))])
     with pytest.raises(Invalid, match="no rows"):
         read_list([])
+
+
+@pytest.mark.parametrize(("text", "years"), [
+    ("cumulative 2022-2025", 4), ("purchases 23 Feb 2021 to 31 Mar 2023", 2.1), ("over a lifetime of 25 years", 25), ("over the entire period", None),
+    ("in 2024", None), ("2022-2025, then 2026-2030", None), ("installed 3 years ago", None)])
+def test_the_years_of_a_figure_come_from_its_printed_period(text, years):
+    assert years_of(text) == years
+
+
+def test_a_yearly_value_is_derived_from_a_period_and_stays_out_of_the_total():
+    whole = calculate(_input([_figure(value=4000, yearly=False, label="cumulative 2022-2025")]))
+    [derived] = whole.derived
+    yearly = calculate(_input([_figure(value=1000)]))
+    assert derived.amount == pytest.approx(yearly.totals["ghg_avoided"].amount) and (derived.years, derived.yearly) == (4, 1000)
+    assert whole.totals["ghg_avoided"].amount == 0 and yearly.derived == []
+
+
+@pytest.mark.parametrize("changes", [
+    {"label": "over the entire period"}, {"whole_project": True, "financing_share": None}, {"value": 4e12}, {"reference_amount": None}])
+def test_nothing_is_derived_without_a_period_a_share_or_a_believable_value(changes):
+    figure = _figure(**{"value": 4000, "yearly": False, "label": "cumulative 2022-2025", **changes})
+    assert calculate(_input([figure])).derived == []
+
+
+def test_nothing_is_derived_for_a_bond_that_has_a_yearly_figure():
+    assert calculate(_input([_figure(), _figure(ref="period", value=4000, yearly=False, label="cumulative 2022-2025")])).derived == []
