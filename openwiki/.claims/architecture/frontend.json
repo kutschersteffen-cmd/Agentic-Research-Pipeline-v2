@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0fa90e26a05ff0220a9877ef9317d2fca5262b1b8e0523a34254205c1ab08f0c",
+  "pageVersion": "sha256:90fa436379d3a5574d5390418c451fb7ef5597cdaab8dc07aff4ed12c1c90f55",
   "claims": [
     {
       "id": "claim_fec9aebd937a43e785735329380e42a7",
-      "statement": "The frontend uses the URL hash as the source of truth for navigation: parsePath maps #/<tab>/<params> to a TABS id, falls back to home for unknown tabs, and a navigation the open screen refuses through canLeave is undone with a replace navigation; on Proxy Desk a change of the query asks too.",
+      "statement": "The frontend uses the URL hash as the source of truth for navigation: parsePath maps #/<tab>/<params> to a TABS id and falls back to home for unknown tabs; when the open screen refuses a navigation through canLeave, a refused Back or Forward steps back to the shown history entry and any other move is undone with a replace navigation; on Proxy Desk a change of the query asks too.",
       "evidence": [
         {
-          "resource": "repo://frontend/src/App.tsx#L114-L125",
-          "version": "repo-lines-v1:sha256:f3cb2896680ff6fcaa68e4b270248c72945b6e15c95b7cecc461dfcea448a1a3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkMWQxMmU1ZTI0ZDIwZjQ1MWI2N2E5YjliNjEzM2VkNjJlYzdjMGY0MDU5NmY5YWZmMTI1ZjQzZTlmYThjY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxYzZmYzg1ZTQ1NGFmMjhmYmJjNjE0MmFjYzA2NmM4MDM4YjBiNjM1Yzk5NThjZDllMWJhNWQ1YTU2OGZmODcifQ"
+          "resource": "repo://frontend/src/App.tsx#L110-L124",
+          "version": "repo-lines-v1:sha256:5eba9abc52cfb4d936934aeb892d5ee0219b5b80fa1e58f57668128e2754a37d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkMWQxMmU1ZTI0ZDIwZjQ1MWI2N2E5YjliNjEzM2VkNjJlYzdjMGY0MDU5NmY5YWZmMTI1ZjQzZTlmYThjY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxYzZmYzg1ZTQ1NGFmMjhmYmJjNjE0MmFjYzA2NmM4MDM4YjBiNjM1Yzk5NThjZDllMWJhNWQ1YTU2OGZmODcifQ"
         },
         {
-          "resource": "repo://frontend/src/App.tsx#L139-L164",
-          "version": "repo-lines-v1:sha256:fd224d5ee806e5616bd3b92886b7587c929806c68462fc19d3f486fa4341267c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2ODhlNTY1OWM5N2ExZTNjOGI4NjViODI3NmI0MTEzZDU4MTJmNmNjNjBjMDZlNGQ5M2ZmODQwOGU2ODI1NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5OGU2MDgwN2QzYzEwZDI5M2ZhYjU2ZGZlM2UzOWJkMjcxZjRjMjcyNzQ5ZWM2MmM3ZjI0YjNmZDI0MTYxODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjliN2NiOTExOWQyMWM0ODNiY2ExYzRiYjQ2MWU4ZjFkZGE5YzhmMWQyN2ZjMGM1ZDZmYjk0N2U2MTAxMjg2N2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyYzIxYWIxNzAwNzIyNDA5ZjA3NjRjMTRkNTcwMjM5YTM1ZTM3NTc4MDA5YzNmNWI1MjY2ZjcyNWNjYWI5ZGEifQ"
+          "resource": "repo://frontend/src/App.tsx#L144-L177",
+          "version": "repo-lines-v1:sha256:90c52bfc45a048b632a401fc3294ddf33665de316ce0bc99fafc1d6e6d580a6f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2ODhlNTY1OWM5N2ExZTNjOGI4NjViODI3NmI0MTEzZDU4MTJmNmNjNjBjMDZlNGQ5M2ZmODQwOGU2ODI1NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5OGU2MDgwN2QzYzEwZDI5M2ZhYjU2ZGZlM2UzOWJkMjcxZjRjMjcyNzQ5ZWM2MmM3ZjI0YjNmZDI0MTYxODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjliN2NiOTExOWQyMWM0ODNiY2ExYzRiYjQ2MWU4ZjFkZGE5YzhmMWQyN2ZjMGM1ZDZmYjk0N2U2MTAxMjg2N2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyYzIxYWIxNzAwNzIyNDA5ZjA3NjRjMTRkNTcwMjM5YTM1ZTM3NTc4MDA5YzNmNWI1MjY2ZjcyNWNjYWI5ZGEifQ"
         }
       ]
     },
@@ -21,12 +21,12 @@
       "statement": "Pages are loaded lazily: each domain barrel in frontend/src/features/<domain>/index.ts re-exports its pages as React.lazy imports, and App.tsx imports them from the barrels.",
       "evidence": [
         {
-          "resource": "repo://frontend/src/App.tsx#L45-L71",
-          "version": "repo-lines-v1:sha256:8ef80f6659c51cb8d6b91a26a1ff10010c52191f7ee6bbfb5e24a5faab569edd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4MjAwOTY0YTk3ODYzNTUyMmIyYWIwOTBjNjUwNjVkOGVmOGU4NWM0NzMwYmIyZWIwNDYwZDM0YzY3N2RkYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjMTI0OThkZDhkYzRiMmRmY2EzYjExN2M0NmZiMzQ2OWQ5NmUwZTExMzljZWIwMDYzOTU0NzdmYTViZmZkNzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1NjA4ODdiOWQxNjk4OTM3Y2FiOGIzMTFjZjRiNWY0NmZjNzZhODcxMzAzODM5MjY3ZGIwZDQ0NzE2ZGRmY2YifQ"
+          "resource": "repo://frontend/src/App.tsx#L44-L70",
+          "version": "repo-lines-v1:sha256:e8c1e6bc38ee52d6874e0a6b2b741407e7788856125da81ee3ad1e7107a66742:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4MjAwOTY0YTk3ODYzNTUyMmIyYWIwOTBjNjUwNjVkOGVmOGU4NWM0NzMwYmIyZWIwNDYwZDM0YzY3N2RkYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjMTI0OThkZDhkYzRiMmRmY2EzYjExN2M0NmZiMzQ2OWQ5NmUwZTExMzljZWIwMDYzOTU0NzdmYTViZmZkNzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1NjA4ODdiOWQxNjk4OTM3Y2FiOGIzMTFjZjRiNWY0NmZjNzZhODcxMzAzODM5MjY3ZGIwZDQ0NzE2ZGRmY2YifQ"
         },
         {
-          "resource": "repo://frontend/src/features/argus/index.ts#L1-L10",
-          "version": "repo-lines-v1:sha256:8d7642986a023b2645af7e3ca8aae727b870116913a8129d03815fdc71a3ab1f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0Mjg5ZjM0ODVlOGVjZDQxMDhkODBiZWJmZWI3MzJiMTdkYTdlMGMxODVlYjNiMDlhYmFiMjNhYmZjNzFmMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkMjBhYzZiYzQ5ODhkZDk2YjkyNGQ5NjAwODczOWNjYjNmOGRiNGNlN2IxOTE2YzA1ZjVkYzQ2ZmM4MmI4Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4NmQ2ODkxNTRhZjdmM2U5MTY2ZWM5NTdjNGM4OWM2MWIwNGZhZjczYmMxYzIxMjBhOGUzZDVmMzk3ZDg5MDYifQ"
+          "resource": "repo://frontend/src/features/argus/index.ts#L1-L12",
+          "version": "repo-lines-v1:sha256:07e129098e98eddf89d4c1fe8633e68fa6e546c86053aed06629c3f946ceffd7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0Mjg5ZjM0ODVlOGVjZDQxMDhkODBiZWJmZWI3MzJiMTdkYTdlMGMxODVlYjNiMDlhYmFiMjNhYmZjNzFmMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZDMxNzhlYmY3NzNmY2Y4YTFiZDhmMTlmMzVkZDY0ODEwZDI1MjFkOGNiMzI2ODE0MzkwZDNlMWExYmFiOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -45,7 +45,7 @@
       "statement": "The hand-written API calls go through request<T>(), which prefixes the API base (VITE_API_BASE, default http://localhost:8000) and uses authFetch to add a bearer token, clear the token on 401 and throw on any non-2xx response.",
       "evidence": [
         {
-          "resource": "repo://frontend/src/api/client.ts#L117-L163",
+          "resource": "repo://frontend/src/api/client.ts#L116-L162",
           "version": "repo-lines-v1:sha256:9e5bbc01fedae37a27b6f21262bd5d0fd7a6488b9e1dd5a200a2061bb6aeca0b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiZWQ5OWU2OWVlYTgxZmFkYTQwMGFmODNhY2VmMzRiZDk0M2NmYmE5M2YxY2VhY2I2MWU2MDlmNDhiNmM2ZjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyNzBjMTgzYmY2NDEzZWU4MTY1NTc3MGJhOWExMmU2NjcwZTYwZWNjNGU3MGJjNWE1MTA4Yzg0NDViMjY0YTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmODFmMTRhNjZmZmIxOWM1NTU2OWMwZjZlZTBmODBlMjZmZGNjYWM3OWQ0NzcxNTRmYjQzOGMwM2Q2NDFmNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlMzEzMzExMzBjMjAxYWMzYjdkNGQxZWM3YWE5ZTA1OGJmMjk0NmQ4MGE5MDg3YzZiMmZlNWViZjQzZDhiZjgifQ"
         }
       ]
@@ -103,7 +103,7 @@
       "statement": "On every route change and on an arp:decided event the shell invalidates the waiting, inbox, allRuns, reviewSummary and reviewItems queries; a route change only marks reviewItems stale, and a decision also invalidates the Argus project queries.",
       "evidence": [
         {
-          "resource": "repo://frontend/src/App.tsx#L172-L202",
+          "resource": "repo://frontend/src/App.tsx#L185-L215",
           "version": "repo-lines-v1:sha256:b43a2f380310add33e81bea3ba5a4ec260b3d7c02280c87073842a599c4248c0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5NjZmYmZhODg5OThkYTc0NjU2YzUwMTk0OTU2YzI1ZjA4NDk0NTc2NjBjMDA5ZmU2M2QxZTlmYTlkYzkzMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2NTk4NGQwOGZmMTczM2JmMzcyMGE5OTIzZjlkNGM2ZTU1Y2QzMmY2ZDI4MzdjYzg2ZDI3NmQxOGZjMmQ5NzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkZDQyNzVlNGMwOGRmNWE1MDRlODBjNzVmMDJmYjRhZjAwM2NjNjVhYTQzNWJlYWU2NjRlYjAyY2E0ZmQyYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1OTEyYmYzMzRiNjAzZjczNWU1ZWIzZjgyZjRiYjFmMjA4MDk3ZThhNTNkYWU4NTYxNGUzMmZkNzhmYjgxNTEifQ"
         },
         {
@@ -124,21 +124,85 @@
     },
     {
       "id": "claim_b3b9b7a18f924fff84a05fd30c9413af",
-      "statement": "The left pane's links come from sidebar.ts: hand-written groups for Argus, Theme Lab, Design Studio and Data Hub, otherwise groups derived from the workspace's processes.",
+      "statement": "The left pane's links come from sidebar.ts: hand-written groups for Argus, Theme Lab, Design Studio, Data Hub and StewardIQ, otherwise groups derived from the workspace's processes.",
       "evidence": [
         {
-          "resource": "repo://frontend/src/lib/sidebar.ts#L30-L120",
-          "version": "repo-lines-v1:sha256:ec894298a87a5fb9151d325c88a2eb5e5d365d426143984c2f929b1622d77180:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmZDY0MDBjZDk0YjFhNmVhZmZiMzhiMWE3YTYwOTRlNWU3MmMxZmQwNjUzZmU0ZWJhODdiMzE3ZWFjYzhmYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwZmU5YjdkY2QxNDkwMjY0NDIwOGFiNzdhMmE3ODIzOWRkNmFmMTQ0YTRkNGM1ZDc5Nzc1NzVhYWVlMmI1MDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmMmMxNjRiMTMxZGJiMDI2ZTFhNGIyZDA0ZWU3ZGQ0MWM4Y2Q1MTdlMjRjYzdlODY0YjE3NTc5ZGQ2YmZkYjUifQ"
+          "resource": "repo://frontend/src/lib/sidebar.ts#L30-L119",
+          "version": "repo-lines-v1:sha256:01e47d407cc3433277efcafb6ddc2d03aea882e896d870ebf40814481ec63932:eyJzZWxlY3RlZExpbmVDb3VudCI6OTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmZDY0MDBjZDk0YjFhNmVhZmZiMzhiMWE3YTYwOTRlNWU3MmMxZmQwNjUzZmU0ZWJhODdiMzE3ZWFjYzhmYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwZmU5YjdkY2QxNDkwMjY0NDIwOGFiNzdhMmE3ODIzOWRkNmFmMTQ0YTRkNGM1ZDc5Nzc1NzVhYWVlMmI1MDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmMmMxNjRiMTMxZGJiMDI2ZTFhNGIyZDA0ZWU3ZGQ0MWM4Y2Q1MTdlMjRjYzdlODY0YjE3NTc5ZGQ2YmZkYjUifQ"
         },
         {
           "resource": "repo://frontend/src/lib/sidebar.ts#L9-L28",
           "version": "repo-lines-v1:sha256:13b3c39b1cbbb211017529bbbdcc3c72e843e3f0dba381872b69b30ae41c6177:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyMWRmNTMzZmVhNjYwNWQ2OGUyNDNiN2VjZmYzNGE2YmE4ODY5NzkxNDVhNGNlOGYyY2VmZDZiMjFiY2QxODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1NWM3YWY4YjAxNTZjYTRjMDg2NWQ0NGY0YzBmZThjZDY0ZjI4ZDU2NmNkZTIxMWQxMTk5Y2ZmNzVmYWMwYzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkNGI3ZTRkYTgwMTY0MzY2NGI3ZTEzZDJiOWViZDZlYmYyOGU5ZDRhZTJmYTQxYTFkMWIwYjJjZTk2ZTJjZTcifQ"
         }
       ]
+    },
+    {
+      "id": "claim_0f17959708614ce79f6c022523a03e72",
+      "statement": "Shared controls live in frontend/src/components/ui; Menu, Popover, Select, Combobox and Modal wrap Base UI, and one Tooltips component mounted in App.tsx shows the title of the element that is pointed at or focused.",
+      "evidence": [
+        {
+          "resource": "repo://frontend/src/App.tsx#L480-L489",
+          "version": "repo-lines-v1:sha256:84cf5b4aebdc6d0d9393346e3e011ef69fa79fd285c8a11bfa0923eb8da33aa6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjODZmYzliZTcxZTA5YzhkY2U2M2EyYmZjZmYyMGU2OTRkYWNiZDg5NzEwY2YwZWE1ODQ4MjY1NTc2M2M2OTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1NmIxMWQ1ZTUwNDVmYjQ4YzBmNGI2YTEyYjBhMzhkOWNiZDdiMGQ1ZTA4ODUxN2U2ODI1YzE0ZDAyOTJlM2EifQ"
+        },
+        {
+          "resource": "repo://frontend/src/components/ui/Menu.tsx#L1-L12",
+          "version": "repo-lines-v1:sha256:a48391bad4a394d483d1c78755bedbbdd211f911302205b9cf19770e248f6041:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwNDliOWNkY2NiMTliOTdhNzU4M2I4MDZkZGY1ZTkwMGM3N2QyZDk1OTBiNGRlMzhjOTRjNjExYmFiMGQ2OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4YjE2MWZmMzQ4YzBhMDAzODhjYTlkN2Q0YzFmYWNiZmQ3OGQxZjY2ZWVhOTYwYWQwNDQwYjI0MDU2MGQ1NDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkMGQzYjUwNmU3MTA0MmU4MWZiNThhMTFiOGQ3ZDgzNThhMGZkNDE1Y2YzMWIwZTNkY2E0ZDVkYzgzZDRkNmMifQ"
+        },
+        {
+          "resource": "repo://frontend/src/components/ui/Tooltips.tsx#L9-L13",
+          "version": "repo-lines-v1:sha256:e686193582e217f2e0d0d25a40ae8e0ffdc16101be76e08c0779bd3153c1c050:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTg2NGJmOTc4M2YyNDIzYTYwYzA0ZDE3MmI3YmQ1NTQwNzAzMTcxOGRjNzIyZDZhMjNjYzhiZjZmN2QxYWMzMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzUxMWYxYzVmOWM4NzA3Yjk5N2ZmMTU2YmU3NjVhNmRlODY4MjA0MWJiNDM5NzBmNzMwMTBhMDI3MTA0ZDQ0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTY2YmY3N2VkZTk2MDFkZTNkNjI4ODk5ODVmODI0YjIzZGQ5OWIyZTdjNmI3YjRhOGM0MmJjZjc4OGRmOWY2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDIyNjg0OGU2NDU1YmE1NDI4ODNjZTM5ZDFlMWNhYWFjN2U4Y2U4YWFiY2QzZWY4Y2Q2YjQ5ZmMxYjAzNTlkZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_25cbf8cd457e48abae15af6c59476049",
+      "statement": "SendPanel sends companies to a StewardIQ programme, an Argus extraction, a transition plan assessment or a saved universe, and is used by Portfolio Analytics and the Results step of Theme Lab.",
+      "evidence": [
+        {
+          "resource": "repo://frontend/src/components/SendPanel.tsx#L11-L45",
+          "version": "repo-lines-v1:sha256:f75cc2fc2243db20fb493fbd5ac8b848b697a7cb5e95d87e5a5cae42cd2d7291:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjM2RjYWI5ZDQxYTJhNGMyNzFiOTk5NWFmMmYwZDM2YzRlZTcyNmFiMTQwNDRhN2UzYmUzMTNhYmM2MTlhZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YzliNzVmYjBjODBmNzJlYTM3MGM1N2YxNGYwYzcwMjAwOWY4ODhmODc0MDc0ZTNhOTkzMTcwODg1NzcyY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3ZmM4ODA1MGJkZTM4YTVjYmU4YzliNTIzMzgyMmYxMjcyNjE4NmFlNWJhMjc0ZjdmYWEzNWMxNTA3ZjRkYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjY2ZhOTI5NmNlYTA0Mzk4ODBkMTYwODM4YjFmZjNjY2M1NTc5MDc3NDgyNmNkNjA4MDZkNmM2MzUxYjAyMTUifQ"
+        },
+        {
+          "resource": "repo://frontend/src/features/data_hub/portfolios/AnalyticsPage.tsx#L200-L204",
+          "version": "repo-lines-v1:sha256:8c7bc7f9bedf380ecbc01c680d07e86978a2e809433124568f4f4e73203b5477:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY4MWRiZWJiNmQwZDFhN2RiYTAxYWUzNjJiYTRlZGI4ZWFlN2QwYjdhZDhkNzRjNjEyZjQ3MDYxMTJmZDJmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjU3YjI1NjhlMjUzNmFkNmRmZjhiODg1NDY5MDlmOWVjYzJiNjgxMmRjNWViMzViYTI2YjZlMjI4MmM2YTA0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjBjYzZiOGE0MDNmYTM0MmVlZDMyODU2NWYyZmYwMTM3MWI1OTdkMWFhYzEzMjliNzg2MzdjMGU2MWU3ZmVmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTRiNDllNTBlNzQ2NjZjYjU4ZTllYzFhYjk0ODFhNjkzZWJkNjczNDE3NTg5M2YyYmIyNjM2MmI1NThkM2VlYyJ9"
+        },
+        {
+          "resource": "repo://frontend/src/pages/theme-builder/ResultsStep.tsx#L135-L143",
+          "version": "repo-lines-v1:sha256:52942de341f4aab1e8132b37a0d40144fbe222ee7104585063e68fb2bd15d5d4:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTFmZmRiY2IxNGMzNWMwYzZiNTllZGFhYmM0NzJiZTlhMWI4Zjg3MjMwNGJmNDEwMjNjZjBjZGI1ZmFiYzA5OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzEzMDA0ODQ3ZTA0ZDg4NDEyZjk0ZWFiNmIwNTY0OWQ2MmIwNDIzZDA0OWJiNGIzMjdhODE2MzE2ZDY0NDNjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjIxNjNhYTc5MzA4ZDE4OTA0YmM0ODk3ZDAwZjQ4NjY3ZjU4ZWQ5MTQ3MGM2NjRlYzM2MDUyOTk0ZjY3NGQ4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzZlMWZhMmY2ZTViOGFhNGUwNjRmOWE0NGFjMTVhYzNjM2Y1ZjQ4ODczMzQ0ODYxMzk0NWZkMjJjNDJmYzcyYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6aa703a2e17e4b258a6292564d0d6cca",
+      "statement": "redirectHash in nav.ts maps the address of a removed or moved screen to the page that does its job now.",
+      "evidence": [
+        {
+          "resource": "repo://frontend/src/lib/nav.ts#L211-L240",
+          "version": "repo-lines-v1:sha256:388f628dffeb6e58f3a0df24830c26b4d8d7a4595011a5e584ec88a770f7b974:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1NTgwNjViOTYwODRkNDU5N2U5YzdmN2RiMzg3MDI3MWUwNGUwMmI2N2QzZWU4NmRiZmMzNjJiNmM3ZGRlY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmOTc4YjU5Y2QyOGJjY2Y3MzlhNWE4ODQxNTE2OTFkNjY1NjJiMzYwMWQ0ZjQ4YTlhN2ZlMWQxYWJmOTg3M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmOWNkMWZmMWFiOTI1NDFkNjVlM2I0YjU5MjY1ODYxMDRjODFjYWY1YmIzOTRmMGYwOGE1Y2Q1ODMwZWIxMjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwYmY1OTI0NjM1MDI4OWMxZWMxMDAwZjlhYjk3MTI3OTkzZTQ1NDAwYTkxNjIwYjFmNDc0MzI1ZWJhYzVhMjcifQ"
+        },
+        {
+          "resource": "repo://frontend/src/lib/nav.ts#L4-L36",
+          "version": "repo-lines-v1:sha256:d177a6f193a34bf9037197f1fb0e3cd50bd25d0cb0a944c3f7f2cd7e21742485:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExMmJkYzYxMWU2ZmMzNGNiYjMxNzA4MjU1Y2E1ZDFhNDI0NWQxMTRkYjJjNzY5YTFhZWRkOTRhY2NmMTMxODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMmQyYzBkNmRjNWU3NGQ5MmZhMTRiOTFkYmVhMjY0MDkwYmViMzVmZGI5MTg4ZDliMzQxMTgxZGNlOWY0Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwZmQyNGQ2ODQzNWZmNjBlZjdlN2U0YWU3ZmEyMGY3ODA0ODJlMDk2YWQ1Mjg1NDFkN2QwMDVjNzJlMGU2YTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhZDQ2YzM5ZDEwNmIyMDY4OWI1ZmI2NmU5ZmJjODRkZTUyMjNhNzU1YTZmODUzMjhlYTQxNGI4NDU5MGVlZDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f7cac74027d3477daeecf02e5ff815de",
+      "statement": "npm run build fails when the compressed main script exceeds the limit kept in bundle-size.json.",
+      "evidence": [
+        {
+          "resource": "repo://frontend/package.json#L6-L10",
+          "version": "repo-lines-v1:sha256:b4653bd9533de21ae18986a0490cec6a0d6926f79c1b0047e2d8f329b90a5fe4:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzQ4MzNkNTk0OWMwM2E0MGNhOTUyNDkxNjEwYTY2NTk2NDRiM2FhNDY2MzYyZjc5OTAyMGRiZjE5ODE1NDdkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDMyY2Q3NjdhNWJmZTc5YzYxMDdlNjBjNzI5NmEzMGVmOGM5NWQ5N2RmYWQ1ODA2NjBmZmFmNzg0MWU1Y2IwMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2E2M2JmMDk0ZjUzYTg5MTIzMjc5MjRlMjllMTE5MzIzYjJjOTU5YWNjMDEzMmZhZmEyNzE1MmI1YmQ5Zjg2NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGE5Nzc4YTM1YTBiMDIyOTU5NGU4MTcxZWU4YjkwZmQyMjBmNDI1MzgwM2UxMDY4NDk1ZDI2NmMwMWYyY2UzNSJ9"
+        },
+        {
+          "resource": "repo://frontend/scripts/bundle-size.mjs#L1-L16",
+          "version": "repo-lines-v1:sha256:2a63526a9acbed56593d72210dc62bf8e9127dc5de8d2f34dec66da1ad0c33ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyM2M2OGNhMTBlZWU5NmFjMjgyODc2YjAxMjY1MzdlZDBjMGNiZWViM2I2ZjNkYTIzM2Q2NDQ3MzdjNzkyMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-12-24T21:43:41.614Z"
+    "at": "2026-12-26T01:24:57.418Z"
   }
 }
