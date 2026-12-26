@@ -62,6 +62,29 @@ def test_almost_no_tonnes_for_the_money_are_a_doubt_and_still_count():
     assert (bond.state, bond.doubtful) == ("counted", 1)
 
 
+_PROMISE = _figure("promised_share", None, ref="promise", label="The framework", page=9)
+_AGAINST = "The framework (page 9) promises only the financed share; the report gives the whole project"
+
+
+def test_a_whole_project_is_doubted_where_the_framework_promises_the_financed_share():
+    assert _doubts(_figure(whole_project=True), _PROMISE) == {"f": _AGAINST}
+
+
+@pytest.mark.parametrize("figure", [_figure(), _figure(whole_project=None), _figure(whole_project=True, financing_share=0.5)])
+def test_no_doubt_where_report_and_framework_agree_or_the_report_is_silent(figure):
+    assert _doubts(figure, _PROMISE) == {}
+
+
+def test_a_whole_project_without_a_promise_is_no_doubt():
+    assert _doubts(_figure(whole_project=True)) == {}
+
+
+def test_the_framework_never_changes_the_result():
+    figures = [_figure(), _figure("re_generation", 500, ref="mwh", whole_project=True)]
+    (alone,), (beside,) = calculate(_input(figures)).bonds, calculate(_input([*figures, _PROMISE])).bonds
+    assert (alone.state, alone.measures) == (beside.state, beside.measures)
+
+
 def _held_part(book, row) -> float:
     """What the formula of a row in `Figures` gives, following its references to the other sheets."""
     def number(cell) -> float:

@@ -40,7 +40,7 @@ const DETAIL = { security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alp
     { key: "review_after", standard: "icma", name: "External review of the report", status: "met", note: null, said_by: "auditor Beta", document: "report.pdf", document_url: "https://example.com/r.pdf", page: 7, quote: "limited assurance" },
     { key: "selection", standard: "icma", name: "Selection of projects is described", status: "not_verifiable", note: "The documents read do not say it", said_by: null, document: null, document_url: null, page: null, quote: null },
     { key: "eu_factsheet", standard: "eu", name: "European Green Bond factsheet", status: "not_met", note: "No European label", said_by: null, document: null, document_url: null, page: null, quote: null }] },
-  pools: [{ name: "Alpha report", level: "bond", relation: "covers", allocated_share: 0.35, figures: [figure({ doubt: "0.003 t of CO2 for each MWh" }), figure({ ref: "f2", value: 9000, quote: "", not_counted: "a figure for several years", rule: { number: 1, when: "The figure covers several years", then: "own_line", source: "ICMA handbook, p. 8" } })] }] };
+  pools: [{ name: "Alpha report", level: "bond", relation: "covers", allocated_share: 0.35, figures: [figure({ doubt: "0.003 t of CO2 for each MWh" }), figure({ ref: "f2", value: 9000, quote: "", not_counted: "a figure for several years", doubt: "The framework (page 9) promises only the financed share", rule: { number: 1, when: "The figure covers several years", then: "own_line", source: "ICMA handbook, p. 8" } })] }] };
 const SUMS = { total: 100, bonds: [{ security_id: "a", name: "Alpha 2030", level: "bond", held_eur: 10e6, allocated_share: 0.35, amount: 100,
   lines: [{ stated: 2857, financed_part: true, reference_amount: 110e6, reference_currency: "USD", reference_eur: 100e6, amount: 100, pages: [{ document: "alpha.pdf", page: 7 }, { document: "alpha.pdf", page: 9 }] }] }] };
 const GOALS_NAMED = { bonds: 1, goals: [7, 13, 11, 9, 12, 6, 3].map((goal) => ({ goal, bonds: 1, share_of_volume: 0.5 })) };
@@ -320,6 +320,7 @@ describe("results of a dated list", () => {
     expect(pages).toContain("https://example.com/alpha.pdf#page=7");
     expect(screen.getByText("“1,000 t”")).toBeTruthy();
     expect(screen.getByText("Not counted: a figure for several years")).toBeTruthy();
+    expect(screen.getByText("The framework (page 9) promises only the financed share").hasAttribute("data-need")).toBe(false); // nothing to do: it does not count
     expect(screen.getByText("Rule 1: ICMA handbook, p. 8")).toBeTruthy();
     const icma = within(screen.getByRole("region", { name: "ICMA Green Bond Principles" }));
     expect(icma.getByText("1 of 2 met")).toBeTruthy();

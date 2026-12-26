@@ -25,6 +25,7 @@ MILLION = 1e6
 LEAST_PER_MILLION = 0.05  # tonnes a year; the lowest of the figures checked by hand, 0.09, lies above it
 LIFETIME = (2, 60)  # years a figure for several years can cover
 _BUILDINGS = re.compile(r"building|housing|residential|office|homes?\b|real estate|mortgage", re.I)
+PROMISED_SHARE = "promised_share"  # field of a statement: the framework or its review says that only the financed part is reported
 SLIP = 1000  # a unit read wrong: kWh for MWh, kt for t
 
 Own = dict[str, Figure]  # field -> the figure of one group of projects and year
@@ -59,7 +60,18 @@ def doubts(pool: Pool, eur_per_unit: dict[str, float]) -> dict[str, str]:
         least = tonnes_per_million(f, eur_per_unit) if f.field == "ghg_avoided" and f.value else None
         if least is not None and least < LEAST_PER_MILLION:
             found.setdefault(f.ref, f"Less than {LEAST_PER_MILLION} t per EUR 1 million")
+    for f, why in _against_the_framework(pool):
+        found.setdefault(f.ref, why)
     return found
+
+
+def _against_the_framework(pool: Pool) -> Iterator[tuple[Figure, str]]:
+    """What the framework says is only a plan: it never decides what a figure stands for, it only sends a person to look."""
+    promise = next((f for f in pool.figures if f.field == PROMISED_SHARE), None)
+    if promise:
+        for f in pool.figures:
+            if f.value and f.whole_project and not f.financing_share:
+                yield f, f"{promise.label} (page {promise.page}) promises only the financed share; the report gives the whole project"
 
 
 def open_points(pool: Pool, eur_per_unit: dict[str, float]) -> dict[str, list[OpenPoint]]:

@@ -11,6 +11,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from arp.domains.argus.green_bonds.calculation import not_counted
+from arp.domains.argus.green_bonds.checks import PROMISED_SHARE
 from arp.domains.argus.green_bonds.environmental_goals import FIELD as MAIN_GOAL
 from arp.domains.argus.green_bonds.environmental_goals import stated_goals
 from arp.domains.argus.green_bonds.model import MEASURES, Figure, Pool, Relation, Rules
@@ -19,7 +20,7 @@ from arp.domains.argus.green_bonds.shares import NOT_ALLOCATED, uses_of
 
 FIELD = "criterion"
 OPERATING = "operating_costs"  # per cent of the proceeds; without a value the report names such costs but not their part
-PROFILE_ONLY = {FIELD, OPERATING, MAIN_GOAL}  # shown in the profile, not among the reported figures
+PROFILE_ONLY = {FIELD, OPERATING, MAIN_GOAL, PROMISED_SHARE}  # statements, not among the reported figures
 Status = Literal["met", "partly", "not_met", "not_due", "not_verifiable"]
 Standard = Literal["icma", "eu"]
 Found = tuple[Status, str | None]  # with a note where the status alone would puzzle a reader
