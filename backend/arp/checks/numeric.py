@@ -29,6 +29,9 @@ NUMERIC_TYPES = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataT
 _NUM_RE = re.compile(rf"[(\-−]?\d+(?:[.,'{SPACES}]\d+)*\)?")
 _SIGNED = {p: re.compile(rf"[(\-−]?{whole_numbers(p).pattern}\)?") for p in (True, False)}
 _CURRENCY = re.compile(r"\b(?:USD|EUR|GBP|CHF|JPY|CNY|AUD|CAD)\b|[$€£¥]")
+STEM = 7  # letters: "allocated" and "allocation" begin alike
+_COMMON = {"amount", "total", "share", "year", "value", "number", "used", "with"}
+_OPPOSITE = re.compile(r"\b(?:un|in|dis|de|re|non[- ]?|not (?:\w+ )?|nicht )$", re.IGNORECASE)
 _IN_SCALE = re.compile(r"\bin\s+(\S+)", re.I)
 _PAREN = re.compile(r"\(([^)]*)\)")
 
@@ -124,6 +127,19 @@ def check_caption_scale(spec: FieldDefinition, field: ExtractedField, ctx) -> li
                    f"caption {text!r} implies scale {factor:g}, scale_applied is {applied:g}")
 
 
+def telling_words(name: str) -> list[str]:
+    """The words of a field's name that tell it from other fields: "Allocated" of "Allocated amount"; all when each is a common one."""
+    words = re.findall(r"[^\W\d_]{4,}", name)
+    return [w for w in words if w.casefold() not in _COMMON] or words
+
+
+def says(text: str, word: str) -> bool:
+    """Whether the text has the word, not its opposite ("allocated" is not in "unallocated" or "not yet allocated") and, for a word
+    as short as a unit, not a longer one ("MW" is not in "MWh")."""
+    end = r"(?!\w)" if len(word) < 4 else ""
+    return any(not _OPPOSITE.search(text, 0, m.start()) for m in re.finditer(re.escape(word) + end, text, re.IGNORECASE))
+
+
 def check_row_label(spec: FieldDefinition, field: ExtractedField, ctx) -> list[CheckResult]:
     cid, na = "numeric.row_label", CheckOutcome.NOT_APPLICABLE
     if spec.data_type in (FieldDataType.BOOLEAN, FieldDataType.ENUM, FieldDataType.STRING, FieldDataType.DATE):
@@ -132,17 +148,15 @@ def check_row_label(spec: FieldDefinition, field: ExtractedField, ctx) -> list[C
     doc = ctx.documents_by_id.get(cits[0].doc_id) if cits else None
     if doc is None:
         return _result(cid, Severity.WARN, na)
-    t, c = doc.full_text, cits[0]
+    t, c, form = doc.full_text, cits[0], None
     if c.table_ref and c.table_ref.row_label:
-        line = c.table_ref.row_label
+        line, form = c.table_ref.row_label, STEM  # a sentence says too much for any form of a word to count
     else:
         line = t[t.rfind("\n", 0, c.char_start) + 1 : (t.find("\n", c.char_end) if t.find("\n", c.char_end) >= 0 else len(t))]
         if len(numbers_in(line)) < 2:
             return _result(cid, Severity.WARN, na)
-    low = line.casefold()
-    label = f"{spec.name} {field.object_name or ''}"  # a row of a site or project table is labelled with the object's name
-    words = [k.casefold() for k in spec.seed_keywords] + [w.casefold() for w in re.findall(r"[^\W\d_]{4,}", label)]
-    words += [w.casefold() for w in re.findall(r"[A-Z]{2}[A-Z0-9]{9}\d", field.object_name or "")]  # a bond's row starts with its ISIN
-    if any(w in low for w in words):
+    low, name = line.casefold(), field.object_name or ""  # a row of a site or project table is labelled with the object's name
+    of_object = re.findall(r"[^\W\d_]{4,}", name) + re.findall(r"[A-Z]{2}[A-Z0-9]{9}\d", name)  # a bond's row starts with its ISIN
+    if any(says(low, k) for k in spec.seed_keywords) or any(says(low, w[:form]) for w in telling_words(spec.name)) or any(w.casefold() in low for w in of_object):
         return _result(cid, Severity.WARN, CheckOutcome.PASS)
     return _result(cid, Severity.WARN, CheckOutcome.FAIL, f"row {line.strip()!r} has no label matching {spec.name!r}")

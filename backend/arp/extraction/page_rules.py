@@ -6,11 +6,10 @@ from __future__ import annotations
 import math
 import re
 
-from arp.checks.numeric import candidates
+from arp.checks.numeric import STEM, candidates
 from arp.extraction.page_layout import Note, PageLayout
 
 MAX_LABEL = 5  # words
-STEM = 6  # letters: "allocated" and "allocation" begin alike
 _SMALL_WORDS = {"per", "year", "the", "of", "in", "is", "for", "with"}
 MAX_NOTE = 240  # characters of a footnote a reviewer sees beside the value
 # question -> answer -> the words that say it, in the languages of the reports
