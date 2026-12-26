@@ -48,6 +48,7 @@ class ObjectTypeChange(BaseModel):
     description: str | None = Field(default=None, min_length=1, max_length=2000)
     search_queries: list[Query] | None = Field(default=None, min_length=1, max_length=8)
     max_pages: int | None = Field(default=None, ge=1, le=20)
+    page_words: list[Query] | None = Field(default=None, max_length=60)
 
 
 class RulesBody(BaseModel):
@@ -151,12 +152,17 @@ def changed_fields(before: DataPointSchema, after: DataPointSchema) -> list[str]
     return [f.field_id for f in after.fields if f.version != old[f.field_id]]
 
 
+def _asks(kind: ObjectType) -> dict:
+    """What a model is told of an object type. More page words only show it more pages."""
+    return kind.model_dump(exclude={"page_words"})
+
+
 def carry_first_audits(registry: SchemaRegistry, before: DataPointSchema, after: DataPointSchema, audited_by: str) -> None:
     """A changed field keeps the first audit its previous version passed: the rules are the project's own. Not a field whose
     wording or object type changed: the model may read other values now."""
     old, new = ({f.field_id: f for f in s.fields} for s in (before, after))
     types = {t.type_id: t for t in before.object_types}
-    reads_other = {t.type_id for t in after.object_types if types.get(t.type_id) != t}
+    reads_other = {t.type_id for t in after.object_types if (old_type := types.get(t.type_id)) is None or _asks(old_type) != _asks(t)}
     changed = [i for i in changed_fields(before, after)
                if new[i].object_type not in reads_other and all(getattr(new[i], k) == getattr(old[i], k) for k in WORDING)]
     qualities = registry.qualities({(i, old[i].version) for i in changed})
@@ -166,12 +172,12 @@ def carry_first_audits(registry: SchemaRegistry, before: DataPointSchema, after:
             registry.record_first_audit(field_id, next(f.version for f in after.fields if f.field_id == field_id), audited_by)
 
 
-def release_rules(ref: SchemaRef, body: RulesBody, by: str) -> SchemaRef | None:
+def release_rules(ref: SchemaRef, body: RulesBody | DraftRules, by: str) -> SchemaRef | None:
     """The next version of the schema `ref` names, with the changes, released with the audits carried over; its ref, or
     None when nothing changed."""
     registry = SchemaRegistry()
     base = registry.get(ref.schema_id, ref.version)
-    changed = apply_rules(base, body.fields)
+    changed = apply_rules(base, body.fields, body.object_types if isinstance(body, DraftRules) else None)
     if not changed_fields(base, changed):
         return None
     saved = registry.save(changed)
@@ -180,7 +186,7 @@ def release_rules(ref: SchemaRef, body: RulesBody, by: str) -> SchemaRef | None:
     return ref.model_copy(update={"version": released.version})
 
 
-def save_rules(project_id: str, by: str, body: RulesBody) -> Project:
+def save_rules(project_id: str, by: str, body: RulesBody | DraftRules) -> Project:
     """The next version of the project's schema with the changes, released, audits carried over, `schema_ref` moved to
     it and `rev` raised by 1. Nothing changed: the project is returned as it is."""
     project = store.get_project(project_id)

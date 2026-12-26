@@ -3,7 +3,7 @@ import { API_BASE, downloadFile } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { MODES, OCR, PARSERS, READINGS, RERANKERS, SEARCHES } from "./argusProfiles";
 import type {
-  ArgusProfileOverrides, ArgusProfileSettings, Bond, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, HeldBond, Measured, Project, ProjectMatrix,
+  ArgusProfileOverrides, ArgusProfileSettings, Bond, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, FindingsBook, HeldBond, Measured, Project, ProjectMatrix,
   ProjectPatch, ProjectReadiness, ProjectResults, ProjectSetupPatch, ProjectSource, ProjectSummary, ProjectTheme, ResolvedCompanies, ReviewRules, RunCompanyResult, RunManifest, RunPlan, RunStart, S, SchemaComparison, SchemaRef, SetupPreview,
 } from "../types";
 
@@ -79,6 +79,9 @@ export const projectApi = {
   /** The newest finished analysis, or `null` when there is none. */
   latestCalibration: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/calibration/latest", at(id)).then((r) => (r.response.status === 404 ? null : (unwrap(r) as Calibration))),
   calibrationStatus: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/calibration/status", at(id)).then((r) => unwrap(r) as CalibrationStatus),
+  findings: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/findings", at(id)).then((r) => unwrap(r) as FindingsBook),
+  switchLearnedRule: (id: string, ruleId: string, active: boolean) =>
+    typedApi.PUT("/api/argus/projects/{project_id}/findings/rules/{rule_id}", { params: { path: { project_id: id, rule_id: ruleId } }, body: { active } }).then((r) => unwrap(r) as FindingsBook),
   saveSetup: (id: string, body: Partial<ProjectSetupPatch>) => typedApi.PUT("/api/argus/projects/{project_id}/setup", { ...at(id), body: body as ProjectSetupPatch }).then((r) => unwrap(r) as Project),
   previewSetup: (id: string, sources: ProjectSource[]) => typedApi.POST("/api/argus/projects/{project_id}/setup/preview", { ...at(id), body: { sources } }).then((r) => unwrap(r) as SetupPreview),
   /** The companies a CSV or text file names; nothing is stored. */
@@ -125,6 +128,7 @@ export const projectKeys = {
   dryRun: (id: string, wid: string) => ["argus", "projects", id, "workbench", wid] as const,
   calibration: (id: string) => ["argus", "projects", id, "calibration"] as const,
   calibrationStatus: (id: string) => ["argus", "projects", id, "calibration-status"] as const,
+  findings: (id: string) => ["argus", "projects", id, "findings"] as const,
   runPlan: (id: string, addon?: string) => ["argus", "projects", id, "run-plan", addon ?? ""] as const,
   runCompanies: (id: string, runId: string) => ["argus", "projects", id, "run-companies", runId] as const,
   decisions: (id: string) => ["argus", "projects", id, "decisions"] as const,

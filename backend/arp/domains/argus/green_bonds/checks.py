@@ -18,7 +18,7 @@ from arp.domains.argus.green_bonds.frame import (
 )
 from arp.domains.argus.green_bonds.model import Figure, Pool
 from arp.domains.argus.green_bonds.money import money_doubts
-from arp.extraction.second_look import Suspicion
+from arp.extraction.second_look import OpenPoint
 
 MILLION = 1e6
 LEAST_PER_MILLION = 0.05  # tonnes a year; the lowest of the figures checked by hand, 0.09, lies above it
@@ -54,9 +54,9 @@ def doubts(pool: Pool, eur_per_unit: dict[str, float]) -> dict[str, str]:
     return found
 
 
-def suspicions(pool: Pool, eur_per_unit: dict[str, float]) -> dict[str, list[Suspicion]]:
+def open_points(pool: Pool, eur_per_unit: dict[str, float]) -> dict[str, list[OpenPoint]]:
     """Figure ref -> the other readings of this one figure with which its group would fit."""
-    found: dict[str, list[Suspicion]] = {}
+    found: dict[str, list[OpenPoint]] = {}
     for own in _same_projects(pool):
         for figures, why in _misfits(own, eur_per_unit):
             for f in figures:
@@ -66,13 +66,13 @@ def suspicions(pool: Pool, eur_per_unit: dict[str, float]) -> dict[str, list[Sus
     return found
 
 
-def _other_readings(f: Figure, why: str) -> Iterator[tuple[Suspicion, Figure]]:
+def _other_readings(f: Figure, why: str) -> Iterator[tuple[OpenPoint, Figure]]:
     if f.field != "re_capacity" and f.yearly is not False:
-        yield Suspicion("span", "total", why), f.model_copy(update={"yearly": False})
+        yield OpenPoint("span", "total", why), f.model_copy(update={"yearly": False})
     if f.whole_project is not True:
-        yield Suspicion("share", "whole_project", why), f.model_copy(update={"whole_project": True})
+        yield OpenPoint("share", "whole_project", why), f.model_copy(update={"whole_project": True})
     for suspected, factor in ((f"{SLIP:,} times larger", SLIP), (f"{SLIP:,} times smaller", 1 / SLIP)):
-        yield Suspicion("unit", suspected, why), f.model_copy(update={"value": f.value * factor})
+        yield OpenPoint("unit", suspected, why), f.model_copy(update={"value": f.value * factor})
 
 
 def _same_projects(pool: Pool) -> list[Own]:

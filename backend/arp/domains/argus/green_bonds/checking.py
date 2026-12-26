@@ -15,12 +15,12 @@ from sqlalchemy.orm import Session
 
 from arp.db.green_bond_models import ImpactFigure, ImpactFigureCheck
 from arp.domains.argus.green_bonds.calculation import calculate, counted_figures
-from arp.domains.argus.green_bonds.checks import doubts, suspicions
+from arp.domains.argus.green_bonds.checks import doubts, open_points
 from arp.domains.argus.green_bonds.intake import write_figures
 from arp.domains.argus.green_bonds.model import MEASURES, CalculationInput, Figure, Level, Pool
 from arp.domains.argus.green_bonds.package import FigureEntry
 from arp.domains.argus.projects.store import Conflict, NotFound
-from arp.extraction.second_look import Report, SecondLook, Suspicion, printed_as, said_at_the_figure, second_look
+from arp.extraction.second_look import OpenPoint, Report, SecondLook, printed_as, said_at_the_figure, second_look
 
 SECOND_LOOK = "second look"  # who made a version or a record that no person made
 MAX_ROUNDS = 3
@@ -154,7 +154,7 @@ def _clear_doubts(session: Session, pool: Pool, eur_per_unit: dict[str, float], 
     """One settled figure can clear or raise a doubt about others, so the rules are asked again after each round."""
     seen: set[tuple[str, str]] = set()
     for _ in range(MAX_ROUNDS):
-        cases = {ref: found for ref, found in suspicions(pool, eur_per_unit).items() if (ref, found[0].why) not in seen}
+        cases = {ref: found for ref, found in open_points(pool, eur_per_unit).items() if (ref, found[0].why) not in seen}
         settled = done.settled
         for f in [f for f in pool.figures if f.ref in cases and not f.confirmed_by]:
             seen.add((f.ref, cases[f.ref][0].why))
@@ -166,13 +166,13 @@ def _clear_doubts(session: Session, pool: Pool, eur_per_unit: dict[str, float], 
             return
 
 
-def _look_at(session: Session, pool: Pool, figure: Figure, found: list[Suspicion], report: Report, done: LookedAgain) -> None:
+def _look_at(session: Session, pool: Pool, figure: Figure, found: list[OpenPoint], report: Report, done: LookedAgain) -> None:
     done.figures += 1
     number = printed_as(report, figure.page, figure.value or 0)
     looks = [second_look(report, figure.page, number, s, _speaks_of(figure.field)) for s in found if s.question != "unit"]
     if settled := next((look for look in looks if look.settled), None):
-        change = _SETTLED[settled.suspicion.question, settled.suspicion.suspected]
-        _take_over(session, pool, figure, change, f"{settled.suspicion.why}. {settled.summary()}", done)
+        change = _SETTLED[settled.open_point.question, settled.open_point.suspected]
+        _take_over(session, pool, figure, change, f"{settled.open_point.why}. {settled.summary()}", done)
     else:
         _record(session, figure.ref, figure.version, _account(found, looks))
 
@@ -189,7 +189,7 @@ def _record(session: Session, ref: str, version: int, note: str) -> None:
     session.flush()
 
 
-def _account(found: list[Suspicion], looks: list[SecondLook]) -> str:
+def _account(found: list[OpenPoint], looks: list[SecondLook]) -> str:
     """What a person reads about a case the report leaves open."""
     would_fit = {("span", "total"): "covers several years", ("share", "whole_project"): "stands for the whole project"}
     readings = " or ".join(would_fit.get((s.question, s.suspected), f"was read {s.suspected.replace('larger', 'too small').replace('smaller', 'too large')}") for s in found)

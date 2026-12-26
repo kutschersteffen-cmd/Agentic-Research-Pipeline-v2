@@ -30,6 +30,7 @@ from arp.domains.argus.projects import (
     bonds,
     calibration,
     datasets,
+    findings,
     measure,
     readiness,
     reviewed,
@@ -392,6 +393,21 @@ async def start_calibration(
     """Reads the project's reviewed runs and checked values and proposes changes; a model is asked only with `wording`. Poll
     `GET .../calibration/{id}`."""
     return await asyncio.to_thread(lambda: calibration.start(project_id, settings, wording=body is not None and body.wording))
+
+
+@router.get("/{project_id}/findings", dependencies=[Depends(current_user)])
+async def get_findings(project_id: str, settings: Settings = Depends(settings_dep)) -> findings.FindingsBook:
+    """What the project's errors taught: each kind of error, the strategy against it and the rules learned."""
+    return await asyncio.to_thread(findings.get, project_id, settings)
+
+
+@router.put("/{project_id}/findings/rules/{rule_id}")
+async def put_learned_rule(
+    project_id: str, rule_id: str, body: findings.RuleSwitch, settings: Settings = Depends(settings_dep),
+    user: Principal = Depends(require_role("analyst")),
+) -> findings.FindingsBook:
+    """Turns a learned rule off or on again; it holds from the next run."""
+    return await asyncio.to_thread(findings.switch, project_id, rule_id, body.active, user.user_id, settings)
 
 
 @router.get("/{project_id}/checked-values", dependencies=[Depends(current_user)])

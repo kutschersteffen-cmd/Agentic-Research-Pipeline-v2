@@ -1750,6 +1750,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Findings
+         * @description What the project's errors taught: each kind of error, the strategy against it and the rules learned.
+         */
+        get: operations["get_findings_api_argus_projects__project_id__findings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/findings/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Learned Rule
+         * @description Turns a learned rule off or on again; it holds from the next run.
+         */
+        put: operations["put_learned_rule_api_argus_projects__project_id__findings_rules__rule_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/flows": {
         parameters: {
             query?: never;
@@ -27617,6 +27657,143 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ErrorCase */
+        ErrorCase: {
+            /** Company */
+            company: string;
+            /** Detail */
+            detail: string;
+            /** Expected */
+            expected: string;
+            /** Fact Id */
+            fact_id: string;
+            /** Read */
+            read: string | null;
+            /**
+             * Settled
+             * @default false
+             */
+            settled: boolean;
+        };
+        /**
+         * ErrorKind
+         * @description One kind of error in one field.
+         */
+        ErrorKind: {
+            /**
+             * Cases
+             * @description The open ones first; at most 20 are sent.
+             */
+            cases: components["schemas"]["ErrorCase"][];
+            /**
+             * Cause
+             * @enum {string}
+             */
+            cause: "page_not_found" | "picture_page" | "value_missed" | "wrong_answer" | "wrong_year" | "unit" | "wrong_value" | "unsure";
+            /** Field Id */
+            field_id: string;
+            /** First Seen */
+            first_seen: string;
+            /** Open */
+            open: number;
+            /** Settled */
+            settled: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "learned" | "to_try" | "ask_model" | "person" | "settled";
+            /** Strategy */
+            strategy: string;
+        };
+        /**
+         * FindingsBook
+         * @description `GET /api/argus/projects/{id}/findings`. The project is done when `open_cases` and `open_figures` are 0.
+         */
+        FindingsBook: {
+            /**
+             * Entries
+             * @default []
+             */
+            entries: components["schemas"]["ErrorKind"][];
+            /**
+             * Late Figures
+             * @description Values of the newest run found only when the loop asked again.
+             * @default 0
+             */
+            late_figures: number;
+            /**
+             * Open Cases
+             * @default 0
+             */
+            open_cases: number;
+            /**
+             * Open Figures
+             * @description Printed figures of the newest run on which the two readers do not agree what they are.
+             * @default 0
+             */
+            open_figures: number;
+            /**
+             * Rules
+             * @default []
+             */
+            rules: components["schemas"]["LearnedRule"][];
+            /**
+             * Settled Cases
+             * @default 0
+             */
+            settled_cases: number;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** LearnedRule */
+        LearnedRule: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /**
+             * Cases
+             * @description Fact ids of the errors it was learned from; empty when it comes from another project.
+             */
+            cases: string[];
+            /**
+             * Fired Wrongly
+             * @description Right values it stopped, or reports it makes far longer.
+             * @default 0
+             */
+            fired_wrongly: number;
+            /**
+             * Helped
+             * @description Wrong values it stopped, or known values on pages only it brings.
+             * @default 0
+             */
+            helped: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "stop_word" | "page_word";
+            /** Learned At */
+            learned_at: string;
+            /** On */
+            on: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Source */
+            source: string;
+            /** Word */
+            word: string;
+        };
+        /**
+         * RuleSwitch
+         * @description `PUT /api/argus/projects/{id}/findings/rules/{rule_id}`.
+         */
+        RuleSwitch: {
+            /** Active */
+            active: boolean;
+        };
         /**
          * CheckedValues
          * @description `PUT /api/argus/projects/{id}/checked-values`: replaces the whole list.
@@ -28232,6 +28409,8 @@ export interface components {
             description?: string | null;
             /** Max Pages */
             max_pages?: number | null;
+            /** Page Words */
+            page_words?: string[] | null;
             /** Search Queries */
             search_queries?: string[] | null;
         };
@@ -39027,6 +39206,11 @@ export interface components {
              */
             ratio_of?: string[];
             /**
+             * Stop Words
+             * @description A value printed beside one of these words waits for a person; the calibration agent learns them.
+             */
+            stop_words?: string[];
+            /**
              * Sum Of
              * @description This field equals the sum of these field_ids.
              */
@@ -48457,6 +48641,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoredDocument"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_findings_api_argus_projects__project_id__findings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingsBook"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_learned_rule_api_argus_projects__project_id__findings_rules__rule_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleSwitch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingsBook"];
                 };
             };
             /** @description Validation Error */

@@ -8,7 +8,7 @@ import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import type { DryRun } from "../src/lib/argusProjects";
 import { ArgusProject } from "../src/pages/ArgusProject";
-import type { ArgusProfileOverrides, ArgusProfileSettings, Calibration, Project, Proposal } from "../src/types";
+import type { ArgusProfileOverrides, ArgusProfileSettings, Calibration, FindingsBook, Project, Proposal } from "../src/types";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
@@ -26,7 +26,7 @@ const doneRun: DryRun = {
   rows: [],
 };
 
-interface World { reviewed?: number; checked?: number; dry?: DryRun; current: Project; latest: Calibration | null; started?: Calibration; job?: "failed"; me?: string; calls: { method: string; path: string; body?: any }[] }
+interface World { book?: FindingsBook; reviewed?: number; checked?: number; dry?: DryRun; current: Project; latest: Calibration | null; started?: Calibration; job?: "failed"; me?: string; calls: { method: string; path: string; body?: any }[] }
 function stub(w: World) {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = input instanceof Request ? input : null;
@@ -47,6 +47,11 @@ function stub(w: World) {
       if (w.job === "failed") return json({ calibration_id: "cal_2", status: "failed", proposals: [], runs_read: 0 });
       w.latest = w.started ?? calibration([]);
       return json({ ...w.latest, calibration_id: "cal_2" });
+    }
+    if (path === "/api/argus/projects/esg/findings") return json(w.book ?? { entries: [], rules: [], updated_at: null });
+    if (path === "/api/argus/projects/esg/findings/rules/rule_1") {
+      w.book = { ...w.book!, rules: w.book!.rules.map((r) => ({ ...r, active: body.active })) };
+      return json(w.book);
     }
     if (path === "/api/extraction/schemas/esg__s") return json(SCHEMA);
     if (path === "/api/argus/profiles") return json({ profiles: [{ name: "Standard", default: true, settings: STANDARD }] });
@@ -258,5 +263,37 @@ describe("the project's checked values", () => {
     mount(world({ dry }), "workbench");
     const table = await screen.findByRole("region", { name: "Cost and counts" });
     expect(within(table).getAllByRole("row").map((r) => r.textContent).slice(1)).toEqual(["Current$0.5030085.7 %92.3 %", "Candidate$0.7531092.9 %92.9 %"]);
+  });
+});
+
+describe("the findings book", () => {
+  const kind = (over: Partial<FindingsBook["entries"][number]>): FindingsBook["entries"][number] =>
+    ({ field_id: "esg__f1", cause: "wrong_value", strategy: "Find a word", state: "learned", cases: [], open: 1, settled: 0, first_seen: "2026-12-26T00:00:00Z", ...over });
+  const BOOK: FindingsBook = {
+    entries: [kind({}), kind({ field_id: "esg__f2", cause: "value_missed", state: "person", open: 2, settled: 3 })],
+    rules: [{ rule_id: "rule_1", kind: "stop_word", word: "cumulative", on: "esg__f1", source: "f1", cases: [], active: true, learned_at: "2026-12-26T00:00:00Z", helped: 4, fired_wrongly: 1 }],
+    open_cases: 3, settled_cases: 3, open_figures: 2, late_figures: 1, updated_at: "2026-12-26T00:00:00Z",
+  };
+
+  it("says what is open, marks what needs a person and lets one turn a learned rule off", async () => {
+    const w = world({ latest: calibration([]), book: BOOK });
+    mount(w);
+    const book = await screen.findByRole("region", { name: "Findings book" });
+    expect(book.textContent).toContain("3 checked values are open, 3 settled. 2 printed figures have no agreed explanation yet. 1 value was found only when ARP asked again.");
+    const kinds = within(within(book).getByRole("region", { name: "Kinds of error" })).getAllByRole("row");
+    expect(kinds[1].textContent).toContain("Rule learned, holds from the next run");
+    expect(within(kinds[1]).getByText(/Rule learned/).closest("[data-need]")).toBeNull();
+    expect(within(kinds[2]).getByText("A person has to decide").closest("[data-need]")).not.toBeNull();
+    expect(kinds[2].textContent).toContain("2 of 5");
+    await within(book).findByText('Scope 1: a value beside "cumulative" waits for a person');
+    fireEvent.click(within(book).getByRole("button", { name: "Turn off" }));
+    await within(book).findByRole("button", { name: "Turn on" });
+    expect(w.calls.find((c) => c.method === "PUT")?.body).toEqual({ active: false });
+  });
+
+  it("is not shown before an analysis wrote it", async () => {
+    mount(world({ latest: calibration([]) }));
+    await screen.findByText(/No proposals/);
+    expect(screen.queryByRole("region", { name: "Findings book" })).toBeNull();
   });
 });

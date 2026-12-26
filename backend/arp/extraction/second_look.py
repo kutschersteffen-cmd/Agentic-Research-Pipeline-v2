@@ -1,7 +1,7 @@
 """The targeted second look: a rule says what does not fit and what it suspects; this searches the report for the sentence that
 settles the question, near the figure first and in the whole report last. Without a model.
 
-The suspicion alone proves nothing, and neither does a sentence alone: a question is settled when a sentence near the figure says what
+The open_point alone proves nothing, and neither does a sentence alone: a question is settled when a sentence near the figure says what
 the rule suspects. Every place is searched for all answers, not only the suspected one, and a place that says something else, or two
 things, ends the search. That case goes to a person, who sees what was suspected, where the search looked and what it found."""
 
@@ -27,7 +27,7 @@ _END = re.compile(r"(?<=[.!?:;])\s+(?=[A-ZÄÖÜÉ0-9“\"(*])|\s*[•●▪]\s*
 
 
 @dataclass(frozen=True)
-class Suspicion:
+class OpenPoint:
     """What a rule believes is wrong with a figure's reading."""
 
     question: str  # a key of DISTINGUISH, e.g. "span"
@@ -52,21 +52,21 @@ class Round:
 
 @dataclass
 class SecondLook:
-    suspicion: Suspicion
+    open_point: OpenPoint
     rounds: list[Round] = field(default_factory=list)
 
     @property
     def settled(self) -> Evidence | None:
         """The sentence that says what was suspected. One from anywhere in the report is only a hint: it can be about other figures."""
         last = self.rounds[-1] if self.rounds else None
-        agreed = last is not None and last.place != ANYWHERE and {e.answer for e in last.found} == {self.suspicion.suspected}
+        agreed = last is not None and last.place != ANYWHERE and {e.answer for e in last.found} == {self.open_point.suspected}
         return last.found[0] if agreed else None
 
     def summary(self) -> str:
         """One sentence for the person or the log."""
         if self.settled:
             return f"Page {self.settled.page} says so ({self.settled.place}): “{self.settled.quote}”"
-        searched = f"Searched for {_NAMES.get(self.suspicion.question, self.suspicion.question)}: {', '.join(r.place for r in self.rounds)}"
+        searched = f"Searched for {_NAMES.get(self.open_point.question, self.open_point.question)}: {', '.join(r.place for r in self.rounds)}"
         if hint := next((e for r in self.rounds for e in r.found), None):
             return f"{searched}. Page {hint.page} says {hint.answer.replace('_', ' ')}: “{hint.quote}”"
         return f"{searched}. No sentence says which"
@@ -97,11 +97,11 @@ def printed_as(report: Report, page: int, value: float) -> float:
     return next((value * scale for scale in _SCALES if layout and layout.places_of(value * scale)), value)
 
 
-def second_look(report: Report, page: int, value: float, suspicion: Suspicion, about: Callable[[str], bool]) -> SecondLook:
+def second_look(report: Report, page: int, value: float, open_point: OpenPoint, about: Callable[[str], bool]) -> SecondLook:
     """Searches place after place until one settles the question. `about`: what a sentence away from the figure must speak of."""
-    look = SecondLook(suspicion)
+    look = SecondLook(open_point)
     for place, sentences in _places(report, page, value, about):
-        found = [Evidence(answer, text, at, place) for at, text in sentences for answer in answers_said(suspicion.question, text)]
+        found = [Evidence(answer, text, at, place) for at, text in sentences for answer in answers_said(open_point.question, text)]
         look.rounds.append(Round(place, sorted({at for at, _ in sentences}), found))
         if found:
             break  # a place further away cannot say better what the figure means
@@ -109,7 +109,7 @@ def second_look(report: Report, page: int, value: float, suspicion: Suspicion, a
 
 
 def said_at_the_figure(report: Report, page: int, value: float, question: str) -> Evidence | None:
-    """What the footnote, the column heading or the sentence of the number itself says, when it says one thing. No suspicion is needed."""
+    """What the footnote, the column heading or the sentence of the number itself says, when it says one thing. It needs no doubt."""
     here = report.pages[page - 1] if 1 <= page <= len(report.pages) else []
     for place, sentences in _at_the_figure(report.layout(page), here, page, value):
         found = [Evidence(answer, text, page, place) for _, text in sentences for answer in answers_said(question, text)]

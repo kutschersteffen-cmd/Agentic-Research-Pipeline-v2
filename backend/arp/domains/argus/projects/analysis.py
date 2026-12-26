@@ -1,5 +1,6 @@
 """The work of a calibration analysis: what the project's reviewed and checked values say about its rules, its wording and
-its tools, as proposals a person tries in the workbench and adopts there. `calibration.py` stores the result."""
+its tools, as proposals a person tries in the workbench and adopts there. `calibration.py` stores the result; what an error
+taught is kept in the findings book (`findings.py`)."""
 
 from __future__ import annotations
 
@@ -13,10 +14,12 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.domains.argus.projects import calibration, store, workbench
 from arp.domains.argus.projects.calibration import OpenError, Proposal
+from arp.domains.argus.projects.findings import learn
 from arp.domains.argus.projects.improve import Idea, unit_ideas, wording_ideas
 from arp.domains.argus.projects.measure import Measured, RunRead, compared, measure, newest_run, reviewed_values, saved_values
 from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.store import Conflict
+from arp.domains.argus.projects.strategies import Known
 from arp.domains.argus.projects.tools import tool_ideas
 from arp.domains.argus.projects.yardstick import CheckedFact, Finding
 from arp.platform.llm.base import LLMClient
@@ -62,7 +65,7 @@ def _errors(findings: list[Finding], ideas: list[Idea], schema: DataPointSchema,
 
     ranked = sorted(findings, key=lambda f: f.cause == "unsure")  # a right value that waits for a person comes last
     return [OpenError(company=names.get(f.company_id) or f.company_id, field_id=f.field_id, cause=f.cause, expected=f.expected, read=f.read,
-                      detail=f.detail, fix=fix(f)) for f in ranked[:MAX_ERRORS]]
+                      detail=f.detail, fix=fix(f)) for f in ranked]
 
 
 async def _wording(schema: DataPointSchema, read: RunRead, facts: list[CheckedFact], llm: LLMClient) -> tuple[list[Idea], float]:
@@ -98,7 +101,10 @@ async def analyse(
     tried = await asyncio.to_thread(workbench.tried_tools, project, schema, facts, settings, run_store)
     ideas += tool_ideas(tried, await asyncio.to_thread(_used, project, settings), measured.causes)
     result.proposals += [Proposal(proposal_id=f"{cid}.p{n}", **i.model_dump()) for n, i in enumerate(ideas, start=len(result.proposals) + 1)]
-    result.measured, result.errors = measured, _errors(findings, ideas, schema, read.names, asked=llm is not None)
+    errors = _errors(findings, ideas, schema, read.names, asked=llm is not None)
+    result.measured, result.errors = measured, errors[:MAX_ERRORS]
+    known = Known(schema, facts, findings, read)
+    await asyncio.to_thread(learn, project, known, {(e.field_id, e.cause): e.fix for e in errors}, run_ids, run_store, settings)
     return result
 
 

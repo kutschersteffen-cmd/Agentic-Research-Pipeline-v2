@@ -13,6 +13,7 @@
   color: var(--arp-ink3);
 }
 h2.aprj-sub { color: var(--arp-ink); }
+h3.aprj-sub { margin-top: 20px; }
 
 .aprj-figures {
   display: flex;

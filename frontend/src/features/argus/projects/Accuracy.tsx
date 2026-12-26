@@ -1,18 +1,6 @@
 import { useListSearch } from "../../../lib/useListSearch";
-import { foundShare, rightShare } from "../../../lib/accuracy";
+import { CAUSES, foundShare, rightShare } from "../../../lib/accuracy";
 import type { Measured, OpenError } from "../../../types";
-
-/** The words of the error causes (backend `yardstick.CAUSES`). */
-const CAUSES: Record<OpenError["cause"], string> = {
-  page_not_found: "The search did not find the page",
-  picture_page: "The page is a picture without text",
-  value_missed: "The page was read, the value was not",
-  wrong_answer: "The value is right, what it stands for is not",
-  wrong_year: "The value is right, the year is not",
-  unit: "The unit was not understood",
-  wrong_value: "The value is wrong",
-  unsure: "The value is right, but ARP is not sure and asks a person",
-};
 
 const NEXT: Record<OpenError["fix"], string> = { proposal: "Proposal below", wording: "Ask a model", person: "A person" };
 

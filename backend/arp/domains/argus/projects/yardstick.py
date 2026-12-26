@@ -175,6 +175,10 @@ def _judge(row: dict, fact: CheckedFact) -> str | None:
     return "wrong_year" if fact.year and year and year != fact.year else "ok"
 
 
+def is_right(row: dict, fact: CheckedFact) -> bool:
+    return _judge(row, fact) == "ok"
+
+
 _ORDER = {"ok": 0, "wrong_year": 1, "wrong_answer": 2, "unit": 3}
 
 

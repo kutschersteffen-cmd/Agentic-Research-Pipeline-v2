@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 from arp.domains.argus.green_bonds import service
-from arp.domains.argus.green_bonds.checks import doubts, suspicions
+from arp.domains.argus.green_bonds.checks import doubts, open_points
 from arp.domains.argus.green_bonds.package import Package
 from tests.test_argus_projects_api import client, run_store, settings  # noqa: F401 - fixtures
 from tests.test_green_bond_calculation import RATES, _figure, _input
@@ -24,7 +24,7 @@ def _of(field: str, value: float, label: str = "Solar", **kw):
 
 def _checked(*figures):
     pool, rates = _input(list(figures)).pools["p"], {**RATES, "USD": 0.9}
-    return doubts(pool, rates), {ref: {(s.question, s.suspected) for s in found} for ref, found in suspicions(pool, rates).items()}
+    return doubts(pool, rates), {ref: {(s.question, s.suspected) for s in found} for ref, found in open_points(pool, rates).items()}
 
 
 def test_solar_plants_for_100_million_can_generate_only_so_much():
@@ -116,7 +116,7 @@ def _with_energy() -> Package:
     return package
 
 
-def test_a_suspicion_is_settled_by_a_sentence_of_the_page(client, settings, report):
+def test_an_open_point_is_settled_by_a_sentence_of_the_page(client, settings, report):
     service.import_package(_with_energy(), "ana")
     report((60, 200, "Solar"), (300, 200, "25,000"), (420, 200, "1,000"), (60, 300, "The electricity generated is stated over the lifetime of the plants."))
     assert _look(settings)["settled"] == 1
@@ -124,7 +124,7 @@ def test_a_suspicion_is_settled_by_a_sentence_of_the_page(client, settings, repo
     assert "re_generation" not in {f["field"] for f in figures}
 
 
-def test_a_suspicion_the_report_does_not_confirm_goes_to_a_person_with_the_places_searched(client, settings, report):
+def test_an_open_point_the_report_does_not_confirm_goes_to_a_person_with_the_places_searched(client, settings, report):
     service.import_package(_with_energy(), "ana")
     report((60, 200, "Solar"), (300, 200, "25,000"), (420, 200, "1,000"), (60, 300, "The electricity generated is stated per year."))
     assert _look(settings)["settled"] == 0

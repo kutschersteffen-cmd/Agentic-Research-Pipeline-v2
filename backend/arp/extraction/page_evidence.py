@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 import re
+from functools import lru_cache
 from pathlib import Path
 
 from pydantic import Field
@@ -97,16 +98,26 @@ def with_worded_pages(found: list[DocumentChunk], documents: list[SourceDocument
 
 def worded_pages(texts: list[str], units: list[str], words: list[str]) -> list[int]:
     """The numbers of those pages, in order; of a long document the ones with the most figures, units and different words."""
-    unit, word = _any_of(units, whole=True), _any_of(words, whole=False)
+    word = _any_of(words, whole=False)
     weight: dict[int, tuple[int, int]] = {}
     for page, text in enumerate(texts, 1):
-        numbers, printed, said = len(_NUMBER.findall(text)), len(unit.findall(text)), {m.casefold() for m in word.findall(text)}
-        if numbers >= MIN_NUMBERS and printed and said:
-            weight[page] = len(_FIGURE.findall(text)) * min(MAX_UNITS, printed), len(said)
+        figures = _figures_with_units(text, tuple(units))
+        if figures is not None and (said := {m.casefold() for m in word.findall(text)}):
+            weight[page] = figures, len(said)
+
     def behind(page: int) -> int:  # how many pages have more figures and units, and how many more words
         return sum(sum(other[i] > weight[page][i] for other in weight.values()) for i in (0, 1))
 
     return sorted(sorted(weight, key=behind)[:MAX_WORDED_PAGES])
+
+
+@lru_cache(maxsize=4096)  # the calibration tries many words on the same pages
+def _figures_with_units(text: str, units: tuple[str, ...]) -> int | None:
+    """How much a page has to read: its figures times its units; None for a page without a unit or with hardly a number."""
+    printed = len(_any_of(units, whole=True).findall(text))
+    if not printed or len(_NUMBER.findall(text)) < MIN_NUMBERS:
+        return None
+    return len(_FIGURE.findall(text)) * min(MAX_UNITS, printed)
 
 
 def _any_of(terms: list[str], *, whole: bool) -> re.Pattern:

@@ -121,6 +121,7 @@ class CheckConfig(BaseModel):
     unit_texts: dict[str, str] = Field(
         default_factory=dict, description="What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount."
     )
+    stop_words: list[str] = Field(default_factory=list, description="A value printed beside one of these words waits for a person; the calibration agent learns them.")
 
     @model_serializer(mode="wrap")
     def _omit_empty_ratio(self, handler):
@@ -132,6 +133,8 @@ class CheckConfig(BaseModel):
             out.pop("sum_partial", None)
         if not self.unit_texts:
             out.pop("unit_texts", None)
+        if not self.stop_words:
+            out.pop("stop_words", None)
         return out
 
 

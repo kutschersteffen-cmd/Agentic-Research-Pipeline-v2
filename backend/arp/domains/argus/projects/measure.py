@@ -158,6 +158,11 @@ class RunRead:
         start, end, _ = page_window(doc.full_text, doc.page_breaks, page)
         return doc.full_text[start:end]
 
+    def page_texts(self, company_id: str) -> list[str]:
+        """The text of every page of the company's document; empty when it has none or several."""
+        doc = self._document(company_id)
+        return [self.page_text(company_id, page) for page in range(1, len(doc.page_breaks or []) + 1)] if doc else []
+
     def page_chars(self, facts: list[CheckedFact]) -> dict[str, dict[int, int]]:
         out: dict[str, dict[int, int]] = {}
         for f in facts:

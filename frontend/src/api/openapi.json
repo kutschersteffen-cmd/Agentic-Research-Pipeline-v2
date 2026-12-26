@@ -33444,6 +33444,260 @@
     "title": "StoredDocument",
     "type": "object"
    },
+   "ErrorCase": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "expected": {
+      "title": "Expected",
+      "type": "string"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "string"
+     },
+     "read": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read"
+     },
+     "settled": {
+      "default": false,
+      "title": "Settled",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "fact_id",
+     "company",
+     "expected",
+     "read",
+     "detail"
+    ],
+    "title": "ErrorCase",
+    "type": "object"
+   },
+   "ErrorKind": {
+    "description": "One kind of error in one field.",
+    "properties": {
+     "cases": {
+      "description": "The open ones first; at most 20 are sent.",
+      "items": {
+       "$ref": "#/components/schemas/ErrorCase"
+      },
+      "title": "Cases",
+      "type": "array"
+     },
+     "cause": {
+      "enum": [
+       "page_not_found",
+       "picture_page",
+       "value_missed",
+       "wrong_answer",
+       "wrong_year",
+       "unit",
+       "wrong_value",
+       "unsure"
+      ],
+      "title": "Cause",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "first_seen": {
+      "title": "First Seen",
+      "type": "string"
+     },
+     "open": {
+      "title": "Open",
+      "type": "integer"
+     },
+     "settled": {
+      "title": "Settled",
+      "type": "integer"
+     },
+     "state": {
+      "enum": [
+       "learned",
+       "to_try",
+       "ask_model",
+       "person",
+       "settled"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "strategy": {
+      "title": "Strategy",
+      "type": "string"
+     }
+    },
+    "required": [
+     "field_id",
+     "cause",
+     "strategy",
+     "state",
+     "cases",
+     "open",
+     "settled",
+     "first_seen"
+    ],
+    "title": "ErrorKind",
+    "type": "object"
+   },
+   "FindingsBook": {
+    "description": "`GET /api/argus/projects/{id}/findings`. The project is done when `open_cases` and `open_figures` are 0.",
+    "properties": {
+     "entries": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ErrorKind"
+      },
+      "title": "Entries",
+      "type": "array"
+     },
+     "late_figures": {
+      "default": 0,
+      "description": "Values of the newest run found only when the loop asked again.",
+      "title": "Late Figures",
+      "type": "integer"
+     },
+     "open_cases": {
+      "default": 0,
+      "title": "Open Cases",
+      "type": "integer"
+     },
+     "open_figures": {
+      "default": 0,
+      "description": "Printed figures of the newest run on which the two readers do not agree what they are.",
+      "title": "Open Figures",
+      "type": "integer"
+     },
+     "rules": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/LearnedRule"
+      },
+      "title": "Rules",
+      "type": "array"
+     },
+     "settled_cases": {
+      "default": 0,
+      "title": "Settled Cases",
+      "type": "integer"
+     },
+     "updated_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Updated At"
+     }
+    },
+    "title": "FindingsBook",
+    "type": "object"
+   },
+   "LearnedRule": {
+    "properties": {
+     "active": {
+      "default": true,
+      "title": "Active",
+      "type": "boolean"
+     },
+     "cases": {
+      "description": "Fact ids of the errors it was learned from; empty when it comes from another project.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Cases",
+      "type": "array"
+     },
+     "fired_wrongly": {
+      "default": 0,
+      "description": "Right values it stopped, or reports it makes far longer.",
+      "title": "Fired Wrongly",
+      "type": "integer"
+     },
+     "helped": {
+      "default": 0,
+      "description": "Wrong values it stopped, or known values on pages only it brings.",
+      "title": "Helped",
+      "type": "integer"
+     },
+     "kind": {
+      "enum": [
+       "stop_word",
+       "page_word"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "learned_at": {
+      "title": "Learned At",
+      "type": "string"
+     },
+     "on": {
+      "title": "On",
+      "type": "string"
+     },
+     "rule_id": {
+      "title": "Rule Id",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "word": {
+      "title": "Word",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "word",
+     "on",
+     "source",
+     "rule_id",
+     "cases",
+     "learned_at"
+    ],
+    "title": "LearnedRule",
+    "type": "object"
+   },
+   "RuleSwitch": {
+    "additionalProperties": false,
+    "description": "`PUT /api/argus/projects/{id}/findings/rules/{rule_id}`.",
+    "properties": {
+     "active": {
+      "title": "Active",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "active"
+    ],
+    "title": "RuleSwitch",
+    "type": "object"
+   },
    "CheckedValues": {
     "additionalProperties": false,
     "description": "`PUT /api/argus/projects/{id}/checked-values`: replaces the whole list.",
@@ -35086,6 +35340,22 @@
        }
       ],
       "title": "Max Pages"
+     },
+     "page_words": {
+      "anyOf": [
+       {
+        "items": {
+         "minLength": 1,
+         "type": "string"
+        },
+        "maxItems": 60,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page Words"
      },
      "search_queries": {
       "anyOf": [
@@ -66512,6 +66782,14 @@
       "title": "Ratio Of",
       "type": "array"
      },
+     "stop_words": {
+      "description": "A value printed beside one of these words waits for a person; the calibration agent learns them.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Stop Words",
+      "type": "array"
+     },
      "sum_of": {
       "description": "This field equals the sum of these field_ids.",
       "items": {
@@ -87346,6 +87624,111 @@
      }
     },
     "summary": "Upload Project Document",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/findings": {
+   "get": {
+    "description": "What the project's errors taught: each kind of error, the strategy against it and the rules learned.",
+    "operationId": "get_findings_api_argus_projects__project_id__findings_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FindingsBook"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Findings",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/findings/rules/{rule_id}": {
+   "put": {
+    "description": "Turns a learned rule off or on again; it holds from the next run.",
+    "operationId": "put_learned_rule_api_argus_projects__project_id__findings_rules__rule_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "rule_id",
+      "required": true,
+      "schema": {
+       "title": "Rule Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RuleSwitch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FindingsBook"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Learned Rule",
     "tags": [
      "argus"
     ]
