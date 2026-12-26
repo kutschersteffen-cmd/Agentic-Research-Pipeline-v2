@@ -29,7 +29,7 @@ class Verdict(BaseModel, frozen=True):
 
 class UseInScope(BaseModel):
     name: str = Field(description="The category, or the name in the report where only one use falls under it.")
-    share: float | None = Field(description="Part of the proceeds the report splits; null when it gives no amounts.")
+    share: float | None = Field(description="Part of the proceeds; null when the report gives no amounts.")
     icma: Verdict
     eu: Verdict
     goal: EnvironmentalGoal | None = Field(default=None, description="What the use is for; null where neither the report nor ICMA's mapping says it.")
@@ -95,8 +95,9 @@ def _first(table: tuple[tuple[str, Verdict], ...], name: str) -> Verdict | None:
     return next((verdict for pattern, verdict in table if re.search(pattern, name)), None)
 
 
-def uses_in_scope(uses: list[Figure], taxonomy_met: bool, stated: dict[str | None, Figure] | None = None) -> list[UseInScope]:
-    """One row for each category and pair of verdicts, the largest part first. `stated`: the goals the report names itself."""
+def uses_in_scope(uses: list[Figure], taxonomy_met: bool, stated: dict[str | None, Figure] | None = None, allocated_share: float = 1) -> list[UseInScope]:
+    """One row for each category and pair of verdicts, the largest part first, and one for the proceeds not allocated yet.
+    `stated`: the goals the report names itself."""
     stated = stated or {}
     def key(row: tuple[Figure, tuple[Verdict, Verdict]]) -> tuple[str, str, str]:
         return row[0].category or "", row[1][0].reason, row[1][1].reason
@@ -108,5 +109,7 @@ def uses_in_scope(uses: list[Figure], taxonomy_met: bool, stated: dict[str | Non
         first, (icma, eu) = same[0]
         amount = sum(use.value or 0 for use, _ in same)
         goal, said = goal_of(first.category, stated), stated.get(first.category)
-        rows.append(UseInScope(goal=goal, goal_source=f"{said.document}, page {said.page}: “{said.quote}”" if said else MAPPING if goal else None, name=(first.label if len(same) == 1 else None) or first.category or "Other", share=amount / total if total else None, icma=icma, eu=eu))
+        rows.append(UseInScope(goal=goal, goal_source=f"{said.document}, page {said.page}: “{said.quote}”" if said else MAPPING if goal else None, name=(first.label if len(same) == 1 else None) or first.category or "Other", share=amount / total * allocated_share if total else None, icma=icma, eu=eu))
+    if total and allocated_share < 1:
+        rows.append(UseInScope(name=NOT_ALLOCATED, share=1 - allocated_share, icma=UNALLOCATED[0], eu=UNALLOCATED[1]))
     return sorted(rows, key=lambda row: -(row.share or 0))

@@ -104,6 +104,16 @@ def test_a_calculation_saved_before_the_lines_beside_the_total_had_kinds_still_o
     assert again.status_code == 200 and again.json()["same_again"]
 
 
+def test_the_doubts_of_a_saved_calculation_follow_todays_checks(client):
+    service.import_package(_package(), "ana")
+    saved = client.post(f"{API}/calculations", json={"portfolio_id": "P", "as_of_date": DAY}).json()["calculation_id"]
+    with transaction() as session:
+        row = session.get(ImpactCalculation, uuid.UUID(saved))
+        row.result = {**row.result, "bonds": [{**b, "doubtful": 1} for b in row.result["bonds"]]}
+    again = client.get(f"{API}/calculations/{saved}").json()
+    assert again["same_again"] and again["result"]["bonds"][0]["doubtful"] == 0
+
+
 def test_a_calculation_saved_before_the_stages_existed_still_opens(client):
     service.import_package(_package(), "ana")
     saved = client.post(f"{API}/calculations", json={"portfolio_id": "P", "as_of_date": DAY}).json()["calculation_id"]

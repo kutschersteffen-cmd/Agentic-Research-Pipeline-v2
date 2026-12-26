@@ -32487,7 +32487,7 @@
       "$ref": "#/components/schemas/ImpactResult"
      },
      "same_again": {
-      "description": "Calculating again from the saved inputs gives exactly the saved result, lines beside the total aside.",
+      "description": "Calculating again from the saved inputs gives exactly the saved result, lines beside the total and doubts aside.",
       "title": "Same Again",
       "type": "boolean"
      },
@@ -32702,7 +32702,7 @@
         "type": "null"
        }
       ],
-      "description": "Part of the proceeds the report splits; null when it gives no amounts.",
+      "description": "Part of the proceeds; null when the report gives no amounts.",
       "title": "Share"
      }
     },

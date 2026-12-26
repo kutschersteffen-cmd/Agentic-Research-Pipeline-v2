@@ -57,6 +57,11 @@ def test_a_use_shows_its_goal_and_who_says_it():
         "Factory": ("climate", "report.pdf, page 4: “to cut CO2”"), "Reuse": ("circular_economy", "ICMA Green Project Mapping, June 2021, Annex A"), "Many things": (None, None)}
 
 
+def test_proceeds_not_allocated_yet_have_a_row_of_their_own():
+    rows = uses_in_scope([_use("Solar", value=21)], taxonomy_met=False, allocated_share=0.25)
+    assert [(r.name, r.share, r.icma.scope, r.eu.scope) for r in rows] == [("Unallocated", 0.75, "not_allocated", "not_allocated"), ("Solar", 0.25, "in_scope", "with_condition")]
+
+
 def test_uses_without_amounts_have_no_share():
     assert uses_in_scope([_use("Solar", value=None)], taxonomy_met=False)[0].share is None
 

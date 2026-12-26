@@ -52,7 +52,7 @@ class SavedCalculation(BaseModel):
 
 class CheckedCalculation(SavedCalculation):
     result: ImpactResult
-    same_again: bool = Field(description="Calculating again from the saved inputs gives exactly the saved result, lines beside the total aside.")
+    same_again: bool = Field(description="Calculating again from the saved inputs gives exactly the saved result, lines beside the total and doubts aside.")
 
 
 def followed_portfolios(session: Session) -> list[FollowedPortfolio]:
@@ -160,11 +160,14 @@ def saved_calculations(session: Session, portfolio_id: str) -> list[SavedCalcula
 
 
 def checked_calculation(session: Session, calculation_id: uuid.UUID) -> CheckedCalculation:
-    """A saved calculation, calculated once more from its saved inputs. The lines beside the total are not part of the saved
-    result: they always follow today's rules, so a calculation saved before a rule existed still opens."""
+    """A saved calculation, calculated once more from its saved inputs. The lines beside the total and the doubts are not
+    part of the saved result: they always follow today's rules, so a calculation saved before a rule existed still opens."""
     row = session.get(ImpactCalculation, calculation_id)
     if row is None:
         raise NotFound("ARP has no such calculation.")
     again = calculate(CalculationInput.model_validate(row.inputs))
     result = ImpactResult.model_validate({**row.result, "derived": again.derived})
+    doubtful = {b.security_id: b.doubtful for b in again.bonds}
+    for bond in result.bonds:
+        bond.doubtful = doubtful.get(bond.security_id, 0)
     return CheckedCalculation(**_saved(row).model_dump(), result=result, same_again=again == result)

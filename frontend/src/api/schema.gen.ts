@@ -27455,7 +27455,7 @@ export interface components {
             result: components["schemas"]["ImpactResult"];
             /**
              * Same Again
-             * @description Calculating again from the saved inputs gives exactly the saved result, lines beside the total aside.
+             * @description Calculating again from the saved inputs gives exactly the saved result, lines beside the total and doubts aside.
              */
             same_again: boolean;
             /**
@@ -27542,7 +27542,7 @@ export interface components {
             name: string;
             /**
              * Share
-             * @description Part of the proceeds the report splits; null when it gives no amounts.
+             * @description Part of the proceeds; null when the report gives no amounts.
              */
             share: number | null;
         };
