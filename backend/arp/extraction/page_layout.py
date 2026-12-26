@@ -102,6 +102,17 @@ class PageLayout:
         """The text above each column that prints the number."""
         return [text for place in self.places_of(value) if (text := self.heading_above(place))]
 
+    def labels_of(self, value: float) -> list[str]:
+        """The text left of each place that prints the number, also where its lines and the number's stand at other heights; empty
+        where another number stands between, since the text can be that one's."""
+        return [self._label_beside(place) for place in self.places_of(value)]
+
+    def _label_beside(self, place: Word) -> str:
+        beside = [c for row in rows_of_words([w for w in self.words if w.x1 < place.x0 and min(w.y1, place.y1) - max(w.y0, place.y0) > 0.3 * place.height])
+                  for c in cells_of(row)]
+        label = " ".join(c.text for c in sorted(beside, key=lambda c: c.x0))
+        return "" if re.search(r"\d", label) else label
+
     def heading_above(self, place: Word) -> str:
         """The text above a number's column; where a table goes on from the page before without its heading, the one there."""
         top, text = self._heading_top(place), ""

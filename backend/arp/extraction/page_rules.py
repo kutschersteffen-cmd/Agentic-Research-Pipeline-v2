@@ -9,6 +9,9 @@ import re
 from arp.checks.numeric import candidates
 from arp.extraction.page_layout import Note, PageLayout
 
+MAX_LABEL = 5  # words
+STEM = 6  # letters: "allocated" and "allocation" begin alike
+_SMALL_WORDS = {"per", "year", "the", "of", "in", "is", "for", "with"}
 MAX_NOTE = 240  # characters of a footnote a reviewer sees beside the value
 # question -> answer -> the words that say it, in the languages of the reports
 _SAID: dict[str, dict[str, str]] = {
@@ -55,6 +58,13 @@ def row_prints(layout: PageLayout, name: str, value: float) -> bool:
 
 def row_named(label: str, name: str) -> bool:
     return _plain(label) == _plain(name) != ""
+
+
+def names_field(label: str, name: str) -> bool:
+    """Whether the short text beside a number names the field: every word of its name in any form ("Total allocation amount" is the
+    allocated amount, "Unallocated amount" is not). A sentence is no label, and the field's search words are too weak for one."""
+    stems = [w[:STEM] for w in re.findall(r"[^\W\d_]+", name) if w.casefold() not in _SMALL_WORDS]
+    return bool(stems) and len(label.split()) <= MAX_LABEL and all(re.search(rf"\b{re.escape(s)}", label, re.IGNORECASE) for s in stems)
 
 
 def contradictions(texts: list[tuple[str, str]], answers: dict[str, str]) -> list[str]:

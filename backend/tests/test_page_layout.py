@@ -7,7 +7,7 @@ import pytest
 from arp.extraction import object_reading
 from arp.extraction.object_reading import FactDraft, ObjectDraft
 from arp.extraction.page_layout import Note, read_layout
-from arp.extraction.page_rules import contradictions, notes_as_texts, row_prints
+from arp.extraction.page_rules import contradictions, names_field, notes_as_texts, row_prints
 from arp.schemas.datapoints import FieldDefinition
 from arp.schemas.review import ReasonCode
 from tests.test_object_types import _document, _page, _run, _schema, _script
@@ -217,3 +217,37 @@ def test_a_name_broken_into_lines_is_read_as_one(report, at):
     layout = read_layout(report(*_table(), *name, (FIRST, at, "70"), (SECOND, at, "1,234")), 1)
     assert row_prints(layout, "Energy-efficient residential buildings in the Netherlands", 1234)
     assert not row_prints(layout, "Energy-efficient commercial buildings", 1234) and not row_prints(layout, "Solar in Spain", 1234)
+
+
+# The label beside a number, for the check that the number is the field's
+
+
+@pytest.mark.parametrize("at", [140, 137, 143])  # a label stands in the middle of a cell of several lines
+def test_the_label_beside_a_number_is_read_also_from_another_height(report, at):
+    layout = read_layout(report((LABEL, at, "Total allocation amount:"), (FIRST, 140, "310 EUR m, out of that 60% refinancing")), 1)
+    assert layout.labels_of(310) == ["Total allocation amount:"]
+    assert layout.labels_of(60) == [""]  # the label is the 310's
+
+
+@pytest.mark.parametrize(("label", "named"), [
+    ("Total allocation amount:", True), ("Allocated amount", True), ("Unallocated amount:", False), ("Net proceeds:", False), ("Amount", False), ("", False),
+    ("The amount of the bond was allocated to projects in Spain", False)])
+def test_a_label_names_a_field_only_with_every_word_and_never_in_a_sentence(label, named):
+    assert names_field(label, "Allocated amount") is named
+
+
+@pytest.mark.parametrize(("label", "reasons"), [("Total allocation amount:", []), ("Unallocated amount:", [ReasonCode.CHECK_FAILED])])
+async def test_a_value_without_its_label_in_the_quote_is_checked_against_the_label_on_the_page(fake_llm, pg, report, label, reasons):
+    quote = "310 EUR million, out of that 60% refinancing"
+    field = AMOUNT.model_copy(update={"name": "Allocated amount"})
+    bond = ObjectDraft(name="Bond A", facts=[FactDraft(field_id="amount", value=310, unit="EUR million", year=2025, page=1, quote=quote,
+                                                      answers=object_reading.Answers(level="portfolio", span="year"))])
+    path = report((LABEL, 143, label), (FIRST, 140, quote))
+    rows = await _run(fake_llm(_script([bond], [bond])), _schema(field, types=(USE,)), _document([_page("Allocated amount by use", quote)], local_path=path))
+    [row] = [r for r in rows if r.value is not None]
+    assert row.review_reasons == reasons
+
+
+def test_a_number_printed_beside_two_labels_has_both(report):
+    layout = read_layout(report((LABEL, 100, "Allocated amount"), (FIRST, 100, "310"), (LABEL, 200, "Net proceeds"), (FIRST, 200, "310")), 1)
+    assert [names_field(label, "Allocated amount") for label in layout.labels_of(310)] == [True, False]

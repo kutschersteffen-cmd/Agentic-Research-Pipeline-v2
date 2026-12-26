@@ -16,7 +16,7 @@ from arp.checks.numeric import candidates
 from arp.extraction.object_reading import FactDraft, ObjectDraft
 from arp.extraction.page_evidence import page_text
 from arp.extraction.page_layout import Note, PageLayout, read_layout
-from arp.extraction.page_rules import contradictions, notes_as_texts, page_answers, row_prints, shown
+from arp.extraction.page_rules import contradictions, names_field, notes_as_texts, page_answers, row_prints, shown
 from arp.extraction.table_sums import misread_rows, printed_numbers
 from arp.grounding import ground_citations
 from arp.normalise.currency import printed_currency
@@ -24,7 +24,7 @@ from arp.normalise.locale import citation_decimal
 from arp.normalise.units import lookup_unit
 from arp.normalise.value import NUMERIC, TypedValue, printed_amount, typed_value
 from arp.retrieval.evidence import contains_phrase
-from arp.schemas.common import Citation, DocumentChunk, ProvenanceInfo, SourceDocument
+from arp.schemas.common import Citation, DocumentChunk, ProvenanceInfo, SourceDocument, TableRef
 from arp.schemas.datapoints import Alternative, ExtractedField, FieldDataType, FieldDefinition, PeriodValue, ValueState
 from arp.schemas.object_types import BASIS_PREFIX, DISTINGUISH, OPTIONAL, ObjectType
 from arp.schemas.review import ReasonCode
@@ -92,6 +92,7 @@ class Row:
     footnotes: list[Note] = field(default_factory=list)  # those marked at the number on its page
     contradicted: list[str] = field(default_factory=list)  # what the page says about the number against its answers
     elsewhere: list[str] = field(default_factory=list)  # what a footnote not marked at the number says against its answers
+    label: str | None = None  # the text beside the number on its page, where it names the field
 
     @property
     def left_open(self) -> list[str]:
@@ -177,6 +178,8 @@ def _check_pages(rows: list[Row], documents_by_id: dict[str, SourceDocument], ev
             continue
         if layout := layout_of(fact.citation.doc_id, fact.citation.page):
             row.footnotes = layout.notes_of(float(fact.typed.value))
+            labels = layout.labels_of(float(fact.typed.value))
+            row.label = labels[0] if labels and all(names_field(label, fact.field.name) for label in labels) else None
             headings = [("The heading of the column", text) for text in layout.headings_of(float(fact.typed.value))]
             if row.twin and not row.confirmed and not row.disputed:
                 _let_the_page_answer(row, layout, evidence)
@@ -465,6 +468,9 @@ def _are_parts(row: Row) -> bool:
 
 def _extracted(row: Row, provenance: ProvenanceInfo) -> ExtractedField:
     fact, tv = row.fact, row.fact.typed
+    citation = fact.citation
+    if row.label and citation.table_ref is None:  # the quoted line can hold the number without its label
+        citation = citation.model_copy(update={"table_ref": TableRef(table_id=f"page {citation.page}", row_label=row.label)})
     conflict = bool(row.others) and not row.settled and not _are_parts(row)
     needed = [k for k in fact.unanswered if k not in row.disputed and (k not in OPTIONAL or not row.confirmed)]  # both say that the report does not say it
     problems = [
@@ -482,7 +488,7 @@ def _extracted(row: Row, provenance: ProvenanceInfo) -> ExtractedField:
              *(f"Not marked at this number: {problem}" for problem in row.elsewhere), *tv.notes]
     return ExtractedField(
         field_id=fact.field.field_id, field_name=fact.field.name, value=tv.value, raw_value_text=fact.printed.raw_value_text,
-        citations=[fact.citation], confidence=1.0 if row.confirmed or row.settled else 0.5, grounded=fact.grounded,
+        citations=[citation], confidence=1.0 if row.confirmed or row.settled else 0.5, grounded=fact.grounded,
         alternatives=[Alternative(value=o.typed.value, raw_value_text=o.printed.raw_value_text, source=source, citations=[o.citation])
                       for o, source in row.others],
         verifier_notes=" ".join(notes), conflicting_sources=conflict,
