@@ -60,3 +60,23 @@ def calculate_cmd(
     for measure, total in result.totals.items():
         typer.echo(f"{measure:<16}{total.amount:>14,.2f}{total.per_million:>10.2f} per EUR 1 million  {total.bonds:>4} bonds  "
                    f"covered {total.covered_low:.1%} to {total.covered_high:.1%}")
+
+
+def _reports() -> Path:
+    return get_settings().documents_dir / "green-bonds"
+
+
+@green_bonds_app.command("reports")
+def reports_cmd(folder: Path = typer.Argument(..., exists=True, file_okay=False)) -> None:
+    """Copies the PDF reports of a folder into ARP. The name of a file must be the one the figures name as their document."""
+    typer.echo(f"{service.store_reports(folder, _reports())} reports added")
+
+
+@green_bonds_app.command("look-again")
+def look_again_cmd(portfolio_id: str, as_of_date: str) -> None:
+    """Searches the reports for every figure that does not fit the others, and takes over what the report says."""
+    try:
+        done = service.look_again(portfolio_id, as_of_date, _reports())
+    except ProjectError as error:
+        raise _fail(str(error)) from error
+    typer.echo(f"{done.figures} figures looked at again, {done.settled} settled by the report, {done.without_report} without a stored report")

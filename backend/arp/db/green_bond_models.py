@@ -13,6 +13,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Identity,
     Index,
     Integer,
@@ -29,6 +30,7 @@ from arp.db.postgres_models import Base
 
 LEVELS = ("bond", "issue_year", "portfolio")
 RELATIONS = ("covers", "older_bond")
+CHECK_OUTCOMES = ("confirmed", "looked_again")
 REPORT_STATES = ("read", "not_accessible", "not_found")
 
 
@@ -125,6 +127,25 @@ class ImpactFigure(Base):
     quote: Mapped[str] = mapped_column(Text)
     added_by: Mapped[str] = mapped_column(Text)
     added_at: Mapped[datetime] = _now()
+
+
+class ImpactFigureCheck(Base):
+    """What was found on the report's page about one version of a figure. Rows are only added; a new version of the figure starts unchecked."""
+
+    __tablename__ = "impact_figure_checks"
+    __table_args__ = (
+        ForeignKeyConstraint(["ref", "version"], ["impact_figures.ref", "impact_figures.version"], name="fk_impact_figure_checks_figure"),
+        CheckConstraint(_in("outcome", CHECK_OUTCOMES), name="ck_impact_figure_checks_outcome"),
+        Index("ix_impact_figure_checks_figure", "ref", "version"),
+    )
+
+    check_id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    ref: Mapped[str] = mapped_column(Text)
+    version: Mapped[int] = mapped_column(Integer)
+    outcome: Mapped[str] = mapped_column(Text)  # a person confirmed the figure, or the second look left its account
+    note: Mapped[str | None] = mapped_column(Text)
+    checked_by: Mapped[str] = mapped_column(Text)
+    checked_at: Mapped[datetime] = _now()
 
 
 class BondList(Base):

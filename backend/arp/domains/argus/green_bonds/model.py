@@ -42,6 +42,8 @@ class Figure(BaseModel):
     document_url: str | None = None
     page: int
     quote: str
+    confirmed_by: str | None = Field(default=None, description="Who compared this version of the figure with the page of the report.")
+    second_look: str | None = Field(default=None, description="What the search of the report found about a figure that does not fit.")
 
 
 class Pool(BaseModel):
@@ -50,6 +52,7 @@ class Pool(BaseModel):
     level: Level
     report_state: ReportState
     allocated_share: float = Field(default=1.0, description="Part of the proceeds that is allocated; the amounts of the figures are then the allocated ones.")
+    issued: dict[str, float] = Field(default_factory=dict, description="Currency -> nominal of the bonds the report covers, as far as ARP knows them.")
     figures: list[Figure] = []
 
 
@@ -68,6 +71,7 @@ class Position(BaseModel):
     currency: str
     nominal: float
     market_value_eur: float
+    issue_size: float | None = None
     pools: list[BondPool] = []
 
 
@@ -96,6 +100,7 @@ class MeasureOfBond(BaseModel):
     amount: float
     covered_low: float = Field(description="Part of the proceeds the figure is stated for; what the report leaves open counts as not covered.")
     covered_high: float
+    confirmed: float = Field(default=0, description="Part of the amount whose figures a person compared with the report.")
 
 
 class BondResult(BaseModel):
@@ -110,8 +115,9 @@ class BondResult(BaseModel):
     state: BondState
     level: Level | None = None
     pool_id: str | None = Field(default=None, description="The report the measures come from.")
-    doubtful: int = Field(default=0, description="Counted figures that do not fit together, for a person to look at again.")
+    doubtful: int = Field(default=0, description="Counted figures that do not fit together and that nobody has confirmed yet.")
     measures: dict[Measure, MeasureOfBond] = {}
+    list_doubt: str | None = Field(default=None, description="What cannot be right about the line of the list.")
     uses: dict[str, float] = {}
     regions: dict[str, float] = {}
 
@@ -122,6 +128,7 @@ class Total(BaseModel):
     bonds: int
     covered_low: float
     covered_high: float
+    confirmed: float = Field(default=0, description="Part of the amount whose figures a person compared with the report.")
 
 
 class LevelTotal(BaseModel):

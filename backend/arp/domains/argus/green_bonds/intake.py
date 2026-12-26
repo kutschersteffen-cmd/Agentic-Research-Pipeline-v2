@@ -91,7 +91,7 @@ def _write_pools(session: Session, pools: list[PoolEntry], issuers: dict[str, uu
     return added
 
 
-def _write_figures(session: Session, figures: list[FigureEntry], by: str) -> int:
+def write_figures(session: Session, figures: list[FigureEntry], by: str) -> int:
     refs = {f.ref for f in figures}
     rows = session.scalars(select(ImpactFigure).where(ImpactFigure.ref.in_(refs)).order_by(ImpactFigure.version))
     newest = {row.ref: (row.version, FigureEntry.model_validate(row, from_attributes=True, extra="ignore")) for row in rows}
@@ -147,4 +147,4 @@ def write_package(session: Session, package: Package, by: str) -> Written:
     issuers, new_issuers = _issuer_ids(session, [*(b.issuer for b in package.bonds), *(p.issuer for p in package.pools)])
     return Written(
         issuers=new_issuers, bonds=_write_bonds(session, package.bonds, issuers), pools=_write_pools(session, package.pools, issuers),
-        figures=_write_figures(session, package.figures, by), lists=sum(write_list(session, entry, by) for entry in package.lists))
+        figures=write_figures(session, package.figures, by), lists=sum(write_list(session, entry, by) for entry in package.lists))

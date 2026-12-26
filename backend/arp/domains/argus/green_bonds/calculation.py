@@ -28,6 +28,7 @@ from arp.domains.argus.green_bonds.model import (
     StateCount,
     Total,
 )
+from arp.domains.argus.green_bonds.money import position_doubt
 from arp.domains.argus.green_bonds.shares import regions_of, uses_of
 
 ROUNDING = 1.02  # printed amounts of projects add up to a little more than their printed total
@@ -92,21 +93,24 @@ def counted_figures(pool: Pool, field: Measure, data: CalculationInput) -> list[
 
 
 def _measure(pool: Pool, field: Measure, held_eur: float, data: CalculationInput) -> MeasureOfBond | None:
-    amount = low = high = 0.0
+    amount = low = high = confirmed = 0.0
     figures = counted_figures(pool, field, data)
     for f in figures:
-        amount += _financed(f) * pool.allocated_share * held_eur / (f.reference_amount * data.eur_per_unit[f.reference_currency])
+        held_part = _financed(f) * pool.allocated_share * held_eur / (f.reference_amount * data.eur_per_unit[f.reference_currency])
+        amount += held_part
+        confirmed += held_part if f.confirmed_by else 0
         part = (f.allocated_amount or 0) / f.reference_amount
         low += part
         high += part if f.allocated_amount is not None else float(bool(f.value))
     if not any(f.value for f in figures):
         return None
-    return MeasureOfBond(amount=amount, covered_low=min(low, 1) * pool.allocated_share, covered_high=min(high, 1) * pool.allocated_share)
+    return MeasureOfBond(amount=amount, covered_low=min(low, 1) * pool.allocated_share, covered_high=min(high, 1) * pool.allocated_share,
+                         confirmed=confirmed)
 
 
 def _doubtful(pool: Pool, data: CalculationInput) -> int:
     doubted = doubts(pool, data.eur_per_unit)
-    return sum(f.ref in doubted for m in MEASURES for f in counted_figures(pool, m, data))
+    return sum(f.ref in doubted and not f.confirmed_by for m in MEASURES for f in counted_figures(pool, m, data))
 
 
 def _state(pools: list[Pool], bond: Position, counted: bool) -> BondState:
@@ -128,7 +132,8 @@ def _bond(position: Position, data: CalculationInput) -> BondResult:
     links = [link for link in position.pools if link.relation == "covers" or data.rules.count_older_bonds]
     pools = [data.pools[link.pool_id] for link in links]
     result = BondResult(
-        **position.model_dump(exclude={"pools"}), share_of_volume=position.market_value_eur / data.volume_eur, state="not_read")
+        **position.model_dump(exclude={"pools", "issue_size"}), share_of_volume=position.market_value_eur / data.volume_eur, state="not_read",
+        list_doubt=position_doubt(position, data.eur_per_unit))
     rate = data.eur_per_unit.get(position.currency)
     if rate is not None:
         held_eur = position.nominal * rate
@@ -150,7 +155,8 @@ def _total(bonds: list[BondResult], measure: Measure, volume_eur: float) -> Tota
     amount = sum(m.amount for _, m in found)
     return Total(
         amount=amount, per_million=amount / volume_eur * MILLION, bonds=len(found),
-        covered_low=sum(share * m.covered_low for share, m in found), covered_high=sum(share * m.covered_high for share, m in found))
+        covered_low=sum(share * m.covered_low for share, m in found), covered_high=sum(share * m.covered_high for share, m in found),
+        confirmed=sum(m.confirmed for _, m in found))
 
 
 def _shares(bonds: list[BondResult], field: str) -> list[PortfolioPart]:

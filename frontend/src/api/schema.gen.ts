@@ -938,6 +938,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/green-bonds/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Figures To Check
+         * @description The counted figures of a list, the ones with the most tonnes first, each with what the rules doubt and who confirmed it.
+         */
+        get: operations["get_figures_to_check_api_argus_green_bonds_figures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/figures/{figure_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Figure
+         * @description A person compared the figure with the page: it is right, it is another number, or it must not count.
+         */
+        post: operations["check_figure_api_argus_green_bonds_figures__figure_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/green-bonds/impact": {
         parameters: {
             query?: never;
@@ -1010,6 +1050,66 @@ export interface paths {
          * @description The portfolios with their dated lists.
          */
         get: operations["get_portfolios_api_argus_green_bonds_portfolios_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/reports/{document}/pages/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report Page
+         * @description One page of a stored report as an image.
+         */
+        get: operations["get_report_page_api_argus_green_bonds_reports__document__pages__page__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/reports/{document}/pages/{page}/boxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report Boxes
+         * @description Where a text stands on the page, as fractions of its size.
+         */
+        get: operations["get_report_boxes_api_argus_green_bonds_reports__document__pages__page__boxes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/green-bonds/reports/{document}/pages/{page}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report Text
+         * @description What is printed inside a rectangle a person drew, and the numbers in it.
+         */
+        get: operations["get_report_text_api_argus_green_bonds_reports__document__pages__page__text_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -20056,6 +20156,29 @@ export interface components {
             /** Universe Path */
             universe_path?: string | null;
         };
+        /** Box */
+        Box: {
+            /** B */
+            b: number;
+            /** L */
+            l: number;
+            /** R */
+            r: number;
+            /** T */
+            t: number;
+        };
+        /** BoxText */
+        BoxText: {
+            /** Numbers */
+            numbers: number[];
+            /** Text */
+            text: string;
+        };
+        /** Boxes */
+        Boxes: {
+            /** Boxes */
+            boxes: components["schemas"]["Box"][];
+        };
         /** ListRef */
         ListRef: {
             /**
@@ -26558,6 +26681,117 @@ export interface components {
              */
             settings: components["schemas"]["FlowSettings"];
         };
+        /** FigureToCheck */
+        FigureToCheck: {
+            /** Allocated Amount */
+            allocated_amount?: number | null;
+            /**
+             * Bonds
+             * @description Bonds of the list whose result uses the figure.
+             */
+            bonds: number;
+            /** Category */
+            category?: string | null;
+            /**
+             * Confirmed By
+             * @description Who compared this version of the figure with the page of the report.
+             */
+            confirmed_by?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Document */
+            document: string;
+            /** Document Url */
+            document_url?: string | null;
+            /** Doubt */
+            doubt: string | null;
+            /** Field */
+            field: string;
+            /** Figure Id */
+            figure_id: number;
+            /** Financing Share */
+            financing_share?: number | null;
+            /**
+             * Has Page
+             * @description ARP holds the report and can show the page.
+             */
+            has_page: boolean;
+            /**
+             * Held Part
+             * @description What the figure adds to the result of the list, in its own unit.
+             */
+            held_part: number;
+            /** Issuer */
+            issuer: string | null;
+            /** Label */
+            label?: string | null;
+            /**
+             * Left Out
+             * @description Why the figure must not be counted.
+             */
+            left_out?: string | null;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "bond" | "issue_year" | "portfolio";
+            /** Page */
+            page: number;
+            /** Pool */
+            pool: string;
+            /** Quote */
+            quote: string;
+            /** Ref */
+            ref: string;
+            /**
+             * Reference Amount
+             * @description The amount the report relates its figures to.
+             */
+            reference_amount?: number | null;
+            /** Reference Currency */
+            reference_currency?: string | null;
+            /** Region */
+            region?: string | null;
+            /**
+             * Second Look
+             * @description What the search of the report found about a figure that does not fit.
+             */
+            second_look?: string | null;
+            /** Timing */
+            timing?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Value */
+            value?: number | null;
+            /** Value Text */
+            value_text?: string | null;
+            /** Version */
+            version: number;
+            /**
+             * Whole Project
+             * @description The figure covers the whole project, not only the financed part; null when the report does not say.
+             */
+            whole_project?: boolean | null;
+            /** Year */
+            year?: number | null;
+            /** Yearly */
+            yearly?: boolean | null;
+        };
+        /**
+         * ToCheck
+         * @description The counted figures of a list: avoided CO2 first, by tonnes, then the other measures.
+         */
+        ToCheck: {
+            /**
+             * Confirmed
+             * @description Tonnes of avoided CO2 whose figures a person confirmed.
+             */
+            confirmed: number;
+            /** Figures */
+            figures: components["schemas"]["FigureToCheck"][];
+            /** Total */
+            total: number;
+        };
         /** BondChange */
         BondChange: {
             /** Avoided After */
@@ -26648,7 +26882,7 @@ export interface components {
             currency: string;
             /**
              * Doubtful
-             * @description Counted figures that do not fit together, for a person to look at again.
+             * @description Counted figures that do not fit together and that nobody has confirmed yet.
              * @default 0
              */
             doubtful: number;
@@ -26658,6 +26892,11 @@ export interface components {
             issuer: string | null;
             /** Level */
             level?: ("bond" | "issue_year" | "portfolio") | null;
+            /**
+             * List Doubt
+             * @description What cannot be right about the line of the list.
+             */
+            list_doubt?: string | null;
             /** Market Value Eur */
             market_value_eur: number;
             /**
@@ -26745,6 +26984,12 @@ export interface components {
         MeasureOfBond: {
             /** Amount */
             amount: number;
+            /**
+             * Confirmed
+             * @description Part of the amount whose figures a person compared with the report.
+             * @default 0
+             */
+            confirmed: number;
             /** Covered High */
             covered_high: number;
             /**
@@ -26802,6 +27047,12 @@ export interface components {
             amount: number;
             /** Bonds */
             bonds: number;
+            /**
+             * Confirmed
+             * @description Part of the amount whose figures a person compared with the report.
+             * @default 0
+             */
+            confirmed: number;
             /** Covered High */
             covered_high: number;
             /** Covered Low */
@@ -26925,6 +27176,22 @@ export interface components {
             /** Source */
             source?: string | null;
         };
+        /**
+         * FigureCheck
+         * @description What a person saw on the page of the report.
+         */
+        FigureCheck: {
+            /**
+             * Value
+             * @description The number the page gives, when it is another one.
+             */
+            value?: number | null;
+            /**
+             * Wrong
+             * @description Why the figure must not count.
+             */
+            wrong?: string | null;
+        };
         /** HeldOn */
         HeldOn: {
             /** As Of Date */
@@ -26973,6 +27240,11 @@ export interface components {
             allocated_amount?: number | null;
             /** Category */
             category?: string | null;
+            /**
+             * Confirmed By
+             * @description Who compared this version of the figure with the page of the report.
+             */
+            confirmed_by?: string | null;
             /** Currency */
             currency?: string | null;
             /** Document */
@@ -27017,6 +27289,11 @@ export interface components {
             reference_currency?: string | null;
             /** Region */
             region?: string | null;
+            /**
+             * Second Look
+             * @description What the search of the report found about a figure that does not fit.
+             */
+            second_look?: string | null;
             /** Timing */
             timing?: string | null;
             /** Unit */
@@ -46698,6 +46975,71 @@ export interface operations {
             };
         };
     };
+    get_figures_to_check_api_argus_green_bonds_figures_get: {
+        parameters: {
+            query: {
+                portfolio_id: string;
+                as_of_date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_figure_api_argus_green_bonds_figures__figure_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                figure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FigureCheck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_impact_api_argus_green_bonds_impact_get: {
         parameters: {
             query: {
@@ -46809,6 +47151,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Portfolios"];
+                };
+            };
+        };
+    };
+    get_report_page_api_argus_green_bonds_reports__document__pages__page__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document: string;
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_boxes_api_argus_green_bonds_reports__document__pages__page__boxes_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                document: string;
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Boxes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_text_api_argus_green_bonds_reports__document__pages__page__text_get: {
+        parameters: {
+            query: {
+                left: number;
+                top: number;
+                right: number;
+                bottom: number;
+            };
+            header?: never;
+            path: {
+                document: string;
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoxText"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

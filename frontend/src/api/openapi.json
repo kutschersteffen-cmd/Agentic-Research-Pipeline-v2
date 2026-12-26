@@ -9839,6 +9839,71 @@
     "title": "RunRequest",
     "type": "object"
    },
+   "Box": {
+    "properties": {
+     "b": {
+      "title": "B",
+      "type": "number"
+     },
+     "l": {
+      "title": "L",
+      "type": "number"
+     },
+     "r": {
+      "title": "R",
+      "type": "number"
+     },
+     "t": {
+      "title": "T",
+      "type": "number"
+     }
+    },
+    "required": [
+     "l",
+     "t",
+     "r",
+     "b"
+    ],
+    "title": "Box",
+    "type": "object"
+   },
+   "BoxText": {
+    "properties": {
+     "numbers": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Numbers",
+      "type": "array"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "numbers"
+    ],
+    "title": "BoxText",
+    "type": "object"
+   },
+   "Boxes": {
+    "properties": {
+     "boxes": {
+      "items": {
+       "$ref": "#/components/schemas/Box"
+      },
+      "title": "Boxes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "boxes"
+    ],
+    "title": "Boxes",
+    "type": "object"
+   },
    "ListRef": {
     "additionalProperties": false,
     "properties": {
@@ -30759,6 +30824,348 @@
     "title": "SavedProfile",
     "type": "object"
    },
+   "FigureToCheck": {
+    "properties": {
+     "allocated_amount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Allocated Amount"
+     },
+     "bonds": {
+      "description": "Bonds of the list whose result uses the figure.",
+      "title": "Bonds",
+      "type": "integer"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "confirmed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Who compared this version of the figure with the page of the report.",
+      "title": "Confirmed By"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currency"
+     },
+     "document": {
+      "title": "Document",
+      "type": "string"
+     },
+     "document_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Url"
+     },
+     "doubt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doubt"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "figure_id": {
+      "title": "Figure Id",
+      "type": "integer"
+     },
+     "financing_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financing Share"
+     },
+     "has_page": {
+      "description": "ARP holds the report and can show the page.",
+      "title": "Has Page",
+      "type": "boolean"
+     },
+     "held_part": {
+      "description": "What the figure adds to the result of the list, in its own unit.",
+      "title": "Held Part",
+      "type": "number"
+     },
+     "issuer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "left_out": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Why the figure must not be counted.",
+      "title": "Left Out"
+     },
+     "level": {
+      "enum": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ],
+      "title": "Level",
+      "type": "string"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "pool": {
+      "title": "Pool",
+      "type": "string"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "ref": {
+      "title": "Ref",
+      "type": "string"
+     },
+     "reference_amount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The amount the report relates its figures to.",
+      "title": "Reference Amount"
+     },
+     "reference_currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference Currency"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "second_look": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the search of the report found about a figure that does not fit.",
+      "title": "Second Look"
+     },
+     "timing": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timing"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "value_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Text"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "whole_project": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The figure covers the whole project, not only the financed part; null when the report does not say.",
+      "title": "Whole Project"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     },
+     "yearly": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Yearly"
+     }
+    },
+    "required": [
+     "figure_id",
+     "ref",
+     "version",
+     "field",
+     "document",
+     "page",
+     "quote",
+     "pool",
+     "level",
+     "issuer",
+     "bonds",
+     "held_part",
+     "doubt",
+     "has_page"
+    ],
+    "title": "FigureToCheck",
+    "type": "object"
+   },
+   "ToCheck": {
+    "description": "The counted figures of a list: avoided CO2 first, by tonnes, then the other measures.",
+    "properties": {
+     "confirmed": {
+      "description": "Tonnes of avoided CO2 whose figures a person confirmed.",
+      "title": "Confirmed",
+      "type": "number"
+     },
+     "figures": {
+      "items": {
+       "$ref": "#/components/schemas/FigureToCheck"
+      },
+      "title": "Figures",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "number"
+     }
+    },
+    "required": [
+     "figures",
+     "confirmed",
+     "total"
+    ],
+    "title": "ToCheck",
+    "type": "object"
+   },
    "BondChange": {
     "properties": {
      "avoided_after": {
@@ -30999,7 +31406,7 @@
      },
      "doubtful": {
       "default": 0,
-      "description": "Counted figures that do not fit together, for a person to look at again.",
+      "description": "Counted figures that do not fit together and that nobody has confirmed yet.",
       "title": "Doubtful",
       "type": "integer"
      },
@@ -31040,6 +31447,18 @@
        }
       ],
       "title": "Level"
+     },
+     "list_doubt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What cannot be right about the line of the list.",
+      "title": "List Doubt"
      },
      "market_value_eur": {
       "title": "Market Value Eur",
@@ -31256,6 +31675,12 @@
       "title": "Amount",
       "type": "number"
      },
+     "confirmed": {
+      "default": 0,
+      "description": "Part of the amount whose figures a person compared with the report.",
+      "title": "Confirmed",
+      "type": "number"
+     },
      "covered_high": {
       "title": "Covered High",
       "type": "number"
@@ -31358,6 +31783,12 @@
      "bonds": {
       "title": "Bonds",
       "type": "integer"
+     },
+     "confirmed": {
+      "default": 0,
+      "description": "Part of the amount whose figures a person compared with the report.",
+      "title": "Confirmed",
+      "type": "number"
      },
      "covered_high": {
       "title": "Covered High",
@@ -31697,6 +32128,39 @@
     "title": "BondDetail",
     "type": "object"
    },
+   "FigureCheck": {
+    "description": "What a person saw on the page of the report.",
+    "properties": {
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The number the page gives, when it is another one.",
+      "title": "Value"
+     },
+     "wrong": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "minLength": 3,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Why the figure must not count.",
+      "title": "Wrong"
+     }
+    },
+    "title": "FigureCheck",
+    "type": "object"
+   },
    "HeldOn": {
     "properties": {
      "as_of_date": {
@@ -31839,6 +32303,18 @@
       ],
       "title": "Category"
      },
+     "confirmed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Who compared this version of the figure with the page of the report.",
+      "title": "Confirmed By"
+     },
      "currency": {
       "anyOf": [
        {
@@ -31976,6 +32452,18 @@
        }
       ],
       "title": "Region"
+     },
+     "second_look": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the search of the report found about a figure that does not fit.",
+      "title": "Second Look"
      },
      "timing": {
       "anyOf": [
@@ -84671,6 +85159,105 @@
     ]
    }
   },
+  "/api/argus/green-bonds/figures": {
+   "get": {
+    "description": "The counted figures of a list, the ones with the most tonnes first, each with what the rules doubt and who confirmed it.",
+    "operationId": "get_figures_to_check_api_argus_green_bonds_figures_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "portfolio_id",
+      "required": true,
+      "schema": {
+       "title": "Portfolio Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "as_of_date",
+      "required": true,
+      "schema": {
+       "format": "date",
+       "title": "As Of Date",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ToCheck"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Figures To Check",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/figures/{figure_id}/check": {
+   "post": {
+    "description": "A person compared the figure with the page: it is right, it is another number, or it must not count.",
+    "operationId": "check_figure_api_argus_green_bonds_figures__figure_id__check_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "figure_id",
+      "required": true,
+      "schema": {
+       "title": "Figure Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FigureCheck"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Check Figure",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/green-bonds/impact": {
    "get": {
     "description": "What the bonds of one list achieve, calculated now from the current figures.",
@@ -84829,6 +85416,210 @@
      }
     },
     "summary": "Get Portfolios",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/reports/{document}/pages/{page}": {
+   "get": {
+    "description": "One page of a stored report as an image.",
+    "operationId": "get_report_page_api_argus_green_bonds_reports__document__pages__page__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "document",
+      "required": true,
+      "schema": {
+       "title": "Document",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "page",
+      "required": true,
+      "schema": {
+       "title": "Page",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Report Page",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/reports/{document}/pages/{page}/boxes": {
+   "get": {
+    "description": "Where a text stands on the page, as fractions of its size.",
+    "operationId": "get_report_boxes_api_argus_green_bonds_reports__document__pages__page__boxes_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "document",
+      "required": true,
+      "schema": {
+       "title": "Document",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "page",
+      "required": true,
+      "schema": {
+       "title": "Page",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": true,
+      "schema": {
+       "maxLength": 2000,
+       "minLength": 1,
+       "title": "Q",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Boxes"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Report Boxes",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/reports/{document}/pages/{page}/text": {
+   "get": {
+    "description": "What is printed inside a rectangle a person drew, and the numbers in it.",
+    "operationId": "get_report_text_api_argus_green_bonds_reports__document__pages__page__text_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "document",
+      "required": true,
+      "schema": {
+       "title": "Document",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "page",
+      "required": true,
+      "schema": {
+       "title": "Page",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "left",
+      "required": true,
+      "schema": {
+       "maximum": 1,
+       "minimum": 0,
+       "title": "Left",
+       "type": "number"
+      }
+     },
+     {
+      "in": "query",
+      "name": "top",
+      "required": true,
+      "schema": {
+       "maximum": 1,
+       "minimum": 0,
+       "title": "Top",
+       "type": "number"
+      }
+     },
+     {
+      "in": "query",
+      "name": "right",
+      "required": true,
+      "schema": {
+       "maximum": 1,
+       "minimum": 0,
+       "title": "Right",
+       "type": "number"
+      }
+     },
+     {
+      "in": "query",
+      "name": "bottom",
+      "required": true,
+      "schema": {
+       "maximum": 1,
+       "minimum": 0,
+       "title": "Bottom",
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BoxText"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Report Text",
     "tags": [
      "argus"
     ]

@@ -1,8 +1,8 @@
 """Green Bonds: terms of a bond, reported figures per bond, issue year or green portfolio, dated lists, calculations.
 
-Six new tables; no existing table changes. `impact_figures` only takes new rows: a trigger refuses to change or delete
+Seven new tables; no existing table changes. `impact_figures` only takes new rows: a trigger refuses to change or delete
 one, so a calculation made earlier can be followed to the figures it used.
-Idempotent. Imports nothing from `arp`. The downgrade drops the six tables and the trigger function.
+Idempotent. Imports nothing from `arp`. The downgrade drops the seven tables and the trigger function.
 
 Revision ID: 0050_green_bond_impact
 Revises: 0049_voice_fir_grid
@@ -22,7 +22,7 @@ down_revision: str | Sequence[str] | None = "0049_voice_fir_grid"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-_TABLES = ("bond_terms", "impact_pools", "impact_pool_bonds", "impact_figures", "bond_lists", "impact_calculations")
+_TABLES = ("bond_terms", "impact_pools", "impact_pool_bonds", "impact_figures", "impact_figure_checks", "bond_lists", "impact_calculations")
 
 _ONLY_ADDED = """
 CREATE OR REPLACE FUNCTION arp_impact_figures_only_added() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -115,6 +115,23 @@ def _figures_table() -> None:
                "FOR EACH ROW EXECUTE FUNCTION arp_impact_figures_only_added()")
 
 
+def _checks_table() -> None:
+    op.create_table(
+        "impact_figure_checks",
+        sa.Column("check_id", sa.BigInteger, sa.Identity(), primary_key=True),
+        sa.Column("ref", sa.Text, nullable=False),
+        sa.Column("version", sa.Integer, nullable=False),
+        sa.Column("outcome", sa.Text, nullable=False),
+        sa.Column("note", sa.Text),
+        sa.Column("checked_by", sa.Text, nullable=False),
+        _now("checked_at"),
+        sa.ForeignKeyConstraint(["ref", "version"], ["impact_figures.ref", "impact_figures.version"], name="fk_impact_figure_checks_figure"),
+        sa.CheckConstraint("outcome IN ('confirmed', 'looked_again')", name="ck_impact_figure_checks_outcome"),
+        if_not_exists=True,
+    )
+    op.create_index("ix_impact_figure_checks_figure", "impact_figure_checks", ["ref", "version"], if_not_exists=True)
+
+
 def _list_and_calculation_tables() -> None:
     op.create_table(
         "bond_lists",
@@ -144,6 +161,7 @@ def _list_and_calculation_tables() -> None:
 def upgrade() -> None:
     _bond_and_pool_tables()
     _figures_table()
+    _checks_table()
     _list_and_calculation_tables()
     for table in _TABLES:
         op.execute(f"SELECT arp_journal_table('{table}')")

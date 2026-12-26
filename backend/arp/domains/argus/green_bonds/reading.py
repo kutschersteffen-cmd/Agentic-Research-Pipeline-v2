@@ -10,7 +10,15 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from arp.db.green_bond_models import BondList, ImpactCalculation, ImpactFigure, ImpactPool, ImpactPoolBond
+from arp.db.green_bond_models import (
+    BondList,
+    BondTerms,
+    ImpactCalculation,
+    ImpactFigure,
+    ImpactFigureCheck,
+    ImpactPool,
+    ImpactPoolBond,
+)
 from arp.db.models import Company
 from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
 from arp.domains.argus.green_bonds.calculation import calculate
@@ -66,9 +74,14 @@ def followed_portfolios(session: Session) -> list[FollowedPortfolio]:
 def current_figures(session: Session, pool_ids: set[str]) -> dict[str, list[Figure]]:
     """Pool id -> the newest version of each of its figures."""
     newest = select(ImpactFigure).where(ImpactFigure.pool_id.in_(pool_ids)).distinct(ImpactFigure.ref).order_by(ImpactFigure.ref, ImpactFigure.version.desc())
+    rows = sorted(session.scalars(newest), key=lambda f: f.figure_id)
+    checks = session.scalars(select(ImpactFigureCheck).where(ImpactFigureCheck.ref.in_([r.ref for r in rows])).order_by(ImpactFigureCheck.check_id))
+    last = {(c.ref, c.version, c.outcome): c for c in checks}
     found: dict[str, list[Figure]] = defaultdict(list)
-    for row in sorted(session.scalars(newest), key=lambda f: f.figure_id):
-        found[row.pool_id].append(Figure.model_validate(row, from_attributes=True))
+    for row in rows:
+        confirmed, looked = (last.get((row.ref, row.version, outcome)) for outcome in ("confirmed", "looked_again"))
+        found[row.pool_id].append(Figure.model_validate(row, from_attributes=True).model_copy(update={
+            "confirmed_by": confirmed.checked_by if confirmed else None, "second_look": looked.note if looked else None}))
     return found
 
 
@@ -80,8 +93,15 @@ def pools_of(session: Session, security_ids: list[str]) -> tuple[dict[str, list[
     ids = {link.pool_id for of_bond in links.values() for link in of_bond}
     figures = current_figures(session, ids)
     rows = session.scalars(select(ImpactPool).where(ImpactPool.pool_id.in_(ids)))
+    issued: dict[str, dict[str, float]] = defaultdict(dict)
+    for pool_id, currency, size in session.execute(
+            select(ImpactPoolBond.pool_id, SecurityModel.currency, func.sum(BondTerms.issue_size))
+            .join(SecurityModel, SecurityModel.security_id == ImpactPoolBond.security_id).join(BondTerms, BondTerms.security_id == ImpactPoolBond.security_id)
+            .where(ImpactPoolBond.pool_id.in_(ids), ImpactPoolBond.relation == "covers", BondTerms.issue_size.is_not(None))
+            .group_by(ImpactPoolBond.pool_id, SecurityModel.currency)):
+        issued[pool_id][currency] = size
     return links, {p.pool_id: Pool(
-        pool_id=p.pool_id, name=p.name, level=p.level, report_state=p.report_state, allocated_share=p.allocated_share, figures=figures.get(p.pool_id, []))
+        pool_id=p.pool_id, name=p.name, level=p.level, report_state=p.report_state, allocated_share=p.allocated_share, issued=issued[p.pool_id], figures=figures.get(p.pool_id, []))
         for p in rows}
 
 
@@ -106,6 +126,7 @@ def calculation_input(session: Session, portfolio_id: str, as_of_date: str, rule
     ids = [s.security_id for _, s in rows]
     issuers = bond_issuers(session, ids)
     names = dict(session.execute(select(Company.id, Company.name).where(Company.id.in_(set(issuers.values())))).all())
+    sizes = dict(session.execute(select(BondTerms.security_id, BondTerms.issue_size).where(BondTerms.security_id.in_(ids))).all())
     links, pools = pools_of(session, ids)
     needed = {s.currency for _, s in rows} | {f.reference_currency for p in pools.values() for f in p.figures if f.reference_currency}
     return CalculationInput(
@@ -113,7 +134,7 @@ def calculation_input(session: Session, portfolio_id: str, as_of_date: str, rule
         eur_per_unit=with_average_rates(entry.eur_per_unit, needed, int(as_of_date[:4])), pools=pools, rules=rules or Rules(),
         positions=[Position(
             security_id=s.security_id, isin=s.isin, name=s.name, issuer=names.get(issuers.get(s.security_id)), currency=s.currency,
-            nominal=h.quantity or 0, market_value_eur=h.market_value_eur or 0, pools=links.get(s.security_id, [])) for h, s in rows])
+            nominal=h.quantity or 0, issue_size=sizes.get(s.security_id), market_value_eur=h.market_value_eur or 0, pools=links.get(s.security_id, [])) for h, s in rows])
 
 
 def _saved(row: ImpactCalculation) -> SavedCalculation:

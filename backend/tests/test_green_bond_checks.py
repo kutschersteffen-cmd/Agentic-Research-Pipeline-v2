@@ -24,11 +24,11 @@ from tests.test_green_bonds_api import API, DAY, _package
 
 def test_only_the_allocated_part_of_the_proceeds_counts():
     (bond,) = calculate(_input([_figure()], allocated_share=0.4)).bonds
-    assert bond.measures["ghg_avoided"].model_dump() == {"amount": 40, "covered_low": 0.4, "covered_high": 0.4}
+    assert bond.measures["ghg_avoided"].model_dump() == {"amount": 40, "covered_low": 0.4, "covered_high": 0.4, "confirmed": 0}
 
 
 def _doubts(*figures) -> dict[str, str]:
-    return doubts(_input(list(figures)).pools["p"], RATES)
+    return doubts(_input(list(figures)).pools["p"], {**RATES, "USD": 0.9})
 
 
 def _plant(co2: float = 40_000, energy: float = 100_000, power: float = 40, **of_co2) -> list:

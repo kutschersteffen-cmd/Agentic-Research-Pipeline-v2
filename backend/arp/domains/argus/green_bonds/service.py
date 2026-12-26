@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import shutil
 import uuid
 from datetime import date
+from pathlib import Path
 
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -14,7 +16,7 @@ from arp.db.models import Company
 from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
 from arp.db.runs import RunStore
 from arp.db.session import transaction
-from arp.domains.argus.green_bonds import intake, reading
+from arp.domains.argus.green_bonds import checking, intake, reading
 from arp.domains.argus.green_bonds.audit_package import audit_package
 from arp.domains.argus.green_bonds.calculation import calculate, not_counted
 from arp.domains.argus.green_bonds.checks import doubts
@@ -86,6 +88,13 @@ class NewList(BaseModel):
     as_of_date: date
     volume_eur: float
     source: str | None = None
+
+
+class FigureCheck(BaseModel):
+    """What a person saw on the page of the report."""
+
+    value: float | None = Field(default=None, description="The number the page gives, when it is another one.")
+    wrong: str | None = Field(default=None, min_length=3, max_length=500, description="Why the figure must not count.")
 
 
 class AddedList(BaseModel):
@@ -219,6 +228,31 @@ def saved_calculations(portfolio_id: str) -> SavedCalculations:
 def checked_calculation(calculation_id: uuid.UUID) -> reading.CheckedCalculation:
     with transaction() as session:
         return reading.checked_calculation(session, calculation_id)
+
+
+def figures_to_check(portfolio_id: str, as_of_date: str, reports: Path) -> checking.ToCheck:
+    with transaction() as session:
+        data = reading.calculation_input(session, portfolio_id, as_of_date)
+    return checking.to_check(data, reports)
+
+
+def check_figure(figure_id: int, seen: FigureCheck, by: str) -> None:
+    with transaction() as session:
+        checking.confirm(session, figure_id, seen.value, seen.wrong, by)
+
+
+def look_again(portfolio_id: str, as_of_date: str, reports: Path) -> checking.LookedAgain:
+    with transaction() as session:
+        return checking.look_again(session, reading.calculation_input(session, portfolio_id, as_of_date), reports)
+
+
+def store_reports(folder: Path, reports: Path) -> int:
+    """Copies the PDFs of a folder into ARP, so that their pages can be shown and searched; returns how many are new."""
+    reports.mkdir(parents=True, exist_ok=True)
+    new = [f for f in sorted(folder.iterdir()) if f.suffix.lower() == ".pdf" and not (reports / f.name).exists()]
+    for f in new:
+        shutil.copyfile(f, reports / f.name)
+    return len(new)
 
 
 def impact_workbook(portfolio_id: str, as_of_date: str) -> bytes:

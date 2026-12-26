@@ -42,7 +42,7 @@ FIGURES = {
     "ISIN": (16, TEXT), "Bond": (32, TEXT), "Measure": (28, TEXT), "Project": (30, TEXT), "Reported value": (16, "#,##0.##"), "Unit": (9, TEXT),
     "Financed part of the project": (14, PART), "Allocated part of the proceeds": (14, PART), "Amount the figure relates to": (18, WHOLE), "Currency of that amount": (12, TEXT),
     "EUR per unit of that amount": (14, RATE), "Nominal held": (15, WHOLE), "EUR per unit held": (12, RATE), "Held part of the figure": (16, TONNES), "Year": (8, TEXT),
-    "Document": (34, TEXT), "Page": (7, TEXT), "Quote": (50, TEXT), "Address": (40, TEXT), "Look at again": (60, TEXT)}
+    "Document": (34, TEXT), "Page": (7, TEXT), "Quote": (50, TEXT), "Address": (40, TEXT), "Confirmed by": (18, TEXT), "Look at again": (60, TEXT)}
 NOT_COUNTED = {
     "ISIN": (16, TEXT), "Bond": (32, TEXT), "Measure": (28, TEXT), "Project": (30, TEXT), "Reported value": (16, "#,##0.##"), "Unit": (9, TEXT),
     "Why it is not counted": (52, TEXT), "Document": (34, TEXT), "Page": (7, TEXT), "Quote": (50, TEXT), "Address": (40, TEXT)}
@@ -124,7 +124,7 @@ def _figures(data: CalculationInput, bonds: list[BondResult], rates: dict[str, _
             isin, name, nominal, rate = (_Formula(f"=Bonds!{column}{bond_row}") for column in "ABEF")
             yield [isin, name, NAMES[measure], _project(f), f.value, f.unit, f.financing_share or 1, pool.allocated_share, f.reference_amount, f.reference_currency,
                    rates[f.reference_currency or ""], nominal, rate, _Formula(f"=E{row}*G{row}*H{row}*L{row}*M{row}/(I{row}*K{row})"), f.year,
-                   f.document, f.page, f.quote, f.document_url, doubted.get(f.ref)]
+                   f.document, f.page, f.quote, f.document_url, f.confirmed_by, None if f.confirmed_by else doubted.get(f.ref)]
             row += 1
 
 

@@ -5,18 +5,23 @@ from __future__ import annotations
 import asyncio
 import uuid
 from datetime import date
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, ConfigDict
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import settings_dep
+from arp.checks.numeric import candidates
 from arp.config import Settings
 from arp.domains.argus.green_bonds import service
+from arp.domains.argus.green_bonds.checking import ToCheck, stored_report
 from arp.domains.argus.green_bonds.comparison import ListComparison
 from arp.domains.argus.green_bonds.model import ImpactResult
 from arp.domains.argus.green_bonds.reading import CheckedCalculation, SavedCalculation
+from arp.extraction.page_layout import text_in_box
 from arp.holdings.file_source import Mapping, read_sheet
+from arp.ingestion.pdf_page import find_boxes, render_page
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 _AS_IT_IS = Mapping(provider="green_bonds", columns={})
@@ -29,6 +34,22 @@ class ListRef(BaseModel):
 
     portfolio_id: str
     as_of_date: date
+
+
+class Box(BaseModel):
+    l: float  # noqa: E741 - the names `find_boxes` and the page view share
+    t: float
+    r: float
+    b: float
+
+
+class Boxes(BaseModel):
+    boxes: list[Box]
+
+
+class BoxText(BaseModel):
+    text: str
+    numbers: list[float]
 
 
 @router.get("/portfolios")
@@ -59,6 +80,47 @@ async def get_changes(portfolio_id: str, before: date, after: date) -> ListCompa
 async def get_bond(security_id: str) -> service.BondDetail:
     """One bond: terms, where it is held, and every reported figure with its page and quote."""
     return await asyncio.to_thread(service.bond, security_id)
+
+
+def _reports(settings: Settings = Depends(settings_dep)) -> Path:
+    return settings.documents_dir / "green-bonds"
+
+
+@router.get("/figures")
+async def get_figures_to_check(portfolio_id: str, as_of_date: date, reports: Path = Depends(_reports)) -> ToCheck:
+    """The counted figures of a list, the ones with the most tonnes first, each with what the rules doubt and who confirmed it."""
+    return await asyncio.to_thread(service.figures_to_check, portfolio_id, as_of_date.isoformat(), reports)
+
+
+@router.post("/figures/{figure_id}/check", status_code=204)
+async def check_figure(figure_id: int, body: service.FigureCheck, principal: Principal = Depends(require_role("analyst"))) -> None:
+    """A person compared the figure with the page: it is right, it is another number, or it must not count."""
+    await asyncio.to_thread(service.check_figure, figure_id, body, principal.user_id)
+
+
+@router.get("/reports/{document}/pages/{page}", response_class=Response)
+def get_report_page(document: str, page: int, reports: Path = Depends(_reports)) -> Response:
+    """One page of a stored report as an image."""
+    png = render_page(stored_report(reports, document), page)
+    if png is None:
+        raise HTTPException(404, "Page not found")
+    return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
+
+
+@router.get("/reports/{document}/pages/{page}/boxes")
+def get_report_boxes(document: str, page: int, q: str = Query(min_length=1, max_length=2000), reports: Path = Depends(_reports)) -> Boxes:
+    """Where a text stands on the page, as fractions of its size."""
+    return Boxes(boxes=find_boxes(stored_report(reports, document), page, q))
+
+
+@router.get("/reports/{document}/pages/{page}/text")
+def get_report_text(
+    document: str, page: int, left: float = Query(ge=0, le=1), top: float = Query(ge=0, le=1), right: float = Query(ge=0, le=1),
+    bottom: float = Query(ge=0, le=1), reports: Path = Depends(_reports),
+) -> BoxText:
+    """What is printed inside a rectangle a person drew, and the numbers in it."""
+    text = text_in_box(stored_report(reports, document), page, left, top, right, bottom)
+    return BoxText(text=text, numbers=candidates(text))
 
 
 @router.post("/lists", status_code=201)
