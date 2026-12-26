@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from arp.domains.argus.green_bonds.calculation import calculate, counted_figures, financed, held_part
 from arp.domains.argus.green_bonds.model import BondResult, CalculationInput, Figure, Level, Pool, Position
+from arp.domains.argus.green_bonds.money import shared_over
 
 
 class ReportPage(BaseModel):
@@ -16,13 +17,14 @@ class ReportPage(BaseModel):
 
 
 class SumLine(BaseModel):
-    """The figures of a report that relate to one amount: held / reference x allocated x stated = amount."""
+    """The figures of a report that relate to one amount: held / (shared_over or reference) x allocated x stated = amount."""
 
     stated: float = Field(description="Tonnes a year in the report, the financed part where it states whole projects.")
     financed_part: bool = Field(description="The report states whole projects, and `stated` is the part it says is financed.")
     reference_amount: float
     reference_currency: str
     reference_eur: float
+    shared_over: float | None = Field(description="The proceeds of the bonds in EUR where they are more than the reference: they take its place, so that the bonds together get at most the whole figure.")
     amount: float
     pages: list[ReportPage]
 
@@ -69,18 +71,19 @@ def _bond_sum(position: Position, bond: BondResult, data: CalculationInput) -> B
     related: dict[tuple[float, str], list[Figure]] = defaultdict(list)
     for f in counted_figures(pool, "ghg_avoided", data):
         related[f.reference_amount or 0, f.reference_currency or ""].append(f)
-    lines = [_line(figures, pool, held_eur, data.eur_per_unit) for figures in related.values()]
+    lines = [_line(figures, pool, held_eur, data) for figures in related.values()]
     return BondSum(security_id=bond.security_id, name=bond.name, level=pool.level, held_eur=held_eur, allocated_share=pool.allocated_share,
                    amount=bond.measures["ghg_avoided"].amount, lines=lines)
 
 
-def _line(figures: list[Figure], pool: Pool, held_eur: float, eur_per_unit: dict[str, float]) -> SumLine:
+def _line(figures: list[Figure], pool: Pool, held_eur: float, data: CalculationInput) -> SumLine:
     amount, currency = figures[0].reference_amount or 0, figures[0].reference_currency or ""
+    reference_eur = amount * data.eur_per_unit[currency]
     pages = dict.fromkeys((f.document, f.page) for f in figures)
     return SumLine(
         stated=sum(financed(f) for f in figures), financed_part=any(f.financing_share not in (None, 1) for f in figures),
-        reference_amount=amount, reference_currency=currency, reference_eur=amount * eur_per_unit[currency],
-        amount=sum(held_part(f, pool, held_eur, eur_per_unit) for f in figures), pages=[ReportPage(document=d, page=p) for d, p in pages])
+        reference_amount=amount, reference_currency=currency, reference_eur=reference_eur, shared_over=over if (over := shared_over(figures[0], pool, data)) > reference_eur else None,
+        amount=sum(held_part(f, pool, held_eur, data) for f in figures), pages=[ReportPage(document=d, page=p) for d, p in pages])
 
 
 def goals(data: CalculationInput) -> Goals:

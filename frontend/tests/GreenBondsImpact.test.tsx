@@ -23,9 +23,9 @@ const LISTS = [{ portfolio_id: "P", name: "Fund P", dates: [{ as_of_date: "2026-
 const COVERED = { covered_low: 0.5, covered_high: 0.5 };
 const total = (amount: number, bonds: number) => ({ amount, bonds, confirmed: 0, per_million: amount / 20, ...COVERED });
 const bond = (over: Partial<BondImpact>): BondImpact => ({ security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alpha", currency: "EUR", nominal: 10e6, market_value_eur: 10e6, share_of_volume: 0.5, state: "counted", level: "bond",
-  measures: { ghg_avoided: { amount: 100, ...COVERED } }, uses: {}, regions: {}, doubtful: 0, ...over });
+  measures: { ghg_avoided: { amount: 100, ...COVERED } }, uses: {}, regions: {}, doubtful: 0, share_open: 0, ...over });
 const BLOCKED = bond({ security_id: "b", isin: "XS2", name: "Beta 2031", issuer: "Beta", state: "not_accessible", level: null, measures: {}, share_of_volume: 0.25 });
-const IMPACT: Impact = { portfolio: "Fund P", portfolio_id: "P", as_of_date: "2026-06-30", volume_eur: 20e6, rules: { count_older_bonds: false, highest_avoided_per_million: 3000 }, bonds: [bond({}), BLOCKED],
+const IMPACT: Impact = { portfolio: "Fund P", portfolio_id: "P", as_of_date: "2026-06-30", volume_eur: 20e6, rules: { count_older_bonds: false, highest_avoided_per_million: 3000 }, bonds: [bond({ share_open: 100 }), BLOCKED],
   totals: { ghg_avoided: total(100, 1), re_generation: total(0, 0), re_capacity: total(3, 1), energy_savings: total(0, 0) }, by_level: [{ level: "bond", bonds: 1, avoided: 100 }],
   by_state: [{ state: "counted", bonds: 1, share_of_volume: 0.5 }, { state: "not_accessible", bonds: 1, share_of_volume: 0.25 }], uses: [{ name: "Green Building", share_of_volume: 0.5 }], regions: [] };
 const CHANGES = { read_before: 0.4, read_after: 0.9, per_million_before: 0, per_million_after: 5, avoided_before: 0, avoided_after: 100, to_read: 1,
@@ -40,7 +40,7 @@ const DETAIL = { security_id: "a", isin: "XS1", name: "Alpha 2030", issuer: "Alp
     { key: "review_after", standard: "icma", name: "External review of the report", status: "met", note: null, said_by: "auditor Beta", document: "report.pdf", document_url: "https://example.com/r.pdf", page: 7, quote: "limited assurance" },
     { key: "selection", standard: "icma", name: "Selection of projects is described", status: "not_verifiable", note: "The documents read do not say it", said_by: null, document: null, document_url: null, page: null, quote: null },
     { key: "eu_factsheet", standard: "eu", name: "European Green Bond factsheet", status: "not_met", note: "No European label", said_by: null, document: null, document_url: null, page: null, quote: null }] },
-  pools: [{ name: "Alpha report", level: "bond", relation: "covers", allocated_share: 0.35, figures: [figure({ doubt: "0.003 t of CO2 for each MWh" }), figure({ ref: "f2", value: 9000, quote: "", not_counted: "a figure for several years", doubt: "The framework (page 9) promises only the financed share", rule: { number: 1, when: "The figure covers several years", then: "own_line", source: "ICMA handbook, p. 8" } })] }] };
+  pools: [{ name: "Alpha report", level: "bond", relation: "covers", allocated_share: 0.35, figures: [figure({ doubt: "0.003 t of CO2 for each MWh", share_open: true }), figure({ ref: "f2", value: 9000, quote: "", not_counted: "a figure for several years", doubt: "The framework (page 9) promises only the financed share", rule: { number: 1, when: "The figure covers several years", then: "own_line", source: "ICMA handbook, p. 8" } })] }] };
 const SUMS = { total: 100, bonds: [{ security_id: "a", name: "Alpha 2030", level: "bond", held_eur: 10e6, allocated_share: 0.35, amount: 100,
   lines: [{ stated: 2857, financed_part: true, reference_amount: 110e6, reference_currency: "USD", reference_eur: 100e6, amount: 100, pages: [{ document: "alpha.pdf", page: 7 }, { document: "alpha.pdf", page: 9 }] }] }] };
 const GOALS_NAMED = { bonds: 1, goals: [7, 13, 11, 9, 12, 6, 3].map((goal) => ({ goal, bonds: 1, share_of_volume: 0.5 })) };
@@ -263,6 +263,25 @@ describe("overview of a dated list", () => {
     expect(row.textContent).toContain("EUR 10 m held ÷ EUR 100 m (USD 110 m) in the report × 2,857 t, the financed part × 35.0 % allocated");
     expect(within(row).getAllByRole("link", { name: /^Page/ }).map((a) => a.textContent)).toEqual(["Page 7", "Page 9"]);
     expect(within(row).getByRole("link", { name: "Page 9" }).getAttribute("href")).toContain("view=check");
+  });
+
+  it("says what a figure is divided by where the bonds of a report raised more than its amount", async () => {
+    const [line] = SUMS.bonds[0].lines as { shared_over?: number }[];
+    line.shared_over = 125e6;
+    open("results?portfolio=P&day=2026-06-30&view=calculation");
+    const row = (await screen.findByRole("link", { name: "Alpha 2030" })).closest("tr")!;
+    expect(row.textContent).toContain("EUR 10 m held ÷ EUR 125 m from the bonds of the report, which is more than its EUR 100 m (USD 110 m) × 2,857 t");
+    delete line.shared_over;
+  });
+
+  it("names the bonds whose report does not state the financed part, on the overview and the bond", async () => {
+    open("");
+    const line = (await screen.findByText(/^Financed part not stated/)).closest("details")!;
+    expect(line.textContent).toContain("Financed part not stated: 100 t of the total, from 1 bond");
+    expect(within(line).getByRole("link", { name: "Alpha 2030", hidden: true }).getAttribute("href")).toContain("bond=a");
+    cleanup();
+    open("results?bond=a");
+    expect(await screen.findAllByText("The report does not say that this is the financed part")).toHaveLength(1);
   });
 
   it("says a measure no report gives is not reported, never zero", async () => {

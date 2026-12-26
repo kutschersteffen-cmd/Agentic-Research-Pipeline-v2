@@ -80,7 +80,7 @@ def to_check(data: CalculationInput, folder: Path) -> ToCheck:
             pool = data.pools[bond.pool_id]
             used_by[bond.pool_id].append(bond)
             for f in (f for m in bond.measures for f in counted_figures(pool, m, data)):
-                held[f.ref] += held_part(f, pool, position.nominal * data.eur_per_unit[position.currency], data.eur_per_unit)
+                held[f.ref] += held_part(f, pool, position.nominal * data.eur_per_unit[position.currency], data)
     found = []
     for pool_id, bonds in used_by.items():
         pool = data.pools[pool_id]

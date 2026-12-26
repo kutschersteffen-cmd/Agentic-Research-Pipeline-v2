@@ -21,6 +21,7 @@ from arp.domains.argus.green_bonds.audit_package import audit_package
 from arp.domains.argus.green_bonds.calculation import calculate, not_counted
 from arp.domains.argus.green_bonds.checks import doubts
 from arp.domains.argus.green_bonds.comparison import ListComparison, compare
+from arp.domains.argus.green_bonds.financed_share import share_open
 from arp.domains.argus.green_bonds.from_reading import HeldBond, package_of
 from arp.domains.argus.green_bonds.list_file import rates_from_prices, read_list
 from arp.domains.argus.green_bonds.model import Figure, ImpactResult, Level, Pool, Relation, ReportState, Rules, StagePart
@@ -48,6 +49,7 @@ class ReportedFigure(Figure):
     not_counted: str | None = Field(description="Why the figure stays out of the calculation; null when it counts or is no measure of impact.")
     doubt: str | None = Field(description="Why the figure does not fit the others of the report; it counts all the same.")
     stages: list[StagePart] = Field(default=[], description="For avoided CO2: whether it has happened.")
+    share_open: bool = Field(default=False, description="For avoided CO2 that counts: the report does not say that it is the financed part.")
     rule: Rule | None = Field(description="The rule of the rulebook that keeps the figure out of the total.")
 
 
@@ -190,7 +192,8 @@ def _reported(pool: Pool, rates: dict[str, float]) -> list[ReportedFigure]:
     left_out, doubted = not_counted(pool, Rules(), rates), doubts(pool, rates)
     return [ReportedFigure(
         **f.model_dump(), not_counted=left_out.get(f.ref), rule=rule_of(left_out.get(f.ref)), doubt=doubted.get(f.ref),
-        stages=stage_parts(f, pool) if f.field == "ghg_avoided" else []) for f in pool.figures if f.field not in criteria.PROFILE_ONLY]
+        stages=stage_parts(f, pool) if f.field == "ghg_avoided" else [],
+        share_open=f.field == "ghg_avoided" and f.ref not in left_out and share_open(f, pool)) for f in pool.figures if f.field not in criteria.PROFILE_ONLY]
 
 
 def bond(security_id: str) -> BondDetail:

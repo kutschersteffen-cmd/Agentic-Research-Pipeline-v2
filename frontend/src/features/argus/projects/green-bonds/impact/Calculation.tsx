@@ -10,9 +10,10 @@ export function SumLines({ sum }: { sum: BondSum }) {
   return sum.lines.map((line) => {
     const own = line.reference_currency === "EUR" ? "" : ` (${line.reference_currency} ${millions(line.reference_amount)})`;
     const allocated = sum.allocated_share < 1 ? ` × ${shareText(sum.allocated_share)} allocated` : "";
+    const divided = line.shared_over ? `EUR ${millions(line.shared_over)} from the bonds of the report, which is more than its EUR ${millions(line.reference_eur)}${own}` : `EUR ${millions(line.reference_eur)}${own} in the report`;
     return (
       <small key={`${line.reference_currency} ${line.reference_amount}`} className="muted gbo-under">
-        EUR {millions(sum.held_eur)} held ÷ EUR {millions(line.reference_eur)}{own} in the report × {amountText(line.stated)} t{line.financed_part && ", the financed part"}{allocated}
+        EUR {millions(sum.held_eur)} held ÷ {divided} × {amountText(line.stated)} t{line.financed_part && ", the financed part"}{allocated}
       </small>
     );
   });

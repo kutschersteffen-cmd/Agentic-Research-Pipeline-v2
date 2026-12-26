@@ -4,11 +4,25 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from arp.domains.argus.green_bonds.model import Figure, Pool, Position
+from arp.domains.argus.green_bonds.model import CalculationInput, Figure, Pool, Position
 
 SAME = 0.01  # rounding: in 51 reports the uses add up to 99.4 to 100.2 % of the printed amount
 SAME_BOND = 0.05  # a report relates to the net proceeds, a bond is known by its nominal, and the rates of two days differ
 USUAL_PRICE = (0.4, 1.6)  # of the nominal; long bonds with a low coupon stand at 0.68
+
+
+def shared_over(figure: Figure, pool: Pool, data: CalculationInput) -> float:
+    """The EUR a figure is divided by: the amount it relates to, or the allocated proceeds of the bonds where they are more. So
+    the bonds of a report together get at most all of the figure."""
+    reference = figure.reference_amount * data.eur_per_unit[figure.reference_currency]
+    return max(reference, _bonds(pool, data.eur_per_unit) or 0) if data.rules.at_most_all else reference
+
+
+def _bonds(pool: Pool, eur_per_unit: dict[str, float]) -> float | None:
+    """Allocated proceeds of the bonds the report covers, in EUR; None where a size or a rate is missing."""
+    if not pool.issued or not all(currency in eur_per_unit for currency in pool.issued):
+        return None
+    return sum(size * eur_per_unit[currency] for currency, size in pool.issued.items()) * pool.allocated_share
 
 
 def money_doubts(pool: Pool, eur_per_unit: dict[str, float]) -> Iterator[tuple[Figure, str]]:
@@ -44,9 +58,8 @@ def _parts_and_whole(pool: Pool) -> Iterator[tuple[Figure, str]]:
 
 def _bonds_and_reference(pool: Pool, eur_per_unit: dict[str, float]) -> Iterator[tuple[Figure, str]]:
     """Each bond gets its part of a figure. The parts of all bonds together must not be more than the figure."""
-    if not pool.issued or not all(currency in eur_per_unit for currency in pool.issued):
+    if (bonds := _bonds(pool, eur_per_unit)) is None:
         return
-    bonds = sum(size * eur_per_unit[currency] for currency, size in pool.issued.items()) * pool.allocated_share
     for f in pool.figures:
         rate = eur_per_unit.get(f.reference_currency or "")
         if f.reference_amount and rate and (part := bonds / (f.reference_amount * rate)) > 1 + SAME_BOND:

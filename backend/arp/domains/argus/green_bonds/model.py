@@ -88,6 +88,7 @@ class Rules(BaseModel):
     highest_avoided_per_million_buildings: float = Field(default=500, description="The same limit for buildings, which save far less per euro: it notices a unit read a thousand times too large.")
     goals: bool = Field(default=False, description="Whether each use has an environmental goal and other goals than climate have lines of their own. False where a result was saved before this rule.")
     stages: bool = Field(default=False, description="Whether the result says how much of the avoided CO2 has happened. False where it was saved before that.")
+    at_most_all: bool = Field(default=False, description="Whether the bonds of a report together get at most all of a figure. False where a result was saved before this rule.")
 
 
 class CalculationInput(BaseModel):
@@ -123,6 +124,7 @@ class BondResult(BaseModel):
     level: Level | None = None
     pool_id: str | None = Field(default=None, description="The report the measures come from.")
     doubtful: int = Field(default=0, description="Counted figures that do not fit together and that nobody has confirmed yet.")
+    share_open: float = Field(default=0, description="Tonnes a year of avoided CO2 whose report does not say that they are the financed part.")
     measures: dict[Measure, MeasureOfBond] = {}
     list_doubt: str | None = Field(default=None, description="What cannot be right about the line of the list.")
     uses: dict[str, float] = {}

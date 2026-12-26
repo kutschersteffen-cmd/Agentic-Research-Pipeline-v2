@@ -21,6 +21,7 @@ from arp.domains.argus.green_bonds.model import (
     Pool,
     Position,
 )
+from arp.domains.argus.green_bonds.money import shared_over
 from arp.domains.argus.green_bonds.shares import NOT_ALLOCATED
 
 FIELD = "main_goal"
@@ -84,6 +85,6 @@ def _line(f: Figure, pool: Pool, position: Position, held_eur: float, data: Calc
     if not years:
         return None
     kind: GoalFigureKind = "upper_limit" if not share_known(f) else "average" if several else "counted"
-    amount = f.value * (f.financing_share or 1) / years * pool.allocated_share * held_eur / (f.reference_amount * rate)
+    amount = f.value * (f.financing_share or 1) / years * pool.allocated_share * held_eur / shared_over(f, pool, data)
     return GoalFigure(measure=measure, kind=kind, security_id=position.security_id, bond=position.name, ref=f.ref, label=f.label, stated=f.value, years=years,
                       amount=amount, document=f.document, page=f.page)

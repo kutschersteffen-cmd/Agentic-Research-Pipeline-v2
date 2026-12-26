@@ -16,6 +16,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from arp.domains.argus.green_bonds.calculation import calculate, counted_figures, not_counted
 from arp.domains.argus.green_bonds.checks import MILLION, doubts
 from arp.domains.argus.green_bonds.criteria import PROFILE_ONLY
+from arp.domains.argus.green_bonds.financed_share import passage_of, share_open
 from arp.domains.argus.green_bonds.model import (
     MEASURES,
     BondPool,
@@ -26,7 +27,9 @@ from arp.domains.argus.green_bonds.model import (
     ImpactResult,
     ImpactStage,
     Level,
+    Pool,
 )
+from arp.domains.argus.green_bonds.money import shared_over
 
 NAMES = {"ghg_avoided": "Avoided CO2, t a year", "re_capacity": "Renewable capacity, MW", "re_generation": "Renewable energy, MWh a year",
          "energy_savings": "Energy saved, MWh a year"}
@@ -44,7 +47,8 @@ FIGURES = {
     "ISIN": (16, TEXT), "Bond": (32, TEXT), "Measure": (28, TEXT), "Project": (30, TEXT), "Reported value": (16, "#,##0.##"), "Unit": (9, TEXT),
     "Financed part of the project": (14, PART), "Allocated part of the proceeds": (14, PART), "Amount the figure relates to": (18, WHOLE), "Currency of that amount": (12, TEXT),
     "EUR per unit of that amount": (14, RATE), "Nominal held": (15, WHOLE), "EUR per unit held": (12, RATE), "Held part of the figure": (16, TONNES), "Year": (8, TEXT),
-    "Document": (34, TEXT), "Page": (7, TEXT), "Quote": (50, TEXT), "Address": (40, TEXT), "Confirmed by": (18, TEXT), "Look at again": (60, TEXT)}
+    "Document": (34, TEXT), "Page": (7, TEXT), "Quote": (50, TEXT), "Address": (40, TEXT), "Confirmed by": (18, TEXT), "Look at again": (60, TEXT),
+    "Proceeds of the bonds, EUR, where they are more than that amount": (22, WHOLE), "Does the report say it is the financed part?": (50, TEXT)}
 NOT_COUNTED = {
     "ISIN": (16, TEXT), "Bond": (32, TEXT), "Measure": (28, TEXT), "Project": (30, TEXT), "Reported value": (16, "#,##0.##"), "Unit": (9, TEXT),
     "Why it is not counted": (52, TEXT), "Document": (34, TEXT), "Page": (7, TEXT), "Quote": (50, TEXT), "Address": (40, TEXT)}
@@ -59,7 +63,7 @@ STAGES = {"Stage": (42, TEXT), "Bond": (32, TEXT), "Project": (44, TEXT), "ARP: 
           "Page": (7, TEXT), "Quote": (50, TEXT)}
 SUMMARY = ["Measure", "Held part", "Per EUR 1 million of the portfolio", "Bonds with a figure", "ARP: held part", "Difference to ARP"]
 NOTES = [
-    "Held part = reported value x financed part x allocated part x nominal held in EUR / amount the figure relates to in EUR.",
+    "Held part = reported value x financed part x allocated part x nominal held in EUR / amount the figure relates to in EUR. Where the bonds of a report raised more than that amount, their proceeds take its place: together they get at most the whole figure.",
     "A bond without a figure is left empty. It means not reported, not zero, and nothing is estimated.",
     "Cells with formulas calculate; the columns named ARP hold what ARP calculated from the same figures.",
 ]
@@ -141,10 +145,22 @@ def _figures(data: CalculationInput, bonds: list[BondResult], rates: dict[str, _
         doubted = doubts(pool, data.eur_per_unit)
         for measure, f in ((m, f) for m in b.measures for f in counted_figures(pool, m, data)):
             isin, name, nominal, rate = (_Formula(f"=Bonds!{column}{bond_row}") for column in "ABEF")
+            relates = f.reference_amount * data.eur_per_unit[f.reference_currency]
+            over = shared_over(f, pool, data)
+            divisor = f"V{row}" if over > relates else f"(I{row}*K{row})"
             yield [isin, name, NAMES[measure], _project(f), f.value, f.unit, f.financing_share or 1, pool.allocated_share, f.reference_amount, f.reference_currency,
-                   rates[f.reference_currency or ""], nominal, rate, _Formula(f"=E{row}*G{row}*H{row}*L{row}*M{row}/(I{row}*K{row})"), f.year,
-                   f.document, f.page, f.quote, f.document_url, f.confirmed_by, None if f.confirmed_by else doubted.get(f.ref)]
+                   rates[f.reference_currency or ""], nominal, rate, _Formula(f"=E{row}*G{row}*H{row}*L{row}*M{row}/{divisor}"), f.year,
+                   f.document, f.page, f.quote, f.document_url, f.confirmed_by, None if f.confirmed_by else doubted.get(f.ref),
+                   over if over > relates else None, _said(f, pool)]
             row += 1
+
+
+def _said(f: Figure, pool: Pool) -> str | None:
+    """Empty where the report gives the share itself, which stands in its own column."""
+    if share_open(f, pool):
+        return "Not stated in the report"
+    passage = None if f.financing_share else passage_of(f, pool)
+    return f"Page {passage.page}: “{passage.quote}”" if passage else None
 
 
 def _not_counted(data: CalculationInput, bonds: list[BondResult]) -> Iterator[list[object]]:

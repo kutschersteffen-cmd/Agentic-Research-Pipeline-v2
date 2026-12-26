@@ -14,6 +14,7 @@ from arp.domains.argus.green_bonds.calculation import not_counted
 from arp.domains.argus.green_bonds.checks import PROMISED_SHARE
 from arp.domains.argus.green_bonds.environmental_goals import FIELD as MAIN_GOAL
 from arp.domains.argus.green_bonds.environmental_goals import stated_goals
+from arp.domains.argus.green_bonds.financed_share import FIELD as FINANCED_PART
 from arp.domains.argus.green_bonds.model import MEASURES, Figure, Pool, Relation, Rules
 from arp.domains.argus.green_bonds.scope import UseInScope, uses_in_scope
 from arp.domains.argus.green_bonds.shares import NOT_ALLOCATED, uses_of
@@ -21,7 +22,7 @@ from arp.domains.argus.green_bonds.stages import FIELD as STAGE
 
 FIELD = "criterion"
 OPERATING = "operating_costs"  # per cent of the proceeds; without a value the report names such costs but not their part
-PROFILE_ONLY = {FIELD, OPERATING, MAIN_GOAL, PROMISED_SHARE, STAGE}  # statements, not among the reported figures
+PROFILE_ONLY = {FIELD, OPERATING, MAIN_GOAL, PROMISED_SHARE, STAGE, FINANCED_PART}  # statements, not among the reported figures
 Status = Literal["met", "partly", "not_met", "not_due", "not_verifiable"]
 Standard = Literal["icma", "eu"]
 Found = tuple[Status, str | None]  # with a note where the status alone would puzzle a reader

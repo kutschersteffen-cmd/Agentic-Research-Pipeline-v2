@@ -12,6 +12,7 @@ from collections import defaultdict
 from arp.domains.argus.green_bonds.checks import MILLION, doubts, highest_believed, per_million
 from arp.domains.argus.green_bonds.derived import derived_of
 from arp.domains.argus.green_bonds.environmental_goals import goal_figures_of, goal_shares, goals_of, main_goal
+from arp.domains.argus.green_bonds.financed_share import share_open
 from arp.domains.argus.green_bonds.model import (
     MEASURES,
     BondResult,
@@ -32,7 +33,7 @@ from arp.domains.argus.green_bonds.model import (
     StateCount,
     Total,
 )
-from arp.domains.argus.green_bonds.money import position_doubt
+from arp.domains.argus.green_bonds.money import position_doubt, shared_over
 from arp.domains.argus.green_bonds.rulebook import NO_AMOUNT, NO_RATE, OTHER_AMOUNT, SEVERAL_YEARS, SHARE_UNKNOWN, TOO_MUCH
 from arp.domains.argus.green_bonds.shares import regions_of, uses_of
 from arp.domains.argus.green_bonds.stages import STAGES, stage_parts
@@ -82,9 +83,9 @@ def financed(figure: Figure) -> float:
     return (figure.value or 0) * (figure.financing_share or 1)
 
 
-def held_part(figure: Figure, pool: Pool, held_eur: float, eur_per_unit: dict[str, float]) -> float:
+def held_part(figure: Figure, pool: Pool, held_eur: float, data: CalculationInput) -> float:
     """What a counted figure adds for a nominal of `held_eur`."""
-    return financed(figure) * pool.allocated_share * held_eur / (figure.reference_amount * eur_per_unit[figure.reference_currency])
+    return financed(figure) * pool.allocated_share * held_eur / shared_over(figure, pool, data)
 
 
 def _above_belief(figure: Figure, rules: Rules, eur_per_unit: dict[str, float]) -> bool:
@@ -101,7 +102,7 @@ def _measure(pool: Pool, field: Measure, held_eur: float, data: CalculationInput
     amount = low = high = confirmed = 0.0
     figures = counted_figures(pool, field, data)
     for f in figures:
-        added = held_part(f, pool, held_eur, data.eur_per_unit)
+        added = held_part(f, pool, held_eur, data)
         amount += added
         confirmed += added if f.confirmed_by else 0
         part = (f.allocated_amount or 0) / f.reference_amount
@@ -146,6 +147,7 @@ def _bond(position: Position, data: CalculationInput) -> BondResult:
             found = {m: v for m in MEASURES if (v := _measure(pool, m, held_eur, data))}
             if found and not result.measures:  # two reports about the same bond are never added up
                 result.measures, result.level, result.pool_id, result.doubtful = found, pool.level, pool.pool_id, _doubtful(pool, data)
+                result.share_open = sum(held_part(f, pool, held_eur, data) for f in counted_figures(pool, "ghg_avoided", data) if share_open(f, pool))
     for pool in pools:
         if not result.uses and (uses := uses_of(pool)):
             result.uses = uses
@@ -216,7 +218,7 @@ def _stages(bonds: list[BondResult], data: CalculationInput) -> list[StageLine]:
     for bond in (b for b in bonds if b.pool_id and "ghg_avoided" in b.measures):
         pool, held_eur = data.pools[bond.pool_id or ""], nominal[bond.security_id] * data.eur_per_unit[bond.currency]
         for f in counted_figures(pool, "ghg_avoided", data):
-            amount = held_part(f, pool, held_eur, data.eur_per_unit)
+            amount = held_part(f, pool, held_eur, data)
             lines += [StageLine(security_id=bond.security_id, bond=bond.name, ref=f.ref, label=f.label, amount=amount * p.part, **p.model_dump()) for p in stage_parts(f, pool)]
     return sorted(lines, key=lambda line: (STAGES.index(line.stage), -line.amount))
 

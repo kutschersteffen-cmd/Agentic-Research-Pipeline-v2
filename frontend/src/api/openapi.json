@@ -31765,6 +31765,12 @@
       "title": "Share Of Volume",
       "type": "number"
      },
+     "share_open": {
+      "default": 0,
+      "description": "Tonnes a year of avoided CO2 whose report does not say that they are the financed part.",
+      "title": "Share Open",
+      "type": "number"
+     },
      "state": {
       "enum": [
        "counted",
@@ -32217,6 +32223,12 @@
    "Rules": {
     "description": "The rules a result was made with. They are saved with it.",
     "properties": {
+     "at_most_all": {
+      "default": false,
+      "description": "Whether the bonds of a report together get at most all of a figure. False where a result was saved before this rule.",
+      "title": "At Most All",
+      "type": "boolean"
+     },
      "count_older_bonds": {
       "default": false,
       "description": "Whether a report of an older bond counts for a newer bond of the same framework.",
@@ -33260,6 +33272,12 @@
       "description": "What the search of the report found about a figure that does not fit.",
       "title": "Second Look"
      },
+     "share_open": {
+      "default": false,
+      "description": "For avoided CO2 that counts: the report does not say that it is the financed part.",
+      "title": "Share Open",
+      "type": "boolean"
+     },
      "stages": {
       "default": [],
       "description": "For avoided CO2: whether it has happened.",
@@ -33522,7 +33540,7 @@
     "type": "object"
    },
    "SumLine": {
-    "description": "The figures of a report that relate to one amount: held / reference x allocated x stated = amount.",
+    "description": "The figures of a report that relate to one amount: held / (shared_over or reference) x allocated x stated = amount.",
     "properties": {
      "amount": {
       "title": "Amount",
@@ -33552,6 +33570,18 @@
       "title": "Reference Eur",
       "type": "number"
      },
+     "shared_over": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The proceeds of the bonds in EUR where they are more than the reference: they take its place, so that the bonds together get at most the whole figure.",
+      "title": "Shared Over"
+     },
      "stated": {
       "description": "Tonnes a year in the report, the financed part where it states whole projects.",
       "title": "Stated",
@@ -33564,6 +33594,7 @@
      "reference_amount",
      "reference_currency",
      "reference_eur",
+     "shared_over",
      "amount",
      "pages"
     ],

@@ -27097,6 +27097,12 @@ export interface components {
             /** Share Of Volume */
             share_of_volume: number;
             /**
+             * Share Open
+             * @description Tonnes a year of avoided CO2 whose report does not say that they are the financed part.
+             * @default 0
+             */
+            share_open: number;
+            /**
              * State
              * @enum {string}
              */
@@ -27314,6 +27320,12 @@ export interface components {
          * @description The rules a result was made with. They are saved with it.
          */
         Rules: {
+            /**
+             * At Most All
+             * @description Whether the bonds of a report together get at most all of a figure. False where a result was saved before this rule.
+             * @default false
+             */
+            at_most_all: boolean;
             /**
              * Count Older Bonds
              * @description Whether a report of an older bond counts for a newer bond of the same framework.
@@ -27722,6 +27734,12 @@ export interface components {
              */
             second_look?: string | null;
             /**
+             * Share Open
+             * @description For avoided CO2 that counts: the report does not say that it is the financed part.
+             * @default false
+             */
+            share_open: boolean;
+            /**
              * Stages
              * @description For avoided CO2: whether it has happened.
              * @default []
@@ -27816,7 +27834,7 @@ export interface components {
         };
         /**
          * SumLine
-         * @description The figures of a report that relate to one amount: held / reference x allocated x stated = amount.
+         * @description The figures of a report that relate to one amount: held / (shared_over or reference) x allocated x stated = amount.
          */
         SumLine: {
             /** Amount */
@@ -27834,6 +27852,11 @@ export interface components {
             reference_currency: string;
             /** Reference Eur */
             reference_eur: number;
+            /**
+             * Shared Over
+             * @description The proceeds of the bonds in EUR where they are more than the reference: they take its place, so that the bonds together get at most the whole figure.
+             */
+            shared_over: number | null;
             /**
              * Stated
              * @description Tonnes a year in the report, the financed part where it states whole projects.

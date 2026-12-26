@@ -131,7 +131,7 @@ def calculation_input(session: Session, portfolio_id: str, as_of_date: str, rule
     needed = {s.currency for _, s in rows} | {f.reference_currency for p in pools.values() for f in p.figures if f.reference_currency}
     return CalculationInput(
         portfolio_id=portfolio_id, portfolio=session.get_one(PortfolioModel, portfolio_id).name, as_of_date=as_of_date, volume_eur=entry.volume_eur,
-        eur_per_unit=with_average_rates(entry.eur_per_unit, needed, int(as_of_date[:4])), pools=pools, rules=rules or Rules(goals=True, stages=True),
+        eur_per_unit=with_average_rates(entry.eur_per_unit, needed, int(as_of_date[:4])), pools=pools, rules=rules or Rules(goals=True, stages=True, at_most_all=True),
         positions=[Position(
             security_id=s.security_id, isin=s.isin, name=s.name, issuer=names.get(issuers.get(s.security_id)), currency=s.currency,
             nominal=h.quantity or 0, issue_size=sizes.get(s.security_id), market_value_eur=h.market_value_eur or 0, pools=links.get(s.security_id, [])) for h, s in rows])
@@ -167,7 +167,7 @@ def checked_calculation(session: Session, calculation_id: uuid.UUID) -> CheckedC
         raise NotFound("ARP has no such calculation.")
     again = calculate(CalculationInput.model_validate(row.inputs))
     result = ImpactResult.model_validate({**row.result, "derived": again.derived})
-    doubtful = {b.security_id: b.doubtful for b in again.bonds}
-    for bond in result.bonds:
-        bond.doubtful = doubtful.get(bond.security_id, 0)
+    today = {b.security_id: b for b in again.bonds}
+    for bond in (b for b in result.bonds if b.security_id in today):
+        bond.doubtful, bond.share_open = today[bond.security_id].doubtful, today[bond.security_id].share_open
     return CheckedCalculation(**_saved(row).model_dump(), result=result, same_again=again == result)

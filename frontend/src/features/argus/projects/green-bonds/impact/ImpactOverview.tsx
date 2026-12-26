@@ -144,6 +144,22 @@ function Stages({ lines }: { lines: NonNullable<Impact["stages"]> }) {
   );
 }
 
+/** Bonds that count although their report does not say that its figures are the financed part. */
+function ShareNotStated({ project, chosen, bonds }: { project: Project; chosen: Chosen; bonds: Impact["bonds"] }) {
+  const open = bonds.filter((b) => b.share_open).sort((a, b) => b.share_open! - a.share_open!);
+  if (open.length === 0) return null;
+  return (
+    <details className="gbi-line">
+      <summary>Financed part not stated: <span className="mono">{amountText(open.reduce((sum, b) => sum + b.share_open!, 0))}</span> t of the total, from {open.length} {open.length === 1 ? "bond" : "bonds"}</summary>
+      <p className="muted">These reports do not say whether the avoided CO₂ is only the part the bonds paid for. ARP counts it as reported. If the reports mean whole projects, the true amount is lower.</p>
+      <table className="plain-table">
+        <thead><tr><th scope="col">Bond</th><th scope="col" className="gbo-num">t a year</th></tr></thead>
+        <tbody>{open.map((b) => <tr key={b.security_id}><td><a href={listHref(project, "results", at(chosen), { bond: b.security_id })}>{b.name}</a></td><td className="mono gbo-num">{amountText(b.share_open!)}</td></tr>)}</tbody>
+      </table>
+    </details>
+  );
+}
+
 /** What the money is for, and what the reports measure for other goals than CO₂. */
 function EnvironmentalGoals({ impact }: { impact: Impact }) {
   const goals = impact.goals ?? [];
@@ -249,6 +265,7 @@ function Result({ project, chosen }: { project: Project; chosen: Chosen }) {
         </p>
       )}
       <Stages lines={data.stages ?? []} />
+      <ShareNotStated project={project} chosen={chosen} bonds={data.bonds} />
       {chosen.before && <SinceLast project={project} chosen={chosen} before={chosen.before} />}
       <div className="gbi-two">
         <Shares id="gbi-uses" title="Use of proceeds" parts={data.uses} volume={data.volume_eur} note="Share of the portfolio. Bonds whose report gives no split are left out." />

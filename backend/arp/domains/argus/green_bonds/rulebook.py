@@ -43,7 +43,7 @@ RULES = {rule.number: rule for rule in (
     Rule(number=2, when="The financed part of the project is known: that part counts", then="counts", source=f"{HANDBOOK}, p. 8; EU 2023/2631, Annex II, row 2.3"),
     Rule(number=3, when="The financed part is not stated: the whole figure is an upper limit, on a line of its own", then="own_line", source=OWN),
     Rule(number=4, when="The report leaves open what the figure relates to: no value", then="stays_out", source=OWN),
-    Rule(number=5, when="The report covers several bonds together: each takes its part per euro", then="counts", source=f"{HANDBOOK}, p. 7; EU 2023/2631, Art. 4"),
+    Rule(number=5, when="The report covers several bonds together: each takes its part per euro, together at most the whole figure", then="counts", source=f"{HANDBOOK}, p. 7; EU 2023/2631, Art. 4; at most the whole figure: {OWN}"),
     Rule(number=6, when="Amount and figure belong to different projects: no value", then="stays_out", source=f"{HANDBOOK}, p. 9"),
     Rule(number=7, when="The same tonnes stand in the report twice: they count once", then="stays_out", source=f"{HANDBOOK}, pp. 12 and 15"),
     Rule(number=8, when="A figure counts whether it is realised, modelled for running projects or expected, and shows which", then="counts", source=f"{HANDBOOK}, p. 8; the mark: {OWN}"),
