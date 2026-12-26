@@ -222,6 +222,19 @@ async def test_another_answer_for_the_same_value_is_a_conflict(fake_llm):  # AC-
     assert [(a.value, a.source) for a in net.alternatives] == [(61.3, "verifier")]
 
 
+async def test_a_number_printed_once_is_one_row_under_two_spellings_of_a_name(fake_llm):
+    open_, long = _fact(55.0, NET), "the efficiency of its network infrastructure in Brazil"  # open_: nothing about level, net or gas
+    first = [_object(open_, name=f"Plant's grid and {long}"), _object(_net(), name=f"Plant’s grid and {long}")]
+    rows = await _run(fake_llm(_script(first, first)), _schema(SCOPE1))
+    assert [(r.value, r.object_name, _reasons(r)) for r in rows] == [(55.0, f"Plant’s grid and {long}", [])]  # the row that says what it stands for
+
+
+async def test_a_name_with_one_more_word_is_another_object_with_the_same_printed_number(fake_llm):
+    objects = [_object(_net(), name="Wind"), _object(_net(), name="Wind (subsidiary)")]
+    rows = await _run(fake_llm(_script(objects, objects)), _schema(SCOPE1))
+    assert [r.object_name for r in rows] == ["Wind", "Wind (subsidiary)"]
+
+
 @pytest.mark.parametrize("paged", [True, False])
 async def test_a_yes_of_another_object_confirms_nothing(fake_llm, paged):  # AC-37a, AC-37c
     report = _document([_page("Contents"), _page("The bonus plan has a performance measure", QUANTIFIED_A),

@@ -101,6 +101,7 @@ class Row:
 def slug_of(name: str, same_as: str | None, known: list[str]) -> str:
     if same_as in known:
         return same_as
+    name = name.replace("’", "'")  # one report prints both
     ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
     slug = re.sub(r"[^a-z0-9]+", "-", ascii_name).strip("-")
     if slug and len(slug) <= MAX_SLUG:
@@ -128,9 +129,20 @@ def compared(first: list[ObjectDraft], second: list[ObjectDraft], ctx: RowContex
         else:
             only_second.append(fact)
     rows += _merged(only_second, "Only the second reading found this.", "verifier")
+    rows = _printed_once(rows)
     _check_sums(rows, ctx.evidence)
     _check_pages(rows, ctx.documents_by_id, ctx.evidence)
     return rows
+
+
+def _printed_once(rows: list[Row]) -> list[Row]:
+    """A reading can list one printed number of an object twice, once without saying what it stands for: the row that says most
+    stays. Another name is another object, also when it only adds a word: the subsidiary's line can be named like the parent's."""
+    kept: list[Row] = []
+    for row in sorted(rows, key=lambda r: (not r.confirmed, len(r.fact.unanswered))):
+        if not any(row.fact.slug == k.fact.slug and _same_place(row.fact.citation, k.fact.citation) and _same_but_open(row.fact, k.fact) for k in kept):
+            kept.append(row)
+    return [r for r in rows if any(r is k for k in kept)]
 
 
 def _check_sums(rows: list[Row], evidence: list[DocumentChunk]) -> None:
