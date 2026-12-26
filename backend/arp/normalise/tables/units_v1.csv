@@ -167,3 +167,29 @@ tons CO2,tCO2e,1,emissions,1
 tons CO2e,tCO2e,1,emissions,1
 tons of CO2,tCO2e,1,emissions,1
 tons of CO2e,tCO2e,1,emissions,1
+PLN,PLN,1,currency,0
+CZK,CZK,1,currency,0
+HUF,HUF,1,currency,0
+HKD,HKD,1,currency,0
+NZD,NZD,1,currency,0
+SGD,SGD,1,currency,0
+zł,PLN,1,currency,0
+Kč,CZK,1,currency,0
+RMB,CNY,1,currency,0
+US$,USD,1,currency,0
+HK$,HKD,1,currency,0
+A$,AUD,1,currency,0
+C$,CAD,1,currency,0
+NZ$,NZD,1,currency,0
+S$,SGD,1,currency,0
+tons,t,1,mass,1
+Mm3,m3,1000000,volume,0
+hm3,m3,1000000,volume,0
+Nm3,Nm3,1,gas_volume,0
+passenger-km,pkm,1,passenger_distance,0
+passenger km,pkm,1,passenger_distance,0
+passenger-kilometres,pkm,1,passenger_distance,0
+passenger kilometres,pkm,1,passenger_distance,0
+tonne-km,tkm,1,freight_distance,0
+tonne-kilometres,tkm,1,freight_distance,0
+tonne kilometres,tkm,1,freight_distance,0

@@ -88,8 +88,8 @@ def _scales() -> dict[str, tuple[float, bool]]:
 
 # Megatonnes are told from metric tons by the case of "M": "Mt" is megatonnes, "MT" and "mt" (the US "metric ton")
 # are not. A spelling that differs from the table's in case is ambiguous, never a million times too big.
-# "ML" is megalitres, "ml" millilitres.
-_CASE_GUARDED = {"mt", "mtco2e", "ml", "mt co2", "mtco2", "mt co2e"}
+# "ML" is megalitres, "ml" millilitres; "Mm3" is a million cubic metres, "mm3" a cubic millimetre.
+_CASE_GUARDED = {"mt", "mtco2e", "ml", "mm3", "mt co2", "mtco2", "mt co2e"}
 
 
 def lookup_unit(text: str) -> UnitInfo | None:
@@ -128,8 +128,13 @@ def names_money(text: str) -> bool:
 @cache
 def _money_words() -> re.Pattern:
     names = [a for a, u in _units().items() if u.dimension == "currency"]
-    signs, codes = "".join(n for n in names if not n.isalpha()), "|".join(n for n in names if n.isalpha())
+    signs, codes = "".join(n for n in names if len(n) == 1), "|".join(n for n in names if n.isalpha())  # "US$" has the sign "$"
     return re.compile(rf"[{re.escape(signs)}]|(?<![^\W\d_])(?:{codes})(?:k|m|mn|bn)?(?![^\W\d_])", re.IGNORECASE)  # "EURm" too
+
+
+@cache
+def currency_codes() -> tuple[str, ...]:
+    return tuple(sorted({u.canonical for u in _units().values() if u.dimension == "currency"}))
 
 
 @cache

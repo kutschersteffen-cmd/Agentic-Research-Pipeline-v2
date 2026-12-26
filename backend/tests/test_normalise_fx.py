@@ -24,7 +24,7 @@ def test_every_fx_row(row):
 
 def test_no_duplicate_rows():
     keys = [(r["currency"], r["year"]) for r in ROWS]
-    assert len(keys) == len(set(keys)) == 70  # ten currencies, 2019 to 2025
+    assert len(keys) == len(set(keys)) == 112  # sixteen currencies, 2019 to 2025
 
 
 def test_the_rates_agree_with_the_federal_reserve_table():
