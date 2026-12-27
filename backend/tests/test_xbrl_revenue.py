@@ -9,7 +9,8 @@ from arp.domains.stewardiq import vote_figures, vote_filings
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.ingestion.xbrl_models import fiscal_year_of
 from arp.ingestion.xbrl_revenue import annual_revenue, quarter_revenue, total_tag
-from arp.xbrl_pipeline.required import resolve_required
+from arp.storage.xbrl_models import FactRow
+from arp.xbrl_pipeline.required import resolve_required, resolve_required_esef
 
 EX = "RevenueFromContractWithCustomerExcludingAssessedTax"
 INC = "RevenueFromContractWithCustomerIncludingAssessedTax"
@@ -32,6 +33,13 @@ REGULATED = "RegulatedAndUnregulatedOperatingRevenue"
      {"Revenues": 11950, EX: 14899, "CostsAndExpenses": 7754, "OperatingIncomeLoss": 4196}, "Revenues"),
     ("NetApp: the tags contradict each other", {"Revenues": 6237, EX: 6925, "OperatingIncomeLoss": 1674}, None),
     ("NetApp, if its costs did not add up either", {"Revenues": 6237, EX: 6925, "CostsAndExpenses": 9, "OperatingIncomeLoss": 1674}, None),
+    ("NetApp, with its cost of sales and gross profit: the contract tag adds up",
+     {"Revenues": 6237, EX: 6925, "OperatingIncomeLoss": 1674, "OperatingExpenses": 3225, "GrossProfit": 4899, "CostOfGoodsAndServicesSold": 2026}, EX),
+    ("BlackRock 2024: expenses + operating income = the contract tag", {"Revenues": 12794, EX: 20407, "OperatingIncomeLoss": 7574, "OperatingExpenses": 12833}, EX),
+    ("Con Edison, first quarter of 2026: the same sum confirms `Revenues`",
+     {"Revenues": 5095, EX: 5231, "OperatingIncomeLoss": 1177, "OperatingExpenses": 3918}, "Revenues"),
+    ("Zions: `Revenues` holds the fees only", {"Revenues": 662, EX: 529, "InterestIncomeExpenseNet": 2627}, None),
+    ("Zions 2023: net of interest expense", {NET: 3115, "Revenues": 620, EX: 503, "InterestIncomeExpenseNet": 2438}, NET),
     ("M&T Bank: contract revenue is fees only", {EX: 1657, "InterestIncomeExpenseNet": 6948}, None),
     ("Camden: contract revenue without the rents", {EX: 13, "OperatingLeaseLeaseIncome": 1573}, None),
     ("a company with some rent beside its contracts", {EX: 16081, "OperatingLeaseLeaseIncome": 562}, EX),
@@ -83,3 +91,18 @@ def test_a_year_that_ends_on_the_first_of_january_is_the_year_before():
     facts = _facts(**{EX: [_year(79990, "2022-01-03", "2023-01-01", 2023, "2024-02-16"), _year(85159, "2023-01-02", "2023-12-31", 2023, "2024-02-16")]})
     assert [XbrlFactSource.fact_for_tags(facts, [EX], fiscal_year=y).value for y in (2022, 2023)] == [79990, 85159]
     assert vote_filings._period_year({"title": "J&J 10-K (period 2023-01-01)"}) == 2022
+
+
+def test_the_pay_table_keeps_two_years_that_end_in_one_calendar_year_apart():
+    ends = ("2022-01-02", "2023-01-01", "2023-12-31")
+    html = "".join(f'<xbrli:context id="c{i}"><xbrli:period><xbrli:endDate>{end}</xbrli:endDate></xbrli:period></xbrli:context>'
+                   f'<ix:nonFraction name="{vote_figures.PAY}" contextRef="c{i}">{i + 1}</ix:nonFraction>' for i, end in enumerate(ends))  # fmt: skip
+    assert [(y["year"], y["ceo_pay"]) for y in vote_figures.series_of(html)] == [(2021, 1), (2022, 2), (2023, 3)]
+
+
+def test_an_esef_report_keeps_two_years_that_end_in_one_calendar_year_apart():
+    row = dict(company_id="x", cik="lei", taxonomy="ifrs-full", concept="Revenue", unit="EUR", form="ESEF", market="esef", source_sha="s",
+               fiscal_year=2023, fiscal_period="FY", filed=None, accession=None)
+    rows = [FactRow(**row, value=v, period_start=s, period_end=e) for v, s, e in ((1.0, "2022-01-03", "2023-01-01"), (2.0, "2023-01-02", "2023-12-31"))]
+    found = [(r.fiscal_year, r.value) for r in resolve_required_esef(rows, company_id="x", lei="lei") if r.metric == "revenue"]
+    assert found == [(2022, 1.0), (2023, 2.0)]

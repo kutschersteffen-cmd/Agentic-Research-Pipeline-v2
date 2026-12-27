@@ -14,8 +14,10 @@ CONTRACT = ("RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromC
 REVENUE_TOTAL_TAGS = (NET_OF_INTEREST, TOTAL, REGULATED, *CONTRACT)
 # Income that contract revenue leaves out. One of them above the contract revenue shows that it is not the total.
 _OTHER_INCOME_TAGS = ("InterestIncomeExpenseNet", "PremiumsEarnedNet", "OperatingLeaseLeaseIncome")
-_COSTS, _OPERATING_INCOME = "CostsAndExpenses", "OperatingIncomeLoss"
-_ALL_TAGS = (*REVENUE_TOTAL_TAGS, *_OTHER_INCOME_TAGS, _COSTS, _OPERATING_INCOME)
+# Pairs of the income statement that add up to total revenue.
+_SUMS = (("CostsAndExpenses", "OperatingIncomeLoss"), ("OperatingExpenses", "OperatingIncomeLoss"),
+         ("CostOfRevenue", "GrossProfit"), ("CostOfGoodsAndServicesSold", "GrossProfit"))
+_ALL_TAGS = tuple(dict.fromkeys((*REVENUE_TOTAL_TAGS, *_OTHER_INCOME_TAGS, *(t for pair in _SUMS for t in pair))))
 
 
 def total_tag(values: dict[str, float]) -> str | None:
@@ -30,16 +32,17 @@ def total_tag(values: dict[str, float]) -> str | None:
     if total is None:
         partial = contract and any(values.get(t, 0) > revenue[contract] for t in _OTHER_INCOME_TAGS)
         return None if partial else contract
-    if contract and revenue[total] < revenue[contract] * 0.98 and not _adds_up(revenue[total], values):
+    if values.get("InterestIncomeExpenseNet", 0) > revenue[total]:  # a bank's fees under `Revenues` (Zions)
         return None
+    if contract and revenue[total] < revenue[contract] * 0.98:
+        confirmed = [t for t in (total, contract) if _adds_up(revenue[t], values)]
+        return confirmed[0] if len(confirmed) == 1 else None
     return total
 
 
 def _adds_up(revenue: float, values: dict[str, float]) -> bool:
-    """Whether revenue less costs is the operating income the filer states."""
-    if _COSTS not in values or _OPERATING_INCOME not in values:
-        return False
-    return abs(revenue - values[_COSTS] - values[_OPERATING_INCOME]) <= abs(revenue) * 0.001
+    """Whether the filer's own income statement adds up to this revenue: costs + operating income, or cost of sales + gross profit."""
+    return any(a in values and b in values and abs(values[a] + values[b] - revenue) <= abs(revenue) * 0.001 for a, b in _SUMS)
 
 
 def annual_revenue(facts_json: dict, fiscal_year: int) -> XbrlFact | None:

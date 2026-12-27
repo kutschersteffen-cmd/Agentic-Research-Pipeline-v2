@@ -53,7 +53,7 @@ _ESEF_METRICS = (("revenue", IFRS_REVENUE_TAGS), ("capex", IFRS_CAPEX_TAGS))
 
 
 def resolve_required_esef(rows: list[FactRow], *, company_id: str, lei: str) -> list[RequiredRow]:
-    """ESEF twin of `resolve_required`: per period-end year, the first IFRS candidate with a full-year
+    """ESEF twin of `resolve_required`: per fiscal year, the first IFRS candidate with a full-year
     duration fact wins (instants carry no start and do not count)."""
     best: dict[tuple[str, int], FactRow] = {}
     for metric, tags in _ESEF_METRICS:
@@ -61,7 +61,7 @@ def resolve_required_esef(rows: list[FactRow], *, company_id: str, lei: str) -> 
             for r in rows:
                 if (r.taxonomy == "ifrs-full" and r.concept == tag and r.period_start
                         and _full_year({"start": r.period_start, "end": r.period_end})):
-                    best.setdefault((metric, int(r.period_end[:4])), r)
+                    best.setdefault((metric, fiscal_year_of(r.period_end)), r)
     years: list[int | None] = sorted({y for _, y in best}) or [None]
     out = []
     for year in years:
