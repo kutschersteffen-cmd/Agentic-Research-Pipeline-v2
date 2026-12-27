@@ -23,7 +23,7 @@ function wrap(ui: React.ReactNode) {
 /** The app's shell around Argus: the left pane goes into its left column. */
 function inShell(ui: React.ReactNode) {
   return (
-    <WorkbenchShell leftPane="page" listW={228} onListW={() => {}} rightPane={null} onPick={() => {}}>
+    <WorkbenchShell leftPane="page" rightPane={null} onPick={() => {}}>
       {ui}
     </WorkbenchShell>
   );
@@ -172,7 +172,7 @@ describe("ArgusMeridianShell", () => {
     expect(left.closest("main")).toBeNull(); // the left column, beside main
     expect(screen.getByRole("main").textContent).toContain("Main child");
     expect(screen.queryByRole("complementary", { name: "Live context inspector" })).toBeNull();
-    expect(screen.getAllByRole("separator").map((g) => g.getAttribute("aria-label"))).toEqual(["Resize workspace pane"]); // the right pane's grip is the app's context panel's
+    expect(screen.queryByRole("separator")).toBeNull(); // only the app's context panel has a grip
     await waitFor(() => expect(to("Results")).toBe("#/argus/run/ext-run-1")); // the active run comes before the finished one
   });
 

@@ -54,17 +54,13 @@ describe("the workspace Left Panel navigation (AC-66)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeTruthy();
     const pane = screen.getByRole("complementary", { name });
     expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual(links);
-    // Toggle Left Panel and collapse/expand Nav Rail, plus keyboard resize
+    // Toggle Left Panel and collapse/expand Nav Rail
     const leftToggle = screen.getByRole("button", { name: "Workspace pane" });
     fireEvent.click(leftToggle);
     expect(screen.queryByRole("complementary", { name })).toBeNull();
     fireEvent.click(leftToggle);
     expect(screen.getByRole("complementary", { name })).toBeTruthy();
-    const navGrip = screen.getByRole("separator", { name: "Resize navigation rail" });
-    fireEvent.keyDown(navGrip, { key: "ArrowRight" });
-    fireEvent.keyDown(navGrip, { key: "ArrowLeft" });
-    const listGrip = screen.getByRole("separator", { name: "Resize workspace pane" });
-    fireEvent.keyDown(listGrip, { key: "ArrowRight" });
+    expect(screen.queryByRole("separator", { name: /navigation rail|workspace pane/ })).toBeNull(); // the panes on the left have a fixed width
     const collapseBtn = screen.getByRole("button", { name: "Collapse sidebar" });
     fireEvent.click(collapseBtn);
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
