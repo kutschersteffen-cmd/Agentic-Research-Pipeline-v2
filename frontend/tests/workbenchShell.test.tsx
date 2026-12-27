@@ -2,7 +2,7 @@
 // The workbench shell (spec research-workbench, slice 1): the rail, the list pane, the area of a route, the palette's list and the pieces
 // later slices use.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Rail } from "../src/components/workbench/Rail";
 import { ListPane } from "../src/components/workbench/ListPane";
 import { DotStepper } from "../src/components/workbench/DotStepper";
@@ -12,55 +12,84 @@ import { CommandPalette } from "../src/components/CommandPalette";
 import { paletteItems } from "../src/lib/commandPalette";
 import { areaOf } from "../src/lib/workbench";
 import { redirectHash } from "../src/lib/nav";
+import { moreButton, openMore } from "./more";
 import { typeAndPick } from "./pick";
 
 afterEach(cleanup);
 HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute("open", ""); };
 vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
 
-const rail = (hash: string, inbox: number | null = null, onPanel = () => {}) =>
-  render(<Rail hash={hash} inbox={inbox} onSearch={() => {}} panelShown onPanel={onPanel} />);
+const rail = (hash: string, inbox: number | null = null, onPanel = () => {}, phone = false) =>
+  render(<Rail hash={hash} inbox={inbox} onSearch={() => {}} onAsk={() => {}} panelShown onPanel={onPanel} onToggleLeft={() => {}} phone={phone} />);
 
 describe("the rail (AC-1, AC-2, AC-9)", () => {
-  it("has the links and buttons in order, each named", () => {
-    rail("#/home");
+  it("holds only the workspaces, each with its name, and More with everything else", () => {
+    rail("#/argus");
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("aria-label"))).toEqual(
-      ["ARP home", "Home", "Inbox", "Companies", "Portfolios", "Agent ARP", "Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
-    expect(within(nav).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Menu", "Search", "Theme", "Account", "Panel"]); // CSS shows Menu on a phone only
-    for (const a of within(nav).getAllByRole("link")) expect(a.getAttribute("title")).toBe(a.getAttribute("aria-label"));
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent || a.getAttribute("aria-label"))).toEqual(["ARP home", "Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
+    expect(within(nav).getAllByRole("button").map((b) => b.textContent)).toEqual(["More"]);
+    const list = openMore();
+    expect(within(list).getAllByRole("link").map((a) => a.textContent)).toEqual(["Home", "Inbox", "Companies", "Portfolios", "Agent ARP"]);
+    expect(within(list).getAllByRole("button").map((b) => b.textContent)).toEqual(["Search", "Ask ARP", "Theme", "Account", "Workspace pane", "Panel"]);
+  });
+
+  it("More closes on a choice, on Escape and on a press beside it, and gets the focus back", () => {
+    const onPanel = vi.fn();
+    rail("#/argus", null, onPanel);
+    const more = screen.getByRole("button", { name: "More" });
+    const list = () => screen.queryByRole("group", { name: "More" });
+    fireEvent.click(within(openMore()).getByRole("button", { name: "Panel" }));
+    expect(onPanel).toHaveBeenCalledTimes(1);
+    expect([list(), document.activeElement]).toEqual([null, more]);
+    fireEvent.click(within(openMore()).getByRole("link", { name: "Portfolios" }));
+    expect(list()).toBeNull();
+    openMore();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect([list(), document.activeElement]).toEqual([null, more]);
+    openMore();
+    fireEvent.pointerDown(document.body);
+    expect(list()).toBeNull();
+  });
+
+  it("marks More while the page on screen is one of its own", () => {
+    rail("#/portfolios");
+    expect(screen.getByRole("button", { name: "More" }).getAttribute("aria-current")).toBe("true");
+    cleanup();
+    rail("#/argus");
+    expect(screen.getByRole("button", { name: "More" }).hasAttribute("aria-current")).toBe(false);
   });
 
   it("marks exactly one link as the current page, none on an unknown route, never the logo", () => {
     for (const [hash, name] of [["#/home", "Home"], ["#/argus", "Argus View"], ["#/stewardiq/companies", "StewardIQ"], ["#/argus/runs", "Argus View"], ["#/emergingThemes", "Theme Lab"], ["#/transition/workbench", "Design Studio"]]) {
       const { unmount } = rail(hash);
+      openMore();
       const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
       expect(current.map((a) => a.getAttribute("aria-label")), hash).toEqual([name]);
       unmount();
     }
     rail("#/whatif2");
+    openMore();
     expect(screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page")).toEqual([]);
   });
 
-  it("draws the logo as the flat Orb mark and the name ARP", () => {
+  it("draws the logo as the flat Orb mark", () => {
     rail("#/home");
     const link = screen.getByRole("link", { name: "ARP home" });
     const svg = link.querySelector("svg")!;
     expect([svg.getAttribute("width"), svg.getAttribute("height")]).toEqual(["16", "16"]);
     expect(svg.getAttribute("class")).toBe("arp-mark");
-    expect(link.textContent).toBe("ARP");
   });
 
-  it("shows the Inbox count from 1 up, and the Panel button toggles with aria-expanded", () => {
-    const onPanel = vi.fn();
-    rail("#/home", 4, onPanel);
-    expect(screen.getByRole("link", { name: /^Inbox/ }).textContent).toBe("Inbox4");
-    expect(screen.getByRole("button", { name: "Panel" }).getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Panel" }));
-    expect(onPanel).toHaveBeenCalled();
+  it("shows the Inbox count from 1 up, on More and in its list, and whether the panel is open", () => {
+    rail("#/home", 4);
+    expect(screen.getByRole("button", { name: "More, 4 in the Inbox" }).textContent).toBe("More4");
+    const list = openMore();
+    expect(within(list).getByRole("link", { name: /^Inbox/ }).textContent).toBe("Inbox4");
+    expect(within(list).getByRole("button", { name: "Panel" }).getAttribute("aria-pressed")).toBe("true");
     cleanup();
     rail("#/home", null);
-    expect(screen.getByRole("link", { name: "Inbox" }).textContent).toBe("Inbox");
+    expect(screen.getByRole("button", { name: "More" }).textContent).toBe("More");
+    expect(within(openMore()).getByRole("link", { name: "Inbox" }).textContent).toBe("Inbox");
   });
 
   it("keeps top-level workspaces in the rail while ListPane renders the active workspace screens", () => {
@@ -75,7 +104,10 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
   });
 
   it("Menu holds every area the phone bar does not show, and closes on Escape and on a choice", () => {
-    rail("#/argus");
+    rail("#/argus", null, () => {}, true);
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("aria-label"))).toEqual(["Home", "Inbox"]);
+    expect(within(nav).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Menu", "Search", "Account", "Workspace pane", "Ask ARP"]);
     const button = screen.getByRole("button", { name: "Menu" });
     expect(button.getAttribute("data-here")).toBe("true"); // the page on screen is one of them
     fireEvent.click(button);
@@ -92,10 +124,25 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
   it("opens the account popover with the signed-in line, and Escape closes it", () => {
     rail("#/home");
     expect(screen.queryByRole("group", { name: "Account" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    const account = within(openMore()).getByRole("button", { name: "Account" });
+    account.focus();
+    fireEvent.click(account);
+    expect(document.activeElement).toBe(moreButton());
     expect(screen.getByRole("group", { name: "Account" })).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("group", { name: "Account" })).toBeNull();
+  });
+});
+
+describe("the list of More", () => {
+  it("closes when the focus leaves it, and not on a move inside it", () => {
+    rail("#/home");
+    const list = openMore();
+    within(list).getByRole("button", { name: "Theme" }).focus();
+    within(list).getByRole("button", { name: "Panel" }).focus();
+    expect(screen.queryByRole("group", { name: "More" })).toBeTruthy();
+    act(() => screen.getByRole("link", { name: "Argus View" }).focus());
+    expect(screen.queryByRole("group", { name: "More" })).toBeNull();
   });
 });
 

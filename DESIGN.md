@@ -136,8 +136,7 @@ spacing:
   s-8: 32px
   s-12: 48px
   page-bar: 44px
-  sidebar: 196px
-  sidebar-compact: 56px
+  sidebar: 84px
   workspace-pane: 228px
   context-panel: 340px
   phone-bar: 56px
@@ -250,14 +249,14 @@ components:
 
 ARP is a calm workbench for teams that run long agent pipelines and ratify what the agents propose. It reads like a well-kept research report: ink on a quiet ground, one engineered sans, and every number traceable to the page it came from. The sidebar and a workspace pane on the left carry the navigation, a context panel stands on the right; there is no top bar. One colour, amber, is reserved for what a person must look at: a decision waiting on them, or a warning. When nothing waits and nothing warns, no amber appears.
 
-There are two palettes for the whole app: Marine (dark, the default) and Schneeweiß (light), switched by the theme button in the sidebar footer. Since 2026-12-24 the surfaces and lines of both are near-neutral greys, taken from Linear; the name Marine is older. Blue marks actions, links and running work, not the ground. Both are the same `--arp-*` tokens in `frontend/src/index.css` with different values; the front matter lists Marine at the top level and Schneeweiß under `colors.light`. Older screens read the legacy variables (`--bg`, `--panel`, `--accent`, `--hi`, …), which map onto the `--arp-*` tokens, so every screen follows the switch. What a screen holds and how it is laid out comes from its newest spec or agreed canvas. Colours, type sizes, corners, buttons and cards come from this file: where a spec or canvas from before 2026-12-24 gives another value for one of these (`2026-12-06-landing-linear.md`, `2026-12-06-app-layout-linear.md`, `2026-12-14-research-workbench.md`), this file wins. Its layout sizes still hold where this file says nothing.
+There are two palettes for the whole app: Marine (dark, the default) and Schneeweiß (light), switched by Theme under More. Since 2026-12-24 the surfaces and lines of both are near-neutral greys, taken from Linear; the name Marine is older. Blue marks actions, links and running work, not the ground. Both are the same `--arp-*` tokens in `frontend/src/index.css` with different values; the front matter lists Marine at the top level and Schneeweiß under `colors.light`. Older screens read the legacy variables (`--bg`, `--panel`, `--accent`, `--hi`, …), which map onto the `--arp-*` tokens, so every screen follows the switch. What a screen holds and how it is laid out comes from its newest spec or agreed canvas. Colours, type sizes, corners, buttons and cards come from this file: where a spec or canvas from before 2026-12-24 gives another value for one of these (`2026-12-06-landing-linear.md`, `2026-12-06-app-layout-linear.md`, `2026-12-14-research-workbench.md`), this file wins. Its layout sizes still hold where this file says nothing.
 
 **Key Characteristics:**
 - Marine and Schneeweiß app-wide, one sidebar, amber reserved for 'a person must act' and warnings.
 - Status colours (green / red / blue for running) describe runs and ratings, never the person-must-act state.
 - Depth from ground, rail and card steps plus hairlines; nothing on the page takes a shadow, only floating layers.
 - Geist for titles, figures, column heads and reading; Geist Mono for IDs, counts and state; a serif only for quoted source text. All fonts are self-hosted.
-- Home leads with what needs a decision, then the five workspaces and today's runs; everything else is reached from the sidebar.
+- Home leads with what needs a decision, then the five workspaces and today's runs; everything else is reached from the rail.
 - The Orb, a black hole, stands for the agents.
 
 ## Users and principles
@@ -318,7 +317,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 
 **Chart Colours.** Charts with categories use four slots, `--cat-1` to `--cat-4` (different values per palette; never amber, which is the signal; `lib/palette.ts` explains the validation). They are neither status nor signal. Board diagrams colour up to four flowchart groups with `--cat-1`, `--cat-4`, `--cat-2`, then `--muted`, never amber, because amber means a person must act.
 
-**The Icon Accent Rule.** Every sidebar icon is drawn on a 24-unit grid with 1.5 px lines: a quiet base in `--arp-ink2` and exactly one accent element in `--arp-ink`. The only amber on an icon is the Inbox's accent while something waits, and the status icon Waiting. The run colour is never used on an icon; the current row shows only its selection fill.
+**The Icon Accent Rule.** Every sidebar icon is drawn on a 24-unit grid with 1.5 px lines: a quiet base in `--arp-ink2` and exactly one accent element in `--arp-ink`. An icon takes a colour only from a status: amber on the Inbox's accent, on the status icon Waiting and on a page of a left pane where something waits for the person; the run colour on such a page while a run goes. The tooltip of the page gives the numbers. The current row shows only its selection fill. A row that shows a count itself has no tooltip.
 
 ## Typography
 
@@ -339,7 +338,7 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 - **Controls:** buttons, fields and selects Geist 14px (`--text-control`; fields 16px on touch, or iOS zooms); chips, toggle bars and the lines beside them 13px; tabs 14px.
 - **Content** (Geist 400, 14px): table cells, cards, intros and running text on the workbench pages.
 - **Body** (Geist 400, 15px, 1.45, `--track-body`): the base size of the page, for reading text that sets no size of its own. Help text stays at about 70ch.
-- **Sidebar** rows Geist 14px. It has no group titles: a hairline parts the objects from the workspaces.
+- **Rail** names Geist 11px under a 16px icon; the rows of More Geist 14px, a hairline between the pages and the tools.
 - **Workspace pane** (the left column, `.wb-list`), one form in every workspace: the name in the 44px bar, group titles Geist 500 13px in `--arp-ink3`, one 30px row per screen in Geist 13px, the open screen on `--arp-sel`. No lines between rows, no second line under a name, no dot unless it carries a state (a flow's steps); a count stands at the right end, 12px mono in `--arp-ink3`, or in amber when it counts what waits on a person (Argus: Open reviews).
 - **Label** (mono 500, 13px): run IDs, step labels, table meta. 13px is the floor for text people must read; the pane name (10.5px), the count on a badge (11px), keys, menu headings, tooltips (12px, `--text-2xs`) and meta notes (12px) are the only exceptions.
 - Numbers in tables and tiles use `font-variant-numeric: tabular-nums`.
@@ -358,13 +357,13 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 
 ## Layout
 
-**Shell.** One row of columns: the sidebar `nav[aria-label="Main"]` (196px), the workspace pane (`.wb-list`, 228px; Home and Inbox have none), `main#main`, and the context panel (`.ctx-panel`, 340px, 280 to 560px). Only the context panel can be dragged to another width: its grip shows a handle in the middle of its line (12 x 24px, six dots, `--arp-run` edge on hover, focus and drag). Each pane stands on `--arp-rail`, is as high as the window, scrolls on its own and is parted by a 1px `--arp-line`. The landing page (`#/welcome`) has no shell. Content uses the full width with 22px side padding (16px on a phone); there is no centred column. Grids add columns on wide windows instead of growing the cells. Tables have a fixed height and scroll inside their frame with a scrollbar; they never push the page sideways. The scrollbar is one rule for the whole app (`styles/scroll.css`): thin, `--arp-scroll`, always visible where something scrolls, and the page keeps its own bar so nothing shifts. A long table or list goes into `.scroll-box` (560px high) or `.scroll-page` (fills the window); its head stays in view from 760px. No list runs down the page: every list that grows with the data gets such a window, and one that can pass 10 rows also gets a search above it (`lib/useListSearch.tsx`). Several long lists of one kind share one window with group heads (`.scroll-groups`). On a phone a list keeps its window, a little lower than the screen, so the page can still be moved beside it.
+**Shell.** One row of columns: the rail `nav[aria-label="Main"]` (84px), the workspace pane (`.wb-list`, 228px; Home and Inbox have none), `main#main`, and the context panel (`.ctx-panel`, 340px, 280 to 560px). Only the context panel can be dragged to another width: its grip shows a handle in the middle of its line (12 x 24px, six dots, `--arp-run` edge on hover, focus and drag). The rail holds only the five workspaces, each with its name under its icon (11px), and More, whose list has everything else: Home, Inbox, Companies, Portfolios, Agent ARP, Search, Ask ARP, Theme, Account and the switches of both panes; More carries the Inbox count. A phone has a bar at the bottom instead. Each pane stands on `--arp-rail`, its head included, is as high as the window, scrolls on its own and is parted by a 1px `--arp-line`. The landing page (`#/welcome`) has no shell. Content uses the full width with 22px side padding (16px on a phone); there is no centred column. Grids add columns on wide windows instead of growing the cells. Tables have a fixed height and scroll inside their frame with a scrollbar; they never push the page sideways. The scrollbar is one rule for the whole app (`styles/scroll.css`): thin, `--arp-scroll`, always visible where something scrolls, and the page keeps its own bar so nothing shifts. A long table or list goes into `.scroll-box` (560px high) or `.scroll-page` (fills the window); its head stays in view from 760px. No list runs down the page: every list that grows with the data gets such a window, and one that can pass 10 rows also gets a search above it (`lib/useListSearch.tsx`). Several long lists of one kind share one window with group heads (`.scroll-groups`). On a phone a list keeps its window, a little lower than the screen, so the page can still be moved beside it.
 
 **What the side panes hold.** In the five workspaces the left pane lists the screens, on every page of the workspace, so a person can always move on from there; in Portfolios and Agent ARP it lists the portfolios and the chats. The right panel holds only what belongs to the open screen: the source, the details, the checks and the decision for what is picked, and Ask ARP where the page offers it. It starts closed and opens with a pick, and stays open once the person opened it. It is open from the start where the source or the steps are the point of the page: Agent ARP, Reports, a page of the library, and Argus Results and Review, which open on the first value.
 
 **Nothing jumps, nothing overlaps.** Heads, buttons, filters and search fields keep their place while content loads, while someone types and when the view changes. No text, button or edge lies over another, at any width; only floating layers (menus, windows, and the context panel below 1101px) lie over the page.
 
-**Sizes.** From 1101px the context panel is a column that pushes the page; below that it lies over the page. The sidebar shrinks to 56px, icons with a tooltip, when the person collapses it, or by itself while the panel is a column in a window under 1400px. At 759px and less the sidebar becomes a 56px bar at the bottom, and the workspace pane is the page until a row is opened. `document.documentElement.scrollWidth` never exceeds the viewport width.
+**Sizes.** From 1101px the context panel is a column that pushes the page; below that it lies over the page. The rail keeps its width. At 759px and less it becomes a 56px bar at the bottom, and the workspace pane is the page until a row is opened. `document.documentElement.scrollWidth` never exceeds the viewport width.
 
 **Scrollbars** look the same wherever something scrolls and follow the theme: 10px wide, a round 6px thumb in `--arp-scroll` (dark #63666D, light #8F8E95), the track transparent. Set once in `styles/scroll.css`; no component styles its own.
 
@@ -414,8 +413,8 @@ These elements make an ARP screen recognisable. Use them as specified; don't inv
 
 ### Icons
 One meaning, one icon, on every page. The list is `frontend/src/lib/icons.ts`: a meaning (Company, Document, Save, Failed) and its Lucide drawing. A component names the meaning, `<Icon name="Save" />`, and never imports a drawing. The main sidebar keeps its own drawings (`lineIcons.ts`).
-- **Where:** in front of a page's name in tab bars, in front of the verb on a button, for the kind of a row where a list mixes kinds (Inbox, run types), and in a run's status.
-- **Not:** in the left panes (words only; the pane's own name keeps the workspace's icon, and Theme Lab's steps keep their state dots), on the controls of a chart (the head of a widget, the bar over a dashboard and Voting Analytics), in table heads (except the arrows of a column that sorts), in front of numbers or ratings, on Cancel and Close, or in a list whose rows are all the same kind.
+- **Where:** in front of a page's name in the left panes and tab bars, in front of the verb on a button, for the kind of a row where a list mixes kinds (Inbox, run types), and in a run's status.
+- **Not:** on the level under a page or group of a left pane, such as the views of Proxy Desk or the projects of Argus (words on a thin line, `.wb-sub`; Theme Lab's steps keep their state dots), on the controls of a chart (the head of a widget, the bar over a dashboard and Voting Analytics), in table heads (except the arrows of a column that sorts), in front of numbers or ratings, on Cancel and Close, or in a list whose rows are all the same kind.
 - **Form:** 16px, 1.5px lines, in the colour of its word and always beside it. Colour comes only from a status; amber still means that a person must act. On a phone, tab bars and the row of buttons over a page show words only. An icon is hidden from screen readers; a button without a word needs `aria-label` and `title`.
 
 ### Status markers
@@ -457,7 +456,7 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 ### Chips and Badges
 - **Rating badge:** the word with an 8px square (see Signal and status), no fill and no border.
 - **Status pill:** the status icon (an 8px square where a status has none) in the status colour, then the status word; no border (running is `--run` agent blue).
-- **"Needs you" count:** the number at the right of Inbox in the sidebar, 11px mono on a round amber fill. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`). Hidden at 0 and when the count fails.
+- **"Needs you" count:** the number on More in the rail and at the right of Inbox in its list, 11px mono on a round amber fill. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`). Hidden at 0 and when the count fails.
 - **Tile strip:** related figures (`.stat-tile-grid`, Design Studio and the company page) stand in one row between two hairlines, parted by a 1px `--arp-line`, without a frame or a fill. At 640px and below two stand side by side.
 - **Filter chips:** (`.chips`) the filters of a list, as separate round buttons with `aria-pressed`; one or several may be pressed. 30px tall, no fill, 13px text, 6px apart; the pressed chip has an `--arp-btn` edge on `--arp-sel`.
 - **Toggle bar:** (`.seg`) one view of a few (Chart or Table, Mine or Whole team), exactly one chosen. A round track with 26px round buttons; the chosen one is lifted. Too many for the width: the bar scrolls sideways, it never wraps.
@@ -514,9 +513,9 @@ They come from `components/ui`; a new screen never builds its own.
 - `LoadError` says what could not be read, in words, with a "Try again" button; never a status code. A figure that is still loading or could not be read is "—", never 0, and a list says it is empty only once it was read.
 
 ### Navigation
-- **Sidebar:** top to bottom: the ARP lockup (the flat mark and Geist `ARP`, a link to Home) and the collapse button; Home, Inbox (with the amber count), Companies, Portfolios and Agent ARP; a hairline; the workspaces Argus View, Theme Lab, StewardIQ, Design Studio and Data Hub; at the foot Search (`Ctrl K`, the command palette), Theme, Account, Workspace pane, Ask ARP (`/`) and Panel. Rows 30px, 14px Geist, 8px corners, a 16px icon; the current row sits on `--arp-sel`.
-- **Workspace pane:** the screens of the open workspace in groups (see Hierarchy). Each workspace's groups are listed once, in `lib/sidebar.ts`.
-- **Compact sidebar:** 56px wide, icons only, a tooltip with the name; the count sits on the icon's corner.
+- **Sidebar:** the rail. Top to bottom: the flat mark, a link to Home; the workspaces Argus View, Theme Lab, StewardIQ, Design Studio and Data Hub; More. Each is 76 x 50px with an 8px corner, a 16px icon over its name; a 7px dot on the icon says what goes on there, amber when something waits for the person, else blue while a run goes, with the numbers in the tooltip; the current one sits on `--arp-sel`, More while a page of its list is open.
+- **More:** a 208px list beside the rail with 30px rows: Home, Inbox (with the amber count), Companies, Portfolios and Agent ARP; a hairline; Search (`Ctrl K`, the command palette), Ask ARP (`/`), Theme, Account, Workspace pane and Panel. A choice, Escape and a press beside it close it.
+- **Workspace pane:** the screens of the open workspace in groups (see Hierarchy). It does not repeat the workspace's name, which the rail shows beside it; on a phone, which has no rail, the name stands on top. Each workspace's groups are listed once, in `lib/sidebar.ts`.
 - **Phone bar:** 759px and less, a 56px bar at the bottom with 44 × 44px buttons: Home, Inbox, Menu (every other area, and the theme), then Search, Account, Workspace pane (where the area has one) and Ask ARP. On an area's page a Back link over the page bar leads to its pane.
 - **Workspace overview header:** the page bar with the workspace name, then the row under the line with a purpose line at the left and the buttons at the right.
 

@@ -25,7 +25,7 @@ import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
 import { AgentList } from "./features/agent/AgentList";
-import { useInboxCount, useOpenValues } from "./lib/useInbox";
+import { useInboxCount, useOpenValues, useWorkspaceStates } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
 import { useNarrow } from "./lib/useNarrow";
@@ -215,6 +215,7 @@ function App() {
 
   // The rail's Inbox count: the tasks for you, refreshed on every navigation, after every decision and every 30 s.
   const inbox = useInboxCount();
+  const stateOf = useWorkspaceStates();
   const inboxCount = inbox.failed ? 0 : inbox.count; // a count nobody received is unknown, never zero: the badge goes
   const openValues = useOpenValues(active === "argus");
   const recentRunsData = useQuery({ ...runListQuery, select: newestRuns }).data;
@@ -298,18 +299,6 @@ function App() {
   const sendToArgus = useRef(singleFlight((to: "argus" | "transitionPlan", path: string, schema?: SchemaRef) =>
     openNewFlow({ universePath: path, schema, preset: to === "transitionPlan" ? "transition_plan" : null }))).current;
 
-  const [compact, setCompact] = useState(() => {
-    try { return localStorage.getItem("arp.sidebarCompact") === "1"; } catch { return false; }
-  });
-  // With the panel pushing the page on a window under 1400 px, the sidebar gives its width to the page.
-  const tight = useNarrow("(max-width: 1399px)") && panel.docked && panel.shown;
-  const compactNow = compact || tight;
-  const toggleCompact = () => setCompact((c) => {
-    const next = !c;
-    try { localStorage.setItem("arp.sidebarCompact", next ? "1" : "0"); } catch { /* storage blocked */ }
-    return next;
-  });
-
   const [leftHidden, setLeftHidden] = useState(() => {
     try { return localStorage.getItem("arp.leftHidden") === "1"; } catch { return false; }
   });
@@ -335,7 +324,7 @@ function App() {
       {list.workspace === "rdLab" && <ThemeLabNav onRadar={active === "emergingThemes"} onPick={() => setPicked(true)} />}
       {list.workspace === "dataHub" && <DataHubPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
       {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
-      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "dataHub" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
+      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "dataHub" && <ListPane stateOf={stateOf} workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
     </>
   );
 
@@ -348,7 +337,7 @@ function App() {
     <PanelHideContext.Provider value={panel.hide}>
     <ScreenTitleContext.Provider value={setScreenTitle}>
     <div
-      className={`app-shell app-shell-linear${compactNow ? " app-shell-compact" : ""}${listShown ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}${autoHideLeft ? " app-shell-tl-ctx" : ""}`}
+      className={`app-shell app-shell-linear${listShown ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}${autoHideLeft ? " app-shell-tl-ctx" : ""}`}
       data-phone={listOnPhone ? "list" : "page"}
       style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}
     >
@@ -368,8 +357,8 @@ function App() {
       <div className="wb-rail-wrap">
         <Rail
           hash={`#${location.pathname}`}
-          search={location.search}
           inbox={inboxCount || null}
+          stateOf={stateOf}
           onSearch={() => setPaletteOpen(true)}
           onAsk={chat.show}
           askShown={panel.shown && panel.chosen === "ask"}
@@ -377,8 +366,7 @@ function App() {
           onPanel={() => (panel.shown ? panel.hide() : panel.show())}
           leftShown={phone ? listOnPhone : listShown}
           onToggleLeft={list ? (phone ? () => setPhoneList((v) => !v) : toggleLeft) : undefined}
-          compact={compactNow}
-          onToggleCompact={toggleCompact}
+          phone={phone}
         />
       </div>
       <KeyShortcuts pageKeys={pageKeys} />

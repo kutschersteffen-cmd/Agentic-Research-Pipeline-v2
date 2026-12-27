@@ -10,7 +10,7 @@ pytestmark = [
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
 
-BADGE = 'nav.wb-rail a[href="#/inbox"] .wb-count'  # the link's name is "Inbox 100": it carries its count
+BADGE = "nav.wb-rail .wb-rail-more > button .wb-count"  # More holds the Inbox and carries its count
 
 
 def test_badge_reads_the_inbox_tasks_not_runs(page):  # noqa: F811

@@ -11,6 +11,7 @@ import { PanelSelectionContext, useContextPanel, useContextSelection, type Panel
 import { createQueryClient } from "../src/lib/queryClient";
 import * as reviewer from "../src/lib/reviewer";
 import { useAskChat } from "../src/lib/useAskChat";
+import { inMore, moreButton } from "./more";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 const WIDE = "(min-width: 1280px)";
@@ -54,7 +55,7 @@ describe("from 1101 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
     mount("/stewardiq"); // Argus panels have no Ask tab until asked for (Steffen 2026-12-15)
     expect(panel()).toBeNull();
     expect(shell().classList.contains("app-shell-ctx")).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Panel" }));
+    fireEvent.click(inMore("Panel"));
     expect(panel()).toBeTruthy();
     expect(shell().classList.contains("app-shell-ctx")).toBe(true);
     expect((shell() as HTMLElement).style.getPropertyValue("--ctx-w")).toBe("340px");
@@ -62,34 +63,34 @@ describe("from 1101 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
     expect(within(panel()!).getByRole("heading", { level: 2 }).textContent).toBe("StewardIQ");
   });
 
-  it("opens with the rail's Panel button, closes with Close panel, and remembers state", async () => {
+  it("opens with Panel under More, closes with Close panel, and remembers state", async () => {
     mount();
-    expect(screen.getByRole("button", { name: "Panel" }).getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(screen.getByRole("button", { name: "Panel" }));
+    expect(inMore("Panel").getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(inMore("Panel"));
     expect(panel()).toBeTruthy();
     expect(stored()).toEqual({ open: true });
-    expect(screen.getByRole("button", { name: "Panel" }).getAttribute("aria-expanded")).toBe("true");
+    expect(inMore("Panel").getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
     expect(panel()).toBeNull();
     expect(stored()).toEqual({ open: false });
-    expect(screen.getByRole("button", { name: "Panel" }).getAttribute("aria-expanded")).toBe("false");
+    expect(inMore("Panel").getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("keeps keyboard focus in reach: on the rail's Panel button after closing, and there after opening it again", async () => {
+  it("keeps keyboard focus in reach: on the rail's More button after closing, and there after opening it again", async () => {
     mount("/stewardiq");
-    fireEvent.click(screen.getByRole("button", { name: "Panel" }));
+    fireEvent.click(inMore("Panel"));
     fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Panel" })));
-    fireEvent.click(screen.getByRole("button", { name: "Panel" }));
+    await waitFor(() => expect(document.activeElement).toBe(moreButton()));
+    fireEvent.click(inMore("Panel"));
     await waitFor(() => expect(screen.getByRole("tab", { name: "Ask" })).toBeTruthy());
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Panel" }));
+    expect(document.activeElement).toBe(moreButton());
   });
 
   it("starts closed when the stored state says so, and Escape does not close it", async () => {
     localStorage.setItem("arp.ctxPanel", JSON.stringify({ width: 440, open: false }));
     mount("/home");
     expect(panel()).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Panel" }));
+    fireEvent.click(inMore("Panel"));
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(panel()).toBeTruthy();
   });
@@ -105,7 +106,7 @@ describe("from 1101 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
 
   it("the grip is a separator that ArrowLeft widens and ArrowRight narrows by 16 px, within 280 to 560, and the width is remembered per workspace", async () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Panel" }));
+    fireEvent.click(inMore("Panel"));
     const grip = screen.getByRole("separator", { name: "Resize panel" });
     expect(grip.getAttribute("aria-valuenow")).toBe("340");
     fireEvent.keyDown(grip, { key: "ArrowLeft" });
@@ -135,7 +136,7 @@ describe("from 1101 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
     localStorage.setItem("arp.pane.argus.right", "wide");
     mount();
     expect(panel()).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Panel" }));
+    fireEvent.click(inMore("Panel"));
     expect(screen.getByRole("separator", { name: "Resize panel" }).getAttribute("aria-valuenow")).toBe("340");
   });
 

@@ -7,6 +7,7 @@ import httpx
 import pytest
 
 from arp.config import Settings
+from tests.e2e.test_app_smoke import from_more
 
 URL = os.environ.get("ARP_E2E_URL")
 API = os.environ.get("ARP_E2E_API_URL", "http://127.0.0.1:8000")  # the stack's API (e2e_stack.sh)
@@ -42,7 +43,7 @@ def open_failure(page, company_errors):
     page.goto(f"{URL}/#/argus/runs?run=identity_failed1")  # the failure details are in the selected run's panel (spec research-workbench, slice 5)
     page.locator('tr[data-run="identity_failed1"]').wait_for()
     if not page.locator("aside.ctx-panel").count():
-        page.get_by_role("button", name="Panel").click()
+        from_more(page, "button", "Panel")
     return page.locator("aside.ctx-panel .failure-details")
 
 
