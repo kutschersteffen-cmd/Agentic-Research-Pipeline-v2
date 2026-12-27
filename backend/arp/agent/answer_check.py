@@ -12,7 +12,7 @@ from arp.agent.narrative_check import checked_numbers, unverified_numbers
 from arp.core.company_names import distinctive_words, words
 
 _NAME_KEYS = ("company_name", "company", "label", "name", "key")
-_SENTENCES = re.compile(r"(?<=[.!?])\s+(?=[A-ZÄÖÜ*•-])|\n+")
+_SENTENCES = re.compile(r"(?<=[.!?])\s+(?=[A-ZÄÖÜ*•-])|(?<=[)%]\.)\s+(?=\d)|\n+")
 _HEADING = re.compile(r"^\s*#")
 
 
@@ -31,8 +31,11 @@ def _rows(value: Any, name: str | None = None) -> Iterator[tuple[str | None, dic
         own = next((v for k in _NAME_KEYS if isinstance(v := value.get(k), str) and v.strip()), name)
         yield own, value
         yield from ((missing, {}) for missing in value.get("companies_without_value") or [])  # no figure is theirs
-        for v in value.values():
-            yield from _rows(v, own)
+        for key, v in value.items():
+            if key == "columns" and isinstance(v, list):  # a column's key names a figure ("Revenue"), not a company
+                yield from ((None, column) for column in v if isinstance(column, dict))
+            else:
+                yield from _rows(v, own)
     elif isinstance(value, list):
         for v in value:
             yield from _rows(v, name)

@@ -173,9 +173,18 @@ _PROVIDER_SYNONYMS: dict[str, list[str]] = {
     "Net debt": ["Nettoverschuldung"],
     "Long-term debt": ["long term debt"],
     "Gross profit": ["Bruttogewinn"],
+    "Goodwill": [],
+    "Income tax": ["Ertragsteuern"],
+    "Current assets": [],
+    "Current liabilities": [],
     "Stock-based compensation": ["stock compensation", "share-based compensation"],
     "Selling, general and administrative expense": ["SG&A"],
 }
+
+
+def provider_figures(metrics: Iterable[MetricDef]) -> list[MetricDef]:
+    """The company figures with well-known names (revenue, net income, …), from whichever provider."""
+    return [m for m in metrics if m.source_kind == "provider" and m.name in _PROVIDER_SYNONYMS]
 
 
 def _norm(text: str) -> str:

@@ -1,0 +1,88 @@
+"""Common questions answered without a model (spec agent-layer-parity): which ones count, and the sentence ARP writes."""
+from __future__ import annotations
+
+import pytest
+
+from arp.agent import answer_check, known_questions
+from arp.agent.company_answer import sentence
+from arp.agent.read_args import ReadArgError
+from arp.platform.semantic.metrics import AggregationPolicy, MetricDef, merge_catalog
+
+COMPANIES = {"apple": "A", "microsoft": "M", "bmw": "B", "johnson & johnson": "J", "siemens ag": "S", "procter & gamble": "P"}
+PORTFOLIOS = [("portfolio_dax", "DAX"), ("portfolio_sp500", "SP500 (United States)")]
+
+
+@pytest.fixture(autouse=True)
+def stored(monkeypatch):
+    def company(name):
+        if name not in COMPANIES:
+            raise ReadArgError(f'Which company do you mean by "{name}"?')
+        return COMPANIES[name]
+
+    provider = [MetricDef(field_id=f"prov:sec:{n}", name=n, unit="USD million", aggregation_policy=AggregationPolicy.NON_ADDITIVE,
+                          source_kind="provider") for n in ("Revenue", "Net income", "R&D")]
+    monkeypatch.setattr(known_questions, "company_id", company)
+    monkeypatch.setattr(known_questions, "registered_metrics", lambda: merge_catalog(provider, []))
+
+
+def args(question):
+    found = known_questions.route(question, PORTFOLIOS)
+    return found and (found.capability, {k: v for k, v in found.args.items() if k != "limit"})
+
+
+def revenue(*ids, **more):
+    return "query_companies", {"columns": [{"metric": "Revenue"}], **({"company_ids": list(ids)} if ids else {}), **more}
+
+
+@pytest.mark.parametrize(("question", "want"), [
+    ("What is Apple's revenue?", revenue("A")),
+    ("What was Apple's revenue in FY2024?", revenue("A", fiscal_year=2024)),
+    ("Wie hoch ist der Umsatz von Siemens AG im Jahr 2025?", revenue("S", fiscal_year=2025)),
+    ("Compare the revenue of Apple, Microsoft and BMW", revenue("A", "M", "B")),
+    ("Vergleiche den Umsatz von BMW und Apple", revenue("B", "A")),
+    ("Which DAX companies have the highest revenue?", revenue(portfolio_ids=["portfolio_dax"])),
+    ("Top 5 S&P 500 companies by revenue", revenue(portfolio_ids=["portfolio_sp500"])),
+    ("Die 5 größten Unternehmen im DAX nach Umsatz", revenue(portfolio_ids=["portfolio_dax"])),
+    ("Johnson & Johnson's R&D", ("query_companies", {"columns": [{"metric": "R&D"}], "company_ids": ["J"]})),
+    ("Top 10 DAX holdings", ("aggregate_holdings", {"portfolio_ids": ["portfolio_dax"], "metric_id": "portfolio_weight_pct",
+                                                    "group_by": "company_id", "top_n": 10})),
+    ("Sektoraufteilung des DAX", ("aggregate_holdings", {"portfolio_ids": ["portfolio_dax"], "metric_id": "portfolio_weight_pct",
+                                                         "group_by": "sector"})),
+])
+def test_a_common_question_becomes_its_read(question, want):
+    assert args(question) == want
+
+
+@pytest.mark.parametrize("question", [
+    "What is Siemens' revenue?",  # several companies: the person must choose
+    "What is its revenue?", "total revenue",  # no company is named
+    "Why did Apple's revenue fall?", "What was Apple's revenue in Q3 2025?", "Apple's revenue growth",  # more than the figure
+    "What is the revenue of the largest DAX company?", "Compare Apple and its peers by revenue",
+    "Which DAX companies have the lowest revenue?", "Which banks in the DAX have the highest revenue?",
+    "Top 500 companies by revenue", "Which FTSE companies have the highest revenue?",
+])
+def test_anything_else_goes_to_the_model(question):
+    assert args(question) is None
+
+
+def table(rows, *, scope, missing=()):
+    return {"columns": [{"key": "Revenue, USD million", "unit": "USD million"}], "companies_in_scope": scope,
+            "companies_matching": scope - len(missing), "companies_without_value": list(missing),
+            "rows": [{"company": c, "Revenue, USD million": v, "period_end": p} for c, v, p in rows]}
+
+
+@pytest.mark.parametrize(("question", "result", "want"), [
+    ("What is Apple's revenue?", table([("Apple Inc.", 478834.2, "2026-09-26")], scope=1),
+     "Apple Inc.: Revenue 478,834 USD million, fiscal year to 2026-09-26."),
+    ("Umsatz von Siemens AG", table([("Siemens AG", 85116.4, "2024-12-31")], scope=1),
+     "Siemens AG: Revenue 85.116 Mio. USD, Geschäftsjahr bis 31.12.2024."),
+    ("Compare the revenue of Apple and BMW", table([("Apple Inc.", 478834, "2026-09-26"), ("BMW", 153770, "2024-12-31")], scope=2),
+     "Revenue: Apple Inc. (478,834 USD million) and BMW (153,770 USD million). The fiscal years differ."),
+    ("Top 1 DAX companies by revenue", table([("BMW", 153770, "2024-12-31")], scope=3, missing=["RWE"]),
+     "The highest Revenue: BMW (153,770 USD million). 2 companies with a value were compared. No value is stored for RWE."),
+    ("RWE revenue", table([], scope=1, missing=["RWE"]), "No value is stored for RWE."),
+])
+def test_the_sentence_holds_only_what_the_table_shows(question, result, want):
+    said = sentence(question, {}, result)
+    assert said == want
+    assert answer_check.unsupported(said, [result], question) == []

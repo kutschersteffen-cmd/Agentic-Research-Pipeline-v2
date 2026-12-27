@@ -1,0 +1,79 @@
+"""The sentence above a `query_companies` table, written from its numbers without a model (spec agent-layer-parity)."""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from arp.agent.vote_summary import language
+from arp.core.fiscal_year import fiscal_year_of
+
+_GERMAN = re.compile(r"\b(von|vom|im|zeige?|nach|umsatz|\w*gewinn|vergleiche?|unternehmen|firmen|nenne)\b", re.IGNORECASE)
+NAMED_IN_TEXT = 3
+MISSING_IN_TEXT = 8
+
+
+def _number(value: float, german: bool) -> str:
+    digits = 0 if abs(value) >= 1000 or value == int(value) else 2
+    text = f"{value:,.{digits}f}"
+    return text.translate(str.maketrans(",.", ".,")) if german else text
+
+
+def _value(row: dict[str, Any], column: dict[str, Any], german: bool) -> str:
+    unit = column["unit"] or ""
+    number = _number(row[column["key"]], german)
+    if unit == "%":
+        return f"{number} %" if german else f"{number}%"
+    for word, short in (("million", "Mio."), ("billion", "Mrd.")) if german else ():
+        unit = re.sub(rf"^(\w+) {word}$", rf"{short} \1", unit)
+    return f"{number} {unit}".strip()
+
+
+def _date(iso: str, german: bool) -> str:
+    return ".".join(reversed(iso.split("-"))) if german else iso
+
+
+def _and(names: list[str], german: bool) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} {'und' if german else 'and'} {names[-1]}"
+
+
+def _missing(names: list[str], german: bool) -> str:
+    if not names:
+        return ""
+    shown = names[:MISSING_IN_TEXT]
+    if len(names) > len(shown):
+        more = len(names) - len(shown)
+        shown.append(f"{more} weitere" if german else f"{more} more")
+    return (f" Kein Wert ist gespeichert für {_and(shown, True)}." if german
+            else f" No value is stored for {_and(shown, False)}.")
+
+
+def _years_differ(rows: list[dict[str, Any]], german: bool) -> str:
+    if len({fiscal_year_of(r["period_end"]) for r in rows if r.get("period_end")}) < 2:
+        return ""
+    return " Die Geschäftsjahre unterscheiden sich." if german else " The fiscal years differ."
+
+
+def sentence(question: str, args: dict[str, Any], result: dict[str, Any]) -> str | None:
+    """What the table shows first, and who is missing from it. None without a row and without a missing name to say."""
+    german = language(question) == "German" or _GERMAN.search(question) is not None
+    column = result["columns"][min(args.get("sort_column") or 0, len(result["columns"]) - 1)]
+    name = column["key"].rsplit(", ", 1)[0] if column["unit"] else column["key"]
+    rows, missing = result["rows"], _years_differ(result["rows"][:NAMED_IN_TEXT], german) + _missing(result["companies_without_value"], german)
+    if not rows:
+        return missing.strip() or None
+    said = [f"{r['company']} ({_value(r, column, german)})" for r in rows]
+    first = rows[0]
+    if result["companies_in_scope"] == 1:
+        ends = first.get("period_end")
+        year = (f", Geschäftsjahr bis {_date(ends, True)}" if german else f", fiscal year to {ends}") if ends else ""
+        return f"{first['company']}: {name} {_value(first, column, german)}{year}."
+    matching = result["companies_matching"]
+    if result["companies_in_scope"] <= len(rows) + len(result["companies_without_value"]):
+        return f"{name}: {_and(said, german)}.{missing}"
+    top = ("niedrigste" if german else "lowest") if args.get("order") == "asc" else ("höchste" if german else "highest")
+    behind = said[1:NAMED_IN_TEXT]
+    if german:
+        text = f"Der {top} Wert für {name}: {said[0]}" + (f", dahinter {_and(behind, True)}" if behind else "")
+        return f"{text}. Verglichen wurden {matching} Unternehmen mit einem Wert.{missing}"
+    text = f"The {top} {name}: {said[0]}" + (f", followed by {_and(behind, False)}" if behind else "")
+    return f"{text}. {matching} companies with a value were compared.{missing}"

@@ -17,7 +17,7 @@ from typing import Any
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from arp.agent import answer_check, sandbox, vote_summary
+from arp.agent import answer_check, company_answer, sandbox, vote_summary
 from arp.agent.explorations import ExplorationStore
 from arp.agent.quant_loop import (
     _DISCLOSURE_REWRITE_SYSTEM,
@@ -190,6 +190,16 @@ def _calls_of(routing: TurnRouting) -> list[ReadCall]:
     return [c for i, c in enumerate(calls) if c not in calls[:i]][:MAX_READS_AT_ONCE]
 
 
+def _own_words(ask: Ask, read: dict[str, Any]) -> str | None:
+    """The sentence ARP writes itself above a table, without a model call."""
+    return company_answer.sentence(ask.question, read["args"], read["result"]) if read["capability"] == "query_companies" else None
+
+
+def _found_nothing(reads: list[dict[str, Any]]) -> bool:
+    """A company comparison without a value: another read, such as the reports, may still hold it."""
+    return all(r["capability"] == "query_companies" and not r["result"]["rows"] for r in reads)
+
+
 async def run(first: TurnRouting, ask: Ask) -> dict[str, Any]:
     """Runs step 1's reads (or `answer`) and the steps after it; the outcome is a done turn with the last read as its
     result and the earlier ones in `earlier_reads`, or a failed one. The reads of one step run at the same time."""
@@ -211,17 +221,17 @@ async def run(first: TurnRouting, ask: Ask) -> dict[str, Any]:
             retried = True
         else:
             error = None
-            more = routing.then_continue or _BRIEF.search(ask.question) is not None
+            more = routing.then_continue or _BRIEF.search(ask.question) is not None or _found_nothing(reads)
             if calls >= MAX_STEPS:
                 return _done(reads, f"Incomplete: step limit reached ({MAX_STEPS})" if more else None)
             if not more and len(reads) == 1:  # one table answers; a question that took several reads gets words too
-                return _done(reads)
+                return _done(reads, _own_words(ask, reads[0]))
         if ask.on_read:
             for record in got:
                 ask.on_read({"capability": record["capability"], "result": record["result"]})
         next_step = await _next(ask, reads, error)
         if next_step is None:
-            return _stopped(reads, error)
+            return _stopped(reads, error, _own_words(ask, reads[-1]) if len(reads) == 1 else None)
         routing, calls = next_step, calls + 1
 
 

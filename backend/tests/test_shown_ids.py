@@ -40,7 +40,7 @@ def test_a_code_run_reads_a_metric_by_the_id_it_was_shown(monkeypatch):
 
 
 def test_a_routed_read_takes_the_id_it_was_shown(monkeypatch):
-    monkeypatch.setattr("arp.agent.read_args._registered_metrics", list)
+    monkeypatch.setattr("arp.agent.read_args.registered_metrics", list)
     assert resolve_read_args("query_facts", {"field_ids": ["prov:jrc:revenue"]}, WHO)["field_ids"] == [
         "prov:strata_jrc:revenue"]
 
@@ -58,7 +58,7 @@ def test_a_refused_read_names_the_metric_by_the_id_it_was_shown(monkeypatch):
     monkeypatch.setattr(router, "catalog", lambda: [cap])
     monkeypatch.setattr(router, "_is_read", lambda _cap: True)
     monkeypatch.setattr(router, "similar_metrics_suffix", lambda _error: "")
-    monkeypatch.setattr("arp.agent.read_args._registered_metrics", list)
+    monkeypatch.setattr("arp.agent.read_args.registered_metrics", list)
     routing = SimpleNamespace(capability="query_facts", args={"field_ids": ["prov:jrc:nonsense"]})
     assert router.run_read(routing, {}, "accepted", WHO)["error"] == "unknown field or metric: prov:jrc:nonsense"
 

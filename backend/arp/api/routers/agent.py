@@ -3,6 +3,7 @@ Phase 3), explorations and the plans drafted from them (Phases 4 and 6), and ask
 from __future__ import annotations
 
 import asyncio
+import logging
 import json
 import time
 import uuid
@@ -17,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from arp import ask
-from arp.agent import loop, quant_loop, turn_run
+from arp.agent import known_questions, loop, quant_loop, turn_run
 from arp.agent.explorations import ExplorationStore, NotDone, plan_context, write_miniapp
 from arp.agent.read_args import stored_portfolios, stored_themes
 from arp.agent.router import JOB_ROUTES, STOPPED, TurnRouting, TurnStore, failed, system_prompt, user_prompt
@@ -43,6 +44,7 @@ from arp.research_desk.uploads import registry_entities
 from arp.schemas.reporting import ReportStatus
 from arp.storage.reporting_store import ReportingStore
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/agent", tags=["agent"])
 
 
@@ -579,9 +581,17 @@ async def _prepare(req: AgentTurnRequest, turns: TurnStore, principal: Principal
 
 async def _route(req: AgentTurnRequest, skill: Skill | None, history: list[str], earlier: str | None,
                  context: dict[str, Any], llm: LLMClient | LazyLLM, settings: Settings) -> tuple[TurnRouting, str]:
-    """Step 1: the router model's decision and the prompt it was given; a model failure raises."""
-    router_client = _router_llm(llm, settings, req.thinking_level)
+    """Step 1: the read of a common question, else the router model's decision, and the prompt; a model failure raises."""
     portfolios = await run_in_threadpool(stored_portfolios)
+    if settings.agent_known_questions and settings.standins_dir is None and req.skill is None and req.context.document is None:
+        try:
+            known = await run_in_threadpool(known_questions.route, req.question, portfolios)
+        except Exception:  # noqa: BLE001 - a shortcut that fails leaves the question to the model
+            log.warning("Known questions: the stored names could not be read", exc_info=True)
+            known = None
+        if known is not None:
+            return known, user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios)
+    router_client = _router_llm(llm, settings, req.thinking_level)
     themes = await run_in_threadpool(stored_themes, settings)
     prompt = user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios, themes=themes)
     routing, _usage = await router_client.complete_structured(

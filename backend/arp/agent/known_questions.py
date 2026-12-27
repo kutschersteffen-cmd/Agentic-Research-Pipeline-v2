@@ -1,0 +1,146 @@
+"""Common questions answered without a model call (spec agent-layer-parity). A question counts only when all of it, not a
+part, is one of the forms below, its figure and portfolio are names ARP stores and its companies resolve to one each.
+Everything else goes to the router model, so a near miss costs time and never correctness."""
+from __future__ import annotations
+
+import itertools
+import re
+from collections.abc import Iterator, Sequence
+from typing import Any
+
+from arp.agent.read_args import ReadArgError, company_id, registered_metrics
+from arp.agent.router import TurnRouting
+from arp.core.company_names import words
+from arp.platform.semantic.metrics import MetricDef, provider_figures
+
+MAX_COMPANY_WORDS = 7
+_YEAR = r"(?:(?: in| for| im jahr| im geschaeftsjahr| fuer)?(?: fy)? ?(?P<year>(?<!\d)20\d\d))?"
+_THE = r"(?:the |der |die |das |den |dem |des )?"
+_MOST = r"(?:largest|biggest|highest|greatest|groessten|hoechsten|meisten|most)"
+_COMPANIES = r"(?:companies|firms|unternehmen|firmen)"
+_IN = r"(?:in|of|from|im|in den|in der|in dem|aus dem|des|vom|von)"
+# {metric}, {portfolio}, {company} and {companies} stand for the words described in `_Forms`; texts are compared as `words` writes them
+_ONE_COMPANY = (
+    r"(?:what (?:is|was|were|are) |show (?:me )?|give me )?{the}{company} s {metric}{year}",
+    r"(?:what (?:is|was|were|are) |show (?:me )?|give me )?{the}{metric} (?:of|for) {the}{company}{year}",
+    r"(?:how (?:high|large|big|much) (?:is|was|were|are) ){the}{metric} (?:of|at|for) {the}{company}{year}",
+    r"(?:wie hoch (?:ist|war|sind|waren) |was (?:ist|war) |zeige? (?:mir )?|nenne (?:mir )?)?{the}{metric} (?:von|der|bei) {the}{company}{year}",
+    r"{company} {metric}{year}",
+)
+_COMPARE = (
+    r"(?:compare |vergleiche? )?{the}{metric} (?:of|between|for|von|zwischen) {companies}{year}",
+    r"(?:compare |vergleiche? ){companies} (?:by|on|nach|beim) {metric}{year}",
+    r"{companies} {metric}{year}",
+)
+_RANK = (
+    r"(?:which |what |what are the |show (?:me )?(?:the )?)?{n}{portfolio_adj}{companies_word} (?:have|has|with|had) {the}{most} {metric}{year}",
+    r"(?:which |what )?{n}{companies_word} in {the}{portfolio} (?:have|has|had) {the}{most} {metric}{year}",
+    r"(?:what are the |show (?:me )?(?:the )?|the )?(?:top {n}|{n}{most} ){portfolio_adj}{companies_word}(?: {in_} {the}{portfolio})? by {metric}{year}",
+    r"(?:welche |zeige? (?:mir )?(?:die )?|die )?{n}{portfolio_adj}{companies_word}(?: {in_} {the}{portfolio})? (?:haben|hatten|mit) {the}{most} {metric}{year}",
+    r"(?:zeige? (?:mir )?)?(?:die )?(?:top {n}|{n}{most} ){portfolio_adj}{companies_word}(?: {in_} {the}{portfolio})? nach {metric}{year}",
+)
+_HOLDINGS = (
+    r"(?:what are |show (?:me )?)?{the}(?:top {n}|{n}{most} )?{portfolio_adj}(?:holdings|positions)",
+    r"(?:what are |show (?:me )?)?{the}(?:top {n}|{n}{most} )(?:holdings|positions) {in_} {the}{portfolio}(?: portfolio)?",
+    r"(?:was sind |welche sind |zeige? (?:mir )?)?{the}(?:top {n}|{n}{most} )(?:positionen|werte) {in_} {the}{portfolio}(?: portfolio| portfolios)?",
+)
+_SPLIT = (
+    r"(?:show (?:me )?|what is )?{the}(?P<by_0>sector|country) (?:allocation|breakdown|weights|split) of {the}{portfolio}(?: portfolio)?",
+    r"(?:show (?:me )?)?{the}{portfolio}(?: portfolio)? by (?P<by_0>sector|country)",
+    r"(?:zeige? (?:mir )?|wie ist )?{the}(?P<by_0>sektor|laender)(?:aufteilung|verteilung|gewichtung|gewichte) {in_} {the}{portfolio}(?: portfolios?)?",
+)
+_BY = {"sector": "sector", "country": "country", "sektor": "sector", "laender": "country"}
+_NO_NAME = {  # words in a company's place that point at something said before, or belong to the figure
+    "it", "its", "their", "they", "them", "this", "that", "these", "those", "our", "my", "your", "his", "her", "company", "companies", "firm",
+    "ihr", "ihre", "sein", "seine", "dessen", "deren", "dieser", "diese", "dieses", "unternehmen", "firma", "konzern", "all", "alle", "total",
+    "net", "gross", "average", "target", "group", "segment", "expected", "quarterly", "annual", "which", "what", "welche", "highest", "lowest",
+    "largest", "peers", "sector", "portfolio",
+}
+_AND = re.compile(r" (?:and|und|vs|versus|with|mit|against|gegen) ")
+
+
+def _plain(text: str) -> str:
+    """The question as its words, lower case. "&" and a list comma are read as "and", a possessive as a word of its own."""
+    text = re.sub(r"['’]s\b|(?<=s)['’](?=\s)", " s", text)
+    return " ".join(words(re.sub(r",\s(?:and\s|und\s)?", " and ", text.replace("&", " and "))))
+
+
+def _either(names: Sequence[str]) -> str:
+    return "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+
+
+class _Forms:
+    """The forms with the figures and portfolios this installation stores."""
+
+    def __init__(self, metrics: list[MetricDef], portfolios: Sequence[tuple[str, str]]) -> None:
+        self.metrics = {_plain(n): m.name for m in provider_figures(metrics) for n in (m.name, *m.synonyms)}
+        self.portfolios = {_plain(re.sub(r"\s*\(.*\)$", "", name)): pid for pid, name in portfolios}
+        self.portfolios |= {k.replace("sp500", "s and p 500"): v for k, v in self.portfolios.items()}
+
+        portfolio = _either(list(self.portfolios)) or "(?!)"
+        self._slots = {  # a named slot is one the read needs
+            "the": _THE, "year": _YEAR, "most": _MOST, "in_": _IN, "companies_word": _COMPANIES, "n": r"(?:(?P<n>\d{1,3}) )?",
+            "metric": f"(?P<metric>{_either(list(self.metrics)) or '(?!)'})", "company": r"(?P<company>\w+(?: \w+)*?)",
+            "companies": r"(?P<companies>\w+(?: \w+)*? (?:and|und|vs|versus) \w+(?: \w+)*?)",
+            "portfolio": f"(?P<portfolio>{portfolio})", "portfolio_adj": f"(?:(?P<portfolio>{portfolio}) )?",
+        }
+
+    def matches(self, forms: Sequence[str], question: str) -> Iterator[dict[str, str]]:
+        """The filled slots of every form that is the whole question."""
+        for form in forms:
+            uses = itertools.count()  # one form may hold a slot twice, and a group name must be unique
+            pattern = re.sub(r"\{(\w+)\}", lambda m, uses=uses: re.sub(r"\?P<(\w+)>", lambda g: f"?P<{g[1]}_{next(uses)}>", self._slots[m[1]]), form)
+            if found := re.fullmatch(pattern, question):
+                yield {re.sub(r"_\d+$", "", k): v for k, v in found.groupdict().items() if v}
+
+
+def _company(name: str) -> str | None:
+    """The one company, None when the name is a description ("the largest DAX company"), a pronoun, unknown or stands for several."""
+    said = name.split()
+    if len(said) > MAX_COMPANY_WORDS or (said[0] if len(said) == 1 else said[-1]) in _NO_NAME - ({"group", "company"} if len(said) > 1 else set()):
+        return None
+    for spelling in dict.fromkeys((name, name.replace(" and ", " & "))):  # "Johnson & Johnson"
+        try:
+            return company_id(spelling)
+        except ReadArgError:
+            continue
+    return None
+
+
+def _read(question: str, capability: str, args: dict[str, Any]) -> TurnRouting:
+    return TurnRouting(route="read", capability=capability, args=args, standalone_question=question,
+                       reason="A common question, answered from the stored data without a model.")
+
+
+def route(question: str, portfolios: Sequence[tuple[str, str]]) -> TurnRouting | None:
+    """The read that answers `question`, None when it is not one of the known forms."""
+    text = _plain(question)
+    if len(text) > 200:
+        return None
+    forms = _Forms(registered_metrics(), portfolios)
+    if found := next(forms.matches((*_RANK, *_HOLDINGS, *_SPLIT), text), None):
+        return _portfolio_read(question, found, forms)
+    for found in forms.matches((*_COMPARE, *_ONE_COMPANY), text):
+        ids = [_company(n) for n in (_AND.split(found["companies"]) if "companies" in found else [found["company"]])]
+        if None not in ids:
+            return _read(question, "query_companies", _figures(found, forms) | {"company_ids": list(dict.fromkeys(ids)), "limit": len(ids)})
+    return None
+
+
+def _figures(found: dict[str, str], forms: _Forms) -> dict[str, Any]:
+    args: dict[str, Any] = {"columns": [{"metric": forms.metrics[found["metric"]]}]}
+    return args | ({"fiscal_year": int(found["year"])} if found.get("year") else {})
+
+
+def _portfolio_read(question: str, found: dict[str, str], forms: _Forms) -> TurnRouting | None:
+    named = found.get("portfolio")
+    n = int(found.get("n") or 10)
+    if not 1 <= n <= 100:
+        return None
+    if "metric" in found:
+        return _read(question, "query_companies", _figures(found, forms) | {"limit": n}
+                     | ({"portfolio_ids": [forms.portfolios[named]]} if named else {}))
+    if named is None:
+        return None
+    split = {"group_by": _BY[found["by"]]} if found.get("by") else {"group_by": "company_id", "top_n": n}
+    return _read(question, "aggregate_holdings", {"portfolio_ids": [forms.portfolios[named]], "metric_id": "portfolio_weight_pct"} | split)

@@ -48,7 +48,7 @@ def _whole_words(value: str, name: str) -> bool:
     return bool(wanted) and any(have[i:i + len(wanted)] == wanted for i in range(len(have) - len(wanted) + 1))
 
 
-def _registered_metrics() -> list[MetricDef]:
+def registered_metrics() -> list[MetricDef]:
     source = registry.get("MetricSource")
     return search_catalog(merge_catalog(source.list_metrics(), source.overlays()))
 
@@ -101,7 +101,7 @@ def _entity_id(value: str, kind: str, label: str) -> str:
     raise ReadArgError(f'Which {label} do you mean by "{value}"? {names}')
 
 
-def _company_id(value: str) -> str:
+def company_id(value: str) -> str:
     """The company a name means: an exact name or identifier, the only one whose name is the typed one without its legal
     form, or the only one whose name starts with it. Anything else asks, with the best fitting names first."""
     try:
@@ -166,7 +166,7 @@ def resolve_read_args(capability_id: str, args: dict[str, Any], _principal: Prin
     fields = cap.input_model.model_fields if cap else {}
     out = stored_args(args)
     if "company_ids" in fields:
-        _each(out, "company_ids", _company_id)
+        _each(out, "company_ids", company_id)
     for key in _PORTFOLIO_ID_ARGS:
         if key in fields:
             _each(out, key, _portfolio_id)
@@ -174,12 +174,12 @@ def resolve_read_args(capability_id: str, args: dict[str, Any], _principal: Prin
         _each(out, "taxonomy_id", lambda v: _entity_id(v, "taxonomy", "theme"))
     if capability_id == "aggregate_holdings" and isinstance(out.get("filters"), dict):
         out["filters"] = dict(out["filters"])
-        _each(out["filters"], "company_id", _company_id)
+        _each(out["filters"], "company_id", company_id)
         _each(out["filters"], "portfolio_id", _portfolio_id)
     if "field_ids" in fields and isinstance(out.get("field_ids"), list) and all(isinstance(v, str) for v in out["field_ids"]):
-        out["field_ids"] = _metric_field_ids(out["field_ids"], _registered_metrics())
+        out["field_ids"] = _metric_field_ids(out["field_ids"], registered_metrics())
     if "metric_id" in fields and isinstance(out.get("metric_id"), str):
-        out["metric_id"] = _metric_id(out["metric_id"], _registered_metrics())
+        out["metric_id"] = _metric_id(out["metric_id"], registered_metrics())
     return out
 
 
