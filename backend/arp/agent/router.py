@@ -176,7 +176,7 @@ def system_prompt(has_document: bool, skill: Skill | None = None, *, later: bool
     else:
         routes = "Routes: " + ", ".join(r for r in ROUTE_ORDER if r in skill.routes)
     reads = [f"{c.id}: {c.summary} {json.dumps(_compact_schema(c.input_model.model_json_schema()), separators=(',', ':'))}"
-             for c in catalog() if _is_read(c) and (limit is None or c.id in limit)]
+             for c in catalog() if is_read(c) and (limit is None or c.id in limit)]
     prompt = (SYSTEM_LATER.format(capabilities="\n".join(reads)) if later
               else SYSTEM.format(routes=routes, capabilities="\n".join(reads)))
     return prompt if skill is None else prompt + skill.prompt_block()
@@ -217,7 +217,7 @@ def compact_earlier_turns(turns: list[dict]) -> str | None:
     return "; ".join(lines)
 
 
-def _is_read(cap: Capability | None) -> bool:
+def is_read(cap: Capability | None) -> bool:
     return cap is not None and cap.effect == "read" and cap.lane in READ_LANES and cap.handler is not None
 
 
@@ -249,7 +249,7 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
     """Runs the routed read as the caller: `{status, result, error}`. The turn's company, taxonomy and trust floor
     fill the arguments the model left out."""
     cap = next((c for c in catalog() if c.id == routing.capability), None)
-    if not _is_read(cap):
+    if not is_read(cap):
         return wrong_call(f"{routing.capability} is not a read capability")
     args = dict(routing.args or {})
     fields = cap.input_model.model_fields

@@ -104909,6 +104909,26 @@
     ]
    }
   },
+  "/api/mcp": {
+   "post": {
+    "description": "One JSON-RPC message: `tools/list` and `tools/call` over ARP's read capabilities, as the signed-in person.",
+    "operationId": "mcp_api_mcp_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Mcp",
+    "tags": [
+     "mcp"
+    ]
+   }
+  },
   "/api/me": {
    "get": {
     "operationId": "me_api_me_get",
