@@ -62,6 +62,8 @@ describe("the workspace Left Panel navigation (AC-66)", () => {
     toggleLeft();
     expect(screen.getByRole("complementary", { name })).toBeTruthy();
     expect(screen.queryByRole("separator", { name: /navigation rail|workspace pane/ })).toBeNull(); // the panes on the left have a fixed width
+    expect(inMore("Workspace pane").getAttribute("aria-pressed")).toBe("true"); // the switch says that the pane shows
+    expect(screen.queryByRole("button", { name: /(Collapse|Expand) sidebar/ })).toBeNull(); // the rail is narrow already
   });
 });
 
