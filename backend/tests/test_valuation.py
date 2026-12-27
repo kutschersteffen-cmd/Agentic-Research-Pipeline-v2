@@ -11,7 +11,8 @@ from pydantic import ValidationError
 
 from arp.agent.golden import check_result
 from arp.api.main import app
-from arp.core.valuation import ValueCompanyRequest, value_company
+from arp.core.valuation.company_value import value_company
+from arp.core.valuation.request import ValueCompanyRequest
 
 CASES = [json.loads(line) for line in (Path(__file__).parent / "golden/valuation_basics.jsonl").read_text().splitlines()]
 STEADY = {"unit": "EUR m", "revenue": 1000, "material_cost": 400, "other_cost": 450, "depreciation": 50, "capex": 50,
