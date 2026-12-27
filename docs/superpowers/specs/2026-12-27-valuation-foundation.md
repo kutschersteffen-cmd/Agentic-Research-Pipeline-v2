@@ -11,12 +11,13 @@ Stage 1 of the target picture "ARP as an evidence-based research platform": http
 2. A risk is counted once, a temporary effect stays out of the terminal value, and an assumption is named as one.
 3. The agent has written methods for valuation, for effects on cash flows and for reading capital market studies.
 4. An exam with known answers says whether the agent may value companies at all.
+5. The starting figures come from the company's 10-K in code, and what the filing does not state safely is named, never estimated.
 
 ## Non-goals (later stages or open decisions)
 
 - Storing share prices and market values. The 5 December decision ("no valuations") stands until Steffen answers the open card. A person
   may pass a market value in a question; nothing is stored.
-- Reading tax, depreciation, working capital and shares from filings into company figures. That needs its own slice.
+- An agent capability that fetches a company's figures. It follows once the SEC figures (spec `sec-us-companies`) are on `main`.
 - A store for findings from studies, the copper pilot, replication and factor tests, a screen.
 - Banks and insurers, options, tax loss carry-forwards, depreciation on extra capex.
 
@@ -35,11 +36,31 @@ Rules of the calculation:
 - A permanent capex effect lowers the terminal cash flow in full: it earns nothing by itself.
 - A loss year pays no tax and carries nothing forward; a warning says so.
 
+## Company figures from filings
+
+`arp/domains/data_hub/filing_figures.py::filing_figures(facts_json, fiscal_year)` turns SEC company facts into `CompanyFigures` (millions of
+US dollars), with `missing`, `notes` and the tagged facts behind them. It uses the readers that are on `main`, not the open SEC patches.
+
+- Other cost is revenue less operating income less depreciation and amortization. Filings do not tag materials or energy.
+- Working capital is current assets without cash and short-term investments, less current liabilities without short-term debt.
+- Net debt is debt plus finance leases less cash and short-term investments. Operating leases stay out: their rent is already a cost.
+- The tax rate is the year's income tax over income before tax. In a loss year, or above 50 %, it is missing.
+- Without a tagged operating income it is income before tax plus interest expense, and a note says so.
+
+Checked on 2026-12-27 against the real facts of 30 large US companies: 19 of the 29 with a 10-K for 2025 or 2026 have all required figures.
+The others lack one that their tags do not state safely (a bank, companies that lend to customers, a loss year, a one-off tax rate). Where
+both are known, the replacement for operating income is off by 5 % in the median and by more than 17 % in one of five years. Only 10-K filers
+are covered.
+
 ## Exam
 
 `backend/tests/golden/valuation_basics.jsonl`: 18 own tasks, 15 to calculate, 3 with a missing input or a built-in error. The answer keys
 come from closed formulas. `arp agent golden --cases` runs them with a real model; that costs model money and needs Steffen's release.
 Bar: 17 of 18 right (the 95 % of the target picture, rounded down to whole tasks).
+
+2026-12-27: 18 of 18 at the first try. Claude Sonnet wrote the code from the real system prompt, the SDK stub, the two skills and the
+questions, without the answer keys; the code ran in the real sandbox and was scored by the same rules. It wrote one answer per task and saw
+no result, so the loop of `arp agent golden` was not run, and Gemini has not taken the exam. It found that the SDK stub does not show defaults or units.
 
 ## Acceptance
 
@@ -61,3 +82,5 @@ On the research branch the rows are checked by the builder's own tests. Hidden t
 | AC-12 | The 15 exam tasks with a calculation | their `solution` is run | each result matches the answer key | unit |
 | AC-13 | The running API | `POST /api/semantic/query/value-company` | 200 with AC-1's value; 422 for AC-10 | unit |
 | AC-14 | A real model and the sandbox | `arp agent golden --cases tests/golden/valuation_basics.jsonl --min-pass 17` | exits 0 | golden, waits for the release |
+| AC-15 | Facts of an invented company with all tags | `filing_figures` for its year, then `value_company` | the figures match a calculation by hand, and the company is valued | unit |
+| AC-16 | The same facts with a loss, a one-off tax rate, a contradicting debt total, securities of unknown term, or a share count in millions | `filing_figures` | the input is in `missing`, `notes` gives the reason, and nothing is estimated | unit |

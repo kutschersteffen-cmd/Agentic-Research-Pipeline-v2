@@ -28502,7 +28502,7 @@
         "type": "null"
        }
       ],
-      "description": "Debt and leases minus cash; needed for the equity value.",
+      "description": "Debt and finance leases minus cash; needed for the equity value. Leave operating leases out when their rent is an operating cost (US GAAP).",
       "title": "Net Debt"
      },
      "other_cost": {

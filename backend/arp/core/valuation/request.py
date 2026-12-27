@@ -36,7 +36,8 @@ class CompanyFigures(_Strict):
     capex: float = Field(ge=0)
     working_capital: float = Field(description="Inventories plus receivables minus payables; negative is allowed.")
     tax_rate_pct: Share
-    net_debt: float | None = Field(default=None, description="Debt and leases minus cash; needed for the equity value.")
+    net_debt: float | None = Field(default=None, description="Debt and finance leases minus cash; needed for the equity value. "
+                                   "Leave operating leases out when their rent is an operating cost (US GAAP).")
     shares: float | None = Field(default=None, gt=0, description="Shares in the unit's multiple, e.g. millions for EUR m.")
 
 
