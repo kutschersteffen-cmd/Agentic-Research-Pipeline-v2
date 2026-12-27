@@ -152,6 +152,28 @@ def test_without_item_headings_the_contents_name_the_end_of_the_section():  # Ci
     assert _section("Risk Factors\n50–64\n1B.\n" + split) == "RISK FACTORS. \nThe following may matter.\n" + RISKS
 
 
+def test_item_1a_ends_only_at_the_next_item():
+    wrapped = "We may not be able to\nforecast the financial impact or reduce it.\n"  # Duke Energy: "Forecast" ends other reports' sections
+    text = "Item 1A. Risk Factors\n" + RISKS + wrapped + RISKS
+    assert _section(text + "Item 1B. Unresolved Staff Comments\nNone.\n") == text
+
+
+def test_a_cross_reference_on_its_own_line_starts_no_section():
+    text = "ITEM\xa01A.\nRISK FACTORS\n" + RISKS
+    rest = "ITEM\xa01C.\nCYBERSECURITY\nSee it.\n" + "For prices, see the \nItem 1A. Risk Factors\n––\nPricing\nsection.\n" + "More\n" * 3000  # Pfizer
+    assert _section(text + rest + "Look under the heading \nItem 2\n—\nRatification\n") == text
+    assert _section(text + rest) == text
+    dow = "Item 1A. Risk Factors\n" + RISKS + "Item 1B. Unresolved Staff Comments\nNone.\nThese are discussed below.\nItem 1A. Risk Factors.\n" + "More\n" * 3000
+    assert _section(dow) == "Item 1A. Risk Factors\n" + RISKS
+
+
+def test_a_10k_without_item_headings_still_names_item_1a(env):
+    body = f"<p>Annual report on Form {{}}</p><p><b>Risk Factors</b></p><p><b>{R1}</b></p><p>We hedge.</p>"
+    for form, item in (("10-K", "Item 1A"), ("20-F", "Item 3.D")):
+        path = env.html(f"{form}.html", f"<html><body>{body.format(form)}</body></html>")
+        assert {r["section"] for r in run_doc(env, path, form)["risks"]} == {item}
+
+
 def test_no_section_makes_no_call(env):  # AC-1, AC-2
     v = run_doc(env, env.pdf("p0.pdf", P0), "Z")
     assert v["status"] == "no_section" and v["risks"] == []

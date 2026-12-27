@@ -212,7 +212,9 @@ async def build_risk_view(path: Path, company_id: str, fiscal_year: int, llm, pr
         return out
     out["status"] = "ok"
     start, end = span
-    section = "Item 1A" if re.match(r"Item\s+1A\b", clean(text[start:].split("\n", 1)[0]), re.I) else "Item 3.D"
+    form = re.search(r"\bForm\s+(10-K|20-F)\b", text, re.I)  # a 10-K without item headings (Citigroup, GE) names its form on the cover
+    item_1a = re.match(r"Item\s+1A\b", clean(text[start:].split("\n", 1)[0]), re.I) or form and form[1].upper() == "10-K"
+    section = "Item 1A" if item_1a else "Item 3.D"
     inside = [h for h in headings if start <= h[0] < end]
     spans = _html_risks(text, inside, end) if html else [
         (pos, h_end, heading, None, inside[n + 1][0] if n + 1 < len(inside) else end)

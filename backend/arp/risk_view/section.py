@@ -16,6 +16,7 @@ STOP = re.compile(r"^Item\s+(1B|1C|2|4)\b", re.I)
 # headings wrap that way ("Principal risks / and uncertainties").
 _NOT_HEADING = re.compile(r"^\s*(\d[\d\s,–-]*$|[.,;:)”’])")
 _CONTINUES = re.compile(r"^\s*(for|on|in|of|and|to|the|which|as|or)\b")
+_LEADS_IN = re.compile(r"\b(the|in|and|or|see|to|our|under|of|with|this|heading|also)\s*$|,\s*$")  # "... see the / Item 1A. Risk Factors" (Pfizer)
 _PAGE = re.compile(r"^[\d\s|–-]+$")
 _POINTER_CHARS = 2000  # a shorter Item 1A section is a contents row or only names the place of the risk factors
 STOPS = [s.lower() for s in json.loads((Path(__file__).parent / "data" / "section_stops.json").read_text())]
@@ -57,24 +58,27 @@ def _longest(spans: list[tuple[int, int]]) -> tuple[int, int] | None:
 
 
 def find_risk_section(text: str) -> tuple[int, int] | None:
-    """Char offsets (end exclusive) of the risk section: the longest span from an "Item 1A" heading to the next stop line. A
-    filing without one, or whose Item 1A only points elsewhere, gets the longest span from any start line; one that runs to
-    the end of the text counts only when no other is long enough."""
+    """Char offsets (end exclusive) of the risk section: the longest span from an "Item 1A" heading to the next item. A filing
+    without one, or whose Item 1A only points elsewhere, gets the longest span from any start line to the next stop line. A
+    span that runs to the end of the text counts only when no other is long enough."""
     lines = text.split("\n")
     offsets = list(accumulate((len(line) + 1 for line in lines), initial=0))
 
     def heading(i: int, strict: bool) -> bool:
         nxt = next((later for later in lines[i + 1:] if later.strip()), "")
-        return not _NOT_HEADING.match(nxt) and not (strict and _CONTINUES.match(nxt))
+        before = next((earlier for earlier in reversed(lines[:i]) if earlier.strip()), "")
+        return not _NOT_HEADING.match(nxt) and not (strict and (_CONTINUES.match(nxt) or _LEADS_IN.search(before)))
 
     def spans(item: bool, titles: set[str]) -> list[tuple[int, int]]:
         starts = [i for i, line in enumerate(lines) if is_start(line) and bool(_ITEM.match(clean(line))) == item and heading(i, strict=item)]
-        stops = [j for j, line in enumerate(lines) if _is_stop(line, titles) and heading(j, strict=True)] if starts else []
+        stops = [j for j, line in enumerate(lines)  # Item 1A ends at the next item, not at a wrapped line "forecast the ..." (Duke)
+                 if (STOP.match(clean(line)) if item else _is_stop(line, titles)) and heading(j, strict=True)] if starts else []
         return [(offsets[i], next((offsets[j] for j in stops if j > i), len(text))) for i in starts]
 
-    item = _longest(spans(True, set()))
+    def best(found: list[tuple[int, int]]) -> tuple[int, int] | None:
+        return _longest([s for s in found if s[1] < len(text) and s[1] - s[0] >= _POINTER_CHARS]) or _longest(found)
+
+    item = best(spans(True, set()))
     if item and item[1] - item[0] >= _POINTER_CHARS:
         return item
-    others = spans(False, _titles_after_risk_factors(lines))
-    other = _longest([s for s in others if s[1] < len(text) and s[1] - s[0] >= _POINTER_CHARS]) or _longest(others)
-    return _longest([s for s in (item, other) if s])
+    return _longest([s for s in (item, best(spans(False, _titles_after_risk_factors(lines)))) if s])
