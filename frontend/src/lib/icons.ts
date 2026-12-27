@@ -2,7 +2,7 @@
 // Add a meaning here rather than importing a drawing in a component.
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, AtSign, Ban, BookOpenText, Building2, CalendarClock, CalendarDays, ChartColumn, ChartPie, Check, ChevronRight, ChevronsUp, CircleAlert, CircleCheck,
-  CircleDashed, CircleX, ClipboardCheck, ClockAlert, Coins, Copy, Download, ExternalLink, Eye, Factory, FileText, FlaskConical, Image, Folder, Gavel, Globe, Handshake,
+  CircleDashed, CircleX, ClipboardCheck, ClockAlert, Coins, Copy, Download, ExternalLink, Eye, Factory, FileText, Image, Folder, Gavel, Globe, Handshake,
   History, Info, Landmark, LayoutDashboard, Leaf, ListChecks, ListFilter, LoaderCircle, Mail, MessagesSquare, Mic, Microscope, Minus, NotebookPen, Palette, Pencil,
   Phone, Play, Plus, RefreshCw, Route, Save, Scale, ScrollText, Search, Send, Shield, ShieldCheck, ShieldX, SlidersHorizontal, Square, Stamp, Table2, Target,
   TextSearch, Trash2, TrendingUp, TriangleAlert, Undo2, Upload, User, Users, UsersRound, Vote, Waypoints, X,
@@ -17,7 +17,7 @@ export const ICONS = {
   // Topics
   ESG: Leaf, Emissions: Factory, Transition: Route, Finance: Coins, Market: TrendingUp, Security: Shield,
   // Screens
-  Overview: LayoutDashboard, Results: Table2, Analytics: ChartColumn, Review: ClipboardCheck, Progress: ListChecks, History, Research: Microscope, Simulation: FlaskConical,
+  Overview: LayoutDashboard, Results: Table2, Analytics: ChartColumn, Review: ClipboardCheck, Progress: ListChecks, History, Research: Microscope,
   Source: TextSearch, Settings: SlidersHorizontal,
   // Actions
   Add: Plus, Start: Play, Stop: Square, Image, Next: ArrowRight, Deeper: ChevronRight, Back: ArrowLeft, Search, Upload, Download, Edit: Pencil, Copy, Undo: Undo2, Save, Send, Remove: Trash2, Refresh: RefreshCw,
@@ -29,19 +29,13 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-/** The icon of a page, by the name its pane or tab shows. A name that is not here gets no icon. */
+/** The icon of a page, by the name its tab or button shows; the left panes show words only. A name that is not here gets no icon. */
 export const PAGE_ICONS: Partial<Record<string, IconName>> = {
-  Overview: "Overview", Companies: "Company", "Extraction Profile": "Settings", Check: "Check", Progress: "Progress", Review: "Review", Results: "Results", Inspector: "Source",
-  "Open reviews": "Review", "Run history": "History", "Research Desk": "Research", Documents: "Document", Setup: "Settings", Workbench: "Source", Runs: "History", Calibration: "Check",
-  "Themes & Radar": "Theme", Research: "Research",
-  Portfolios: "Portfolio", "Portfolio Analytics": "Analytics", "Alerts & Rules": "Alert", Holdings: "Results", "Sectors & regions": "Portfolio", ESG: "ESG",
+  Overview: "Overview", Review: "Review", Results: "Results",
+  Documents: "Document", Setup: "Settings", Workbench: "Source", Runs: "History", Calibration: "Check",
+  Holdings: "Results", "Sectors & regions": "Portfolio", ESG: "ESG",
   "Financed emissions": "Emissions", Exclusions: "Exclude", "Engagement & alerts": "Alert",
-  Today: "Date", Engagements: "Engagement", Reports: "Report", Standards: "Standard", "Proxy Desk": "Vote", "Verify research": "Check", Corrections: "Edit", Policies: "Policy",
-  "Overview & Ingestion": "Upload", "Research & Ballot": "Research", "Voting Policy Engine": "Policy", "Audit Trail & Export": "Review", "What-If Simulator": "Simulation", "Voting Analytics": "Analytics", "Review Queue": "Review", Settings: "Settings",
-  "Reference Library": "Report", "Schema Workbench": "Settings", "Transition Barriers": "Exclude", "Plan Assessments": "Transition", Benchmarks: "Target",
-  "Outlook & Tracker": "Meeting", "VOICE influence": "Voice", Feeds: "Refresh", "Security Master": "Security", Release: "Approve", "Data Library": "Report",
   Ledger: "Results", Filings: "Document", Transition: "Transition", Stewardship: "Engagement", "Log engagement": "Note", "Start engagement": "Start", "Use in RFP Q&A": "Letter", "Extract missing values": "Source", "Export fact sheet": "Download", Export: "Download",
-  "All companies": "Company", Presentations: "Analytics", "RFP answers": "Letter", "Standard reports": "Report", "Background agents": "Refresh",
 };
 
 /** The kind of a run, by its type. */

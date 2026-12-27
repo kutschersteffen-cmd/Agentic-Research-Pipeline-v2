@@ -1,6 +1,5 @@
 import { LineIcon } from "../../components/LineIcon";
 import "../../styles/themeLabNav.css";
-import { PageIcon } from "../../components/Icon";
 import { ResearchNav } from "../../features/rd_lab/research/ResearchNav";
 import { STEPS, overviewHref, stepHref, type Address, type Step } from "./address";
 import { refOf, type ThemeState } from "./themeApi";
@@ -33,10 +32,10 @@ export function ThemeLabNav({ address, theme = null, onRadar = false, onPick }: 
       <div className="wb-list-body tb-nav">
         <h2><LineIcon name="Theme Lab" size={16} />Theme Lab</h2>
         <h3>Workflow</h3>
-        <a href="#/rdLab" aria-current={address?.screen === "start" ? "page" : onRadar || undefined}><PageIcon page="Themes & Radar" />Themes &amp; Radar</a>
+        <a href="#/rdLab" aria-current={address?.screen === "start" ? "page" : onRadar || undefined}>Themes &amp; Radar</a>
         <ResearchNav />
         <h3>Theme Builder</h3>
-        <a href={overviewHref(theme && refOf(theme))} aria-current={address?.screen === "overview" ? "page" : undefined}><PageIcon page="Overview" />Overview</a>
+        <a href={overviewHref(theme && refOf(theme))} aria-current={address?.screen === "overview" ? "page" : undefined}>Overview</a>
         {STEPS.map(([step, label]) => (
           <a key={step} href={stepHref(step, theme && refOf(theme))} aria-current={address?.screen === step ? "page" : undefined}>
             <span className="tb-dot" data-state={state[step]} aria-hidden="true" />{label}

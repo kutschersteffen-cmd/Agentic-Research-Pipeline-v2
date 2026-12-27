@@ -1,5 +1,4 @@
 import { useLocation } from "react-router-dom";
-import { PageIcon } from "../../../components/Icon";
 import { useFolder, useFolders } from "./api";
 import { STEPS, currentStep, folderHref, isStep, needYou, stepDot } from "./words";
 
@@ -14,7 +13,7 @@ export function ResearchNav() {
   return (
     <>
       <a href="#/research" aria-current={tab !== "research" ? undefined : open ? true : "page"}>
-        <PageIcon page="Research" />Research
+        Research
         {waiting > 0 && <><span className="tb-waiting" aria-hidden="true">{waiting}</span><span className="visually-hidden">, {waiting} need you</span></>}
       </a>
       {folder && (
