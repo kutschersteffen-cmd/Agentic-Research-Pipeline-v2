@@ -28359,7 +28359,9 @@ export interface components {
              * Metric
              * @enum {string}
              */
-            metric: "revenue" | "operating_income" | "net_income" | "rnd" | "capex" | "operating_cash_flow" | "free_cash_flow" | "total_assets" | "equity";
+            metric: "revenue" | "gross_profit" | "sga" | "rnd" | "depreciation" | "operating_income" | "income_tax" | "net_income" | "eps_diluted" | "diluted_shares" | "operating_cash_flow" | "capex" | "free_cash_flow" | "investing_cash_flow" | "financing_cash_flow" | "dividends" | "buybacks" | "stock_compensation" | "total_assets" | "current_assets" | "cash" | "goodwill" | "total_liabilities" | "current_liabilities" | "long_term_debt" | "equity";
+            /** Note */
+            note?: string | null;
             /** Period End */
             period_end: string;
             /** Period Start */
@@ -28368,7 +28370,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "found" | "not_reported" | "contradictory";
+            status: "found" | "not_reported" | "contradictory" | "implausible";
             /** Tag */
             tag?: string | null;
             /** Unit */
@@ -49046,7 +49048,7 @@ export interface operations {
     get_sec_figures_api_companies__ref__sec_figures_get: {
         parameters: {
             query?: {
-                metric?: ("revenue" | "operating_income" | "net_income" | "rnd" | "capex" | "operating_cash_flow" | "free_cash_flow" | "total_assets" | "equity")[];
+                metric?: ("revenue" | "gross_profit" | "sga" | "rnd" | "depreciation" | "operating_income" | "income_tax" | "net_income" | "eps_diluted" | "diluted_shares" | "operating_cash_flow" | "capex" | "free_cash_flow" | "investing_cash_flow" | "financing_cash_flow" | "dividends" | "buybacks" | "stock_compensation" | "total_assets" | "current_assets" | "cash" | "goodwill" | "total_liabilities" | "current_liabilities" | "long_term_debt" | "equity")[];
                 year?: number[];
                 period?: "annual" | "quarter";
             };

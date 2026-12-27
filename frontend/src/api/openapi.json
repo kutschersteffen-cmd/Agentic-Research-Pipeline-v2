@@ -36647,17 +36647,45 @@
      "metric": {
       "enum": [
        "revenue",
-       "operating_income",
-       "net_income",
+       "gross_profit",
+       "sga",
        "rnd",
-       "capex",
+       "depreciation",
+       "operating_income",
+       "income_tax",
+       "net_income",
+       "eps_diluted",
+       "diluted_shares",
        "operating_cash_flow",
+       "capex",
        "free_cash_flow",
+       "investing_cash_flow",
+       "financing_cash_flow",
+       "dividends",
+       "buybacks",
+       "stock_compensation",
        "total_assets",
+       "current_assets",
+       "cash",
+       "goodwill",
+       "total_liabilities",
+       "current_liabilities",
+       "long_term_debt",
        "equity"
       ],
       "title": "Metric",
       "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
      },
      "period_end": {
       "title": "Period End",
@@ -36678,7 +36706,8 @@
       "enum": [
        "found",
        "not_reported",
-       "contradictory"
+       "contradictory",
+       "implausible"
       ],
       "title": "Status",
       "type": "string"
@@ -87940,13 +87969,30 @@
        "items": {
         "enum": [
          "revenue",
-         "operating_income",
-         "net_income",
+         "gross_profit",
+         "sga",
          "rnd",
-         "capex",
+         "depreciation",
+         "operating_income",
+         "income_tax",
+         "net_income",
+         "eps_diluted",
+         "diluted_shares",
          "operating_cash_flow",
+         "capex",
          "free_cash_flow",
+         "investing_cash_flow",
+         "financing_cash_flow",
+         "dividends",
+         "buybacks",
+         "stock_compensation",
          "total_assets",
+         "current_assets",
+         "cash",
+         "goodwill",
+         "total_liabilities",
+         "current_liabilities",
+         "long_term_debt",
          "equity"
         ],
         "type": "string"
