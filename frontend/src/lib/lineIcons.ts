@@ -61,9 +61,9 @@ export const LINE_ICONS = {
     base: [["rect", { x: "3", y: "3.75", width: "18", height: "16.5", rx: "3" }]],
     accent: [["path", { d: "M15 3.75v16.5" }]],
   },
-  "Collapse": {
-    base: [["rect", { x: "3", y: "3.75", width: "18", height: "16.5", rx: "3" }]],
-    accent: [["path", { d: "M9 3.75v16.5" }]],
+  "More": {
+    base: [["circle", { cx: "5", cy: "12", r: "0.75" }], ["circle", { cx: "19", cy: "12", r: "0.75" }]],
+    accent: [["circle", { cx: "12", cy: "12", r: "0.75" }]],
   },
   "Account": {
     base: [["circle", { cx: "12", cy: "8.25", r: "3.75" }]],

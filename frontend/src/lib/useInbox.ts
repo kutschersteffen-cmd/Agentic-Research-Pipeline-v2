@@ -1,5 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { useRuns } from "./hubData";
 import { inboxQuery } from "./inbox";
+import type { WorkspaceId } from "./processes";
+import { workspaceState, type WorkspaceState } from "./runningNow";
 import { reviewSummaryQuery } from "./sharedQueries";
 
 /** The rail's Inbox count: the tasks the person sees under `For you`. */
@@ -7,6 +10,13 @@ export function useInboxCount() {
   const inbox = useQuery(inboxQuery);
   // `?.` twice: the rail is on every page, and an answer without a list must not take the app down with it.
   return { count: inbox.data?.you?.length ?? 0, loaded: !!inbox.data, failed: inbox.isError };
+}
+
+/** What waits and runs in a workspace or on one of its pages. A list nobody received counts as empty: no colour rather than a guess. */
+export function useWorkspaceStates(): (id: WorkspaceId, page?: string) => WorkspaceState {
+  const tasks = useQuery(inboxQuery).data?.you ?? [];
+  const runs = useRuns().runs ?? [];
+  return (id, page) => workspaceState(id, tasks, runs, page);
 }
 
 /** Argus Review's own number: every open value, not one task per run as in the Inbox. Read only where Argus shows it. */

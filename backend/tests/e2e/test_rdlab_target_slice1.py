@@ -3,6 +3,7 @@
 import pytest
 from playwright.sync_api import expect
 
+from tests.e2e.test_app_smoke import from_more
 from tests.e2e.test_ui_polish_2 import URL, _open, page  # noqa: F401  (page is a fixture)
 
 pytestmark = [
@@ -60,7 +61,7 @@ def test_ask_panel(page, path, label, suggestions):  # noqa: F811  AC-9 to AC-12
 def test_overview_and_argus_keep_their_panels(page):  # noqa: F811  AC-8, AC-16
     _open(page, "/#/rdLab")  # the panel stays open across pages
     assert page.get_by_role("complementary", name="Context").count() == 0
-    page.get_by_role("button", name="Ask ARP").click()  # the header holds only the title since 2026-12-22, so the rail opens the Ask tab
+    from_more(page, "button", "Ask ARP")  # the header holds only the title since 2026-12-22, so the rail opens the Ask tab
     panel = page.get_by_role("complementary", name="Context")
     panel.wait_for()
     assert panel.count() == 1

@@ -8,7 +8,7 @@ const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const bar = () => read("../src/components/workbench/Rail.tsx");
 
 test("sp_ac3b_search_is_named_with_its_shortcut", () => {
-  assert.ok(bar().includes('aria-label="Search"'));
+  assert.match(bar(), /<LineIcon name="Search" size=\{16\} \/><\/span>Search\n/); // its text names it, under More
   assert.ok(bar().includes('title="Search or ask (Ctrl K)"'));
 });
 test("sp_ac5_same_badge_source", () => {

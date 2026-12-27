@@ -276,7 +276,6 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .wb-list.ag-list { overflow: hidden; padding-bottom: 12px; }
 .ag-list > :not(.ag-chats) { flex: none; }
 .ag-list a.ag-new { display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 32px; margin: 0; padding: 0; border-radius: var(--r-sm); font-size: 14px; }
-.ag-list a.ag-new > .icon { margin-right: 0; color: var(--arp-ink3); }
 .ag-list .wb-note { color: var(--arp-ink3); }
 .ag-list li a { gap: 8px; }
 .ag-list li a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

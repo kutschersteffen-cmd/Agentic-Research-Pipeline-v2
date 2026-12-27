@@ -6,6 +6,7 @@ import { api } from "../src/api/client";
 import { ContextPanel } from "../src/components/ContextPanel";
 import { Rail } from "../src/components/workbench/Rail";
 import { PANEL_MAX, type ContextPanelState } from "../src/lib/contextPanel";
+import { inMore } from "./more";
 import { createQueryClient } from "../src/lib/queryClient";
 import { AskPanelContext, useAskChat } from "../src/lib/useAskChat";
 
@@ -101,7 +102,7 @@ describe("Wave 2 — Chat window positioning, width toggle, Rail Ask trigger, an
     expect((screen.getByLabelText("Question") as HTMLTextAreaElement).value).toBe("Explain our proxy voting stance");
   });
 
-  it("renders the 1-click Ask ARP button in the Rail and invokes onAsk when clicked", () => {
+  it("has Ask ARP under More on the rail and invokes onAsk when clicked", () => {
     const onAsk = vi.fn();
     render(
       <Rail
@@ -115,7 +116,7 @@ describe("Wave 2 — Chat window positioning, width toggle, Rail Ask trigger, an
       />,
     );
 
-    const askBtn = screen.getByRole("button", { name: "Ask ARP" });
+    const askBtn = inMore("Ask ARP");
     expect(askBtn.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(askBtn);
     expect(onAsk).toHaveBeenCalledTimes(1);

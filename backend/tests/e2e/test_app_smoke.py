@@ -46,12 +46,18 @@ def test_opening_arp_lands_on_the_landing_page(page):
     assert page.console_errors == []
 
 
+def from_more(page, role, name):
+    """Follows an entry of More, the rail's list of everything that is not a workspace."""
+    page.get_by_role("button", name="More").click()
+    page.get_by_role("group", name="More").get_by_role(role, name=name).click()
+
+
 def test_start_page_signs_in_and_loads_without_errors(page):
     page.goto(URL + "/#/home")
     page.wait_for_load_state("networkidle")
 
     assert page.title() == "Start · ARP"
-    page.get_by_role("button", name="Account").click()
+    from_more(page, "button", "Account")
     assert page.get_by_text("Signed in as dev (approver)").is_visible()  # /api/me answered; the account popover is on the rail
     assert page.console_errors == []
 
@@ -72,7 +78,7 @@ def test_navigating_to_the_inbox_loads_it_from_the_api(page):
     page.wait_for_load_state("networkidle")
 
     with page.expect_response(lambda r: "/api/inbox" in r.url) as resp:
-        page.get_by_role("navigation", name="Main").get_by_role("link", name="Inbox").click()
+        from_more(page, "link", "Inbox")
     assert resp.value.ok
 
     page.wait_for_load_state("networkidle")
@@ -104,7 +110,7 @@ def test_every_route_has_one_navigation(page, width, height):
         assert page.locator(".app-topbar, .start-topbar, .app-sidebar, .app-phonebar").count() == 0, path
         box = page.locator("nav.wb-rail").bounding_box()
         if width > 760:
-            assert abs(box["width"] - 196) <= 1 and box["x"] == 0, path
+            assert abs(box["width"] - 84) <= 1 and box["x"] == 0, path
         else:
             assert box["y"] >= height - 57 and abs(box["height"] - 56) <= 1, path
             assert page.evaluate("() => document.documentElement.scrollWidth") == width, path
@@ -117,7 +123,7 @@ def test_list_pane_on_argus(page):
     assert page.locator(".ws-row").count() == 0
     pane = page.get_by_role("complementary", name="Argus View")
     assert abs(pane.bounding_box()["width"] - 228) <= 1
-    assert pane.get_by_role("heading", level=2).first.text_content() == "Argus View"  # shown in capitals
+    assert pane.get_by_role("heading", level=2).count() == 0  # the rail beside it names the workspace
     links = pane.get_by_role("link")
     got = {links.nth(i).inner_text().split("\n")[0].strip(): links.nth(i).get_attribute("href") for i in range(links.count())}
     assert [got[k] for k in ("Overview", "Run history", "Research Desk", "ESG")] == [
@@ -172,9 +178,9 @@ def _long_badge(route):  # 100 tasks for the person
 
 @pytest.mark.parametrize("width", [761, 800, 900])
 def test_rail_never_overlaps_the_page(page, width):
-    # Review fix of the top bar, now for the 196 px labeled rail: it, the list pane and the page never share pixels, nothing scrolls sideways.
+    # Review fix of the top bar, now for the 84 px rail: it, the list pane and the page never share pixels, nothing scrolls sideways.
     page.route("**/api/inbox", _long_badge)
     _open(page, "/#/stewardiq", width, 700)
     rail, pane, main = page.locator("nav.wb-rail").bounding_box(), page.locator("aside.wb-list").bounding_box(), page.locator("main").bounding_box()
-    assert rail["width"] == 196 and rail["x"] + rail["width"] <= pane["x"] + 1 and pane["x"] + pane["width"] <= main["x"] + 1
+    assert rail["width"] == 84 and rail["x"] + rail["width"] <= pane["x"] + 1 and pane["x"] + pane["width"] <= main["x"] + 1
     assert page.evaluate("() => document.documentElement.scrollWidth") <= width

@@ -298,10 +298,15 @@ def test_ask_turn(walk):
     page = w.page
     panel = "aside.ctx-panel, .ask-drawer, [role=dialog]"
 
+    def ask():
+        if not w.phone:  # on a wide screen it is under More; the phone's bar shows it
+            page.get_by_role("button", name="More").click()
+        page.get_by_role("button", name="Ask ARP").first.click()
+
     @w.step("open Ask ARP from the rail")
     def _():
         w.go("#/home")
-        page.get_by_role("button", name="Ask ARP").first.click()
+        ask()
         page.wait_for_timeout(1200)
         return w.text(panel)[:80]
 
@@ -319,7 +324,7 @@ def test_ask_turn(walk):
     @w.step("reload: the chat is listed")
     def _():
         w.reload(0)
-        page.get_by_role("button", name="Ask ARP").first.click()
+        ask()
         page.wait_for_timeout(1200)
         chats = re.search(r"Chats ?(\d+)", w.text(panel))
         assert chats and int(chats[1]) >= 1, f"no chat listed after the reload: {w.text(panel)[:120]}"
