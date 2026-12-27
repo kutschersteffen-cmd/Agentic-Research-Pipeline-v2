@@ -21,6 +21,7 @@ from arp.domains.stewardiq import vote_facts, vote_figures, vote_gaps, vote_lab,
 from arp.domains.stewardiq.vote_workflow import VoteRefused
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
+from arp.ingestion.xbrl_models import fiscal_year_of
 
 logger = logging.getLogger(__name__)
 
@@ -209,7 +210,7 @@ def _period_year(document: dict | None) -> int | None:
         return None
     title = document.get("title") or ""
     if "(period " in title:
-        return int(title.split("(period ")[1][:4])
+        return fiscal_year_of(title.split("(period ")[1][:10])
     return int(document["filed_at"][:4]) - 1 if document.get("filed_at") else None
 
 

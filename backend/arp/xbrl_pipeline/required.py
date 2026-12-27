@@ -1,16 +1,21 @@
 from __future__ import annotations
 
-from arp.ingestion.xbrl import _ANNUAL_FORMS, CAPEX_TAGS, REVENUE_TAGS, XbrlFactSource, _full_year
+from arp.ingestion.xbrl import _ANNUAL_FORMS, CAPEX_TAGS, XbrlFactSource, _full_year
+from arp.ingestion.xbrl_models import fiscal_year_of
+from arp.ingestion.xbrl_revenue import REVENUE_TOTAL_TAGS, annual_revenue
 from arp.storage.xbrl_models import FactRow, RequiredRow
 
-_METRICS = (("revenue", REVENUE_TAGS), ("capex", CAPEX_TAGS))
+_METRICS = (
+    ("revenue", REVENUE_TOTAL_TAGS, annual_revenue),
+    ("capex", CAPEX_TAGS, lambda facts, year: XbrlFactSource.fact_for_tags(facts, CAPEX_TAGS, fiscal_year=year)),
+)
 
 
 def _annual_years(facts: dict) -> list[int]:
     us_gaap = facts.get("facts", {}).get("us-gaap", {})
     years = {
-        int(r["end"][:4])
-        for _, tags in _METRICS
+        fiscal_year_of(r["end"])
+        for _, tags, _ in _METRICS
         for tag in tags
         for rows in us_gaap.get(tag, {}).get("units", {}).values()
         for r in rows
@@ -30,12 +35,13 @@ def _row(base: dict, concept: str | None = None, f=None) -> RequiredRow:
 
 
 def resolve_required(facts: dict, *, company_id: str, cik: str) -> list[RequiredRow]:
-    """One revenue and one capex row per annual period-end year; `not_found` when no tag has it."""
+    """One revenue and one capex row per annual period-end year; `not_found` when no tag has it or the
+    revenue tags contradict each other."""
     years: list[int | None] = list(_annual_years(facts)) or [None]
     out = []
     for year in years:
-        for metric, tags in _METRICS:
-            fact = XbrlFactSource.fact_for_tags(facts, tags, fiscal_year=year) if year is not None else None
+        for metric, _, find in _METRICS:
+            fact = find(facts, year) if year is not None else None
             base = dict(company_id=company_id, cik=cik, metric=metric, fiscal_year=year)
             out.append(_row(base, fact and f"us-gaap:{fact.tag}", fact))
     return out
@@ -47,7 +53,7 @@ _ESEF_METRICS = (("revenue", IFRS_REVENUE_TAGS), ("capex", IFRS_CAPEX_TAGS))
 
 
 def resolve_required_esef(rows: list[FactRow], *, company_id: str, lei: str) -> list[RequiredRow]:
-    """ESEF twin of `resolve_required`: per period-end year, the first IFRS candidate with a full-year
+    """ESEF twin of `resolve_required`: per fiscal year, the first IFRS candidate with a full-year
     duration fact wins (instants carry no start and do not count)."""
     best: dict[tuple[str, int], FactRow] = {}
     for metric, tags in _ESEF_METRICS:
@@ -55,7 +61,7 @@ def resolve_required_esef(rows: list[FactRow], *, company_id: str, lei: str) -> 
             for r in rows:
                 if (r.taxonomy == "ifrs-full" and r.concept == tag and r.period_start
                         and _full_year({"start": r.period_start, "end": r.period_end})):
-                    best.setdefault((metric, int(r.period_end[:4])), r)
+                    best.setdefault((metric, fiscal_year_of(r.period_end)), r)
     years: list[int | None] = sorted({y for _, y in best}) or [None]
     out = []
     for year in years:

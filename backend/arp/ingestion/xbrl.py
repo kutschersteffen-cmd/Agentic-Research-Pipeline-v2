@@ -13,7 +13,7 @@ import httpx
 from pydantic import BaseModel, Field
 
 from arp.ingestion.edgar import EdgarDocumentSource
-from arp.ingestion.xbrl_models import FrozenFacts, XbrlFact, _full_year  # noqa: F401
+from arp.ingestion.xbrl_models import FrozenFacts, XbrlFact, _full_year, fiscal_year_of  # noqa: F401
 from arp.platform.storage.document_blob_store import upload_or_fail
 from arp.schemas.common import DocType, now_iso
 
@@ -264,7 +264,7 @@ class XbrlFactSource:
     @staticmethod
     def fact_for_tags(facts_json: dict, tags: list[str], *, fiscal_year: int) -> XbrlFact | None:
         """The annual (10-K / 10-K/A, full-year) fact for exactly `fiscal_year` -- the year
-        its period ends in, not companyfacts' `fy`, which is the filing's year and also
+        its period belongs to (`fiscal_year_of`), not companyfacts' `fy`, which is the filing's year and also
         labels the prior-year comparatives a filing repeats -- for the first tag in list
         order that has one. Tags are "taxonomy:Name" ("us-gaap:Revenues"); a bare name
         is us-gaap. USD rows when the tag has them, else its only unit (shares, pure)."""
@@ -274,7 +274,7 @@ class XbrlFactSource:
             units = facts.get(taxonomy or "us-gaap", {}).get(name, {}).get("units", {})
             unit_name, rows = ("USD", units["USD"]) if "USD" in units else next(iter(units.items()), (None, []))
             hits = [r for r in rows if r.get("form") in _ANNUAL_FORMS and r.get("fp") == "FY" and r.get("val") is not None
-                    and (r.get("end") or "")[:4] == str(fiscal_year) and _full_year(r)]
+                    and r.get("end") and fiscal_year_of(r["end"]) == fiscal_year and _full_year(r)]
             if hits:
                 # That year's own 10-K (or its amendment) first, then the latest filed.
                 best = max(hits, key=lambda r: (r.get("fy") == fiscal_year, r.get("filed") or ""))

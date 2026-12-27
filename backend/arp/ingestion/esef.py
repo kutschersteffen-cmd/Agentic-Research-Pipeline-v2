@@ -24,7 +24,7 @@ from lxml import etree
 
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.ingestion.base import DocumentSource
-from arp.ingestion.xbrl_models import XbrlFact, _full_year
+from arp.ingestion.xbrl_models import XbrlFact, _full_year, fiscal_year_of
 from arp.net_safety import UnsafeURLError, ssrf_guard_request_hook
 from arp.normalise.locale import context_decimal, decimal_for, detect_language
 from arp.platform.storage.document_blob_store import CaptureStoreError
@@ -364,7 +364,7 @@ class EsefFactSource:
         `fiscal_year`, for the first tag that has one; of duplicates the most precise."""
         for tag in tags:
             # ponytail: matched by the prefix the filing writes, not its namespace; resolve QNames if a filer renames ifrs-full
-            hits = [f for f in self.facts if f.concept == tag and f.period_end[:4] == str(fiscal_year)
+            hits = [f for f in self.facts if f.concept == tag and fiscal_year_of(f.period_end) == fiscal_year
                     and _full_year({"start": f.period_start, "end": f.period_end})]
             if hits:
                 return self._fact(max(hits, key=_precision), fiscal_year)
