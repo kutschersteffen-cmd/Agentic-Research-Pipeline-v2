@@ -1,4 +1,4 @@
-import { PageIcon } from "../Icon";
+import { PaneIcon } from "../Icon";
 import { currentHref, sidebarGroupsFor } from "../../lib/sidebar";
 import { WORKSPACES, type WorkspaceId } from "../../lib/processes";
 import { stateProps, type WorkspaceState } from "../../lib/runningNow";
@@ -18,7 +18,7 @@ export function ListPane({ workspace, hash, stateOf, onPick }: { workspace: Work
           <div key={g.title}>
             {g.title !== w.name && g.title !== w.short && <h3>{g.title}</h3>}
             <ul>
-              {g.links.map(([href, label]) => <li key={href}><a href={href} {...(stateOf && stateProps(stateOf(workspace, href)))} aria-current={here === href ? "page" : undefined}><PageIcon page={label} />{label}</a></li>)}
+              {g.links.map(([href, label]) => <li key={href}><a href={href} {...(stateOf && stateProps(stateOf(workspace, href)))} aria-current={here === href ? "page" : undefined}><PaneIcon page={label} />{label}</a></li>)}
             </ul>
           </div>
         ))}

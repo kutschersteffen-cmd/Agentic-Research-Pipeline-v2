@@ -1,5 +1,5 @@
 import { LineIcon } from "../../../components/LineIcon";
-import { Icon, PageIcon } from "../../../components/Icon";
+import { Icon, PaneIcon } from "../../../components/Icon";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { companyListPage } from "./api";
@@ -56,7 +56,7 @@ export function CompaniesListPane({ hash, onPick }: { hash: string; onPick: () =
     <aside className="wb-list" aria-label="Companies" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
       <h2><LineIcon name="Companies" size={16} />Companies</h2>
       <ul>
-        <li><a href="#/companies?scope=all" aria-current={hash === "#/companies" ? "page" : undefined}><PageIcon page="All companies" />All companies{count.data != null && <span className="wb-count-text"> {count.data.toLocaleString("en-US")}</span>}</a></li>
+        <li><a href="#/companies?scope=all" aria-current={hash === "#/companies" ? "page" : undefined}><PaneIcon page="All companies" />All companies{count.data != null && <span className="wb-count-text"> {count.data.toLocaleString("en-US")}</span>}</a></li>
       </ul>
       <div className="seg" role="group" aria-label="List">
         <button type="button" aria-pressed={list === "coverage"} onClick={() => setList("coverage")}>Coverage</button>
