@@ -28,6 +28,7 @@ from arp.domains.argus.green_bonds.estimate import (
 from arp.domains.argus.green_bonds.model import BondResult, BondState, CalculationInput, Figure, Pool, Position
 from arp.domains.argus.green_bonds.reading import CheckedCalculation
 from arp.domains.argus.green_bonds.reference_factors import ELECTRICITY, LIFE_CYCLE
+from arp.domains.argus.green_bonds.report_charts import money_flow, spread, tiles
 from arp.domains.argus.green_bonds.rulebook import RULES, rule_of
 from arp.domains.argus.green_bonds.shares import uses_of
 from arp.domains.argus.green_bonds.sign_off import LEAST_CONFIRMED, taxonomy_of_list
@@ -39,6 +40,8 @@ from arp.reporting.house_style import _STYLE_DIR
 SOURCES = Path(__file__).parent / "report_page"
 FONTS = {("Geist", 400): "geist/Geist-400.ttf", ("Geist", 600): "geist/Geist-600.ttf", ("Geist Mono", 400): "geistmono/GeistMono-500.ttf"}
 ISSUERS_SHOWN = 8
+TILES = (("wide", 3.0), ("narrow", 0.8))  # a chart for wide pages and paper, and one for phones: kind, width to height
+SPREADS = (("wide", 1000, 170), ("narrow", 340, 190))  # kind, width, height of a row
 
 # State -> group on the page, name, what it means, number of the rule behind it
 STATES: dict[BondState, tuple[str, str, str, int | None]] = {
@@ -72,18 +75,21 @@ def investor_report(saved: CheckedCalculation, inputs: dict, missing: list[str])
     result, standard = saved.result, saved.result.estimates[0]
     bonds = [_bond_row(b, p, data, standard) for b, p in zip(result.bonds, data.positions, strict=True)]
     bonds.sort(key=lambda row: -row["bond"].market_value_eur)
+    issuers = _issuers(result.bonds, standard)
+    flow = money_flow(result.bonds, {s: g for s, (g, *_) in STATES.items()}, {s: name for s, (_, name, *_) in STATES.items()}, GROUPS)
     page = _page().get_template("report.html.j2")
     return page.render(
         saved=saved, result=result, total=result.totals["ghg_avoided"], standard=standard, estimates=result.estimates, missing=missing, bonds=bonds,
-        states=_states(bonds), group_names=GROUPS, issuers=_issuers(result.bonds, standard), stages=_stages(result.stages), stage_names=STAGE_NAMES, taxonomy=_taxonomy(data), positions=_positions(data, bonds),
+        states=_states(bonds), group_names=GROUPS, issuers=issuers[:ISSUERS_SHOWN], tiles=[(kind, tiles(issuers, ratio)) for kind, ratio in TILES], flow=flow,
+        spreads=[(kind, spread(result.bonds, standard, width, row)) for kind, width, row in SPREADS], stages=_stages(result.stages), stage_names=STAGE_NAMES, taxonomy=_taxonomy(data), positions=_positions(data, bonds),
         measures={name: result.totals[m] for m, name in NAMES.items() if m != "ghg_avoided" and result.totals[m].bonds}, goals=_goals(result.goal_figures),
         enabled=sum(d.amount for d in result.derived if d.kind == "enabled"), steps=STEPS, life_cycle=LIFE_CYCLE, rules=RULES.values(), needed=LEAST_CONFIRMED,
-        example=_example(data, standard.method), places=_places(data, standard.method), css=(SOURCES / "report.css").read_text(encoding="utf-8"), fonts=_fonts())
+        example=_example(data, standard.method), places=(places := _places(data, standard.method)), highest=max((max(p["used"], *(p["factors"] or (0,))) for p in places), default=1), css=(SOURCES / "report.css").read_text(encoding="utf-8"), fonts=_fonts())
 
 
 def _page() -> Environment:
     page = Environment(loader=FileSystemLoader(SOURCES), autoescape=True, undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
-    page.filters |= {"n": lambda x, digits=0: f"{x:,.{digits}f}", "pct": lambda x, digits=1: f"{100 * x:.{digits}f}\u00a0%", "month": _month, "day": _day, "use": _use, "zip_with": lambda names, values: list(zip(names, values, strict=True))}
+    page.filters |= {"n": lambda x, digits=0: f"{x:,.{digits}f}", "pct": lambda x, digits=1: f"{100 * x:.{digits}f}\u00a0%", "month": _month, "day": _day, "use": _use, "short": lambda name: name if len(name) <= 30 else f"{name[:29].rstrip()}…", "zip_with": lambda names, values: list(zip(names, values, strict=True))}
     return page
 
 
@@ -165,7 +171,7 @@ def _issuers(bonds: list[BondResult], standard: SavedEstimate) -> list[tuple[str
     for b in (b for b in bonds if "ghg_avoided" in b.measures):
         sums[b.issuer or b.name][0] += b.measures["ghg_avoided"].amount
         sums[b.issuer or b.name][1] += standard.by_bond.get(b.security_id, 0)
-    return sorted(((name, reported, estimate) for name, (reported, estimate) in sums.items()), key=lambda i: -i[1])[:ISSUERS_SHOWN]
+    return sorted(((name, reported, estimate) for name, (reported, estimate) in sums.items()), key=lambda i: -i[1])
 
 
 def _stages(lines: list) -> dict[str, float]:
