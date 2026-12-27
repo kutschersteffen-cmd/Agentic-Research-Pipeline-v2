@@ -1,4 +1,4 @@
-"""The 20 capabilities registered by `wire()`: 13 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
+"""The 25 capabilities registered by `wire()`: 18 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
 
 Sandbox lane (effect `read`): the zero-LLM semantic primitives (spec agent-semantic-layer-ontology), each the
 `agent-semantic` route of the same `operation_id`; its `handler` runs what that route runs (spec agent-turn-router D1).
@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from arp.config import get_settings
 from arp.core.auth import Principal
+from arp.core.valuation import ValueCompanyRequest, value_company
 from arp.db.strata_dataset import shown_json
 from arp.orchestration.step_inputs import (
     DocumentDiscovery,
@@ -118,6 +119,10 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           qe.QueryStewardshipBriefRequest, "QueryStewardshipBriefResponse", qe.query_stewardship_brief),
     _read("query_operations", "Data Hub open issues, output catalog or feed freshness.", qe.QueryOperationsRequest,
           "QueryOperationsResponse", lambda req, _who: qe.query_operations(req)),
+    _read("value_company",
+          "Company value from given cash flow figures, before and after effects on price, volume, costs, investment, tax or wacc. "
+          "Its inputs are nested: use route code.",
+          ValueCompanyRequest, "ValueCompanyResponse", lambda req, _who: value_company(req)),
     _run("universe_build", "Build a theme universe from a saved company universe.", UniverseBuild),
     _run("document_discovery", "Find and download each company's documents.", DocumentDiscovery),
     _run("extraction", "Extract a schema's fields from each company's documents.", Extraction),

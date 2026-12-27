@@ -11483,6 +11483,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/semantic/query/value-company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Value Company From Cash Flows
+         * @description Enterprise value from forecast cash flows, before and after effects on price, volume, costs, investment, working
+         *     capital, tax or the wacc. It calculates only from the figures given and reads nothing. Rates are 0 to 100.
+         */
+        post: operations["value_company"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/semantic/query/voice-ledger": {
         parameters: {
             query?: never;
@@ -25502,6 +25523,266 @@ export interface components {
             user_id: string;
             /** Wall Id */
             wall_id?: string | null;
+        };
+        /** CompanyValue */
+        CompanyValue: {
+            /** Enterprise Value */
+            enterprise_value: number;
+            /** Equity Value */
+            equity_value: number | null;
+            /** Terminal Share Pct */
+            terminal_share_pct: number | null;
+            /** Value Of Forecast */
+            value_of_forecast: number;
+            /** Value Of Terminal */
+            value_of_terminal: number;
+            /** Value Per Share */
+            value_per_share: number | null;
+            /** Years */
+            years: components["schemas"]["YearCashFlow"][];
+        };
+        /**
+         * EffectValue
+         * @description What one effect does to the enterprise value on its own, and at both ends of its range.
+         */
+        EffectValue: {
+            /** Basis */
+            basis: string;
+            /** Cause */
+            cause: string;
+            /** Line */
+            line: string;
+            /** Source */
+            source: string | null;
+            /** Value Change */
+            value_change: number;
+            /** Value Change Range */
+            value_change_range: [
+                number,
+                number
+            ] | null;
+        };
+        /** ValueCompanyResponse */
+        ValueCompanyResponse: {
+            after: components["schemas"]["CompanyValue"] | null;
+            before: components["schemas"]["CompanyValue"];
+            /** Effects */
+            effects: components["schemas"]["EffectValue"][];
+            /** Implied Revenue Growth Pct */
+            implied_revenue_growth_pct: number | null;
+            /** Joint Change */
+            joint_change: number | null;
+            /** Unit */
+            unit: string;
+            /** Value Change */
+            value_change: number | null;
+            /** Value Change Pct */
+            value_change_pct: number | null;
+            /** Value Change Range */
+            value_change_range: [
+                number,
+                number
+            ] | null;
+            /** Wacc Pct */
+            wacc_pct: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** YearCashFlow */
+        YearCashFlow: {
+            /** Capex */
+            capex: number;
+            /** Depreciation */
+            depreciation: number;
+            /** Energy Cost */
+            energy_cost: number;
+            /** Free Cash Flow */
+            free_cash_flow: number;
+            /** Material Cost */
+            material_cost: number;
+            /** Operating Income */
+            operating_income: number;
+            /** Other Cost */
+            other_cost: number;
+            /** Revenue */
+            revenue: number;
+            /** Tax */
+            tax: number;
+            /** Wacc Pct */
+            wacc_pct: number;
+            /** Working Capital */
+            working_capital: number;
+            /** Working Capital Increase */
+            working_capital_increase: number;
+            /** Year */
+            year: number;
+        };
+        /**
+         * CapitalCost
+         * @description What a WACC is built from. `debt_share_pct` uses market values, not book values.
+         */
+        CapitalCost: {
+            /**
+             * Beta
+             * @description Levered beta: it already contains the company's debt.
+             */
+            beta: number;
+            /** Credit Spread Pct */
+            credit_spread_pct: number;
+            /** Debt Share Pct */
+            debt_share_pct: number;
+            /** Equity Risk Premium Pct */
+            equity_risk_premium_pct: number;
+            /** Risk Free Rate Pct */
+            risk_free_rate_pct: number;
+        };
+        /**
+         * CashFlowEffect
+         * @description One effect on one line. Without `end_year` it is permanent and goes into the terminal value.
+         */
+        CashFlowEffect: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "evidence" | "assumption";
+            /**
+             * Cause
+             * @description What happens, e.g. 'copper price'. Same cause, same text.
+             */
+            cause: string;
+            /**
+             * Change
+             * @description Signed change against the forecast without the effect.
+             */
+            change: number;
+            /**
+             * Change Range
+             * @description Lowest and highest plausible change.
+             */
+            change_range?: [
+                number,
+                number
+            ] | null;
+            /**
+             * End Year
+             * @description Last year of a temporary effect; leave out when permanent.
+             */
+            end_year?: number | null;
+            /**
+             * Line
+             * @enum {string}
+             */
+            line: "price" | "volume" | "material_cost" | "energy_cost" | "other_cost" | "capex" | "working_capital" | "tax_rate" | "wacc";
+            /**
+             * Pass Through Pct
+             * @description Share of the extra cost customers pay, one value per year from start_year; the last one stays.
+             */
+            pass_through_pct?: number[];
+            /**
+             * Source
+             * @description Study, filing or data set; required for evidence.
+             */
+            source?: string | null;
+            /**
+             * Start Year
+             * @default 1
+             */
+            start_year: number;
+            /**
+             * Unit
+             * @description pct of the line, amount per year in the figures' unit, or points for tax_rate and wacc.
+             * @enum {string}
+             */
+            unit: "pct" | "amount" | "points";
+        };
+        /**
+         * CompanyFigures
+         * @description The last reported year, all amounts in one currency and unit (`unit`, e.g. "EUR m").
+         */
+        CompanyFigures: {
+            /** Capex */
+            capex: number;
+            /** Depreciation */
+            depreciation: number;
+            /**
+             * Energy Cost
+             * @description Leave out when not reported; it is then part of other_cost.
+             */
+            energy_cost?: number | null;
+            /**
+             * Material Cost
+             * @description Leave out when not reported; it is then part of other_cost.
+             */
+            material_cost?: number | null;
+            /**
+             * Net Debt
+             * @description Debt and leases minus cash; needed for the equity value.
+             */
+            net_debt?: number | null;
+            /**
+             * Other Cost
+             * @description Operating costs without depreciation and without the costs given above.
+             */
+            other_cost: number;
+            /**
+             * Other Cost Variable Pct
+             * @description Share of other_cost that moves with sales volume.
+             * @default 0
+             */
+            other_cost_variable_pct: number;
+            /** Revenue */
+            revenue: number;
+            /**
+             * Shares
+             * @description Shares in the unit's multiple, e.g. millions for EUR m.
+             */
+            shares?: number | null;
+            /** Tax Rate Pct */
+            tax_rate_pct: number;
+            /** Unit */
+            unit: string;
+            /**
+             * Working Capital
+             * @description Inventories plus receivables minus payables; negative is allowed.
+             */
+            working_capital: number;
+        };
+        /** ValueCompanyRequest */
+        ValueCompanyRequest: {
+            /** @description Give this or wacc_pct, not both. */
+            capital_cost?: components["schemas"]["CapitalCost"] | null;
+            /** Effects */
+            effects?: components["schemas"]["CashFlowEffect"][];
+            figures: components["schemas"]["CompanyFigures"];
+            /**
+             * Market Enterprise Value
+             * @description Market value of equity plus net debt: ARP then names the growth it implies.
+             */
+            market_enterprise_value?: number | null;
+            /**
+             * Revenue Growth Pct
+             * @description One value per year; the last one stays.
+             */
+            revenue_growth_pct: number[];
+            /**
+             * Terminal Growth Pct
+             * @default 0
+             */
+            terminal_growth_pct: number;
+            /**
+             * Terminal Return On New Capital Pct
+             * @description Return on investments after the forecast; left out, they earn exactly the WACC.
+             */
+            terminal_return_on_new_capital_pct?: number | null;
+            /** Wacc Pct */
+            wacc_pct?: number | null;
+            /**
+             * Years
+             * @description Length of the forecast before the terminal value.
+             * @default 5
+             */
+            years: number;
         };
         /** ActivitiesContent */
         ActivitiesContent: {
@@ -65442,6 +65723,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TraverseRelationsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    value_company: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValueCompanyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValueCompanyResponse"];
                 };
             };
             /** @description Validation Error */

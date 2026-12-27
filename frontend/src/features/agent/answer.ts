@@ -177,7 +177,7 @@ const DATA_SOURCE: Record<string, string> = {
   query_votes: "Votes", query_stewardship: "Engagements", query_stewardship_policy: "Stewardship policy", query_stewardship_brief: "Stewardship record",
   query_voice_ledger: "Engagement results", query_themes: "Themes", query_theme_graph: "Theme graph", query_operations: "Runs and reviews",
   query_transition_plan: "Transition plan assessments", aggregate_holdings: "Holdings", query_facts: "Company data", driver_impact: "Theme drivers",
-  search_sections: "Reports and filings",
+  search_sections: "Reports and filings", value_company: "Valuation model",
 };
 export const dataSourceName = (capability: string): string => DATA_SOURCE[capability] ?? sentence(words(capability));
 
@@ -246,6 +246,7 @@ const STEP_TEXT: Record<string, string> = {
   query_themes: "Read the themes", query_theme_graph: "Read the theme graph", query_operations: "Read the runs and reviews",
   query_transition_plan: "Read the transition plan assessment", search_sections: "Searched the reports", resolve_entities: "Found the companies",
   describe_ontology: "Looked up what ARP stores", search_metrics: "Looked up the metric", ontology_context: "Looked up what ARP stores", driver_impact: "Read the theme drivers",
+  value_company: "Calculated the company value",
 };
 const stepText = (capability: string): string => STEP_TEXT[capability] ?? `Read ${words(capability)}`;
 

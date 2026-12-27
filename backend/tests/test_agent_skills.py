@@ -89,6 +89,9 @@ def test_only_read_and_plan_steps_are_allowed(tmp_path, monkeypatch):  # AC-18
 def test_the_shipped_skills_load():  # AC-20
     shipped = skills()
     assert [s.id for s in shipped] == [
+        "capital-market-evidence",
+        "cash-flow-effects",
+        "company-valuation",
         "disclosure-pipeline",
         "engagement-dossier",
         "ic-committee-pack-storyline",
