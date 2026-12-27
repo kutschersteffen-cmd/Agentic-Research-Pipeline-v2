@@ -12697,6 +12697,38 @@
     "title": "SchemaVersions",
     "type": "object"
    },
+   "SecAnnualReport": {
+    "properties": {
+     "cik": {
+      "title": "Cik",
+      "type": "string"
+     },
+     "filing": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SecFiling"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sections": {
+      "items": {
+       "$ref": "#/components/schemas/SecReportSection"
+      },
+      "title": "Sections",
+      "type": "array"
+     }
+    },
+    "required": [
+     "cik",
+     "filing",
+     "sections"
+    ],
+    "title": "SecAnnualReport",
+    "type": "object"
+   },
    "SecFigures": {
     "properties": {
      "cik": {
@@ -12731,6 +12763,18 @@
       "title": "Filings",
       "type": "array"
      },
+     "stored_on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stored On"
+     },
      "truncated": {
       "title": "Truncated",
       "type": "boolean"
@@ -12742,6 +12786,158 @@
      "filings"
     ],
     "title": "SecFilings",
+    "type": "object"
+   },
+   "SecReportSection": {
+    "properties": {
+     "characters": {
+      "title": "Characters",
+      "type": "integer"
+     },
+     "name": {
+      "enum": [
+       "business",
+       "risk_factors",
+       "legal_proceedings",
+       "management_discussion"
+      ],
+      "title": "Name",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "found",
+       "elsewhere",
+       "not_found"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "status",
+     "characters",
+     "text"
+    ],
+    "title": "SecReportSection",
+    "type": "object"
+   },
+   "SecStoredFiling": {
+    "properties": {
+     "accession": {
+      "title": "Accession",
+      "type": "string"
+     },
+     "filed_at": {
+      "title": "Filed At",
+      "type": "string"
+     },
+     "form": {
+      "title": "Form",
+      "type": "string"
+     },
+     "items": {
+      "title": "Items",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "annual",
+       "interim",
+       "event",
+       "proxy",
+       "ownership",
+       "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "report_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Date"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession",
+     "form",
+     "filed_at",
+     "report_date",
+     "items",
+     "url",
+     "kind"
+    ],
+    "title": "SecStoredFiling",
+    "type": "object"
+   },
+   "SecStoredFilings": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "cik": {
+      "title": "Cik",
+      "type": "string"
+     },
+     "filings": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/SecStoredFiling"
+      },
+      "title": "Filings",
+      "type": "array"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Since"
+     },
+     "vote_on_pay": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VoteOnPay"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "cik"
+    ],
+    "title": "SecStoredFilings",
     "type": "object"
    },
    "SmartSearchRequest": {
@@ -36758,6 +36954,35 @@
      "status"
     ],
     "title": "Figure",
+    "type": "object"
+   },
+   "VoteOnPay": {
+    "description": "The shareholders' last advisory vote on executive pay, from the 8-K that reports it.",
+    "properties": {
+     "accession": {
+      "title": "Accession",
+      "type": "string"
+     },
+     "support_pct": {
+      "title": "Support Pct",
+      "type": "number"
+     },
+     "votes_against": {
+      "title": "Votes Against",
+      "type": "integer"
+     },
+     "votes_for": {
+      "title": "Votes For",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "accession",
+     "support_pct",
+     "votes_for",
+     "votes_against"
+    ],
+    "title": "VoteOnPay",
     "type": "object"
    },
    "AcceptPoints": {
@@ -87946,6 +88171,71 @@
     ]
    }
   },
+  "/api/companies/{ref}/sec/annual-report": {
+   "get": {
+    "description": "The narrative sections of the newest stored annual report, in the filing's own words; the text only of the one asked for.",
+    "operationId": "get_sec_annual_report_api_companies__ref__sec_annual_report_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "section",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "business",
+          "risk_factors",
+          "legal_proceedings",
+          "management_discussion"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Section"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SecAnnualReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Sec Annual Report",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
   "/api/companies/{ref}/sec/figures": {
    "get": {
     "description": "The company's key figures from its reports, in the reported currency, newest period first; an empty one says why.",
@@ -88167,6 +88457,49 @@
      }
     },
     "summary": "Get Sec Filings",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/sec/filings/stored": {
+   "get": {
+    "description": "The filings ARP keeps for the company, newest first, each with its kind, and the shareholders' last vote on executive pay. SEC is\nnot asked.",
+    "operationId": "get_sec_filings_stored_api_companies__ref__sec_filings_stored_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SecStoredFilings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Sec Filings Stored",
     "tags": [
      "companies"
     ]

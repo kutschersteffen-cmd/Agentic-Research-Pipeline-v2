@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import arp.domains.data_hub.sec_library as sec_library
 import arp.domains.data_hub.sec_load as sec_load
 import arp.domains.data_hub.sec_run as sec_run
 from arp.db.origin_facts import copies_of, origin_facts
@@ -28,6 +29,9 @@ from arp.domains.data_hub.sec_figures import Figure as SecFigure
 from arp.domains.data_hub.sec_figures import Metric as SecMetric
 from arp.domains.data_hub.sec_figures import Period as SecPeriod
 from arp.domains.data_hub.sec_figures import figures as sec_figures
+from arp.domains.data_hub.sec_library import Kind as SecFilingKind
+from arp.domains.data_hub.sec_library import VoteOnPay as SecVoteOnPay
+from arp.domains.data_hub.sec_sections import SectionName as SecSectionName
 from arp.domains.data_hub.semantic.action_executors import register_default_action_executors
 from arp.domains.data_hub.semantic.actions import PostgresActionStore
 from arp.domains.data_hub.semantic.facts import PostgresFactSource
@@ -58,9 +62,13 @@ DOMAIN_NAME = "data_hub"
 __all__ = [
     "SEC_METRICS",
     "SecFigure",
+    "SecSectionName",
+    "SecFilingKind",
+    "SecVoteOnPay",
     "SecMetric",
     "SecPeriod",
     "sec_figures",
+    "sec_library",
     "sec_load",
     "sec_run",
     "DOMAIN_NAME",
