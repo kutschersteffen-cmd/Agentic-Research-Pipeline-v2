@@ -185,6 +185,18 @@ describe("check figures", () => {
     expect(screen.getByRole("link", { name: "Open page 7 at the issuer" })).toBeTruthy();
   });
 
+  it("shows a quote for the investor report as the sentence itself, with nothing to type in", async () => {
+    const quote = toCheck({ field: "report_statement", category: "money", value: null, unit: null, held_part: 0, quote: "We finance wind farms." });
+    const w = open("results?view=check", { figures: { ...FIGURES, figures: [quote] } });
+    expect(await screen.findByText("“We finance wind farms.”")).toBeTruthy();
+    expect(screen.getByText("What the money finances")).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: "e" });
+    expect(screen.queryByRole("button", { name: /^Other number/ })).toBeNull();
+    expect(screen.queryByLabelText(/^Number on the page/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Right/ }));
+    await waitFor(() => expect(w.checked).toEqual([{ id: "1", body: {} }]));
+  });
+
   it("can be left where scrolling answers with a promise, as in new browsers", async () => {
     Element.prototype.scrollIntoView = (() => Promise.resolve()) as unknown as Element["scrollIntoView"];
     open("results?view=check");
@@ -392,7 +404,8 @@ describe("results of a dated list", () => {
     expect(screen.getByText(/35.0 % of the proceeds are allocated/)).toBeTruthy();
   });
 
-  it.each([["results", "Export Excel", `${G}/impact/workbook`], ["results?portfolio=P&day=2026-06-30&view=saved", "Download", `${G}/calculations/k1/package`]])("saves the file the server makes: %s", async (page, button, path) => {
+  it.each([["results", "Export Excel", `${G}/impact/workbook`], ["results?portfolio=P&day=2026-06-30&view=saved", "Download", `${G}/calculations/k1/package`],
+    ["results?portfolio=P&day=2026-06-30&view=saved", "Draft", `${G}/calculations/k1/report`]])("saves the file the server makes: %s", async (page, button, path) => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
     const w = open(page);
     fireEvent.click(await screen.findByRole("button", { name: button }));

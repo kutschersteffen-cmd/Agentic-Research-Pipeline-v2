@@ -119,14 +119,15 @@ def _doubtful(pool: Pool, data: CalculationInput) -> int:
     return sum(f.ref in doubted and not f.confirmed_by for m in MEASURES for f in counted_figures(pool, m, data))
 
 
-def _state(pools: list[Pool], bond: Position, counted: bool) -> BondState:
-    """Why a bond has a figure for avoided CO2, or has none."""
+def _state(pools: list[Pool], bond: Position, counted: bool, older_read: bool) -> BondState:
+    """Why a bond has a figure for avoided CO2, or has none. `older_read`: somebody read a report about an older bond; one that
+    nobody could open proves nothing about the bonds it covers."""
     if counted:
         return "counted"
     if not bond.pools:
         return "not_read"
     if not pools:
-        return "older_bond_only"
+        return "older_bond_only" if older_read else "not_accessible"
     if any(f.field == "ghg_avoided" for p in pools for f in p.figures):
         return "not_usable"
     if any(p.report_state == "read" for p in pools):
@@ -156,7 +157,7 @@ def _bond(position: Position, data: CalculationInput) -> BondResult:
                 result.main_goal = main_goal(result.goals, uses)
         if not result.regions:
             result.regions = regions_of(pool, result.uses)
-    result.state = _state(pools, position, "ghg_avoided" in result.measures)
+    result.state = _state(pools, position, "ghg_avoided" in result.measures, any(data.pools[link.pool_id].report_state == "read" for link in position.pools))
     if result.state in ("not_usable", "not_reported") and result.main_goal not in (None, "climate"):
         result.state = "other_goal"  # a missing CO2 figure is a gap only where the money is for the climate
     return result

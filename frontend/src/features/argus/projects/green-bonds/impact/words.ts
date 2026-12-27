@@ -61,7 +61,7 @@ const FIELDS: Record<string, string> = {
   pool_amount: "Total amount", use_of_proceeds: "Use of proceeds", project_region: "Region of the projects", eu_taxonomy: "EU taxonomy", sdg_link: "UN goal (SDG)",
   water_saved_m3: "Water saved", water_treated_m3: "Water treated", drinking_water_m3: "Drinking water supplied", waste_avoided_t: "Waste avoided", waste_treated_t: "Waste treated", material_recycled_t: "Material recycled",
   households_supplied: "Households supplied", people_served: "People served", passengers: "Passengers", ev_financed: "Electric vehicles financed", certified_area_m2: "Certified floor area",
-  homes_financed: "Homes financed", network_km: "Network length", land_hectares: "Land area", absolute_emissions_t: "Emissions of the projects", ghg_captured: "CO₂ captured", other: "Other figure",
+  homes_financed: "Homes financed", network_km: "Network length", land_hectares: "Land area", absolute_emissions_t: "Emissions of the projects", ghg_captured: "CO₂ captured", report_statement: "Quote for the investor report", other: "Other figure",
 };
 export const fieldName = (field: string) => MEASURES[field as Measure]?.name ?? FIELDS[field] ?? field.replaceAll("_", " ");
 

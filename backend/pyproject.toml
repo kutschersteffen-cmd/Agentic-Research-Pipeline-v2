@@ -138,6 +138,7 @@ include = ["arp*"]
 
 [tool.setuptools.package-data]
 "arp" = ["data/authority_library/*.json"]
+"arp.domains.argus.green_bonds" = ["report_page/*"]
 "arp.domains.transition" = ["data/*.json"]
 "arp.models" = ["registry.json", "allowed.txt"]
 "arp.portfolio.climate" = ["mappings/*.json"]

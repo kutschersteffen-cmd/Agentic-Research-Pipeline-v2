@@ -31241,7 +31241,7 @@
     "type": "object"
    },
    "ToCheck": {
-    "description": "The counted figures of a list: avoided CO2 first, by tonnes, then the other measures.",
+    "description": "The counted figures of a list: avoided CO2 first, by tonnes, then the other measures. Last what the investor report shows\nfrom the reports of the largest positions beyond that; it adds nothing to the result.",
     "properties": {
      "confirmed": {
       "description": "Tonnes of avoided CO2 whose figures a person confirmed.",
@@ -31708,6 +31708,288 @@
      "quote"
     ],
     "title": "OperatingCosts",
+    "type": "object"
+   },
+   "FullResult": {
+    "description": "What is saved and released: the result with its estimates.",
+    "properties": {
+     "as_of_date": {
+      "title": "As Of Date",
+      "type": "string"
+     },
+     "bonds": {
+      "items": {
+       "$ref": "#/components/schemas/BondResult"
+      },
+      "title": "Bonds",
+      "type": "array"
+     },
+     "by_level": {
+      "items": {
+       "$ref": "#/components/schemas/LevelTotal"
+      },
+      "title": "By Level",
+      "type": "array"
+     },
+     "by_state": {
+      "items": {
+       "$ref": "#/components/schemas/StateCount"
+      },
+      "title": "By State",
+      "type": "array"
+     },
+     "derived": {
+      "default": [],
+      "description": "Avoided CO2 a year that is no plain yearly figure of the financed part; in no total.",
+      "items": {
+       "$ref": "#/components/schemas/DerivedFigure"
+      },
+      "title": "Derived",
+      "type": "array"
+     },
+     "estimates": {
+      "default": [],
+      "description": "The standard method first. Empty for a result saved before there were estimates.",
+      "items": {
+       "$ref": "#/components/schemas/SavedEstimate"
+      },
+      "title": "Estimates",
+      "type": "array"
+     },
+     "goal_figures": {
+      "default": [],
+      "description": "What the reports measure for other goals than CO2.",
+      "items": {
+       "$ref": "#/components/schemas/GoalFigure"
+      },
+      "title": "Goal Figures",
+      "type": "array"
+     },
+     "goals": {
+      "default": [],
+      "description": "What the proceeds are for, the largest part first.",
+      "items": {
+       "$ref": "#/components/schemas/GoalShare"
+      },
+      "title": "Goals",
+      "type": "array"
+     },
+     "portfolio": {
+      "title": "Portfolio",
+      "type": "string"
+     },
+     "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+     },
+     "regions": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioPart"
+      },
+      "title": "Regions",
+      "type": "array"
+     },
+     "rules": {
+      "$ref": "#/components/schemas/Rules"
+     },
+     "stages": {
+      "default": [],
+      "description": "The avoided CO2 of the total by whether it has happened.",
+      "items": {
+       "$ref": "#/components/schemas/StageLine"
+      },
+      "title": "Stages",
+      "type": "array"
+     },
+     "totals": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Total"
+      },
+      "propertyNames": {
+       "enum": [
+        "ghg_avoided",
+        "re_capacity",
+        "re_generation",
+        "energy_savings"
+       ]
+      },
+      "title": "Totals",
+      "type": "object"
+     },
+     "uses": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioPart"
+      },
+      "title": "Uses",
+      "type": "array"
+     },
+     "volume_eur": {
+      "title": "Volume Eur",
+      "type": "number"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "portfolio",
+     "as_of_date",
+     "volume_eur",
+     "rules",
+     "totals",
+     "by_level",
+     "by_state",
+     "uses",
+     "regions",
+     "bonds"
+    ],
+    "title": "FullResult",
+    "type": "object"
+   },
+   "Method": {
+    "description": "The settings of the estimate. The defaults are the standard method; every one of them can be calibrated.",
+    "properties": {
+     "count_expected": {
+      "default": false,
+      "description": "Whether projects that do not run yet count.",
+      "title": "Count Expected",
+      "type": "boolean"
+     },
+     "count_open_points": {
+      "default": false,
+      "description": "Whether figures with an open point count.",
+      "title": "Count Open Points",
+      "type": "boolean"
+     },
+     "life_cycle": {
+      "default": true,
+      "description": "Whether the emissions of building and running the plant are taken off.",
+      "title": "Life Cycle",
+      "type": "boolean"
+     },
+     "measured": {
+      "default": 0.94,
+      "description": "Recalculated from measured output: uncertainty of 10 to 30 %.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Measured",
+      "type": "number"
+     },
+     "modelled": {
+      "default": 0.89,
+      "description": "Recalculated from modelled or mixed output: 30 to 50 %.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Modelled",
+      "type": "number"
+     },
+     "name": {
+      "default": "Standard",
+      "title": "Name",
+      "type": "string"
+     },
+     "not_recalculated": {
+      "default": 0.82,
+      "description": "No output to recalculate from: 50 to 100 %.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Not Recalculated",
+      "type": "number"
+     },
+     "rebound": {
+      "default": 0.3,
+      "description": "Part of a saving that is used up again, for buildings and efficiency.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Rebound",
+      "type": "number"
+     },
+     "reference": {
+      "default": "lower_of",
+      "description": "What a kWh of clean electricity replaces.",
+      "enum": [
+       "reported",
+       "combined_margin",
+       "grid_average",
+       "lower_of"
+      ],
+      "title": "Reference",
+      "type": "string"
+     },
+     "saved_heat": {
+      "default": 202.0,
+      "description": "Highest g CO2e believed for a saved kWh.",
+      "minimum": 0.0,
+      "title": "Saved Heat",
+      "type": "number"
+     },
+     "unclear": {
+      "default": 0.73,
+      "description": "No output, and the report leaves the stage open: more than 100 %.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Unclear",
+      "type": "number"
+     },
+     "unknown_place": {
+      "default": 191.0,
+      "description": "g CO2e per kWh where the report names no country.",
+      "minimum": 0.0,
+      "title": "Unknown Place",
+      "type": "number"
+     }
+    },
+    "title": "Method",
+    "type": "object"
+   },
+   "SavedEstimate": {
+    "description": "An estimate as it is saved beside the reported total of a result.",
+    "properties": {
+     "amount": {
+      "description": "Tonnes a year.",
+      "title": "Amount",
+      "type": "number"
+     },
+     "by_bond": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "description": "Bond -> tonnes a year, for the bonds with a counted figure.",
+      "title": "By Bond",
+      "type": "object"
+     },
+     "method": {
+      "$ref": "#/components/schemas/Method"
+     },
+     "per_million": {
+      "title": "Per Million",
+      "type": "number"
+     },
+     "taken_off": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "description": "Tonnes each step takes off, in the order of the steps.",
+      "propertyNames": {
+       "enum": [
+        "operating",
+        "open_points",
+        "reference",
+        "life_cycle",
+        "rebound",
+        "uncertainty"
+       ]
+      },
+      "title": "Taken Off",
+      "type": "object"
+     }
+    },
+    "required": [
+     "method",
+     "amount",
+     "per_million",
+     "taken_off",
+     "by_bond"
+    ],
+    "title": "SavedEstimate",
     "type": "object"
    },
    "ExclusionRow": {
@@ -32727,7 +33009,7 @@
       "title": "Released By"
      },
      "result": {
-      "$ref": "#/components/schemas/ImpactResult"
+      "$ref": "#/components/schemas/FullResult"
      },
      "same_again": {
       "description": "Calculating again from the saved inputs gives exactly the saved result, lines beside the total and doubts aside.",
@@ -87305,6 +87587,43 @@
      }
     },
     "summary": "Release Calculation",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/green-bonds/calculations/{calculation_id}/report": {
+   "get": {
+    "description": "The report for investors about a saved result, as one HTML file. It is marked as a draft until the result is released.",
+    "operationId": "get_report_api_argus_green_bonds_calculations__calculation_id__report_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Report",
     "tags": [
      "argus"
     ]

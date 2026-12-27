@@ -241,5 +241,11 @@ async def get_package(calculation_id: uuid.UUID) -> Response:
     return _file(await asyncio.to_thread(service.calculation_package, calculation_id), "green-bonds-result.zip", "application/zip")
 
 
+@router.get("/calculations/{calculation_id}/report", response_class=Response)
+async def get_report(calculation_id: uuid.UUID) -> Response:
+    """The report for investors about a saved result, as one HTML file. It is marked as a draft until the result is released."""
+    return _file((await asyncio.to_thread(service.calculation_report, calculation_id)).encode(), f"green-bond-impact-report-{str(calculation_id)[:8]}.html", "text/html; charset=utf-8")
+
+
 def _file(content: bytes, name: str, media_type: str) -> Response:
     return Response(content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{name}"'})

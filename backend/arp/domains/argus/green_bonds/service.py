@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from arp.db.green_bond_models import BondList, BondTerms, ImpactCalculation
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.models import Company
 from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
 from arp.db.runs import RunStore
@@ -22,9 +23,11 @@ from arp.domains.argus.green_bonds.bond_checks import BondCheck, ChecksOfList
 from arp.domains.argus.green_bonds.calculation import calculate, not_counted
 from arp.domains.argus.green_bonds.checks import doubts
 from arp.domains.argus.green_bonds.comparison import ListComparison, compare
+from arp.domains.argus.green_bonds.estimate import FullResult
 from arp.domains.argus.green_bonds.exclusions import Exclusions
 from arp.domains.argus.green_bonds.financed_share import said, share_open
 from arp.domains.argus.green_bonds.from_reading import HeldBond, package_of
+from arp.domains.argus.green_bonds.investor_report import investor_report
 from arp.domains.argus.green_bonds.list_file import rates_from_prices, read_list
 from arp.domains.argus.green_bonds.model import (
     MEASURES,
@@ -328,6 +331,8 @@ def release_state(calculation_id: uuid.UUID) -> sign_off.ReleaseState:
 def release(calculation_id: uuid.UUID, by: str, approves_own: bool) -> None:
     with transaction() as session:
         sign_off.release(session, calculation_id, by, approves_own)
+        session.flush()
+        _reports(session).put_if_absent(str(calculation_id), {"html": _make_report(session, calculation_id)})
 
 
 def report_finds() -> report_search.Finds:
@@ -343,3 +348,22 @@ def decide_find(find_id: int, decision: report_search.Decision, by: str) -> None
 def calculation_package(calculation_id: uuid.UUID) -> bytes:
     with transaction() as session:
         return audit_package(reading.checked_calculation(session, calculation_id), session.get_one(ImpactCalculation, calculation_id).inputs)
+
+
+def calculation_report(calculation_id: uuid.UUID) -> str:
+    """The report for investors about a saved result. A draft is made from what was saved, so it always gives the same figures; the
+    report of a released result is the file stored at the release, whatever has changed in ARP since."""
+    with transaction() as session:
+        if stored := _reports(session).get(str(calculation_id)):
+            return stored["html"]
+        return _make_report(session, calculation_id)
+
+
+def _reports(session: Session) -> JsonDocumentRepo:
+    return JsonDocumentRepo(session.connection(), "green_bond_investor_report")
+
+
+def _make_report(session: Session, calculation_id: uuid.UUID) -> str:
+    saved, row = reading.checked_calculation(session, calculation_id), session.get_one(ImpactCalculation, calculation_id)
+    saved.result.derived = FullResult.model_validate(row.result).derived if row.result.get("estimates") else []  # as saved, not by today's rules
+    return investor_report(saved, row.inputs, [] if saved.released_by else sign_off.missing_for_release(session, row))

@@ -17,9 +17,11 @@ const START_ZOOM = 150; // the number is readable and its column heading still i
 type Seen = { value?: number; wrong?: string };
 type Form = "number" | "wrong";
 
-const about = (f: FigureToCheck) => [f.category && partName(f.category), f.region && partName(f.region), f.label, f.year].filter(Boolean).join(", ");
+const isQuote = (f: FigureToCheck) => f.field === "report_statement"; // a sentence without a number
+const TOPICS: Record<string, string> = { money: "What the money finances", effect: "What it achieves", method: "How the issuer calculates", check: "Who checked it", limits: "Limits the report names" };
+const about = (f: FigureToCheck) => isQuote(f) ? TOPICS[f.category ?? ""] : [f.category && partName(f.category), f.region && partName(f.region), f.label, f.year].filter(Boolean).join(", ");
 const whole = (f: FigureToCheck) => (f.whole_project ? "for the whole project" : null);
-const span = (f: FigureToCheck) => (f.field === "re_capacity" ? null : f.yearly === false ? "for several years" : "for one year");
+const span = (f: FigureToCheck) => (f.field === "re_capacity" || isQuote(f) ? null : f.yearly === false ? "for several years" : "for one year");
 
 /** Another number, or why the figure must not count. */
 function SeenForm({ form, figure, busy, onSend, onClose }: { form: Form; figure: FigureToCheck; busy: boolean; onSend: (seen: Seen) => void; onClose: () => void }) {
@@ -50,9 +52,10 @@ function FigureRow({ figure, picked, form, canEdit, busy, onPick, onForm, onSend
     <li className="gbc-figure" data-picked={picked || undefined}>
       <button type="button" className="gbc-pick" aria-pressed={picked} onClick={onPick}>
         <span><strong>{fieldName(figure.field)}</strong><small className="muted">{about(figure)}</small></span>
-        <span className="mono gbc-value">{figure.value === null ? "–" : amountText(figure.value)} <small>{figure.unit}</small></span>
+        <span className="mono gbc-value">{isQuote(figure) ? "" : figure.value === null ? "–" : amountText(figure.value)} <small>{figure.unit}</small></span>
       </button>
-      {picked && <p className="muted">{facts}{figure.field === "ghg_avoided" && <>. Adds <span className="mono">{amountText(figure.held_part)}</span> t to the portfolio</>}</p>}
+      {picked && <p className="muted">{facts}{figure.held_part === 0 ? ". Only shown in the investor report" : figure.field === "ghg_avoided" && <>. Adds <span className="mono">{amountText(figure.held_part)}</span> t to the portfolio</>}</p>}
+      {picked && isQuote(figure) && <p>“{figure.quote}”</p>}
       {figure.doubt && <p data-need={isOpen(figure) || undefined}>{figure.doubt}</p>}
       {picked && figure.second_look && <p className="muted">{figure.second_look}</p>}
       {figure.confirmed_by && <p className="muted">Confirmed by {figure.confirmed_by}</p>}
@@ -61,8 +64,8 @@ function FigureRow({ figure, picked, form, canEdit, busy, onPick, onForm, onSend
         : (
           <div className="gbc-actions">
             <button type="button" disabled={busy} onClick={() => onSend({})}><Icon name="Check" />Right <kbd>A</kbd></button>
-            <button type="button" className="btn-ghost" disabled={busy} onClick={() => onForm("number")}>Other number <kbd>E</kbd></button>
-            <button type="button" className="btn-ghost" disabled={busy} onClick={() => onForm("wrong")}>Must not count <kbd>R</kbd></button>
+            {!isQuote(figure) && <button type="button" className="btn-ghost" disabled={busy} onClick={() => onForm("number")}>Other number <kbd>E</kbd></button>}
+            <button type="button" className="btn-ghost" disabled={busy} onClick={() => onForm("wrong")}>{isQuote(figure) ? "Must not be quoted" : "Must not count"} <kbd>R</kbd></button>
           </div>
         ))}
     </li>
@@ -135,7 +138,7 @@ function PageCheck({ pages, page, href, onDone }: { pages: PageToCheck[]; page: 
   });
   const send = (seen: Seen, figures = [figure]) => { if (canEdit && !answer.isPending && figures.every(isOpen)) answer.mutate({ figures, seen }); };
   const ask = (next: Form) => { if (canEdit && isOpen(figure)) setForm(next); };
-  useKeys({ j: () => pick(page.figures[at + 1]), k: () => pick(page.figures[at - 1]), a: () => send({}), e: () => ask("number"), r: () => ask("wrong") });
+  useKeys({ j: () => pick(page.figures[at + 1]), k: () => pick(page.figures[at - 1]), a: () => send({}), e: () => { if (!isQuote(figure)) ask("number"); }, r: () => ask("wrong") });
   return (
     <div className="gbc">
       <nav aria-label="Report pages" className="gbc-list">

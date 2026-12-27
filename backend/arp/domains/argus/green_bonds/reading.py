@@ -14,6 +14,7 @@ from arp.db.green_bond_models import (
     BondList,
     BondTerms,
     ImpactCalculation,
+    ImpactDocument,
     ImpactFigure,
     ImpactFigureCheck,
     ImpactPool,
@@ -22,7 +23,8 @@ from arp.db.green_bond_models import (
 from arp.db.models import Company
 from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
 from arp.domains.argus.green_bonds.calculation import calculate
-from arp.domains.argus.green_bonds.model import BondPool, CalculationInput, Figure, ImpactResult, Pool, Position, Rules
+from arp.domains.argus.green_bonds.estimate import FullResult, full_result
+from arp.domains.argus.green_bonds.model import BondPool, CalculationInput, Figure, Pool, Position, Rules
 from arp.domains.argus.projects.sources import bond_issuers
 from arp.domains.argus.projects.store import NotFound
 from arp.normalise import fx
@@ -53,7 +55,7 @@ class SavedCalculation(BaseModel):
 
 
 class CheckedCalculation(SavedCalculation):
-    result: ImpactResult
+    result: FullResult
     same_again: bool = Field(description="Calculating again from the saved inputs gives exactly the saved result, lines beside the total and doubts aside.")
 
 
@@ -149,8 +151,10 @@ def _saved(row: ImpactCalculation) -> SavedCalculation:
 
 def save_calculation(session: Session, portfolio_id: str, as_of_date: str, by: str) -> SavedCalculation:
     data = calculation_input(session, portfolio_id, as_of_date)
+    data.report_dates = dict(session.execute(select(ImpactDocument.document, ImpactDocument.dated).where(
+        ImpactDocument.document.in_({f.document for p in data.pools.values() for f in p.figures}))).all())
     row = ImpactCalculation(
-        portfolio_id=portfolio_id, as_of_date=as_of_date, inputs=data.model_dump(mode="json"), result=calculate(data).model_dump(mode="json"), saved_by=by)
+        portfolio_id=portfolio_id, as_of_date=as_of_date, inputs=data.model_dump(mode="json"), result=full_result(data).model_dump(mode="json"), saved_by=by)
     session.add(row)
     session.flush()
     session.refresh(row)
@@ -168,8 +172,9 @@ def checked_calculation(session: Session, calculation_id: uuid.UUID) -> CheckedC
     row = session.get(ImpactCalculation, calculation_id)
     if row is None:
         raise NotFound("ARP has no such calculation.")
-    again = calculate(CalculationInput.model_validate(row.inputs))
-    result = ImpactResult.model_validate({**row.result, "derived": again.derived})
+    data = CalculationInput.model_validate(row.inputs)
+    again = full_result(data) if row.result.get("estimates") else FullResult(**calculate(data).model_dump())
+    result = FullResult.model_validate({**row.result, "derived": again.derived})
     today = {b.security_id: b for b in again.bonds}
     for bond in (b for b in result.bonds if b.security_id in today):
         bond.doubtful, bond.share_open = today[bond.security_id].doubtful, today[bond.security_id].share_open

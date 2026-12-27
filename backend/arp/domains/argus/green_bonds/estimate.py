@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 from arp.domains.argus.green_bonds.calculation import calculate, counted_figures, held_part
 from arp.domains.argus.green_bonds.checks import doubts
 from arp.domains.argus.green_bonds.financed_share import share_open
-from arp.domains.argus.green_bonds.model import CalculationInput, Figure, ImpactStage, Pool
+from arp.domains.argus.green_bonds.model import CalculationInput, Figure, ImpactResult, ImpactStage, Pool
 from arp.domains.argus.green_bonds.reference_factors import ELECTRICITY, LIFE_CYCLE, LIFE_CYCLE_UNKNOWN, SAVED_HEAT, UNKNOWN_PLACE
 from arp.domains.argus.green_bonds.stages import stage_parts
 
@@ -58,6 +58,10 @@ class Method(BaseModel):
 
 REPORTED = Method(name="As reported", reference="reported", life_cycle=False, saved_heat=1e9, rebound=0, count_expected=True, count_open_points=True,
                   measured=1, modelled=1, not_recalculated=1, unclear=1)
+
+BANK = Method(name="Development-bank factors", reference="combined_margin", life_cycle=False, rebound=0, measured=1, modelled=1, not_recalculated=1, unclear=1)
+STRICT = Method(name="Strict", unknown_place=100, rebound=0.70, measured=0.73, modelled=0.73, not_recalculated=0.73, unclear=0.73)
+SAVED = (Method(), BANK, STRICT)  # saved with every result, the standard first
 
 
 class EstimateLine(BaseModel):
@@ -221,3 +225,31 @@ def estimate(lines: list[EstimateLine], volume_eur: float, method: Method | None
     total = sum(tonnes for _, tonnes in done)
     return EstimateResult(method=method, reported=sum(line.reported for line in lines), estimate=total, per_million=total / volume_eur * 1e6,
                           taken_off=taken_off, lines=done)
+
+
+class SavedEstimate(BaseModel):
+    """An estimate as it is saved beside the reported total of a result."""
+
+    method: Method
+    amount: float = Field(description="Tonnes a year.")
+    per_million: float
+    taken_off: dict[Step, float] = Field(description="Tonnes each step takes off, in the order of the steps.")
+    by_bond: dict[str, float] = Field(description="Bond -> tonnes a year, for the bonds with a counted figure.")
+
+
+class FullResult(ImpactResult):
+    """What is saved and released: the result with its estimates."""
+
+    estimates: list[SavedEstimate] = Field(default=[], description="The standard method first. Empty for a result saved before there were estimates.")
+
+
+def full_result(data: CalculationInput) -> FullResult:
+    lines = estimate_lines(data)
+    return FullResult(**calculate(data).model_dump(), estimates=[_to_save(estimate(lines, data.volume_eur, method)) for method in SAVED])
+
+
+def _to_save(found: EstimateResult) -> SavedEstimate:
+    by_bond: dict[str, float] = defaultdict(float)
+    for line, tonnes in found.lines:
+        by_bond[line.security_id] += tonnes
+    return SavedEstimate(method=found.method, amount=found.estimate, per_million=found.per_million, taken_off=found.taken_off, by_bond=by_bond)

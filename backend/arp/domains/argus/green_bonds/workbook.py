@@ -18,6 +18,7 @@ from arp.domains.argus.green_bonds.bond_checks import BondCheck
 from arp.domains.argus.green_bonds.calculation import calculate, counted_figures, not_counted
 from arp.domains.argus.green_bonds.checks import MILLION, doubts
 from arp.domains.argus.green_bonds.criteria import PROFILE_ONLY
+from arp.domains.argus.green_bonds.estimate import FullResult, Step
 from arp.domains.argus.green_bonds.financed_share import said
 from arp.domains.argus.green_bonds.model import (
     MEASURES,
@@ -71,6 +72,8 @@ GAR = {"climate": "Climate criterion met, with proof", "enabling": "Of it enabli
 GAR_PARTS = set(GAR) - {"dnsh", "safeguards"}
 PROOF = {"confirmed": "Confirmed by a reviewer", "evidenced": "Shown in the report", "claimed": "Only claimed", "open": "Not stated", "below": "Below the limit", "no_activity": "No activity"}
 TAXONOMY = {"ISIN": (16, TEXT), "Bond": (32, TEXT), **{name: (18, PART if key in GAR_PARTS else TEXT) for key, name in GAR.items()}}
+ESTIMATE = {"ISIN": (16, TEXT), "Bond": (32, TEXT), "Reported, t a year": (18, TONNES)}  # then one column for each setting
+STEP_NAMES: dict[Step, str] = {"operating": "Not in operation yet", "open_points": "Open points", "reference": "Lower public reference", "life_cycle": "Emissions of the plants", "rebound": "Rebound", "uncertainty": "Uncertainty"}
 SUMMARY = ["Measure", "Held part", "Per EUR 1 million of the portfolio", "Bonds with a figure", "ARP: held part", "Difference to ARP"]
 NOTES = [
     "Held part = reported value x financed part x allocated part x nominal held in EUR / amount the figure relates to in EUR. Where the bonds of a report raised more than that amount, their proceeds take its place: together they get at most the whole figure.",
@@ -99,6 +102,10 @@ def workbook(data: CalculationInput, result: ImpactResult, more: BondSheets | No
     _table(book.create_sheet("Figures"), FIGURES, figures)
     if result.stages:
         _table(book.create_sheet("Stages"), STAGES, ([STAGE_NAMES[s.stage], s.bond, s.label, s.amount, s.part, s.why, s.document, s.page, s.quote] for s in result.stages))
+    if isinstance(result, FullResult) and result.estimates:
+        settings = {e.method.name: (24, TONNES) for e in result.estimates}
+        _table(book.create_sheet("Estimate"), ESTIMATE | settings, _estimate(result, len(settings)))
+        _table(book.create_sheet("Estimate steps"), {"Taken off, t a year": (28, TEXT)} | settings, ([name, *(e.taken_off[step] for e in result.estimates)] for step, name in STEP_NAMES.items()))
     if result.goal_figures:
         _table(book.create_sheet("Other goals"), OTHER_GOALS, (
             [GOALS[f.measure], f.bond, f.label, KINDS[f.kind], f.stated, f.years, f.amount, f.document, f.page] for f in sorted(result.goal_figures, key=lambda f: list(GOALS).index(f.measure))))
@@ -111,6 +118,13 @@ def workbook(data: CalculationInput, result: ImpactResult, more: BondSheets | No
     out = io.BytesIO()
     book.save(out)
     return out.getvalue()
+
+
+def _estimate(result: FullResult, settings: int) -> Iterator[list[object]]:
+    counted = [b for b in result.bonds if "ghg_avoided" in b.measures]
+    for b in counted:
+        yield [b.isin or b.security_id, b.name, b.measures["ghg_avoided"].amount, *(e.by_bond.get(b.security_id, 0.0) for e in result.estimates)]
+    yield ["Total", None, *(_Formula(f"=SUM({c}2:{c}{len(counted) + 1})") for c in map(get_column_letter, range(3, 4 + settings)))]
 
 
 def _taxonomy(profile: TaxonomyProfile | None) -> list[object]:

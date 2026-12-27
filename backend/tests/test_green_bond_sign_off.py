@@ -80,7 +80,7 @@ def test_a_result_is_released_only_when_people_have_confirmed_everything_behind_
     first = _save(loaded)
     _as("ben", "approver")
     missing = loaded.get(f"{API}/calculations/{first}/release").json()["missing"]
-    assert [m.split(" ")[0] for m in missing] == ["A", "For", "Kind"] and "95 % are needed" in missing[0]
+    assert [m.split(" ")[0] for m in missing] == ["A", "For", "Nobody", "Kind"] and "95 % are needed" in missing[0]
     refused = loaded.post(f"{API}/calculations/{first}/release")
     assert refused.status_code == 422 and missing[0] in refused.json()["detail"]
 
@@ -88,7 +88,7 @@ def test_a_result_is_released_only_when_people_have_confirmed_everything_behind_
     service.import_package(_dated(), "ana")
     [figure] = loaded.get(f"{API}/figures", params=LIST).json()["figures"]
     loaded.post(f"{API}/figures/{figure['figure_id']}/check", json={})
-    assert len(loaded.get(f"{API}/calculations/{first}/release").json()["missing"]) == 1  # the saved result still holds the unconfirmed figure
+    assert len(loaded.get(f"{API}/calculations/{first}/release").json()["missing"]) == 2  # the saved result still holds the unconfirmed figure
 
     _as("ana", "analyst")
     second = _save(loaded)

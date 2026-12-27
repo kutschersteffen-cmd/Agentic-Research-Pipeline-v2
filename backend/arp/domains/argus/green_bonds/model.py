@@ -103,6 +103,7 @@ class CalculationInput(BaseModel):
     positions: list[Position]
     pools: dict[str, Pool]
     rules: Rules = Rules()
+    report_dates: dict[str, str] = Field(default={}, description="Document -> its date when the result was saved; for the reports, not the calculation.")
 
 
 class MeasureOfBond(BaseModel):

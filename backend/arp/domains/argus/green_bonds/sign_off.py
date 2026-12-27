@@ -16,6 +16,7 @@ from arp.domains.argus.green_bonds.bond_checks import BondCheck, ChecksOfBond, C
 from arp.domains.argus.green_bonds.exclusions import Exclusions
 from arp.domains.argus.green_bonds.model import CalculationInput, ImpactResult, Pool
 from arp.domains.argus.green_bonds.package import DocumentEntry
+from arp.domains.argus.green_bonds.statements import quoted
 from arp.domains.argus.green_bonds.taxonomy import TaxonomyProfile, taxonomy
 from arp.domains.argus.green_bonds.workbook import BondSheets
 from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
@@ -89,6 +90,9 @@ def missing_for_release(session: Session, row: ImpactCalculation) -> list[str]:
     waiting = sum(any(link.pool.pool_id == pool_id and not link.confirmed_by for link in links.get(bond, [])) for bond, pool_id in counted.items())
     if waiting:
         missing.append(f"For {waiting} of {len(counted)} counted bonds nobody has confirmed that the report belongs to the bond")
+    shown = [f for _, _, f in quoted(data)]
+    if unseen := sum(not f.confirmed_by for f in shown):
+        missing.append(f"Nobody has compared {unseen} of {len(shown)} figures and quotes from the reports of the largest positions with their page")
     documents = {f.document for pool in pools.values() for f in pool.figures} - set(documents_of(session, pools))
     if documents:
         missing.append(f"Kind and date are missing for {len(documents)} {'document' if len(documents) == 1 else 'documents'}")

@@ -962,6 +962,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/green-bonds/calculations/{calculation_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report
+         * @description The report for investors about a saved result, as one HTML file. It is marked as a draft until the result is released.
+         */
+        get: operations["get_report_api_argus_green_bonds_calculations__calculation_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/green-bonds/changes": {
         parameters: {
             query?: never;
@@ -27040,7 +27060,8 @@ export interface components {
         };
         /**
          * ToCheck
-         * @description The counted figures of a list: avoided CO2 first, by tonnes, then the other measures.
+         * @description The counted figures of a list: avoided CO2 first, by tonnes, then the other measures. Last what the investor report shows
+         *     from the reports of the largest positions beyond that; it adds nothing to the result.
          */
         ToCheck: {
             /**
@@ -27213,6 +27234,171 @@ export interface components {
              * @description Per cent of the allocated proceeds; null when the report names such costs but not their part.
              */
             share: number | null;
+        };
+        /**
+         * FullResult
+         * @description What is saved and released: the result with its estimates.
+         */
+        FullResult: {
+            /** As Of Date */
+            as_of_date: string;
+            /** Bonds */
+            bonds: components["schemas"]["BondResult"][];
+            /** By Level */
+            by_level: components["schemas"]["LevelTotal"][];
+            /** By State */
+            by_state: components["schemas"]["StateCount"][];
+            /**
+             * Derived
+             * @description Avoided CO2 a year that is no plain yearly figure of the financed part; in no total.
+             * @default []
+             */
+            derived: components["schemas"]["DerivedFigure"][];
+            /**
+             * Estimates
+             * @description The standard method first. Empty for a result saved before there were estimates.
+             * @default []
+             */
+            estimates: components["schemas"]["SavedEstimate"][];
+            /**
+             * Goal Figures
+             * @description What the reports measure for other goals than CO2.
+             * @default []
+             */
+            goal_figures: components["schemas"]["GoalFigure"][];
+            /**
+             * Goals
+             * @description What the proceeds are for, the largest part first.
+             * @default []
+             */
+            goals: components["schemas"]["GoalShare"][];
+            /** Portfolio */
+            portfolio: string;
+            /** Portfolio Id */
+            portfolio_id: string;
+            /** Regions */
+            regions: components["schemas"]["PortfolioPart"][];
+            rules: components["schemas"]["Rules"];
+            /**
+             * Stages
+             * @description The avoided CO2 of the total by whether it has happened.
+             * @default []
+             */
+            stages: components["schemas"]["StageLine"][];
+            /** Totals */
+            totals: {
+                [key: string]: components["schemas"]["Total"];
+            };
+            /** Uses */
+            uses: components["schemas"]["PortfolioPart"][];
+            /** Volume Eur */
+            volume_eur: number;
+        };
+        /**
+         * Method
+         * @description The settings of the estimate. The defaults are the standard method; every one of them can be calibrated.
+         */
+        Method: {
+            /**
+             * Count Expected
+             * @description Whether projects that do not run yet count.
+             * @default false
+             */
+            count_expected: boolean;
+            /**
+             * Count Open Points
+             * @description Whether figures with an open point count.
+             * @default false
+             */
+            count_open_points: boolean;
+            /**
+             * Life Cycle
+             * @description Whether the emissions of building and running the plant are taken off.
+             * @default true
+             */
+            life_cycle: boolean;
+            /**
+             * Measured
+             * @description Recalculated from measured output: uncertainty of 10 to 30 %.
+             * @default 0.94
+             */
+            measured: number;
+            /**
+             * Modelled
+             * @description Recalculated from modelled or mixed output: 30 to 50 %.
+             * @default 0.89
+             */
+            modelled: number;
+            /**
+             * Name
+             * @default Standard
+             */
+            name: string;
+            /**
+             * Not Recalculated
+             * @description No output to recalculate from: 50 to 100 %.
+             * @default 0.82
+             */
+            not_recalculated: number;
+            /**
+             * Rebound
+             * @description Part of a saving that is used up again, for buildings and efficiency.
+             * @default 0.3
+             */
+            rebound: number;
+            /**
+             * Reference
+             * @description What a kWh of clean electricity replaces.
+             * @default lower_of
+             * @enum {string}
+             */
+            reference: "reported" | "combined_margin" | "grid_average" | "lower_of";
+            /**
+             * Saved Heat
+             * @description Highest g CO2e believed for a saved kWh.
+             * @default 202
+             */
+            saved_heat: number;
+            /**
+             * Unclear
+             * @description No output, and the report leaves the stage open: more than 100 %.
+             * @default 0.73
+             */
+            unclear: number;
+            /**
+             * Unknown Place
+             * @description g CO2e per kWh where the report names no country.
+             * @default 191
+             */
+            unknown_place: number;
+        };
+        /**
+         * SavedEstimate
+         * @description An estimate as it is saved beside the reported total of a result.
+         */
+        SavedEstimate: {
+            /**
+             * Amount
+             * @description Tonnes a year.
+             */
+            amount: number;
+            /**
+             * By Bond
+             * @description Bond -> tonnes a year, for the bonds with a counted figure.
+             */
+            by_bond: {
+                [key: string]: number;
+            };
+            method: components["schemas"]["Method"];
+            /** Per Million */
+            per_million: number;
+            /**
+             * Taken Off
+             * @description Tonnes each step takes off, in the order of the steps.
+             */
+            taken_off: {
+                [key: string]: number;
+            };
         };
         /** ExclusionRow */
         ExclusionRow: {
@@ -27701,7 +27887,7 @@ export interface components {
             released_at?: string | null;
             /** Released By */
             released_by?: string | null;
-            result: components["schemas"]["ImpactResult"];
+            result: components["schemas"]["FullResult"];
             /**
              * Same Again
              * @description Calculating again from the saved inputs gives exactly the saved result, lines beside the total and doubts aside.
@@ -48168,6 +48354,35 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_argus_green_bonds_calculations__calculation_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

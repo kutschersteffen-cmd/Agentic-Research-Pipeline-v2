@@ -72,6 +72,7 @@ export const impactApi = {
 export const fileUrl = {
   workbook: (portfolio: string, day: string) => `${API_BASE}/api/argus/green-bonds/impact/workbook?${new URLSearchParams({ portfolio_id: portfolio, as_of_date: day })}`,
   auditPackage: (calculationId: string) => `${API_BASE}/api/argus/green-bonds/calculations/${calculationId}/package`,
+  investorReport: (calculationId: string) => `${API_BASE}/api/argus/green-bonds/calculations/${calculationId}/report`,
 };
 
 /** A stored report; `PdfPageView` asks for its pages under this address. */
