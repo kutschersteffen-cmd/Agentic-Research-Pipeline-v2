@@ -1,5 +1,5 @@
 """Theme Radar signal store, slice b (spec theme-radar-signal-store): fetcher retries, failed_requests,
-transport injection, SEC 10 req/s rate limit, RSS User-Agent, and parsing parity (AC-14 through AC-20c)."""
+transport injection, SEC rate limit, RSS User-Agent, and parsing parity (AC-14 through AC-20c)."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from arp.emerging_themes.ingestion.edgar_fts import EdgarFullTextSearchSource
 from arp.emerging_themes.ingestion.gdelt import GdeltSource
 from arp.emerging_themes.ingestion.regulatory_rss import RegulatoryRssSource
 from arp.emerging_themes.scheduler import default_sources
+from arp.platform import sec_client
 
 pytestmark = pytest.mark.usefixtures("offline_dns")  # the RSS source guards its fetches with the SSRF hook
 SINCE = datetime(2026, 11, 1, tzinfo=UTC)
@@ -140,20 +141,20 @@ async def test_ac17_unpatched_retry_delays_wait_1s_then_2s():
     assert source.failed_requests == 0
 
 
-async def test_ac18_edgar_rate_limited_to_10_req_per_second(zero_retry_delays):
+async def test_ac18_edgar_asks_sec_once_a_second(zero_retry_delays, monkeypatch):
+    monkeypatch.setattr(sec_client, "sleep", asyncio.sleep)  # really wait here
+    monkeypatch.setattr(sec_client, "_limiter", sec_client._Limiter())  # without the turns other tests booked
     starts: list[float] = []
 
     def handler(_request: httpx.Request) -> httpx.Response:
         starts.append(time.monotonic())
         return httpx.Response(200, json={"hits": {"hits": []}})
 
-    terms = [f"term_{i}" for i in range(25)]
-    source = EdgarFullTextSearchSource(UA, query_terms=terms, transport=httpx.MockTransport(handler))
+    source = EdgarFullTextSearchSource(UA, query_terms=[f"term_{i}" for i in range(4)], transport=httpx.MockTransport(handler))
     await source.fetch(SINCE)
 
-    assert len(starts) == 25
-    for i in range(len(starts) - 10):
-        assert starts[i + 10] - starts[i] >= 0.99
+    assert len(starts) == 4
+    assert starts[-1] - starts[0] >= 3
 
 
 async def test_ac19_default_sources_send_edgar_user_agent_for_edgar_and_rss(zero_retry_delays):
@@ -177,16 +178,16 @@ async def test_ac19_default_sources_send_edgar_user_agent_for_edgar_and_rss(zero
 
 
 async def test_ac19b_concurrent_edgar_and_sec_rss_share_rate_limiter(zero_retry_delays, monkeypatch):
-    # Record when the limiter lets each call through (B6-09), not when the handler runs: on a busy runner the handler can be
-    # delayed, which shortens the gap seen between two handler clocks while the limiter kept its 0.1 s.
+    # The start the limiter books for each call (B6-09), not when the handler runs: tests don't wait, and a busy runner delays.
     grants: list[float] = []
-    wait_for_slot = ingestion_base._wait_for_sec_slot
+    reserve = sec_client._limiter.reserve
 
-    async def spy() -> None:
-        await wait_for_slot()
-        grants.append(ingestion_base._sec_last_start)  # set inside the limiter's lock; no other call runs before this line
+    def spy() -> float:
+        wait = reserve()
+        grants.append(sec_client._limiter._starts[-1])
+        return wait
 
-    monkeypatch.setattr(ingestion_base, "_wait_for_sec_slot", spy)
+    monkeypatch.setattr(sec_client._limiter, "reserve", spy)
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == "efts.sec.gov":
@@ -205,7 +206,7 @@ async def test_ac19b_concurrent_edgar_and_sec_rss_share_rate_limiter(zero_retry_
 
     assert len(grants) == 10
     for prev, curr in zip(grants, grants[1:], strict=False):
-        assert curr - prev >= 0.099  # the limiter spaces calls 0.1 s; 1 ms for the event loop's timer resolution
+        assert curr - prev >= 1  # one a second, the limit every SEC request of ARP shares
 
 
 async def test_ac20_gdelt_parsing_unchanged(zero_retry_delays):
