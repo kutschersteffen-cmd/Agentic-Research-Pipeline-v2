@@ -11,7 +11,7 @@ from typer.testing import CliRunner
 from arp import grounding
 from arp.cli import app
 from arp.config import get_settings
-from arp.risk_view.section import find_risk_section
+from arp.ingestion.risk_section import find_risk_section
 from arp.risk_view.view import THEMES
 
 R1 = "Our business depends on construction activity in our markets"

@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import csv
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
+from uuid import UUID
 
 import typer
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
 
 from arp.config import get_settings
 from arp.db.session import require_dsn
@@ -222,18 +224,13 @@ def companies_load_sec(
     import asyncio
 
     from arp.cli._shared import _xbrl_source
-    from arp.db.company_view import resolve_ref
     from arp.db.session import transaction
     from arp.domains.data_hub.public import sec_load, sec_run
     from arp.platform.sec_client import SecRefused
 
     dsn, source = require_dsn(get_settings()), _xbrl_source()
     with transaction(dsn) as session:
-        ids = {ref: resolve_ref(session, ref) for ref in company}
-        if unknown := [ref for ref, company_id in ids.items() if company_id is None]:
-            typer.echo(f"unknown company {', '.join(unknown)}", err=True)
-            raise typer.Exit(1)
-        companies = sec_load.companies(session, ids.values())
+        companies = sec_load.companies(session, _company_ids(session, company))
     outcomes, refused = [], ""
     try:
         for outcome in sec_run.run(companies, lambda cik: asyncio.run(source.fetch_company_facts(cik)), lambda: transaction(dsn), store=dry_run is None):
@@ -257,6 +254,60 @@ def companies_load_sec(
         typer.echo(f"stopped after {len(outcomes)} of {len(companies)} companies: {refused}", err=True)
     if failed or refused:
         raise typer.Exit(1)
+
+
+@companies_app.command("load-filings")
+def companies_load_filings(
+    company: list[str] = typer.Option([], "--company", help="A company: a UUID or SCHEME:value. Repeatable; default every company with an SEC number."),
+    portfolio: list[str] = typer.Option([], "--portfolio", help="Only companies this portfolio holds. Repeatable."),
+    texts: bool = typer.Option(False, "--texts", help="Also keep the narrative sections of the newest annual report."),
+    since: datetime = typer.Option("2024-01-01", "--since", formats=["%Y-%m-%d"], help="Keep the filings from this day on."),
+) -> None:
+    """Keeps the list of each company's filings with SEC and, with --texts, the business, risk, legal and management sections of its newest
+    annual report. Safe to repeat: an annual report already kept is not read again."""
+    import asyncio
+
+    import httpx
+    from lxml.etree import ParserError
+
+    from arp.cli._shared import _edgar_source
+    from arp.db.session import transaction
+    from arp.domains.data_hub.public import held_companies, sec_library, sec_load
+    from arp.platform.sec_client import SecRefused
+
+    dsn, source = require_dsn(get_settings()), _edgar_source()
+    with transaction(dsn) as session:
+        companies = sec_load.companies(session, _company_ids(session, company))
+    if portfolio:
+        today = date.today().isoformat()
+        held = held_companies(dsn, [today], portfolio)[today].companies
+        companies = [c for c in companies if str(c.id) in held]
+    failed = 0
+    for done, c in enumerate(companies, 1):
+        try:
+            count, read = asyncio.run(sec_library.load(dsn, source, c.cik, since=since.date(), texts=texts))
+        except SecRefused as exc:
+            typer.echo(f"stopped after {done - 1} of {len(companies)} companies: {exc}", err=True)
+            raise typer.Exit(1) from None
+        except (httpx.HTTPError, ValueError, ParserError) as exc:  # the last two: an answer or a filing that cannot be read, such as an empty one
+            failed += 1
+            typer.echo(f"{c.name}: failed: {type(exc).__name__}: {exc}")
+            continue
+        missing = ", ".join(f"{s.name} {s.status}" for s in read if s.status != "found")
+        typer.echo(f"{c.name}: {count} filings" + (f"; {missing}" if missing else ""))
+    typer.echo(f"{len(companies)} companies, {failed} failed")
+    if failed:
+        raise typer.Exit(1)
+
+
+def _company_ids(session: Session, refs: list[str]) -> list[UUID]:
+    from arp.db.company_view import resolve_ref
+
+    ids = {ref: resolve_ref(session, ref) for ref in refs}
+    if unknown := [ref for ref, company_id in ids.items() if company_id is None]:
+        typer.echo(f"unknown company {', '.join(unknown)}", err=True)
+        raise typer.Exit(1)
+    return list(ids.values())
 
 
 def _ratings_on(closed_fields: set[str]) -> list[str]:
