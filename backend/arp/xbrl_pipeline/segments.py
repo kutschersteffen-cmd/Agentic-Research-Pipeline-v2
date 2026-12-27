@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 
 from arp.ingestion.esef import DimFact, parse_ixbrl_dimensional
 from arp.ingestion.xbrl import CAPEX_TAGS, REVENUE_TAGS, RND_TAGS, _full_year
+from arp.ingestion.xbrl_models import fiscal_year_of
 from arp.storage.xbrl_models import Market, SegmentRow
 from arp.storage.xbrl_store import XbrlStore
 from arp.xbrl_pipeline.required import IFRS_CAPEX_TAGS, IFRS_REVENUE_TAGS
@@ -73,7 +74,7 @@ def _reconciling(dim_facts: list[DimFact], concept: str, year: int) -> float:
     by_member: dict[str, float] = {}
     for f in dim_facts:
         m = f.dims.get("srt:ConsolidationItemsAxis")
-        if (f.concept == concept and len(f.dims) == 1 and m in _RECONCILING and int(f.period_end[:4]) == year
+        if (f.concept == concept and len(f.dims) == 1 and m in _RECONCILING and fiscal_year_of(f.period_end) == year
                 and f.period_start and _full_year({"start": f.period_start, "end": f.period_end})):
             by_member.setdefault(m, -abs(f.value) if m in _ELIMINATIONS else f.value)
     return sum(by_member.values())
@@ -96,11 +97,11 @@ def build_segments(dim_facts: list[DimFact], totals: dict[tuple[str, int], float
     if not any(kept.values()):
         return []
     # one year per filing, so product and geography rows never disagree with segment rows
-    year = fiscal_year or max(int(f.period_end[:4]) for f in kept["segment"] or sum(kept.values(), []))
+    year = fiscal_year or max(fiscal_year_of(f.period_end) for f in kept["segment"] or sum(kept.values(), []))
     metrics = SEC_METRICS if market == "sec" else ESEF_METRICS
     rows = []
     for kind, axis in AXES[market].items():
-        facts = [f for f in kept[kind] if int(f.period_end[:4]) == year]
+        facts = [f for f in kept[kind] if fiscal_year_of(f.period_end) == year]
         for metric, concepts in metrics if kind == "segment" else metrics[:1]:  # revenue only off-segment
             for concept in concepts:
                 groups: dict[str | None, dict[str, DimFact]] = {}
@@ -180,7 +181,7 @@ def sec_segments(xhtml: bytes, *, company_id: str, accession: str | None,
     totals: dict[tuple[str, int], float] = {}
     for f in facts:
         if f.period_start and _full_year({"start": f.period_start, "end": f.period_end}):
-            totals.setdefault((f.concept, int(f.period_end[:4])), f.value)
+            totals.setdefault((f.concept, fiscal_year_of(f.period_end)), f.value)
     us, ifrs = (build_segments(dim_facts, totals, market=m, company_id=company_id, accession=accession)
                 for m in ("sec", "esef"))
     win, rows = ("esef", ifrs) if len(ifrs) > len(us) else ("sec", us)

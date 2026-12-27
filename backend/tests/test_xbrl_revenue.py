@@ -10,7 +10,9 @@ from arp.ingestion.xbrl import XbrlFactSource
 from arp.ingestion.xbrl_models import fiscal_year_of
 from arp.ingestion.xbrl_revenue import annual_revenue, quarter_revenue, total_tag
 from arp.storage.xbrl_models import FactRow
+from arp.xbrl_pipeline.esef_json import dimensional_facts, flatten_xbrl_json
 from arp.xbrl_pipeline.required import resolve_required, resolve_required_esef
+from arp.xbrl_pipeline.segments import build_segments
 
 EX = "RevenueFromContractWithCustomerExcludingAssessedTax"
 INC = "RevenueFromContractWithCustomerIncludingAssessedTax"
@@ -106,3 +108,14 @@ def test_an_esef_report_keeps_two_years_that_end_in_one_calendar_year_apart():
     rows = [FactRow(**row, value=v, period_start=s, period_end=e) for v, s, e in ((1.0, "2022-01-03", "2023-01-01"), (2.0, "2023-01-02", "2023-12-31"))]
     found = [(r.fiscal_year, r.value) for r in resolve_required_esef(rows, company_id="x", lei="lei") if r.metric == "revenue"]
     assert found == [(2022, 1.0), (2023, 2.0)]
+
+
+def test_esef_segments_find_the_total_of_a_year_that_ends_on_the_first_of_january():
+    base = {"concept": "ifrs-full:Revenue", "entity": "scheme:lei", "period": "2022-01-03T00:00:00/2023-01-02T00:00:00", "unit": "iso4217:EUR"}
+    axis = "ifrs-full:SegmentsAxis"
+    parts = [(100, {}), (60, {axis: "x:NorthMember"}), (40, {axis: "x:SouthMember"})]
+    doc = {"facts": {f"f{i}": {"value": str(v), "decimals": 0, "dimensions": base | dims} for i, (v, dims) in enumerate(parts)}}
+    rows, _ = flatten_xbrl_json(doc, company_id="x", lei="lei", source_sha="s", filing={})
+    totals = {(r.tag_id, r.fiscal_year): r.value for r in rows}
+    segments = build_segments(dimensional_facts(doc)[0], totals, market="esef", company_id="x", accession=None)
+    assert [(s.fiscal_year, s.member, s.value, s.sum_matches_total) for s in segments] == [(2022, "x:NorthMember", 60, True), (2022, "x:SouthMember", 40, True)]
