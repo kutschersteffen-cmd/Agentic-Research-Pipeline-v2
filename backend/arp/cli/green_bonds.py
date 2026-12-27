@@ -10,10 +10,13 @@ from pydantic import ValidationError
 
 from arp.cli._shared import _run_store, cli_principal
 from arp.config import get_settings
+from arp.db.session import transaction
 from arp.discovery.site_finder import build_web_search_client
 from arp.domains.argus.green_bonds import service
+from arp.domains.argus.green_bonds.estimate import Method, estimate, estimate_lines
 from arp.domains.argus.green_bonds.model import Rules
 from arp.domains.argus.green_bonds.package import Package
+from arp.domains.argus.green_bonds.reading import calculation_input
 from arp.domains.argus.green_bonds.report_search import search_reports
 from arp.domains.argus.projects.store import ProjectError
 
@@ -63,6 +66,25 @@ def calculate_cmd(
     for measure, total in result.totals.items():
         typer.echo(f"{measure:<16}{total.amount:>14,.2f}{total.per_million:>10.2f} per EUR 1 million  {total.bonds:>4} bonds  "
                    f"covered {total.covered_low:.1%} to {total.covered_high:.1%}")
+
+
+@green_bonds_app.command("estimate")
+def estimate_cmd(
+    portfolio_id: str, as_of_date: str,
+    method: str = typer.Option("{}", "--method", help='Settings that differ from the standard, as JSON, such as {"rebound": 0.1}.'),
+) -> None:
+    """Prints the conservative estimate of the avoided CO2 beside the reported total, step by step."""
+    try:
+        settings = Method.model_validate_json(method)
+        with transaction() as session:
+            data = calculation_input(session, portfolio_id, as_of_date)
+    except (ValidationError, ProjectError) as error:
+        raise _fail(str(error)) from error
+    result = estimate(estimate_lines(data), data.volume_eur, settings)
+    typer.echo(f"reported {result.reported:,.0f} t a year")
+    for step, tonnes in result.taken_off.items():
+        typer.echo(f"  {step:<14}{-tonnes:>12,.0f}")
+    typer.echo(f"{settings.name}: {result.estimate:,.0f} t a year, {result.per_million:.1f} per EUR 1 million")
 
 
 def _reports() -> Path:

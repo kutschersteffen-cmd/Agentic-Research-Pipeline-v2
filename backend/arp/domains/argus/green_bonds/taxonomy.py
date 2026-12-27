@@ -34,6 +34,7 @@ class ActivityRule(BaseModel, frozen=True):
 
 RULES = {r.code: r for r in (
     ActivityRule(code="CCM 1.3", name="Forest management", asks="Forest plan for ten years and a climate benefit analysis"),
+    ActivityRule(code="CCM 3.3", name="Zero-emission vehicles, production", asks="No CO2 from the vehicle itself", role="enabling"),
     ActivityRule(code="CCM 3.7", name="Cement", asks="At most 0.469 t CO2 for each t of cement", role="transitional"),
     ActivityRule(code="CCM 3.8", name="Aluminium", asks="Recycled, or below the limits for CO2 and electricity", role="transitional"),
     ActivityRule(code="CCM 3.18", name="Car components", asks="Essential for the environmental performance of zero-emission vehicles", role="enabling"),
@@ -51,6 +52,7 @@ RULES = {r.code: r for r in (
     ActivityRule(code="CCM 5.5/5.9", name="Collection and recovery of waste", asks="Collected separately, at least 50 % recovered"),
     ActivityRule(code="CCM 6.1", name="Passenger rail", asks="No CO2 from the train itself"),
     ActivityRule(code="CCM 6.5", name="Cars", asks="At most 50 g CO2 for each km until 2025, then none"),
+    ActivityRule(code="CCM 6.14", name="Rail infrastructure", asks="Electrified, or for trains without CO2", role="enabling"),
     ActivityRule(code="CCM 6.15", name="Charging points", asks="The technology itself", role="enabling", by_name=True),
     ActivityRule(code="CCM 6.x", name="Transport, vehicle not named", asks="No CO2 from the vehicle, or below its limit"),
     ActivityRule(code="CCM 7.1/7.7", name="New and existing buildings", asks="Energy class A, best 15 % or 10 % below the nearly zero-energy standard"),
