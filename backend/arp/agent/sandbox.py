@@ -21,7 +21,7 @@ from sqlalchemy import text
 
 from arp.config import Settings, get_settings
 from arp.core.auth import Principal
-from arp.core.valuation import value_company
+from arp.core.valuation.company_value import value_company
 from arp.db.engine import get_engine
 from arp.db.session import require_dsn
 from arp.db.strata_dataset import shown_ids, shown_json, stored_args

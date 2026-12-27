@@ -8,7 +8,8 @@ from arp.api.auth import current_user
 from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.core.auth import Principal
-from arp.core.valuation import ValueCompanyRequest, ValueCompanyResponse, value_company
+from arp.core.valuation.company_value import ValueCompanyResponse, value_company
+from arp.core.valuation.request import ValueCompanyRequest
 from arp.domains.rd_lab.public import QueryThemeGraphResponse
 from arp.platform.semantic import actions as act
 from arp.platform.semantic import company_query as cq

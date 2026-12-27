@@ -13,7 +13,8 @@ from pydantic import BaseModel, Field
 
 from arp.config import get_settings
 from arp.core.auth import Principal
-from arp.core.valuation import ValueCompanyRequest, value_company
+from arp.core.valuation.company_value import value_company
+from arp.core.valuation.request import ValueCompanyRequest
 from arp.db.strata_dataset import shown_json
 from arp.orchestration.step_inputs import (
     DocumentDiscovery,
