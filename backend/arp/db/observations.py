@@ -495,6 +495,12 @@ def _review_rank(status):
     return case((status.in_([FactStatus.APPROVED, FactStatus.EDITED]), 2), (status == FactStatus.AUTO_ACCEPTED, 1), else_=0)
 
 
+def close_facts(session: Session, fact_ids: list[int]) -> None:
+    """Ends current facts that another source's figure replaces; their history stays."""
+    session.execute(update(CompanyFact).where(CompanyFact.id.in_(fact_ids), CompanyFact.valid_to.is_(None))
+                    .values(valid_to=func.clock_timestamp()))
+
+
 def close_for_merge(session: Session, keep: UUID, drop: UUID) -> int:
     """Before `drop`'s facts move to `keep`: for each (field, period, basis) both have current, closes the one with the
     lower review rank (`keep`'s on a tie), so the better-reviewed fact stays and `uq_company_facts_current` holds.

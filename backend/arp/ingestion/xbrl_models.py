@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from pydantic import BaseModel, Field
 
+from arp.core.fiscal_year import fiscal_year_of  # noqa: F401 - the SEC and ESEF readers import it from here
 from arp.schemas.common import Citation, DocType
 
 
@@ -15,12 +16,6 @@ def _full_year(row: dict) -> bool:
         return True
     days = (date.fromisoformat(row["end"]) - date.fromisoformat(row["start"])).days
     return 350 <= days <= 380
-
-
-def fiscal_year_of(period_end: str) -> int:
-    """The fiscal year a period belongs to: the year it ends in. A 52/53-week year that ends in the first week of January
-    is the year before (Johnson & Johnson's 2022 ended on 2023-01-01)."""
-    return (date.fromisoformat(period_end[:10]) - timedelta(days=7)).year
 
 
 class FrozenFacts(BaseModel):
