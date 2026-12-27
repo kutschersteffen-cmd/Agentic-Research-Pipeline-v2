@@ -57,7 +57,7 @@
 .rs-watch th { white-space: nowrap; }
 .rs-watch :is(th, td):first-child { min-width: 200px; }
 .tb-page button.rs-cell { display: block; width: 100%; min-width: 130px; height: auto; margin: 0; padding: 6px 8px; border: 0; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; text-align: left; white-space: normal; }
-.tb-page button.rs-cell:hover { background: var(--arp-hover); }
+.tb-page button.rs-cell:hover:not(:disabled) { background: var(--arp-hover); filter: none; }
 .tb-page button.rs-cell[aria-pressed="true"] { background: var(--arp-sel); }
 .rs-amount-row { display: contents; }
 .rs-choices { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; }
