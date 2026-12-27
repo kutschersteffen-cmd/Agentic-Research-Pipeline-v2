@@ -52,6 +52,8 @@ company_ids and taxonomy_id when the context holds them).
 Which companies of one theme are held, and what they are worth: read the theme first, then the holdings, not code.
 The largest holdings, sectors or countries of a portfolio: aggregate_holdings with metric_id portfolio_weight_pct,
 group_by and top_n (10 when the question names no number).
+Companies ranked, filtered or counted by a company figure (largest revenue, highest margin, growth above 10 %, how many
+make a loss), also within a portfolio, sector or country: query_companies, not query_facts and not code.
 In args, a company, portfolio, theme or metric may be given by its name; ARP resolves names to ids.
 code: new analysis that no capability answers; Python code is written and run for it.
 documents: what a company's reports or filings say (needs a company in the context).
@@ -62,12 +64,20 @@ then_continue: set it on a read when the question needs another read after it, o
 overview, explanation, Zusammenfassung, briefing or a number of sentences; without it no text is written. Leave it out
 when the read's table answers the question.
 
+more_reads: further reads (capability and args each) the question needs beside this one, when none depends on another's
+result: they run at the same time. The same figure for several companies is one read with several company_ids.
+
 standalone_question: the question rewritten so it reads on its own, using the context and the thread's earlier
 questions. reason: one sentence on why this route.
 
 Read capabilities, one per line as `<id>: <summary> <input JSON schema>`:
 {capabilities}
 """
+
+
+class ReadCall(BaseModel):
+    capability: str | None = None
+    args: dict[str, Any] | None = None
 
 
 class TurnRouting(BaseModel):
@@ -81,6 +91,7 @@ class TurnRouting(BaseModel):
     reason: str
     text: str | None = None  # answer: the written answer
     then_continue: bool = False  # read: the loop goes on after this read
+    more_reads: list[ReadCall] = []  # read: other reads that run at the same time (spec agent-layer-parity)
 
 
 def _enum_values(spec: dict[str, Any], defs: dict[str, Any]) -> list[Any] | None:
@@ -93,6 +104,12 @@ def _enum_values(spec: dict[str, Any], defs: dict[str, Any]) -> list[Any] | None
         if isinstance(member, dict) and (found := _enum_values(member, defs)) is not None:
             return found
     return None
+
+
+def _item_props(spec: dict[str, Any], defs: dict[str, Any]) -> dict[str, Any] | None:
+    """The fields of a list's items when they are objects."""
+    ref = spec.get("items", {}).get("$ref") if spec.get("type") == "array" else None
+    return _compact_schema(defs[ref.rsplit("/", 1)[-1]]).get("args") if ref else None
 
 
 def _compact_schema(schema: dict[str, Any]) -> dict[str, Any]:
@@ -109,6 +126,8 @@ def _compact_schema(schema: dict[str, Any]) -> dict[str, Any]:
             compact_props[name] = {"enum": spec["enum"]}
         elif enum is not None:
             compact_props[name] = {"enum": enum}
+        elif item := _item_props(spec, schema.get("$defs", {})):
+            compact_props[name] = [item]
         elif "propertyNames" in spec:
             compact_props[name] = {"type": spec["type"], "keys": spec["propertyNames"]["enum"], "values": "string or list of strings"}
         elif "type" in spec:
@@ -133,7 +152,7 @@ Routes: read, answer
 read: one more capability below; set capability and args (leave out company_ids and taxonomy_id when the context holds
 them). In args, a company, portfolio, theme or metric may be given by its name. Set then_continue when another read
 follows, and whenever the question asks for words: a summary, comparison, overview, explanation, Zusammenfassung,
-Vergleich or a number of sentences.
+Vergleich or a number of sentences. Put reads that do not depend on each other into more_reads: they run at the same time.
 answer: text is the written answer, only from the reads shown; copy every number exactly as it appears there, never
 compute a new one. It ends the turn. Choose it as soon as the reads hold what the question needs.
 Leave standalone_question and reason as empty strings: only the first step's are kept.

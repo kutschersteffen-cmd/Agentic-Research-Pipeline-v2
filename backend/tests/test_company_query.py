@@ -1,0 +1,134 @@
+"""`query_companies`: rankings, thresholds, margins and growth over every company in scope (spec agent-layer-parity)."""
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from arp.core.auth import Principal
+from arp.platform.semantic import registry
+from arp.platform.semantic.company_query import QueryCompaniesRequest, query_companies
+from arp.platform.semantic.metrics import AggregationPolicy, MetricDef
+from arp.platform.semantic.ports import CompanyInfo, HoldingRow, StoredFact
+from arp.platform.semantic.query_engine import SemanticAccessError, SemanticQueryError, UnknownMetricError
+
+WHO = Principal(user_id="a", name="a", role="analyst", roles=["holdings_reader"])
+YEAR = datetime.now(UTC).year - 1
+A, B, C, D = (f"00000000-0000-0000-0000-00000000000{i}" for i in "1234")
+NAMES = {A: ("Alpha", "United States", "Information Technology"), B: ("Beta", "Germany", "Industrials"),
+         C: ("Gamma", "United States", "Industrials"), D: ("Delta", "Japan", None)}
+
+
+def metric(field_id: str, name: str) -> MetricDef:
+    return MetricDef(field_id=field_id, name=name, unit="USD million", aggregation_policy=AggregationPolicy.NON_ADDITIVE, source_kind="provider")
+
+
+def fact(cid: str, field: str, value: float, year: int = YEAR, *, basis="", unit="USD million", ends="12-31", tier="auto_accepted"):
+    return StoredFact(company_uuid=cid, field_id=field, period_end=f"{year}-{ends}", basis=basis, tier=tier, value=value,
+                      canonical_value=value, canonical_unit=unit, source=field.split(":")[1])
+
+
+class Fakes:
+    def __init__(self, facts):
+        self.stored = facts
+
+    def list_metrics(self):
+        return [metric("prov:a_sec:revenue", "Revenue"), metric("prov:b_other:revenue", "Revenue"), metric("prov:a_sec:net_income", "Net income")]
+
+    def overlays(self):
+        return []
+
+    def companies(self):
+        return [CompanyInfo(cid, *facts) for cid, facts in NAMES.items()]
+
+    def facts(self, company_uuids, field_ids, **_kw):
+        return [f for f in self.stored if f.field_id in field_ids and (company_uuids is None or f.company_uuid in company_uuids)]
+
+    def holdings(self, _portfolios, _as_of):
+        return [HoldingRow("p1", cid, "2026-06-30", mv, cid, {"sector": NAMES[cid][2], "country": NAMES[cid][1]}) for cid, mv in ((A, 75.0), (B, 25.0))]
+
+    def search(self, _query, _kind, _limit):
+        return []
+
+
+@pytest.fixture
+def ask(monkeypatch):
+    def run(facts, who=WHO, **request):
+        fakes = Fakes(facts)
+        monkeypatch.setattr(registry, "_adapters", {p: fakes for p in ("MetricSource", "EntityResolver", "FactSource", "HoldingsSource")})
+        return query_companies(QueryCompaniesRequest(**request), who)
+    return run
+
+
+REVENUE = [fact(A, "prov:a_sec:revenue", 100), fact(B, "prov:a_sec:revenue", 300), fact(C, "prov:a_sec:revenue", 200)]
+
+
+def names(out):
+    return [r["company"] for r in out.rows]
+
+
+def test_every_company_is_compared_before_the_cut(ask):
+    out = ask(REVENUE, columns=[{"metric": "sales"}], limit=1)  # a synonym
+    assert names(out) == ["Beta"]
+    assert (out.companies_in_scope, out.companies_matching, out.companies_without_value) == (4, 3, ["Delta"])
+    assert out.columns[0].total == 600 and out.columns[0].median == 200
+    assert out.notes == ["3 of 4 companies have a value for Revenue; the others are not compared"]
+
+
+def test_segments_forecasts_and_second_sources_never_enter_a_ranking(ask):
+    out = ask([*REVENUE, fact(A, "prov:b_other:revenue", 999), fact(C, "prov:a_sec:revenue", 5000, basis="geography:USA"),
+               fact(C, "prov:a_sec:revenue", 9000, YEAR + 2), fact(D, "prov:b_other:revenue", 50)], columns=[{"metric": "Revenue"}])
+    assert [(r["company"], r["Revenue, USD million"]) for r in out.rows] == [("Beta", 300), ("Gamma", 200), ("Alpha", 100), ("Delta", 50)]
+
+
+def test_old_values_and_other_units_are_left_out_and_said(ask):
+    out = ask([*REVENUE[:2], fact(C, "prov:a_sec:revenue", 900, YEAR - 5), fact(D, "prov:a_sec:revenue", 800, unit="JPY million")],
+              columns=[{"metric": "Revenue"}])
+    assert names(out) == ["Beta", "Alpha"]
+    assert "1 companies left out of Revenue: their value is not in USD million" in out.notes
+    assert any(n.startswith("1 companies left out: their newest value is older than") for n in out.notes)
+
+
+def test_a_margin_uses_one_period_and_a_threshold_uses_another_column(ask):
+    facts = [*REVENUE, fact(A, "prov:a_sec:net_income", 20), fact(B, "prov:a_sec:net_income", 30), fact(C, "prov:a_sec:net_income", 90, YEAR - 1)]
+    out = ask(facts, columns=[{"metric": "net profit", "divided_by": "revenue"}, {"metric": "revenue", "above": 100}])
+    assert [(r["company"], r["Net income / Revenue, %"]) for r in out.rows] == [("Beta", 10.0)]  # Alpha is not above 100, Gamma has no common year
+    assert out.columns[0].unit == "%" and out.columns[0].total is None
+
+
+def test_growth_needs_a_positive_start(ask):
+    facts = [*REVENUE, fact(A, "prov:a_sec:revenue", 50, YEAR - 2), fact(B, "prov:a_sec:revenue", -5, YEAR - 2)]
+    out = ask(facts, columns=[{"metric": "Revenue", "growth_years": 2}])
+    assert [(r["company"], r["Revenue growth, 2 years, %"]) for r in out.rows] == [("Alpha", 100.0)]
+
+
+def test_a_fiscal_year_is_the_year_the_period_ends_in(ask):
+    out = ask([*REVENUE, fact(A, "prov:a_sec:revenue", 40, YEAR - 1), fact(B, "prov:a_sec:revenue", 30, YEAR, ends="01-01")],
+              columns=[{"metric": "Revenue"}], fiscal_year=YEAR - 1)
+    assert [(r["company"], r["Revenue, USD million"]) for r in out.rows] == [("Alpha", 40), ("Beta", 30)]
+
+
+def test_a_portfolio_limits_the_companies_and_gives_their_weight(ask):
+    out = ask(REVENUE, columns=[{"metric": "Revenue"}], portfolio_ids=["p1"], group_by="country")
+    assert [(r["company"], r["weight_pct"]) for r in out.rows] == [("Beta", 25.0), ("Alpha", 75.0)]
+    assert [(g.key, g.companies, g.total) for g in out.groups] == [("Germany", 1, 300), ("United States", 1, 100)]
+    with pytest.raises(SemanticAccessError):
+        ask(REVENUE, Principal(user_id="b", name="b", role="analyst"), columns=[{"metric": "Revenue"}], portfolio_ids=["p1"])
+
+
+def test_an_unknown_sector_country_or_metric_is_refused(ask):
+    assert names(ask(REVENUE, columns=[{"metric": "Revenue"}], countries=["US"], order="asc")) == ["Alpha", "Gamma"]
+    with pytest.raises(SemanticQueryError, match='no company has the sector "Aerospace"'):
+        ask(REVENUE, columns=[{"metric": "Revenue"}], sectors=["Aerospace"])
+    with pytest.raises(UnknownMetricError):
+        ask(REVENUE, columns=[{"metric": "Magic number"}])
+
+
+def test_values_below_the_trust_floor_do_not_count(ask):
+    held = fact(D, "prov:a_sec:revenue", 10_000, tier="pending_review")
+    assert "Delta" not in names(ask([*REVENUE, held], columns=[{"metric": "Revenue"}]))
+    assert names(ask([*REVENUE, held], columns=[{"metric": "Revenue"}], trust_floor="include_unreviewed"))[0] == "Delta"
+
+
+def test_the_newest_value_must_not_be_too_old_only_when_no_year_is_named(ask):
+    old = (datetime.now(UTC) - timedelta(days=365 * 6)).year
+    out = ask([fact(A, "prov:a_sec:revenue", 7, old)], columns=[{"metric": "Revenue"}], fiscal_year=old)
+    assert names(out) == ["Alpha"]

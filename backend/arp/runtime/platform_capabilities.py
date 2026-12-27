@@ -1,4 +1,4 @@
-"""The 20 capabilities registered by `wire()`: 13 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
+"""The 21 capabilities registered by `wire()`: 14 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
 
 Sandbox lane (effect `read`): the zero-LLM semantic primitives (spec agent-semantic-layer-ontology), each the
 `agent-semantic` route of the same `operation_id`; its `handler` runs what that route runs (spec agent-turn-router D1).
@@ -23,6 +23,7 @@ from arp.orchestration.step_inputs import (
     XbrlFacts,
 )
 from arp.platform.agent.catalog import Capability
+from arp.platform.semantic import company_query as cq
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
 from arp.retrieval.section_search import SearchSectionsRequest, search_sections
@@ -85,6 +86,11 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           qe.ResolveEntitiesRequest, "ResolveEntitiesResponse", lambda req, _who: qe.resolve_entities(req)),
     _read("query_facts", "Company facts at a trust floor, filtered to the caller's entitled sources.",
           qe.QueryFactsRequest, "QueryFactsResponse", qe.query_facts),
+    _read("query_companies",
+          "Rank, filter, count or compare companies by company figures, over every stored company or those of portfolios, sectors or "
+          "countries: top n, thresholds, margins (divided_by), growth (growth_years), several figures side by side. Covers every "
+          "company, where query_facts lists stored values of named companies.",
+          cq.QueryCompaniesRequest, "QueryCompaniesResponse", cq.query_companies),
     _read("aggregate_holdings", "A metric over portfolio holdings under its aggregation policy, with coverage.",
           qe.AggregateHoldingsRequest, "AggregateHoldingsResponse", qe.aggregate_holdings),
     _read("traverse_relations",

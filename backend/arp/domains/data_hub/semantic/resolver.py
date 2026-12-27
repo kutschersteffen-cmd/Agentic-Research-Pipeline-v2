@@ -132,6 +132,12 @@ class PostgresEntityResolver:
         with transaction(self.dsn) as s:
             return describe_companies(s, ids)
 
+    def companies(self) -> list[CompanyInfo]:
+        C = m.Company
+        with transaction(self.dsn) as s:
+            rows = s.execute(select(C.id, C.name, C.country, C.sector, C.is_restricted).where(not_merged_away())).all()
+        return [CompanyInfo(str(cid), name, country, sector, bool(restricted)) for cid, name, country, sector, restricted in rows]
+
     def restricted(self, company_uuids: list[str]) -> list[str]:
         wanted = {u for c in company_uuids if (u := _uuid(c)) is not None}
         with transaction(self.dsn) as s:  # every restricted company, then the ones asked for: a list of thousands of ids in the query costs more

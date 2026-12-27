@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Iterable
 from enum import IntEnum
 
 # Legal forms and share-line words that end a registry name. "N" (registered share) is not one: see REGISTERED_SHARE.
@@ -76,6 +77,17 @@ def fit(typed: str, name: str) -> NameFit:
     if "".join(have).startswith("".join(wanted)):
         return NameFit.FIRST_LETTERS
     return NameFit.LETTERS
+
+
+def distinctive_words(name: str, others: Iterable[str]) -> list[str]:
+    """The fewest leading words that name this company among `others`: "rwe" of "RWE AG", "deutsche bank" beside
+    "DEUTSCHE TELEKOM N AG"; empty for a name without words."""
+    own = _core(words(name))
+    rest = [_core(words(o)) for o in others if o != name]
+    for n in range(1, len(own) + 1):
+        if len("".join(own[:n])) >= 2 and not any(o[:n] == own[:n] for o in rest):
+            return own[:n]
+    return own
 
 
 def alias_isin(typed: str) -> str | None:

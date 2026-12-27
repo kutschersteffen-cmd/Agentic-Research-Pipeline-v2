@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from arp.agent import loop
 from arp.agent.explorations import ExplorationStore
-from arp.agent.router import TurnRouting, TurnStore, failed, wrong_call
+from arp.agent.router import ReadCall, TurnRouting, TurnStore, failed, wrong_call
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, settings_dep
 from arp.api.routers import agent
@@ -298,3 +298,46 @@ def test_a_turn_stores_the_earlier_reads_in_its_body(client, llm, reads, pg):
     with Session(get_engine(pg)) as s:
         body = s.scalars(select(AgentTurnModel.body).where(AgentTurnModel.turn_id == turn["turn_id"])).one()
     assert [r["capability"] for r in body["earlier_reads"]] == ["query_facts"]
+
+
+def test_reads_of_one_step_run_at_the_same_time(client, llm, reads, monkeypatch):  # agent-layer-parity
+    import threading
+
+    both = threading.Barrier(2, timeout=5)  # passes only when two reads are inside at once
+
+    def run_read(routing, *_rest):
+        both.wait()
+        return {"status": "done", "result": reads.outcomes[routing.capability]["result"]}
+
+    monkeypatch.setattr(loop, "run_read", run_read)
+    step = read(more=True)
+    step.more_reads = [ReadCall(capability="query_stewardship"), ReadCall(capability="query_facts")]  # its own read again counts once
+    llm.steps = [step, answer("Both read.")]
+    turn = ask(client)
+    assert ([s["capability"] for s in turn["steps"]], turn["narrative"], len(llm.calls)) == (["query_facts", "query_stewardship"], "Both read.", 2)
+
+
+def test_one_failed_read_of_a_step_keeps_the_others(client, llm, reads):
+    reads.outcomes["query_stewardship"] = failed('No company matches "Zzyzx".')
+    step = read(more=True)
+    step.more_reads = [ReadCall(capability="query_stewardship")]
+    llm.steps = [step, answer("never asked")]
+    turn = ask(client)
+    assert (turn["status"], turn["capability"], turn["narrative"]) == ("done", "query_facts", 'Not read: No company matches "Zzyzx".')
+
+
+def test_a_wrong_figure_is_written_again_once(client, llm, reads):
+    llm.steps = [read(more=True), answer("Emissions were 12345."), answer("Emissions were 3.")]
+    turn = ask(client)
+    assert (turn["narrative"], turn["narrative_unverified"], len(llm.calls)) == ("Emissions were 3.", [], 3)
+    assert '"Emissions were 12345.": 12345 (not in the data)' in llm.calls[2][1]
+
+
+def test_a_figure_that_stays_wrong_is_left_out(client, llm, reads):
+    llm.steps = [read(more=True), answer("Scope 1 was 3. Emissions were 12345.")]
+    turn = ask(client)
+    assert (turn["narrative"], turn["narrative_unverified"]) == ("Scope 1 was 3.", [12345.0])
+    llm.calls.clear()
+    llm.steps = [read(more=True), answer("Emissions were 12345.")]
+    turn = ask(client)
+    assert (turn["status"], turn["narrative"], len(turn["result"]["rows"])) == ("done", None, 3)

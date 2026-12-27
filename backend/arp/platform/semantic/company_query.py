@@ -1,0 +1,349 @@
+"""`query_companies`: one read that selects companies, puts metrics beside them, filters, ranks and counts them
+(spec agent-layer-parity). `query_facts` lists stored values and cuts at a limit, so a ranking built on it can be wrong;
+here every company is compared before the cut, on whole-company annual values of one source per company."""
+
+from __future__ import annotations
+
+import statistics
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, model_validator
+
+from arp.core.auth import Principal
+from arp.core.fiscal_year import fiscal_year_of
+from arp.core.gics import sector_name
+from arp.core.regions import country_name
+from arp.platform.semantic import registry
+from arp.platform.semantic.metrics import MetricDef, metrics_named
+from arp.platform.semantic.ports import CompanyInfo, StoredFact
+from arp.platform.semantic.query_engine import (
+    HOLDINGS_GRANT,
+    SemanticAccessError,
+    SemanticQueryError,
+    UnknownMetricError,
+    _catalog,
+    _company_refs,
+    _gather,
+    _number,
+    _Picked,
+    _portfolio_name,
+    _stored_fields,
+)
+from arp.platform.semantic.trust import DEFAULT_TRUST_FLOOR, ProvenanceEnvelope, TrustFloor
+
+NEWEST_WITHIN = timedelta(days=913)  # 2.5 years: a company whose newest value is older does not rank beside current ones
+NAMED_MISSING = 25
+NO_GROUP = "(unknown)"
+
+
+class CompanyColumn(BaseModel):
+    metric: str = Field(min_length=1)  # a metric id or name
+    divided_by: str | None = None  # a second metric of the same period: net income divided_by revenue is the net margin
+    growth_years: int | None = Field(None, ge=1, le=10)  # the change over so many years, in percent
+    above: float | None = None  # keep companies with a value > above
+    below: float | None = None
+    min: float | None = None  # >= min
+    max: float | None = None
+
+    @model_validator(mode="after")
+    def _one_kind(self) -> CompanyColumn:
+        if self.divided_by and self.growth_years:
+            raise ValueError("use divided_by or growth_years, not both")
+        return self
+
+    def keeps(self, value: float | None) -> bool:
+        bounds = (self.above, self.below, self.min, self.max)
+        if all(b is None for b in bounds):
+            return True
+        return (value is not None and (self.above is None or value > self.above) and (self.below is None or value < self.below)
+                and (self.min is None or value >= self.min) and (self.max is None or value <= self.max))
+
+
+class QueryCompaniesRequest(BaseModel):
+    columns: list[CompanyColumn] = Field(min_length=1, max_length=6)
+    portfolio_ids: list[str] | None = None  # only companies these portfolios hold
+    company_ids: list[str] | None = None
+    sectors: list[str] | None = None
+    countries: list[str] | None = None
+    fiscal_year: int | None = Field(None, ge=1990, le=2100)  # None: each company's newest year
+    sort_column: int = Field(0, ge=0)  # index into columns
+    order: Literal["desc", "asc"] = "desc"
+    group_by: Literal["sector", "country"] | None = None
+    limit: int = Field(10, ge=1, le=200)
+    trust_floor: TrustFloor = DEFAULT_TRUST_FLOOR
+
+    @model_validator(mode="after")
+    def _sort_exists(self) -> QueryCompaniesRequest:
+        if self.sort_column >= len(self.columns):
+            raise ValueError("sort_column is not one of the columns")
+        return self
+
+
+class ColumnInfo(BaseModel):
+    key: str
+    unit: str | None
+    companies_with_value: int
+    median: float | None  # over the matching companies
+    total: float | None  # None for a ratio, a growth rate and per-share values
+
+
+class CompanyGroup(BaseModel):
+    key: str
+    companies: int
+    median: float | None  # of the sort column
+    total: float | None
+
+
+class QueryCompaniesResponse(BaseModel):
+    columns: list[ColumnInfo]
+    rows: list[dict[str, Any]]  # rank, company, company_id, country, sector, weight_pct, then one entry per column, and period_end
+    companies_in_scope: int
+    companies_matching: int  # with a value in the sort column and inside every bound; the ranking covers all of them
+    companies_without_value: list[str] = []  # by name, when they are few: a large company may be missing from a ranking
+    portfolio_names: list[str] = []
+    groups: list[CompanyGroup] | None = None
+    notes: list[str] = []
+    provenance: ProvenanceEnvelope
+
+
+@dataclass(frozen=True)
+class _Cell:
+    value: float
+    unit: str | None
+    period_end: str | None
+
+
+# one company's annual values of one metric, from one source: period end (None: undated) -> fact
+_Series = dict[str | None, StoredFact]
+
+
+def _sources(name: str, catalog: list[MetricDef]) -> list[str]:
+    """The stored fields behind a metric name: the same figure from several sources, in the order they are preferred."""
+    found = metrics_named(name, catalog)
+    if not found:
+        raise UnknownMetricError(f"unknown field or metric: {name}")
+    return sorted(set(_stored_fields([m.field_id for m in found], catalog).values()))
+
+
+def _amount(sf: StoredFact) -> float | None:
+    return sf.canonical_value if sf.canonical_value is not None else _number(sf.value)
+
+
+def _series(picked: _Picked, today: str) -> dict[tuple[str, str], _Series]:
+    """(company, stored field) -> its whole-company values. A segment's value has a `basis`, a forecast ends after today."""
+    out: dict[tuple[str, str], _Series] = defaultdict(dict)
+    for sf, _ in picked.rows:
+        if not sf.basis and _amount(sf) is not None and (sf.period_end is None or sf.period_end <= today):
+            out[(sf.company_uuid, sf.field_id)][sf.period_end] = sf
+    return out
+
+
+def _of_year(series: _Series, year: int) -> StoredFact | None:
+    return next((series[p] for p in sorted((p for p in series if p), reverse=True) if fiscal_year_of(p) == year), None)
+
+
+class _Columns:
+    """The value of each requested column for a company."""
+
+    def __init__(self, req: QueryCompaniesRequest, catalog: list[MetricDef], today: date) -> None:
+        self.req, self.today = req, today
+        self.oldest = (today - NEWEST_WITHIN).isoformat()
+        names = {n for c in req.columns for n in (c.metric, c.divided_by) if n}
+        self.sources = {n: _sources(n, catalog) for n in names}
+        self.labels = {n: metrics_named(n, catalog)[0].name for n in names}
+        self.stale: set[str] = set()
+
+    def key(self, col: CompanyColumn) -> str:
+        if col.divided_by:
+            return f"{self.labels[col.metric]} / {self.labels[col.divided_by]}"
+        years = f"{col.growth_years} year{'s' if col.growth_years != 1 else ''}"
+        return self.labels[col.metric] + (f" growth, {years}" if col.growth_years else "")
+
+    def _current(self, series: _Series, cid: str) -> StoredFact | None:
+        if self.req.fiscal_year is not None:
+            return _of_year(series, self.req.fiscal_year)
+        if not series:
+            return None
+        newest = max(series, key=lambda p: p or "")
+        if newest is not None and newest < self.oldest:
+            self.stale.add(cid)
+            return None
+        return series[newest]
+
+    def cell(self, col: CompanyColumn, cid: str, values: dict[tuple[str, str], _Series]) -> _Cell | None:
+        for stored in self.sources[col.metric]:
+            series = values.get((cid, stored), {})
+            if col.divided_by:
+                cell = self._ratio(series, col.divided_by, cid, values)
+            else:
+                cell = self._single(series, col.growth_years, cid)
+            if cell is not None:
+                return cell
+        return None
+
+    def _single(self, series: _Series, growth_years: int | None, cid: str) -> _Cell | None:
+        now = self._current(series, cid)
+        if now is None:
+            return None
+        value = _amount(now)
+        if growth_years is None:
+            return _Cell(value, now.canonical_unit or now.unit, now.period_end)
+        base = _of_year(series, fiscal_year_of(now.period_end) - growth_years) if now.period_end else None
+        start = _amount(base) if base else None
+        if not start or start < 0:  # growth from nothing or from a loss has no meaning
+            return None
+        return _Cell((value / start - 1) * 100, "%", now.period_end)
+
+    def _ratio(self, series: _Series, divisor: str, cid: str, values: dict[tuple[str, str], _Series]) -> _Cell | None:
+        for stored in self.sources[divisor]:
+            other = values.get((cid, stored), {})
+            top = self._current({p: f for p, f in series.items() if p in other}, cid)
+            below = _amount(other[top.period_end]) if top else None
+            if not below or below < 0:  # a margin on no revenue, or debt over negative equity, misleads
+                continue
+            units = (top.canonical_unit or top.unit, other[top.period_end].canonical_unit or other[top.period_end].unit)
+            same = units[0] == units[1]
+            return _Cell(_amount(top) / below * (100 if same else 1), "%" if same else f"{units[0]} / {units[1]}", top.period_end)
+        return None
+
+
+def _scope(req: QueryCompaniesRequest, who: Principal) -> tuple[dict[str, CompanyInfo], dict[str, float] | None, str | None]:
+    """The companies in scope, their weight in the picked portfolios in percent, and the holdings' date."""
+    resolver = registry.get("EntityResolver")
+    weights, as_of = None, None
+    if req.portfolio_ids is not None:
+        if HOLDINGS_GRANT not in who.roles:
+            raise SemanticAccessError(f"Requires role '{HOLDINGS_GRANT}'")
+        rows = registry.get("HoldingsSource").holdings(req.portfolio_ids, None)
+        total = sum(h.market_value_eur for h in rows)
+        held: dict[str, float] = defaultdict(float)
+        dimensions = {}
+        for h in rows:
+            if h.company_uuid:
+                held[h.company_uuid] += h.market_value_eur
+                dimensions[h.company_uuid] = h.dimensions
+        weights = {cid: mv * 100 / total if total else 0.0 for cid, mv in held.items()}
+        as_of = max((h.as_of_date for h in rows), default=None)
+        companies = {c.company_uuid: CompanyInfo(c.company_uuid, c.name, dimensions[c.company_uuid].get("country") or c.country,
+                                                 dimensions[c.company_uuid].get("sector") or c.sector, c.is_restricted)
+                     for c in resolver.companies() if c.company_uuid in held}
+    else:
+        companies = {c.company_uuid: c for c in resolver.companies()}
+    if req.company_ids is not None:
+        wanted, _unmapped = _company_refs(req.company_ids)
+        companies = {cid: c for cid, c in companies.items() if cid in set(wanted)}
+    return companies, weights, as_of
+
+
+def _in(value: str | None, wanted: list[str] | None, canonical) -> bool:
+    return wanted is None or (value is not None and canonical(value) in {canonical(w) for w in wanted})
+
+
+def _check_known(wanted: list[str] | None, have: set[str], canonical, what: str) -> None:
+    """A sector or country no company has would answer "none", which reads as a fact."""
+    for name in wanted or []:
+        if canonical(name) not in have:
+            raise SemanticQueryError(f'no company has the {what} "{name}"; there are: {", ".join(sorted(have)[:40])}')
+
+
+def _unit(cells: list[_Cell]) -> str | None:
+    units: dict[str | None, int] = defaultdict(int)
+    for c in cells:
+        units[c.unit] += 1
+    return max(units, key=lambda u: units[u]) if units else None
+
+
+def _total(values: list[float], unit: str | None) -> float | None:
+    return sum(values) if values and unit and unit != "%" and "/" not in unit and "per " not in unit else None
+
+
+def _median(values: list[float]) -> float | None:
+    return statistics.median(values) if values else None
+
+
+def query_companies(req: QueryCompaniesRequest, who: Principal) -> QueryCompaniesResponse:
+    catalog = _catalog()
+    today = datetime.now(UTC).date()
+    cols = _Columns(req, catalog, today)
+    companies, weights, as_of = _scope(req, who)
+    _check_known(req.sectors, {sector_name(c.sector) for c in companies.values() if c.sector}, sector_name, "sector")
+    _check_known(req.countries, {country_name(c.country) for c in companies.values() if c.country}, country_name, "country")
+    companies = {cid: c for cid, c in companies.items()
+                 if _in(c.sector, req.sectors, sector_name) and _in(c.country, req.countries, country_name)}
+    every = req.portfolio_ids is None and req.company_ids is None
+    stored = sorted({s for sources in cols.sources.values() for s in sources})
+    picked = _Picked(_gather(None if every else sorted(companies), stored, period_end=None, as_of=None), req.trust_floor, who)
+    picked.rows = [(sf, pick) for sf, pick in picked.rows if sf.company_uuid in companies]
+    values = _series(picked, today.isoformat())
+
+    cells = {cid: [cols.cell(col, cid, values) for col in req.columns] for cid in companies}
+    notes, infos = [], []
+    for i, col in enumerate(req.columns):
+        unit = _unit([row[i] for row in cells.values() if row[i]])
+        other = [cid for cid, row in cells.items() if row[i] and row[i].unit != unit]
+        for cid in other:  # a figure in another unit cannot be ranked beside the rest
+            cells[cid][i] = None
+        if other:
+            notes.append(f"{len(other)} companies left out of {cols.key(col)}: their value is not in {unit}")
+        infos.append((f"{cols.key(col)}, {unit}" if unit else cols.key(col), unit))
+    matching = [cid for cid, row in cells.items() if row[req.sort_column] is not None
+                and all(col.keeps(cell.value if cell else None) for col, cell in zip(req.columns, row, strict=True))]
+    sign = -1 if req.order == "desc" else 1
+    matching.sort(key=lambda cid: (sign * cells[cid][req.sort_column].value, companies[cid].name))
+
+    missing = sorted(companies[cid].name for cid, row in cells.items() if row[req.sort_column] is None)
+    return QueryCompaniesResponse(
+        columns=[_column_info(key, unit, i, cells, matching) for i, (key, unit) in enumerate(infos)],
+        rows=[_row(rank, companies[cid], [k for k, _ in infos], cells[cid], weights) for rank, cid in enumerate(matching[:req.limit], 1)],
+        companies_in_scope=len(companies), companies_matching=len(matching),
+        companies_without_value=missing if len(missing) <= NAMED_MISSING else [],
+        portfolio_names=[_portfolio_name(p) for p in req.portfolio_ids or []],
+        groups=_groups(req, companies, matching, cells, infos[req.sort_column][1]) if req.group_by else None,
+        notes=notes + _coverage_notes(req, cols, cells, len(companies)),
+        provenance=picked.envelope(req.trust_floor, as_of, missing_count=len(missing),
+                                   restricted_issuers=sorted(c for c in matching[:req.limit] if companies[c].is_restricted)),
+    )
+
+
+def _with_value(cells: dict[str, list[_Cell | None]], i: int) -> int:
+    return sum(row[i] is not None for row in cells.values())
+
+
+def _coverage_notes(req: QueryCompaniesRequest, cols: _Columns, cells: dict[str, list[_Cell | None]], in_scope: int) -> list[str]:
+    key = cols.key(req.columns[req.sort_column])
+    have = _with_value(cells, req.sort_column)
+    notes = [f"{have} of {in_scope} companies have a value for {key}; the others are not compared"] if have < in_scope else []
+    if cols.stale:
+        notes.append(f"{len(cols.stale)} companies left out: their newest value is older than {cols.oldest}")
+    return notes
+
+
+def _column_info(key: str, unit: str | None, i: int, cells: dict[str, list[_Cell | None]], matching: list[str]) -> ColumnInfo:
+    values = [cells[cid][i].value for cid in matching if cells[cid][i]]
+    return ColumnInfo(key=key, unit=unit, companies_with_value=_with_value(cells, i), median=_median(values), total=_total(values, unit))
+
+
+def _row(rank: int, company: CompanyInfo, keys: list[str], cells: list[_Cell | None], weights: dict[str, float] | None) -> dict[str, Any]:
+    row: dict[str, Any] = {"rank": rank, "company": company.name, "company_id": company.company_uuid,
+                           "country": company.country and country_name(company.country), "sector": company.sector and sector_name(company.sector)}
+    if weights is not None:
+        row["weight_pct"] = weights[company.company_uuid]
+    row |= {key: cell.value if cell else None for key, cell in zip(keys, cells, strict=True)}
+    periods = {key: cell.period_end for key, cell in zip(keys, cells, strict=True) if cell and cell.period_end}
+    if len(set(periods.values())) <= 1:
+        return {**row, "period_end": next(iter(periods.values()), None)}
+    return row | {f"{key} period_end": p for key, p in periods.items()}
+
+
+def _groups(req: QueryCompaniesRequest, companies: dict[str, CompanyInfo], matching: list[str], cells: dict[str, list[_Cell | None]],
+            unit: str | None) -> list[CompanyGroup]:
+    canonical = sector_name if req.group_by == "sector" else country_name
+    members: dict[str, list[float]] = defaultdict(list)
+    for cid in matching:
+        name = getattr(companies[cid], req.group_by)
+        members[canonical(name) if name else NO_GROUP].append(cells[cid][req.sort_column].value)
+    groups = [CompanyGroup(key=k, companies=len(v), median=_median(v), total=_total(v, unit)) for k, v in members.items()]
+    return sorted(groups, key=lambda g: (-g.companies, g.key))

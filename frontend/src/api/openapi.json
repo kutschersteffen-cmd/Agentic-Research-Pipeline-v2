@@ -57223,6 +57223,397 @@
     "title": "ActionStatus",
     "type": "string"
    },
+   "ColumnInfo": {
+    "properties": {
+     "companies_with_value": {
+      "title": "Companies With Value",
+      "type": "integer"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "median": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Median"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "key",
+     "unit",
+     "companies_with_value",
+     "median",
+     "total"
+    ],
+    "title": "ColumnInfo",
+    "type": "object"
+   },
+   "CompanyColumn": {
+    "properties": {
+     "above": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Above"
+     },
+     "below": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Below"
+     },
+     "divided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Divided By"
+     },
+     "growth_years": {
+      "anyOf": [
+       {
+        "maximum": 10.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Growth Years"
+     },
+     "max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max"
+     },
+     "metric": {
+      "minLength": 1,
+      "title": "Metric",
+      "type": "string"
+     },
+     "min": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min"
+     }
+    },
+    "required": [
+     "metric"
+    ],
+    "title": "CompanyColumn",
+    "type": "object"
+   },
+   "CompanyGroup": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "median": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Median"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     }
+    },
+    "required": [
+     "key",
+     "companies",
+     "median",
+     "total"
+    ],
+    "title": "CompanyGroup",
+    "type": "object"
+   },
+   "QueryCompaniesRequest": {
+    "properties": {
+     "columns": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyColumn"
+      },
+      "maxItems": 6,
+      "minItems": 1,
+      "title": "Columns",
+      "type": "array"
+     },
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "countries": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Countries"
+     },
+     "fiscal_year": {
+      "anyOf": [
+       {
+        "maximum": 2100.0,
+        "minimum": 1990.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fiscal Year"
+     },
+     "group_by": {
+      "anyOf": [
+       {
+        "enum": [
+         "sector",
+         "country"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group By"
+     },
+     "limit": {
+      "default": 10,
+      "maximum": 200.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "order": {
+      "default": "desc",
+      "enum": [
+       "desc",
+       "asc"
+      ],
+      "title": "Order",
+      "type": "string"
+     },
+     "portfolio_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolio Ids"
+     },
+     "sectors": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sectors"
+     },
+     "sort_column": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Sort Column",
+      "type": "integer"
+     },
+     "trust_floor": {
+      "default": "accepted",
+      "enum": [
+       "published",
+       "accepted",
+       "include_unreviewed",
+       "include_proxies",
+       "include_simulated"
+      ],
+      "title": "Trust Floor",
+      "type": "string"
+     }
+    },
+    "required": [
+     "columns"
+    ],
+    "title": "QueryCompaniesRequest",
+    "type": "object"
+   },
+   "QueryCompaniesResponse": {
+    "properties": {
+     "columns": {
+      "items": {
+       "$ref": "#/components/schemas/ColumnInfo"
+      },
+      "title": "Columns",
+      "type": "array"
+     },
+     "companies_in_scope": {
+      "title": "Companies In Scope",
+      "type": "integer"
+     },
+     "companies_matching": {
+      "title": "Companies Matching",
+      "type": "integer"
+     },
+     "companies_without_value": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Companies Without Value",
+      "type": "array"
+     },
+     "groups": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/CompanyGroup"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Groups"
+     },
+     "notes": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "portfolio_names": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Portfolio Names",
+      "type": "array"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "rows": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "columns",
+     "rows",
+     "companies_in_scope",
+     "companies_matching",
+     "provenance"
+    ],
+    "title": "QueryCompaniesResponse",
+    "type": "object"
+   },
    "AggregationPolicy": {
     "enum": [
      "sum",
@@ -112562,6 +112953,48 @@
      }
     },
     "summary": "Aggregate Holdings",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/companies": {
+   "post": {
+    "description": "Rank, filter, count and compare companies by their figures; every company in scope is compared before the cut to `limit`.",
+    "operationId": "query_companies",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryCompaniesRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryCompaniesResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Companies",
     "tags": [
      "agent-semantic"
     ]

@@ -17,7 +17,7 @@ from arp.db.session import transaction
 from arp.db.strata_dataset import shown_ids, stored_args
 from arp.platform.agent.catalog import catalog
 from arp.platform.semantic import registry
-from arp.platform.semantic.metrics import MetricDef, merge_catalog, search_catalog
+from arp.platform.semantic.metrics import MetricDef, merge_catalog, metrics_named, search_catalog
 from arp.platform.semantic.query_engine import (
     ResolveEntitiesRequest,
     SearchMetricsRequest,
@@ -41,10 +41,6 @@ class ReadArgError(ValueError):
     """A name in a read's arguments that matches nothing, or too much; the message is the turn's `error`."""
 
 
-def _norm(text: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", text.lower())
-
-
 def _whole_words(value: str, name: str) -> bool:
     """`value`'s words appear one after another in `name` (`E.ON` is in `E.ON SE`, not in `AEON`)."""
     wanted = [w.lower() for w in _WORDS.findall(value)]
@@ -57,31 +53,15 @@ def _registered_metrics() -> list[MetricDef]:
     return search_catalog(merge_catalog(source.list_metrics(), source.overlays()))
 
 
-def _metric_matches(value: str, metrics: list[MetricDef]) -> list[MetricDef]:
-    key = _norm(value)
-    return [m for m in metrics if key in (_norm(m.field_id), _norm(m.name), *(_norm(s) for s in m.synonyms))]
-
-
 def _metric_field_ids(values: list[str], metrics: list[MetricDef]) -> list[str]:
-    """Each value's metric (a `field_id` as it is, a name or synonym by `_norm`) followed by the metrics of the same
-    name, in the given order and without duplicates; a value nothing matches stays as given."""
-    known = {m.field_id: m for m in metrics}
-    out: list[str] = []
-    for value in values:
-        direct = [known[value]] if value in known else _metric_matches(value, metrics)
-        if not direct:
-            found = [value]
-        else:
-            names = {_norm(d.name) for d in direct}
-            found = [m.field_id for m in direct] + [m.field_id for m in metrics if _norm(m.name) in names]
-        out += [f for f in dict.fromkeys(found) if f not in out]
-    return out
+    """The ids of every metric the values name, in the given order; a value nothing matches stays as given."""
+    return list(dict.fromkeys(i for v in values for i in ([m.field_id for m in metrics_named(v, metrics)] or [v])))
 
 
 def _metric_id(value: str, metrics: list[MetricDef]) -> str:
     if any(m.field_id == value for m in metrics):
         return value
-    found = _metric_matches(value, metrics)
+    found = metrics_named(value, metrics)
     if len(found) == 1:
         return found[0].field_id
     builtin = [m for m in found if m.source_kind == "builtin"]

@@ -5,6 +5,7 @@ The catalog merges, on every read (no cache in v1): the code-defined built-ins b
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from enum import StrEnum
 from typing import Literal
@@ -153,11 +154,52 @@ def _apply(metric: MetricDef, o: MetricOverlay) -> MetricDef:
     return metric.model_copy(update=update)
 
 
+# What people call a figure that a data provider delivers under one name; a built-in or extracted metric has its own synonyms.
+_PROVIDER_SYNONYMS: dict[str, list[str]] = {
+    "Revenue": ["revenues", "sales", "net sales", "turnover", "Umsatz"],
+    "Net income": ["net profit", "profit", "earnings", "Gewinn", "Nettogewinn", "Jahresueberschuss", "Jahresüberschuss"],
+    "Operating income": ["operating profit", "EBIT", "operatives Ergebnis", "Betriebsergebnis"],
+    "Capex": ["capital expenditure", "capital expenditures", "Investitionen"],
+    "R&D": ["research and development", "R&D spending", "R&D expense", "Forschung und Entwicklung"],
+    "Free cash flow": ["FCF", "freier Cashflow"],
+    "Operating cash flow": ["cash flow from operations", "operativer Cashflow"],
+    "Diluted earnings per share": ["EPS", "diluted EPS", "earnings per share", "Gewinn je Aktie"],
+    "Total assets": ["assets", "balance sheet total", "Bilanzsumme"],
+    "Total liabilities": ["liabilities"],
+    "Equity": ["shareholders equity", "stockholders equity", "Eigenkapital"],
+    "Cash and cash equivalents": ["cash"],
+    "Dividends paid": ["dividends", "Dividenden"],
+    "Share buybacks": ["buybacks", "share repurchases", "Aktienrueckkaeufe", "Aktienrückkäufe"],
+    "Net debt": ["Nettoverschuldung"],
+    "Long-term debt": ["long term debt"],
+    "Gross profit": ["Bruttogewinn"],
+    "Stock-based compensation": ["stock compensation", "share-based compensation"],
+    "Selling, general and administrative expense": ["SG&A"],
+}
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def metrics_named(value: str, metrics: Iterable[MetricDef]) -> list[MetricDef]:
+    """The metrics `value` names, by id, name or synonym, compared without case and punctuation, then every other metric
+    with one of those names: one figure can come from several sources."""
+    metrics = list(metrics)
+    direct = [m for m in metrics if m.field_id == value]
+    if not direct:
+        key = _norm(value)
+        direct = [m for m in metrics if key and key in (_norm(m.field_id), _norm(m.name), *(_norm(s) for s in m.synonyms))]
+    names = {_norm(m.name) for m in direct}
+    return direct + [m for m in metrics if m not in direct and _norm(m.name) in names]
+
+
 def merge_catalog(live: Iterable[MetricDef], overlays: Iterable[MetricOverlay]) -> list[MetricDef]:
     """Built-ins first, then live metrics whose id is not a built-in's, each with its overlay applied."""
     by_id: dict[str, MetricDef] = {m.field_id: m for m in BUILTIN_METRICS}
     for m in live:
-        by_id.setdefault(m.field_id, m)
+        known = _PROVIDER_SYNONYMS.get(m.name) if m.source_kind == "provider" else None
+        by_id.setdefault(m.field_id, m.model_copy(update={"synonyms": [*m.synonyms, *known]}) if known else m)
     for o in overlays:
         if o.field_id in by_id:
             by_id[o.field_id] = _apply(by_id[o.field_id], o)

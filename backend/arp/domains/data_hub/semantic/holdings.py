@@ -15,7 +15,6 @@ from arp.db import models as m
 from arp.db.postgres_models import SecurityModel
 from arp.db.session import transaction
 from arp.domains.data_hub.semantic.facts import DATAPOINT_TIER
-from arp.domains.data_hub.semantic.resolver import describe_companies
 from arp.platform.semantic.ports import HoldingRow
 from arp.portfolio import aggregation
 from arp.portfolio.climate.metrics import compute_financed_emissions, load_issuer_values
@@ -96,7 +95,8 @@ class PortfolioHoldingsSource:
             linked = {sid: str(cid) for sid, cid in s.execute(
                 select(SecurityModel.security_id, SecurityModel.company_uuid).where(
                     SecurityModel.security_id.in_({h.security_id for h in holdings}), SecurityModel.company_uuid.is_not(None)))}
-            info = describe_companies(s, [UUID(u) for u in set(uuids.values()) | set(linked.values())])
+            wanted = [UUID(u) for u in set(uuids.values()) | set(linked.values())]
+            info = {str(c.id): c for c in s.execute(select(m.Company.id, m.Company.sector, m.Company.country).where(m.Company.id.in_(wanted)))}
         rows = []
         for h in holdings:
             sec = securities.get(h.security_id)

@@ -36,6 +36,11 @@ from arp.agent.narrative_check import unverified_numbers
     ("1. RWE\n2. BASF\n 3) E.ON", {}, []),  # list numbers
     ("SECTION 14A SAY-ON-PAY VOTES: 5", {"n": 5}, []),
     ("Revenue was $3.1B, 500M in cash and 300K in fees.", {}, [3.1, 500.0, 300.0]),  # an amount, not a name
+    ("Revenue was USD 86.5 billion.", {"value": 86528.5, "unit": "USD million"}, []),  # stored in millions, rounded as written
+    ("Revenue was USD 86.4 billion.", {"value": 86528.5, "unit": "USD million"}, [86.4e9]),
+    ("Revenue was 157,242 million.", {"rows": [{"Revenue, USD million": 157241.5}]}, []),
+    ("Revenue was USD 157,240 million.", {"rows": [{"Revenue, USD million": 157241.5}]}, [157240e6]),
+    ("They hold 157,242 shares.", {"shares": 157241.5}, []),
     ("LONGi (b311370c-455b-4849-adaf-dc7c4b30a687) holds 5.", {"n": 5}, []),
 ])
 def test_unverified_numbers(narrative, payload, expected):  # B2-C05

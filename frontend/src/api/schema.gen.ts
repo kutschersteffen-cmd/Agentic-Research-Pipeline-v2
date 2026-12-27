@@ -11277,6 +11277,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/semantic/query/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query Companies
+         * @description Rank, filter, count and compare companies by their figures; every company in scope is compared before the cut to `limit`.
+         */
+        post: operations["query_companies"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/semantic/query/describe-ontology": {
         parameters: {
             query?: never;
@@ -35237,6 +35257,117 @@ export interface components {
          * @enum {string}
          */
         ActionStatus: "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "EXECUTED" | "FAILED";
+        /** ColumnInfo */
+        ColumnInfo: {
+            /** Companies With Value */
+            companies_with_value: number;
+            /** Key */
+            key: string;
+            /** Median */
+            median: number | null;
+            /** Total */
+            total: number | null;
+            /** Unit */
+            unit: string | null;
+        };
+        /** CompanyColumn */
+        CompanyColumn: {
+            /** Above */
+            above?: number | null;
+            /** Below */
+            below?: number | null;
+            /** Divided By */
+            divided_by?: string | null;
+            /** Growth Years */
+            growth_years?: number | null;
+            /** Max */
+            max?: number | null;
+            /** Metric */
+            metric: string;
+            /** Min */
+            min?: number | null;
+        };
+        /** CompanyGroup */
+        CompanyGroup: {
+            /** Companies */
+            companies: number;
+            /** Key */
+            key: string;
+            /** Median */
+            median: number | null;
+            /** Total */
+            total: number | null;
+        };
+        /** QueryCompaniesRequest */
+        QueryCompaniesRequest: {
+            /** Columns */
+            columns: components["schemas"]["CompanyColumn"][];
+            /** Company Ids */
+            company_ids?: string[] | null;
+            /** Countries */
+            countries?: string[] | null;
+            /** Fiscal Year */
+            fiscal_year?: number | null;
+            /** Group By */
+            group_by?: ("sector" | "country") | null;
+            /**
+             * Limit
+             * @default 10
+             */
+            limit: number;
+            /**
+             * Order
+             * @default desc
+             * @enum {string}
+             */
+            order: "desc" | "asc";
+            /** Portfolio Ids */
+            portfolio_ids?: string[] | null;
+            /** Sectors */
+            sectors?: string[] | null;
+            /**
+             * Sort Column
+             * @default 0
+             */
+            sort_column: number;
+            /**
+             * Trust Floor
+             * @default accepted
+             * @enum {string}
+             */
+            trust_floor: "published" | "accepted" | "include_unreviewed" | "include_proxies" | "include_simulated";
+        };
+        /** QueryCompaniesResponse */
+        QueryCompaniesResponse: {
+            /** Columns */
+            columns: components["schemas"]["ColumnInfo"][];
+            /** Companies In Scope */
+            companies_in_scope: number;
+            /** Companies Matching */
+            companies_matching: number;
+            /**
+             * Companies Without Value
+             * @default []
+             */
+            companies_without_value: string[];
+            /** Groups */
+            groups?: components["schemas"]["CompanyGroup"][] | null;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /**
+             * Portfolio Names
+             * @default []
+             */
+            portfolio_names: string[];
+            provenance: components["schemas"]["ProvenanceEnvelope"];
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+        };
         /**
          * AggregationPolicy
          * @enum {string}
@@ -65342,6 +65473,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AggregateHoldingsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_companies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueryCompaniesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryCompaniesResponse"];
                 };
             };
             /** @description Validation Error */
