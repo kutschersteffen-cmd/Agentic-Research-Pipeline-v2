@@ -229,6 +229,22 @@ def test_results_say_how_the_run_ended_and_what_uses_them(client):
     assert [r["name"] for r in get(client, kind="results", status="Never finished")["results"]["rows"]] == ["c"]
 
 
+def test_a_run_keeps_what_it_produced_and_cites(client):  # new-screens AC-39
+    acme, beta = company("Acme Power", "acme"), company("Beta Steel", "beta")
+    first, second = run("completed", 3, schema_name="one"), run("completed", 3, schema_name="two")
+    cited, other = add_document(acme, "annual.pdf", "One.", CUT), add_document(beta, "report.pdf", "One.", CUT)
+    add_value(acme, cited, run_id=first)
+    add_value(beta, other, name="Other cut", run_id=second)
+    add_value(acme, name="Typed by hand")
+    answer = get(client, run=first)
+    assert (answer["documents"]["total"], answer["values"]["total"], [r["run_id"] for r in answer["results"]["rows"]]) == (1, 1, [first])
+    assert (answer["lists"]["total"], answer["passages"]) == (0, None)
+    assert [d["title"] for d in get(client, kind="documents", run=second)["documents"]["rows"]] == ["report.pdf"]
+    assert get(client, kind="values", run=first, company="beta")["values"]["total"] == 0  # it combines with company
+    assert get(client, kind="values", run=first, q="no such word")["values"]["total"] == 0  # and with the search
+    assert client.get(BASE, params={"run": "no_such_run"}).status_code == 404
+
+
 def test_lists_hold_schemas_datasets_and_portfolios_only_with_the_grant(client):
     with transaction() as s:
         s.add_all([m.DataSchema(schema_id="climate", version=v, name=f"Climate v{v}", body={"fields": [{}] * v}, saved_at=func.now()) for v in (1, 2)])

@@ -1,5 +1,7 @@
 """Showcase fixes, R&D Lab screens (spec showcase-themes-fixes, PR 2), with the API stubbed by Playwright routing."""
 
+import re
+
 import pytest
 
 from arp.config import Settings
@@ -40,6 +42,7 @@ def test_schedule_refuses_zero_and_says_saved(page):  # AC-58, AC-59
 
     page.route("**/api/emerging-themes/schedule", handle)
     page.goto(f"{URL}/#/emergingThemes")
+    page.get_by_text("Automatic schedule", exact=True).click()  # the schedule is a closed fold under the table
     interval = page.get_by_label("Interval (hours)")
     interval.fill("0")
     page.get_by_role("button", name="Save schedule").click()
@@ -67,7 +70,7 @@ def test_plan_step_waiting_links_to_review(page):  # AC-62, AC-64, AC-128
     page.goto(f"{URL}/#/plans/p1")
     links = page.locator("main").get_by_role("link", name="Review it", exact=True)
     links.first.wait_for()
-    assert [links.nth(i).get_attribute("href") for i in range(links.count())] == ["#/review/extraction/r_1", "#/reporting"]
+    assert [links.nth(i).get_attribute("href") for i in range(links.count())] == ["#/review/extraction/r_1", "#/agent?mode=presentation&id=7"]
 
 
 def test_plans_list_follows_the_open_plan(page):  # AC-90
@@ -75,6 +78,6 @@ def test_plans_list_follows_the_open_plan(page):  # AC-90
     detail = Counter(page, "**/api/plans/p1", lambda n: _plan("running" if n < 2 else "failed", calls))
     page.route("**/api/plans", lambda r: r.fulfill(json=[_plan("running" if detail.count < 2 else "failed", calls)]))
     page.goto(f"{URL}/#/plans/p1")
-    row = page.get_by_role("complementary", name="Agent ARP").locator("a", has_text="b").last
+    row = page.get_by_role("complementary", name="Agent ARP").locator("a", has_text=re.compile(r"^b\b")).last
     row.get_by_role("img", name="Working").wait_for()
     row.get_by_role("img", name="Problem").wait_for(timeout=8_000)

@@ -8,6 +8,8 @@ import { createQueryClient } from "../src/lib/queryClient";
 import { PanelHost } from "./PanelHost";
 import { CompanyPage } from "../src/features/data_hub/companies/CompanyPage";
 import { ContactPage } from "../src/features/data_hub/companies/ContactPage";
+import { sharesText } from "../src/features/data_hub/companies/ledgerFormat";
+import { blocksOf, cutAtMatches, evenRows, firstParagraph, reportText, wordsText } from "../src/features/data_hub/companies/secFilings";
 import { companyTabOf, type CompanyTab } from "../src/features/data_hub/companies/companyTabs";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -39,6 +41,7 @@ const WARROOM = {
 
 const CONTACT = { id: "a1", kind: "dialogue", occurred_at: "2026-11-27T00:00:00+00:00", summary: "Call with IR", actor: null, engagement_id: "E1" };
 let warRoom: unknown = WARROOM;
+let warRoomFails = false;
 let meetings: unknown[] = [];
 let stewardship: Record<string, unknown> = {};
 let holdersReadable = true; // the user may read holdings
@@ -55,6 +58,10 @@ let detailStatus = 200;
 let providerless = false; // the demo pack: no Trends, only Argus values on the Transition tab
 let plan: unknown = null; // the company's older plan-alignment answer; null is a 404
 let company360: Record<string, unknown> = {};
+let secNumber = false; // the company reports to SEC
+let storedFilings: Record<string, unknown> = {};
+let report: { filing: unknown; sections: { name: string; text: string; status: string; characters: number }[] } = { filing: null, sections: [] };
+let statements: Record<string, unknown> = {};
 beforeEach(() => {
   calls = [];
   failing = null;
@@ -62,6 +69,7 @@ beforeEach(() => {
   posts = [];
   postError = null;
   warRoom = WARROOM;
+  warRoomFails = false;
   meetings = [];
   stewardship = { programmes: [], engagements: [], contacts: [] };
   holdersReadable = true;
@@ -72,6 +80,10 @@ beforeEach(() => {
   detailStatus = 200;
   providerless = false;
   plan = null;
+  secNumber = false;
+  storedFilings = { as_of: null, since: null, filings: [], vote_on_pay: null };
+  report = { filing: null, sections: [] };
+  statements = { years: [], series: {} };
   company360 = { isin: "DE0007037129", holding: { financed_t: null, financed_share_pct: null }, next_meeting: null, votes: [], planned: [], tracker: { missing: [], upcoming: null } };
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
@@ -114,6 +126,7 @@ beforeEach(() => {
         profile: { risks: [], risk_count: 0, concentration: { top_segment: null }, ...profile },
         trends: { years: [2024, 2025], cagr_pct: 7.7, series: { revenue: [{ fact_id: 1, field_id: "r", label: "Revenue", fy: 2024, value: 26000, unit: "USD million", marks: [] }, { fact_id: 2, field_id: "r", label: "Revenue", fy: 2025, value: 28000, unit: "USD million", marks: [] }], capex: [null, { fact_id: 3, field_id: "c", label: "Capex", fy: 2025, value: 5300, unit: "USD million", marks: [] }] } },
         finances: { years: [2024, 2025], series: { operating_income: [null, value(4, 5600)], net_debt: [null, value(5, -2000)], free_cash_flow: [null, null] } },
+        statements,
         segments: { fy: 2025, axes: [
           { axis: "geography", fy: 2025, items: [{ name: "Germany", value: 9000, share_pct: 32.1 }] }, { axis: "operating_segment", fy: 2025, items: [{ name: "Grids", value: 16660, share_pct: 59.5 }] },
           { axis: "product_company", fy: 2025, items: [{ name: "Power", value: 8000, share_pct: 28.6 }] }, { axis: "product_standard", fy: 2025, items: [{ name: "Service", value: 7000, share_pct: 25 }] }] },
@@ -128,8 +141,10 @@ beforeEach(() => {
         content.trends = { years: [], cagr_pct: null, series: { revenue: [], capex: [], rnd: [] } };
         content.transition = { rows: [row(7, 2025, 3422), row(8, 2024, 3173), { ...row(9, 2025, 1), field_id: "tp_flag", label: "New blast furnace", value: true }] };
       }
-      return json({ head: HEAD, tab, content: content[tab] ?? {} });
+      return json({ head: secNumber ? { ...HEAD, identifiers: [...HEAD.identifiers, { scheme: "CIK", value: "1045810", valid_from: "2026-01-01", valid_to: null }] } : HEAD, tab, content: content[tab] ?? {} });
     }
+    if (p === "/api/companies/c-rwe/sec/filings/stored") return json(storedFilings);
+    if (p === "/api/companies/c-rwe/sec/annual-report") return json({ ...report, sections: report.sections.map((s) => (s.name === url.searchParams.get("section") ? s : { ...s, text: "" })) });
     if (p === "/api/companies/c-rwe/gaps") return json(gaps);
     if (p === "/api/data-hub/states") return json({ states: [] });
     if (p === "/api/data-hub/datasets/values") return json({ values: [] });
@@ -143,7 +158,8 @@ beforeEach(() => {
     if (p.endsWith("/companies/isin_DE0007037129/detail")) return detailStatus === 200 ? json(DETAIL) : json({ detail: "no inputs" }, 404);
     if (p.endsWith("/barriers/matrix")) return json(MATRIX);
     if (p.endsWith("/evidence-audit")) return json({ indicators: [{ id: "ind_0_0", evidence: { quote: "We will exit coal by 2030.", page: 12, doc_id: "d1", title: "RWE annual report", doc_type: "10-K", company_id: "c-rwe", filename: null, source_url: "https://sec.example/rwe.pdf" } }] });
-    if (p === "/api/stewardship/issuers/c-rwe/warroom") return json(warRoom);
+    if (p === "/api/stewardship/issuers/c-rwe/warroom") return warRoomFails ? json({ detail: "The war room is not available." }, 500) : json(warRoom);
+    if (p === "/api/stewardship/issuers/c-rwe/brief") return new Response("# Stage gap briefing\nRWE AG", { headers: { "Content-Type": "text/markdown" } });
     if (p === "/api/stewardship/issuers/c-rwe/stewardship") return json(stewardship);
     if (p === "/api/stewardship/issuers/c-rwe/company-360") return json(company360);
     if (p === "/api/stewardship/issuers/c-rwe/history") return json({ items: contacts });
@@ -181,12 +197,12 @@ const nameCount = () => (document.getElementById("main")!.textContent!.match(/RW
 const figures = () => [...document.querySelectorAll(".key-figures > div")].map((d) => [...d.children].map((c) => c.textContent));
 
 describe("the company page header (company-page AC-1)", () => {
-  it("the name is the h1 and the tabs are the four routes", async () => {
+  it("the name is the h1 and the tabs are the five routes", async () => {
     renderPage("overview");
     expect(await screen.findByRole("heading", { level: 1, name: "RWE AG" })).toBeTruthy();
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Overview", "Ledger", "Transition", "Stewardship"]);
-    expect(tabs.map((t) => t.getAttribute("href"))).toEqual(["#/companies/c-rwe/overview", "#/companies/c-rwe/ledger", "#/companies/c-rwe/transition", "#/companies/c-rwe/stewardship"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Overview", "Ledger", "Filings", "Transition", "Stewardship"]);
+    expect(tabs.map((t) => t.getAttribute("href"))).toEqual(["#/companies/c-rwe/overview", "#/companies/c-rwe/ledger", "#/companies/c-rwe/filings", "#/companies/c-rwe/transition", "#/companies/c-rwe/stewardship"]);
     expect(tabs.filter((t) => t.getAttribute("aria-selected") === "true").map((t) => t.textContent)).toEqual(["Overview"]);
   });
 
@@ -776,11 +792,11 @@ describe("Export on the Stewardship tab and on a contact (company-stewardship-pa
   });
 });
 
-describe("the four tabs (AC-27)", () => {
+describe("the tabs (AC-27)", () => {
   it("Ledger: topics that open and close, documents with an upload, no tabs of its own", async () => {
     renderPage("ledger");
     expect(await screen.findByText("RWE annual report", { selector: "li span" })).toBeTruthy();
-    expect(screen.getAllByRole("tab")).toHaveLength(4);
+    expect(screen.getAllByRole("tab")).toHaveLength(5);
     expect(screen.getByText("no file stored")).toBeTruthy();
     expect(screen.getByLabelText("Upload a file for RWE annual report")).toBeTruthy();
     expect(nameCount()).toBe(1);
@@ -802,6 +818,7 @@ describe("the four tabs (AC-27)", () => {
   it("Stewardship: programmes, facts, goals, contacts and meetings in the order of the spec", async () => {
     signIn("analyst");
     const show = vi.fn();
+    warRoom = { ...WARROOM, programmes: [{ programme_id: "climate", label: "Climate", status: "engaged", objective_count: 2 }, { programme_id: "nature", label: "Nature", status: "none", objective_count: 0 }, { programme_id: "social", label: "Social", status: "monitoring", objective_count: 0 }] };
     stewardship = {
       programmes: [{ programme_id: "climate", label: "Climate", covered: true }, { programme_id: "nature", label: "Nature", covered: false }],
       engagements: [engagement({})],
@@ -845,14 +862,17 @@ describe("the four tabs (AC-27)", () => {
     expect(line.textContent).toBe("NatureNo objective yet Set objective");
     expect(screen.getByRole("tab", { name: "Topics, targets & escalations (1)" })).toBeTruthy();
 
-    // closed at first: the votes of every meeting, people, the holding and the programmes
+    // closed at first: the votes of every meeting, people, the holding, the VOICE assessments and the barriers of the sector
     const folds = [...document.querySelectorAll(".c3-folds > details")];
     expect(folds.map((d) => [d.hasAttribute("open"), d.querySelector("summary > b")?.textContent])).toEqual([
-      [false, "All votes per shareholder meeting"], [false, "People"], [false, "Holding per portfolio"], [false, "Engagement Programme"],
+      [false, "All votes per shareholder meeting"], [false, "People"], [false, "Holding per portfolio"], [false, "VOICE assessments"], [false, "Sector barriers"],
     ]);
     expect([...folds[1].querySelectorAll("tbody td:first-child")].map((td) => td.textContent)).toEqual(["JRJane Roe"]);
     expect(folds[1].querySelector(".ui-avatar")?.getAttribute("aria-hidden")).toBe("true");
-    expect([...document.querySelectorAll(".st-tag")].map((t) => t.textContent)).toEqual(["Climate", "Nature"]);
+    // the card Programmes lists each programme of the war room whose state is not none (new-screens AC-44)
+    const programmes = within(screen.getByRole("region", { name: "Programmes" }));
+    expect(programmes.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Climate · Engaged", "Social · Monitoring"]);
+    expect(programmes.getByRole("button", { name: "Stage gap briefing" })).toBeTruthy();
     const lines = [...folds[0].querySelectorAll("details")];
     expect(lines.map((d) => [d.open, d.querySelector("summary")?.textContent])).toEqual([
       [false, "1 May 2099Annual general meetingupcoming"], [true, "20 May 2026Annual general meeting1 of 2 against management"], [false, "21 May 2025Shareholder meeting, from the fund filing0 for"],
@@ -864,8 +884,17 @@ describe("the four tabs (AC-27)", () => {
 
     expect(screen.queryByRole("button", { name: "Extract missing values" })).toBeNull();
     expect(screen.getByText(/Some entries are example data/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open in Issuer 360" }).getAttribute("href")).toBe("#/issuerWarRoom/c-rwe");
+    expect(screen.queryByText(/Issuer 360/)).toBeNull(); // the page is the one place of the company (new-screens AC-67)
     expect(nameCount()).toBe(1);
+  });
+
+  it("Stewardship: when the programmes cannot be read, the page says so and the rest stays", async () => {
+    signIn("analyst");
+    warRoomFails = true;
+    renderPage("stewardship", vi.fn());
+    expect((await screen.findAllByRole("alert")).some((a) => a.textContent?.includes("The programmes and the briefing"))).toBe(true);
+    expect(screen.getByText("Planned engagement")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Programmes" })).toBeNull();
   });
 
   const daysAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
@@ -1048,6 +1077,19 @@ describe("the four tabs (AC-27)", () => {
     expect(detail.getByText("Promise overdue since 31 Dec 2025")).toBeTruthy();
   });
 
+  it("saves the Stage gap briefing as a file of the same text (new-screens AC-43)", async () => {
+    signIn("analyst");
+    const saved: { name: string; blob: Blob }[] = [];
+    URL.createObjectURL = vi.fn((b: Blob) => { saved.push({ name: "", blob: b }); return "blob:brief"; });
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { saved[saved.length - 1].name = this.download; });
+    renderPage("stewardship");
+    fireEvent.click(await screen.findByRole("button", { name: "Stage gap briefing" }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0].name).toBe("RWE AG briefing.md");
+    expect(await saved[0].blob.text()).toBe("# Stage gap briefing\nRWE AG");
+  });
+
   it("Stewardship without an engagement and a meeting says so", async () => {
     holdersReadable = false;
     company360 = { ...company360, holding: null };
@@ -1060,7 +1102,7 @@ describe("the four tabs (AC-27)", () => {
     expect(screen.queryByText("Portfolio weight")).toBeNull();
     expect(screen.queryByText("Financed emissions")).toBeNull();
     expect(screen.queryByText("Holding per portfolio")).toBeNull();
-    expect(screen.getByText("Engagement Programme")).toBeTruthy();
+    expect(screen.getByText("Not in a programme.")).toBeTruthy();
   });
 
   it.each([
@@ -1181,5 +1223,121 @@ describe("Transition (AC-27, AC-28)", () => {
     }));
     renderPage("transition");
     expect(await screen.findByText("No sector barriers for this sector.")).toBeTruthy();
+  });
+});
+
+describe("filings with SEC (spec sec-filings, slice 2)", () => {
+  const filing = (accession: string, form: string, kind: string, filed_at: string, items = "") => ({ accession, form, kind, filed_at, report_date: "2026-01-25", items, url: `https://www.sec.gov/${accession}` });
+  const BUSINESS = "Item 1. Business\nOur Company\nNVIDIA pioneered accelerated computing. Graphics came first. It now sells whole data centers to cloud providers, to makers of models and to governments around the world.\n12\n | $ | 2026 | $ | 2025\n--- | ---\nGraphics | $ | 22.5 | % | $ | 17 | %\nWe sell graphics to many.";
+  beforeEach(() => {
+    secNumber = true;
+    storedFilings = {
+      as_of: "2026-12-27", since: "2024-01-01", vote_on_pay: { accession: "a2", support_pct: 91.26, votes_for: 9126, votes_against: 874 },
+      filings: [filing("a1", "10-Q", "interim", "2026-08-26"), filing("a2", "8-K", "event", "2026-06-30", "5.07,9.01"), filing("a3", "10-K", "annual", "2026-02-25")],
+    };
+    report = { filing: filing("a3", "10-K", "annual", "2026-02-25"), sections: [
+      { name: "business", text: BUSINESS, status: "found", characters: 48000 }, { name: "risk_factors", text: "Demand may fall.", status: "found", characters: 610 },
+      { name: "legal_proceedings", text: "", status: "not_found", characters: 0 }, { name: "management_discussion", text: "Revenue rose.", status: "found", characters: 100 }] };
+  });
+  const open = (query = "") => render(
+    <QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[`/companies/c-rwe/filings${query}`]}><PanelHost show={() => undefined}><div id="main"><CompanyPage companyRef="c-rwe" tab="filings" /></div></PanelHost></MemoryRouter></QueryClientProvider>);
+
+  it("the annual report opens at Business, with its source and a search through the section", async () => {
+    open();
+    const text = await screen.findByRole("region", { name: "Section text" });
+    expect(within(text).getByText("Our Company").tagName).toBe("H4");
+    expect(within(text).queryByText("12")).toBeNull(); // a page number
+    expect([...text.querySelectorAll("tr")].map((r) => [...r.children].map((c) => c.textContent))).toEqual([["", "$2026", "$2025"], ["Graphics", "$22.5%", "$17%"]]);
+    expect(screen.getByText(/10-K of 25 Feb 2026, year to 25 Jan 2026/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open at SEC" }).getAttribute("href")).toBe("https://www.sec.gov/a3");
+    const search = screen.getByLabelText("Search in this section");
+    fireEvent.change(search, { target: { value: "graphics" } });
+    expect(await screen.findByText("1 of 3")).toBeTruthy();
+    for (const place of ["2 of 3", "3 of 3", "1 of 3"]) {
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(await screen.findByText(place)).toBeTruthy();
+    }
+    fireEvent.change(search, { target: { value: "copper" } });
+    expect(await screen.findByText("No match")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+  });
+
+  it("another section is read when it is chosen, and one the report does not have says so", async () => {
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: /^Risk factors/ }));
+    expect(await screen.findByText("Demand may fall.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Legal proceedings/ }));
+    expect(await screen.findByText("This report has no section of its own for legal proceedings.")).toBeTruthy();
+  });
+
+  it("lists every filing in words, filters by kind and shows last year's vote on pay", async () => {
+    open("?view=list");
+    const list = await screen.findByRole("region", { name: "Filings" });
+    const rows = () => [...list.querySelectorAll("tbody tr")].map((r) => [...r.children].slice(0, 3).map((c) => c.textContent));
+    expect(rows()).toEqual([["26 Aug 2026", "10-Q", "Quarterly report"], ["30 Jun 2026", "8-K", "Shareholder votesVote on executive pay: 91.3% for"], ["25 Feb 2026", "10-K", "Annual report"]]);
+    expect(screen.queryByRole("button", { name: /^Proxy/ })).toBeNull(); // no filing of this kind
+    fireEvent.click(screen.getByRole("button", { name: "Annual reports 1" }));
+    expect(rows().map((r) => r[1])).toEqual(["10-K"]);
+    expect(screen.getByText("Since 1 Jan 2024. List of 27 Dec 2026.")).toBeTruthy();
+  });
+
+  it("says what is missing: no SEC number, nothing stored", async () => {
+    secNumber = false;
+    open();
+    expect(await screen.findByRole("heading", { name: "No SEC filings" })).toBeTruthy();
+    expect(calls.some((c) => c.includes("/sec/"))).toBe(false);
+    cleanup();
+    secNumber = true;
+    storedFilings = { as_of: null, since: null, filings: [], vote_on_pay: null };
+    report = { filing: null, sections: [] };
+    open();
+    expect(await screen.findByText("No annual report stored yet.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "All filings" }));
+    expect(await screen.findByText("No filings stored yet.")).toBeTruthy();
+  });
+
+  it("the Overview takes the description from the report, and links the latest filings and the sections", async () => {
+    renderPage("overview");
+    expect(await screen.findByText("NVIDIA pioneered accelerated computing. Graphics came first. It now sells whole data centers to cloud providers, to makers of models and to governments around the world.")).toBeTruthy();
+    expect(screen.getByText(/First paragraph of “Business”, 10-K of 25 Feb 2026/)).toBeTruthy();
+    expect((await screen.findByRole("link", { name: "All 3" })).getAttribute("href")).toBe("#/companies/c-rwe/filings?view=list");
+    expect(screen.getByRole("link", { name: "Risk factors" }).getAttribute("href")).toBe("#/companies/c-rwe/filings?section=risk_factors");
+    expect(screen.queryByRole("link", { name: "Legal proceedings" })).toBeNull();
+  });
+
+  it("the Overview says when SEC data cannot be read", async () => {
+    failing = /c-rwe\/sec\//;
+    renderPage("overview");
+    expect(await screen.findByText("The description could not be loaded.")).toBeTruthy();
+    expect(screen.getByText("The filings could not be loaded.")).toBeTruthy();
+  });
+
+  it("the financials open to all figures of the statements and close again", async () => {
+    statements = { years: [2024, 2025], series: { revenue: [value(1, 26000), value(2, 28000)], income_tax: [value(3, 189), value(4, 4060)], eps_diluted: [null, { ...value(8, 2.5), unit: "USD per share" }], diluted_shares: [null, { ...value(9, 24514), unit: "million shares" }] } };
+    renderPage("overview");
+    fireEvent.click(await screen.findByRole("button", { name: "Show all 26 figures" }));
+    const line = (name: string) => [...screen.getByRole("rowheader", { name }).parentElement!.children].map((c) => c.textContent);
+    expect(line("Revenue")).toEqual(["Revenue", "26.0 bn", "28.0 bn"]); // the head of the table names the currency
+    expect(line("Income tax")).toEqual(["Income tax", "0.19 bn", "4.06 bn"]); // one unit in a row
+    expect(line("Diluted earnings per share")).toEqual(["Diluted earnings per share", "—", "2.50"]);
+    expect(line("Diluted shares")).toEqual(["Diluted shares", "—", "24.51 bn"]);
+    expect(line("Goodwill")).toEqual(["Goodwill", "—", "—"]);
+    expect(screen.getAllByRole("rowheader")).toHaveLength(30); // 26 figures in 4 groups
+    fireEvent.click(screen.getByRole("button", { name: "Show main figures" }));
+    expect(screen.queryByRole("rowheader", { name: "Goodwill" })).toBeNull();
+  });
+
+  it("puts forms, lengths and text into words", () => {
+    expect([reportText({ form: "8-K", items: "9.01" }), reportText({ form: "10-K/A", items: "" }), reportText({ form: "XYZ", items: "" })]).toEqual(["Exhibits only", "Annual report, amended", "XYZ"]);
+    expect([wordsText(300), wordsText(48000)]).toEqual(["under 100 words", "7,900 words"]);
+    expect(cutAtMatches("Gross\nMargin (a+b)", "gross margin (a+")).toEqual(["", "Gross\nMargin (a+", "b)"]);
+    expect(cutAtMatches("a b", "a")).toEqual(["a b"]);
+    expect(evenRows([["a", "b"], ["c"], ["d", "e", "f"]])).toEqual([["", "a", "b"], ["c"], ["d", "e", "f"]]);
+    expect(blocksOf("## Trends\nIt rose.")).toEqual([{ kind: "heading", text: "Trends" }, { kind: "text", text: "It rose." }]);
+    expect(blocksOf("We make cereal and snacks,\npet food (dry and wet) in\n(among others) Ohio.\nItem 2").map((b) => b.kind)).toEqual(["text", "heading"]); // broken where the page was
+    expect(firstParagraph("Item 1\nSee note.")).toBeUndefined();
+    const says = (start: string) => `${start} ${"and so on ".repeat(20)}`.trim();
+    expect(firstParagraph([says("This report contains forward-looking statements"), says("In this document “we” refers to Alpha"), says("• a point"), says("Item 1. Business"), says("pursuant to which Alpha paid"), says("We sell steel")].join(".\n"))).toBe(`${says("We sell steel")}`);
+    expect(sharesText(1.5e7)).toBe("15.0 m");
   });
 });

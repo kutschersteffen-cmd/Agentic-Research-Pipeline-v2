@@ -114,3 +114,9 @@
 .wg-edit .pf-figures :is(th, td:first-child) { min-width: 0; white-space: normal; }
 /* As high as the widget with its line, so what stands below does not move when the line comes. */
 .pf-line-to-come { min-height: 254px; }
+
+/* Send panel: the boxes of companies to tick, one per line (Theme Lab, Results). */
+.wg-edit .pf-picks { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.wg-edit .pf-picks legend { padding: 0 0 4px; color: var(--arp-ink2); font-size: 13px; }
+.wg-edit .pf-pick { display: flex; align-items: center; gap: 8px; }
+.wg-edit .pf-pick input { margin: 0; }

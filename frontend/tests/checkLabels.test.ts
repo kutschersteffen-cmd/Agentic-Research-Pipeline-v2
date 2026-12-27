@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appliedChecks, checkCategory, stepCounts } from "../src/lib/checkLabels.ts";
+import { readFileSync } from "node:fs";
+import { appliedChecks, checkCategory, failedSentence, stepCounts, verifierNotes } from "../src/lib/checkLabels.ts";
 import type { Citation, ExtractedField, ItemContext } from "../src/types.ts";
 
 // Argus results/detail, PR 1: the checks list shows only what the pipeline applied.
@@ -85,4 +86,22 @@ test("every check id the backend can emit lands in a layer", () => {
     ["format.data_type", "action_id", "numeric.in_span", "plausibility.ratio", "round_trip", "rule.x", "prior.rejected", "consistency.entity", "cross_source"].map(checkCategory),
     ["FORMAT", "FORMAT", "EVIDENCE", "RULE", "RULE", "RULE", "HISTORY", "SOURCES", "SOURCES"],
   );
+});
+
+test("a failed check reads the same as on the Review page, one without a sentence gives its detail", () => {
+  const context = readFileSync(new URL("../../backend/arp/review/context.py", import.meta.url), "utf8");
+  const words = [.../CHECK_WORDS[^{]*\{([^}]*)\}/.exec(context)![1].matchAll(/"([^"]+)": "([^"]+)",/g)];
+  assert.ok(words.length > 10);
+  for (const [, check_id, sentence] of words) assert.equal(failedSentence({ check_id, detail: "raw" }), sentence);
+  assert.equal(failedSentence({ check_id: "rule.r2", detail: "Too high." }), "Too high.");
+});
+
+test("verifier notes leave out the failed checks, which are listed on their own, and write codes as words", () => {
+  const check = (check_id: string, detail: string) => ({ check_id, layer: 2, outcome: "fail" as const, severity: "warn" as const, detail });
+  const checks = [check("numeric.in_span", "value 3 not in grounded span"), check("consistency.period", "period 2030-12-31 not reported by doc_e0")];
+  const note = (verifier_notes: string | null) => verifierNotes({ verifier_notes, checks });
+  assert.equal(note("Blind re-extraction differs (not_disclosed): '95%'.; numeric.in_span: value 3 not in grounded span; consistency.period: period 2030-12-31 not reported by doc_e0"),
+    "Blind re-extraction differs (not disclosed): '95%'.");
+  assert.equal(note("numeric.in_span: value 3 not in grounded span; consistency.period: period 2030-12-31 not reported by doc_e0"), "");
+  assert.equal(note(null), "");
 });

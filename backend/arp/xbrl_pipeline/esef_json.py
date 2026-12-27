@@ -9,6 +9,7 @@ from lxml import html
 
 from arp.ingestion.esef import DimFact, text_of
 from arp.ingestion.xbrl import _full_year
+from arp.ingestion.xbrl_models import fiscal_year_of
 from arp.storage.xbrl_models import CatalogEntry, FactRow
 
 _PLAIN = {"concept", "entity", "period", "unit"}
@@ -71,7 +72,7 @@ def flatten_xbrl_json(
                 value=value,
                 period_start=start,
                 period_end=end,
-                fiscal_year=int(end[:4]),
+                fiscal_year=fiscal_year_of(end),
                 fiscal_period="FY" if annual else None,
                 form="ESEF",
                 filed=(filing.get("date_added") or "")[:10] or None,

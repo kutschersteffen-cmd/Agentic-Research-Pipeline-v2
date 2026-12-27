@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
+import { pickIn } from "./pick";
 import { ArgusReview } from "../src/pages/ArgusReview";
 import { createQueryClient } from "../src/lib/queryClient";
 import type { ItemContext, ReviewItem } from "../src/types";
@@ -58,8 +59,8 @@ describe("Needs you is Review over every workspace", () => {
     mount();
     expect(await screen.findByRole("heading", { level: 1, name: "Needs you" })).toBeTruthy();
     await waitFor(() => expect(rows()).toHaveLength(3));
-    expect(rows().map((r) => r.querySelector("td")!.firstChild!.textContent)).toEqual(["Co b", "Co a", "Heat pumps"]);
-    expect(screen.getByRole("option", { name: "All runs (3 items)" })).toBeTruthy();
+    expect([...document.querySelectorAll(".rv-group th")].map((g) => g.textContent)).toEqual(["Co b", "Co a", "Heat pumps"]);
+    expect(screen.getByLabelText("Show").textContent).toBe("All runs (3 items)");
     expect(document.querySelector(".review-item")).toBeNull();
     expect(requests.filter((r) => r === "GET /api/review/items")).toHaveLength(1);
   });
@@ -88,14 +89,14 @@ describe("Needs you is Review over every workspace", () => {
     expect(decisions[0].path).toBe("/api/review/runs/T/items/t1/decision");
     expect(decisions[0].body).toMatchObject({ decision: "approve", context_etag: "E1" });
     await waitFor(() => expect(rows()).toHaveLength(2));
-    expect(screen.getByRole("option", { name: "All runs (2 items)" })).toBeTruthy();
+    expect(screen.getByLabelText("Show").textContent).toBe("All runs (2 items)");
   });
 
   it("AC-30: Show narrows the table to one run", async () => {
     stub();
     mount();
     await waitFor(() => expect(rows()).toHaveLength(3));
-    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "theme/T" } });
+    await pickIn(screen.getByLabelText("Show"), /: T \(1\)$/);
     expect(rows()).toHaveLength(1);
   });
 
@@ -125,7 +126,7 @@ describe("An item this person decided first", () => {
       mount();
       await waitFor(() => expect(rows()).toHaveLength(4));
       expect(rows()[3].textContent).toContain("Waiting for a second reviewer");
-      expect(within(chosen()).getByText("Co b")).toBeTruthy(); // not the waiting one, though it has the lowest confidence
+      expect(within(chosen()).getByText("Field b")).toBeTruthy(); // not the waiting one, though it has the lowest confidence
       fireEvent.click(rows()[3]);
       await waitFor(() => expect((within(head()).getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(true));
     } finally {

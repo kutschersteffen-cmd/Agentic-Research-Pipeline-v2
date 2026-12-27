@@ -32,7 +32,7 @@ import { LoadingFigures } from "./LoadingFigures";
 import { NO_HOLDINGS_ACCESS, emissionsHistoryQuery, engagementQuery, lacksHoldingsAccess, portfoliosQuery, positionsQuery } from "./queries";
 import { RuleSetPanel } from "./RuleSetPanel";
 import { SaveDashboardPanel } from "./SaveDashboardPanel";
-import { SendPanel, type SendUniverse } from "./SendPanel";
+import { SendPanel, type SendUniverse } from "../../../components/SendPanel";
 import { StylePanel } from "./StylePanel";
 import { useAlerts } from "./useAlerts";
 import { ownContentOf } from "./viewWidgets";

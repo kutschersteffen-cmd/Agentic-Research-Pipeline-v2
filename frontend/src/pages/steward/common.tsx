@@ -1,76 +1,15 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
-import { SignedInAs } from "../../components/SignedInAs";
 import { useMe } from "../../lib/reviewer";
+import { dateText } from "../../lib/runs";
 import type { StewardPolicyId, StewardPolicyInfo } from "../../types";
 import { Icon } from "../../components/Icon";
 import { apiMessage } from "../../lib/apiError";
 
-export function fmt(v: unknown): string {
-  if (v === null || v === undefined) return "not set";
-  if (typeof v === "boolean") return v ? "yes" : "no";
-  if (typeof v === "object") return Object.entries(v as Record<string, unknown>).map(([k, x]) => `${k}: ${fmt(x)}`).join(", ");
-  return String(v);
-}
-
 export const words = (s: string) => s.replace(/_/g, " ");
-
-export const STAGE_TABS = [
-  { id: "drafting", label: "Drafting" },
-  { id: "reporting", label: "Reporting" },
-  { id: "review", label: "Review Queue" },
-] as const;
 
 /** The signed-in user's name, or "" when signed out. The server records who decided. */
 export const useActor = (): string => useMe()?.name ?? "";
-
-export function ActorField() {
-  return (
-    <div className="actor-field">
-      <SignedInAs compact />
-    </div>
-  );
-}
-
-export function DataTable({ rows, empty = "Nothing to show." }: { rows: Record<string, unknown>[]; empty?: string }) {
-  if (rows.length === 0) return <p className="muted">{empty}</p>;
-  const keys = Object.keys(rows[0]);
-  return (
-    <div className="table-wrap">
-      <table className="data-table stack-on-phone">
-        <thead>
-          <tr>
-            {keys.map((k) => (
-              <th key={k}>{words(k)}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i}>
-              {keys.map((k) => (
-                <td key={k} data-label={words(k)}>{typeof row[k] === "string" ? words(row[k] as string) : fmt(row[k])}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** A studio section: one step of review, design, calibration or versions. */
-export function Section({ title, children, planned }: { title: string; children: ReactNode; planned?: boolean }) {
-  return (
-    <section className={`card studio-section${planned ? " planned" : ""}`}>
-      <h2>
-        {title}
-        {planned && <span className="chip chip-not-built">Not built yet</span>}
-      </h2>
-      {children}
-    </section>
-  );
-}
 
 export function usePolicy(policyId: StewardPolicyId) {
   const [info, setInfo] = useState<StewardPolicyInfo | null>(null);
@@ -186,7 +125,7 @@ export function VersionsPanel({
                   <td>{v.note || "—"}</td>
                   <td>
                     {v.created_by}
-                    {v.created_at ? ` · ${new Date(v.created_at).toLocaleDateString()}` : ""}
+                    {v.created_at ? ` · ${dateText(v.created_at)}` : ""}
                   </td>
                   <td>
                     {active ? <strong>active</strong> : "inactive"}

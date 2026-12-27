@@ -1,0 +1,36 @@
+/* The Filings tab (spec sec-filings): the sections at the left, the section's text in a window of its own. */
+.cf-page { container: filings / inline-size; }
+.cf-page > .seg { margin-bottom: 12px; }
+.cf-report { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; }
+.cf-sections { display: grid; align-content: start; gap: 2px; }
+.wb-page .cf-sections button { display: grid; justify-content: start; height: auto; min-height: 44px; padding: 4px 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--arp-ink2); font-weight: 400; text-align: left; }
+.wb-page .cf-sections button:hover { background: var(--arp-hover); }
+.wb-page .cf-sections button[aria-current] { background: var(--arp-sel); color: var(--arp-ink); }
+.cf-sections small { color: var(--arp-ink3); font-size: 12px; }
+.cf-reader { display: flex; border: 1px solid var(--arp-line); border-radius: var(--r-md); flex-direction: column; min-width: 0; height: max(360px, calc(100dvh - 268px)); padding: 0; overflow: hidden; }
+.cf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; border-bottom: 1px solid var(--arp-line); font-size: 13px; }
+.wb-page .cf-bar input { width: 220px; }
+.cf-source { margin-left: auto; }
+.cf-text { position: relative; flex: 1; min-height: 0; padding: 16px; overflow: auto; font: 16px/1.6 "Source Serif 4", Georgia, serif; }
+.cf-text > :is(p, h4) { max-width: 72ch; margin: 0 0 12px; overflow-wrap: anywhere; }
+.cf-text > h4 { margin-top: 16px; font: 600 15px/1.4 var(--font-display); }
+.cf-text > h4:first-child { margin-top: 0; }
+.cf-text mark { border-radius: 2px; background: color-mix(in srgb, var(--mid) 40%, transparent); color: inherit; }
+.cf-text mark[data-current] { outline: 2px solid var(--mid); }
+.cf-table { margin: 0 0 16px; overflow-x: auto; }
+.cf-table table { border-collapse: collapse; font: 13px/1.4 var(--font-display); font-variant-numeric: tabular-nums; }
+.cf-table td { padding: 4px 16px 4px 0; border-bottom: 1px solid var(--arp-line); text-align: right; vertical-align: top; }
+.cf-table td:first-child { max-width: 48ch; text-align: left; }
+#main .cf-list { --scroll-h: max(320px, calc(100dvh - 330px)); }
+.co-table .cf-day { white-space: nowrap; }
+.cf-list .co-table tbody tr { cursor: default; }
+.cf-vote { display: block; }
+@container filings (max-width: 700px) {
+  .cf-report { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .cf-sections { display: flex; overflow-x: auto; }
+  .wb-page .cf-sections button { flex: none; align-content: center; white-space: nowrap; }
+  .cf-sections small { display: none; }
+  .cf-reader { height: max(420px, 72dvh); }
+  .wb-page .cf-bar input { width: 100%; }
+  .cf-source { margin-left: 0; }
+}

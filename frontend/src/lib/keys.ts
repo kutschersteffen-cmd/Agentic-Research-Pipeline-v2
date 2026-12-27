@@ -20,7 +20,7 @@ export const ASK_KEY: KeyHints[number] = [["/"], "ask"];
 /** `G` then a letter jumps to an area (spec linear-a-brand, slice 4): the letter, where it goes and what it is called. */
 export const G_KEYS: [key: string, href: string, name: string][] = [
   ["h", "#/home", "Home"], ["i", "#/inbox", "Inbox"], ["c", "#/companies", "Companies"], ["p", "#/portfolios", "Portfolios"],
-  ["a", "#/argus", "Argus View"], ["t", "#/rdLab", "Theme Lab"], ["d", "#/transitionIntel", "Design Studio"], ["s", "#/stewardiq", "StewardIQ"],
+  ["a", "#/argus", "Argus View"], ["t", "#/rdLab", "Theme Lab"], ["d", "#/transition/workbench", "Design Studio"], ["s", "#/stewardiq", "StewardIQ"],
   ["l", "#/welcome", "Landing"],
 ];
 

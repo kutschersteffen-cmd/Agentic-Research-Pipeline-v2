@@ -47,7 +47,7 @@ def test_argus_results_review(walk):
         w.go("#/argus/review")
         w.close_panel()
         state["before"] = int((re.search(r"Needs you · (\d+)", w.text()) or [0, 0])[1])
-        row = page.locator("main#main table tbody tr").nth(2)
+        row = page.locator("main#main table tbody tr.rv-row").nth(2)  # a company heading row stands over its values
         picked = _row(row)[:80]
         row.click()
         page.wait_for_timeout(2000)

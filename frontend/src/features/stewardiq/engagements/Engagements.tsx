@@ -4,7 +4,7 @@ import "../../../styles/engagements.css";
 import { useQuery } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
 import { api } from "../../../api/client";
-import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
+import { ScreenHead } from "../../../components/ScreenHead";
 import { LoadError } from "../../../components/LoadError";
 import { engagementPath } from "../desk/engagements";
 import { EngagementsPage, NewEngagementPage, OneEngagement } from "../desk/EngagementsPage";
@@ -36,7 +36,7 @@ export function Engagements({ sub, rest = [], search = "" }: { sub: string | und
   if (sub !== "universes") return <OneEngagement key={sub} id={sub} view={rest[0]} />;
   return (
     <section className="page scr scr-page eng-page st-meridian">
-      <ArgusScreenHead title="Engagements"><a className="st-ghost" href="#/proxybeacon/analytics">Proxy Desk</a></ArgusScreenHead>
+      <ScreenHead reportTitle title="Thematic universes" above={[{ label: "Engagements", href: "#/engagements" }]} aside={<a className="st-ghost" href="#/proxybeacon/analytics">Proxy Desk</a>} />
       <UniversesTab />
     </section>
   );

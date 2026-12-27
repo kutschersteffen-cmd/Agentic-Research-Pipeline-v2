@@ -13,6 +13,7 @@ export function RunProgress({
   runType = "theme",
   onFinish,
   onManifest,
+  quiet = false,
 }: {
   runId: string;
   pollMs?: number;
@@ -22,6 +23,8 @@ export function RunProgress({
   onFinish?: () => void;
   /** Called with each manifest a poll loads. */
   onManifest?: (m: RunManifest) => void;
+  /** For a card that is no place for an id: its buttons stand as secondary ones and the run id is left out. */
+  quiet?: boolean;
 }) {
   const [manifest, setManifest] = useState<RunManifest | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
@@ -129,7 +132,7 @@ export function RunProgress({
   return (
     <div className="run-progress">
       <div className="run-progress-header">
-        <strong>{manifest.run_id}</strong>
+        {!quiet && <strong>{manifest.run_id}</strong>}
         <StatusPill status={manifest.status} role="status" />
       </div>
       {manifest.batch_wait && <p className="help-text" role="status">{batchWaitText(manifest.batch_wait)}</p>}
@@ -153,7 +156,7 @@ export function RunProgress({
         ) : (
           <>
             <span>${manifest.estimated_cost_usd.toFixed(2)} est. cost{(manifest.batch_saved_usd ?? 0) > 0 ? ` · saved $${manifest.batch_saved_usd!.toFixed(2)} by batching` : ""}</span>
-            <span>{(manifest.input_tokens + manifest.output_tokens).toLocaleString()} tokens</span>
+            <span>{(manifest.input_tokens + manifest.output_tokens).toLocaleString("en-US")} tokens</span>
           </>
         )}
         {manifest.input_tokens > 0 && manifest.cache_read_tokens !== undefined && (
@@ -165,12 +168,12 @@ export function RunProgress({
       {(canCancel || canResume) && (
         <div className="toolbar">
           {canCancel && (
-            <button onClick={cancelRun} disabled={actionBusy || cancelling} aria-busy={actionBusy}><Icon name="Stop" />
+            <button className={quiet ? "secondary" : undefined} onClick={cancelRun} disabled={actionBusy || cancelling} aria-busy={actionBusy}><Icon name="Stop" />
               Cancel run
             </button>
           )}
           {canResume && (
-            <button onClick={resumeRun} disabled={actionBusy} aria-busy={actionBusy}><Icon name="Start" />
+            <button className={quiet ? "secondary" : undefined} onClick={resumeRun} disabled={actionBusy} aria-busy={actionBusy}><Icon name="Start" />
               Resume run
             </button>
           )}

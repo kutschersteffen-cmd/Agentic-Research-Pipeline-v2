@@ -1,8 +1,9 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { api } from "../../../api/client";
 import { FileLink } from "../../../components/FileLink";
+import { Icon } from "../../../components/Icon";
 import { previousMonth } from "../../../lib/holdings";
 import { holdersQuery, portfoliosQuery } from "../portfolios/queries";
 import { useHubAccess } from "../release/access";
@@ -49,21 +50,18 @@ function Steps({ feed, overview }: { feed: FileFeed; overview: Overview }) {
   if (loaded) return <Loaded loads={loaded} overview={overview} onAgain={again} />;
   return (
     <>
-      <p className="page-what"><Template feed={feed} /></p>
+      <StepsBar at={asks || check.data || check.isPending ? 1 : 0} />
       <form id={formId} className="dh-file" onSubmit={(e) => { e.preventDefault(); start(file, chosen); }}>
         <div className="pf-filters">
           {feed === "holdings" && <PortfolioSource fields={fields} onChange={change} />}
           {feed === "index" && <IndexSource fields={fields} onChange={change} />}
           {feed === "esg" && <label className="pf-field">Month<input type="month" required value={fields.date.slice(0, 7)} onChange={(e) => change({ date: e.target.value })} /></label>}
-          {(feed === "holdings" || feed === "index") && <label className="pf-field">Date<input type="date" required value={fields.date} onChange={(e) => change({ date: e.target.value })} /></label>}
-          <label className="pf-field pf-wide">File
-            <input key={picks} type="file" accept=".csv,.xlsx" required onChange={(e) => { const picked = e.target.files?.[0] ?? null; setFile(picked); setRemember(false); check.reset(); start(picked, null); }} />
-          </label>
+          {(feed === "holdings" || feed === "index") && <label className="pf-field">{feed === "index" ? "Constituents of" : "Holdings of"}<input type="date" aria-label="Date" required value={fields.date} onChange={(e) => change({ date: e.target.value })} /></label>}
           {!asks && checkButton}
         </div>
+        <DropArea feed={feed} key={picks} file={file} onFile={(picked) => { setFile(picked); setRemember(false); check.reset(); start(picked, null); }} />
       </form>
       {feed === "security_master" && <p className="muted">This file replaces the whole Security Master. A single company is corrected under <a href="#/securityMaster?tab=companies">All companies</a>.</p>}
-      {!file && <p className="muted">CSV or Excel. Needed columns: {FIELDS[feed].filter(([, , needed]) => needed).map(([, name]) => name).join(", ")}. ARP asks when it does not know a column name.</p>}
       {check.isPending && <p className="muted loading" role="status">Checking the file. Nothing is stored yet.</p>}
       {check.isError && <p className="error-text" role="alert">{refusalOf(check.error)}</p>}
       {asks && (
@@ -116,10 +114,44 @@ function Source({ what, known, fields, onChange }: SourceProps & { what: "Portfo
   );
 }
 
-function Template({ feed }: { feed: FileFeed }) {
-  const url = feed === "security_master" ? api.securityMasterTemplateUrl() : feed === "esg" ? api.esgTemplateUrl("xlsx") : api.holdingsTemplateUrl(feed === "index" ? "index" : "portfolio", "xlsx");
-  return <FileLink url={url} name={`${feed}-template.${feed === "security_master" ? "csv" : "xlsx"}`}>Download template</FileLink>;
+const STEPS = ["File", "Check", "Release"];
+
+/** Where the person is: the file is chosen, then checked, then released with the new state. */
+function StepsBar({ at }: { at: number }) {
+  return (
+    <ol className="dh-load-steps" aria-label="Steps">
+      {STEPS.map((name, i) => <li key={name} aria-current={i === at ? "step" : undefined} data-done={i <= at}>{name}</li>)}
+    </ol>
+  );
 }
+
+/** Where the file is dropped or chosen; the template stands next to it. */
+function DropArea({ feed, file, onFile }: { feed: FileFeed; file: File | null; onFile: (file: File | null) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  const needed = FIELDS[feed].filter(([, , need]) => need).map(([, name]) => name).join(", ");
+  return (
+    <div
+      className="dh-drop" data-over={over || undefined}
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); onFile(e.dataTransfer.files[0] ?? null); }}
+    >
+      <Icon name="Upload" />
+      <strong>{file ? file.name : "Drop the file here"}</strong>
+      <p>CSV or Excel with {needed}. If a column has another name, ARP asks.</p>
+      <input ref={input} type="file" aria-label="File" accept=".csv,.xlsx" className="visually-hidden" tabIndex={-1} onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
+      <span className="dh-drop-actions">
+        <button type="button" className={file ? "secondary" : "btn-primary"} onClick={() => input.current?.click()}><Icon name="Upload" />{file ? "Choose another file" : "Choose a file"}</button>
+        <Template feed={feed} />
+      </span>
+    </div>
+  );
+}
+
+const templateUrl = (feed: FileFeed) => feed === "security_master" ? api.securityMasterTemplateUrl() : feed === "esg" ? api.esgTemplateUrl("xlsx") : api.holdingsTemplateUrl(feed === "index" ? "index" : "portfolio", "xlsx");
+const templateName = (feed: FileFeed, what: string) => `${feed}-${what}.${feed === "security_master" ? "csv" : "xlsx"}`;
+
+const Template = ({ feed }: { feed: FileFeed }) => <FileLink className="button-link secondary" url={templateUrl(feed)} name={templateName(feed, "template")}><Icon name="Download" />Download template</FileLink>;
 
 function Loaded({ loads, overview, onAgain }: { loads: Load[]; overview: Overview; onAgain: () => void }) {
   const id = useId();
@@ -128,6 +160,7 @@ function Loaded({ loads, overview, onAgain }: { loads: Load[]; overview: Overvie
   const day = loads.find((l) => l.as_of)?.as_of;
   return (
     <>
+      <StepsBar at={2} />
       <div className="dr-status" role="status" aria-labelledby={id}>
         <div><h2 id={id}>{one ? `${one.name} is loaded` : `${loads.length} loads are in the new state`}</h2><p>{counted(rows, "row")}{day && ` for ${dayText(day)}`}. Everyone sees the data in use until the new state is released.</p></div>
         <span className="wg-actions">

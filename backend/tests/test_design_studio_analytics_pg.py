@@ -183,6 +183,32 @@ def test_universe_maps_registry_ids_and_reports_the_ones_without_a_universe_id(a
     assert (none.status_code, none.json()["detail"]) == (422, "None of these companies has a universe id.")
 
 
+def test_universe_keeps_a_named_company_that_the_portfolio_data_does_not_know(api, world, monkeypatch):
+    kept: list = []
+    monkeypatch.setattr("arp.api.routers.design_studio_send.save_universe", lambda s, refs, name: kept.extend(refs) or {"path": f"/u/{name}", "company_count": len(refs)})
+    saved = api.post(f"{URL}/universe", json={"company_ids": [world["a"], "nel", "nameless"], "name": "mine", "names": {"nel": " Nel ASA ", "other": "Not sent"}})
+    assert (saved.status_code, saved.json()) == (201, {"path": "/u/mine", "company_count": 2, "skipped": ["nameless"]})
+    assert [(c.company_id, c.name) for c in kept][1:] == [("nel", "Nel ASA")]
+    only = api.post(f"{URL}/universe", json={"company_ids": ["nel"], "name": "mine", "names": {"nel": "Nel ASA"}})
+    assert only.status_code == 201 and only.json()["skipped"] == []
+
+
+def test_a_saved_universe_carries_the_identifiers_the_register_holds_and_guesses_none(pg, api, monkeypatch):  # noqa: F811
+    from arp.db.companies import resolve
+    from arp.db.models import IdScheme
+    from arp.db.session import transaction
+
+    kept: list = []
+    monkeypatch.setattr("arp.api.routers.design_studio_send.save_universe", lambda s, refs, name: kept.extend(refs) or {"path": f"/u/{name}", "company_count": len(refs)})
+    with transaction(pg) as s:
+        held = str(resolve(s, [(IdScheme.ISIN, "DE000000ISO1"), (IdScheme.LEI, "5299000000000000ISO1"), (IdScheme.CIK, "0000123456")], name="Iso Co", allow_create=True).company_id)
+    saved = api.post(f"{URL}/universe", json={"company_ids": [held, "nel"], "name": "mine", "names": {held: "Iso Co", "nel": "Nel ASA"}})
+    assert saved.status_code == 201
+    by_name = {c.name: c for c in kept}
+    assert (by_name["Iso Co"].isin, by_name["Iso Co"].lei, by_name["Iso Co"].cik) == ("DE000000ISO1", "5299000000000000ISO1", "123456")
+    assert (by_name["Nel ASA"].isin, by_name["Nel ASA"].lei, by_name["Nel ASA"].cik) == (None, None, None)
+
+
 def test_a_company_that_the_registry_does_not_know_is_sent_by_its_universe_id(api, world, monkeypatch):
     _house(monkeypatch, "comp_a", "comp_b")
     monkeypatch.setattr("arp.api.routers.design_studio_send.save_universe", lambda s, refs, name: {"path": f"/u/{name}", "company_count": len(refs)})

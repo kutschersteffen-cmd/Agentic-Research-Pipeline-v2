@@ -5,6 +5,9 @@ import { MoreMenu } from "../components/argus/MoreMenu";
 import { RunName } from "../components/argus/RunName";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { FactsByObject } from "../components/argus/FactsByObject";
+import { ObjectResults } from "../components/argus/ObjectResults";
+import { Fold } from "../components/workbench/Fold";
+import { KeyFigures } from "../components/workbench/KeyFigures";
 import { FileLink } from "../components/FileLink";
 import { SourcePanel } from "../components/SourcePanel";
 import { citationSource } from "../lib/citationSource";
@@ -12,10 +15,13 @@ import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/c
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { useStopRun } from "../lib/useStopRun";
 import { reviewHref } from "../lib/argusFlow";
+import { distinctionText, needsReview, objectRows, objectTypes, shownValue } from "../lib/objectFacts";
+import { fieldItemKey } from "../lib/reviewKeys";
 import { fieldTitle } from "../lib/fieldNames";
 import { useOpenValues } from "../lib/useOpenValues";
 import { reasonSentence } from "../lib/routeReasons";
-import { EXCLUDED_LABEL, codeText, failedChecks, fxSource, ruleNotes, valueLabel, writtenAmount } from "../lib/fieldValue";
+import { failedSentence, verifierNotes } from "../lib/checkLabels";
+import { EXCLUDED_LABEL, codeText, failedChecks, fxSource, normalisedText, ruleNotes, scaleText, valueLabel, writtenAmount } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
 import { STAGES, STAGE_LABEL, companyStatus, isActive, runEndLine, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
 import { reviewSummaryQuery, runListQuery } from "../lib/sharedQueries";
@@ -50,20 +56,22 @@ function stageText(c: CompanyProgress, stopped: boolean): string {
   return total ? `${STAGE_LABEL[now]} · ${done} of ${total} fields` : STAGE_LABEL[now];
 }
 
-/** How a value is stored, one line per attribute it has, in the order a reader checks them. */
-function storedLines(f: ExtractedField): [string, string][] {
-  const lines: [string, unknown][] = [
+const ROUTE_WORDS = { auto_accept: "Accepted automatically", review: "Sent to a reviewer", hold: "On hold" };
+
+/** How a value is stored, one line per attribute it has, in the order a reader checks them. The third part, if any, is shown on hover. */
+function storedLines(f: ExtractedField): [string, string, string?][] {
+  const lines: [string, unknown, string?][] = [
     ["Value", hasValue(f) ? valueLabel(f) : null], ["State", f.value_state && codeText(f.value_state)], ["Why not found", EXCLUDED_WHY[f.not_found_reason ?? ""] ?? f.not_found_reason],
-    ["As written", f.raw_value_text ?? writtenAmount(f)], ["Unit", f.unit], ["Normalised", f.canonical_value != null ? `${f.canonical_value} ${f.canonical_unit ?? ""}`.trim() : null],
-    ["Object", f.object_name], ["Period", f.period_start || f.period_end ? `${f.period_start ?? ""} to ${f.period_end ?? ""}` : null], ["Basis", f.basis],
-    ["Qualifiers", f.qualifiers?.join(", ")], ["Scale applied", f.scale_applied], ["FX", fxSource(f)],
+    ["As written", f.raw_value_text ?? writtenAmount(f)], ["Unit", f.unit], ["Normalised", normalisedText(f)],
+    ["Object", f.object_name], ["Period", f.period_start || f.period_end ? `${f.period_start ?? ""} to ${f.period_end ?? ""}` : null], ["Basis", f.object_name ? null : f.basis],
+    ["Qualifiers", f.qualifiers?.join(", ").replaceAll("_", " ")], ["Given in", scaleText(f.scale_applied)], ["FX", fxSource(f)],
     ["Confidence", f.confidence.toFixed(2)], ["Extractor", f.extractor_confidence?.toFixed(2)], ["Verifier", f.verifier_confidence?.toFixed(2)],
     ["Grounded in the source", f.grounded ? "yes" : "no"], ["Sources disagree", f.conflicting_sources ? "yes" : null],
-    ["Route", f.route], ["Review reasons", f.review_reasons?.map(reasonSentence).join(" ")],
-    ["Checks failed", failedChecks(f).map((c) => `${c.check_id}: ${c.detail}`).join("; ")],
-    ["Verifier notes", f.verifier_notes], ["Field id", f.field_id],
+    ["Route", f.route && ROUTE_WORDS[f.route]], ["Review reasons", f.review_reasons?.map(reasonSentence).join(" ")],
+    ["Checks failed", failedChecks(f).map(failedSentence).join(" "), failedChecks(f).map((c) => c.detail).join("; ")],
+    ["Verifier notes", verifierNotes(f)], ["Field id", f.field_id],
   ];
-  return lines.filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => [k, String(v)]);
+  return lines.filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v, hover]) => [k, String(v), hover]);
 }
 
 interface Picked {
@@ -83,16 +91,41 @@ function olderYear(f: ExtractedField, fields: ExtractedField[]): string | null {
 }
 
 /** The panel's `Value` tab: how the picked value is stored, then its source document at the cited page. */
-function ValueDetails({ field, company, onClose }: { field: ExtractedField; company: string; onClose: () => void }) {
+function ValueDetails({ field, company, onClose, folded }: { field: ExtractedField; company: string; onClose: () => void; /** The stored attributes go below the source, in a fold. */ folded?: boolean }) {
   const source = useMemo(() => citationSource(field.citations[0]), [field]);
-  return (
-    <div className="run-value">
-      <p className="muted">{company}</p>
+  const stored = (
+    <>
       <dl className="run-value-facts">
-        {storedLines(field).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+        {storedLines(field).map(([k, v, hover]) => <div key={k}><dt>{k}</dt><dd title={hover}>{v}</dd></div>)}
       </dl>
       {ruleNotes(field).map((note) => <p key={note} className="muted">Note: {note}</p>)}
-      {source ? <SourcePanel source={source} onClose={onClose} inPanel /> : <p className="muted">No source document is cited for this value.</p>}
+    </>
+  );
+  const cited = source ? <SourcePanel source={source} onClose={onClose} inPanel /> : <p className="muted">No source document is cited for this value.</p>;
+  return (
+    <div className="run-value">
+      {!folded && <p className="muted">{company}</p>}
+      {folded ? <>{cited}<Fold title="Details for checking">{stored}</Fold></> : <>{stored}{cited}</>}
+    </div>
+  );
+}
+
+/** The panel's `Value` tab for a line of a list: the object's features in that year, each one to press, `Open in review` for the picked one
+ * while it waits for a decision, then how it is stored and its source, as for any value. */
+function ObjectDetails({ runId, field, record, onPick, onClose }: { runId: string; field: ExtractedField; record: ExtractionRecord; onPick: (f: ExtractedField) => void; onClose: () => void }) {
+  const same = (f: ExtractedField) => f.object_type && f.object_name === field.object_name && f.period_end === field.period_end && (f.basis ?? "").split(":").slice(0, 3).join(":") === (field.basis ?? "").split(":").slice(0, 3).join(":");
+  return (
+    <div className="run-object">
+      <dl className="run-value-facts" aria-label="Fields of this object">
+        {record.fields.filter(same).map((f) => (
+          <div key={`${f.field_id}|${f.basis}`}>
+            <dt><button type="button" className="link-button" aria-pressed={f.field_id === field.field_id && f.basis === field.basis} onClick={() => onPick(f)}>{fieldTitle(f.field_name)}</button>{distinctionText(f.basis) && <span className="muted"> {distinctionText(f.basis)}</span>}</dt>
+            <dd>{hasValue(f) ? shownValue(f) : "—"}</dd>
+          </div>
+        ))}
+      </dl>
+      {needsReview(field) && <a className="button-link secondary" href={reviewHref(runId, fieldItemKey(record, field))}><Icon name="Review" />Open in review</a>}
+      <ValueDetails field={field} company={record.name} onClose={onClose} folded />
     </div>
   );
 }
@@ -116,6 +149,9 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   // undefined: nothing clicked yet, so the first cited value shows (Steffen 2026-12-15: the results page always shows the source); null: closed
   const [picked, setPicked] = useState<Picked | null | undefined>(undefined);
   const [openCompany, setOpenCompany] = useState<string | null>(null); // whose facts by object show below the grid
+  const [objType, setObjType] = useState<string | undefined>(); // a schema with list objects: the kind of object on show, the first until one is chosen
+  const [objCompany, setObjCompany] = useState<string | undefined>(); // and whose, the first company until one is chosen
+  const [gridOpen, setGridOpen] = useState(false); // and the grid of every company and field, folded
   const showPanel = useShowPanel();
   const queryClient = useQueryClient();
   const { stopping, error: stopError, stop } = useStopRun(manifest);
@@ -186,7 +222,16 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   const lastPage = page + 1 >= pages;
   const toggle = (f: Filter) => { setPage(0); setFilters((s) => { const next = new Set(s); if (!next.delete(f)) next.add(f); return next; }); };
 
-  const firstCited = picked === undefined ? records.flatMap((r) => [...(grid.cells.get(r.company_id)?.values() ?? [])].filter((f) => f.citations.length > 0).map((f): Picked => ({ company: r.company_id, field: f.field_id, fact: f })))[0] : undefined;
+  // A schema with list objects opens on its first kind of object and company: the first line's cited fact is the one in the panel.
+  const listView = Object.keys(objectFields).length > 0 && records.some(hasObjects);
+  const types = objectTypes(objectFields);
+  const kind = (types.find((t) => t.type === objType) ?? types[0])?.type;
+  const objRecord = records.find((r) => r.company_id === objCompany && hasObjects(r)) ?? records.find(hasObjects);
+  const firstLine = listView && kind && objRecord ? objectRows(objRecord, kind, objectFields)[0] : undefined;
+  const firstLineFact = firstLine?.facts.find((f) => f.citations.length > 0);
+  const firstCited: Picked | undefined = picked !== undefined ? undefined : listView
+    ? firstLineFact && objRecord && { company: objRecord.company_id, field: firstLineFact.field_id, fact: firstLineFact }
+    : records.flatMap((r) => [...(grid.cells.get(r.company_id)?.values() ?? [])].filter((f) => f.citations.length > 0).map((f): Picked => ({ company: r.company_id, field: f.field_id, fact: f })))[0];
   const at = picked ?? firstCited;
   const pickedRecord = at ? records.find((r) => r.company_id === at.company) : undefined;
   // The page's rows are slim (no quotes, checks or notes); the picked value's panel shows how it is stored, so that one company is read in full.
@@ -198,17 +243,81 @@ export function ArgusRunPage({ runId }: { runId: string }) {
     select: (d) => d.results[0],
   }).data;
   const pickedField = pickedRecord && at ? fullRecord?.fields.find(isPicked(at)) : undefined;
+  const pickedDated = !!pickedField && objectFields[pickedField.field_id]?.dated === true; // a kind without years shows none, though a year may have been assumed
   useOpenPanel(!!pickedField, undefined, true); // from 1101 px the value and its document open with the first cited value, below it on a click; no tab, so an open Ask stays open
   const selection = useMemo<PanelSelection>(() => {
     const log = { id: "log", label: "Log", content: <RunLog runId={runId} live={live} names={new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]))} fieldNames={new Map(fields)} /> };
+    const company = pickedRecord?.name ?? "";
+    const object = !!pickedField?.object_type && !!pickedField.object_name;
+    const year = pickedDated ? pickedField?.period_end?.slice(0, 4) : null;
     return {
-      title: pickedField ? fieldTitle(pickedField.field_name) : "Model calls",
-      detail: pickedField ? pickedRecord?.name : undefined,
+      title: pickedField ? (object ? pickedField.object_name! : fieldTitle(pickedField.field_name)) : "Model calls",
+      detail: pickedField ? [company, object ? year : null].filter(Boolean).join(" · ") : undefined,
       tabs: {},
-      panes: pickedField ? [{ id: "value", label: "Value", content: <ValueDetails field={pickedField} company={pickedRecord?.name ?? ""} onClose={() => setPicked(null)} /> }, log] : [log],
+      panes: pickedField ? [{
+        id: "value", label: "Value",
+        content: object && (fullRecord ?? pickedRecord)
+          ? <ObjectDetails runId={runId} field={pickedField} record={(fullRecord ?? pickedRecord)!} onPick={(f) => setPicked({ company: pickedRecord?.company_id ?? "", field: f.field_id, fact: f })} onClose={() => setPicked(null)} />
+          : <ValueDetails field={pickedField} company={company} onClose={() => setPicked(null)} />,
+      }, log] : [log],
     };
-  }, [runId, live, pickedField, pickedRecord, progress.data, fields]);
+  }, [runId, live, pickedField, pickedDated, pickedRecord, fullRecord, progress.data, fields]);
   useContextSelection(selection);
+
+  const allFields = (
+    <>
+    <div className="run-tools">
+      <div role="group" aria-label="Show" className="chips">
+        {FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filters.has(id)} onClick={() => toggle(id)}>{label}</button>)}
+      </div>
+      {allColumns.length > MANY_FIELDS && (
+        <div className="list-search">
+          <input type="search" aria-label="Find a field" placeholder="Find a field" value={fieldSearch} onChange={(e) => setFieldSearch(e.target.value)} />
+          <span className="muted" role="status">{!wanted ? `${allColumns.length} fields, scroll sideways` : columns.length ? `${columns.length} of ${allColumns.length} fields` : "No field matches."}</span>
+        </div>
+      )}
+    </div>
+    {/* A half-hidden cell that gets the focus moves out from under the company; the browser alone leaves it there. */}
+    <div className="wb-scroll" role="region" aria-label="Results" tabIndex={0} onFocus={(e) => e.target.matches(":focus-visible") && e.target.closest("td")?.scrollIntoView?.({ block: "nearest", inline: "nearest" })}>
+      <table className="plain-table run-grid">
+        <thead>
+          <tr><th scope="col">Company</th>{columns.map(([id, name]) => <th key={id} scope="col">{name}</th>)}</tr>
+        </thead>
+        <tbody>
+          {records.map((r) => (
+            <tr key={r.company_id}>
+              <th scope="row">
+                {hasObjects(r) ? (
+                  <button type="button" className="link-button run-cell" aria-expanded={r === openRecord} onClick={() => setOpenCompany(r === openRecord ? null : r.company_id)}>{r.name}</button>
+                ) : r.name}
+              </th>
+              {columns.map(([id]) => {
+                const f = cell(r, id);
+                const year = f && olderYear(f, r.fields);
+                return (
+                  <td key={id}>
+                    {f ? (
+                      <button type="button" className="link-button run-cell" aria-label={`${r.name}, ${fieldTitle(f.field_name)}`} aria-pressed={at?.company === r.company_id && at.field === id} onClick={() => { setPicked({ company: r.company_id, field: id, fact: f }); showPanel(); }}>
+                        {hasValue(f) || EXCLUDED_LABEL[f.not_found_reason ?? ""] ? valueLabel(f) : "—"}{year && <small className="muted"> {year}</small>}{f.review_status ? <small className="muted"> {REVIEW_MARK[f.review_status] ?? f.review_status}</small> : f.route === "review" && <small className="muted"> in review</small>}
+                      </button>
+                    ) : "—"}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+          {lastPage && (filters.size === 0 || filters.has("running")) && pending.filter((c) => filters.size === 0 || running.includes(c.company_id)).map((c) => (
+            <tr key={c.company_id} className="run-pending">
+              <th scope="row">{c.name} <small className="muted">{stageText(c, manifest?.status === "cancelled")}</small></th>
+              {columns.map(([id]) => <td key={id} className="muted">{manifest?.status === "cancelled" ? "—" : "…"}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {records.length === 0 && pending.length === 0 && <p className="scr-empty">{filters.size > 0 ? "No company matches." : "No values yet."}</p>}
+    </div>
+    </>
+  );
 
   return (
     <section className="scr run-page">
@@ -229,60 +338,27 @@ export function ArgusRunPage({ runId }: { runId: string }) {
       {results.isPending && <p className="muted loading" role="status">Loading…</p>}
       {results.isSuccess && (
         <>
-          <h2 className="run-progress">
+          {listView ? (
+            <KeyFigures figures={[
+              { label: "fields found", value: `${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}` },
+              { label: companies === 1 ? "company" : "companies", value: companies.toLocaleString("en-US") },
+              { label: "values to review", value: openCount === undefined ? "" : openValues.toLocaleString("en-US") },
+              ...(live ? [] : [{ label: "fields not found", value: Math.max(0, total - done).toLocaleString("en-US") }]),
+            ]} />
+          ) : (
+            <h2 className="run-progress">
             {fields.length ? <>{done.toLocaleString("en-US")} of {total.toLocaleString("en-US")} values <span className="mono">{percent}%</span></>
               : `${pending.length} ${pending.length === 1 ? "company" : "companies"} ${manifest?.status === "cancelled" ? "not read" : "in progress"}`}
-          </h2>
-          <div className="run-tools">
-            <div role="group" aria-label="Show" className="chips">
-              {FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filters.has(id)} onClick={() => toggle(id)}>{label}</button>)}
-            </div>
-            {allColumns.length > MANY_FIELDS && (
-              <div className="list-search">
-                <input type="search" aria-label="Find a field" placeholder="Find a field" value={fieldSearch} onChange={(e) => setFieldSearch(e.target.value)} />
-                <span className="muted" role="status">{!wanted ? `${allColumns.length} fields, scroll sideways` : columns.length ? `${columns.length} of ${allColumns.length} fields` : "No field matches."}</span>
-              </div>
-            )}
-          </div>
-          {/* A half-hidden cell that gets the focus moves out from under the company; the browser alone leaves it there. */}
-          <div className="wb-scroll" role="region" aria-label="Results" tabIndex={0} onFocus={(e) => e.target.matches(":focus-visible") && e.target.closest("td")?.scrollIntoView?.({ block: "nearest", inline: "nearest" })}>
-            <table className="plain-table run-grid">
-              <thead>
-                <tr><th scope="col">Company</th>{columns.map(([id, name]) => <th key={id} scope="col">{name}</th>)}</tr>
-              </thead>
-              <tbody>
-                {records.map((r) => (
-                  <tr key={r.company_id}>
-                    <th scope="row">
-                      {hasObjects(r) ? (
-                        <button type="button" className="link-button run-cell" aria-expanded={r === openRecord} onClick={() => setOpenCompany(r === openRecord ? null : r.company_id)}>{r.name}</button>
-                      ) : r.name}
-                    </th>
-                    {columns.map(([id]) => {
-                      const f = cell(r, id);
-                      const year = f && olderYear(f, r.fields);
-                      return (
-                        <td key={id}>
-                          {f ? (
-                            <button type="button" className="link-button run-cell" aria-label={`${r.name}, ${fieldTitle(f.field_name)}`} aria-pressed={at?.company === r.company_id && at.field === id} onClick={() => { setPicked({ company: r.company_id, field: id, fact: f }); showPanel(); }}>
-                              {hasValue(f) || EXCLUDED_LABEL[f.not_found_reason ?? ""] ? valueLabel(f) : "—"}{year && <small className="muted"> {year}</small>}{f.review_status ? <small className="muted"> {REVIEW_MARK[f.review_status] ?? f.review_status}</small> : f.route === "review" && <small className="muted"> in review</small>}
-                            </button>
-                          ) : "—"}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-                {lastPage && (filters.size === 0 || filters.has("running")) && pending.filter((c) => filters.size === 0 || running.includes(c.company_id)).map((c) => (
-                  <tr key={c.company_id} className="run-pending">
-                    <th scope="row">{c.name} <small className="muted">{stageText(c, manifest?.status === "cancelled")}</small></th>
-                    {columns.map(([id]) => <td key={id} className="muted">{manifest?.status === "cancelled" ? "—" : "…"}</td>)}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {records.length === 0 && pending.length === 0 && <p className="scr-empty">{filters.size > 0 ? "No company matches." : "No values yet."}</p>}
-          </div>
+            </h2>
+          )}
+          {listView && kind && objRecord && (
+            <ObjectResults
+              records={records.filter(hasObjects)} company={objRecord} onCompany={setObjCompany} types={types} type={kind} onType={setObjType}
+              objectFields={objectFields} names={new Map(fields)} picked={pickedField}
+              onPick={(f) => { setPicked({ company: objRecord.company_id, field: f.field_id, fact: f }); showPanel(); }}
+            />
+          )}
+          {listView ? <Fold title="All companies and fields" summary="One row per company, one column per field" open={gridOpen} onToggle={setGridOpen}>{gridOpen && allFields}</Fold> : allFields}
           {matching > PAGE_SIZE && (
             <nav className="run-pager" aria-label="Pages">
               <button type="button" className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
@@ -290,7 +366,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
               <button type="button" className="secondary" disabled={lastPage} onClick={() => setPage(page + 1)}>Next</button>
             </nav>
           )}
-          {openRecord && (
+          {openRecord && (!listView || gridOpen) && (
             <FactsByObject
               key={openRecord.company_id} record={openRecord} objectFields={objectFields}
               onSource={(f) => { setPicked({ company: openRecord.company_id, field: f.field_id, fact: f }); showPanel(); }}

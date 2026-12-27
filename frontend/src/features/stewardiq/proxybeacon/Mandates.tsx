@@ -3,6 +3,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { needsOther } from "../../../lib/reviewKeys";
 import { useMe } from "../../../lib/reviewer";
 import { useListSearch } from "../../../lib/useListSearch";
+import { sentence } from "./guidelines";
 import { dateText, errorDetail, voteKeys, votesApi, type ClientException, type Position } from "./votes";
 import { LoadError } from "../../../components/LoadError";
 
@@ -30,7 +31,7 @@ export function Mandates({ positions, titles, meetingParam }: { positions: Posit
       {search}
       {list.length > 0 && (
         <div className="table-wrap scroll-box" tabIndex={0} role="region" aria-label="Client mandates">
-          <table className="pb-table pb-mandates">
+          <table className="pb-table pb-mandates phone-rows">
             <thead><tr><th>Mandate</th><th>Voting rules</th><th>Split items</th><th /></tr></thead>
             <tbody>
               {rows.map((m) => {
@@ -39,7 +40,7 @@ export function Mandates({ positions, titles, meetingParam }: { positions: Posit
                 return (
                   <MandateRows key={m.mandate_id} label={m.label} mandateId={m.mandate_id} open={adding === m.mandate_id} canAdd={canWrite} positions={positions} titles={titles}
                     splitItems={summary.data?.mandates.find((x) => x.mandate_id === m.mandate_id)?.split_items ?? 0}
-                    adopted={adopted.map((e) => `${title(e.theme)}: ${e.vote_direction}`)} pending={pending} onToggle={() => setAdding(adding === m.mandate_id ? null : m.mandate_id)} />
+                    adopted={adopted.map((e) => `${title(e.theme)}: ${sentence(e.vote_direction ?? "")}`)} pending={pending} onToggle={() => setAdding(adding === m.mandate_id ? null : m.mandate_id)} />
                 );
               })}
             </tbody>
@@ -57,14 +58,14 @@ function MandateRows({ label, mandateId, open, canAdd, positions, titles, splitI
 }) {
   return (
     <tr>
-      <td>{label}</td>
-      <td>
+      <td data-name>{label}</td>
+      <td data-label="Voting rules">
         {adopted.length > 0 ? adopted.join("; ") : "House guidelines"}
         {pending.map((e) => <PendingRule key={e.exception_id} rule={e} mandateId={mandateId} title={titles.get(e.theme ?? "") ?? e.theme ?? ""} />)}
         {open && <AddRule mandateId={mandateId} positions={positions} titles={titles} onDone={onToggle} />}
       </td>
-      <td>{splitItems}</td>
-      <td>{canAdd && <button type="button" className="secondary" aria-expanded={open} onClick={onToggle}>Add voting rule</button>}</td>
+      <td data-label="Split items">{splitItems}</td>
+      <td data-do>{canAdd && <button type="button" className="secondary" aria-expanded={open} onClick={onToggle}>Add voting rule</button>}</td>
     </tr>
   );
 }
@@ -80,7 +81,7 @@ function PendingRule({ rule, mandateId, title }: { rule: ClientException; mandat
   const mayDecide = me?.role === "approver" && !needsOther(me, [rule.created_by]);
   return (
     <div className="pb-pending">
-      <span>{title}: {rule.vote_direction}</span> <span className="pb-amber">{me?.approves_own ? "Waiting for your decision" : "Waiting for a second person"}</span>
+      <span>{title}: {sentence(rule.vote_direction ?? "")}</span> <span className="pb-amber">{me?.approves_own ? "Waiting for your decision" : "Waiting for a second person"}</span>
       {mayDecide && (
         <span className="pb-buttons">
           <button type="button" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate("adopt")}>Adopt</button>
@@ -148,10 +149,10 @@ function SplitMatrix({ meetingParam }: { meetingParam: string | null }) {
               {matrix.data.items.map((i) => (
                 <tr key={i.item_id}>
                   <td title={description.get(i.item_id)}>{i.item_number}</td>
-                  <td>{i.house}</td>
+                  <td className="pb-dir">{i.house}</td>
                   {matrix.data.mandates.map((m) => {
                     const d = i.directions[m.mandate_id];
-                    return <td key={m.mandate_id}>{d !== i.house ? <span className="pb-amber"><i className="pb-dot" aria-hidden="true" />{d}</span> : d}</td>;
+                    return <td key={m.mandate_id} className="pb-dir">{d !== i.house ? <span className="pb-amber"><i className="pb-dot" aria-hidden="true" />{d}</span> : d}</td>;
                   })}
                 </tr>
               ))}

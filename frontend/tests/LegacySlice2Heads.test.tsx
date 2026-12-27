@@ -1,21 +1,22 @@
 // legacy-screens-linear slice 2: StewardIQ and report screens start with the shared head (spec rows AC-1..3, AC-11).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createQueryClient } from "../src/lib/queryClient";
 import { api } from "../src/api/client";
 import * as reviewer from "../src/lib/reviewer";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
 import { RfpAnswers } from "../src/pages/RfpAnswers";
-import { StewardWorkflow } from "../src/pages/StewardWorkflow";
+import { CompaniesCovered } from "../src/features/stewardiq/desk/SettingsPage";
 
-vi.mock("../src/pages/steward/drafting", () => ({ DraftingStudio: () => <p>drafting stub</p> }));
-vi.mock("../src/features/stewardiq/reporting/StewardReporting", () => ({ StewardReporting: () => <p>reporting stub</p> }));
+const show = () => render(<QueryClientProvider client={createQueryClient()}><CompaniesCovered /></QueryClientProvider>);
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
 
-describe("StewardWorkflow head", () => {
+describe("Companies covered (Settings, tab Data)", () => {
   function setup(source: "sample" | "portfolio", name = "Tester") {
     vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "t", name, role: "approver" });
     let info = { source, issuers: 12, set_by: "Ana" };
@@ -26,21 +27,17 @@ describe("StewardWorkflow head", () => {
     });
   }
 
-  it("shows the tab's title, the covered-companies buttons under the page bar and the count under them", async () => {
+  it("shows the covered-companies buttons and the count under them", async () => {
     setup("sample");
-    const { container } = render(<StewardWorkflow initialTab="drafting" />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Drafting");
-    expect(container.querySelector("section.st-meridian")).toBeTruthy();
-    expect(container.querySelector("header.scr-head")).toBeTruthy();
+    show();
     const pressed = await screen.findByRole("button", { name: "Synthetic sample" });
-    expect(container.querySelector(".page-sub")?.contains(pressed)).toBe(true);
     expect(pressed.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText(/12 companies · set by Ana/)).toBeTruthy();
   });
 
   it("switches the universe once and shows the new choice", async () => {
     const put = setup("sample");
-    render(<StewardWorkflow initialTab="drafting" />);
+    show();
     fireEvent.click(await screen.findByRole("button", { name: "Portfolio holdings" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Portfolio holdings" }).getAttribute("aria-pressed")).toBe("true"));
     expect(put).toHaveBeenCalledTimes(1);
@@ -49,12 +46,12 @@ describe("StewardWorkflow head", () => {
 
   it("asks for a name when none is set, and reports a failed load", async () => {
     setup("sample", " ");
-    render(<StewardWorkflow initialTab="drafting" />);
+    show();
     expect(await screen.findByText(/enter your name under Account on the left rail/)).toBeTruthy();
     cleanup();
     vi.spyOn(api, "getHouseUniverse").mockRejectedValue(new Error("no universe"));
-    render(<StewardWorkflow initialTab="drafting" />);
-    expect((await screen.findByRole("alert")).textContent).toBe("no universe");
+    show();
+    expect((await screen.findByRole("alert")).textContent).toContain("no universe");
   });
 });
 

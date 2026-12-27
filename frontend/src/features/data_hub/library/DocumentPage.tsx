@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { PageBar } from "../../../components/PageBar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -6,10 +6,10 @@ import { API_BASE, saveBlob } from "../../../api/client";
 import { FileLink } from "../../../components/FileLink";
 import { Question } from "../../../components/ui/Modal";
 import { toCsv } from "../../../lib/board";
-import { useContextSelection } from "../../../lib/contextPanel";
 import type { S } from "../../../types";
 import { harmless } from "../portfolios/exportFile";
-import { findInDocument, libraryDocument, setHidden } from "./api";
+import { findInDocument, libraryDocument, libraryValue, setHidden } from "./api";
+import { CutText } from "./CutText";
 import { counted, LIBRARY } from "./format";
 import { Marked } from "./LibraryTables";
 import { DetailsButton, DocumentPane } from "./panes";
@@ -17,6 +17,7 @@ import { PageReader } from "./PageReader";
 import "./library.css";
 import { Icon } from "../../../components/Icon";
 import { apiMessage } from "../../../lib/apiError";
+import { PANEL_DOCKED, PanelHideContext, useContextSelection } from "../../../lib/contextPanel";
 
 type Doc = S["LibraryDocumentPage"];
 
@@ -34,7 +35,13 @@ export function DocumentPage({ docId }: { docId: string }) {
   const page = Math.max(1, Number(params.get("page")) || 1);
   const mark = params.get("mark") ?? undefined;
   const goTo = (to: number, text?: string) => setParams({ page: String(to), ...(text && { mark: text }) }, { replace: true });
-  const selection = useMemo(() => doc ? { title: doc.title, panes: [{ id: "document", label: "Document", content: <DocumentPane doc={doc} /> }], tabs: {} } : null, [doc]);
+  const hidePanel = useContext(PanelHideContext);
+  const jump = async (factId: number, at: number | null) => {
+    if (!window.matchMedia(PANEL_DOCKED).matches) hidePanel(); // the panel lies over the page and would cover the passage
+    const quote = await libraryValue(factId).then((v) => v.quote ?? undefined, () => undefined); // without its quote the page alone opens
+    goTo(at ?? page, quote);
+  };
+  const selection = useMemo(() => doc ? { title: doc.title, panes: [{ id: "document", label: "Document", content: <DocumentPane doc={doc} onJump={(id, at) => void jump(id, at)} /> }], tabs: {} } : null, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
   useContextSelection(selection);
 
   return (
@@ -51,6 +58,7 @@ export function DocumentPage({ docId }: { docId: string }) {
       {doc?.hidden && <p className="muted">This document is hidden from search. It stays readable behind its values.</p>}
       {doc && doc.read && <FindInDocument docId={docId} onPick={goTo} />}
       {doc && <PageReader doc={doc} page={page} mark={mark} onPage={(to) => goTo(to)} />}
+      {doc?.read && <CutText title={doc.title} fileUrl={doc.file_url} pdf={doc.format === "PDF"} />}
     </div>
   );
 }

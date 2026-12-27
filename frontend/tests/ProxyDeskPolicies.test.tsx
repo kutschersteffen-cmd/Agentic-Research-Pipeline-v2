@@ -71,12 +71,15 @@ afterEach(() => {
 });
 
 describe("Policies", () => {
-  it("opens the rules and the guidelines behind a policy", async () => {
+  it("keeps the version when the tabs of a policy change", async () => {
     vi.spyOn(votesApi, "policy").mockReturnValue(new Promise(() => undefined));
     vi.spyOn(votesApi, "catalogue").mockReturnValue(new Promise(() => undefined));
-    mount("/proxybeacon/policy?view=guidelines&version=2");
-    click("Back to the policy");
-    expect(at()).toBe("/proxybeacon/policy?version=2");
+    mount("/proxybeacon/policy?tab=positions&version=2");
+    const tabs = within(screen.getByRole("navigation", { name: "Voting Policy Engine" }));
+    expect(tabs.getAllByRole("link").map((a) => a.textContent)).toEqual(["Rules", "Positions", "Client mandates", "Season test", "Rule tests"]);
+    expect(tabs.getByRole("link", { name: "Positions" }).getAttribute("aria-current")).toBe("page");
+    expect(tabs.getByRole("link", { name: "Rules" }).getAttribute("href")).toBe("#/proxybeacon/policy?version=2");
+    expect(tabs.getByRole("link", { name: "Rule tests" }).getAttribute("href")).toBe("#/proxybeacon/policy?tab=tests&version=2");
   });
 });
 

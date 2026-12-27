@@ -33,7 +33,7 @@ export function GraphWithPanel({ of }: { of: ThemeRef }) {
   const graph = useThemeGraph(of.taxonomyId, of.version);
   const { picked, pick, close } = usePick<string>();
   if (graph.isError) return errorDetail(graph.error) === "no graph" ? <p className="muted">This theme has no graph.</p> : <Failure of={graph.error} />;
-  if (!graph.data) return <Loading />;
+  if (!graph.data) return <div className="tb-graph-wait"><Loading /></div>; // keeps the height of a graph, so nothing below jumps when it arrives
   const { nodes, edges } = graph.data;
   const box = nodes.find((n) => n.node_id === picked);
   const show = (n: GraphNode) => pick(n.node_id);

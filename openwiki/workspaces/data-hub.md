@@ -3,18 +3,21 @@ type: workspace
 title: Data Hub
 description: How the Data Hub loads holdings, index weights, the Security Master, ESG values and Argus datasets into a new data state, checks it, and puts it in use only after an approver releases it. Covers states and their statuses, loads and slots, open points, the release job, going back, identity changes with merge, match and undo, the Data Library, and the locks involved.
 tags: [data-hub, data-states, release, security-master, holdings, esg, data-library]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-12-24T21:43:41.614Z
 sources:
   - id: openwiki-source-6117967e1ac0d4cbd1f71fc5
     resource: repo://backend/arp/api/routers/data_hub.py
+  - id: openwiki-source-bb3599bc77678b04cacd4dbc
+    resource: repo://backend/arp/api/routers/data_library.py
+  - id: openwiki-source-dc0b9f896a2ca4e196822463
+    resource: repo://backend/arp/api/routers/design_studio_send.py
   - id: openwiki-source-d7556771909763fd52d45ad8
     resource: repo://backend/arp/domains/data_hub/changes.py
   - id: openwiki-source-8fa3bf2664a84514b786e5c8
     resource: repo://backend/arp/domains/data_hub/library/hidden.py
   - id: openwiki-source-a6eef72acd7c72182b923ea2
     resource: repo://backend/arp/domains/data_hub/library/intake.py
+  - id: openwiki-source-219245ada9f934285b778e18
+    resource: repo://backend/arp/domains/data_hub/library/search.py
   - id: openwiki-source-cdf57aff832c92518773552e
     resource: repo://backend/arp/domains/data_hub/states/accept.py
   - id: openwiki-source-a18d7dc6aa14518c5c8ed662
@@ -29,7 +32,10 @@ sources:
     resource: repo://backend/arp/domains/data_hub/states/store.py
   - id: openwiki-source-f31fe68b782b13fcd9662873
     resource: repo://backend/arp/worker/data_states.py
-generated: { by: "claude-code", at: "2026-12-24T21:43:41.614Z" }
+generated: { by: "claude-code", at: "2026-12-26T01:24:57.418Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-12-26T01:24:57.418Z
 ---
 
 # Data Hub
@@ -96,7 +102,9 @@ While a release is being written, a match or merge is refused rather than kept w
 
 ## Data Library (`library/`)
 
-One search over documents, values, passages, runs and lists. `intake.py` adds a document: it checks the file, proposes company,
+One search over documents, values, passages, runs and lists (route in `backend/arp/api/routers/data_library.py`). It can be
+narrowed to a company or to a `run`: then it shows the documents that run cites, its values and the run itself, without passages
+and lists; an unknown run is a 404. `intake.py` adds a document: it checks the file, proposes company,
 kind and year from the first pages, stores it, and reads it as a job. A file ARP cannot read is refused before anything is
 stored. `hidden.py` takes a document out of the lists; nothing is deleted.
 
@@ -104,6 +112,12 @@ stored. `hidden.py` takes a document out of the lists; nothing is deleted.
 
 Other domains import only `arp.domains.data_hub.public`. Published facts are a separate path, described in
 [Publishing facts](../pipeline/publish.md).
+
+`backend/arp/api/routers/design_studio_send.py` turns chosen companies into a saved universe, for example from Portfolio Analytics
+or Theme Lab. It adds the ISIN, LEI and CIK the company register holds, so the universe can start an Argus extraction. A company
+the portfolio data does not know is kept when the caller sends its name, and skipped otherwise.
+
+The company list (`backend/arp/db/company_list.py`) is ordered by revenue, or by name, sector or country when asked.
 
 ## Tests
 

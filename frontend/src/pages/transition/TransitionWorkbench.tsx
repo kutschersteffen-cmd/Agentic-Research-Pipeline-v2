@@ -3,9 +3,7 @@ import { Benchmarks } from "../../features/data_hub/definitions/benchmarks/Bench
 import { ScreenHead } from "../../components/ScreenHead";
 import { WorkbenchScreen } from "../../features/transition/workbench/WorkbenchScreen";
 import { CompanyTransition } from "./CompanyTransition";
-import { EvidenceAudit } from "./EvidenceAudit";
 import { PlanAnalysis } from "./PlanAnalysis";
-import { PolicyPathways } from "./PolicyPathways";
 import { ReferenceLibrary } from "./ReferenceLibrary";
 
 /** The Transition Intel workbench (`#/transition/<screen>/...`, spec transition-intel-workbench §1). */
@@ -13,8 +11,6 @@ export function TransitionWorkbench({ params }: { params: string[] }) {
   const [screen = "plans", ...rest] = params;
   if (screen === "plans") return <PlanAnalysis />;
   if (screen === "company" && rest[0]) return <CompanyTransition companyRef={rest[0]} />;
-  if (screen === "pathways") return <PolicyPathways key={rest.join("/")} params={rest} />;
-  if (screen === "evidence") return <EvidenceAudit key={rest.join("/")} params={rest} />;
   if (screen === "assessments") return <Navigate to="/transition/plans" replace />;
   if (screen === "workbench") return <WorkbenchScreen params={rest} />;
   if (screen === "benchmarks") return <Benchmarks params={rest} />;

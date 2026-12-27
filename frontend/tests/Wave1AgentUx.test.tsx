@@ -76,7 +76,7 @@ afterEach(() => {
 });
 
 describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP StewardIQ controls", () => {
-  it("resolves workspace, issuer360, and RFP document contexts with tailored suggestions", () => {
+  it("resolves workspace, company page, and RFP document contexts with tailored suggestions", () => {
     const rfp = askContext("#/agent?mode=rfp&project=7", "RFP Answers");
     expect(rfp.context).toEqual({ workspace: "stewardiq", document: { kind: "rfp", id: "7" } });
     expect(suggestionsFor(rfp)[0]).toContain("AM Stewardship Policy");
@@ -85,10 +85,9 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
     expect(rfpDirect.label).toBe("RFP Answers");
     expect(rfpDirect.context).toEqual({ workspace: "stewardiq", document: { kind: "rfp", id: "9" } });
 
-    const issuer = askContext("#/issuer360/AAPL", "Apple Inc.");
+    const issuer = askContext("#/companies/AAPL/stewardship", "Apple Inc."); // Issuer 360 is the company page's Stewardship tab since new-screens slice 9
     expect(issuer.kind).toBe("Company");
-    expect(issuer.context).toEqual({ workspace: "stewardiq", company_id: "AAPL" });
-    expect(suggestionsFor(issuer)[0]).toContain("proxy voting history");
+    expect(issuer.context).toEqual({ workspace: "data_hub", company_id: "AAPL" });
 
     const stewardWs = askContext("#/engagements", "Engagements");
     expect(stewardWs.kind).toBe("Workspace");

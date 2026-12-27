@@ -1,5 +1,5 @@
 import type { S } from "../../../types";
-import { currencyOf, inBillions, pctText, storedText, valueText } from "./ledgerFormat";
+import { currencyOf, inBillions, pctText, sharesText, storedText, valueText } from "./ledgerFormat";
 
 /** The figures of a company's Overview, worked out from the ledger's Trends and Finances. Nothing here reads or draws. */
 
@@ -59,6 +59,33 @@ export function financialLines(f: Financials): FinancialLine[] {
   const comparable = (f.series.revenue ?? []).filter((r) => amount(r) != null).length > 1; // then Growth stays, also when no two years follow each other
   const lines = AMOUNTS.flatMap(([key, label]) => [{ label, cells: amountCells(f.series[key] ?? [], currency) }, ...(derived[key] ? [derived[key]] : [])]);
   return lines.filter((l) => l.cells.some((c) => c !== EMPTY) || (comparable && l === derived.revenue));
+}
+
+/** The statements' groups; a figure that is not stored stays a dash there. */
+const STATEMENTS: [title: string, figures: [key: string, label: string][]][] = [
+  ["Income statement", [["revenue", "Revenue"], ["gross_profit", "Gross profit"], ["sga", "Selling, general and administrative"], ["rnd", "R&D"], ["depreciation", "Depreciation"], ["operating_income", "Operating income"], ["income_tax", "Income tax"], ["net_income", "Net income"]]],
+  ["Per share", [["eps_diluted", "Diluted earnings per share"], ["diluted_shares", "Diluted shares"]]],
+  ["Cash flow", [["operating_cash_flow", "Operating cash flow"], ["capex", "Capex"], ["free_cash_flow", "Free cash flow"], ["investing_cash_flow", "Investing cash flow"], ["financing_cash_flow", "Financing cash flow"], ["dividends", "Dividends"], ["buybacks", "Share buybacks"], ["stock_compensation", "Stock compensation"]]],
+  ["Balance sheet", [["total_assets", "Total assets"], ["current_assets", "Current assets"], ["cash", "Cash"], ["goodwill", "Goodwill"], ["total_liabilities", "Total liabilities"], ["current_liabilities", "Current liabilities"], ["long_term_debt", "Long-term debt"], ["equity", "Equity"]]],
+];
+export type Statements = Pick<Financials, "years" | "series">;
+
+/** Whether a figure is stored that the short table does not have. */
+export const hasMore = ({ series = {} }: Partial<Statements>): boolean =>
+  Object.entries(series).some(([key, rows]) => !AMOUNTS.some(([shown]) => shown === key) && rows.some(Boolean));
+
+/** Every figure of the statements, by group. */
+export function statementGroups({ years, series }: Statements): { title: string; lines: FinancialLine[] }[] {
+  const { eps_diluted, diluted_shares, ...amounts } = series;
+  const currency = commonCurrency({ years, series: amounts, cagr: null });
+  const perShare = (rows: (Row | null)[], text: (n: number) => string): Cell[] =>
+    rows.map((r) => (typeof r?.value === "number" ? { text: text(r.value), title: `${r.value.toLocaleString("en-US")} ${r.unit}`, factId: r.fact_id, marks: r.marks } : EMPTY));
+  const cells = (key: string): Cell[] => {
+    if (!series[key]?.length) return years.map(() => EMPTY);
+    if (key === "eps_diluted") return perShare(eps_diluted, (n) => n.toFixed(2));
+    return key === "diluted_shares" ? perShare(diluted_shares, (n) => sharesText(n * 1e6)) : amountCells(amounts[key], currency);
+  };
+  return STATEMENTS.map(([title, figures]) => ({ title, lines: figures.map(([key, label]) => ({ label, cells: cells(key) })) }));
 }
 
 /** The newest value of a figure: its row and the place of its year. */

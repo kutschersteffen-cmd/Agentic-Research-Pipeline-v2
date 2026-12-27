@@ -4,7 +4,6 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
 import { api } from "../src/api/client";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
-import { StewardWorkflow } from "../src/pages/StewardWorkflow";
 import { AgentScreen } from "./AgentScreen";
 import { PanelHost } from "./PanelHost";
 import { ReviewControls } from "../src/components/ReviewControls";
@@ -34,15 +33,6 @@ describe("Argus flow head (F1, app-layout-linear slice 5)", () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(null) as never);
     render(<ArgusFlow flowId="f1" param="1" />);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Companies");
-  });
-});
-
-describe("StewardIQ page titles (F8)", () => {
-  it("opens Drafting when no stage is named (AC-106)", async () => {
-    vi.spyOn(api, "getHouseUniverse").mockResolvedValue({ source: "sample", issuers: 3, set_by: null } as never);
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } })));
-    render(<StewardWorkflow />);
-    expect(screen.getByRole("heading", { level: 1, name: /Drafting/ })).toBeTruthy();
   });
 });
 

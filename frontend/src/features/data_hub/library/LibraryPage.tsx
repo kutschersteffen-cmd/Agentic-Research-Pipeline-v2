@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
+import { api } from "../../../api/client";
 import { FilterButton } from "../../../components/workbench/FilterButton";
+import { dateText } from "../../../lib/runs";
 import { useDebounced } from "../../../lib/useDebounced";
 import { useNearEnd } from "../../../lib/useNearEnd";
 import { searchLibrary, type Answer, type Kind } from "./api";
@@ -38,6 +40,8 @@ export function LibraryPage() {
   const [params, setParams] = useSearchParams();
   const kind = KINDS.find(([id]) => id === params.get("kind"))?.[0] ?? null;
   const status = params.get("status");
+  const company = params.get("company");
+  const run = params.get("run");
   const asked = params.get("q") ?? "";
   const [typed, setTyped] = useState(asked);
   const late = useDebounced(typed.trim(), SEARCH_DELAY_MS);
@@ -50,13 +54,14 @@ export function LibraryPage() {
   useEffect(() => { if (late !== asked) change({ q: late }, true); }, [late]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (asked !== typed.trim()) setTyped(asked); }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const filters = { company: company ?? undefined, run: run ?? undefined };
   const all = useQuery({
-    queryKey: ["library", asked], enabled: kind === null, placeholderData: keepPreviousData,
-    queryFn: ({ signal }) => searchLibrary({ q: asked }, signal),
+    queryKey: ["library", asked, company, run], enabled: kind === null, placeholderData: keepPreviousData,
+    queryFn: ({ signal }) => searchLibrary({ q: asked, ...filters }, signal),
   });
   const one = useInfiniteQuery({
-    queryKey: ["library", asked, kind, status], enabled: kind !== null, placeholderData: keepPreviousData,
-    queryFn: ({ pageParam, signal }) => searchLibrary({ q: asked, kind: kind!, status: status ?? undefined, offset: pageParam }, signal),
+    queryKey: ["library", asked, kind, status, company, run], enabled: kind !== null, placeholderData: keepPreviousData,
+    queryFn: ({ pageParam, signal }) => searchLibrary({ q: asked, kind: kind!, status: status ?? undefined, ...filters, offset: pageParam }, signal),
     initialPageParam: 0,
     getNextPageParam: (last, pages) => {
       const loaded = pages.reduce((n, p) => n + p[kind!].rows.length, 0);
@@ -88,9 +93,7 @@ export function LibraryPage() {
               </label>
             ))}
           </fieldset>
-          {kind && STATUSES[kind].length > 0 && (
-            <FilterButton groups={[{ name: "Status", options: STATUSES[kind].map((s) => ({ value: s, label: s })), value: status, onChange: (s) => change({ status: s }) }]} />
-          )}
+          <LibraryFilters kind={kind} status={status} company={company} run={run} change={change} />
           <a className="button-link secondary lib-add" href="#/library/add"><Icon name="Add" />Add document</a>
         </div>
       </header>
@@ -138,6 +141,28 @@ export function LibraryPage() {
   );
 }
 
+const FINISHED = ["Finished", "Values to review"];
+
+/** The filters of the head: `Company` is searched on the server, `Result` lists the finished runs; both stand in the address. */
+function LibraryFilters({ kind, status, company, run, change }: {
+  kind: Kind | null; status: string | null; company: string | null; run: string | null; change: (next: Record<string, string | null>) => void;
+}) {
+  const [typed, setTyped] = useState("");
+  const late = useDebounced(typed.trim(), SEARCH_DELAY_MS);
+  const hits = useQuery({ queryKey: ["companies", "search", late], enabled: late.length > 1, placeholderData: keepPreviousData, queryFn: () => api.searchCompanies(late) });
+  const named = useQuery({ queryKey: ["company", company], enabled: company !== null, queryFn: () => api.getCompany(company!) });
+  const runs = useQuery({ queryKey: ["library", "finished-runs"], queryFn: ({ signal }) => searchLibrary({ q: "", kind: "results" }, signal) });
+  const companies = [...(named.data && company ? [{ value: company, label: named.data.name }] : []), ...(hits.data ?? []).filter((h) => h.id !== company).map((h) => ({ value: h.id, label: h.name }))];
+  const results = (runs.data?.results.rows ?? []).filter((r) => FINISHED.includes(r.status) || r.run_id === run).map((r) => ({ value: r.run_id, label: `${r.name} · ${dateText(r.created_at)}` }));
+  return (
+    <FilterButton groups={[
+      { name: "Company", options: companies, value: company, onChange: (c) => change({ company: c }), onType: setTyped, searching: hits.isFetching, none: typed.trim() ? undefined : "Type a name to find a company." },
+      { name: "Result", options: results, value: run, onChange: (r) => change({ run: r }) },
+      ...(kind && STATUSES[kind].length > 0 ? [{ name: "Status", options: STATUSES[kind].map((s) => ({ value: s, label: s })), value: status, onChange: (s: string | null) => change({ status: s }) }] : []),
+    ]} />
+  );
+}
+
 /** No hit: how much was searched, so the person can tell an empty library from a word that is not there. */
 function NothingFound({ q, status, onClear }: { q: string; status: string | null; onClear: () => void }) {
   const whole = useQuery({ queryKey: ["library", ""], queryFn: ({ signal }) => searchLibrary({ q: "" }, signal) });
@@ -147,7 +172,7 @@ function NothingFound({ q, status, onClear }: { q: string; status: string | null
       <h2>Nothing found</h2>
       <p className="muted">
         {n && `Searched ${counted.documents(n.documents.total)}, ${counted.values(n.values.total)}, ${counted.results(n.results.total)} and ${counted.lists(n.lists.total)}`}
-        {n && (q ? ` for “${q}”.` : ` with the status ${status}.`)}
+        {n && (q ? ` for “${q}”.` : status ? ` with the status ${status}.` : " with these filters.")}
       </p>
       <p><button type="button" className="secondary" onClick={onClear}>Clear search</button></p>
     </section>

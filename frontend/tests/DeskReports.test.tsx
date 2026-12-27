@@ -64,7 +64,8 @@ describe("the list", () => {
     expect(await screen.findByText("2 points open")).toBeTruthy();
     expect(screen.getAllByText("Not started")).toHaveLength(2); // the annual one is there
     expect(screen.getByRole("link", { name: "Standard reports" }).getAttribute("href")).toBe("#/reports");
-    expect(screen.getByRole("link", { name: "Layer A and B" }).getAttribute("href")).toBe("#/stewardship/reporting");
+    expect(screen.getByRole("link", { name: "Engagement ledger" }).getAttribute("href")).toBe("#/stewardiq/reports/ledger"); // Layer A and B are tabs of Reports
+    expect(screen.getByRole("link", { name: "Outcome texts" }).getAttribute("href")).toBe("#/stewardiq/reports/outcomes");
   });
   it("names every state", () => {
     expect([["draft", 0], ["draft", 1], ["in_review", 0], ["approved", 0]].map(([state, open_points]) => stateText({ state, open_points } as Parameters<typeof stateText>[0]))).toEqual(["Draft", "1 point open", "Being read", "Approved"]);

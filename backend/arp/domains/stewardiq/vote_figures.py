@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.postgres_models import VoteGovernanceFactModel
 from arp.ingestion.inline_xbrl import tagged_numbers
-from arp.ingestion.xbrl import REVENUE_TAGS, XbrlFactSource
+from arp.ingestion.xbrl import XbrlFactSource
+from arp.ingestion.xbrl_revenue import annual_revenue, quarter_revenue
 from arp.schemas.common import new_id
 
 FIGURES = "vote_figures"
@@ -64,11 +65,12 @@ def financials(facts_json: dict | None, fiscal_year: int | None, quarter_end: st
     out: dict = {"fiscal_year": fiscal_year, "revenue": None, "revenue_before": None, "operating_income": None, "net_income": None, "quarter": None}
     if not facts_json or fiscal_year is None:
         return out
-    pick = lambda tags, year: (f.value if (f := XbrlFactSource.fact_for_tags(facts_json, tags, fiscal_year=year)) else None)  # noqa: E731
-    out |= {"revenue": pick(REVENUE_TAGS, fiscal_year), "revenue_before": pick(REVENUE_TAGS, fiscal_year - 1), "operating_income": pick(_OPERATING_TAGS, fiscal_year),
-            "net_income": pick(_NET_TAGS, fiscal_year)}  # fmt: skip
-    if quarter_end and (found := XbrlFactSource.quarter_facts(facts_json, REVENUE_TAGS, quarter_end=quarter_end)):
-        out["quarter"] = {"end": quarter_end, "revenue": found[0], "revenue_before": found[1]}
+    pick = lambda tags: XbrlFactSource.fact_for_tags(facts_json, tags, fiscal_year=fiscal_year)  # noqa: E731
+    found = {"revenue": annual_revenue(facts_json, fiscal_year), "revenue_before": annual_revenue(facts_json, fiscal_year - 1),
+             "operating_income": pick(_OPERATING_TAGS), "net_income": pick(_NET_TAGS)}  # fmt: skip
+    out |= {k: f.value for k, f in found.items() if f}
+    if quarter_end and (quarter := quarter_revenue(facts_json, quarter_end)):
+        out["quarter"] = {"end": quarter_end, "revenue": quarter[0], "revenue_before": quarter[1]}
     return out
 
 

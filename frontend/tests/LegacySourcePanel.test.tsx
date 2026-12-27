@@ -3,7 +3,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/api/client";
-import { DataLibrary } from "../src/pages/DataLibrary";
 import { Company } from "../src/pages/Company";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
 import { useContext } from "react";
@@ -23,35 +22,6 @@ afterEach(() => {
 
 const panel = () => screen.queryByRole("complementary", { name: "Context" });
 const noSourceInPage = () => expect(document.querySelector(".split-review, .source-panel:not(.ctx-panel *), .trail-panel:not(.ctx-panel *)")).toBeNull();
-
-describe("Data Library", () => {
-  it("AC-32/33/34: a field's source opens in the panel, Close source and Escape remove it", async () => {
-    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
-    vi.spyOn(api, "listKnownCompanies").mockResolvedValue({ companies: [{ company_id: "c1", name: "Acme", ticker: null }] } as never);
-    vi.spyOn(api, "listDocuments").mockResolvedValue({ documents: [] } as never);
-    const citation = { doc_id: "d", doc_type: "annual_report", quote: "ALPHA-TEXT-1", grounded: true, company_id: "c1", source_filename: "ar.pdf", source_url: null, page: null, sheet: null, match_method: "exact" };
-    vi.spyOn(api, "getExtractionResultsForCompany").mockResolvedValue({ results: [{
-      run_id: "r1", generated_at: "2026-12-01T00:00:00Z", overall_confidence: 0.9, needs_review: false,
-      fields: [{ field_id: "f1", field_name: "Revenue", value: 5, unit: "EUR", confidence: 0.9, grounded: true, citations: [citation] }],
-    }] } as never);
-    render(<PanelHost><DataLibrary /></PanelHost>);
-    fireEvent.click(screen.getByRole("button", { name: "By company" }));
-    fireEvent.change(await screen.findByRole("combobox"), { target: { value: "c1" } });
-    expect(panel()).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "view source" }));
-    const ctx = panel()!;
-    expect(within(ctx).getByRole("heading", { level: 2 }).textContent).toBe("ar.pdf");
-    expect(ctx.querySelector(".source-excerpt")?.textContent).toContain("ALPHA-TEXT-1");
-    expect(ctx.querySelector(".source-panel-header")).toBeNull();
-    noSourceInPage();
-    fireEvent.click(within(ctx).getByRole("button", { name: "Close source" }));
-    expect(panel()).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "view source" }));
-    expect(panel()).not.toBeNull();
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(panel()).toBeNull();
-  });
-});
 
 describe("Company facts page", () => {
   it("AC-37: a fact row opens its trail in the panel, headed by the field id", async () => {

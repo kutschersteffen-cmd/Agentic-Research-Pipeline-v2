@@ -9,7 +9,7 @@ import { REVIEWABLE_RUN_TYPES } from "./runs.ts";
 
 export type Step = {
   tab: string;
-  sub?: string; // deep-link param, e.g. a Steward Workflow stage
+  sub?: string; // deep-link param, e.g. a Steward Workflow stage, or `load/holdings`, or a query like `?mode=rfp`
   label: string;
   does: string;
   handsOn?: string;
@@ -55,27 +55,25 @@ export const WORKSPACES: Workspace[] = [
     purpose: "Engage companies, vote, and track what they promise.",
     runTypes: [],
     screens: [
-      ["#/issuer360", "Issuer 360"],
+      ["#/stewardiq/companies", "Companies"],
       ["#/engagements", "Engagements"],
-      ["#/stewardship/drafting", "Drafting"],
       ["#/proxybeacon", "Proxy Desk"],
       ["#/whatif", "What-If Simulator"],
       ["#/stewardship/review", "Review Queue"],
-      ["#/stewardship/reporting", "Reporting"],
-      ["#/rfp", "RFP Answers"],
+      ["#/stewardiq/reports/ledger", "Reports"],
+      ["#/agent?mode=rfp", "RFP Answers"],
     ],
-    row: ["#/issuer360", "#/engagements", "#/proxybeacon", "#/stewardship/review"],
-    more: ["#/whatif", "#/stewardship/drafting", "#/stewardship/reporting", "#/rfp"],
+    row: ["#/stewardiq/companies", "#/engagements", "#/proxybeacon", "#/stewardship/review"],
+    more: ["#/whatif", "#/stewardiq/reports/ledger", "#/agent?mode=rfp"],
     processes: [
       {
         id: "engage",
-        title: "Engage and draft",
+        title: "Engage",
         cadence: "Continuous",
         outcome: "Every issue has an owner, a next step, and reviewed outreach.",
         steps: [
-          { tab: "issuer360", label: "Issuer 360", does: "One dossier per company: engagements, objectives, commitments and votes.", handsOn: "Dossier", carried: true },
+          { tab: "stewardiq", sub: "companies", label: "Companies", does: "One page per company: engagements, objectives, commitments and votes.", handsOn: "Company page", carried: true },
           { tab: "engagements", label: "Engagements", does: "Open issues, who to engage next, and the thematic universes engagement starts from.", handsOn: "Open issues", carried: true },
-          { tab: "stewardship", sub: "drafting", stage: "drafting", label: "Drafting", does: "Dossier, outreach letter and talking points; a person approves before sending.", handsOn: "Sent outreach" },
         ],
       },
       {
@@ -85,7 +83,7 @@ export const WORKSPACES: Workspace[] = [
         outcome: "Case studies and annual reporting compiled from engagement records.",
         steps: [
           { tab: "engagements", label: "Engagements", does: "Closed engagements, outcomes, and compiled case studies.", handsOn: "Engagement records", carried: true },
-          { tab: "reporting", label: "Presentations & Reports", does: "Assemble and style house decks." },
+          { tab: "agent", sub: "?mode=presentation", label: "Presentations & Reports", does: "Assemble and style house decks." },
         ],
       },
       {
@@ -144,11 +142,9 @@ export const WORKSPACES: Workspace[] = [
       ["#/transition/benchmarks", "Benchmarks"],
       ["#/transition/plans", "Plan Assessments"],
       ["#/transitionBarrier", "Transition Barriers"],
-      ["#/transition/pathways", "Policies & Pathways"],
-      ["#/transition/evidence", "Evidence & Action-Barriers"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ],
-    row: ["#/transition/reference", "#/portfolios", "#/transition/workbench", "#/transition/benchmarks", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence"],
+    row: ["#/transition/reference", "#/portfolios", "#/transition/workbench", "#/transition/benchmarks", "#/transition/plans", "#/transitionBarrier"],
     more: ["#/argus/new/transition_plan"],
     processes: [
       {
@@ -158,7 +154,7 @@ export const WORKSPACES: Workspace[] = [
         cadence: "Monthly, after the holdings and ESG loads",
         outcome: "Every threshold breach and news controversy on a holding is an alert with an owner.",
         steps: [
-          { tab: "portfolios", sub: "load", label: "Load holdings", does: "Load the month's holdings and ESG data; the monthly run starts once both are in.", handsOn: "Month's snapshot", carried: true },
+          { tab: "feeds", sub: "load/holdings", label: "Load holdings", does: "Load the month's holdings and ESG data; the monthly run starts once both are in.", handsOn: "Month's snapshot", carried: true },
           { tab: "portfolios", sub: "alerts", label: "Alerts", does: "Threshold breaches and news controversies on holdings.", handsOn: "Open alerts", carried: true },
           { tab: "engagements", label: "StewardIQ · Engagements", does: "Open alerts raise stewardship triggers; prioritise and open engagements in StewardIQ." },
         ],
@@ -173,7 +169,7 @@ export const WORKSPACES: Workspace[] = [
           { tab: "transitionBarrier", label: "Transition Barriers", does: "Sector × jurisdiction barriers: what can a company in this sector realistically commit to?", handsOn: "Sector context", runTypes: ["transition_barrier_refresh"] },
           { tab: "transition", sub: "plans", label: "Transition Plan", does: "64 indicators per issuer, walk vs. talk, each with a grounded citation (run by Argus).", handsOn: "Indicator scores", carried: true, runTypes: ["transition_plan"] },
           { tab: "engagements", label: "StewardIQ · Engagements", does: "Prioritise companies for engagement using transition plan results.", handsOn: "Who to engage next" },
-          { tab: "reporting", label: "Presentations & Reports", does: "Committee pack: the assessment with its evidence." },
+          { tab: "agent", sub: "?mode=presentation", label: "Presentations & Reports", does: "Committee pack: the assessment with its evidence." },
         ],
       },
     ],
@@ -201,7 +197,7 @@ export const WORKSPACES: Workspace[] = [
           { tab: "rdLab", sub: "graph", label: "Define", does: "The theme's graph and activities, approved by a second person, then the schema.", handsOn: "Approved theme", carried: true, runTypes: ["taxonomy_research"] },
           { tab: "rdLab", sub: "companies", label: "Match", does: "Companies matched to activities with exposure estimates and cited rationale.", handsOn: "Theme universe", carried: true, runTypes: ["theme"], reviewedElsewhere: true },
           { tab: "rdLab", sub: "results", label: "Review", does: "Check and approve the ratings.", handsOn: "Reviewed universe", carried: true, runTypes: ["theme"] },
-          { tab: "reporting", label: "Report", does: "Committee deck." },
+          { tab: "agent", sub: "?mode=presentation", label: "Report", does: "Committee deck." },
         ],
       },
     ],
@@ -238,13 +234,13 @@ export const PROCESSES: Process[] = WORKSPACES.flatMap((w) => w.processes);
 export const workspaceOfProcess = (id: string | undefined) => WORKSPACES.find((w) => w.processes.some((p) => p.id === id));
 
 // Routes with their own place in the top bar never belong to a workspace.
-const OWN_PLACE = new Set(["home", "review", "reporting"]);
+const OWN_PLACE = new Set(["home", "review", "reporting", "agent"]);
 
 
 /** The workspace a route belongs to, for the workspace row: the longest screens href the hash equals or extends,
  * else the workspace whose overview the tab is, else a process step's screen. */
 export function workspaceOfRoute(hash: string): WorkspaceId | null {
-  const tab = hash.replace(/^#\/?/, "").split("/")[0];
+  const tab = hash.replace(/^#\/?/, "").split(/[/?]/)[0];
   if (OWN_PLACE.has(tab)) return null;
   // A listed screen wins over the tab: #/argus/new/transition_plan is Transition Intel's, though its tab is argus.
   let best: [WorkspaceId, number] | null = null;
@@ -257,4 +253,8 @@ export function workspaceOfRoute(hash: string): WorkspaceId | null {
   return WORKSPACES.find((w) => w.processes.some((p) => p.steps.some((s) => s.tab === tab)))?.id ?? null;
 }
 
-export const stepHref = (step: Step) => `#/${[step.tab, step.sub].filter(Boolean).map((p) => encodeURIComponent(p!)).join("/")}`;
+/** `sub` may hold more path parts (`load/holdings`) and a query (`?mode=rfp`), which stay as written. */
+export const stepHref = (step: Step) => {
+  const [path, query] = (step.sub ?? "").split("?");
+  return `#/${[step.tab, ...path.split("/")].filter(Boolean).map(encodeURIComponent).join("/")}${query ? `?${query}` : ""}`;
+};

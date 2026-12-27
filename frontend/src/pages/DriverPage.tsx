@@ -7,7 +7,10 @@ import { readThemeGraph } from "../lib/useThemeGraph";
 import { Field } from "../components/DriverField";
 import { RdLabHead } from "../components/RdLabHead";
 import { exposureShareText } from "../features/data_hub/companies/ledgerFormat";
-import { BANDS, DIRECTIONS, MECHANISMS, NODE_KINDS, SCHEMES, stageText, throughText, versionText } from "../lib/drivers";
+import { BANDS, DIRECTIONS, MECHANISMS, NODE_KINDS, SCHEMES, cap, kindText, nodeKindText, placeText, stageLabel, themeText, throughText } from "../lib/drivers";
+import { dayMonth } from "../lib/issuer360";
+import { KeyFigures } from "../components/workbench/KeyFigures";
+import { Fold } from "../components/workbench/Fold";
 import { useMe } from "../lib/reviewer";
 import { errorDetail } from "../lib/themeLayers";
 import { graphUrl } from "../lib/themeGraphView";
@@ -31,6 +34,8 @@ function Quote({ source, short = false }: { source: Evidence; short?: boolean })
   );
 }
 
+const ABOVE = [{ label: "Theme Radar", href: "#/emergingThemes" }, { label: "Drivers", href: "#/drivers" }];
+
 /** `#/drivers/<id>`: the driver, its links with their review, a form to propose one, and what it reaches. */
 export function DriverPage({ driverId }: { driverId: string }) {
   const me = useMe();
@@ -42,14 +47,15 @@ export function DriverPage({ driverId }: { driverId: string }) {
   const d = detail.data;
   return (
     <div className="page scr-page drv-page">
-      <RdLabHead title={d?.title ?? "Driver"}
-        purpose={d ? [d.kind, d.jurisdiction, stageText(d.stage), d.stage_date].filter(Boolean).join(" · ") : "Loading the driver…"} />
+      <RdLabHead title={d?.title ?? "Driver"} above={ABOVE}
+        purpose={d ? `${kindText(d.kind)}, ${placeText(d.jurisdiction)}, ${stageLabel(d.stage).toLowerCase()}${d.stage_date ? ` since ${dayMonth(d.stage_date)}` : ""}` : "Loading the driver…"} />
       {detail.isPending && <p className="muted loading" role="status">Loading the driver…</p>}
       {detail.isError && <LoadError what="The driver" error={detail.error} />}
       {d && (
         <>
           {d.summary && <p className="drv-summary">{d.summary}</p>}
           <div className="drv-source"><Quote source={d.source} /></div>
+          <Figures driverId={driverId} links={d.links} />
           <LinksSection driverId={driverId} links={d.links} me={me} />
           <ImpactSection driverId={driverId} />
         </>
@@ -58,30 +64,56 @@ export function DriverPage({ driverId }: { driverId: string }) {
   );
 }
 
+/** The activity a link points at: its name, then what it is and where it comes from. */
 const targetCell = (l: Link) =>
   l.target === "node"
-    ? <div className="drv-target"><a href={graphUrl(l.taxonomy_id ?? "", l.taxonomy_version ?? 0)}>{l.node_name ?? l.node_id}</a> <span className="muted">{versionText(l.taxonomy_id ?? "", l.taxonomy_version)}</span></div>
-    : <div className="drv-target">{l.scheme} {l.code}{l.code_label ? <> · {l.code_label}</> : null}</div>;
+    ? <div className="drv-target"><a href={graphUrl(l.taxonomy_id ?? "", l.taxonomy_version ?? 0)}>{l.node_name ?? l.node_id}</a> <small className="muted">{[nodeKindText(l.node_kind), themeText(l.taxonomy_id ?? "")].filter(Boolean).join(" · ")}</small></div>
+    : <div className="drv-target"><b>{l.code_label ?? l.code}</b> <small className="muted">{l.scheme} {l.code}</small></div>;
+
+const mostly = (words: string[]): string => (words.length === 0 ? "" : new Set(words).size === 1 ? cap(words[0]) : "Mixed");
+
+/** The figures the page opens with, from the approved links and what they reach. */
+function Figures({ driverId, links }: { driverId: string; links: Link[] }) {
+  const impact = useQuery({
+    queryKey: ["driver-impact", driverId],
+    queryFn: async () => unwrap(await typedApi.GET("/api/drivers/{driver_id}/impact", { params: { path: { driver_id: driverId } } })),
+  });
+  const approved = links.filter((l) => l.status === "approved");
+  const reached = impact.data ? impact.data.companies.length + impact.data.companies_more : null;
+  const strength = approved.length === 0 ? "" : new Set(approved.map((l) => l.band)).size === 1 ? cap(approved[0].band) : "Mixed";
+  const direction = mostly(approved.map((l) => l.direction));
+  return <KeyFigures figures={[
+    { label: "Activities", value: String(approved.length) },
+    { label: "Companies reached", value: reached === null ? "" : String(reached) },
+    { label: "Direction", value: direction && direction !== "Mixed" ? `${direction} for all` : direction },
+    { label: "Strength", value: strength },
+  ]} />;
+}
 
 function LinksSection({ driverId, links, me }: { driverId: string; links: Link[]; me: Me | null }) {
   const [adding, setAdding] = useState(false);
   return (
     <section className="drv-section">
-      <h2>Links</h2>
+      <div className="drv-head">
+        <h2>Which activities it moves</h2>
+        {me?.role !== "viewer" && !adding && <button type="button" className="secondary" onClick={() => setAdding(true)}><Icon name="Add" />Add link</button>}
+      </div>
       {links.length === 0 ? <p className="help-text">No links yet.</p> : (
         <div className="table-wrap">
-          <table className="data-table stack-on-phone drv-links">
-            <thead><tr><th>Target</th><th>Direction</th><th>Mechanism</th><th>Band</th><th>Rationale</th><th>Status</th></tr></thead>
+          <table className="data-table phone-rows drv-links">
+            <thead><tr><th>Activity</th><th>Direction</th><th>Through</th><th>Strength</th><th>Status</th></tr></thead>
             <tbody>
               {links.map((l) => (
                 <tr key={l.link_id}>
-                  <td data-label="Target">{targetCell(l)}</td>
-                  <td data-label="Direction">{l.direction}</td>
-                  <td data-label="Mechanism">{l.mechanism}</td>
-                  <td data-label="Band">{l.band}</td>
-                  <td data-label="Rationale"><div>{l.rationale}<Quote source={l.evidence} short /></div></td>
+                  <td data-name>
+                    {targetCell(l)}
+                    <details className="drv-why"><summary>Reason and source</summary>{l.rationale}<Quote source={l.evidence} short /></details>
+                  </td>
+                  <td data-label="Direction">{cap(l.direction)}</td>
+                  <td data-label="Through">{cap(l.mechanism)}</td>
+                  <td data-label="Strength">{cap(l.band)}</td>
                   <td data-label="Status"><div>
-                    <span className="drv-word">{l.status}</span>
+                    <span className={l.status === "proposed" ? "drv-wait" : "drv-word"}>{cap(l.status)}</span>
                     {l.status === "rejected" && l.review_reason && <span className="muted"> · {l.review_reason}</span>}
                     {l.status === "proposed" && me?.role === "approver" && <Review driverId={driverId} link={l} me={me} />}
                   </div></td>
@@ -91,7 +123,7 @@ function LinksSection({ driverId, links, me }: { driverId: string; links: Link[]
           </table>
         </div>
       )}
-      {me?.role !== "viewer" && (adding ? <AddLink driverId={driverId} onDone={() => setAdding(false)} /> : <p className="drv-actions"><button type="button" onClick={() => setAdding(true)}><Icon name="Add" />Add link</button></p>)}
+      {adding && <AddLink driverId={driverId} onDone={() => setAdding(false)} />}
     </section>
   );
 }
@@ -178,18 +210,18 @@ function AddLink({ driverId, onDone }: { driverId: string; onDone: () => void })
   return (
     <form className="drv-form" onSubmit={submit}>
       <Field label="Target type">
-        <select value={target} onChange={(e) => setTarget(e.target.value as "node" | "code")}><option value="node">node</option><option value="code">code</option></select>
+        <select value={target} onChange={(e) => setTarget(e.target.value as "node" | "code")}><option value="node">A box of a theme graph</option><option value="code">A classification code</option></select>
       </Field>
       {target === "node" ? (
         <>
           <Field label="Taxonomy">
             <select value={chosen} onChange={(e) => { setTaxonomyId(e.target.value); setVersion(null); }}>
-              {(taxonomies.data ?? []).map((t) => <option key={t} value={t}>{t}</option>)}
+              {(taxonomies.data ?? []).map((t) => <option key={t} value={t}>{themeText(t)}</option>)}
             </select>
           </Field>
           <Field label="Version">
             <select value={picked} onChange={(e) => setVersion(Number(e.target.value))}>
-              {(versions.data ?? []).map((v) => <option key={v.version} value={v.version}>v{v.version}</option>)}
+              {(versions.data ?? []).map((v) => <option key={v.version} value={v.version}>Version {v.version}</option>)}
             </select>
           </Field>
           <Field label="Node">
@@ -210,9 +242,9 @@ function AddLink({ driverId, onDone }: { driverId: string; onDone: () => void })
           <Field label="Code"><input name="code" required placeholder="7208.10" /></Field>
         </>
       )}
-      <Field label="Direction"><select name="direction" defaultValue="positive">{DIRECTIONS.map((x) => <option key={x} value={x}>{x}</option>)}</select></Field>
-      <Field label="Mechanism"><select name="mechanism" defaultValue="demand">{MECHANISMS.map((x) => <option key={x} value={x}>{x}</option>)}</select></Field>
-      <Field label="Band"><select name="band" defaultValue="medium">{BANDS.map((x) => <option key={x} value={x}>{x}</option>)}</select></Field>
+      <Field label="Direction"><select name="direction" defaultValue="positive">{DIRECTIONS.map((x) => <option key={x} value={x}>{cap(x)}</option>)}</select></Field>
+      <Field label="Mechanism"><select name="mechanism" defaultValue="demand">{MECHANISMS.map((x) => <option key={x} value={x}>{cap(x)}</option>)}</select></Field>
+      <Field label="Band"><select name="band" defaultValue="medium">{BANDS.map((x) => <option key={x} value={x}>{cap(x)}</option>)}</select></Field>
       <Field wide label="Rationale"><textarea name="rationale" required rows={2} /></Field>
       <Field wide label="Evidence URL"><input name="url" type="url" required placeholder="https://" /></Field>
       <Field wide label="Quote"><textarea name="quote" required rows={2} /></Field>
@@ -226,61 +258,72 @@ function AddLink({ driverId, onDone }: { driverId: string; onDone: () => void })
   );
 }
 
-/** What the approved links reach: nodes along the flow edges, and the companies exposed to them. */
+/** What the approved links reach: the companies exposed to them, and the boxes along the flow edges in a closed fold. */
 function ImpactSection({ driverId }: { driverId: string }) {
   const impact = useQuery({
     queryKey: ["driver-impact", driverId],
     queryFn: async () => unwrap(await typedApi.GET("/api/drivers/{driver_id}/impact", { params: { path: { driver_id: driverId } } })),
   });
   const data = impact.data;
+  const [through, setThrough] = useState("");
+  const ways = [...new Set((data?.companies ?? []).map((c) => throughText(c.hits[0])))];
+  const rows = (data?.companies ?? []).filter((c) => through === "" || throughText(c.hits[0]) === through);
   return (
-    <section className="drv-section">
-      <h2>Impact</h2>
-      {impact.isPending && <p className="muted loading" role="status">Loading the impact…</p>}
-      {impact.isError && <LoadError what="The impact" error={impact.error} />}
-      {data && data.nodes.length === 0 && data.companies.length === 0 && <p className="help-text">No approved links yet.</p>}
-      {data && (data.nodes.length > 0 || data.companies.length > 0) && (
-        <>
-          {data.nodes.length > 0 && <>
-          <h3>Nodes</h3>
+    <>
+      <section className="drv-section">
+        <div className="drv-head">
+          <h2>Companies</h2>
+          {ways.length > 1 && (
+            <div className="chips" role="group" aria-label="Through activity">
+              <button type="button" aria-pressed={through === ""} onClick={() => setThrough("")}>All</button>
+              {ways.map((w) => <button key={w} type="button" aria-pressed={through === w} onClick={() => setThrough(through === w ? "" : w)}>{w}</button>)}
+            </div>
+          )}
+        </div>
+        {impact.isPending && <p className="muted loading" role="status">Loading the impact…</p>}
+        {impact.isError && <LoadError what="The impact" error={impact.error} />}
+        {data && data.nodes.length === 0 && data.companies.length === 0 && <p className="help-text">No approved links yet.</p>}
+        {data && data.companies.length === 0 && data.nodes.length > 0 && <p className="help-text">No companies exposed to these activities yet.</p>}
+        {rows.length > 0 && (
           <div className="table-wrap">
-            <table className="data-table stack-on-phone">
-              <thead><tr><th>Node</th><th>Theme</th><th>Step</th><th>Direction</th><th>Mechanism</th><th>Band</th></tr></thead>
+            <table className="data-table phone-rows">
+              <thead><tr><th>Company</th><th>Through activity</th><th>Direction</th><th>Strength</th><th>Share</th></tr></thead>
+              <tbody>
+                {rows.map((c) => {
+                  const h = c.hits[0];
+                  return (
+                    <tr key={c.company_id}>
+                      <td data-name><a href={`#/companies/${encodeURIComponent(c.company_id)}`}>{c.name}</a></td>
+                      <td data-label="Through activity"><span>{throughText(h)}{c.hits.length > 1 && <span className="muted"> +{c.hits.length - 1} more</span>}</span></td>
+                      <td data-label="Direction">{cap(h.direction)}</td><td data-label="Strength">{cap(h.band)}</td><td data-label="Share" className="mono">{exposureShareText(h)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {data && data.companies_more > 0 && <p className="drv-more">{data.companies_more} more companies are not shown.</p>}
+      </section>
+      {data && data.nodes.length > 0 && (
+        <Fold title="What else it reaches" summary="Boxes along the flow edges of the theme graphs" end={data.nodes.length}>
+          <div className="table-wrap">
+            <table className="data-table phone-rows">
+              <thead><tr><th>Box</th><th>Theme</th><th>Distance</th><th>Direction</th><th>Through</th><th>Strength</th></tr></thead>
               <tbody>
                 {data.nodes.map((n) => (
                   <tr key={`${n.taxonomy_id}/${n.taxonomy_version}/${n.node_id}/${n.direction}`}>
-                    <td data-label="Node"><a href={graphUrl(n.taxonomy_id, n.taxonomy_version)}>{n.node_name}</a></td>
-                    <td data-label="Theme">{versionText(n.taxonomy_id, n.taxonomy_version)}</td>
-                    <td data-label="Step">{n.step}</td><td data-label="Direction">{n.direction}</td><td data-label="Mechanism">{n.mechanism}</td><td data-label="Band">{n.band}</td>
+                    <td data-name><a href={graphUrl(n.taxonomy_id, n.taxonomy_version)}>{n.node_name}</a></td>
+                    <td data-label="Theme">{themeText(n.taxonomy_id)}</td>
+                    <td data-label="Distance">{n.step === 0 ? "Direct" : `${n.step} ${n.step === 1 ? "step" : "steps"} further`}</td>
+                    <td data-label="Direction">{cap(n.direction)}</td><td data-label="Through">{cap(n.mechanism)}</td><td data-label="Strength">{cap(n.band)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          </>}
-          <h3>Companies</h3>
-          {data.companies.length === 0 ? <p className="help-text">No companies exposed to these nodes yet.</p> : (
-            <div className="table-wrap">
-              <table className="data-table stack-on-phone">
-                <thead><tr><th>Company</th><th>Through</th><th>Direction</th><th>Band</th><th>Share</th></tr></thead>
-                <tbody>
-                  {data.companies.map((c) => {
-                    const h = c.hits[0];
-                    return (
-                      <tr key={c.company_id}>
-                        <td data-label="Company"><a href={`#/companies/${encodeURIComponent(c.company_id)}`}>{c.name}</a></td>
-                        <td data-label="Through"><span>{throughText(h)}{c.hits.length > 1 && <span className="muted"> +{c.hits.length - 1} more</span>}</span></td>
-                        <td data-label="Direction">{h.direction}</td><td data-label="Band">{h.band}</td><td data-label="Share" className="mono">{exposureShareText(h)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {data.companies_more > 0 && <p className="drv-more">{data.companies_more} more companies are not shown.</p>}
-        </>
+        </Fold>
       )}
-    </section>
+    </>
   );
 }

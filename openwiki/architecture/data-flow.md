@@ -5,7 +5,7 @@ description: End-to-end path of a value in the Agentic Research Pipeline, from a
 tags: [data-flow, architecture, ingestion, extraction, postgres, review, publish]
 verified:
   - by: openwiki/0.7.2
-    at: 2026-12-24T21:43:41.614Z
+    at: 2026-12-26T01:24:57.418Z
 sources:
   - id: openwiki-source-c73f1700e3a276fc929ee905
     resource: repo://backend/arp/api/routers/companies.py
@@ -35,7 +35,7 @@ sources:
     resource: repo://backend/arp/retrieval/registry_factory.py
   - id: openwiki-source-e1203af9dfebfe1b0264745d
     resource: repo://frontend/src/api/client.ts
-generated: { by: "claude-code", at: "2026-12-24T21:43:41.614Z" }
+generated: { by: "claude-code", at: "2026-12-26T01:24:57.418Z" }
 ---
 
 # Data flow: documents to UI
@@ -81,8 +81,8 @@ raises, and the caller drops the file from that fetch. These archived originals 
 
 ## 2. Starting a run
 
-The UI and API start extraction through `POST /api/extraction/start` (a `profile` picks custom, financials, TNFD or
-transition plan) or `POST /api/extraction/runs`, both in `backend/arp/api/routers/extraction.py`.
+The UI and API start extraction through `POST /api/extraction/start` (its `profile` is
+`custom`, with a schema of the caller, or `transition_plan`, the installed preset) or `POST /api/extraction/runs`, both in `backend/arp/api/routers/extraction.py`.
 `schedule_job` in `backend/arp/api/run_scheduling.py` builds the extractor and verifier LLM clients *before*
 creating the run manifest, so a missing API key fails without leaving an orphaned "running" run. It then enqueues a
 row in the `jobs` table (`enqueue_other`, or `enqueue_new_run` in `backend/arp/job_runtime/jobs.py`); the request does

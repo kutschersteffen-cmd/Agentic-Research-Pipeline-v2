@@ -1,4 +1,4 @@
-/* The workbench shell (spec research-workbench, slice 1): a labeled nav rail, a resizable workspace list pane, the page, and the
+/* The workbench shell (spec research-workbench, slice 1): a labeled nav rail, a workspace list pane, the page, and the
    context panel. Colours come from the --arp-* palette only: Marine in dark, Schneeweiß in light.
    --pad-x and --pad-y are the page gutter; the page bar (pageBar.css, --topbar-h high) reaches over it. */
 .app-shell-linear { --topbar-h: 44px; --pad-x: 22px; --pad-y: var(--s-12); --pad-b: 80px; --nav-w: 196px; --list-w: 228px; display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); min-height: 100vh; }
@@ -9,11 +9,11 @@
 .app-shell-list.app-shell-ctx { grid-template-columns: var(--nav-w) var(--list-w) minmax(0, 1fr) var(--ctx-w); }
 .app-shell-linear .app-main { width: 100%; min-height: 100vh; max-width: none; margin: 0; padding: var(--pad-y) var(--pad-x) var(--pad-b); }
 
+.wb-list-wrap:focus { outline: none; } /* the skip link moves the focus here on a phone, as to .app-main */
 .wb-rail-wrap, .wb-list-wrap { position: sticky; top: 0; z-index: 35; height: 100vh; height: 100dvh; }
 .wb-rail-wrap { z-index: 40; }
-.wb-pane-grip { position: absolute; top: 0; right: -3px; bottom: 0; z-index: 50; width: 6px; cursor: col-resize; touch-action: none; }
+.wb-pane-grip { position: absolute; top: 0; left: -3px; bottom: 0; z-index: 50; width: 6px; cursor: col-resize; touch-action: none; }
 .wb-pane-grip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px; background: transparent; transition: background 140ms ease; }
-.wb-pane-grip-left { right: auto; left: -3px; }
 .wb-pane-grip:hover::after, .wb-pane-grip:focus-visible::after, .wb-pane-grip[data-drag]::after { background: var(--arp-run); }
 /* The handle on the line (spec new-screens, slice 1): 12 x 24 px, always visible, six dots in two columns. A pseudo-element is part of
    its grip for the pointer, so the catch area is 12 px wide at the handle only. */
@@ -114,8 +114,6 @@
 .wb-list-action:hover { background: var(--arp-hover); }
 .wb-count-text { margin-left: auto; padding-left: 8px; color: var(--arp-ink3); font: 12px var(--font-mono); }
 .wb-list li a { gap: 8px; }
-.wb-list a > .icon { margin-right: 0; }
-.wb-list a:not([aria-current]) .icon { color: var(--arp-ink3); }
 .wb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
 /* The scope is one switch like the others (.seg); the radios stay under it for the keyboard. */
 .co-scope label { position: relative; }
@@ -246,8 +244,8 @@
 
 /* Argus (slice 5). Tables: plain horizontal lines, no fills (decision 7); the chosen row is marked by a rule at its left and bold text. */
 .wb-scroll { max-width: 100%; overflow-x: auto; }
-/* A table of a fixed size: --rows rows of 37 px under a head that stays; the rest scrolls inside, so nothing below it moves. */
-.wb-fixed { height: calc(var(--rows, 12) * 37px + 32px); overflow-y: scroll; }
+/* A table of a fixed size: --rows rows of 37 px under a 40 px head that stays; the rest scrolls inside, so nothing below it moves. */
+.wb-fixed { height: calc(var(--rows, 12) * 37px + 40px); overflow-y: scroll; }
 .wb-fixed table.plain-table.plain-table td { box-sizing: border-box; height: 37px; padding: 0 8px; white-space: nowrap; }
 .wb-fixed table.plain-table.plain-table th { padding-inline: 8px; }
 .plain-table { width: 100%; border-collapse: collapse; border-spacing: 0; font-size: 14px; }
@@ -280,6 +278,24 @@
 .run-value-facts > div { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--arp-line); }
 .run-value-facts dt { color: var(--arp-ink3); }
 .run-value-facts dd { margin: 0; color: var(--arp-ink); overflow-wrap: anywhere; }
+/* The results of a schema with lists: one line per object and year, the picked line marked, the object's fields in the panel. */
+.object-results { display: grid; gap: 12px; margin-top: 12px; }
+.object-results tbody tr { cursor: pointer; }
+#main .ag-pd-main .object-results tbody tr[aria-current="true"] > :is(th, td) { background: var(--arp-sel); }
+.object-results .run-cell { display: inline; }
+#main .ag-pd-main .object-results thead th { min-width: 88px; white-space: normal; vertical-align: bottom; }
+#main .ag-pd-main .object-results thead th:first-child { min-width: 180px; }
+.run-object .run-value-facts > div { align-items: baseline; }
+.run-object .run-value-facts dt .link-button { height: auto; min-height: 0; margin: 0; padding: 0; text-align: left; }
+.run-object > .button-link { margin-bottom: 12px; }
+/* The Inspector: the step and company chips under the figures, one low line per call. */
+.ins-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0 0 12px; }
+.ins-tools .chips { margin: 0; }
+.ins-calls td { white-space: nowrap; }
+.ins-calls td > .link-button { display: inline; height: auto; min-height: 0; padding: 0; vertical-align: baseline; line-height: inherit; }
+.ins-calls .num { text-align: right; font-variant-numeric: tabular-nums; }
+.ins-calls td > .muted { color: var(--arp-ink3); }
+.ins-done { display: inline-flex; align-items: center; gap: 6px; color: var(--arp-ink2); }
 
 /* The run page: a company's facts by object, below the grid. */
 .object-facts { margin-top: 32px; }
@@ -342,7 +358,7 @@
   .page.pf-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select) { min-height: 44px; }
 }
 /* A list of portfolios shows about 7.5 rows (the cut row says there is more), then scrolls under its fixed column heads. */
-.pf-page .pf-scroll { max-height: calc(33px + 7.5 * 36px); overflow: auto; scroll-padding-top: 33px; }
+.pf-page .pf-scroll { max-height: calc(40px + 7.5 * 36px); overflow: auto; scroll-padding-top: 40px; }
 .pf-scroll .pf-table { margin-top: 0; border-collapse: separate; border-spacing: 0; }
 .pf-page .pf-scroll .pf-table thead th { position: sticky; top: 0; z-index: 1; background: var(--arp-ground); }
 
@@ -351,10 +367,6 @@
 /* The slot a workspace page's left pane is rendered into (WorkbenchShell): the pane itself is the column. */
 .wb-left-slot { display: contents; }
 
-/* The disclosure button of an expandable table row (RowToggle): the triangle is drawn here so the cell's text stays the row's own. */
-.row-toggle { min-width: 24px; margin-right: 4px; padding: 0 4px; color: var(--arp-ink2); }
-.row-toggle::before { content: "▸"; }
-.row-toggle[aria-expanded="true"]::before { content: "▾"; }
 /* A run's name takes two lines rather than push the time and the links out of the table. */
 .wb-fixed table.plain-table.plain-table td.run-name { min-width: 11rem; max-width: 13rem; line-height: 1.2; white-space: normal; }
 .wb-fixed table.plain-table.plain-table td.run-type { min-width: 9rem; max-width: 10rem; line-height: 1.2; white-space: normal; }
@@ -372,3 +384,5 @@
 .wb-filings a > span:nth-child(2), .wb-filings a > span:first-child:last-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-ticker { flex: none; font-family: var(--font-mono, monospace); font-size: 12px; color: var(--arp-ink2); }
 .wb-against { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--arp-ink2); }
+/* A link in a line of text stands on that line: the shared button gives it a minimum height and padding that set its text lower than the text beside it. */
+#main .ag-pd-main :is(.object-results .run-cell, .ins-calls td > .link-button, .run-object dt .link-button) { display: inline; height: auto; min-height: 0; margin: 0; padding: 0; line-height: inherit; vertical-align: baseline; }

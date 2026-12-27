@@ -124,6 +124,12 @@ describe("App routing with HashRouter / MemoryRouter", () => {
       renderEntry(["/companies"]);
       await waitFor(() => expect(document.querySelector(".wb-list-wrap")).not.toBeNull());
       expect(document.querySelector(".app-shell")?.getAttribute("data-phone")).toBe("list");
+      // The pane is the screen: it is the main landmark with the screen's heading, and the skip link leads to it.
+      const pane = document.querySelector<HTMLElement>(".wb-list-wrap")!;
+      expect(pane.getAttribute("role")).toBe("main");
+      expect(pane.querySelector("h1")?.textContent).toBe("Companies");
+      fireEvent.click(document.querySelector(".skip-link")!);
+      expect(document.activeElement).toBe(pane);
     } finally {
       localStorage.removeItem("arp.leftHidden");
     }
@@ -222,6 +228,40 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     fireEvent.click(screen.getByText("Go home"));
     await waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
     expect(screen.getByTestId("at").textContent).toBe("/transition/workbench/new?theme=t1");
+  });
+
+  it("keeps the page a refused Back would have gone to in the history", async () => {
+    let at = 0; // the browser knows the place of each entry (Navigation API), the memory router does not
+    vi.stubGlobal("navigation", { get currentEntry() { return { index: at }; } });
+    function Steps() { const nav = useNavigate(); return <button className="nav" onClick={() => { at -= 1; nav(-1); }}>Browser back</button>; }
+    function Forward() { const nav = useNavigate(); return <button className="nav" onClick={() => { at += 1; nav("/rdLab"); }}>Go RD</button>; }
+    renderEntry(["/home"], <><Forward /><Steps /><Address /></>);
+    await waitFor(() => expect(document.title).toContain("Start"));
+    fireEvent.click(screen.getByText("Go RD"));
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/rdLab"));
+    const guard = vi.fn(() => false);
+    setLeaveGuard(guard);
+    fireEvent.click(screen.getByText("Browser back"));
+    await waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/rdLab"));
+    at = 1; // the router stepped forward again: the entry behind is still there
+    guard.mockReturnValue(true); // the person agrees on the next Back
+    fireEvent.click(screen.getByText("Browser back"));
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/home"));
+  });
+
+  it("puts a refused address back by replacing it when it took the place of the shown one", async () => {
+    vi.stubGlobal("navigation", { currentEntry: { index: 3 } }); // `location.replace` arrives as a pop that changes the address, not the place
+    function Moves() { const nav = useNavigate(); return <><button className="nav" onClick={() => nav("/rdLab")}>Go RD</button><button className="nav" onClick={() => nav(-1)}>Pop to the old address</button></>; }
+    renderEntry(["/home"], <><Moves /><Address /></>);
+    await waitFor(() => expect(document.title).toContain("Start"));
+    fireEvent.click(screen.getByText("Go RD"));
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/rdLab"));
+    const guard = vi.fn(() => false);
+    setLeaveGuard(guard);
+    fireEvent.click(screen.getByText("Pop to the old address"));
+    await waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/rdLab")); // stepping by 0 would reload the page and leave the old address
   });
 
   it("opens command palette on Ctrl+K and navigates to Agent on Ctrl+J when allowed", async () => {

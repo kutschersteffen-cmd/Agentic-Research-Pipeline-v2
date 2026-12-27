@@ -6,6 +6,8 @@ tags: [frontend, react, vite, api-client, routing, review-ui]
 sources:
   - id: openwiki-source-1047363cf615000e4c9bb694
     resource: repo://frontend/package.json
+  - id: openwiki-source-24d84df3b483436bcd3cfb37
+    resource: repo://frontend/scripts/bundle-size.mjs
   - id: openwiki-source-e1203af9dfebfe1b0264745d
     resource: repo://frontend/src/api/client.ts
   - id: openwiki-source-c19532cf98f6988dc30041f9
@@ -14,10 +16,20 @@ sources:
     resource: repo://frontend/src/api/typedClient.ts
   - id: openwiki-source-454c9bcdde0b77b35e0fc994
     resource: repo://frontend/src/App.tsx
+  - id: openwiki-source-8014e980cd6fa495f8311def
+    resource: repo://frontend/src/components/SendPanel.tsx
+  - id: openwiki-source-6a235b09a1c573691e67cdd9
+    resource: repo://frontend/src/components/ui/Menu.tsx
+  - id: openwiki-source-0254d18b052cc78ee5006d3d
+    resource: repo://frontend/src/components/ui/Tooltips.tsx
   - id: openwiki-source-3cd7e934ac5cfb7fc6b8bf4f
     resource: repo://frontend/src/features/argus/index.ts
+  - id: openwiki-source-6fd848ab8b0cf102e2206f59
+    resource: repo://frontend/src/features/data_hub/portfolios/AnalyticsPage.tsx
   - id: openwiki-source-4b14405022447966efb7e84e
     resource: repo://frontend/src/lib/auth.ts
+  - id: openwiki-source-97a7813b653b09252925fe15
+    resource: repo://frontend/src/lib/nav.ts
   - id: openwiki-source-88e289bd6c07b4f09a4f703a
     resource: repo://frontend/src/lib/poll.ts
   - id: openwiki-source-c2d23bc6c2ea0df1a1314fb6
@@ -28,36 +40,45 @@ sources:
     resource: repo://frontend/src/lib/theme.ts
   - id: openwiki-source-4622f09188c7b2fdc738352b
     resource: repo://frontend/src/main.tsx
-generated: { by: "claude-code", at: "2026-12-24T21:43:41.614Z" }
+  - id: openwiki-source-f37af51c80a11d92bf31ec91
+    resource: repo://frontend/src/pages/theme-builder/ResultsStep.tsx
+generated: { by: "claude-code", at: "2026-12-26T01:24:57.418Z" }
 verified:
   - by: openwiki/0.7.2
-    at: 2026-12-24T21:43:41.614Z
+    at: 2026-12-26T01:24:57.418Z
 ---
 
 # Frontend application
 
 `frontend/src` is a React 19 single-page app built with Vite (`frontend/package.json`). It is the authoring,
 monitoring and review UI for the FastAPI backend. Navigation uses `HashRouter` from `react-router-dom`, server state
-uses TanStack Query, and almost all page state lives in component state and a few shell-level hooks.
+uses TanStack Query, and almost all page state lives in component state and a few shell-level hooks. Menus, windows and pickers are built on Base UI (`@base-ui/react`).
 
 ## Entry and shell
 
 - `frontend/src/main.tsx` mounts `<App/>` in `StrictMode`. It also listens for `vite:preloadError`: a tab left open
   across a deploy points at old hashed chunks, so the app reloads once (at most every 10 s) instead of going blank. An
   outer `ErrorBoundary` wraps the whole app.
-- `frontend/src/App.tsx` (about 490 lines) is the shell. It owns the route, the rail with the Inbox count, the workspace
+- `frontend/src/App.tsx` (about 500 lines) is the shell. It owns the route, the rail with the Inbox count, the workspace
   pane on the left, the command palette (Ctrl/Cmd+K), the Ask chat and the context panel on the right, and it renders the
   active page inline.
 
 ### Routing
 
 The URL hash is the source of truth: `#/<tab>/<param>...`. `parsePath` maps it to a `TABS` id plus params; unknown
-tabs fall back to `home`, and old ids (`themeMachine`, `designStudio`, `processes`) are redirected. Refresh, Back and
+tabs fall back to `home`, and `themeMachine`, `designStudio` and `processes` lead to the page that replaced them. Addresses
+of removed or moved screens are kept in `frontend/src/lib/nav.ts`: `redirectHash` gives the page that does their job now. Refresh, Back and
 pasted links therefore land on the same view, for example `#/argus/run/<id>` or `#/companies/<ref>`. When the address
 changes, the app asks the open screen whether it may be left (`canLeave`, `frontend/src/lib/leaveGuard.ts`); if the
-screen refuses, the old address is put back with a replace navigation. Proxy Desk (`proxybeacon`) keeps its views in the
+screen refuses, the shown page stays. A refused Back or Forward steps to the shown entry again (the Navigation API tells its
+place in the history), so no entry is lost; any other refused move is put back with a replace navigation. Proxy Desk (`proxybeacon`) keeps its views in the
 query, so there a changed query asks as well. Workspace tabs are `home`, `stewardiq`, `argus`,
-`transitionIntel` (Design Studio), `rdLab` (Theme Lab) and `dataHub`, plus many screens reached from them.
+`rdLab` (Theme Lab) and `dataHub`; Design Studio opens on its Schema Workbench, `#/transition/workbench`. Many more screens
+are reached from them. Links name their target directly, not an old address that is redirected.
+
+Some screens share one address and differ by the query. RFPs, reports and background agents are modes of Agent ARP
+(`#/agent?mode=rfp`, `mode=presentation`, `mode=agents`). A company has one page, `#/companies/<ref>`, with its stewardship and
+transition views as tabs. The Review Queue is `#/stewardship/review`.
 
 ### Features and lazy pages
 
@@ -67,14 +88,25 @@ imports pages from the barrels. Newer screens live inside `features/<domain>/`; 
 `frontend/src/pages`, and shared parts in `frontend/src/components`.
 
 `frontend/src/lib/sidebar.ts` holds the links of the left pane per workspace: hand-written groups for Argus, Theme Lab,
-Design Studio and Data Hub, otherwise groups derived from the workspace's processes.
+Design Studio, Data Hub and StewardIQ. Groups derived from a workspace's processes are only the fallback.
+
+### Shared controls
+
+`frontend/src/components/ui/` holds the controls every page uses, so a page does not build its own: `Menu`, `Popover`,
+`Select`, `Combobox` (pick one of a list by typing) and `Suggest` (free text with suggestions), `Modal` and `Question`,
+`Switch`, `Slider`, `Toast`, `Progress`, `Avatar`, `Attachment` and `SortHead`. `Menu`, `Popover`, `Select`, `Combobox` and `Modal`
+wrap Base UI, which handles keyboard and focus. `Tooltips` is mounted once in `App.tsx` and shows the `title` of whatever is
+pointed at or focused, so a component only sets `title`.
+
+`frontend/src/components/SendPanel.tsx` sends companies on: to a StewardIQ programme, to a new Argus extraction, to a transition
+plan assessment, or into a saved universe. Portfolio Analytics and the Results step of Theme Lab ("Save or send") use it.
 
 ### Shell state and the context panel
 
 The shell keeps panel content in `App` state through `useContextPanel` and `useContextSelection`
 (`frontend/src/lib/contextPanel.ts`), and the Ask composer state through `useAskChat`. Because pages render inline under
 `App`, an unstable `useMemo` dependency or a new `?? []` default in a page that feeds the panel selection can re-render
-the whole app in a loop; the audit of 2026-12-20 found three crash screens of that kind. Memoise stable values.
+the whole app in a loop; such loops have crashed screens before. Memoise stable values.
 `ErrorBoundary` (`frontend/src/components/ErrorBoundary.tsx`) catches render errors per screen.
 
 On every route change and after every decision (`arp:decided` events, `frontend/src/lib/announce.ts`) the shell
@@ -121,6 +153,8 @@ however many components hold it.
 ## Checks
 
 `npm run lint` (oxlint), `npx tsc -b` (which includes the API contract) and `npm test` (Node's test runner over
-`frontend/tests/*.test.ts`, then vitest). `npm run dead-code:check` runs knip with an issue ceiling. Backend routes the
+`frontend/tests/*.test.ts`, then vitest). `npm run build` also runs
+`frontend/scripts/bundle-size.mjs`, which fails when the main script has grown past the limit in
+`frontend/scripts/bundle-size.json`; load such a part with its page. `npm run dead-code:check` runs knip with an issue ceiling. Backend routes the
 screens drive are described in [System architecture](overview.md) and [Data flow: documents to UI](data-flow.md); a
 value's lifecycle is in [Runs, persistence and review](../operations/runs-and-review.md).

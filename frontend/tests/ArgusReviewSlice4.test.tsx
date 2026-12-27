@@ -67,7 +67,7 @@ describe("Review keys only in the queue", () => {
     fireEvent.keyDown(chosen(), { key: "a" });
     await waitFor(() => expect(decisions).toHaveLength(1));
     expect(decisions[0]).toMatchObject({ decision: "approve", reason_code: "confirmed" });
-    await waitFor(() => expect(within(chosen()).getByText("Co b")).toBeTruthy());
+    await waitFor(() => expect(within(chosen()).getByText("Field b")).toBeTruthy());
     await ready();
     fireEvent.keyDown(chosen(), { key: "r" });
     await waitFor(() => expect(decisions).toHaveLength(2));
@@ -90,13 +90,13 @@ describe("Review keys only in the queue", () => {
     mount();
     await ready();
     fireEvent.keyDown(chosen(), { key: "j" });
-    expect(within(chosen()).getByText("Co b")).toBeTruthy();
+    expect(within(chosen()).getByText("Field b")).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(chosen()));
     fireEvent.keyDown(chosen(), { key: "k" });
-    expect(within(chosen()).getByText("Co a")).toBeTruthy();
+    expect(within(chosen()).getByText("Field a")).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(chosen()));
     fireEvent.keyDown(chosen(), { key: "ArrowDown" });
-    expect(within(chosen()).getByText("Co b")).toBeTruthy();
+    expect(within(chosen()).getByText("Field b")).toBeTruthy();
   });
 
   it("AC-42: keys on the pills, and anywhere outside the queue, do nothing", async () => {
@@ -111,7 +111,7 @@ describe("Review keys only in the queue", () => {
       fireEvent.keyDown(document.body, { key });
     }
     expect(decisions).toHaveLength(0);
-    expect(within(chosen()).getByText("Co a")).toBeTruthy();
+    expect(within(chosen()).getByText("Field a")).toBeTruthy();
     expect(screen.queryByLabelText("Corrected value")).toBeNull();
   });
 
@@ -151,7 +151,7 @@ describe("Review decision note", () => {
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(decisions).toHaveLength(1));
     expect(decisions[0]).toMatchObject({ comment: "see p. 12" });
-    await waitFor(() => expect(within(chosen()).getByText("Co b")).toBeTruthy());
+    await waitFor(() => expect(within(chosen()).getByText("Field b")).toBeTruthy());
     await waitFor(() => expect(document.activeElement).toBe(chosen()));
     expect(note().value).toBe("");
   });
@@ -180,7 +180,7 @@ describe("Review note and focus follow the chosen row", () => {
     await ready();
     fireEvent.change(note(), { target: { value: "meant for Co c" } });
     fireEvent.click(screen.getByRole("button", { name: "Show the 2" }));
-    expect(within(chosen()).getByText("Co a")).toBeTruthy();
+    expect(within(chosen()).getByText("Field a")).toBeTruthy();
     await waitFor(() => expect(note().value).toBe(""));
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));

@@ -10,27 +10,22 @@ const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const app = read("../src/App.tsx");
 const tabsBlock = app.slice(app.indexOf("const TABS = ["), app.indexOf("] as const", app.indexOf("const TABS = [")));
 const TAB_IDS = new Set([...tabsBlock.matchAll(/\{ id: "([^"]+)"/g)].map((m) => m[1]));
-const common = read("../src/pages/steward/common.tsx");
-const stageBlock = common.slice(common.indexOf("export const STAGE_TABS = ["), common.indexOf("] as const", common.indexOf("STAGE_TABS")));
-const STAGES = [...stageBlock.matchAll(/\{ id: "([^"]+)", label: "([^"]+)"/g)].map((m) => ({ id: m[1], label: m[2] }));
-const STAGE_IDS = new Set(STAGES.map((s) => s.id));
 
 const steward = WORKSPACES.find((w) => w.id === "stewardiq")!;
 
 // Final navigation (spec stewardiq-stewardos, slice 8).
 test("StewardIQ screens, row and More are the final ones (AC-3, AC-106b)", () => {
   assert.deepEqual(steward.screens, [
-    ["#/issuer360", "Issuer 360"],
+    ["#/stewardiq/companies", "Companies"],
     ["#/engagements", "Engagements"],
-    ["#/stewardship/drafting", "Drafting"],
     ["#/proxybeacon", "Proxy Desk"],
     ["#/whatif", "What-If Simulator"],
     ["#/stewardship/review", "Review Queue"],
-    ["#/stewardship/reporting", "Reporting"],
-    ["#/rfp", "RFP Answers"],
+    ["#/stewardiq/reports/ledger", "Reports"],
+    ["#/agent?mode=rfp", "RFP Answers"],
   ]);
-  assert.deepEqual(steward.row, ["#/issuer360", "#/engagements", "#/proxybeacon", "#/stewardship/review"]);
-  assert.deepEqual(steward.more, ["#/whatif", "#/stewardship/drafting", "#/stewardship/reporting", "#/rfp"]);
+  assert.deepEqual(steward.row, ["#/stewardiq/companies", "#/engagements", "#/proxybeacon", "#/stewardship/review"]);
+  assert.deepEqual(steward.more, ["#/whatif", "#/stewardiq/reports/ledger", "#/agent?mode=rfp"]);
 });
 
 // The list pane of the research workbench (spec research-workbench, slice 7) replaces the three groups of slice 8 of stewardiq-stewardos.
@@ -41,26 +36,30 @@ test("the StewardIQ sidebar has the pages of the Engagement Desk and the consoli
   ]);
 });
 
-test("every StewardIQ screen names a TABS id, or a STAGE_TABS id under #/stewardship (AC-4)", () => {
+test("every StewardIQ screen names a TABS id, and #/stewardship is the Review Queue (AC-4)", () => {
   for (const [screen] of steward.screens) {
     const href = redirectHash(screen) ?? screen; // #/rfp is redirected into the Agent page (research-workbench slice 8)
     const [first, second] = href.slice(2).split(/[/?]/);
     assert.ok(TAB_IDS.has(first), href);
-    if (first === "stewardship") assert.ok(STAGE_IDS.has(second), href);
+    if (first === "stewardship") assert.equal(second, "review", href);
   }
 });
 
 test("old StewardIQ addresses redirect, keeping the rest of the path (AC-6, AC-7, AC-8, AC-100)", () => {
   const cases: [string, string][] = [
-    ["#/stewardiq/war-room/abc", "#/issuer360/abc"],
-    ["#/stewardiq/war-room", "#/issuer360"],
-    ["#/issuerWarRoom/abc", "#/issuer360/abc"],
-    ["#/issuerWarRoom", "#/issuer360"],
-    ["#/stewardiq/monitor", "#/issuer360"],
-    ["#/portfolioMonitor", "#/issuer360"],
+    ["#/stewardiq/war-room/abc", "#/companies/abc/stewardship"],
+    ["#/stewardiq/war-room", "#/stewardiq/companies"],
+    ["#/issuerWarRoom/abc", "#/companies/abc/stewardship"],
+    ["#/issuerWarRoom", "#/stewardiq/companies"],
+    ["#/issuer360/abc", "#/companies/abc/stewardship"],
+    ["#/issuer360", "#/stewardiq/companies"],
+    ["#/stewardiq/monitor", "#/stewardiq/companies"],
+    ["#/portfolioMonitor", "#/stewardiq/companies"],
     ["#/stewardiq/triage", "#/stewardship/review"],
     ["#/triage", "#/stewardship/review"],
-    ["#/stewardiq/reporting", "#/stewardship/reporting"],
+    ["#/stewardiq/reporting", "#/stewardiq/reports/ledger"],
+    ["#/stewardship/reporting", "#/stewardiq/reports/ledger"],
+    ["#/stewardship/drafting", "#/engagements/letters"],
   ];
   for (const [from, to] of cases) assert.equal(redirectHash(from), to, from);
   assert.equal(redirectHash("#/stewardiq"), null);
@@ -68,8 +67,8 @@ test("old StewardIQ addresses redirect, keeping the rest of the path (AC-6, AC-7
 
 test("the Client overlay addresses land on Policy and backtest, whatever follows (slice 5, AC-75)", () => {
   for (const from of ["#/stewardship/mandates", "#/stewardiq/overlay", "#/stewardship/mandates/nordic", "#/stewardiq/overlay/nordic"])
-    assert.equal(redirectHash(from), "#/proxybeacon/policy?view=guidelines", from);
-  assert.ok(!steward.screens.some(([h]) => h.includes("mandates")) && !STAGE_IDS.has("mandates"));
+    assert.equal(redirectHash(from), "#/proxybeacon/policy?tab=mandates", from);
+  assert.ok(!steward.screens.some(([h]) => h.includes("mandates")));
 });
 
 test("the Engagement page, the Priority worklist and the Selection Workbench land on Engagements (AC-92)", () => {
@@ -120,8 +119,21 @@ test("the other workspaces' screens, row and More are unchanged (AC-21)", () => 
   assert.deepEqual(JSON.parse(JSON.stringify(actual)), OTHERS);
 });
 
-test("STAGE_TABS and the engage step labels are the final ones (AC-22, AC-94)", () => {
-  assert.deepEqual(STAGES.map((s) => s.label), ["Drafting", "Reporting", "Review Queue"]);
+test("the engage step labels are the final ones (AC-22, AC-94)", () => {
   const engage = steward.processes.find((p) => p.id === "engage")!;
-  assert.deepEqual(engage.steps.map((s) => s.label), ["Issuer 360", "Engagements", "Drafting"]);
+  assert.deepEqual(engage.steps.map((s) => s.label), ["Companies", "Engagements"]);
+});
+
+test("the old views of the policy are its tabs, with the version kept (new-screens, slice 9)", () => {
+  const cases: [string, string][] = [
+    ["#/proxybeacon/policy?view=guidelines", "#/proxybeacon/policy?tab=positions"],
+    ["#/proxybeacon/policy?view=guidelines&version=2", "#/proxybeacon/policy?tab=positions&version=2"],
+    ["#/proxybeacon/policy?view=seasons", "#/proxybeacon/policy?tab=seasons"],
+    ["#/proxybeacon/policy?view=rules&version=3", "#/proxybeacon/policy?tab=tests&version=3"],
+    ["#/proxybeacon/policy?view=guidelines&meeting=m1", "#/proxybeacon/policy?tab=mandates&meeting=m1"],
+    ["#/proxybeacon/policy?view=whatif", "#/whatif"],
+    ["#/proxybeacon/policy?view=whatif&version=2", "#/whatif?version=2"],
+  ];
+  for (const [from, to] of cases) assert.equal(redirectHash(from), to, from);
+  for (const stays of ["#/proxybeacon/policy", "#/proxybeacon/policy?view=backtest", "#/proxybeacon/policy?tab=positions&version=2"]) assert.equal(redirectHash(stays), null, stays);
 });

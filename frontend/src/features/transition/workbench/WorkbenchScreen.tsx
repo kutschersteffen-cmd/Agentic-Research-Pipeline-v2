@@ -2,13 +2,16 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
+import type { Taxonomy } from "../../../types";
 import { ScreenHead } from "../../../components/ScreenHead";
 import { WORKBENCH } from "../../../lib/schemaAddress";
+import { taxonomyRows } from "../../../lib/workbenchInventory";
 import { DraftScreen } from "./DraftScreen";
 import { NewSchema } from "./NewSchema";
 import { useDrafts, useThemeName } from "./queries";
 import { SchemaView } from "./SchemaView";
 import { SchemaWindow } from "./SchemaWindow";
+import { TaxonomyWindow } from "./TaxonomyWindow";
 import { draftKey, draftRow, matching, schemaRows, type WindowRow } from "./tables";
 import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useMayEdit } from "./useSchemaWork";
@@ -24,6 +27,8 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
   const query = new URLSearchParams(useLocation().search);
   const [search, setSearch] = useState("");
   const overview = useQuery({ queryKey: ["schema-overview"], queryFn: () => api.schemasOverview() });
+  const list = query.get("list") === "taxonomies" ? "taxonomies" : "schemas";
+  const taxonomies = useQuery({ queryKey: ["taxonomies"], queryFn: async () => (await api.listTaxonomies()).taxonomies as Taxonomy[], enabled: list === "taxonomies" });
   const drafts = useDrafts().data ?? [];
   const themeId = query.get("theme");
   const themeName = useThemeName(themeId);
@@ -37,22 +42,33 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
   const draftId = isNew ? query.get("draft") : null;
   const schemaId = isNew ? null : address ?? all[0]?.schema_id ?? null;
   const rows = [...matching(drafts, search).map(draftRow), ...schemaRows(all, search)];
-  const noMatch = !!search.trim() && overview.isSuccess && !rows.length;
+  const noMatch = list === "schemas" && !!search.trim() && overview.isSuccess && !rows.length;
+  const words = search.trim().toLowerCase();
+  const taxonomyList = taxonomyRows(taxonomies.data ?? []).filter((r) => !words || `${r.name} ${r.status}`.toLowerCase().includes(words));
   const mayEdit = useMayEdit();
   const newSchema = mayEdit && <button type="button" onClick={() => void navigate(`${WORKBENCH}/new`)}><Icon name="Add" />New schema</button>;
   return (
     <div className="page ti-page scr-page ds-page swb">
       <ScreenHead reportTitle title="Schema Workbench" />
       <div className="swb-top">
-        <input type="search" aria-label="Find a schema" placeholder="Find a schema" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <nav className="seg" aria-label="List">
+          <a href={address && address !== "new" ? `#${WORKBENCH}/${encodeURIComponent(address)}` : `#${WORKBENCH}?list=schemas`} aria-current={list === "schemas" ? "page" : undefined}>Schemas</a>
+          <a href={`#${WORKBENCH}?list=taxonomies`} aria-current={list === "taxonomies" ? "page" : undefined}>Taxonomies</a>
+        </nav>
+        <input type="search" aria-label={list === "schemas" ? "Find a schema" : "Find a taxonomy"} placeholder={list === "schemas" ? "Find a schema" : "Find a taxonomy"} value={search} onChange={(e) => setSearch(e.target.value)} />
         {newSchema}
       </div>
       {overview.isError && <LoadError what="The schemas" error={overview.error} />}
-      <SchemaWindow
-        rows={rows} chosen={draftId ? draftKey(draftId) : schemaId} onChoose={choose}
-        empty={overview.isPending ? <span className="loading">Loading…</span> : overview.isError ? "Not loaded" : search.trim() ? "No match" : "No schemas yet"}
-      />
-      <div className="swb-below">
+      {list === "taxonomies" && taxonomies.isError && <LoadError what="The taxonomies" error={taxonomies.error} />}
+      {list === "schemas" ? (
+        <SchemaWindow
+          rows={rows} chosen={draftId ? draftKey(draftId) : schemaId} onChoose={choose}
+          empty={overview.isPending ? <span className="loading">Loading…</span> : overview.isError ? "Not loaded" : search.trim() ? "No match" : "No schemas yet"}
+        />
+      ) : (
+        <TaxonomyWindow rows={taxonomyList} empty={taxonomies.isPending ? <span className="loading">Loading…</span> : taxonomies.isError ? "Not loaded" : words ? "No match" : "No taxonomies yet"} />
+      )}
+      <div className="swb-below" hidden={list === "taxonomies"}>
         {noMatch && (
           <WideSplit next="The search looks at schema names, field names and technical ids.">
             <h2>No schema named “{search.trim()}”</h2>

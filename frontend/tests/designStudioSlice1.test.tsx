@@ -47,10 +47,10 @@ describe("Design Studio workspace entry", () => {
     expect(studio.purpose).toBe("Look up standards and build the schemas ARP reads with.");
     expect(studio.screens).toEqual([
       ["#/transition/reference", "Reference Library"], ["#/portfolios", "Portfolios"], ["#/transition/workbench", "Schema Workbench"], ["#/transition/benchmarks", "Benchmarks"],
-      ["#/transition/plans", "Plan Assessments"], ["#/transitionBarrier", "Transition Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],
+      ["#/transition/plans", "Plan Assessments"], ["#/transitionBarrier", "Transition Barriers"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ]);
-    expect(studio.row).toEqual(studio.screens.slice(0, 8).map(([href]) => href));
+    expect(studio.row).toEqual(studio.screens.slice(0, 6).map(([href]) => href));
     expect(studio.more).toEqual(["#/argus/new/transition_plan"]);
   });
 

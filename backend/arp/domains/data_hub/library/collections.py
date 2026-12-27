@@ -105,8 +105,10 @@ def _runs_to_review(session: Session) -> set[str]:
 
 
 def results(session: Session, runs: list[RunManifest], links: Callable[[], Links], words: list[str], *, company: UUID | None,
-            status: str | None, offset: int, limit: int) -> LibraryResults:
-    """`runs` newest first; `links` (`catalog.used_by`) is read only when rows are shown."""
+            status: str | None, offset: int, limit: int, run: str | None = None) -> LibraryResults:
+    """`runs` newest first; `links` (`catalog.used_by`) is read only when rows are shown. With `run`: only that run."""
+    if run is not None:
+        runs = [r for r in runs if r.run_id == run]
     if company is not None:
         of_company = set(session.scalars(select(m.RunCompany.run_id).where(m.RunCompany.company_id == company)))
         runs = [r for r in runs if r.run_id in of_company]

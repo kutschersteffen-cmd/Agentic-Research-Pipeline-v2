@@ -22,3 +22,6 @@
 
 .ctx-pane .rq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rq-open { color: var(--arp-amber); }
+
+.rq-approved { margin: 24px 0 0; }
+.rq-approved-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 16px; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }

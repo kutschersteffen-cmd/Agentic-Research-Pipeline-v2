@@ -4,14 +4,14 @@
   "meeting_date": "2026-05-13",
   "file": "kmi-def14a-2026.htm",
   "fiscal_year": 2025,
-  "revenue": 15202000000.0,
-  "revenue_before": 13483000000.0,
+  "revenue": 16937000000.0,
+  "revenue_before": 15100000000.0,
   "operating_income": 4724000000.0,
   "net_income": 3056000000.0,
   "quarter": {
    "end": "2026-03-31",
-   "revenue": 4451000000.0,
-   "revenue_before": 3862000000.0
+   "revenue": 4828000000.0,
+   "revenue_before": 4241000000.0
   },
   "series": [
    {

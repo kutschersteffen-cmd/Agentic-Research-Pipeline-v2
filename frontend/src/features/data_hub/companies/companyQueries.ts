@@ -3,7 +3,7 @@ import { api } from "../../../api/client";
 import { issuerRef } from "../../../lib/transitionWorkbench";
 import { portfoliosQuery } from "../portfolios/queries";
 import type { CompanyDocumentRow, S } from "../../../types";
-import { company360, companyGaps, companyLedger, companyRiskFactors, companyStewardship, issuerDialogue, issuerMeetings, issuerNeeds, warRoom } from "./api";
+import { annualReport, company360, companyGaps, companyLedger, companyRiskFactors, companyStewardship, issuerDialogue, issuerMeetings, issuerNeeds, storedFilings, warRoom } from "./api";
 import type { LedgerTab } from "./ledgerFormat";
 
 const FRESH_MS = 60_000; // a ledger is point-in-time data (the ledger view uses the same)
@@ -35,6 +35,17 @@ export function useHolders(ref: string) {
 export const useRiskFactors = (ref: string) =>
   useQuery({ queryKey: ["company-risk-factors", ref], queryFn: () => companyRiskFactors(ref), staleTime: FRESH_MS });
 
+/** Whether SEC knows the company: only then it can have filings. */
+export const secNumberOf = (head: S["LedgerHead"]): string | undefined => head.identifiers.find((i) => i.scheme === "CIK" && !i.valid_to)?.value;
+
+/** The filings with SEC that ARP keeps for the company. */
+export const useStoredFilings = (head: S["LedgerHead"]) =>
+  useQuery({ queryKey: ["sec-filings", head.id], queryFn: () => storedFilings(head.id), staleTime: FRESH_MS, enabled: !!secNumberOf(head) });
+
+/** The newest annual report's sections, with the text of `section`. */
+export const useAnnualReport = (head: S["LedgerHead"], section?: S["SecReportSection"]["name"]) =>
+  useQuery({ queryKey: ["sec-annual-report", head.id, section ?? ""], queryFn: () => annualReport(head.id, section), staleTime: FRESH_MS, enabled: !!secNumberOf(head) });
+
 const stewardiqKey = (name: string, companyId: string | undefined) => ["stewardiq", name, companyId];
 
 export const useIssuerMeetings = (companyId: string | undefined) =>
@@ -45,6 +56,10 @@ export function useStewardshipPage(companyId: string | undefined) {
   const of = <T,>(name: string, queryFn: (id: string) => Promise<T>) => ({ queryKey: stewardiqKey(name, companyId), queryFn: () => queryFn(companyId!), staleTime: FRESH_MS, enabled: !!companyId });
   return { page: useQuery(of("company-page", companyStewardship)), meetings: useIssuerMeetings(companyId) };
 }
+
+/** The programmes, the VOICE assessments and the sector barriers of one company. */
+export const useWarRoom = (companyId: string | undefined) =>
+  useQuery({ queryKey: stewardiqKey("warroom", companyId), queryFn: () => warRoom(companyId!), staleTime: FRESH_MS, enabled: !!companyId });
 
 /** The holding, the next shareholder meeting, our votes with their links to topics, and the planned engagements. */
 export const useCompany360 = (companyId: string | undefined) =>

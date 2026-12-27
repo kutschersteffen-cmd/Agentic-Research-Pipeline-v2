@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { codeText, failedChecks, fxSource, isZero, routeLabel, valueLabel, valueText, withEditedValue, writtenAmount } from "../src/lib/fieldValue.ts";
+import { codeText, failedChecks, fxSource, isZero, normalisedText, routeLabel, ruleNotes, scaleText, valueLabel, valueText, withEditedValue, writtenAmount } from "../src/lib/fieldValue.ts";
 import { isTrialRun } from "../src/lib/runs.ts";
 
 const f = (o: object) => ({ field_id: "x", field_name: "X", value: null, ...o }) as never;
@@ -32,6 +32,9 @@ test("valueLabel separates thousands and keeps years and decimals", () => {
   assert.equal(found(2038), "2038");
   assert.equal(found(2038, "tCO2e"), "2,038 tCO2e");
   assert.equal(found(12000), "12,000");
+  assert.equal(found(1, "years"), "1 year"); // one of a time unit is not plural
+  assert.equal(found("1", "years"), "1 year");
+  assert.equal(found(3, "years"), "3 years");
 });
 
 test("valueLabel legacy field without value_state", () => {
@@ -117,4 +120,18 @@ test("an amount whose unit names no currency shows the one the backend read from
   assert.equal(writtenAmount(read("In millions", {})), "32494 In millions");
   assert.equal(valueLabel(read("In millions", { canonical_unit: null })), "32,494 In millions");  // the report left it open
   assert.equal(valueLabel(read("$ million", { canonical_unit: "EUR", fx_rate: 0.9 })), "32,494 $ million");  // converted: not the printed amount
+});
+
+test("a broken rule that only leaves a note is a note, not a failed check", () => { // AC-59b, AC-59c (moved here from the field detail of the old results page)
+  const check = (severity: string, check_id = "rule.r1") => ({ check_id, outcome: "fail", severity, detail: "A is not larger than B. Failed. Found A = 6 EUR (p. 88), B = 1 EUR (p. 2)." });
+  const value = { checks: [check("info"), check("info", "numeric.x"), { ...check("warn", "rule.r2"), detail: "Too high." }] } as unknown as Parameters<typeof ruleNotes>[0];
+  assert.deepEqual(ruleNotes(value), ["A is not larger than B."]);
+  assert.deepEqual(failedChecks(value).map((c) => `${c.check_id}: ${c.detail}`), ["rule.r2: Too high."]);
+});
+
+test("normalisedText writes the full amount, scaleText the scale the report uses", () => {
+  assert.equal(normalisedText({ canonical_value: 1596000000, canonical_unit: "EUR" }), "1,596,000,000 EUR");
+  assert.equal(normalisedText({ canonical_value: 0.5, canonical_unit: "%" }), "0.5 %");
+  assert.equal(normalisedText({ canonical_value: null, canonical_unit: null }), null);
+  assert.deepEqual([null, 1, 1000, 1e6, 1e9, 100000].map(scaleText), [null, null, "thousands", "millions", "billions", "100,000"]);
 });

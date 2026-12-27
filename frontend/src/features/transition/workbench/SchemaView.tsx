@@ -44,7 +44,7 @@ export function SchemaView({ schemaId, part, row }: { schemaId: string; part: st
   if (latest.data) return <LoadedSchema stored={latest.data} part={part} row={row} />;
   if (latest.isPending) return <p className="muted loading" role="status">Loading…</p>;
   if (!isNotFound(latest.error)) return <p className="error-text" role="alert">{apiMessage(latest.error)}</p>;
-  return <p>No schema {schemaId}. <a href={`#${WORKBENCH}`}>Show all schemas</a></p>;
+  return <p>No schema {schemaId}. <a href={`#${WORKBENCH}?list=schemas`}>Show all schemas</a></p>;
 }
 
 function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: string | undefined; row: SchemaOverviewRow | undefined }) {

@@ -105,8 +105,8 @@ describe("Review Queue page", () => {
     mount(as("approver2", "approver"));
     await screen.findByText("5 need your decision");
     const panel = open("Voting guidelines version 1");
-    expect(panel.getByRole("link", { name: "Read its rules" }).getAttribute("href")).toBe("#/proxybeacon/policy?view=rules&version=1");
-    expect(panel.getByRole("link", { name: "See the backtest" }).getAttribute("href")).toBe("#/proxybeacon/policy?view=seasons");
+    expect(panel.getByRole("link", { name: "Read its rules" }).getAttribute("href")).toBe("#/proxybeacon/policy?tab=tests&version=1");
+    expect(panel.getByRole("link", { name: "See the backtest" }).getAttribute("href")).toBe("#/proxybeacon/policy?tab=seasons");
   });
 
   it("says who is needed instead of a button", async () => {

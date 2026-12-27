@@ -5,12 +5,12 @@ import { BarChart } from "./BarChart";
 
 function formatterFor(result: AggregationResult, unit?: string) {
   if (result.metric === "weighted_avg_datapoint") {
-    return (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 2 }) + (unit ? ` ${unit}` : "");
+    return (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 2 }) + (unit ? ` ${unit}` : "");
   }
   if (result.metric === "count") {
-    return (v: number) => v.toLocaleString();
+    return (v: number) => v.toLocaleString("en-US");
   }
-  return (v: number) => `EUR ${v.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+  return (v: number) => `EUR ${v.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 }
 
 /** Table/chart toggle for one point-in-time AggregationResult -- a bar

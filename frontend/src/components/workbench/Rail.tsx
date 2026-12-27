@@ -3,7 +3,7 @@ import { useAway } from "../../lib/useAway";
 import { WORKSPACES, type WorkspaceId } from "../../lib/processes";
 import { useMe, useReviewer } from "../../lib/reviewer";
 import { useTheme } from "../../lib/theme";
-import { RAIL_OBJECTS, RAIL_WORKSPACES, WORKSPACE_ICON, areaOf, type AreaId } from "../../lib/workbench";
+import { RAIL_OBJECTS, RAIL_WORKSPACES, WORKSPACE_ICON, areaOf, workspaceHref, type AreaId } from "../../lib/workbench";
 import { ArpLockup } from "../ArpLockup";
 import { LineIcon } from "../LineIcon";
 import { OrbMark } from "../OrbMark";
@@ -66,7 +66,7 @@ export function Rail({
     </div>
   );
 
-  const workspaceLink = (id: WorkspaceId) => link(id, WORKSPACES.find((w) => w.id === id)!.name, `#/${id}`, <LineIcon name={WORKSPACE_ICON[id]} size={16} />);
+  const workspaceLink = (id: WorkspaceId) => link(id, WORKSPACES.find((w) => w.id === id)!.name, workspaceHref(id), <LineIcon name={WORKSPACE_ICON[id]} size={16} />);
 
   return (
     <nav className="wb-rail" aria-label="Main" data-compact={compact ? "true" : undefined}>

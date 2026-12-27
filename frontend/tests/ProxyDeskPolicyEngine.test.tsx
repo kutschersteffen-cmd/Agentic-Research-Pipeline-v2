@@ -310,15 +310,6 @@ describe("Rules", () => {
     click("Save version");
     await waitFor(() => expect(api.save.mock.calls[0][0].name).toBe("House policy, draft"));
   });
-
-  it("opens the details behind a policy from the More menu", async () => {
-    mount("/proxybeacon/policy?version=2");
-    await engine();
-    click("More");
-    const menu = screen.getByRole("menu");
-    expect(within(menu).getAllByRole("menuitem").map((a) => a.textContent)).toEqual(["Rule tests", "Position texts and mandates", "Seasons"]);
-    expect(within(menu).getByRole("menuitem", { name: "Seasons" }).getAttribute("href")).toBe("#/proxybeacon/policy?view=seasons");
-  });
 });
 
 describe("Release and backtest", () => {

@@ -1,8 +1,8 @@
 import type { Condition, Guidelines, Leaf, Position, Rule } from "./votes";
 
-/** The views behind a policy: position texts and mandates, rules with their tests, a backtest by season, the What-If Simulator. */
-export const POLICY_VIEWS = ["guidelines", "rules", "seasons", "whatif"] as const;
-export type PolicyView = (typeof POLICY_VIEWS)[number];
+/** The tabs of the Voting Policy Engine beside `Rules`: the position table, the client mandates, the season test and the rule tests. */
+export const POLICY_TABS = ["positions", "mandates", "seasons", "tests"] as const;
+export type PolicyView = (typeof POLICY_TABS)[number];
 
 /** The positions the engine checks automatically (`CHECK_IDS` in arp/stewardship/voting.py). */
 export const CHECKED = new Set([
@@ -25,7 +25,7 @@ export function withParameters(content: Guidelines, changes: Record<string, Reco
   return { ...content, positions: content.positions.map((p: Position) => (changes[p.issue_id] ? { ...p, parameters: { ...p.parameters, ...changes[p.issue_id] } } : p)) };
 }
 
-export const actionText = (action: string): string => action.replaceAll("_", " ");
+const actionText = (action: string): string => action.replaceAll("_", " ");
 
 const VOTE_TARGET: Record<string, string> = {
   overboarded_director: "the director", low_attendance_director: "the director", director_election: "the director", responsible_director: "the responsible director",
@@ -38,7 +38,8 @@ const VOTE_TARGET: Record<string, string> = {
   takeover_defence: "takeover defences", capital_structure: "changes to the capital structure", dividend_allocation: "the dividend",
 };
 
-const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+/** A word of the API with a capital: `board` as `Board`. */
+export const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** How the house votes on a position: `Against the nomination committee chair if a limit is not met`, `Case by case: mergers and acquisitions`. */
 export function voteText(action: string, target: string | null | undefined): string {
@@ -49,9 +50,13 @@ export function voteText(action: string, target: string | null | undefined): str
 
 export type ParameterWords = { description: string; unit?: string | null };
 
+/** The name of one parameter in words: `Minimum attendance`. One the catalogue does not know shows its name without underscores. */
+export const parameterLabel = (name: string, known?: ParameterWords): string =>
+  known ? known.description.replace(/, e\.g\. .*$/, "") : sentence(name.replace(/_pct$/, "").replaceAll("_", " "));
+
 /** One parameter in words, from the catalogue: `Minimum attendance: 75%`. One the catalogue does not know shows its name without underscores. */
 export function parameterText(name: string, value: unknown, known?: ParameterWords): string {
-  const label = known ? known.description.replace(/, e\.g\. .*$/, "") : sentence(name.replace(/_pct$/, "").replaceAll("_", " "));
+  const label = parameterLabel(name, known);
   const named = known?.unit ?? (name.endsWith("_pct") ? "%" : "");
   const unit = label.toLowerCase().includes(named) ? "" : named; // "Months of engagement: 12"
   const amount = (v: unknown) => (v === null ? "not set" : typeof v === "number" ? `${v}${unit.startsWith("%") || !unit ? "" : " "}${unit}` : String(v).replace(/^score\./, "").replaceAll("_", " "));

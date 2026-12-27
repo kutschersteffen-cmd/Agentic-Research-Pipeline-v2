@@ -34,6 +34,7 @@ CHECK_WORDS: dict[str, str] = {
     "plausibility.percentage": "The percentage is not between 0 and 100.",
     "plausibility.part_of_whole": "This part is larger than its total.",
     "plausibility.sum_identity": "The total does not equal the sum of its parts.",
+    "round_trip": "The stored value does not lead back to the number printed in the report.",
     "prior.comparative_jump": "The value changed more than expected from the previous period.",
     "prior.last_decided": "The value differs from the one decided in an earlier run.",
     "prior.rejected": "A reviewer rejected this same value before.",

@@ -10,13 +10,13 @@ KM = "50a8df2d-cffa-44f3-91e2-cee0f3f0b9cf"  # Kinder Morgan
 OTHER = "7c3df530-407b-468c-9459-b0957ddeb6c8"
 THEME = "theme_8990bf15d12a"  # electrolyser run of the pack
 ROUTES = (
-    "home inbox agent agent/refine agent?mode=presentation agent?mode=rfp "
-    f"argus argus/new argus/desk argus/docs argus/glasbox argus/inspector argus/inspector/{RUN} argus/ledger/RWE argus/review "
+    "home inbox agent agent?mode=presentation agent?mode=rfp "
+    f"argus argus/new argus/desk argus/glasbox argus/inspector argus/inspector/{RUN} argus/ledger/RWE argus/review "
     f"argus/review/{RUN} argus/run-review/{RUN} argus/run/{RUN} argus/runs "
     f"backgroundAgents companies companies/{KM} companies/{KM}/ledger companies/{KM}/stewardship companies/{KM}/transition "
     f"companies/{OTHER} dataHub definitions definitions/extraction/sch_transition_capex definitions/benchmarks designStrategy "
     "drivers drivers/drv_eu_cbam emergingThemes engagements engagements/universes feeds feeds/holdings feeds/load/holdings feeds/load/security_master feeds/load/esg "
-    f"issuer360 issuer360/{OTHER} issues library outputs portfolios portfolios/alerts portfolios/load portfolios/all/overview "
+    f"issuer360 issuer360/{OTHER} issues library library?kind=documents outputs portfolios portfolios/alerts portfolios/load portfolios/all/overview "
     "portfolios/portfolio_msci_world portfolios/portfolio_ai_big_data/holdings portfolios/portfolio_msci_world/allocation portfolios/portfolio_msci_world/esg "
     "portfolios/portfolio_msci_world/emissions portfolios/portfolio_msci_world/exclusions portfolios/portfolio_msci_world/engagement "
     "proxybeacon proxybeacon/analytics proxybeacon/corrections proxybeacon/policy "

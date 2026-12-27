@@ -8,7 +8,7 @@ import { dueText, inboxQuery, openText, type InboxTask } from "../lib/inbox";
 import { useMe } from "../lib/reviewer";
 import { WORKSPACES } from "../lib/processes";
 import { runHref, runName, runProgress, runsToday, workspaceOf } from "../lib/runningNow";
-import { RAIL_WORKSPACES, WORKSPACE_ICON } from "../lib/workbench";
+import { RAIL_WORKSPACES, WORKSPACE_ICON, workspaceHref } from "../lib/workbench";
 import { clock } from "../lib/runs";
 import type { RunManifest } from "../types";
 import "../styles/inbox.css";
@@ -66,7 +66,7 @@ function Workspaces({ tasks, runs }: { tasks: InboxTask[]; runs: RunManifest[] }
         const waiting = tasks.filter((t) => t.workspace === w.name).length;
         const going = runs.filter((r) => r.status === "running" && workspaceOf(r)?.id === id).length;
         return (
-          <a key={id} className="ws-link" data-box="card" href={`#/${id}`}>
+          <a key={id} className="ws-link" data-box="card" href={workspaceHref(id)}>
             <LineIcon name={WORKSPACE_ICON[id]} size={24} />
             <span className="ws-link-name">{w.name}</span>
             <span className="ws-link-purpose">{w.purpose}</span>

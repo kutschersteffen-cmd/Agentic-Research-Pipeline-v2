@@ -60,7 +60,7 @@ describe("Landing", () => {
       ["#/argus", "Argus View"],
       ["#/rdLab", "Theme Lab"],
       ["#/stewardiq", "StewardIQ"],
-      ["#/transitionIntel", "Design Studio"],
+      ["#/transition/workbench", "Design Studio"],
       ["#/dataHub", "Data Hub"],
     ]);
     expect(ws.every((a) => a.querySelector("svg")?.getAttribute("width") === "28")).toBe(true);

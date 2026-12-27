@@ -31,13 +31,13 @@ function mount(role: "viewer" | "analyst" = "analyst", list: Backtest[] = []) {
   vi.spyOn(votesApi, "policy").mockResolvedValue(POLICY as never);
   vi.spyOn(votesApi, "catalogue").mockResolvedValue({ categories: [], issues: [] });
   vi.spyOn(votesApi, "backtests").mockResolvedValue(list as never);
-  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel><ProxyBeacon sub="policy" search="?view=guidelines" /></WithPanel></MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel><ProxyBeacon sub="policy" search="?tab=seasons" /></WithPanel></MemoryRouter></QueryClientProvider>);
 }
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
-const open = async () => { fireEvent.click(await screen.findByRole("button", { name: "Backtest" })); };
+const open = async () => { await screen.findByText("Tune on earlier seasons, then check once on the latest season."); };
 
 describe("Backtest view", () => {
   it("starts a backtest, follows it until done and shows a column per season, the total and the changed items", async () => {

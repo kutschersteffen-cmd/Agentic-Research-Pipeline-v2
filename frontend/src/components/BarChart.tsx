@@ -27,7 +27,7 @@ const COMPACT_BELOW = 520;
 
 export function BarChart({
   data,
-  valueFormatter = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 1 }),
+  valueFormatter = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 1 }),
 }: {
   data: BarDatum[];
   valueFormatter?: (v: number) => string;

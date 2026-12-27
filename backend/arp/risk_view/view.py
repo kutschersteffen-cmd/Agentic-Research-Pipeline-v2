@@ -14,9 +14,9 @@ from bs4 import BeautifulSoup
 
 from arp import grounding, models
 from arp.ingestion import local_files
+from arp.ingestion.risk_section import clean, find_risk_section, is_start
 from arp.retrieval import embeddings
 from arp.risk_view.mitigations import MITIGATION_SYSTEM, MitigationQuotes, mitigation_prompt
-from arp.risk_view.section import clean, find_risk_section, is_start
 
 DATA = Path(__file__).parent / "data"
 THEMES: dict[str, str] = json.loads((DATA / "themes.json").read_text())
@@ -212,7 +212,9 @@ async def build_risk_view(path: Path, company_id: str, fiscal_year: int, llm, pr
         return out
     out["status"] = "ok"
     start, end = span
-    section = "Item 1A" if re.match(r"Item\s+1A\b", clean(text[start:].split("\n", 1)[0]), re.I) else "Item 3.D"
+    form = re.search(r"\bForm\s+(10-K|20-F)\b", text, re.I)  # a 10-K without item headings (Citigroup, GE) names its form on the cover
+    item_1a = re.match(r"Item\s+1A\b", clean(text[start:].split("\n", 1)[0]), re.I) or form and form[1].upper() == "10-K"
+    section = "Item 1A" if item_1a else "Item 3.D"
     inside = [h for h in headings if start <= h[0] < end]
     spans = _html_risks(text, inside, end) if html else [
         (pos, h_end, heading, None, inside[n + 1][0] if n + 1 < len(inside) else end)

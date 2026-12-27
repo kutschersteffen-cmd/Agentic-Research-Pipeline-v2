@@ -17,17 +17,16 @@
 .pb-kpis dd { margin: 0; font-size: 13px; color: var(--arp-ink2); max-width: 280px; }
 .pb-policy h2, .pb-whatif h2 { margin: 18px 0 8px; font-size: 16px; font-weight: 600; }
 .pb-policy h3 { margin: 14px 0 4px; font-size: 13px; font-weight: 500; color: var(--arp-ink3); text-transform: capitalize; }
-.pb-positions { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; }
+.pb-positions { width: 100%; border-collapse: collapse; font-size: 14px; }
 .pb-positions th { padding: 4px 8px; text-align: left; font-weight: 400; color: var(--arp-ink3); border-bottom: 1px solid var(--arp-line); background: none; }
 .pb-positions td { padding: 8px; vertical-align: baseline; border-bottom: 1px solid var(--arp-line); background: none; overflow-wrap: break-word; }
 .scr-page.st-meridian table.pb-positions td { font-size: 14px; vertical-align: baseline; }
-.pb-positions td.muted:nth-child(2) { text-transform: capitalize; }
 .pb-positions tr[data-row] { cursor: pointer; }
 .pb-positions tr[aria-selected="true"] td { font-weight: 500; }
 .pb-positions tr[aria-selected="true"] td { background: var(--arp-sel); }
 .pb-page .pb-positions button.pb-item { display: inline; height: auto; min-height: 0; margin: 0; padding: 0; text-align: left; background: transparent; color: inherit; border: 0; font: inherit; }
 .pb-position p { margin: 2px 0; overflow-wrap: anywhere; }
-.pb-checked { color: var(--arp-ink2); font-size: 12px; border: 1px solid var(--arp-ghostEdge); padding: 0 6px; white-space: nowrap; }
+.pb-checked { display: inline-flex; align-items: center; gap: 6px; color: var(--arp-green); font-size: 13px; white-space: nowrap; }
 .pb-paramform { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 .pb-paramform label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--arp-ink2); }
 .pb-paramform .pb-check-field { flex-direction: row; align-items: center; }
@@ -54,7 +53,7 @@
 .pb-slider { display: grid; grid-template-columns: minmax(0, 1fr) minmax(100px, 170px) 36px; align-items: center; gap: 12px; margin: 0; padding: 10px 0; border-bottom: 1px solid var(--arp-line); font-size: 14px; }
 .pb-slider input[type="range"] { width: 100%; }
 .pb-table th { overflow-wrap: normal; }
-@media (max-width: 699px) { .pb-table { table-layout: auto; min-width: 560px; } }
+@media (max-width: 699px) { .pb-table:not(.phone-rows) { table-layout: auto; min-width: 560px; } }
 
 /* Slice 5: client mandates and split voting. */
 .pb-pending { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
@@ -97,3 +96,16 @@
 .pb-range input { flex: 1; min-width: 0; }
 /* The left pane lists the same page: the link is for screens without it. */
 @media (min-width: 760px) { body:has(.wb-list) a.st-ghost.pb-to-policy { display: none; } }
+
+/* Voting Policy Engine: the head above the tabs, and the search with the category chips over the positions. */
+.pb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; }
+.pb-force { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; color: var(--arp-ink2); }
+.pb-ok { display: inline-flex; align-items: center; gap: 6px; color: var(--arp-green); }
+.pb-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.pb-find { flex: 0 1 260px; min-width: 200px; margin: 0; }
+.pb-cats { margin: 0; }
+.pb-cats button { text-transform: none; }
+.pb-count { margin-left: auto; }
+.pb-cat { display: block; color: var(--arp-ink3); font-size: 12px; }
+.pb-limits { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.pb-dir, .pb-dir .pb-amber { text-transform: capitalize; } /* the stored words for, against, refer read as words */

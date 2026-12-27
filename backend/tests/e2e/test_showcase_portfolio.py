@@ -87,7 +87,7 @@ def test_drafting_shows_a_running_status_line_and_a_draft_can_be_opened_and_disc
     page.route("**/api/reports/rpt_draft0000000", one)
     page.route("**/api/reports/rpt_draft0000000/plan", lambda route: route.fulfill(json=PLAN))
     page.goto(f"{URL}/#/reporting")
-    page.get_by_text("Build the plan by hand").click()  # steps 1 and 2 are folded under the deck brief
+    page.get_by_role("button", name="Build the plan by hand").click()  # steps 1 and 2 are folded under the deck brief
     page.get_by_label("Title", exact=True).fill("My draft")
     page.get_by_label("Qualitative notes / findings").fill("Some notes")
     page.get_by_role("button", name="Draft content plan").click()
@@ -108,7 +108,7 @@ def test_drafting_shows_a_running_status_line_and_a_draft_can_be_opened_and_disc
     page.get_by_role("heading", name="3. Review & render").wait_for()
     row.get_by_role("button", name="Discard").click()
     page.get_by_role("alertdialog", name="Discard this draft?").get_by_role("button", name="Discard").click()  # the app's own question
-    page.get_by_text("No presentations yet. Start one in the box below.").wait_for()
+    page.get_by_text("No presentations yet", exact=True).wait_for()
     assert state["deleted"] and page.get_by_role("heading", name="3. Review & render").count() == 0
 
 
@@ -181,7 +181,7 @@ def test_elapsed_counter_is_not_read_out_every_second(page, tmp_path):
 
     page.route("**/api/reports?render=false", lambda route: None)  # never answered: drafting keeps running
     page.goto(f"{URL}/#/reporting")
-    page.get_by_text("Build the plan by hand").click()  # steps 1 and 2 are folded under the deck brief
+    page.get_by_role("button", name="Build the plan by hand").click()  # steps 1 and 2 are folded under the deck brief
     page.get_by_label("Title", exact=True).fill("My draft")
     page.get_by_label("Qualitative notes / findings").fill("Some notes")
     page.get_by_role("button", name="Draft content plan").click()
@@ -237,5 +237,5 @@ def test_focus_goes_to_the_reports_heading_after_discarding_a_draft(page):
     page.get_by_role("row").filter(has_text="My draft").get_by_role("button", name="Discard").focus()
     page.keyboard.press("Enter")
     page.get_by_role("alertdialog", name="Discard this draft?").get_by_role("button", name="Discard").click()  # the app's own question
-    page.get_by_text("No presentations yet. Start one in the box below.").wait_for()
+    page.get_by_text("No presentations yet", exact=True).wait_for()
     assert focused(page) == ["H2", "All presentations"]

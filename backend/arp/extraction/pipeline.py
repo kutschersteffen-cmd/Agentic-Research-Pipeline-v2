@@ -37,6 +37,7 @@ from arp.extraction.steps import StepSettings
 from arp.ingestion.esef import esef_fact_sources
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.ingestion.xbrl import ChainedFactSource, FactSource, XbrlFactSource
+from arp.ingestion.xbrl_models import fiscal_year_of
 from arp.job_runtime import run_trace, trace
 from arp.job_runtime.batch_runner import run_company_batch
 from arp.job_runtime.history import RunHistory
@@ -114,7 +115,7 @@ def build_references(
             if prior:
                 refs.append(Reference(source="text", value=prior[-1]["canonical_value"], unit=prior[-1].get("canonical_unit")))
         elif spec and spec.xbrl_tags and facts:
-            fact = facts.fact_for_tags(spec.xbrl_tags, fiscal_year=int(f.period_end[:4]))
+            fact = facts.fact_for_tags(spec.xbrl_tags, fiscal_year=fiscal_year_of(f.period_end))
             if fact and fact.period_end and days_apart(fact.period_end, f.period_end) <= MAX_END_DRIFT_DAYS:
                 # In the field's own unit; a conversion that fails (FX, unknown unit) means no reference.
                 c = convert(fact.value, fact.unit, spec.unit) if spec.unit else None

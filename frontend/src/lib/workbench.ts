@@ -20,6 +20,9 @@ export const WORKSPACE_ICON: Record<WorkspaceId, LineIconName> = {
   argus: "Argus View", rdLab: "Theme Lab", stewardiq: "StewardIQ", transitionIntel: "Design Studio", dataHub: "Data Hub",
 };
 
+/** Where a workspace opens: Design Studio opens its Schema Workbench, every other workspace its own overview. */
+export const workspaceHref = (id: WorkspaceId): string => (id === "transitionIntel" ? "#/transition/workbench" : `#/${id}`);
+
 /** The workspaces on the rail, in order. */
 export const RAIL_WORKSPACES: WorkspaceId[] = ["argus", "rdLab", "stewardiq", "transitionIntel", "dataHub"];
 
@@ -29,9 +32,9 @@ const OBJECTS = new Set<string>(RAIL_OBJECTS.map((o) => o.id));
 // workspaceOfRoute cannot say.
 const TAB_AREA: Record<string, AreaId> = {
   reports: "agent",
-  argus: "argus", backgroundAgents: "argus",
+  argus: "argus", backgroundAgents: "agent",
   rdLab: "rdLab", themes: "rdLab", emergingThemes: "rdLab", taxonomy: "rdLab", theme: "rdLab",
-  stewardiq: "stewardiq", issuer360: "stewardiq", engagements: "stewardiq", proxybeacon: "stewardiq", whatif: "stewardiq", stewardship: "stewardiq",
+  stewardiq: "stewardiq", engagements: "stewardiq", proxybeacon: "stewardiq", whatif: "stewardiq", stewardship: "stewardiq",
   transitionIntel: "transitionIntel", definitions: "transitionIntel", transition: "transitionIntel",
 };
 
@@ -56,5 +59,5 @@ export function listOf(area: AreaId | null): { root: string; workspace: Workspac
     transitionIntel: "Design Studio",
     dataHub: "Data Hub",
   };
-  return { root: `#/${area}`, workspace: area, name: names[area] };
+  return { root: workspaceHref(area), workspace: area, name: names[area] };
 }

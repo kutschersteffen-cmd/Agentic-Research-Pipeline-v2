@@ -1,4 +1,5 @@
 import { DOC_TYPES } from "../../../lib/argusFlow";
+import { codeText } from "../../../lib/fieldValue";
 import { valueText } from "../companies/ledgerFormat";
 import type { Answer, Kind, Use } from "./api";
 
@@ -27,7 +28,7 @@ export const valueHref = (id: number): string => `#/library/value/${id}`;
 export function hrefOf(use: Pick<Use, "kind" | "id">): string | null {
   const id = encodeURIComponent(use.id);
   if (use.kind === "run") return `#/argus/runs?run=${id}`;
-  if (use.kind === "report") return "#/reporting";
+  if (use.kind === "report") return `#/agent?mode=presentation&id=${id}`;
   return use.kind === "company" ? `#/companies/${id}` : null;
 }
 export function listHref(list: Answer["lists"]["rows"][number]): string | null {
@@ -40,9 +41,9 @@ export function listHref(list: Answer["lists"]["rows"][number]): string | null {
   }
 }
 
-/** What stands for a value in a row; a list or a record is named, not printed. */
+/** What stands for a value in a row; a list or a record is named, not printed, and a stored code (`severance_cap`) reads as words. */
 export const shownValue = (value: unknown, unit: string | null): string =>
-  value == null ? "Not found" : Array.isArray(value) ? `${value.length} entries` : typeof value === "object" ? "Several details" : valueText(value, unit);
+  value == null ? "Not found" : Array.isArray(value) ? `${value.length} entries` : typeof value === "object" ? "Several details" : typeof value === "string" ? codeText(valueText(value, unit)) : valueText(value, unit);
 
 /** One pattern for each word searched for. A figure counts only as a whole one: 3 is not found in 13% or 2030. */
 const words = (q: string): string[] =>
@@ -84,3 +85,25 @@ export const counted: Record<Kind, (n: number) => string> = {
   results: (n) => count(n, "result", "results"),
   lists: (n) => count(n, "list", "lists"),
 };
+
+/** A field that has no name of its own stands as its code (`severance_cap`): shown as words. */
+export const fieldWords = (field: string): string => /^[a-z0-9]+(_[a-z0-9]+)+$/.test(field) ? field.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : field;
+
+const ACRONYMS = new Set(["eu", "esg", "ghg", "co2", "tcfd", "csrd", "sfdr", "sec", "us", "uk"]);
+/** `short_term` or `base-salary` as words: `Short term`, `Base salary`; known acronyms in capitals. Text with spaces stays as it is. */
+function slugWords(slug: string): string {
+  const words = slug.split(/[_-]/).map((w) => (ACRONYMS.has(w.toLowerCase()) ? w.toUpperCase() : w));
+  return words.join(" ").replace(/^./, (c) => c.toUpperCase());
+}
+const SLUG = /^[a-z0-9]+([_-][a-z0-9]+)+$/;
+
+/** A stored text value as words (`eu_taxonomy` → `EU taxonomy`); a sentence stays as it is. */
+export const valueWords = (text: string): string => (SLUG.test(text) ? slugWords(text) : text);
+
+/** What a value is about within its field, as words: `object:pay_component:base-salary` is `Base salary`; a bare key such as `r10` says nothing and is left out.
+ * Any other text, a sentence with a colon in it too, stays as it is. */
+export function entryWords(basis: string): string {
+  const named = basis.startsWith("object:") ? basis.slice("object:".length).split(":").pop() ?? "" : basis;
+  if (/^[a-z]{1,2}\d+$/i.test(named)) return "";
+  return basis.startsWith("object:") && SLUG.test(named) ? slugWords(named) : named;
+}

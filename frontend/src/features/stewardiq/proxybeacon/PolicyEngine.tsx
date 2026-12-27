@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { EmptyCard } from "../../../components/EmptyCard";
 import { Icon } from "../../../components/Icon";
-import { Menu, MenuLink } from "../../../components/ui/Menu";
 import { Question } from "../../../components/ui/Modal";
 import { Toast, type Said } from "../../../components/ui/Toast";
 import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
@@ -22,7 +21,7 @@ import type { CriterionRow, GroupId } from "./engine/labels";
 import { testProblem } from "./engine/release";
 import { changedRules, clone, groupOf, isOn, nameOfRule, ownId, ownPosition, putBack, rulesOf, withRule, withoutRule, type Content, type Ctx } from "./engine/rule";
 import { Choice } from "./engine/ui";
-import { BACKTEST_PATH, HOUSE, HOUSE_DRAFT, policiesApi, policyKeys, rulesPath, type VotingPolicy } from "./policies";
+import { BACKTEST_PATH, HOUSE, HOUSE_DRAFT, policiesApi, policyKeys, type VotingPolicy } from "./policies";
 import { setViewedPolicy, useViewedPolicyName, viewedPolicy } from "./policyViewed";
 import { nItems, reviewKeys, reviewsApi, type ResearchedMeeting } from "./reviews";
 import { errorDetail, votesApi, type Position, type Rule } from "./votes";
@@ -161,14 +160,6 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
   };
 
   const waiting = viewing.status === "waiting";
-  const more = (
-    <Menu label={<><Icon name="Settings" />More</>}>
-      <MenuLink href={`#${rulesPath(viewing.version)}`}>Rule tests</MenuLink>
-      <MenuLink href={`#/proxybeacon/policy?view=guidelines&version=${viewing.version}`}>Position texts and mandates</MenuLink>
-      <MenuLink href="#/proxybeacon/policy?view=seasons">Seasons</MenuLink>
-    </Menu>
-  );
-
   return (
     <div className="pe-page">
       {question}
@@ -187,7 +178,6 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
             <p className="pd-quiet">Every change is evaluated at once for the researched meetings.</p>
           </div>
           <div className="pd-dockrow">
-            {more}
             {own && canWrite && <button type="button" className="secondary" disabled={backtest.isPending || dirty} aria-busy={backtest.isPending} onClick={() => backtest.mutate()}>Backtest</button>}
             {own && canWrite && <button type="button" className="secondary" disabled={dirty || waiting || problem !== "" || release.isPending} onClick={() => setDialog({ kind: "release" })}>{waiting ? "Waiting for release" : "Send for release"}</button>}
             {canWrite && <button type="button" className="secondary" onClick={() => setCriterion({ offerRule: true, done: (_key, _type, use) => { if (use) setDialog({ kind: "new-rule" }); else setTab("criteria"); } })}><Icon name="Add" />New criterion</button>}

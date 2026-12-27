@@ -106,6 +106,33 @@ describe("asking", () => {
     await waitFor(() => expect(sent(calls, "PUT /api/desk/chats/7/scope")).toEqual([{ items: ["rwe", "Siemens2", "Linde1"].map((ref) => ({ kind: "company", ref })) }]));
   });
 
+  it("an example fills the field and sends nothing; the panel lists what the desk reads (AC-24)", async () => {
+    const calls = routes({});
+    show(null);
+    expect(screen.getByRole("heading", { name: "What do you want to know from the reports?" })).toBeTruthy();
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Example", "Answer"]);
+    fireEvent.click(screen.getByRole("button", { name: /By which year do RWE/ }));
+    expect((screen.getByLabelText("Question") as HTMLTextAreaElement).value).toMatch(/^By which year do RWE, E\.ON/);
+    expect(document.activeElement).toBe(screen.getByLabelText("Question"));
+    fireEvent.click(screen.getByText("Figure per company")); // the whole row works, not only its text
+    expect((screen.getByLabelText("Question") as HTMLTextAreaElement).value).toMatch(/^What share of the 2025 capital expenditure/);
+    expect(calls.filter((c) => c.key.startsWith("POST"))).toEqual([]);
+    const panel = within(screen.getByRole("complementary", { name: "Panel" }));
+    expect(panel.getByRole("heading", { name: "Steps and sources" })).toBeTruthy();
+    expect(["Reports", "Extracted values", "Attached reports"].map((n) => panel.getByText(n))).toHaveLength(3);
+  });
+
+  it("Enter asks, Shift+Enter adds a line", async () => {
+    routes(askRoutes({ companies: [RWE] }));
+    show(null);
+    const box = screen.getByLabelText("Question");
+    fireEvent.change(box, { target: { value: "RWE coal?" } });
+    fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
+    expect(window.location.hash).toBe("");
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/desk/7"));
+  });
+
   it("New question clears an open choice and the box", async () => {
     routes(askRoutes({ ambiguous: [{ term: "Siemens", companies: [RWE, BASF] }] }));
     show(null);

@@ -75,7 +75,7 @@ afterEach(() => {
 
 const open = (hash: string) => {
   window.location.hash = hash;
-  render(<HashRouter><QueryClientProvider client={createQueryClient()}><PanelHost><ThemeLab /></PanelHost></QueryClientProvider></HashRouter>);
+  render(<HashRouter><QueryClientProvider client={createQueryClient()}><PanelHost><ThemeLab onSendUniverse={() => undefined} /></PanelHost></QueryClientProvider></HashRouter>);
 };
 const button = (name: string | RegExp) => screen.findByRole("button", { name });
 const press = async (name: string | RegExp) => fireEvent.click(await button(name));
@@ -234,6 +234,17 @@ describe("the overview of a theme", () => {
     open("#/rdLab/overview/t1/1");
     expect(await screen.findByText("Laboratory tests/inspections of cables.")).toBeTruthy();
   });
+  it("draws the graph of a theme that has boxes, between where it stands and what belongs to it", async () => {
+    answers[`GET ${T}`] = theme({ boxes: 4, boxes_open: 2, next_step: "activities" });
+    open("#/rdLab/overview/t1/1");
+    expect(await screen.findByRole("group", { name: "Theme graph" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Graph" })).toBeTruthy();
+    cleanup();
+    answers[`GET ${T}`] = theme({ boxes: 0 });
+    open("#/rdLab/overview/t1/1");
+    await stands();
+    expect(screen.queryByRole("heading", { name: "Graph" })).toBeNull(); // a theme without boxes has nothing to draw
+  });
   it("asks for a theme when none is open", async () => {
     open("#/rdLab/overview");
     expect((await screen.findByRole("link", { name: "Go to Themes & Radar" })).getAttribute("href")).toBe("#/rdLab");
@@ -264,7 +275,7 @@ it("the overview says what could not be loaded, not that it is missing", async (
   answers["GET /api/theme-graph/t1/1"] = new Refused(500, "The graph store is down.");
   answers[`GET ${T}/schema`] = new Refused(500, "The schema store is down.");
   open("#/rdLab/overview/t1/1");
-  expect(await screen.findByText(/The graph store is down/)).toBeTruthy();
+  expect((await screen.findAllByText(/The graph store is down/)).length).toBe(2); // under Graph, and where the sources of the graph would stand
   expect(screen.queryByText("No sources yet.")).toBeNull();
   expect(await screen.findByText("Could not be loaded", {}, { timeout: 8000 })).toBeTruthy();
   expect(screen.queryByText(/has no graph|no schema yet/)).toBeNull();
@@ -454,7 +465,12 @@ describe("step 2, Activities", () => {
     cleanup();
     answers[`GET ${T}`] = theme();
     open("#/rdLab/activities/t1/1");
-    expect((await screen.findByRole("link", { name: "Go to Theme Graph" })).getAttribute("href")).toBe("#/rdLab/graph/t1/1");
+    expect((await screen.findByRole("link", { name: "Build theme graph" })).getAttribute("href")).toBe("#/rdLab/graph/t1/1");
+    cleanup();
+    answers[`GET ${T}`] = theme({ build: { state: "running" } });
+    open("#/rdLab/activities/t1/1");
+    expect(await screen.findByRole("link", { name: "Go to Theme Graph" })).toBeTruthy();
+    expect(screen.getByText("The graph is being built.")).toBeTruthy();
   });
 });
 
@@ -494,8 +510,11 @@ describe("step 4, Companies", () => {
     answers[`POST ${T}/run`] = () => (answers[`GET ${T}/run`] = run("running", [{ status: "waiting" }]));
     open("#/rdLab/companies/t1/1");
     await screen.findByRole("option", { name: "World (2 companies)" });
+    expect(screen.queryByRole("table", { name: "Companies" })).toBeNull();
+    expect(isOff(await button("Start run"))).toBe(true);
     fireEvent.change(await screen.findByLabelText("Index or portfolio"), { target: { value: "p1" } });
     expect(await sent(`PUT ${T}/companies`)).toEqual({ source_id: "p1", regions: [], sectors: [] });
+    expect(await screen.findByRole("table", { name: "Companies" })).toBeTruthy();
     expect(await screen.findByText("3 companies in the list: 1 will be read, 1 has a result, 1 has no filing and is left out.")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Utilities"));
     await waitFor(() => expect(calls.filter((c) => c.what === `PUT ${T}/companies`).at(-1)?.body).toEqual({ source_id: "p1", regions: [], sectors: ["Utilities"] }));
@@ -503,6 +522,16 @@ describe("step 4, Companies", () => {
     await press("Start run");
     expect(await sent(`POST ${T}/run`)).toEqual({ company_ids: ["a"] });
     expect(await button("Stop run")).toBeTruthy();
+  });
+  it("tells where the filter lists come from, and counts the boxes ticked", async () => {
+    answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null;
+    answers[`GET ${T}/companies`] = list({ scope: { source_id: null, regions: [], sectors: [] }, regions: [], sectors: [], rows: [], total: 0 });
+    open("#/rdLab/companies/t1/1");
+    expect((await screen.findAllByText("Choose an index or portfolio first.")).length).toBe(2);
+    cleanup();
+    answers[`GET ${T}/companies`] = list({ scope: { source_id: "p1", regions: [], sectors: ["Utilities"] } });
+    open("#/rdLab/companies/t1/1");
+    expect(await screen.findByText("1 chosen")).toBeTruthy();
   });
   it("uploads the report of a company that has none", async () => {
     answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = list();
@@ -643,6 +672,34 @@ describe("step 5, Results", () => {
     await screen.findByText(/Alpha is now Significant, before it was Pure play/);
     await press("Undo");
     await waitFor(() => expect(calls.at(-1)?.body).toMatchObject({ rating: "High" }));
+  });
+  it("saves the exposed companies as a universe: three boxes with counts, None and undecided left out, locked with nothing ticked (AC-76, AC-77, AC-80)", async () => {
+    answers[`GET ${T}/ratings`] = [...rows.slice(0, 2), { ...RATING, company_id: "m", name: "Mu", rating: "Medium" as const }, { ...RATING, company_id: "n", name: "Nu", rating: "None" as const }, { ...RATING, company_id: "o", name: "Omicron", decision: "open" as const }];
+    answers["POST /api/design-studio/universe"] = { path: "runs/_universes/x.json", company_count: 2, skipped: [] };
+    open("#/rdLab/results/t1/1");
+    await press("Save or send");
+    const to = (await screen.findByLabelText("To")) as HTMLSelectElement;
+    expect([to.value, to.options[0].text]).toEqual(["universe", "A saved universe"]);
+    expect(screen.getByText("1 company still waits for a decision and is left out.")).toBeTruthy();
+    expect(await screen.findByText("These ratings are not approved yet.")).toBeTruthy();
+    expect(["High exposure", "Medium exposure", "Low exposure"].map((l) => (screen.getByLabelText(new RegExp(l)) as HTMLInputElement).checked)).toEqual([true, true, true]);
+    expect(["High exposure (Pure play)", "Medium exposure (Significant)", "Low exposure (Minor)"].every((l) => screen.getByLabelText(l, { exact: false }))).toBe(true); // the panel names the word the table uses
+    expect(screen.getByLabelText(/High exposure/).closest("label")!.textContent).toContain("1"); // Omicron waits for a decision, Nu is rated None
+    expect((screen.getByLabelText("Name of the universe") as HTMLInputElement).value).toBe("Electrolyser makers, version 1");
+    fireEvent.click(screen.getByLabelText(/Low exposure/));
+    type("Name of the universe", "Exposed");
+    await press("Save 2 companies");
+    expect(await sent("POST /api/design-studio/universe")).toMatchObject({ company_ids: ["a", "m"], name: "Exposed", names: { a: "Alpha", m: "Mu" } }); // the names travel, so a company that no portfolio holds is kept
+    expect((await screen.findByRole("link", { name: "Open in Data Library" })).getAttribute("href")).toBe("#/library?kind=lists");
+    cleanup();
+    answers["POST /api/design-studio/universe"] = new Refused(422, "None of these companies has a universe id.");
+    open("#/rdLab/results/t1/1");
+    await press("Save or send");
+    await press(/Save 3 companies/);
+    expect(await screen.findByText(/The companies were not saved\./)).toBeTruthy();
+    expect(await button("Save or send")).toHaveProperty("className", "secondary"); // Submit ratings is the filled button here
+    for (const l of ["High exposure", "Medium exposure", "Low exposure"]) fireEvent.click(await screen.findByLabelText(new RegExp(l)));
+    expect(isOff(await button(/Save 0 companies/))).toBe(true);
   });
   it("shows verdict, exposure and confidence in words, and filters by them", async () => {
     answers[`GET ${T}/ratings`] = [RATING, { ...RATING, company_id: "b", name: "Beta", rating: "Low", confidence: 0.6, decision: "open" }, { ...RATING, company_id: "c", name: "Gamma", rating: "None", verdict: "uncertain", confidence: 0, decision: "open" }, { ...RATING, company_id: "d", name: "Delta", rating: "None", confidence: 0.8 }];

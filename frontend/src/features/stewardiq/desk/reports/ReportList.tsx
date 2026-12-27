@@ -44,7 +44,6 @@ export function ReportList({ reports }: { reports: Line[] }) {
         <h2 id="dk-more">More</h2>
         <ul>
           <li><a href="#/reports">Standard reports</a><small>Stewardship, voting season, company and project results as a file</small></li>
-          <li><a href="#/stewardship/reporting">Layer A and B</a><small>The engagement ledger and the framework reports</small></li>
         </ul>
       </section>
     </>

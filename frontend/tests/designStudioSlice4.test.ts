@@ -3,6 +3,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { redirectHash } from "../src/lib/nav.ts";
 
-test("the old Portfolio Monitor addresses land on Issuer 360 (spec stewardiq-stewardos, slice 8)", () => {
-  for (const from of ["#/portfolioMonitor", "#/stewardiq/monitor"]) assert.equal(redirectHash(from), "#/issuer360", from);
+test("the old Portfolio Monitor addresses land on the StewardIQ companies (spec stewardiq-stewardos, slice 8; new-screens, slice 9)", () => {
+  for (const from of ["#/portfolioMonitor", "#/stewardiq/monitor"]) assert.equal(redirectHash(from), "#/stewardiq/companies", from);
 });

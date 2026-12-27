@@ -1,6 +1,7 @@
 import { correctionLine } from "./corrections.ts";
-import { noteSentence, reasonSentence } from "./routeReasons.ts";
-import type { Citation, ItemContext } from "../types";
+import { failedChecks } from "./fieldValue.ts";
+import { noteSentence, notesInWords, reasonSentence } from "./routeReasons.ts";
+import type { CheckResult, Citation, ExtractedField, ItemContext } from "../types";
 
 /** A check step's state: `open` is the one amber state, "a person must decide". */
 type StepState = "pass" | "warn" | "block" | "open";
@@ -43,6 +44,34 @@ const PASSED: Record<string, string> = {
 };
 
 const checkWords = (id: string): string => PASSED[id] ?? `Check ${id.replace(/^rule\./, "").replace(/[._]/g, " ")} passed.`;
+
+/** A failed check in words, the same sentences the Review page gets from the server (`CHECK_WORDS` in backend/arp/review/context.py). */
+const FAILED: Record<string, string> = {
+  "format.data_type": "The value is not of the field's type.",
+  "format.allowed_values": "The value is not one of the allowed values.",
+  "numeric.in_span": "The number is not in the quoted source text.",
+  "numeric.caption_scale": "The table caption gives a different scale than the value uses.",
+  "numeric.row_label": "The table row the number comes from does not name this field.",
+  "plausibility.range": "The value is outside the field's allowed range.",
+  "plausibility.sign": "The value is negative but the field cannot be.",
+  "plausibility.percentage": "The percentage is not between 0 and 100.",
+  "plausibility.part_of_whole": "This part is larger than its total.",
+  "plausibility.sum_identity": "The total does not equal the sum of its parts.",
+  round_trip: "The stored value does not lead back to the number printed in the report.",
+  "prior.comparative_jump": "The value changed more than expected from the previous period.",
+  "prior.last_decided": "The value differs from the one decided in an earlier run.",
+  "prior.rejected": "A reviewer rejected this same value before.",
+  "consistency.entity": "The source document may cover a different company.",
+  "consistency.period": "The source document does not report this period.",
+};
+
+/** A failed check as a sentence; one without a sentence of its own gives its stored detail. */
+export const failedSentence = (c: Pick<CheckResult, "check_id" | "detail">): string => FAILED[c.check_id] ?? noteSentence(c.detail);
+
+/** A value's verifier notes for a reader: without the failed checks the server adds at their end (they have a line of their own), and codes in words. */
+export const verifierNotes = (f: Pick<ExtractedField, "verifier_notes" | "checks">): string =>
+  notesInWords(failedChecks(f).reduce((notes, c) => notes.replace(`${c.check_id}: ${c.detail}`, ""), f.verifier_notes ?? ""))
+    .replaceAll("not_disclosed", "not disclosed").replace(/[;\s]+$/, "");
 
 /** The layer a check belongs to, by its id; rules of the schema's own editor are `rule.<id>`. */
 export function checkCategory(id: string): StepCategory {

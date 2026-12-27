@@ -7,15 +7,16 @@ import { RatingEvidence } from "./RatingEvidence";
 import { EXPOSURE, RatingCells, RatingHeads, ReviewTag, TIERS, notRead, ratingCounts } from "./RatingCells";
 import { act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useRunView, useThemeAction, type CompanyRating, type PlainAction, type ThemeState } from "./themeApi";
 import { Icon } from "../../components/Icon";
+import { SendPanel, type SendUniverse } from "../../components/SendPanel";
 
 const QUESTION = "Is the result right?";
 type Tier = CompanyRating["rating"];
-type Panel = { kind: "source" | "correct"; id: string } | { kind: "sendBack" | "send" };
+type Panel = { kind: "source" | "correct"; id: string } | { kind: "sendBack" | "send" | "saveSend" };
 type Correction = { id: string; rating: Tier; reason: string; non_public: boolean };
 
 /** Step 5: the rating of every company is checked, approved by a second person, and handed to the Argus project Themes. */
-export function ResultsStep({ theme }: { theme: ThemeState | null }) {
-  return theme?.status === "approved" ? <ApprovedTheme theme={theme} /> : <NoRun theme={theme} />;
+export function ResultsStep({ theme, onSendUniverse }: { theme: ThemeState | null; onSendUniverse: SendUniverse }) {
+  return theme?.status === "approved" ? <ApprovedTheme theme={theme} onSendUniverse={onSendUniverse} /> : <NoRun theme={theme} />;
 }
 
 const NoRun = ({ theme }: { theme: ThemeState | null }) => (
@@ -24,10 +25,10 @@ const NoRun = ({ theme }: { theme: ThemeState | null }) => (
   </StepPage>
 );
 
-function ApprovedTheme({ theme }: { theme: ThemeState }) {
+function ApprovedTheme({ theme, onSendUniverse }: { theme: ThemeState; onSendUniverse: SendUniverse }) {
   const ratings = useRatings(refOf(theme), theme.ratings.submission);
   if (!ratings.data) return <StepPage title="Results" theme={theme} question={QUESTION}><Failure of={ratings.error} />{ratings.isPending && <Loading />}</StepPage>;
-  return ratings.data.length === 0 ? <NoRun theme={theme} /> : <CheckRatings theme={theme} rows={ratings.data} old={ratings.isPlaceholderData} />;
+  return ratings.data.length === 0 ? <NoRun theme={theme} /> : <CheckRatings theme={theme} rows={ratings.data} old={ratings.isPlaceholderData} onSendUniverse={onSendUniverse} />;
 }
 
 const RUN_OPEN = new Set<string>(["pending", "running", "cancelled", "failed"]);
@@ -51,8 +52,12 @@ const SHOWS: [Show, string, (r: CompanyRating) => boolean][] = [
   ["all", "All", inList], ["needs", "Needs me", (r) => r.decision === "open" || noRating(r)], ["exposed", "Exposed", (r) => inList(r) && r.rating !== "None"], ["excluded", "Excluded", (r) => r.rating === "None" && !noRating(r)],
 ];
 
+/** The companies the panel Save or send offers, by their exposure: not those rated None, still waiting for a decision, or left out by a person. */
+const SEND_TIERS: [Tier, string][] = (["High", "Medium", "Low"] as const).map((t) => [t, `${t} exposure (${EXPOSURE[t]})`]);
+const sendable = (r: CompanyRating) => r.decision !== "open" && r.decision !== "left_out" && r.rating !== "None";
+
 /** `old`: the rows are of the submit before, the new ones are on their way. */
-function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRating[]; old: boolean }) {
+function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState; rows: CompanyRating[]; old: boolean; onSendUniverse: SendUniverse }) {
   const ref = refOf(theme);
   const { canEdit, mayApprove, approvesOwn, submitted } = useRights();
   const { picked, pick, close } = usePick<Panel>();
@@ -70,6 +75,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
   const listed = rows.filter(inList);
   const shown = rows.filter(SHOWS.find(([id]) => id === show)![2]);
   const unrated = listed.filter(noRating);
+  const waiting = rows.filter((r) => r.decision === "open").length;
   const complete = !RUN_OPEN.has(theme.run_status ?? "") && unclear === 0;
   const mine = submitted(submitted_by);
   const editable = canEdit && (state === "draft" || state === "sent_back");
@@ -84,6 +90,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
         {!mine && <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>}
         <button type="button" disabled={accept.isPending || old} aria-busy={accept.isPending} onClick={() => accept.mutate(undefined)}><Icon name="Approve" />Approve ratings</button>
       </>}
+      {canEdit && !RUN_OPEN.has(theme.run_status ?? "") && rows.some(sendable) && <button type="button" className={editable || sent_at || state === "approved" || (state === "in_review" && mayApprove(submitted_by)) ? "secondary" : undefined} onClick={() => pick({ kind: "saveSend" })}><Icon name="Save" />Save or send</button>}
       {state === "approved" && !sent_at && canEdit && <button type="button" onClick={() => pick({ kind: "send" })}><Icon name="Send" />Send to project Themes</button>}
       {sent_at && <a className="button-link" href="#/rdLab">All themes</a>}
     </>}>
@@ -126,6 +133,14 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
       {row && picked?.kind === "source" && <SourcePanel row={row} onCorrect={editable && inList(row) ? () => pick({ kind: "correct", id: row.company_id }) : undefined} onClose={close} />}
       {row && picked?.kind === "correct" && <CorrectPanel key={row.company_id} row={row} busy={correct.isPending} error={correct.error} onSave={(c) => correct.mutate({ id: row.company_id, ...c })} onClose={close} />}
       {picked?.kind === "sendBack" && <ReasonPanel title="Send back" label="What has to change?" confirm="Send back" busy={back.isPending} error={back.error} onConfirm={(text) => back.mutate(text)} onClose={close} />}
+      {picked?.kind === "saveSend" && (
+        <SendPanel
+          title="Save or send" start="universe" name={`${theme.name}, version ${theme.version}`} onSendUniverse={onSendUniverse} onClose={close}
+          groups={SEND_TIERS.map(([tier, label]) => ({ label, ids: rows.filter((r) => sendable(r) && r.rating === tier).map((r) => r.company_id) }))}
+          names={Object.fromEntries(rows.map((r) => [r.company_id, r.name]))}
+          notes={[...(waiting > 0 ? [`${count(waiting, "company still waits", "companies still wait")} for a decision and ${waiting === 1 ? "is" : "are"} left out.`] : []), ...(state === "approved" ? [] : ["These ratings are not approved yet."])]}
+        />
+      )}
       {picked?.kind === "send" && (
         <SidePanel title="Send to project Themes" onClose={close}>
           <p>The project gets the companies and the schema of this theme. It then keeps revenue shares and evidence up to date. The ratings and their sources stay here.</p>

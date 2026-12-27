@@ -7,8 +7,8 @@ export function snapshotLine(dates: string[]): string | null {
 
 export function formatEur(value: number, scale: string = "units"): string {
   return scale === "millions"
-    ? (value / 1e6).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    : value.toLocaleString(undefined, { maximumFractionDigits: 0 });
+    ? (value / 1e6).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : value.toLocaleString("en-US", { maximumFractionDigits: 0 });
 }
 
 const DIMENSION_LABELS: Record<string, string> = {

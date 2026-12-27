@@ -12,28 +12,57 @@ const RETIRED: [string, string][] = [
   ["discovery", "#/argus/new"],
   ["transitionPlan", "#/argus/new/transition_plan"],
   // #63-style StewardIQ addresses (spec stewardiq-navigation-design D3); only pages on main.
-  ["stewardiq/monitor", "#/issuer360"],
+  ["stewardiq/monitor", "#/stewardiq/companies"],
   ["stewardiq/triage", "#/stewardship/review"],
   ["stewardiq/selection", "#/engagements/universes"],
   // The Engagement page, the Priority worklist and the Selection Workbench became Engagements (spec stewardiq-stewardos, slice 7).
   ["selection", "#/engagements/universes"],
   ["engagement", "#/engagements"],
   ["stewardship/workbench", "#/engagements"],
-  ["stewardiq/reporting", "#/stewardship/reporting"],
-  // Spec stewardiq-stewardos, slice 8: the Portfolio Monitor page is gone (Issuer 360 shows the company), and so is the Triage Inbox.
-  ["portfolioMonitor", "#/issuer360"],
+  ["stewardiq/reporting", "#/stewardiq/reports/ledger"],
+  // Spec stewardiq-stewardos, slice 8: the Portfolio Monitor page is gone (the company page shows the company), and so is the Triage Inbox.
+  ["portfolioMonitor", "#/stewardiq/companies"],
   ["triage", "#/stewardship/review"],
   // The Client overlay page is gone: its voting rules live under Policy and backtest (spec stewardiq-stewardos, slice 5).
-  ["stewardiq/overlay", "#/proxybeacon/policy?view=guidelines"],
-  ["stewardship/mandates", "#/proxybeacon/policy?view=guidelines"],
+  ["stewardiq/overlay", "#/proxybeacon/policy?tab=mandates"],
+  ["stewardship/mandates", "#/proxybeacon/policy?tab=mandates"],
+  // Spec new-screens, slice 8: Argus Documents is gone; its list of documents is the Data Library's.
+  ["argus/docs", "#/library?kind=documents"],
 ];
 
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
 const MOVED: [string, string][] = [
   ["plans", "agent"],
-  ["stewardiq/war-room", "issuer360"],
-  ["issuerWarRoom", "issuer360"],
 ];
+
+/** StewardIQ without Issuer 360, Drafting and Reporting (spec new-screens, slice 9). A company goes to its page, `Letters` and `Reports` are
+ * where the work is now, and the old views of the policy are its tabs; the `version` stays. */
+function stewardiqMoved(hash: string, query: string): string | null {
+  const [head, a, b] = hash.replace(/^#\//, "").split("/");
+  if (head === "issuer360" || head === "issuerWarRoom" || (head === "stewardiq" && a === "war-room")) {
+    const company = head === "stewardiq" ? b : a;
+    return company ? `#/companies/${company}/stewardship` : "#/stewardiq/companies";
+  }
+  if (head === "stewardship" && a === "drafting") return "#/engagements/letters";
+  if (head === "stewardship" && a === "reporting") return "#/stewardiq/reports/ledger";
+  if (head !== "proxybeacon" || a !== "policy") return null;
+  const params = new URLSearchParams(query);
+  const view = params.get("view");
+  const tab = view && ({ guidelines: params.has("meeting") ? "mandates" : "positions", seasons: "seasons", rules: "tests" } as Record<string, string>)[view];
+  if (view === "whatif") return params.has("version") ? `#/whatif?${new URLSearchParams({ version: params.get("version")! })}` : "#/whatif";
+  if (!tab) return null;
+  params.delete("view");
+  return `#/proxybeacon/policy?${new URLSearchParams({ tab, ...Object.fromEntries(params) })}`;
+}
+
+/** The Refine screen (spec new-screens, slice 8) is gone: its picker is Agent ARP, an RFP's thread is the RFP page. A deck's thread
+ * (`#/agent/refine/deck/<id>`) stays; Agent ARP moves a deck that belongs to a presentation to the presentation's thread. */
+function refineMoved(path: string): string | null {
+  const [, agent, refine, kind, id] = path.split("/");
+  if (agent !== "agent" || refine !== "refine") return null;
+  if (!id) return "#/agent"; // `refine`, `refine/rfp` and `refine/deck` without an id
+  return kind === "rfp" ? `#/agent?mode=rfp&project=${id}` : null;
+}
 
 const OLD_REVIEW = "#/review";
 
@@ -134,6 +163,22 @@ function schemasMoved(path: string, query: string): string | null {
   return `#/transition/workbench${kept || (/[?&](draft|theme)=/.test(query) ? "/new" : "")}${query}`;
 }
 
+/** The Design Studio pages spec new-screens (slice 6) took away: the start page is the Schema Workbench, Policies & Pathways is Transition
+ * Barriers (its cell and sector pages became the change pages there), Evidence & Action-Barriers is a tab of the company page.
+ * Segments are kept as they were written. */
+function designStudioMoved(path: string): string | null {
+  const [, head, second, third, fourth] = path.split("/");
+  if (head === "transitionIntel") return "#/transition/workbench";
+  if (head !== "transition") return null;
+  if (second === "pathways") {
+    if (third === "cell" && fourth) return `#/transitionBarrier/propose/${path.split("/").slice(4).join("/")}`;
+    if (third === "sector" && fourth) return `#/transitionBarrier/pathways/${fourth}`;
+    return third === "sectors" ? "#/transitionBarrier?tab=pathways" : "#/transitionBarrier";
+  }
+  if (second === "evidence") return third ? `#/transition/company/${third}?tab=questions` : "#/transition/plans";
+  return null;
+}
+
 /** The pages of the Data Hub before spec data-hub, decision 37. Both searches are the Data Library's, with what was searched for. */
 function dataHubMoved(path: string, query: string): string | null {
   const root = path.split("/")[1];
@@ -178,12 +223,18 @@ export function redirectHash(full: string): string | null {
   if (themeLab) return themeLab;
   const schemas = schemasMoved(hash, query);
   if (schemas) return schemas;
+  const designStudio = designStudioMoved(hash);
+  if (designStudio) return designStudio;
   const portfolios = portfoliosMoved(hash, query);
   if (portfolios) return portfolios;
   const dataHub = dataHubMoved(hash, query);
   if (dataHub) return dataHub;
+  const stewardiq = stewardiqMoved(hash, query);
+  if (stewardiq) return stewardiq;
   const review = reviewMoved(hash);
   if (review) return review;
+  const refine = refineMoved(hash);
+  if (refine) return refine;
   const agentMode = agentModeMoved(hash);
   if (agentMode) return agentMode;
   const under = (id: string) => hash === `#/${id}` || hash.startsWith(`#/${id}/`);

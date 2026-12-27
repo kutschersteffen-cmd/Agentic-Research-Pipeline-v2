@@ -10,6 +10,7 @@ import { engagementPath, type OnePage } from "./engagements";
 import { AskFirst, Download, MarkAsSent, Paper } from "./LetterParts";
 import { firstWords, LEGAL_FIRST, mayApprove, type Draft } from "./letters";
 import { downloadDraft, drafts, useDraftChange, useDrafts } from "./lettersApi";
+import type { InteractionType } from "../../../types";
 import { RecordCheck } from "./RecordCheck";
 import { valueText } from "./standards";
 import { useFields } from "./useFields";
@@ -92,6 +93,8 @@ function BeforeYouSend({ page, ...part }: PartProps & { page: OnePage }) {
   );
 }
 
+const INTERACTION_TYPES: InteractionType[] = ["informational", "advocacy_pressure", "other"];
+
 /** What happens next: a second person approves or sends back, then somebody sends it and says so here. */
 function NextAction({ draft, mayChange, onSent }: { draft: Draft; mayChange: boolean; onSent: () => void }) {
   const change = useDraftChange();
@@ -109,9 +112,17 @@ function NextAction({ draft, mayChange, onSent }: { draft: Draft; mayChange: boo
       </section>
     );
   }
-  if (!mayApprove(draft, me)) return <p className="muted">A second person reads this letter before it goes out.</p>;
+  const type = mayChange && (
+    <label className="field-label">Interaction type
+      <select value={draft.interaction_type} disabled={change.isPending} onChange={(e) => change.mutate(() => drafts.edit(draft.draft_id, { interaction_type: e.target.value as InteractionType }))}>
+        {INTERACTION_TYPES.map((t) => <option key={t} value={t}>{t.replace(/_/g, " ")}</option>)}
+      </select>
+    </label>
+  );
+  if (!mayApprove(draft, me)) return <section>{type}<p className="muted">A second person reads this letter before it goes out.</p>{error}</section>;
   return (
     <section>
+      {type}
       {flagged && <label className="field-label">Why the marked phrases stay<input value={note} onChange={(e) => setNote(e.target.value)} /></label>}
       <span className="dk-links">
         <button type="button" className="btn-primary" disabled={change.isPending || waitsForLegal || (flagged && !note.trim())} aria-busy={change.isPending} onClick={() => change.mutate(() => drafts.approve(draft.draft_id, draft.version, note))}><Icon name="Approve" />Approve</button>

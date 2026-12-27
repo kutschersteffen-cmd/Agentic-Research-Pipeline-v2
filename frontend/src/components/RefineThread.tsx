@@ -10,7 +10,7 @@ import {
 import { usePoll } from "../lib/poll";
 import { STATUS_BADGE } from "../lib/rfp";
 import { useChartWidth } from "../lib/useChartWidth";
-import type { RefineDocument, RefineThread, RefineTurn, RefineTurnOut, ReportManifest, RfpProject } from "../types";
+import type { RefineThread, RefineTurn, RefineTurnOut, ReportManifest, RfpProject } from "../types";
 import { Icon } from "./Icon";
 import { apiMessage } from "../lib/apiError";
 
@@ -183,44 +183,6 @@ export function useRefine(doc: RefineDocRef | null) {
     busy: posting || running !== null,
     undoing, send, undo, exportDeck,
   };
-}
-
-/** The picker (`#/agent/refine`): every document that can be refined, RFP responses first. */
-export function RefinePicker() {
-  const [docs, setDocs] = useState<RefineDocument[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    api.listRefineDocuments().then(setDocs, (e: Error) => setError(`The documents could not be loaded: ${apiMessage(e)}.`));
-  }, []);
-  const groups: { kind: RefineKind; heading: string; empty: string }[] = [
-    { kind: "rfp", heading: "RFP responses", empty: "No RFP projects yet. Import one on RFP Answers." },
-    { kind: "deck", heading: "Decks", empty: "No decks yet. Approve a storyline in Report Builder to build one." },
-  ];
-  return (
-    <section className="refine-picker" aria-labelledby="refine-picker-h">
-      <h2 id="refine-picker-h">Refine a document</h2>
-      <p className="muted">Pick an RFP response or a deck, then say what to change. The document shows under Steps and sources as it changes.</p>
-      {error && <p className="error-text" role="alert">{error}</p>}
-      {docs === null && !error && <p className="muted loading">Loading…</p>}
-      {docs && groups.map((g) => {
-        const items = docs.filter((d) => d.kind === g.kind);
-        return (
-          <div key={g.kind} className="refine-picker-group">
-            <h3 id={`refine-picker-${g.kind}`}>{g.heading}</h3>
-            {items.length === 0 ? <p className="muted">{g.empty}</p> : (
-              <ul aria-labelledby={`refine-picker-${g.kind}`}>
-                {items.map((d) => (
-                  <li key={d.doc_id}>
-                    <a className="agent-link-card" href={`#/agent/refine/${d.kind}/${encodeURIComponent(d.doc_id)}`}>{d.title}</a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        );
-      })}
-    </section>
-  );
 }
 
 /** A Refine thread's stream: one entry per stored turn, oldest first. */

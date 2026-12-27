@@ -7,13 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import { createQueryClient } from "../src/lib/queryClient";
 import * as reviewer from "../src/lib/reviewer";
+import { ArgusFlow } from "../src/pages/ArgusFlow";
 import { ArgusGlasbox } from "../src/pages/ArgusGlasbox";
 import { ArgusInspector } from "../src/pages/ArgusInspector";
 import { ArgusReview } from "../src/pages/ArgusReview";
 import { ArgusRunSuggestions } from "../src/pages/ArgusRunSuggestions";
 import { ArgusView } from "../src/pages/ArgusView";
 import { BackgroundAgents } from "../src/pages/BackgroundAgents";
-import { DataLibrary } from "../src/pages/DataLibrary";
 import { Drivers } from "../src/pages/Drivers";
 import { EmergingThemesDetector } from "../src/pages/EmergingThemesDetector";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
@@ -22,8 +22,7 @@ import { RunHistory } from "../src/pages/RunHistory";
 import { CompaniesPage } from "../src/features/data_hub/companies/CompaniesPage";
 import { Research } from "../src/features/stewardiq/proxybeacon/desk/Research";
 import { Engagements } from "../src/features/stewardiq/engagements/Engagements";
-import { Issuer360 } from "../src/features/stewardiq/Issuer360";
-import { StewardReporting } from "../src/features/stewardiq/reporting/StewardReporting";
+import { LayerA } from "../src/features/stewardiq/reporting/StewardReporting";
 import { StewardReviewQueue } from "../src/features/stewardiq/review/StewardReviewQueue";
 import { Analysis } from "../src/features/stewardiq/proxybeacon/Analysis";
 import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
@@ -36,7 +35,9 @@ import { ArgusProjectCalibration } from "../src/pages/ArgusProjectCalibration";
 import { ArgusProjectResults } from "../src/pages/ArgusProjectResults";
 import { DriverPage } from "../src/pages/DriverPage";
 import { GraphStep } from "../src/pages/theme-builder/GraphStep";
+import { ThemeLab } from "../src/pages/theme-builder/ThemeLab";
 import { ThemesRadar } from "../src/pages/theme-builder/ThemesRadar";
+import { CompanyTransition } from "../src/pages/transition/CompanyTransition";
 import { PlanAnalysis } from "../src/pages/transition/PlanAnalysis";
 import { ReferenceLibrary } from "../src/pages/transition/ReferenceLibrary";
 import type { Project } from "../src/types";
@@ -54,14 +55,12 @@ const PAGES: [string, () => ReactElement][] = [
   ["Inspector", () => <ArgusInspector runId={null} companyId={null} fieldId={null} />],
   ["Run history", () => <RunHistory search="" />],
   ["Open reviews", () => <ArgusReview runId={null} itemKey={null} />],
-  ["Documents", () => <DataLibrary initialTab="parsed" />],
   ["Presentations", () => <ReportBuilder openId={null} onOpen={nothing} onSelection={nothing} />],
   ["RFP answers", () => <RfpAnswers projectId={null} onOpen={nothing} onSelection={nothing} />],
   ["Background Agents", () => <BackgroundAgents />],
   ["Companies", () => <CompaniesPage />],
-  ["Issuer 360", () => <Issuer360 params={[]} />],
   ["Universes", () => <Engagements sub="universes" />],
-  ["Reporting", () => <StewardReporting />],
+  ["Reporting", () => <LayerA />],
   ["Research & Ballot", () => <Research meetingId="m1" itemId={null} />],
   ["What-If", () => <WhatIfBody />],
   ["Drivers", () => <Drivers />],
@@ -81,6 +80,9 @@ const PAGES: [string, () => ReactElement][] = [
   ["Theme radar", () => <ThemesRadar />],
   ["Plan assessments", () => <PlanAnalysis />],
   ["Reference Library", () => <ReferenceLibrary />],
+  ["Extraction setup", () => <ArgusFlow flowId="f1" param="1" />],
+  ["Plan assessment", () => <CompanyTransition companyRef="isin_A" />],
+  ["Theme overview", () => <ThemeLab shown={{ pathname: "/rdLab/overview/t1/1", search: "" }} />],
 ];
 const EMPTY = /No [a-z ]+ (yet|found|match)|\(0\)|\b0 (parsed|companies|runs|of)|\b0\/0\b|Nothing (waits|to)/;
 
@@ -116,5 +118,29 @@ describe.each(PAGES)("%s", (_name, page) => {
     show(page());
     await new Promise((r) => setTimeout(r, 30));
     expect(document.body.textContent).not.toMatch(EMPTY);
+  });
+});
+
+describe("a page whose first read failed keeps its title", () => {
+  const answer = (status: number, detail: string) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail }), { status, headers: { "content-type": "application/json" } })));
+  const theme = (step: string) => <ThemeLab shown={{ pathname: `/rdLab/${step}/t1/1`, search: "" }} />;
+  it.each<[string, ReactElement]>([
+    ["Companies", <ArgusFlow flowId="f1" param="1" />], ["Extraction Profile", <ArgusFlow flowId="f1" param="3" />], ["Check", <ArgusFlow flowId="f1" param="check" />],
+    ["Company", <CompanyTransition companyRef="isin_A" />],
+    ["Overview", theme("overview")], ["Theme Graph", theme("graph")], ["Activities", theme("activities")], ["Schema", theme("schema")], ["Companies", theme("companies")], ["Results", theme("results")],
+  ])("%s", async (title, page) => {
+    answer(500, "The store is down");
+    show(page);
+    await screen.findByRole("alert");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
+  });
+
+  it("says that a theme or a plan assessment does not exist, not that it could not be loaded", async () => {
+    answer(404, "unknown taxonomy version");
+    show(theme("overview"));
+    expect(await screen.findByText(/This theme does not exist/)).toBeTruthy();
+    show(<CompanyTransition companyRef="isin_A" />);
+    expect(await screen.findByText("There is no plan assessment for this company.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

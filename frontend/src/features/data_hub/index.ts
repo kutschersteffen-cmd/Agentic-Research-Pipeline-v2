@@ -4,7 +4,6 @@ export const SecurityMaster = lazy(() => import("./master/SecurityMasterPage").t
 export const DataHubOverview = lazy(() => import("./hub/OverviewPage").then((x) => ({ default: x.OverviewPage })));
 export const Feeds = lazy(() => import("./hub/Feeds").then((x) => ({ default: x.Feeds })));
 export const DataLibrary = lazy(() => import("./library/Library").then((x) => ({ default: x.Library })));
-export const ParsedDocuments = lazy(() => import("../../pages/DataLibrary").then((x) => ({ default: x.DataLibrary }))); // `#/argus/docs`
 export const Company = lazy(() => import("../../pages/Company").then((x) => ({ default: x.Company })));
 export const CompaniesPage = lazy(() => import("./companies/CompaniesPage").then((x) => ({ default: x.CompaniesPage })));
 export const CompanyPage = lazy(() => import("./companies/CompanyPage").then((x) => ({ default: x.CompanyPage })));

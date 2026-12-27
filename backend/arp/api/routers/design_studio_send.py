@@ -1,9 +1,13 @@
 """Design Studio, send the companies of a filtered Portfolio analytics table on (spec design-studio-redesign, slice 6):
 save them as a universe, or propose them to a StewardIQ programme. The companies arrive as registry UUIDs, or as
 universe ids when the registry does not know them yet; the legacy stores name them by universe id, so each UUID is mapped
-through `legacy_keys` and the ones with no match are `skipped`."""
+through `legacy_keys` and the ones with no match are `skipped`, except those whose name the caller gives (`names`): a theme's
+companies are not always in the portfolio data, and a saved universe keeps them with their own id and name. A saved company also carries the ISIN, LEI and CIK the company register
+holds, so a universe can go straight into Argus; where the register holds none the field stays empty."""
 
 from __future__ import annotations
+
+import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -13,9 +17,11 @@ from arp.api.deps import get_portfolio_store, settings_dep
 from arp.api.routers.universe import save_universe
 from arp.config import Settings
 from arp.core.auth import Principal
+from arp.db.company_universe import with_registry_ids
 from arp.db.session import require_dsn, transaction
 from arp.domains.data_hub.public import legacy_keys
 from arp.domains.stewardiq import public as stewardiq
+from arp.schemas.common import CompanyRef
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, portfolio_directories
 
 router = APIRouter(prefix="/api/design-studio", tags=["design-studio"])
@@ -24,6 +30,10 @@ router = APIRouter(prefix="/api/design-studio", tags=["design-studio"])
 class UniverseRequest(BaseModel):
     company_ids: list[str] = Field(min_length=1)
     name: str = Field(min_length=1)
+    names: dict[str, str] = Field(
+        default_factory=dict,
+        description="The name of a company by the id sent. A company the portfolio data does not know is kept with its own id and this name; without a name it is skipped.",
+    )
 
 
 class UniverseResponse(BaseModel):
@@ -61,10 +71,23 @@ def save_company_universe(
     ids = list(dict.fromkeys(req.company_ids))
     companies = portfolio_directories(store)[1]
     mapped = _first_known(ids, companies, settings)
-    if not mapped:
+    kept = [i for i in ids if i in mapped or req.names.get(i, "").strip()]
+    if not kept:
         raise HTTPException(422, "None of these companies has a universe id.")
-    saved = save_universe(settings, [companies[mapped[i]] for i in ids if i in mapped], req.name)
-    return UniverseResponse(path=saved["path"], company_count=saved["company_count"], skipped=[i for i in ids if i not in mapped])
+    chosen = [companies[mapped[i]] if i in mapped else _own(i, req.names[i].strip()) for i in kept]
+    with transaction(require_dsn(settings)) as session:
+        chosen = with_registry_ids(session, chosen)  # ISIN, LEI and CIK the register holds; what it does not hold stays empty
+    saved = save_universe(settings, chosen, req.name)
+    return UniverseResponse(path=saved["path"], company_count=saved["company_count"], skipped=[i for i in ids if i not in kept])
+
+
+def _own(company_id: str, name: str) -> CompanyRef:
+    """A company the portfolio data does not know, as the caller named it; an id that is a registry UUID stays the registry id too."""
+    try:
+        entity = uuid.UUID(company_id)
+    except ValueError:
+        entity = None
+    return CompanyRef(company_id=company_id, entity_id=entity, name=name)
 
 
 def _programme_of(req: HandoffRequest, log) -> dict | None:

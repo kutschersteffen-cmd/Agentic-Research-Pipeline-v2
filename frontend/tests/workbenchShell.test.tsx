@@ -32,7 +32,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
   });
 
   it("marks exactly one link as the current page, none on an unknown route, never the logo", () => {
-    for (const [hash, name] of [["#/home", "Home"], ["#/argus", "Argus View"], ["#/issuer360", "StewardIQ"], ["#/argus/runs", "Argus View"], ["#/emergingThemes", "Theme Lab"], ["#/transition/workbench", "Design Studio"]]) {
+    for (const [hash, name] of [["#/home", "Home"], ["#/argus", "Argus View"], ["#/stewardiq/companies", "StewardIQ"], ["#/argus/runs", "Argus View"], ["#/emergingThemes", "Theme Lab"], ["#/transition/workbench", "Design Studio"]]) {
       const { unmount } = rail(hash);
       const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
       expect(current.map((a) => a.getAttribute("aria-label")), hash).toEqual([name]);
@@ -70,7 +70,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
     render(<ListPane workspace="argus" hash="#/argus/run/r1" onPick={() => {}} />);
     const pane = screen.getByRole("complementary", { name: "Argus View" });
     expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual([
-      "Argus View", "Overview", "New extraction", "Progress", "Open reviews", "Run history", "Inspector", "Research Desk", "Documents",
+      "Argus View", "Overview", "New extraction", "Progress", "Open reviews", "Run history", "Inspector", "Research Desk",
     ]);
   });
 
@@ -104,7 +104,7 @@ describe("areaOf", () => {
     const area = (h: string) => areaOf(h);
     expect([area("#/home"), area("#/inbox"), area("#/companies/RWE/ledger"), area("#/portfolios"), area("#/agent/ask/a1")]).toEqual(["home", "inbox", "companies", "portfolios", "agent"]);
     expect([area("#/argus/new"), area("#/backgroundAgents"), area("#/theme/R1"), area("#/taxonomy/theme/x"), area("#/proxybeacon"), area("#/stewardship/review"), area("#/transition/plans"), area("#/dataHub")])
-      .toEqual(["argus", "argus", "rdLab", "rdLab", "stewardiq", "stewardiq", "transitionIntel", "dataHub"]);
+      .toEqual(["argus", "agent", "rdLab", "rdLab", "stewardiq", "stewardiq", "transitionIntel", "dataHub"]);
     expect([area("#/review"), area("#/whatif2")]).toEqual([null, null]);
   });
 });

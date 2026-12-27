@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
 import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
-import { AskBox } from "../../components/desk/AskBox";
+import { AskBox, EXAMPLES } from "../../components/desk/AskBox";
 import { DeskAnswer } from "../../components/desk/DeskAnswer";
 import { RecentQuestions } from "../../components/desk/RecentQuestions";
 import { ToolRow } from "../../components/desk/ToolRow";
 import { errorDetail } from "../../lib/barrier";
+import { PanelShowContext, PanelShownContext, useContextSelection, type PanelSelection } from "../../lib/contextPanel";
 import { flowScope, runScope } from "../../lib/deskOrigin";
 import { problem } from "../../lib/deskRows";
 import type { DeskQuestionScope, DeskScopeItem, DeskUpload } from "../../types";
@@ -31,8 +32,12 @@ export function ResearchDesk({ view }: { view: string | null }) {
   const [readsAll, setReadsAll] = useState<{ chatId: number; total: number } | null>(null);
   const [attached, setAttached] = useState<number | null>(null); // the chat that holds the attached report
   const origin = useOrigin();
+  const input = useRef<HTMLTextAreaElement>(null);
   const upload = useAttached(attached);
   const chatId = view === "recent" ? null : view;
+  const showPanel = useContext(PanelShowContext);
+  const panelShown = useContext(PanelShownContext);
+  const atStart = !unclear && !trouble && !busy && attached === null && view === null; // the page with the examples
 
   useEffect(() => { setTrouble(null); setUnclear(null); setAttached(null); }, [view]);
   const asked = useQuery({ queryKey: ["desk-chat", chatId], queryFn: () => api.getDeskChat(chatId!), enabled: chatId !== null, retry: false }).data?.turns.at(-1)?.question;
@@ -79,8 +84,8 @@ export function ResearchDesk({ view }: { view: string | null }) {
   return (
     <div className="page desk-page scr-page">
       <header className="scr-head page-bar"><h1>Research Desk</h1></header>
-      <AskBox text={text} onText={setText} canAsk={!busy && !origin?.loading && (attached === null || upload?.status === "ready")} onAsk={() => void ask(text.trim())} onFile={(f) => void attach(f)} />
       <nav className="desk-nav" aria-label="Research Desk">
+        {atStart && !panelShown && <button type="button" className="secondary" data-opens-panel="" aria-label="Steps and sources" onClick={() => showPanel()}><Icon name="Source" /><span className="desk-long">Steps and sources</span><span className="desk-short">Sources</span></button>}
         <a className="button-link" href="#/argus/desk/recent" aria-current={view === "recent" ? "page" : undefined}>Recent questions</a>
         <a className="button-link" href="#/argus/desk" onClick={reset}><Icon name="Add" />New question</a>
       </nav>
@@ -93,8 +98,51 @@ export function ResearchDesk({ view }: { view: string | null }) {
         : attached !== null ? <Attached upload={upload} onRemove={() => setAttached(null)} />
         : view === "recent" ? <RecentQuestions />
         : chatId ? <DeskAnswer key={chatId} chatId={chatId} readsAll={String(readsAll?.chatId) === chatId ? readsAll!.total : null} />
-        : <Below text={origin?.error ?? origin?.banner} tone={origin?.error ? "act" : undefined} />}
+        : <><ToolRow text={origin?.error ?? origin?.banner} tone={origin?.error ? "act" : undefined} /><Start onPick={(question) => { setText(question); input.current?.focus(); }} /></>}
+      <AskBox text={text} onText={setText} canAsk={!busy && !origin?.loading && (attached === null || upload?.status === "ready")} onAsk={() => void ask(text.trim())} onFile={(f) => void attach(f)} input={input} />
     </div>
+  );
+}
+
+const READS = [
+  { icon: "Document", name: "Reports", what: "Annual reports and filings on file" },
+  { icon: "Results", name: "Extracted values", what: "Reviewed values with their page" },
+  { icon: "Upload", name: "Attached reports", what: "Only for this question" },
+] as const;
+
+/** The start page: what to ask, with two questions that fill the field (they send nothing), and in the right panel what the desk reads. */
+function Start({ onPick }: { onPick: (question: string) => void }) {
+  const selection = useMemo<PanelSelection>(() => ({
+    title: "Steps and sources", tabs: {},
+    panes: [{
+      id: "steps", label: "Steps",
+      content: (
+        <>
+          <p className="muted">The desk reads these when it answers.</p>
+          <ul className="desk-reads">
+            {READS.map((r) => <li key={r.name}><Icon name={r.icon} /><b>{r.name}</b><small>{r.what}</small></li>)}
+          </ul>
+        </>
+      ),
+    }],
+  }), []);
+  useContextSelection(selection);
+  return (
+    <section className="desk-body desk-start">
+      <h2>What do you want to know from the reports?</h2>
+      <p className="muted">Name the companies and ask. Every value comes with its page.</p>
+      <table className="desk-examples">
+        <thead><tr><th scope="col">Example</th><th scope="col">Answer</th></tr></thead>
+        <tbody>
+          {EXAMPLES.map((e) => (
+            <tr key={e.question} onClick={() => onPick(e.question)}>
+              <td><button type="button" className="link-button" onClick={(ev) => { ev.stopPropagation(); onPick(e.question); }}>{e.question}</button></td>
+              <td className="muted">{e.answer}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 

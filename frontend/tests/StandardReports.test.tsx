@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { API_BASE } from "../src/api/client";
 import { createQueryClient } from "../src/lib/queryClient";
 import { StandardReports } from "../src/features/stewardiq/reports/StandardReports";
-import { pickIn, typeAndPick } from "./pick";
+import { typeAndPick } from "./pick";
 
 afterEach(() => {
   cleanup();
@@ -46,29 +46,31 @@ function mount(search = "") {
 }
 /** Picks a report in the list and answers with its form. */
 const card = async (name: string) => {
-  fireEvent.click(within(await screen.findByRole("table", { name: "Standard reports" })).getByRole("button", { name }));
+  fireEvent.click(within(await screen.findByRole("group", { name: "Standard reports" })).getByRole("button", { name }));
   return within(await screen.findByRole("region", { name }));
 };
 type Form = Awaited<ReturnType<typeof card>>;
 const button = (c: Form) => c.getByRole("button", { name: "Create report" }) as HTMLButtonElement;
 const create = async (c: Form, format: string) => {
-  await pickIn(c.getByLabelText("File"), format);
+  fireEvent.click(within(c.getByRole("group", { name: "File" })).getByRole("button", { name: format }));
   fireEvent.click(button(c));
 };
 
 describe("standard reports page", () => {
-  it("lists the four reports with what each needs, and offers its four formats", async () => {
+  it("shows the four reports as cards with what each is for, and offers its four formats as a switch", async () => {
     stub([]);
     mount();
-    const rows = within(await screen.findByRole("table", { name: "Standard reports" })).getAllByRole("row").slice(1);
-    expect(rows.map((r) => within(r).getAllByRole("cell").map((c) => c.textContent))).toEqual([
-      ["Stewardship", "Year"], ["Voting season", "Year, fund (optional)"], ["Company", "Company"], ["Project results", "Project"]]);
+    const cards = within(await screen.findByRole("group", { name: "Standard reports" })).getAllByRole("button");
+    expect(cards.map((c) => [c.getAttribute("aria-label"), document.getElementById(c.getAttribute("aria-describedby")!)!.textContent])).toEqual([
+      ["Stewardship", "Engagements, votes and results of one year"], ["Voting season", "All votes of one season, for one fund or all"],
+      ["Company", "Everything about one company on a few pages"], ["Project results", "The reviewed values of one Argus project"]]);
+    expect(cards.map((c) => c.getAttribute("aria-pressed"))).toEqual(["true", "false", "false", "false"]);
     for (const name of ["Stewardship", "Voting season", "Company", "Project results"]) {
       const c = await card(name);
-      fireEvent.click(c.getByLabelText("File"));
-      expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["PowerPoint", "Word", "PDF", "Excel"]);
-      fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
+      expect(within(c.getByRole("group", { name: "File" })).getAllByRole("button").map((b) => b.textContent)).toEqual(["PowerPoint", "Word", "PDF", "Excel"]);
+      expect(screen.getByRole("button", { name }).getAttribute("aria-pressed")).toBe("true");
     }
+    expect(screen.getByText("Your reports appear here with a download button.")).toBeTruthy(); // under Created here, until one is made
   });
 
   it("downloads the company report as PowerPoint for a company typed by name", async () => {

@@ -58,7 +58,6 @@ export function askContext(hash: string, title: string): AskPage {
   }
   if (tab === "argus" && b && ["monitor", "run", "inspector", "review"].includes(a)) return { label: title, kind: "Run", context: { workspace: "argus", run_id: b } };
   if (tab === "argus" && a === "ledger" && b) return { label: title, kind: "Company", context: { workspace: "argus", company_id: b } };
-  if (tab === "issuer360" && a) return { label: title, kind: "Company", context: { workspace: "stewardiq", company_id: a } };
   if (tab === "companies" && a) return { label: title, kind: "Company", context: { workspace: "data_hub", company_id: a } };
   if (tab === "taxonomy" && b && (a === "theme" || a === "graph")) return { label: title, kind: "Theme", context: { workspace: "rd_lab", taxonomy_id: b } };
   const id = workspaceOfRoute(hash) ?? (tab === "argus" ? "argus" : null);

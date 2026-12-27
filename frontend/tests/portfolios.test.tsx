@@ -16,7 +16,7 @@ describe("the old addresses (AC-75)", () => {
     ["#/portfolio-monitoring/profiles", "#/companies"],
     ["#/portfolios/p1/climate", "#/portfolios/p1/emissions"],
     ["#/portfolios?group=g1", "#/portfolios"],
-    ["#/portfolioMonitor", "#/issuer360"],
+    ["#/portfolioMonitor", "#/stewardiq/companies"],
   ])("%s goes to %s", (from, to) => expect(redirectHash(from)).toBe(to));
 
   it("leaves the pages of the workspace alone", () => {

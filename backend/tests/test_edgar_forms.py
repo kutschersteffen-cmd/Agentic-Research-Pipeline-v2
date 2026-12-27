@@ -42,7 +42,7 @@ def _source(tmp_path, forms=None, dates=None):
         }
         payload = {"_fetched_at": time.time(), "data": {"filings": {"recent": recent}}}
         (tmp_path / "submissions_0000000123.json").write_text(json.dumps(payload))
-    return EdgarDocumentSource(user_agent="t t@example.com", cache_dir=tmp_path, request_delay_seconds=0)
+    return EdgarDocumentSource(user_agent="t t@example.com", cache_dir=tmp_path)
 
 
 async def _fetch(source, **company):

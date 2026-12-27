@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import gzip
 import hashlib
 import json
 import logging
@@ -9,11 +10,11 @@ from datetime import date
 from pathlib import Path
 from typing import Protocol
 
-import httpx
 from pydantic import BaseModel, Field
 
 from arp.ingestion.edgar import EdgarDocumentSource
-from arp.ingestion.xbrl_models import FrozenFacts, XbrlFact, _full_year  # noqa: F401
+from arp.ingestion.xbrl_models import FrozenFacts, XbrlFact, _full_year, fiscal_year_of  # noqa: F401
+from arp.platform import sec_client
 from arp.platform.storage.document_blob_store import upload_or_fail
 from arp.schemas.common import DocType, now_iso
 
@@ -208,28 +209,31 @@ class XbrlFactSource:
     async def _company_facts(self, cik: str) -> tuple[dict | None, bytes | None]:
         """(parsed JSON, raw bytes); the raw bytes are None for a cache file from before step 7b."""
         cik10 = cik.zfill(10)
-        path = self._cache_dir / f"xbrl_companyfacts_{cik10}.json"
-        if path.exists():
+        path = self._cache_dir / f"xbrl_companyfacts_{cik10}.json.gz"  # 4 MB of JSON a company on average, a tenth of it compressed
+        kept = path if path.exists() else path.with_suffix("")  # files from before they were compressed
+        if kept.exists() and sec_client.cache_allowed():
             try:
-                payload = json.loads(path.read_text())
+                raw_file = kept.read_bytes()
+                payload = json.loads(gzip.decompress(raw_file) if kept == path else raw_file)
                 if time.time() - payload["_fetched_at"] < self._ttl_hours * 3600:
                     if "raw" in payload:
                         raw = payload["raw"].encode("utf-8")
                         return json.loads(raw), raw
                     return payload["data"], None
-            except (json.JSONDecodeError, KeyError, OSError):
+            except (ValueError, KeyError, OSError, EOFError):  # half written when a run was cut off
                 pass
 
-        async with httpx.AsyncClient(headers=self._edgar.headers, timeout=30.0) as client:
-            resp = await client.get(_COMPANY_FACTS_URL.format(cik10=cik10))
-            if resp.status_code == 404:
-                return None, None
-            resp.raise_for_status()
-            raw = resp.content
-            data = json.loads(raw)
+        resp = await self._edgar.sec.get(_COMPANY_FACTS_URL.format(cik10=cik10))
+        if resp.status_code == 404:
+            return None, None
+        resp.raise_for_status()
+        raw = resp.content
+        data = json.loads(raw)
+        if not sec_client.cache_allowed():
+            return data, raw
         try:
             # The bytes as served (UTF-8 JSON), so a cache hit can still freeze the same original.
-            path.write_text(json.dumps({"_fetched_at": time.time(), "raw": raw.decode("utf-8")}))
+            path.write_bytes(gzip.compress(json.dumps({"_fetched_at": time.time(), "raw": raw.decode("utf-8")}).encode(), 5))
         except (OSError, UnicodeDecodeError):
             logger.warning("Could not write XBRL companyfacts cache for CIK %s", cik10)
         return data, raw
@@ -264,7 +268,7 @@ class XbrlFactSource:
     @staticmethod
     def fact_for_tags(facts_json: dict, tags: list[str], *, fiscal_year: int) -> XbrlFact | None:
         """The annual (10-K / 10-K/A, full-year) fact for exactly `fiscal_year` -- the year
-        its period ends in, not companyfacts' `fy`, which is the filing's year and also
+        its period belongs to (`fiscal_year_of`), not companyfacts' `fy`, which is the filing's year and also
         labels the prior-year comparatives a filing repeats -- for the first tag in list
         order that has one. Tags are "taxonomy:Name" ("us-gaap:Revenues"); a bare name
         is us-gaap. USD rows when the tag has them, else its only unit (shares, pure)."""
@@ -274,7 +278,7 @@ class XbrlFactSource:
             units = facts.get(taxonomy or "us-gaap", {}).get(name, {}).get("units", {})
             unit_name, rows = ("USD", units["USD"]) if "USD" in units else next(iter(units.items()), (None, []))
             hits = [r for r in rows if r.get("form") in _ANNUAL_FORMS and r.get("fp") == "FY" and r.get("val") is not None
-                    and (r.get("end") or "")[:4] == str(fiscal_year) and _full_year(r)]
+                    and r.get("end") and fiscal_year_of(r["end"]) == fiscal_year and _full_year(r)]
             if hits:
                 # That year's own 10-K (or its amendment) first, then the latest filed.
                 best = max(hits, key=lambda r: (r.get("fy") == fiscal_year, r.get("filed") or ""))

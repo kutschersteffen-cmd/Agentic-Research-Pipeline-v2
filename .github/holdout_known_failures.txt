@@ -3,25 +3,3 @@
 # (audit B6-05). Seeded from the nightly of 2026-12-20 (main 4be1e2d); the test-writer triage of these rows removes
 # each one it fixes or retires. The run prints `listed row no longer fails: <row>`: take that row off the list so it is guarded again.
 # One row ID per line, `<spec> AC-n`, optionally followed by `# reason`.
-argus-bench AC-18
-audit-package AC-24
-audit-package AC-26
-central-evidence-pipeline AC-12
-expressive-ui-orb AC-63
-expressive-ui-orb AC-64
-extraction-retrieval-bundle AC-11
-rd-lab-rename AC-4
-rd-lab-stepper AC-34
-rd-lab-stepper AC-40
-rd-lab-stepper AC-41
-rd-lab-stepper AC-42
-rd-lab-stepper AC-43
-rd-lab-stepper AC-44
-retrieval-gold-set-and-question-queries AC-13d
-state-model-tests AC-17
-state-model-tests AC-18
-state-model-tests AC-2
-state-model-tests AC-4
-state-model-tests AC-5
-state-model-tests AC-7
-stewardship-three-tiers AC-33

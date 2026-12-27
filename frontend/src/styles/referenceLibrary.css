@@ -13,7 +13,7 @@
 .rl-count { flex: none; margin-left: auto; font-size: 13px; }
 
 /* The list scrolls inside its own frame, under a head that stays. */
-.rl-list { min-width: 0; max-height: max(320px, calc(100dvh - 380px)); overflow: auto; scrollbar-gutter: stable; border-top: 1px solid var(--arp-line); }
+.rl-list { min-width: 0; max-height: max(320px, calc(100dvh - 380px)); overflow: auto; scrollbar-gutter: stable; scroll-padding-top: 40px; border-top: 1px solid var(--arp-line); }
 .rl-table { width: 100%; min-width: 560px; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
 .rl-table :is(th, td) {
   padding: 8px 10px; border-bottom: 1px solid var(--arp-line); text-align: left; vertical-align: top; overflow-wrap: break-word;
@@ -21,7 +21,6 @@
 .rl-table th { position: sticky; top: 0; z-index: 1; background: var(--arp-ground); }
 .rl-table tbody tr { cursor: pointer; }
 .rl-table tbody tr:hover { background: var(--arp-hover); }
-.rl-table tbody tr { scroll-margin-top: 34px; } /* clear of the sticky head */
 .rl-table tbody tr[data-selected="true"] { background: var(--arp-sel); outline: 1px solid var(--arp-run); outline-offset: -1px; }
 .rl-sub { margin-top: 2px; font-size: 12px; line-height: 1.4; }
 .rl-none { padding: 12px 10px; }

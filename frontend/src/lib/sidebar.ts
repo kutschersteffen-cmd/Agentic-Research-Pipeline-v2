@@ -39,7 +39,6 @@ export const ARGUS_GROUPS: SidebarGroup[] = [
       ["#/argus/runs", "Run history"],
       ["#/argus/inspector", "Inspector"],
       ["#/argus/desk", "Research Desk"],
-      ["#/argus/docs", "Documents"],
     ],
   },
 ];
@@ -124,9 +123,7 @@ export function currentHref(hash: string, hrefs: string[]): string | null {
   if (tab === "argus" && second && !ARGUS_SCREENS.has(second)) return "#/argus/new";
   if (tab === "transition" && second === "company") return "#/transition/plans"; // a company is opened from Plan Assessments
   if (tab === "backgroundAgents" && hrefs.includes("#/argus/runs")) return "#/argus/runs"; // Background Agents, reached by search, stands with Run history
-  if (tab === "stewardship" && second === "reporting" && hrefs.includes("#/stewardiq/reports/figures")) return "#/stewardiq/reports/figures"; // Standard reports, a tab of Reports
   if (tab === "emergingThemes" && hrefs.includes("#/rdLab")) return "#/rdLab"; // the Theme Radar's signals, opened from Themes & Radar
-  if (tab === "stewardship" && second === "drafting" && hrefs.includes("#/engagements")) return "#/engagements"; // letters are drafted for an engagement
   if (tab === "whatif" && !hrefs.includes("#/whatif") && hrefs.includes("#/proxybeacon")) return "#/proxybeacon"; // a view of Proxy Desk
   if (tab === "stewardiq" && second === "log") return null; // the pane's button leads there and marks itself
   if (tab === "stewardiq" && second === "reports" && hrefs.includes("#/stewardiq/reports/figures")) return "#/stewardiq/reports/figures"; // every tab of Reports

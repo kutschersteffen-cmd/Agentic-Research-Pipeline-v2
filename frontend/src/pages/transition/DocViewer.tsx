@@ -6,8 +6,9 @@ import { documentUrl, type Citation } from "../../lib/transitionWorkbench";
 /** The Doc/PDF viewer lives in the context panel's Source tab (spec design-studio-linear decision 6): the cited document opened
  * on the cited page, the quoted passage shown highlighted above it, page stepping and a jump box. `open` publishes the selection
  * and opens the panel on Source; `Close source` and `Escape` clear it. `docs` are the other citations of the page, for the
- * document select. The page and document shown live here, so they survive a switch to the Ask tab and back. */
-export function useSourceViewer(docs: Citation[] = []) {
+ * document select. The page and document shown live here, so they survive a switch to the Ask tab and back. `base` is what the page shows
+ * in the panel while no source is open: one hook publishes both, so closing the source brings it back. */
+export function useSourceViewer(docs: Citation[] = [], base: PanelSelection | null = null) {
   const show = useContext(PanelShowContext);
   const [view, setView] = useState<{ doc: Citation; page: number } | null>(null);
   const docsRef = useRef(docs);
@@ -17,13 +18,14 @@ export function useSourceViewer(docs: Citation[] = []) {
   const close = useCallback(() => setView(null), []);
   const goTo = useCallback((page: number) => setView((v) => (v ? { ...v, page } : v)), []);
   const pick = useCallback((doc: Citation) => setView({ doc, page: doc.page }), []);
-  const selection = useMemo<PanelSelection | null>(() => view && {
+  const selection = useMemo<PanelSelection | null>(() => view ? {
     title: view.doc.title,
     detail: `Page ${view.page}`,
     clearOnEscape: close,
     tabs: { source: <SourceTab doc={view.doc} page={view.page} docs={docsRef.current} goTo={goTo} pick={pick} close={close} /> },
+  } : base,
   // eslint-disable-next-line react-hooks/exhaustive-deps -- docsKey stands for the docs list, which is a new array every render
-  }, [view, docsKey, goTo, pick, close]);
+  [view, docsKey, goTo, pick, close, base]);
   useContextSelection(selection);
   return open;
 }

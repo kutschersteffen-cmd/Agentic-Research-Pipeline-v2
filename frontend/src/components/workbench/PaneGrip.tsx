@@ -10,19 +10,14 @@ type Props = {
   onChange: (next: number) => void;
   /** Double click: back to the pane's default width. */
   onReset?: () => void;
-  /** The edge of the pane the grip sits on: "right" for a pane on the left (the rail, a list pane), "left" for the pane on the right. */
-  side?: "left" | "right";
 };
 
-/** The 1 px hairline you drag, or move with the keyboard, to set a pane's width (spec workbench-shell 3.4). Arrow keys move the edge
- * 16 px: the pane gets wider towards the page's centre, so ArrowLeft widens a right pane and ArrowRight a left pane. Home sets the
+/** The line on the left edge of the right panel that you drag, or move with the keyboard, to set its width (spec workbench-shell 3.4).
+ * Only this panel has one: the panes on the left have a fixed width. ArrowLeft makes it 16 px wider, ArrowRight narrower; Home sets the
  * minimum, End the maximum. */
-export function PaneGrip({ label, value, min, max, onChange, onReset, side = "right" }: Props) {
+export function PaneGrip({ label, value, min, max, onChange, onReset }: Props) {
   const start = useRef<{ x: number; w: number } | null>(null);
   const [dragging, setDragging] = useState(false);
-  const widen = side === "left" ? -1 : 1; // the sign of a pointer move to the right
-  const widerKey = side === "left" ? "ArrowLeft" : "ArrowRight";
-  const narrowerKey = side === "left" ? "ArrowRight" : "ArrowLeft";
   const down = (e: PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -30,18 +25,18 @@ export function PaneGrip({ label, value, min, max, onChange, onReset, side = "ri
     setDragging(true);
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
-    if (start.current) onChange(start.current.w + widen * (e.clientX - start.current.x));
+    if (start.current) onChange(start.current.w - (e.clientX - start.current.x));
   };
   const stop = () => { start.current = null; setDragging(false); };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
-    const next = e.key === widerKey ? value + STEP : e.key === narrowerKey ? value - STEP : e.key === "Home" ? min : e.key === "End" ? max : null;
+    const next = e.key === "ArrowLeft" ? value + STEP : e.key === "ArrowRight" ? value - STEP : e.key === "Home" ? min : e.key === "End" ? max : null;
     if (next === null) return;
     e.preventDefault();
     onChange(next);
   };
   return (
     <div
-      className={`wb-pane-grip wb-pane-grip-${side}`}
+      className="wb-pane-grip"
       role="separator"
       aria-orientation="vertical"
       aria-label={label}

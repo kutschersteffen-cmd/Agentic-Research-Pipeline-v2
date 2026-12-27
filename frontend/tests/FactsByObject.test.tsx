@@ -55,6 +55,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const mount = () => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost><ArgusRunPage runId="rA" /></PanelHost></MemoryRouter></QueryClientProvider>);
 const facts = async () => {
+  fireEvent.click(await screen.findByText("All companies and fields")); // the grid of every company is folded while a list run opens on its objects
   fireEvent.click(await screen.findByRole("button", { name: "Company c1" }));
   return within(screen.getByRole("region", { name: "Facts by object" }));
 };
@@ -129,7 +130,8 @@ it("a page opens the source of that very fact, not of the field's first one", as
   const shown = await facts();
   fireEvent.click(shown.getAllByRole("button", { name: "Source of Scope 1 emissions, Group" })[1]);
   const panel = await screen.findByRole("tabpanel", { name: "Value" });
-  expect(await within(panel).findByText("55 Mt CO2")).toBeTruthy();
+  expect((await within(panel).findAllByRole("button", { name: /Scope 1 emissions/ })).length).toBe(2); // the panel names the object's fields too; the stored value below is that of the pressed fact
+  expect(within(panel.querySelector<HTMLElement>(".run-value")!).getByText("55 Mt CO2")).toBeTruthy();
 });
 
 it("a company without any fact shows only what was not found", async () => {

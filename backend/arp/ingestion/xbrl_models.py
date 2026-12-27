@@ -6,6 +6,7 @@ from datetime import date
 
 from pydantic import BaseModel, Field
 
+from arp.core.fiscal_year import fiscal_year_of  # noqa: F401 - the SEC and ESEF readers import it from here
 from arp.schemas.common import Citation, DocType
 
 

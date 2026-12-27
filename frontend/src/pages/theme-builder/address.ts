@@ -1,6 +1,8 @@
 /** The five steps of the Theme Builder, in order. */
 export const STEPS = [["graph", "Theme Graph"], ["activities", "Activities"], ["schema", "Schema"], ["companies", "Companies"], ["results", "Results"]] as const;
 export type Step = (typeof STEPS)[number][0];
+/** The title of a theme's page. */
+export const screenTitle = (screen: Step | "overview"): string => STEPS.find(([id]) => id === screen)?.[1] ?? "Overview";
 
 export type ThemeRef = { taxonomyId: string; version: number };
 /** Where a theme graph starts: from the list of graphs, from the form, or from a graph that is extended or gets a new version. */

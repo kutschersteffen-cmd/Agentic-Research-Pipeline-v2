@@ -1,5 +1,4 @@
 import { LineIcon } from "../LineIcon";
-import { Icon, PageIcon } from "../Icon";
 import { useQuery } from "@tanstack/react-query";
 import { flowStepOf } from "../../lib/argusFlow";
 import { PROJECT_IDS, PROJECT_NAMES, projectHref, projectsQuery } from "../../lib/argusProjects";
@@ -23,7 +22,6 @@ const ALL_EXTRACTIONS: [string, string][] = [
   ["#/argus/review", "Open reviews"],
   ["#/argus/runs", "Run history"],
   ["#/argus/desk", "Research Desk"],
-  ["#/argus/docs", "Documents"],
 ];
 
 /** The extraction page a run address stands for. */
@@ -39,13 +37,12 @@ function extractionPage(parts: string[], extraction: string): string | null {
   return third && extraction === `run:${decodeURIComponent(third)}` ? RUN_PAGES[second] ?? null : null;
 }
 
-function Row({ to, name, count, current, project }: { to: string | null; name: string; count?: number | null; current: boolean; project?: boolean }) {
-  const icon = project ? <Icon name="Project" /> : <PageIcon page={name} />;
-  if (!to) return <li><span className="ag-nav-off"><span>{icon}{name}</span></span></li>;
+function Row({ to, name, count, current }: { to: string | null; name: string; count?: number | null; current: boolean }) {
+  if (!to) return <li><span className="ag-nav-off"><span>{name}</span></span></li>;
   return (
     <li>
       <a className="ag-nav-link" href={to} aria-current={current ? "page" : undefined}>
-        <span>{icon}{name}</span>
+        <span>{name}</span>
         {count ? <>{" "}<span className="ag-nav-count">{count.toLocaleString("en-US")}</span></> : null}
       </a>
     </li>
@@ -97,7 +94,7 @@ export function ArgusMeridianLeftPane({ hash, flowId, inboxCount, extraction, on
             <a href="#/argus/projects/new" aria-label="New project" aria-current={onProject === "new" ? "page" : undefined}>New</a>
           </div>
           <ul>
-            {projectRows.map((p) => <Row key={p.project_id} to={projectHref(p.project_id)} name={p.name} count={p.open_review} current={onProject === p.project_id} project />)}
+            {projectRows.map((p) => <Row key={p.project_id} to={projectHref(p.project_id)} name={p.name} count={p.open_review} current={onProject === p.project_id} />)}
           </ul>
         </div>
       </nav>

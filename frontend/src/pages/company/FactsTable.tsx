@@ -45,7 +45,7 @@ export function FactsTable({ rows, selected, onSelect }: { rows: CompanyFactRow[
                   {r.value == null ? "—" : valueText(r.value)}
                   {r.canonical_value != null && (
                     <span className="muted">
-                      {r.canonical_value === Number(r.value) ? ` ${r.canonical_unit ?? ""}` : ` = ${r.canonical_value.toLocaleString()} ${r.canonical_unit ?? ""}`}
+                      {r.canonical_value === Number(r.value) ? ` ${r.canonical_unit ?? ""}` : ` = ${r.canonical_value.toLocaleString("en-US")} ${r.canonical_unit ?? ""}`}
                     </span>
                   )}
                 </span>

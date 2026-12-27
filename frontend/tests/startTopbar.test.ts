@@ -38,6 +38,6 @@ test("pr1_sticky_parts_need_no_offset", () => {
 
 // Review fix: no message sends people to the sidebar, which is gone.
 test("pr1_messages_point_at_the_rail_account", () => {
-  for (const f of ["../src/lib/reviewer.ts", "../src/pages/StewardWorkflow.tsx"]) assert.ok(!/(in|of) the sidebar/.test(read(f)), f);
+  for (const f of ["../src/lib/reviewer.ts", "../src/features/stewardiq/review/StewardReviewQueue.tsx"]) assert.ok(!/(in|of) the sidebar/.test(read(f)), f);
   assert.match(read("../src/lib/reviewer.ts"), /SIGN_IN_REQUIRED = "[^"]*under Account on the left rail/);
 });

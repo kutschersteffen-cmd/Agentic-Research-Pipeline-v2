@@ -47,24 +47,20 @@ const panel = () => screen.getByRole("complementary", { name: "Context" });
 
 describe("the workspace Left Panel navigation (AC-66)", () => {
   it.each([
-    ["/transitionIntel", "Design Studio", ["Design Studio", "Reference Library", "Schema Workbench", "Transition Barriers", "Plan Assessments", "Benchmarks"]],
-    ["/dataHub", "Data Hub", ["Overview", "Feeds", "Security Master", "Release", "Data Library"]],
-  ])("%s holds its consolidated workbench links in the dedicated Left Panel, the page itself once", async (path, name, links) => {
+    ["/transition/workbench", "Design Studio", ["Design Studio", "Reference Library", "Schema Workbench", "Transition Barriers", "Plan Assessments", "Benchmarks"], "Schema Workbench"],
+    ["/dataHub", "Data Hub", ["Overview", "Feeds", "Security Master", "Release", "Data Library"], "Overview"],
+  ])("%s holds its consolidated workbench links in the dedicated Left Panel, the page itself once", async (path, name, links, heading) => {
     mount(path);
-    expect(await screen.findByRole("heading", { level: 1, name: links[0] })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeTruthy();
     const pane = screen.getByRole("complementary", { name });
     expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual(links);
-    // Toggle Left Panel and collapse/expand Nav Rail, plus keyboard resize
+    // Toggle Left Panel and collapse/expand Nav Rail
     const leftToggle = screen.getByRole("button", { name: "Workspace pane" });
     fireEvent.click(leftToggle);
     expect(screen.queryByRole("complementary", { name })).toBeNull();
     fireEvent.click(leftToggle);
     expect(screen.getByRole("complementary", { name })).toBeTruthy();
-    const navGrip = screen.getByRole("separator", { name: "Resize navigation rail" });
-    fireEvent.keyDown(navGrip, { key: "ArrowRight" });
-    fireEvent.keyDown(navGrip, { key: "ArrowLeft" });
-    const listGrip = screen.getByRole("separator", { name: "Resize workspace pane" });
-    fireEvent.keyDown(listGrip, { key: "ArrowRight" });
+    expect(screen.queryByRole("separator", { name: /navigation rail|workspace pane/ })).toBeNull(); // the panes on the left have a fixed width
     const collapseBtn = screen.getByRole("button", { name: "Collapse sidebar" });
     fireEvent.click(collapseBtn);
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
@@ -74,29 +70,18 @@ describe("the workspace Left Panel navigation (AC-66)", () => {
 
 describe("the overview", () => {
   const cell = (label: string) => [...main().querySelectorAll(`td[data-label="${label}"]`)].map((c) => c.textContent);
+  const rows = () => [...main().querySelectorAll(".swb-taxonomies tbody tr")].map((r) => [...r.querySelectorAll("td")].map((c) => c.textContent));
 
-  it("Design Studio lists what it holds, one kind at a time, with name, scope and status", async () => {
+  // spec new-screens, slice 6: the start page of Design Studio is gone; its address opens the Schema Workbench, and its table of taxonomies is a list there.
+  it("the old Design Studio address opens the Schema Workbench, whose second list holds the taxonomies", async () => {
     mount("/transitionIntel");
-    await screen.findByRole("heading", { level: 1, name: "Design Studio" });
-    expect([...main().querySelectorAll(".sub-nav button")].map((b) => b.textContent)).toEqual(["Schemas", "Taxonomies"]);
-    await waitFor(() => expect(cell("Name")).toEqual(["Alpha"]));
-    expect([cell("Scope"), cell("Status")]).toEqual([["1 field"], ["v1 · draft"]]);
-    fireEvent.click(screen.getByText("1 field").closest("tr")!);
-    expect(await within(panel()).findByRole("link", { name: "Open in editor" })).toBeTruthy();
-    const search = screen.getByRole("searchbox", { name: "Filter Design Studio items" });
-    fireEvent.change(search, { target: { value: "zzz-none" } });
-    expect(screen.getByText("Nothing matches.")).toBeTruthy();
-    fireEvent.change(search, { target: { value: "" } });
-    expect(screen.getByRole("link", { name: "Alpha" }).getAttribute("href")).toBe("#/transition/workbench/sch_a");
-    fireEvent.click(screen.getByRole("button", { name: "Taxonomies" }));
-    await waitFor(() => expect([cell("Name"), cell("Scope"), cell("Status")]).toEqual([["Grid storage"], ["2 activities"], ["v3 · ratified"]]));
-  });
-
-  it.each(["/transitionIntel"])("%s has no frames, no bars and no process step cards", async (path) => {
-    mount(path);
-    await screen.findByRole("heading", { level: 1 });
-    await waitFor(() => expect(main().querySelector("table")).not.toBeNull());
-    expect(main().querySelector(".card, progress, .bar, [data-box], .wsp-step")).toBeNull();
+    await screen.findByRole("heading", { level: 1, name: "Schema Workbench" });
+    expect(screen.getByRole("link", { name: "Taxonomies" }).getAttribute("href")).toBe("#/transition/workbench?list=taxonomies");
+    cleanup();
+    mount("/transition/workbench?list=taxonomies");
+    await screen.findByRole("heading", { level: 1, name: "Schema Workbench" });
+    await waitFor(() => expect(rows()).toEqual([["Grid storage", "2", "v3", "ratified"]]));
+    expect(cell("Name")).toEqual([]);
   });
 
   it("the unified sidebar links directly to the workspace overview", async () => {

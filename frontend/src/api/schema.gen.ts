@@ -3180,6 +3180,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ref}/sec/annual-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sec Annual Report
+         * @description The narrative sections of the newest stored annual report, in the filing's own words; the text only of the one asked for.
+         */
+        get: operations["get_sec_annual_report_api_companies__ref__sec_annual_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ref}/sec/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sec Figures
+         * @description The company's key figures from its reports, in the reported currency, newest period first; an empty one says why.
+         */
+        get: operations["get_sec_figures_api_companies__ref__sec_figures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ref}/sec/filings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sec Filings
+         * @description The company's filings, newest first, by form (exactly as SEC names it), day of filing and 8-K item.
+         */
+        get: operations["get_sec_filings_api_companies__ref__sec_filings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ref}/sec/filings/stored": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sec Filings Stored
+         * @description The filings ARP keeps for the company, newest first, each with its kind, and the shareholders' last vote on executive pay. SEC is
+         *     not asked.
+         */
+        get: operations["get_sec_filings_stored_api_companies__ref__sec_filings_stored_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{ref}/simulated-esg": {
         parameters: {
             query?: never;
@@ -3409,7 +3490,9 @@ export interface paths {
          * Search Library
          * @description One search over the four kinds, newest first; every word must be found. Without `kind` each holds its first 10 rows,
          *     with it up to 100 from `offset`. `status` filters `values`, `results` and, with `Hidden`, `documents` when `kind`
-         *     names them. A list belongs to no company, so `company` leaves none.
+         *     names them. A list belongs to no company, so `company` leaves none. `run` (a run id) keeps what that run produced or
+         *     cites: the documents a value of it quotes, its values and itself as the only result, with no lists and no passages;
+         *     an unknown run is a 404.
          */
         get: operations["search_library_api_data_hub_library_get"];
         put?: never;
@@ -19216,6 +19299,13 @@ export interface components {
             company_ids: string[];
             /** Name */
             name: string;
+            /**
+             * Names
+             * @description The name of a company by the id sent. A company the portfolio data does not know is kept with its own id and this name; without a name it is skipped.
+             */
+            names?: {
+                [key: string]: string;
+            };
         };
         /** DeskAmbiguousName */
         DeskAmbiguousName: {
@@ -21441,6 +21531,84 @@ export interface components {
         SchemaVersions: {
             /** Versions */
             versions: components["schemas"]["SchemaVersion"][];
+        };
+        /** SecAnnualReport */
+        SecAnnualReport: {
+            /** Cik */
+            cik: string;
+            filing: components["schemas"]["SecFiling"] | null;
+            /** Sections */
+            sections: components["schemas"]["SecReportSection"][];
+        };
+        /** SecFigures */
+        SecFigures: {
+            /** Cik */
+            cik: string;
+            /** Figures */
+            figures: components["schemas"]["Figure-Output"][];
+        };
+        /** SecFilings */
+        SecFilings: {
+            /** Cik */
+            cik: string;
+            /** Filings */
+            filings: components["schemas"]["SecFiling"][];
+            /** Stored On */
+            stored_on?: string | null;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** SecReportSection */
+        SecReportSection: {
+            /** Characters */
+            characters: number;
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "business" | "risk_factors" | "legal_proceedings" | "management_discussion";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "found" | "elsewhere" | "not_found";
+            /** Text */
+            text: string;
+        };
+        /** SecStoredFiling */
+        SecStoredFiling: {
+            /** Accession */
+            accession: string;
+            /** Filed At */
+            filed_at: string;
+            /** Form */
+            form: string;
+            /** Items */
+            items: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "annual" | "interim" | "event" | "proxy" | "ownership" | "other";
+            /** Report Date */
+            report_date: string | null;
+            /** Url */
+            url: string;
+        };
+        /** SecStoredFilings */
+        SecStoredFilings: {
+            /** As Of */
+            as_of?: string | null;
+            /** Cik */
+            cik: string;
+            /**
+             * Filings
+             * @default []
+             */
+            filings: components["schemas"]["SecStoredFiling"][];
+            /** Since */
+            since?: string | null;
+            vote_on_pay?: components["schemas"]["VoteOnPay"] | null;
         };
         /** SmartSearchRequest */
         SmartSearchRequest: {
@@ -26270,7 +26438,7 @@ export interface components {
              * Tab
              * @enum {string}
              */
-            tab: "profile" | "activities" | "trends" | "finances" | "segments" | "relations" | "transition" | "stewardship" | "holdings" | "sources";
+            tab: "profile" | "activities" | "trends" | "finances" | "segments" | "relations" | "transition" | "stewardship" | "holdings" | "sources" | "statements";
         };
         /** Money */
         Money: {
@@ -30142,6 +30310,11 @@ export interface components {
         };
         /** LibraryValuePage */
         LibraryValuePage: {
+            /**
+             * Basis
+             * @default
+             */
+            basis: string;
             /** Company */
             company: string;
             /**
@@ -30288,6 +30461,11 @@ export interface components {
         };
         /** LibraryValue */
         LibraryValue: {
+            /**
+             * Basis
+             * @default
+             */
+            basis: string;
             /** Company */
             company: string;
             /**
@@ -30817,6 +30995,65 @@ export interface components {
             waci: number | null;
             /** Waci Coverage */
             waci_coverage: number | null;
+        };
+        /** Figure */
+        "Figure-Input": {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** Figure */
+        "Figure-Output": {
+            /** Filed At */
+            filed_at?: string | null;
+            /** Fiscal Year */
+            fiscal_year: number;
+            /** Form */
+            form?: string | null;
+            /**
+             * Inputs
+             * @default []
+             */
+            inputs: string[];
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "revenue" | "gross_profit" | "sga" | "rnd" | "depreciation" | "operating_income" | "income_tax" | "net_income" | "eps_diluted" | "diluted_shares" | "operating_cash_flow" | "capex" | "free_cash_flow" | "investing_cash_flow" | "financing_cash_flow" | "dividends" | "buybacks" | "stock_compensation" | "total_assets" | "current_assets" | "cash" | "goodwill" | "total_liabilities" | "current_liabilities" | "long_term_debt" | "equity";
+            /** Note */
+            note?: string | null;
+            /** Period End */
+            period_end: string;
+            /** Period Start */
+            period_start?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "found" | "not_reported" | "contradictory" | "implausible";
+            /** Tag */
+            tag?: string | null;
+            /** Unit */
+            unit: string;
+            /** Url */
+            url?: string | null;
+            /** Value */
+            value?: number | null;
+        };
+        /**
+         * VoteOnPay
+         * @description The shareholders' last advisory vote on executive pay, from the 8-K that reports it.
+         */
+        VoteOnPay: {
+            /** Accession */
+            accession: string;
+            /** Support Pct */
+            support_pct: number;
+            /** Votes Against */
+            votes_against: number;
+            /** Votes For */
+            votes_for: number;
         };
         /** AcceptPoints */
         AcceptPoints: {
@@ -37436,6 +37673,21 @@ export interface components {
             /** Sentence */
             sentence: string;
         };
+        /** SecFiling */
+        SecFiling: {
+            /** Accession */
+            accession: string;
+            /** Filed At */
+            filed_at: string;
+            /** Form */
+            form: string;
+            /** Items */
+            items: string;
+            /** Report Date */
+            report_date: string | null;
+            /** Url */
+            url: string;
+        };
         /** RunCompanyProgress */
         RunCompanyProgress: {
             /** Company Id */
@@ -41978,7 +42230,7 @@ export interface components {
             /** Closing */
             closing?: components["schemas"]["NextAction"][];
             /** Figures */
-            figures?: components["schemas"]["Figure"][];
+            figures?: components["schemas"]["Figure-Input"][];
             /** Sections */
             sections?: components["schemas"]["SectionPlan"][];
             /** Slides */
@@ -45047,13 +45299,6 @@ export interface components {
             sector: string;
             /** Weight */
             weight: number;
-        };
-        /** Figure */
-        Figure: {
-            /** Label */
-            label: string;
-            /** Value */
-            value: string;
         };
         /** NextAction */
         NextAction: {
@@ -52408,7 +52653,7 @@ export interface operations {
     get_company_ledger_api_companies__ref__ledger_get: {
         parameters: {
             query?: {
-                tab?: "profile" | "activities" | "trends" | "finances" | "segments" | "relations" | "transition" | "stewardship" | "holdings" | "sources";
+                tab?: "profile" | "activities" | "trends" | "finances" | "segments" | "relations" | "transition" | "stewardship" | "holdings" | "sources" | "statements";
             };
             header?: never;
             path: {
@@ -52456,6 +52701,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompanyRiskFactors"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sec_annual_report_api_companies__ref__sec_annual_report_get: {
+        parameters: {
+            query?: {
+                section?: ("business" | "risk_factors" | "legal_proceedings" | "management_discussion") | null;
+            };
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecAnnualReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sec_figures_api_companies__ref__sec_figures_get: {
+        parameters: {
+            query?: {
+                metric?: ("revenue" | "gross_profit" | "sga" | "rnd" | "depreciation" | "operating_income" | "income_tax" | "net_income" | "eps_diluted" | "diluted_shares" | "operating_cash_flow" | "capex" | "free_cash_flow" | "investing_cash_flow" | "financing_cash_flow" | "dividends" | "buybacks" | "stock_compensation" | "total_assets" | "current_assets" | "cash" | "goodwill" | "total_liabilities" | "current_liabilities" | "long_term_debt" | "equity")[];
+                year?: number[];
+                period?: "annual" | "quarter";
+            };
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecFigures"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sec_filings_api_companies__ref__sec_filings_get: {
+        parameters: {
+            query?: {
+                form?: string[];
+                item?: string[];
+                filed_from?: string | null;
+                filed_to?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecFilings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sec_filings_stored_api_companies__ref__sec_filings_stored_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecStoredFilings"];
                 };
             };
             /** @description Validation Error */
@@ -52822,6 +53203,7 @@ export interface operations {
                 q?: string;
                 kind?: ("documents" | "values" | "results" | "lists") | null;
                 company?: string | null;
+                run?: string | null;
                 status?: string | null;
                 offset?: number;
                 limit?: number | null;

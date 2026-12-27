@@ -12,7 +12,8 @@ import { yearOf } from "./engagementList";
 import { EngagementTabs } from "./EngagementTabs";
 import { EmptyCard } from "../../../components/EmptyCard";
 import { CAMPAIGN_STATES, campaignPath, LETTERS, REASONS, type Kind } from "./letters";
-import { newCampaign, useCampaign, useCampaigns, useNewCampaign } from "./lettersApi";
+import { newCampaign, useAllDrafts, useCampaign, useCampaigns, useNewCampaign } from "./lettersApi";
+import { Fold } from "../../../components/workbench/Fold";
 
 const NOTES: Record<Kind, string> = {
   votes: "Each letter names the item, our exact reason and what we expect.",
@@ -70,6 +71,22 @@ function LettersTable({ rows, mayChange }: { rows: Row[]; mayChange: boolean }) 
   );
 }
 
+const TYPES = ["informational", "advocacy_pressure", "other"] as const;
+
+/** How many letters were sent, by what kind of interaction they count as. */
+function SentByType() {
+  const letters = useAllDrafts();
+  const sent = (letters.data ?? []).filter((d) => d.status === "sent");
+  return (
+    <Fold title="Letters sent by interaction type" end={letters.data ? sent.length : undefined}>
+      <table className="co-table dk-table dk-plain">
+        <thead><tr><th scope="col">Interaction type</th><th scope="col" className="r">Sent</th></tr></thead>
+        <tbody>{TYPES.map((t) => <tr key={t}><td>{t.replace(/_/g, " ")}</td><td className="r">{sent.filter((d) => d.interaction_type === t).length}</td></tr>)}</tbody>
+      </table>
+    </Fold>
+  );
+}
+
 function AllLetters({ mayChange }: { mayChange: boolean }) {
   const campaigns = useCampaigns();
   return (
@@ -78,6 +95,7 @@ function AllLetters({ mayChange }: { mayChange: boolean }) {
       {mayChange && campaigns.data?.length !== 0 && <div className="dk-bar pf-filters"><span className="muted">One letter per company, each with its own reasons.</span><span className="pf-end wg-actions"><a className="wg-button" href={`${LETTERS}/new`}>New letters</a></span></div>}
       <Waiting query={campaigns} />
       {campaigns.data && <LettersTable rows={campaigns.data} mayChange={mayChange} />}
+      <SentByType />
     </>
   );
 }

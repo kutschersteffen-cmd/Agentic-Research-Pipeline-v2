@@ -10,7 +10,7 @@
 
 /* Flow DAG canvas: clean single-column top-down graph with hairline nodes and pulsing active border */
 /* Flow and Matrix take the same fixed height, so the log below stays put when the view, the filter or the run changes */
-.gb-flow-wrap, .gb-matrix-wrap { --rows: 10; height: calc(var(--rows) * 37px + 78px); }
+.gb-flow-wrap, .gb-matrix-wrap { --rows: 10; height: calc(var(--rows) * 37px + 86px); }
 .gb-flow-wrap { padding: 4px 12px 0; overflow-y: auto; }
 .gb-chain { display: flex; flex-direction: column; align-items: center; }
 .gb-step-wrap { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 520px; }

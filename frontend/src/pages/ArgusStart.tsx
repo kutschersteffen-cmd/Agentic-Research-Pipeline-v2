@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
+import { Icon } from "../components/Icon";
+import { ScreenHead } from "../components/argus/ScreenHead";
+import { apiMessage } from "../lib/apiError";
 import { flowHref } from "../lib/argusFlow";
-import { errorDetail } from "../lib/barrier";
 import { PRESET_LABEL } from "../lib/transitionWorkbench";
 import type { SchemaRef } from "../types";
 
@@ -40,10 +42,11 @@ export async function openNewFlow({ preset, universePath, company, schema }: {
  * and "Extract Missing in Argus" land; the latter brings its company and its field set. */
 export function ArgusNew({ preset, search = "" }: { preset: string | null; search?: string }) {
   const [error, setError] = useState<string | null>(null);
-  const started = useRef(false); // one flow, even when React runs the effect twice
+  const [tries, setTries] = useState(1);
+  const started = useRef(0); // the try under way: one flow each, even when React runs the effect twice
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
+    if (started.current === tries) return;
+    started.current = tries;
     // A visit with no preset opens the draft nobody has touched yet instead of making another one (F2-05).
     const open = async () => {
       if (!preset) {
@@ -55,14 +58,16 @@ export function ArgusNew({ preset, search = "" }: { preset: string | null; searc
       const name = q.get("name");
       await openNewFlow({ preset, company: name ? { name, isin: q.get("isin") ?? undefined } : undefined });
     };
-    open().catch((err) => setError(errorDetail(err as Error)));
-  }, [preset, search]);
+    open().catch((err) => setError(apiMessage(err).replace(/\.$/, "")));
+  }, [preset, search, tries]);
   return (
     <div className="page">
+      <ScreenHead title="New extraction" />
       {error ? (
-        <p className="error-text" role="alert">
-          Could not start an extraction: {error}. <a href="#/argus">Back to Argus View</a>
-        </p>
+        <div className="error-text load-error" role="alert">
+          <span>The extraction could not be started: {error}. <a href="#/argus">Back to Argus View</a></span>
+          <button type="button" className="secondary" onClick={() => { setError(null); setTries((n) => n + 1); }}><Icon name="Refresh" />Try again</button>
+        </div>
       ) : (
         <p className="muted loading" role="status">Starting a new extraction…</p>
       )}

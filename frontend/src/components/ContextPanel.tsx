@@ -21,7 +21,7 @@ export function ContextPanel({ panel, chat, title, ask = true }: { panel: Contex
   const wide = panel.width >= PANEL_MAX - 24;
   return (
     <aside className="ctx-panel" aria-label="Context">
-      <PaneGrip label="Resize panel" side="left" value={panel.width} min={PANEL_MIN} max={PANEL_MAX} onChange={panel.setWidth} onReset={panel.resetWidth} />
+      <PaneGrip label="Resize panel" value={panel.width} min={PANEL_MIN} max={PANEL_MAX} onChange={panel.setWidth} onReset={panel.resetWidth} />
       <header className="ctx-head">
         <h2 title={selection?.title ?? title}>{selection?.title ?? title}</h2>
         {selection?.detail && <p>{selection.detail}</p>}
