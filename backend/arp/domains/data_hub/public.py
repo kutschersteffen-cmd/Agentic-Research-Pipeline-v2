@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import arp.domains.data_hub.sec_load as sec_load
 from arp.db.origin_facts import copies_of, origin_facts
 from arp.domains.data_hub.backbone import CodeView, DuplicateCode, MissingFile, import_backbone
 from arp.domains.data_hub.backbone import lookup as lookup_backbone_code
@@ -59,6 +60,7 @@ __all__ = [
     "SecMetric",
     "SecPeriod",
     "sec_figures",
+    "sec_load",
     "DOMAIN_NAME",
     "ClimateFactors",
     "CodeView",

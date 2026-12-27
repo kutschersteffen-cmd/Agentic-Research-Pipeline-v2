@@ -11,6 +11,7 @@ from uuid import UUID
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from arp.core.fiscal_year import fiscal_year_of
 from arp.core.nace import nace_title
 from arp.db import company_view as view
 from arp.db import models as m
@@ -46,7 +47,17 @@ from arp.db.company_ledger_models import (
     ValueRow,
     VoteMeetingLine,
 )
-from arp.db.company_list import HEAD_METRICS, latest_filings, metric_of, metrics_of, pct, strata_like, strata_points
+from arp.db.company_list import (
+    HEAD_METRICS,
+    figure_like,
+    latest_filings,
+    metric_of,
+    metrics_of,
+    pct,
+    revenue_parts,
+    strata_points,
+    totals_by_year,
+)
 from arp.db.origin_facts import PUBLISHED, origin_facts, segment_facts
 from arp.db.postgres_models import ThemeGraphNodeModel
 from arp.db.strata_dataset import gics_titles, shown_source
@@ -84,30 +95,24 @@ def _marks(f: view.CompanyFactRow) -> list[str]:
     return [mark for mark, on in (("simulated", f.source_kind == "simulated"), ("pending_review", f.status == m.FactStatus.PENDING_REVIEW)) if on]
 
 
+def _year_of(f: view.CompanyFactRow) -> int | None:
+    if f.period_end is None:
+        return None
+    return fiscal_year_of(f.period_end) if metric_of(f.field_id) else f.period_end.year
+
+
 def _value_rows(facts: list[view.CompanyFactRow], session: Session, labels: dict[str, str] | None = None) -> dict[int, ValueRow]:
     """fact id -> value row; `labels` (field id -> text) wins over the field definition's name."""
     names = _labels(session, {f.field_id for f in facts}) | (labels or {})
     return {f.fact_id: ValueRow(
         fact_id=f.fact_id, field_id=f.field_id, label=names.get(f.field_id, f.field_id),
-        fy=f.period_end.year if f.period_end else None, period_end=f.period_end, value=f.value, unit=f.unit,
+        fy=_year_of(f), period_end=f.period_end, value=f.value, unit=f.unit,
         basis=f.basis, source_kind=f.source_kind, source_label=f.source_label, status=f.status, marks=_marks(f))
         for f in facts}
 
 
 def _facts_like(ctx: Ctx, *patterns: str) -> list[view.CompanyFactRow]:
     return view.facts(ctx.session, ctx.company_id, field_like=patterns, limit=_ALL)
-
-
-def _is_total(f: view.CompanyFactRow, metric: str) -> bool:
-    return metric_of(f.field_id) == metric and f.basis == "" and f.period_end is not None
-
-
-def _by_year(facts: list[view.CompanyFactRow], metric: str) -> dict[int, view.CompanyFactRow]:
-    """Per year the total whose period end is latest in that year."""
-    best: dict[int, view.CompanyFactRow] = {}
-    for f in sorted((f for f in facts if _is_total(f, metric)), key=lambda f: (f.period_end, f.field_id)):
-        best[f.period_end.year] = f  # a later period end in the same year replaces the earlier one
-    return best
 
 
 def _head(ctx: Ctx) -> LedgerHead:
@@ -194,8 +199,8 @@ Picked = dict[str, dict[int, view.CompanyFactRow]]  # metric -> year -> the fact
 
 
 def _picked(ctx: Ctx, metrics: tuple[str, ...]) -> Picked:
-    facts = _facts_like(ctx, *(strata_like(k) for k in metrics))
-    return {k: _by_year(facts, k) for k in metrics}
+    facts = _facts_like(ctx, *(p for k in metrics for p in figure_like(k)))
+    return {k: totals_by_year(facts, k) for k in metrics}
 
 
 def _years(picked: Picked) -> list[int]:
@@ -246,16 +251,16 @@ def _published_segments(session: Session, company_id: UUID) -> SegmentAxis | Non
 
 def _provider_segments(facts: list[view.CompanyFactRow]) -> list[SegmentAxis]:
     """The provider's breakdowns of the latest year that has one."""
-    parts = [f for f in facts if metric_of(f.field_id) == "revenue" and f.basis and f.period_end and isinstance(f.value, int | float)]
+    parts = revenue_parts(facts)
     if not parts:
         return []
     end = max(f.period_end for f in parts)
-    total = next((f.value for f in facts if _is_total(f, "revenue") and f.period_end == end), None)
+    total = totals_by_year(facts, "revenue").get(fiscal_year_of(end))
     axes: dict[str, list[SegmentItem]] = {}
     for f in sorted((f for f in parts if f.period_end == end), key=lambda f: (-f.value, f.basis)):
         axis, _, name = f.basis.partition(":")
-        axes.setdefault(axis, []).append(SegmentItem(name=name, value=f.value, share_pct=None if total is None else pct(f.value, total)))
-    return [SegmentAxis(axis=a, fy=end.year, items=i) for a, i in axes.items()]
+        axes.setdefault(axis, []).append(SegmentItem(name=name, value=f.value, share_pct=None if total is None else pct(f.value, total.value)))
+    return [SegmentAxis(axis=a, fy=fiscal_year_of(end), items=i) for a, i in axes.items()]
 
 
 def segment_axes(session: Session, company_id: UUID, facts: list[view.CompanyFactRow]) -> list[SegmentAxis]:
@@ -268,7 +273,7 @@ def segment_axes(session: Session, company_id: UUID, facts: list[view.CompanyFac
 
 
 def _segments(ctx: Ctx) -> SegmentsContent:
-    axes = segment_axes(ctx.session, ctx.company_id, _facts_like(ctx, strata_like("revenue")))
+    axes = segment_axes(ctx.session, ctx.company_id, _facts_like(ctx, *figure_like("revenue")))
     return SegmentsContent(fy=max((a.fy for a in axes if a.fy), default=None), axes=axes)
 
 

@@ -211,6 +211,71 @@ def companies_import_strata(
     typer.echo("\n".join([*report.notes, report.line()]))
 
 
+@companies_app.command("load-sec")
+def companies_load_sec(
+    company: list[str] = typer.Option([], "--company", help="A company: a UUID or SCHEME:value. Repeatable; default every company with an SEC number."),
+    dry_run: Path | None = typer.Option(None, "--dry-run", help="Write every figure that would change to this CSV and store nothing."),
+) -> None:
+    """Loads revenue, operating income, capex, R&D and free cash flow from SEC company facts; the imported totals they replace are closed."""
+    import asyncio
+
+    import httpx
+
+    from arp.cli._shared import _xbrl_source
+    from arp.db.company_view import resolve_ref
+    from arp.db.session import transaction
+    from arp.domains.data_hub.public import sec_load
+
+    dsn, source = require_dsn(get_settings()), _xbrl_source()
+    with transaction(dsn) as session:
+        ids = {ref: resolve_ref(session, ref) for ref in company}
+        if unknown := [ref for ref, company_id in ids.items() if company_id is None]:
+            typer.echo(f"unknown company {', '.join(unknown)}", err=True)
+            raise typer.Exit(1)
+        companies = sec_load.companies(session, ids.values())
+    changes, closed, failed = [], set(), 0
+    for c in companies:
+        try:
+            facts = asyncio.run(source.fetch_company_facts(c.cik))
+            found = sec_load.loaded_figures(facts) if facts else []
+            if currency := sec_load.foreign_currency(found):
+                typer.echo(f"{c.name}: skipped: reports in {currency}")
+                continue
+            with transaction(dsn) as session:
+                planned = sec_load.plan(session, c.id, found)
+                if dry_run is None:
+                    sec_load.store(session, c, planned)
+        except (httpx.HTTPError, ValueError) as exc:
+            typer.echo(f"{c.name}: failed: {exc}")
+            failed += 1
+            continue
+        changes += [(c, change) for change in planned.changes]
+        closed |= {f.field_id for f in planned.close}
+    if dry_run is not None:
+        sec_load.write_changes(dry_run, changes)
+    for line in _ratings_on(closed):
+        typer.echo(line)
+    typer.echo(f"{len(companies)} companies, {len(changes)} figures {'would change' if dry_run else 'changed'}, {failed} failed")
+    if failed:
+        raise typer.Exit(1)
+
+
+def _ratings_on(closed_fields: set[str]) -> list[str]:
+    """A line per saved rating and metric whose imported field the load closes: a rating names its fields, so it would lose the values."""
+    import json
+
+    from arp.db.company_list import SEC_SOURCE, metric_of
+    from arp.domains.transition.public import ratings
+
+    imported = sorted(f for f in closed_fields if SEC_SOURCE not in f)
+    out = []
+    for rating in ratings.list_ratings() if imported else []:
+        definition = json.dumps(rating["versions"][-1]["definition"])
+        out += [f"Rating {rating['name']} uses {metric} from the imported dataset; switch it to SEC company facts"
+                for metric in sorted({metric_of(f) for f in imported if f'"{f}"' in definition})]
+    return out
+
+
 @companies_app.command("export-universe")
 def companies_export_universe(
     portfolio: str = typer.Option(..., "--portfolio", help="Portfolio id; its latest holdings date decides."),
