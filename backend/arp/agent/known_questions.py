@@ -8,10 +8,11 @@ import re
 from collections.abc import Iterator, Sequence
 from typing import Any
 
-from arp.agent.read_args import ReadArgError, company_id, registered_metrics
+from arp.agent.read_args import ReadArgError, company_id
 from arp.agent.router import TurnRouting
 from arp.core.company_names import words
-from arp.platform.semantic.metrics import MetricDef, provider_figures
+from arp.platform.semantic import registry
+from arp.platform.semantic.metrics import MetricDef, merge_catalog, provider_figures
 
 MAX_COMPANY_WORDS = 7
 _YEAR = r"(?:(?: in| for| im jahr| im geschaeftsjahr| fuer)?(?: fy)? ?(?P<year>(?<!\d)20\d\d))?"
@@ -117,7 +118,8 @@ def route(question: str, portfolios: Sequence[tuple[str, str]]) -> TurnRouting |
     text = _plain(question)
     if len(text) > 200:
         return None
-    forms = _Forms(registered_metrics(), portfolios)
+    source = registry.get("MetricSource")
+    forms = _Forms(merge_catalog(source.list_metrics(), source.overlays()), portfolios)
     if found := next(forms.matches((*_RANK, *_HOLDINGS, *_SPLIT), text), None):
         return _portfolio_read(question, found, forms)
     for found in forms.matches((*_COMPARE, *_ONE_COMPANY), text):

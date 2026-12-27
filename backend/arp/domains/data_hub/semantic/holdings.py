@@ -87,7 +87,7 @@ class PortfolioHoldingsSource:
     def holdings(self, portfolio_ids: list[str], as_of: str | None) -> list[HoldingRow]:
         """Each portfolio's latest snapshot on or before `as_of` (latest overall when None)."""
         holdings = self._snapshots(portfolio_ids, as_of)
-        securities, companies = portfolio_directories(self.store)
+        securities, companies = portfolio_directories(self.store, {h.security_id for h in holdings})
         universe = {s.company_id for s in securities.values() if s.company_id}
         uuids = self._company_uuids(universe)
         with transaction(self.dsn) as s:

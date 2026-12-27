@@ -48,7 +48,7 @@ def _whole_words(value: str, name: str) -> bool:
     return bool(wanted) and any(have[i:i + len(wanted)] == wanted for i in range(len(have) - len(wanted) + 1))
 
 
-def registered_metrics() -> list[MetricDef]:
+def _registered_metrics() -> list[MetricDef]:
     source = registry.get("MetricSource")
     return search_catalog(merge_catalog(source.list_metrics(), source.overlays()))
 
@@ -177,9 +177,9 @@ def resolve_read_args(capability_id: str, args: dict[str, Any], _principal: Prin
         _each(out["filters"], "company_id", company_id)
         _each(out["filters"], "portfolio_id", _portfolio_id)
     if "field_ids" in fields and isinstance(out.get("field_ids"), list) and all(isinstance(v, str) for v in out["field_ids"]):
-        out["field_ids"] = _metric_field_ids(out["field_ids"], registered_metrics())
+        out["field_ids"] = _metric_field_ids(out["field_ids"], _registered_metrics())
     if "metric_id" in fields and isinstance(out.get("metric_id"), str):
-        out["metric_id"] = _metric_id(out["metric_id"], registered_metrics())
+        out["metric_id"] = _metric_id(out["metric_id"], _registered_metrics())
     return out
 
 

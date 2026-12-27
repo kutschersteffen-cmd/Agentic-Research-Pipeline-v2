@@ -5,7 +5,7 @@ companies (`legacy_companies`), holdings snapshots and security resolutions in P
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from uuid import UUID
 
 from arp.db.engine import get_engine
@@ -91,14 +91,16 @@ class PostgresPortfolioStore(PortfolioRecords):
             row = session.get(SecurityModel, security_id)
             return None if row is None else _security_from_row(row)
 
-    def list_securities(self) -> list[SecurityRef]:
+    def list_securities(self, security_ids: Collection[str] | None = None) -> list[SecurityRef]:
         from sqlalchemy import select
 
         from arp.db.postgres_models import SecurityModel
 
         with self._session() as session:
-            rows = session.scalars(select(SecurityModel).order_by(SecurityModel.security_id)).all()
-            return [_security_from_row(r) for r in rows]
+            stmt = select(SecurityModel).order_by(SecurityModel.security_id)
+            if security_ids is not None:
+                stmt = stmt.where(SecurityModel.security_id.in_(security_ids))
+            return [_security_from_row(r) for r in session.scalars(stmt).all()]
 
     # --- companies --------------------------------------------------------
 
@@ -122,14 +124,16 @@ class PostgresPortfolioStore(PortfolioRecords):
             row = session.get(CompanyModel, company_id)
             return None if row is None else self._with_master(_company_from_row(row))
 
-    def list_companies(self) -> list[CompanyRef]:
+    def list_companies(self, company_ids: Collection[str] | None = None) -> list[CompanyRef]:
         from sqlalchemy import select
 
         from arp.db.postgres_models import CompanyModel
 
         with self._session() as session:
-            rows = session.scalars(select(CompanyModel).order_by(CompanyModel.company_id)).all()
-            return apply_master_all([_company_from_row(r) for r in rows], self._sectors)
+            stmt = select(CompanyModel).order_by(CompanyModel.company_id)
+            if company_ids is not None:
+                stmt = stmt.where(CompanyModel.company_id.in_(company_ids))
+            return apply_master_all([_company_from_row(r) for r in session.scalars(stmt).all()], self._sectors)
 
     def _with_master(self, company: CompanyRef) -> CompanyRef:
         return apply_master(company, self._sectors) if self._sectors else company
@@ -487,14 +491,16 @@ def holdings_date_label(holdings: list[Holding], between: str = " to ") -> tuple
     return (dates[0] if len(dates) == 1 else f"{dates[0]}{between}{dates[-1]}"), dates[-1]
 
 
-def portfolio_directories(store: PostgresPortfolioStore) -> tuple[dict[str, SecurityRef], dict[str, CompanyRef]]:
+def portfolio_directories(
+    store: PostgresPortfolioStore, security_ids: Collection[str] | None = None,
+) -> tuple[dict[str, SecurityRef], dict[str, CompanyRef]]:
     """The (securities, companies) id -> reference lookups every caller
     that resolves holdings needs. One definition so a future filter,
     cache, or unresolved-company_id fallback lands everywhere at once
     rather than in whichever call site the author happened to open.
+    `security_ids` reads only these securities and their companies.
     """
-    securities = {s.security_id: s for s in store.list_securities()}
-    companies = {c.company_id: c for c in store.list_companies()}
+    securities = {s.security_id: s for s in (store.list_securities() if security_ids is None else store.list_securities(security_ids))}
     # A security loaded through holdings intake has no company of its own: its issuer, as the security master
     # resolved it, is its resolution. Without this an uploaded portfolio is one "(unresolved)" row everywhere.
     # shortcut: one lookup per security that has no company; a bulk read if uploaded securities reach the thousands.
@@ -503,4 +509,5 @@ def portfolio_directories(store: PostgresPortfolioStore) -> tuple[dict[str, Secu
             res = store.get_resolution(sid)
             if res is not None and res.company_id and not res.needs_review:
                 securities[sid] = sec.model_copy(update={"company_id": res.company_id})
-    return securities, companies
+    listed = store.list_companies() if security_ids is None else store.list_companies({s.company_id for s in securities.values() if s.company_id})
+    return securities, {c.company_id: c for c in listed}

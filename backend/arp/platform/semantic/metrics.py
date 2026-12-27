@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from enum import StrEnum
+from functools import lru_cache
 from typing import Literal
 
 from pydantic import BaseModel
@@ -187,6 +188,7 @@ def provider_figures(metrics: Iterable[MetricDef]) -> list[MetricDef]:
     return [m for m in metrics if m.source_kind == "provider" and m.name in _PROVIDER_SYNONYMS]
 
 
+@lru_cache(maxsize=16_384)  # every catalog name is compared on each question
 def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", text.lower())
 
@@ -200,7 +202,7 @@ def metrics_named(value: str, metrics: Iterable[MetricDef]) -> list[MetricDef]:
         key = _norm(value)
         direct = [m for m in metrics if key and key in (_norm(m.field_id), _norm(m.name), *(_norm(s) for s in m.synonyms))]
     names = {_norm(m.name) for m in direct}
-    return direct + [m for m in metrics if m not in direct and _norm(m.name) in names]
+    return direct + [m for m in metrics if _norm(m.name) in names and m not in direct]
 
 
 def merge_catalog(live: Iterable[MetricDef], overlays: Iterable[MetricOverlay]) -> list[MetricDef]:

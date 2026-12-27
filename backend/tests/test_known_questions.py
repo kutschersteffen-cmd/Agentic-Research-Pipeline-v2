@@ -1,12 +1,15 @@
 """Common questions answered without a model (spec agent-layer-parity): which ones count, and the sentence ARP writes."""
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from arp.agent import answer_check, known_questions
 from arp.agent.company_answer import sentence
 from arp.agent.read_args import ReadArgError
-from arp.platform.semantic.metrics import AggregationPolicy, MetricDef, merge_catalog
+from arp.platform.semantic import registry
+from arp.platform.semantic.metrics import AggregationPolicy, MetricDef
 
 COMPANIES = {"apple": "A", "microsoft": "M", "bmw": "B", "johnson & johnson": "J", "siemens ag": "S", "procter & gamble": "P"}
 PORTFOLIOS = [("portfolio_dax", "DAX"), ("portfolio_sp500", "SP500 (United States)")]
@@ -22,7 +25,7 @@ def stored(monkeypatch):
     provider = [MetricDef(field_id=f"prov:sec:{n}", name=n, unit="USD million", aggregation_policy=AggregationPolicy.NON_ADDITIVE,
                           source_kind="provider") for n in ("Revenue", "Net income", "R&D")]
     monkeypatch.setattr(known_questions, "company_id", company)
-    monkeypatch.setattr(known_questions, "registered_metrics", lambda: merge_catalog(provider, []))
+    monkeypatch.setattr(registry, "_adapters", {"MetricSource": SimpleNamespace(list_metrics=lambda: provider, overlays=list)})
 
 
 def args(question):

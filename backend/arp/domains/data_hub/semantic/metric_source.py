@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable
+from functools import lru_cache
+from typing import Any
 
 from sqlalchemy import select
 
@@ -40,6 +42,17 @@ def metric_from_definition(
     )
 
 
+@lru_cache(maxsize=1)
+def _preset_metrics() -> tuple[MetricDef, ...]:
+    """Every field of the shipped presets once, the first preset's definition; they change only with the code."""
+    fields: dict[str, Any] = {}
+    for build in PRESETS.values():
+        for fd in build().fields:
+            fields.setdefault(fd.field_id, fd)
+    return tuple(metric_from_definition(fd.field_id, fd.name, fd.data_type.value, fd.unit, fd.model_dump(mode="json"), source_kind="preset")
+                 for fd in fields.values())
+
+
 class PostgresMetricSource:
     """Reads on every call (no cache in v1). Extracted fields use their newest released definition; provider fields,
     which are never released, their newest definition. Preset fields not yet installed are listed as `preset`."""
@@ -70,14 +83,7 @@ class PostgresMetricSource:
                 if include_retired or f.retired_at is None
             ]
             known = set(newest)  # emitted or retired; a saved but unreleased field is still listed as preset
-        for build in PRESETS.values():
-            for fd in build().fields:
-                if fd.field_id not in known:
-                    known.add(fd.field_id)
-                    metrics.append(metric_from_definition(
-                        fd.field_id, fd.name, fd.data_type.value, fd.unit, fd.model_dump(mode="json"),
-                        source_kind="preset"))
-        return metrics
+        return metrics + [p for p in _preset_metrics() if p.field_id not in known]
 
     def overlays(self) -> list[MetricOverlay]:
         with transaction(self.dsn) as s:
