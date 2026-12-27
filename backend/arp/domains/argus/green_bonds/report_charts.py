@@ -8,7 +8,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 from arp.domains.argus.green_bonds.estimate import SavedEstimate
-from arp.domains.argus.green_bonds.model import BondResult
+from arp.domains.argus.green_bonds.model import BondResult, StageLine
 
 # The flow of the money
 
@@ -168,6 +168,33 @@ def uses_map(bonds: list[BondResult], ratio: float) -> list[Use]:
         held = sorted(((key, share) for key, share in parts[box.name].items() if share > 0), key=lambda r: (-r[1], r[0]))
         inside = tiles([(issuer, share, share) for (issuer, _), share in held], box.width * ratio / box.height)
         found.append(Use(box, [(issuer, counted, tile) for ((issuer, counted), _), tile in zip(held, inside, strict=True)]))
+    return found
+
+
+# How much of the avoided CO2 has happened, each stage with the issuers behind it
+
+
+@dataclass
+class Stage:
+    key: str
+    name: str
+    amount: float
+    share: float  # of the reported tonnes
+    issuers: list[Tile]
+
+
+def stage_blocks(lines: list[StageLine], bonds: list[BondResult], names: dict[str, str], ratio: float) -> list[Stage]:
+    """One block for each stage, as wide as its part of the tonnes. `ratio`: width to height of all blocks together."""
+    issuer_of = {b.security_id: b.issuer or b.name for b in bonds}
+    tonnes: dict[str, dict[str, float]] = {key: defaultdict(float) for key in names}
+    for line in lines:
+        tonnes[line.stage][issuer_of[line.security_id]] += line.amount
+    total = sum(line.amount for line in lines)
+    found = []
+    for key, name in names.items():
+        if (amount := sum(tonnes[key].values())) > 0:
+            issuers = sorted(((issuer, t, t) for issuer, t in tonnes[key].items()), key=lambda r: (-r[1], r[0]))
+            found.append(Stage(key, name, amount, amount / total, tiles(issuers, ratio * amount / total)))
     return found
 
 

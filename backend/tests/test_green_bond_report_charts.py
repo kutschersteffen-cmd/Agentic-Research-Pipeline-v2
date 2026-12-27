@@ -7,8 +7,17 @@ import itertools
 import pytest
 
 from arp.domains.argus.green_bonds.estimate import Method, SavedEstimate
-from arp.domains.argus.green_bonds.model import BondResult, MeasureOfBond
-from arp.domains.argus.green_bonds.report_charts import MORE_USES, NO_SPLIT, money_flow, region_map, spread, tiles, uses_map
+from arp.domains.argus.green_bonds.model import BondResult, MeasureOfBond, StageLine
+from arp.domains.argus.green_bonds.report_charts import (
+    MORE_USES,
+    NO_SPLIT,
+    money_flow,
+    region_map,
+    spread,
+    stage_blocks,
+    tiles,
+    uses_map,
+)
 
 GROUP_OF = {"counted": "covers", "not_reported": "covers", "older_bond_only": "older"}
 NAMES = {"counted": "Counts", "not_reported": "No figure"}
@@ -90,3 +99,15 @@ def test_the_circles_on_the_map_have_the_area_of_their_share_and_nothing_is_drop
     assert chart.elsewhere == [("Other/Mixed", 0.05)]
     assert chart.land == "M2 2h0M5 5h0"
     assert europe.x < japan.x <= chart.width
+
+
+def test_the_stages_keep_every_tonne_and_leave_out_a_stage_without_any():
+    def line(bond: str, stage: str, tonnes: float) -> StageLine:
+        return StageLine.model_validate({"security_id": bond, "bond": bond, "ref": "r", "label": None, "amount": tonnes, "stage": stage, "part": 1, "why": "w", "document": "d.pdf", "page": 1, "quote": "q"})
+
+    first, second = _bond("a", 0.4), _bond("b", 0.2)
+    lines = [line("a", "realised", 50), line("b", "realised", 10), line("a", "realised", 20), line("b", "open", 20)]
+    stages = stage_blocks(lines, [first, second], {"realised": "Realised", "expected": "Expected", "open": "Not stated"}, 10)
+    assert [(s.name, s.amount, s.share) for s in stages] == [("Realised", 80, pytest.approx(0.8)), ("Not stated", 20, pytest.approx(0.2))]
+    assert [(i.name, i.value) for i in stages[0].issuers] == [("a", 70), ("b", 10)]
+    assert stages[0].issuers[0].width * stages[0].issuers[0].height / 100**2 == pytest.approx(70 / 80)
