@@ -1,8 +1,8 @@
 """Finding missing facts (spec voting-rules-engine, slice 4): for a meeting, fetch the other filings its missing facts may be
 in (the 10-K and the DEF 14A of this meeting), read only those fields, store the grounded facts, log what each key gave and
 evaluate the meeting again. A key is `not_found` only when every filing it lists was loaded, belongs to the meeting and was read
-without an error and the model gave no value for it; anything else that leaves it without a fact is `error`. The 8-K with item
-5.07 is not fetched yet: a key that lists it is never `not_found`."""
+without an error and the model gave no value for it; anything else that leaves it without a fact is `error`. Last year's vote on pay
+comes from the 8-K with item 5.07 without the model; another key that lists the 8-K is never `not_found`."""
 
 from __future__ import annotations
 
@@ -10,9 +10,10 @@ import asyncio
 import logging
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
+from lxml import etree
 from sqlalchemy import select
 
 from arp.config import Settings
@@ -20,9 +21,10 @@ from arp.db.postgres_models import VoteItemModel
 from arp.db.session import transaction
 from arp.domains.stewardiq import vote_builder, vote_context, vote_facts, vote_lab, vote_season, vote_store
 from arp.domains.stewardiq.vote_workflow import VoteRefused
+from arp.ingestion import vote_results
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.platform.sec_client import SecRefused
-from arp.schemas.common import CompanyRef, DocType
+from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.stewardship import voting, voting_gaps, voting_rules
 from arp.stewardship.config_store import PolicyStore
 
@@ -33,6 +35,8 @@ FORMS = {"DEF 14A": DocType.PROXY_DEF14A, "10-K": DocType.ANNUAL_REPORT_10K}  # 
 # A filing belongs to the meeting when it was filed this many days or fewer before it: a proxy statement comes some weeks ahead,
 # the 10-K of the year before the meeting a few months ahead. An older one is last year's.
 WINDOW_DAYS = {"DEF 14A": 180, "10-K": 450}
+SUPPORT = "prior_say_on_pay_support_pct"  # read from the 8-K of the last annual meeting
+LAST_MEETING_DAYS = (270, 460)  # how long before this meeting that 8-K was filed
 BATCH = 12  # fact keys read, and their facts saved, at a time
 PARALLEL = 6  # batches read at the same time: each one reads the whole filing again, a minute or more with a real model
 SPECIAL_MEETING_DAYS = 3  # a period of report after the filing date and further than this from the meeting date is another meeting's
@@ -154,6 +158,37 @@ async def _fetch(dsn: str, source: EdgarDocumentSource, target: vote_lab._Target
     return _Filing(document_id, found.title, filed)
 
 
+async def _vote_on_pay(dsn: str, source: EdgarDocumentSource, target: vote_lab._Target, meeting_id: str, actor: str) -> _Filing:
+    """The newest 8-K of the last annual meeting that states the vote on pay, its result stored as a fact. Empty when none does,
+    `error` when SEC did not give the filings and none of the others has the result."""
+    day = target.meeting_date
+    if day is None:
+        return _Filing(error="The meeting has no date")
+    longest, shortest = (((day - timedelta(days=n)).isoformat()) for n in reversed(LAST_MEETING_DAYS))
+    try:
+        search = await source.search_filings(target.cik, ("8-K", "8-K/A"), filed_from=longest, filed_to=shortest, items=("5.07",))
+    except (httpx.HTTPError, ValueError) as exc:
+        return _Filing(error=edgar_error(exc))
+    failed = None
+    for filing in search.filings:
+        try:
+            html = await source.fetch_html(filing.url)
+            result = vote_results.say_on_pay_result(html)
+        except (httpx.HTTPError, etree.ParserError) as exc:  # the second: an empty document
+            failed = edgar_error(exc)
+            continue
+        if result is None:
+            continue
+        title = f"{target.name} {filing.form} ({filing.filed_at})"
+        doc = SourceDocument(company_id=target.company_uuid, doc_type=DocType.OTHER, title=title, source_url=filing.url, published_at=filing.filed_at,
+                             full_text=vote_results.text_of(vote_results.lines(html)))
+        document_id = await asyncio.to_thread(vote_lab._keep, dsn, doc, target.stw_company_id, "8-K")
+        read = {SUPPORT: vote_facts.Read(result["support_pct"], result["quote"])}
+        await asyncio.to_thread(_save, dsn, meeting_id, document_id, read, actor, {})
+        return _Filing(document_id, title, date.fromisoformat(filing.filed_at))
+    return _Filing(error=failed)
+
+
 def _other_meeting(title: str, filed: date, day: date) -> bool:
     """Whether EDGAR's period of report (in the title) names a meeting that is not this one. Many companies enter their fiscal
     year end or the filing date there instead, so only a period after the filing date, which can only be a meeting, counts."""
@@ -223,7 +258,7 @@ def _valued(key: str, director: str | None, used: list[_Filing], nominees: set[s
 def _leaf(key: str, director: str | None, filings: dict[str, _Filing], got: set, nominees: set[str], own: dict[str, dict] | None = None) -> str:
     """`found`, `not_found` (every filing it lists loaded, read, and the model gave no value) or `error`."""
     forms = _forms(key, own)
-    used = [filings[f] for f in forms if f in filings]
+    used = [filings[f] for f in forms if f in filings and (f != "8-K" or key == SUPPORT)]
     if (key, (director or "").casefold()) in got:
         return "found"
     failed = len(used) < len(forms) or any(f.error or key in f.unread for f in used)
@@ -256,7 +291,8 @@ def _got(dsn: str, meeting_id: str) -> set[tuple[str, str]]:
 
 async def run_job(dsn: str, settings: Settings, source: EdgarDocumentSource, meeting_id: str, actor: str, role: str,
                   again: tuple[str, str | None] | None = None) -> None:  # fmt: skip
-    """The search of `meeting_id`: its log ends `done` (also when nothing was found) or `failed` with the reason."""
+    """The search of `meeting_id`: its log ends `done` (also when nothing was found) or `failed` with the reason. It fails when neither
+    the proxy statement nor the 10-K could be read; a result of the 8-K is kept all the same."""
     voting_gaps.start(dsn, meeting_id)
     target = await asyncio.to_thread(vote_lab._target, dsn, meeting_id)
     own = await asyncio.to_thread(vote_builder.filing_entries, dsn)
@@ -266,14 +302,22 @@ async def run_job(dsn: str, settings: Settings, source: EdgarDocumentSource, mee
         return
     forms = [f for f in FORMS if any(f in _forms(k, own) for k, _ in asked)]
     filings = {form: await _fetch(dsn, source, target, form) for form in forms}
+    last_vote = _Filing()
+    if (SUPPORT, None) in asked and (SUPPORT, "") not in await asyncio.to_thread(_got, dsn, meeting_id):
+        last_vote = await _vote_on_pay(dsn, source, target, meeting_id, actor)
     read = [f for f in filings.values() if f.exists]
-    if not read:
-        voting_gaps.fail(dsn, meeting_id, next(f.error for f in filings.values()))
+    open_keys = [p for p in asked if not (last_vote.exists and p[0] == SUPPORT)]
+    failure = next(f.error for f in filings.values()) if open_keys and not read else None
+    if failure and not last_vote.exists:
+        voting_gaps.fail(dsn, meeting_id, failure)
         return
-    await _read(dsn, settings, meeting_id, target.name, filings, asked, actor, own)
-    if all(f.asked and f.unread == f.asked for f in read):
-        voting_gaps.fail(dsn, meeting_id, NO_MODEL)
-        return
+    await _read(dsn, settings, meeting_id, target.name, filings, open_keys, actor, own)
+    filings["8-K"] = last_vote
+    if read and all(f.asked and f.unread == f.asked for f in read):
+        failure = NO_MODEL
+        if not last_vote.exists:
+            voting_gaps.fail(dsn, meeting_id, failure)
+            return
     got = await asyncio.to_thread(_got, dsn, meeting_id)
     nominees = await asyncio.to_thread(_nominees, dsn, meeting_id)
     results = {voting_gaps.slot(k, d): _result(k, d, filings, got, nominees, own) for k, d in asked}
@@ -281,7 +325,7 @@ async def run_job(dsn: str, settings: Settings, source: EdgarDocumentSource, mee
                  for form, f in filings.items() if f.exists]  # fmt: skip
     voting_gaps.record(dsn, meeting_id, results, documents)
     await asyncio.to_thread(_evaluate, dsn, meeting_id, actor, role)
-    voting_gaps.finish(dsn, meeting_id)
+    voting_gaps.fail(dsn, meeting_id, failure) if failure else voting_gaps.finish(dsn, meeting_id)
 
 
 def _evaluate(dsn: str, meeting_id: str, actor: str, role: str) -> None:
