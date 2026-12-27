@@ -1,7 +1,7 @@
 # Research folder
 
 Status: Draft 2026-12-27. The owner is deciding on the agent approach; this may still change.
-and a folder structure. This spec is that answer. Nothing of it is on `main`; a merge to `main` is a separate decision.
+On 2026-12-27 the owner asked why not one agent with a fixed workflow and a folder structure. This spec is that answer. Nothing of it is on `main`; a merge to `main` is a separate decision.
 
 Second part of the target picture https://claude.ai/artifact/S2U9EZRxDAZSft7Yd9ewcR (German); it builds on `2026-12-27-valuation-foundation.md`.
 
