@@ -1,16 +1,21 @@
 from __future__ import annotations
 
-from arp.ingestion.xbrl import _ANNUAL_FORMS, CAPEX_TAGS, REVENUE_TAGS, XbrlFactSource, _full_year
+from arp.ingestion.xbrl import _ANNUAL_FORMS, CAPEX_TAGS, XbrlFactSource, _full_year
+from arp.ingestion.xbrl_models import fiscal_year_of
+from arp.ingestion.xbrl_revenue import REVENUE_TOTAL_TAGS, annual_revenue
 from arp.storage.xbrl_models import FactRow, RequiredRow
 
-_METRICS = (("revenue", REVENUE_TAGS), ("capex", CAPEX_TAGS))
+_METRICS = (
+    ("revenue", REVENUE_TOTAL_TAGS, annual_revenue),
+    ("capex", CAPEX_TAGS, lambda facts, year: XbrlFactSource.fact_for_tags(facts, CAPEX_TAGS, fiscal_year=year)),
+)
 
 
 def _annual_years(facts: dict) -> list[int]:
     us_gaap = facts.get("facts", {}).get("us-gaap", {})
     years = {
-        int(r["end"][:4])
-        for _, tags in _METRICS
+        fiscal_year_of(r["end"])
+        for _, tags, _ in _METRICS
         for tag in tags
         for rows in us_gaap.get(tag, {}).get("units", {}).values()
         for r in rows
@@ -30,12 +35,13 @@ def _row(base: dict, concept: str | None = None, f=None) -> RequiredRow:
 
 
 def resolve_required(facts: dict, *, company_id: str, cik: str) -> list[RequiredRow]:
-    """One revenue and one capex row per annual period-end year; `not_found` when no tag has it."""
+    """One revenue and one capex row per annual period-end year; `not_found` when no tag has it or the
+    revenue tags contradict each other."""
     years: list[int | None] = list(_annual_years(facts)) or [None]
     out = []
     for year in years:
-        for metric, tags in _METRICS:
-            fact = XbrlFactSource.fact_for_tags(facts, tags, fiscal_year=year) if year is not None else None
+        for metric, _, find in _METRICS:
+            fact = find(facts, year) if year is not None else None
             base = dict(company_id=company_id, cik=cik, metric=metric, fiscal_year=year)
             out.append(_row(base, fact and f"us-gaap:{fact.tag}", fact))
     return out

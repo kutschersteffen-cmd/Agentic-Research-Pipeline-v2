@@ -19,6 +19,7 @@ from arp.extraction.verifier_agent import DisagreementType, VerifierOutput, blin
 from arp.extraction.vision_check import chart_candidate_pages, check_on_page, read_chart_pages
 from arp.ingestion.outline import pages_of
 from arp.ingestion.xbrl import FactSource, XbrlFact
+from arp.ingestion.xbrl_models import fiscal_year_of
 from arp.job_runtime import run_trace, trace
 from arp.job_runtime.step_tally import run_graph
 from arp.normalise.value import typed_value
@@ -119,7 +120,7 @@ def days_apart(a: str, b: str) -> int:
 def fact_for_period(facts: FactSource, tags: list[str], end: str) -> XbrlFact | None:
     """The tagged fact that covers the period ending `end`: 52/53-week drift (a few days) is the same period; a
     September year end against a planned December end is not."""
-    fact = facts.fact_for_tags(tags, fiscal_year=int(end[:4]))
+    fact = facts.fact_for_tags(tags, fiscal_year=fiscal_year_of(end))
     return fact if fact and fact.period_end and days_apart(fact.period_end, end) <= MAX_END_DRIFT_DAYS else None
 
 
