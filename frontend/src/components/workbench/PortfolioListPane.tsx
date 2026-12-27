@@ -1,5 +1,4 @@
 import { LineIcon } from "../LineIcon";
-import { PageIcon } from "../Icon";
 import { useQuery } from "@tanstack/react-query";
 import { lastPortfolio } from "../../features/data_hub/portfolios/lastPortfolio";
 import { portfoliosQuery, summaryQuery } from "../../features/data_hub/portfolios/queries";
@@ -26,7 +25,7 @@ export function PortfolioListPane({ hash, onPick }: { hash: string; onPick: () =
         <h2><LineIcon name="Portfolios" size={16} />Portfolios</h2>
         <ul>
           {pages.map(({ label, href, current }) => (
-            <li key={label}><a href={href} aria-current={current ? (href === hash ? "page" : "true") : undefined}><PageIcon page={label} />{label}</a></li>
+            <li key={label}><a href={href} aria-current={current ? (href === hash ? "page" : "true") : undefined}>{label}</a></li>
           ))}
         </ul>
       </div>

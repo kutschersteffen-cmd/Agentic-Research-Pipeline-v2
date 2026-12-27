@@ -1,4 +1,4 @@
-/* The workbench shell (spec research-workbench, slice 1): a labeled nav rail, a resizable workspace list pane, the page, and the
+/* The workbench shell (spec research-workbench, slice 1): a labeled nav rail, a workspace list pane, the page, and the
    context panel. Colours come from the --arp-* palette only: Marine in dark, Schneeweiß in light.
    --pad-x and --pad-y are the page gutter; the page bar (pageBar.css, --topbar-h high) reaches over it. */
 .app-shell-linear { --topbar-h: 44px; --pad-x: 22px; --pad-y: var(--s-12); --pad-b: 80px; --nav-w: 196px; --list-w: 228px; display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); min-height: 100vh; }
@@ -12,9 +12,8 @@
 .wb-list-wrap:focus { outline: none; } /* the skip link moves the focus here on a phone, as to .app-main */
 .wb-rail-wrap, .wb-list-wrap { position: sticky; top: 0; z-index: 35; height: 100vh; height: 100dvh; }
 .wb-rail-wrap { z-index: 40; }
-.wb-pane-grip { position: absolute; top: 0; right: -3px; bottom: 0; z-index: 50; width: 6px; cursor: col-resize; touch-action: none; }
+.wb-pane-grip { position: absolute; top: 0; left: -3px; bottom: 0; z-index: 50; width: 6px; cursor: col-resize; touch-action: none; }
 .wb-pane-grip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px; background: transparent; transition: background 140ms ease; }
-.wb-pane-grip-left { right: auto; left: -3px; }
 .wb-pane-grip:hover::after, .wb-pane-grip:focus-visible::after, .wb-pane-grip[data-drag]::after { background: var(--arp-run); }
 /* The handle on the line (spec new-screens, slice 1): 12 x 24 px, always visible, six dots in two columns. A pseudo-element is part of
    its grip for the pointer, so the catch area is 12 px wide at the handle only. */
@@ -115,8 +114,6 @@
 .wb-list-action:hover { background: var(--arp-hover); }
 .wb-count-text { margin-left: auto; padding-left: 8px; color: var(--arp-ink3); font: 12px var(--font-mono); }
 .wb-list li a { gap: 8px; }
-.wb-list a > .icon { margin-right: 0; }
-.wb-list a:not([aria-current]) .icon { color: var(--arp-ink3); }
 .wb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
 /* The scope is one switch like the others (.seg); the radios stay under it for the keyboard. */
 .co-scope label { position: relative; }
