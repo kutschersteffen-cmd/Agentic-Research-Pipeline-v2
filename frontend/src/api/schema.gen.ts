@@ -10272,6 +10272,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research-folders/{folder_id}/check/overrule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Overrule Objection
+         * @description An objection of the check that a person finds wrong. It stays in the folder with the reason, and the report names it.
+         */
+        post: operations["overrule_objection_api_research_folders__folder_id__check_overrule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/research-folders/{folder_id}/export": {
         parameters: {
             query?: never;
@@ -20701,6 +20721,21 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** OverruleIn */
+        OverruleIn: {
+            /**
+             * Problem
+             * @description The objection as the check shows it.
+             */
+            problem: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Version
+             * @description 0 for a step that is still empty.
+             */
+            version: number;
+        };
         /** StepIn */
         StepIn: {
             /** Content */
@@ -30849,6 +30884,23 @@ export interface components {
             by: string;
         };
         /**
+         * Overruled
+         * @description An objection of the check that a person found wrong or unimportant.
+         */
+        Overruled: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string;
+            /** Objection */
+            objection: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
          * Run
          * @description The agent's last run. It stops at an approval, at a problem or at the end; `message` says why.
          */
@@ -30884,6 +30936,11 @@ export interface components {
             content: {
                 [key: string]: unknown;
             };
+            /**
+             * Overruled
+             * @description Only on the check; a later check keeps them.
+             */
+            overruled?: components["schemas"]["Overruled"][];
             /** Problems */
             problems?: string[];
             /**
@@ -64421,6 +64478,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckBrief"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overrule_objection_api_research_folders__folder_id__check_overrule_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverruleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderView"];
                 };
             };
             /** @description Validation Error */

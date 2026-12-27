@@ -62,6 +62,14 @@ export async function approve(folder: FolderView, step: Step) {
   return approved.next_step === null ? approved : startAgent(folder.folder_id);
 }
 
+/** Takes an objection off the check; when nothing else is left to clear up, the agent writes the report. */
+export async function overrule(folder: FolderView, problem: string, reason: string) {
+  const now = unwrap(await typedApi.POST("/api/research-folders/{folder_id}/check/overrule", {
+    params: at(folder.folder_id), body: { version: versionOf(folder, "check"), problem, reason },
+  }));
+  return now.next_state === "problem" ? now : startAgent(folder.folder_id);
+}
+
 export const giveFigures = async (folderId: string, given: GivenFigures) =>
   unwrap(await typedApi.PUT("/api/research-folders/{folder_id}/figures", { params: at(folderId), body: given }));
 

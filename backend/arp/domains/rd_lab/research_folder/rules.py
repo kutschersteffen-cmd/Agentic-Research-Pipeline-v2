@@ -22,7 +22,7 @@ from arp.domains.rd_lab.research_folder.contents import (
     Report,
     Sources,
 )
-from arp.domains.rd_lab.research_folder.folder import ResearchFolder, Step
+from arp.domains.rd_lab.research_folder.folder import OBJECTION, ResearchFolder, Step
 from arp.grounding import is_grounded
 
 CONTENTS: dict[Step, type[BaseModel]] = {
@@ -118,12 +118,15 @@ def _wrong_cases(content: Assumptions, question: Question, findings: Findings) -
             faults.append(f"{case.company}: no effect")
         faults += [f"{case.company}: '{e.cause}' names no finding of this folder" for e in case.valuation.effects
                    if e.basis == "evidence" and e.source not in known]
+        if case.filing:
+            faults += [f"{case.company}: this does not stand in the annual report: '{q[:80]}'" for q in case.filing.quotes
+                       if not is_grounded(q, case.filing.text)]
     return faults
 
 
 def _differences(check: Check, calculation: Calculation) -> list[str]:
     checked = {c.company: c for c in check.companies}
-    problems = [f"Objection: {o}" for o in check.objections]
+    problems = [f"{OBJECTION}{o}" for o in check.objections]
     for result in calculation.results:
         mine = checked.get(result.company)
         if mine is None:
@@ -138,8 +141,14 @@ def _differences(check: Check, calculation: Calculation) -> list[str]:
     return problems
 
 
+def held_by(folder: ResearchFolder) -> dict[str, Any]:
+    """What the report may rest on: every step but the texts of the studies, with the objections a person overruled."""
+    held: dict[str, Any] = {step: record.content for step, record in folder.steps.items() if step not in ("report", "sources")}
+    return held | {"overruled_objections": [o.model_dump(mode="json", include={"objection", "reason"}) for o in folder.steps["check"].overruled]}
+
+
 def _unknown_numbers(report: Report, folder: ResearchFolder) -> list[str]:
-    held = {step: record.content for step, record in folder.steps.items() if step not in ("report", "sources")}
+    held = held_by(folder)
     text = report.text
     for finding in read(folder, "findings", Findings).findings:
         text = text.replace(finding.quote, " ")

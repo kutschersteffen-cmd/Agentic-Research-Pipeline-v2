@@ -39,7 +39,8 @@ The code is in `arp/domains/rd_lab/research_folder/`: `contents.py` (what a step
 - A step can be written only when all steps before it are done. It remembers their versions; when one of them changes, it is outdated and
   must be written again. Nothing is deleted. An approval covers one version.
 - The check gets `check-brief`: steps 1 to 4, without the calculation. Code compares both results. More than 0.5 % of the company value apart,
-  a missing company or an objection stops the folder until the cause is fixed.
+  a missing company or an objection stops the folder until the cause is fixed. An approver may overrule an objection with a reason, never a
+  result that differs (`POST /{id}/check/overrule`). The decision stays in the folder, goes to a later check and into the report.
 - The API returns the calculation to every reader. The agent passes on the brief and nothing else to the checker.
 - The number check accepts any number that the folder holds. It does not prove that the sentence around the number is right.
 
@@ -52,16 +53,18 @@ The code is in `arp/domains/rd_lab/research_folder/`: `contents.py` (what a step
 |---|---|---|
 | question | writes plan and searches, when the person left the plan empty | keeps the person's question and companies |
 | sources | picks studies from the abstracts found | searches OpenAlex (free, CC0; economics and other social sciences only), drops retracted ones |
-| findings | reads one study per call | gives ids, drops a finding without a literal quote and names it in `left_out` |
-| assumptions | proposes growth, cost of capital and effects | takes the figures from the 10-K or from the person, never from the model |
+| findings | reads one study per call | gives ids, drops a finding without a literal quote and names it in `left_out`; has a study without a finding read a second time |
+| assumptions | proposes growth, cost of capital and effects | takes the figures from the 10-K or from the person, never from the model; gives the model the lines of the 10-K that hold the plan's `filing_words` (`filing.py`, at most 14,000 characters) and refuses a quote that is not in them |
 | check | the verifier model writes its own program for the method in `drafts.METHOD` | runs it in the sandbox without any access to ARP data, compares |
 | report | writes text and limits | refuses unknown numbers, adds which studies were read only as an abstract |
 
 - A refused answer goes back to the model with the fault, three attempts in all. An objection stops the folder, a remark does not.
 - What a person changes during a run is not overwritten: the run ends with "load it again".
 - OpenAlex takes about 100 searches a day without a key; `ARP_OPENALEX_API_KEY` (free) raises that. No name or e-mail is sent to it.
-- 10-K figures hold no material or energy cost, so a price effect goes on `other_cost` as an amount, or the person gives the figures.
-- Not yet run with a real model: that costs money and needs the owner's release.
+- 10-K figures hold no material or energy cost, so a price effect goes on `other_cost` in percent of that line, so that it
+  grows with the company, or the person gives the figures.
+- A run with a real model costs money and needs the owner's release. The first one (27 Dec 2026) ended at the check with an objection;
+  the filing passages, the second reading and overruling come from it.
 
 ### The screens
 
@@ -119,3 +122,7 @@ before anything goes to `main`.
 | AC-29 | Assumptions | a value is changed, or is no number | approval is blocked until saved; saving is blocked and the field is named | unit |
 | AC-30 | An agent that stopped because a company has no figures | the person enters them | figures saved, agent started again | unit |
 | AC-31 | A finished calculation; a check that differs | opened | change in percent with its range and every forecast year; what differs, `Open assumptions` and `Check again` | unit |
+| AC-32 | A company with a 10-K, one without | assumptions are written | the lines of the report with the plan's `filing_words` go to the model and to the check; a quote that does not stand in them goes back; without a passage a note says so | unit |
+| AC-33 | A study without a finding | findings are written | it is read a second time; when that finds nothing either, `left_out` names it with the reason | unit |
+| AC-34 | A check with two objections, one with another result | an approver overrules an objection with a reason | it leaves the problems and stays in `overruled`; after the last one the folder goes on; a later check gets the decision and keeps it; a result that differs is refused with 409, as is a running folder | unit |
+| AC-35 | A check, assumptions with a filing | opened | `Overrule` only for an approver and only on objections, a reason is required; what was overruled shows person, day and reason; the quotes and a link to the filing stand under the assumptions | unit |

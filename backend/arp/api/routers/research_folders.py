@@ -40,6 +40,11 @@ class StepIn(VersionIn):
     content: dict[str, Any]
 
 
+class OverruleIn(VersionIn):
+    problem: str = Field(min_length=1, description="The objection as the check shows it.")
+    reason: str = Field(min_length=1, max_length=1000)
+
+
 class StepView(BaseModel):
     step: rd_lab.ResearchStep
     state: rd_lab.ResearchStepState
@@ -152,6 +157,15 @@ def approve_step(
     user: Principal = Depends(require_role("approver")),
 ) -> FolderView:
     return _view(folders.approve(folder_id, step, body.version, user.user_id))
+
+
+@router.post("/{folder_id}/check/overrule")
+def overrule_objection(
+    folder_id: str, body: OverruleIn, folders: rd_lab.ResearchFolderStore = Depends(store),
+    user: Principal = Depends(require_role("approver")),
+) -> FolderView:
+    """An objection of the check that a person finds wrong. It stays in the folder with the reason, and the report names it."""
+    return _view(folders.overrule(folder_id, body.version, body.problem, body.reason, user.user_id))
 
 
 @router.post("/{folder_id}/run", status_code=202)

@@ -20,6 +20,8 @@ from arp.domains.data_hub import company_figures
 from arp.domains.data_hub.filing_figures import FilingFigures
 from arp.domains.rd_lab.research_folder import drafts, run, studies
 from arp.domains.rd_lab.research_folder.agent import CodeFailed, Tools
+from arp.domains.rd_lab.research_folder.contents import FilingExtract
+from arp.domains.rd_lab.research_folder.filing import MOST_CHARS, passages
 from arp.domains.rd_lab.research_folder.folder import NotNow, ResearchFolder, Run, state_of
 from arp.domains.rd_lab.research_folder.store import ResearchFolderStore
 from arp.domains.rd_lab.research_folder.studies import Study, StudySearchFailed
@@ -41,10 +43,12 @@ FINDING = {"cause": "copper price", "effect": "selling price", "direction": "up"
 EFFECT = {"cause": "copper price", "line": "material_cost", "change": 30, "unit": "pct", "change_low": 20, "change_high": 40,
           "pass_through_pct": [60, 90], "start_year": 1, "end_year": None, "finding": "s1-1"}  # fmt: skip
 ANSWERS = {
-    "PlanDraft": {"plan": "Copper is a cost.", "searches": ["copper pass-through"], "counter_searches": ["copper no effect"]},
+    "PlanDraft": {"plan": "Copper is a cost.", "searches": ["copper pass-through"], "counter_searches": ["copper no effect"],
+                  "filing_words": ["copper"]},
     "SourcesDraft": {"chosen": [{"number": 1, "why": "It measures the pass-through."}, {"number": 9, "why": "There is no ninth."}]},
-    "FindingsDraft": {"findings": [FINDING, {**FINDING, "quote": "Copper is always passed on in full."}]},
-    "CaseDraft": {"revenue_growth_pct": [0], "terminal_growth_pct": 0, "wacc_pct": 8, "effects": [EFFECT], "reasons": ["No growth is assumed."]},
+    "FindingsDraft": {"findings": [FINDING, {**FINDING, "quote": "Copper is always passed on in full."}], "nothing_because": ""},
+    "CaseDraft": {"revenue_growth_pct": [0], "terminal_growth_pct": 0, "wacc_pct": 8, "effects": [EFFECT], "reasons": ["No growth is assumed."],
+                  "filing_quotes": ["Copper is 40 percent of cost."]},
     "CheckDraft": {"code": f"```python\n{PROGRAM}\n```", "objections": [], "remarks": ["One study only."],
                    "counter_evidence": [{"number": 1, "claim": "It finds no pass-through."}]},
     "ReportDraft": {"text": "Copper 30 % dearer lowers the value by 16.75 %.", "limits": ["One study only."]},
@@ -86,8 +90,11 @@ def tools(model: Model, **changes) -> Tools:
     async def figures(company):
         return FIGURES, [f"Figures of {company} from the 10-K."]
 
+    async def filing(company, words):
+        return FilingExtract(title=f"{company} 10-K", url="https://example.org/10-k", text="Copper is 40 percent of cost.") if words else None
+
     return Tools(**{"model": model, "model_name": "writer", "checker": model, "checker_name": "checker", "search": search,
-                    "figures": figures, "run_code": run_here} | changes)  # fmt: skip
+                    "figures": figures, "filing": filing, "run_code": run_here} | changes)  # fmt: skip
 
 
 @pytest.fixture
@@ -241,6 +248,89 @@ async def test_without_a_fitting_study_the_agent_says_so(store, found, answer, m
 
     folder = await go(store, asked(store), tools(Model(**answer), search=search))
     assert folder.run.state == "failed" and message in folder.run.message
+
+
+@needs_postgres
+async def test_the_annual_report_is_read_and_a_quote_it_does_not_hold_goes_back(store):  # AC-32
+    wrong = ANSWERS["CaseDraft"] | {"filing_quotes": ["Copper is 90 percent of cost."]}
+    model = Model(CaseDraft=[wrong, ANSWERS["CaseDraft"]])
+    folder = await go_to(store, asked(store), "assumptions", tools(model))
+    filing = folder.steps["assumptions"].content["cases"][0]["filing"]
+    assert (filing["title"], filing["quotes"]) == ("Cable Co 10-K", ["Copper is 40 percent of cost."])
+    first, second = model.prompts("CaseDraft")
+    checker = Model()
+    await go_to(store, folder.folder_id, "check", tools(model, checker=checker))
+    assert "Copper is 40 percent of cost." in checker.prompts("CheckDraft")[0]
+    assert '<filing title="Cable Co 10-K">\nCopper is 40 percent of cost.\n</filing>' in first
+    assert "this does not stand in the annual report: 'Copper is 90 percent of cost.'" in second
+
+    async def none(company, words):
+        return None
+
+    folder = await go_to(store, asked(store), "assumptions", tools(Model(CaseDraft=ANSWERS["CaseDraft"] | {"filing_quotes": []}), filing=none))
+    case = folder.steps["assumptions"].content["cases"][0]
+    assert case["filing"] is None and "No passage of an annual report was found for this question." in case["notes"]
+
+
+def test_passages_take_lines_with_a_word_and_numbers_first():  # AC-32
+    table = "Copper prices\nHigh\n5.80\nLow\n3.99"
+    text = f"About us\n\nWe sell cables.\n{table}\n" + "\n".join(f"Nothing {i}" for i in range(9)) + "\nEnd"
+    assert passages(text, ["copper"]) == f"We sell cables.\n{table}\nNothing 0"
+    assert passages(text, ["zinc", " "]) == "" and passages("scopper 5", ["copper"]) == ""
+    words, numbers = "copper " + "x" * 300, "copper 7 " + "y" * 300
+    long = "\n".join([words] * 100 + [numbers])
+    assert numbers in passages(long, ["copper"]) and len(passages(long, ["copper"])) <= MOST_CHARS
+
+
+@needs_postgres
+async def test_a_study_without_a_finding_is_read_twice_and_then_named(store):  # AC-33
+    empty = {"findings": [], "nothing_because": "It only announces a method."}
+    model = Model(FindingsDraft=[empty, ANSWERS["FindingsDraft"]])
+    folder = await go_to(store, asked(store), "findings", tools(model))
+    assert [f["id"] for f in folder.steps["findings"].content["findings"]] == ["s1-1"]
+    assert "It measures the pass-through." in model.prompts("FindingsDraft")[1] and drafts.SECOND_READING in model.prompts("FindingsDraft")[1]
+
+    both = Model(SourcesDraft={"chosen": [{"number": 1, "why": "a"}, {"number": 2, "why": "b"}]})
+    answers = both.complete_structured
+
+    async def reads_only_copper(*, output_model, prompt, **rest):
+        if output_model is drafts.FindingsDraft and "Tin cans" in prompt:
+            return drafts.FindingsDraft.model_validate(empty), LLMUsage()
+        return await answers(output_model=output_model, prompt=prompt, **rest)
+
+    both.complete_structured = reads_only_copper
+    folder = await go_to(store, asked(store), "findings", tools(both))
+    assert folder.steps["findings"].content["left_out"][-1] == "s2: no finding. It only announces a method."
+
+
+@needs_postgres
+async def test_a_person_overrules_an_objection_and_the_folder_goes_on(store):  # AC-34
+    objecting = ANSWERS["CheckDraft"] | {"objections": ["The range is too narrow.", "Growth is too high."]}
+    folder = await go_to(store, asked(store), "check", tools(Model(), checker=Model(CheckDraft=objecting)))
+    folder_id, version = folder.folder_id, folder.steps["check"].version
+    folder = store.overrule(folder_id, version, "Objection: The range is too narrow.", "It holds the last ten years.", "pia")
+    assert state_of(folder, "check") == "problem" and folder.steps["check"].problems == ["Objection: Growth is too high."]
+    with pytest.raises(NotNow, match="does not say this any more"):
+        store.overrule(folder_id, version, "Objection: The range is too narrow.", "again", "pia")
+
+    checker = Model()  # checked again: the decision goes along and stays
+    store.begin_run(folder_id, "ana")
+    with pytest.raises(NotNow, match="is working on this folder"):
+        store.overrule(folder_id, version, "Objection: Growth is too high.", "No.", "pia")
+    model = Model()
+    await run.run(DSN, folder_id, tools(model, checker=checker))
+    folder = store.get(folder_id)
+    assert "The range is too narrow.\n  Decision: It holds the last ten years." in checker.prompts("CheckDraft")[0]
+    assert [(o.objection, o.by) for o in folder.steps["check"].overruled] == [("The range is too narrow.", "pia")]
+    assert state_of(folder, "report") == "to_approve" and "It holds the last ten years." in model.prompts("ReportDraft")[0]
+
+
+@needs_postgres
+async def test_a_result_that_differs_cannot_be_overruled(store):  # AC-34
+    halved = ANSWERS["CheckDraft"] | {"code": PROGRAM + "\nfor row in RESULT:\n    row['value_change'] /= 2"}
+    folder = await go_to(store, asked(store), "check", tools(Model(), checker=Model(CheckDraft=halved)))
+    with pytest.raises(NotNow, match="two results that differ"):
+        store.overrule(folder.folder_id, 1, folder.steps["check"].problems[0], "Never mind.", "pia")
 
 
 def _effect(line: str, unit: str, change: float, start: int, length: int | None, passed: list[float]) -> dict:

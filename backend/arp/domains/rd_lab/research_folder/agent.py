@@ -20,6 +20,7 @@ from arp.domains.rd_lab.research_folder.contents import (
     Assumptions,
     CompanyCase,
     CounterEvidence,
+    FilingExtract,
     Finding,
     Findings,
     Question,
@@ -58,6 +59,7 @@ class Tools:
     checker_name: str
     search: Callable[[list[str]], Awaitable[list[Study]]]
     figures: Callable[[str], Awaitable[tuple[CompanyFigures, list[str]]]]  # with where they come from; raises when there are none
+    filing: Callable[[str, list[str]], Awaitable[FilingExtract | None]]  # what a company's annual report says about these words
     run_code: Callable[[str], Awaitable[Any]]  # the RESULT of Python code in the sandbox; raises CodeFailed
 
 
@@ -114,7 +116,8 @@ async def _plan(folder: ResearchFolder, tools: Tools, faults: str) -> Content:
     if not answer.plan.strip() or not answer.searches:
         raise rules.NotAccepted("the plan or the searches are empty")
     return question.model_dump(mode="json") | {
-        "plan": answer.plan, "searches": answer.searches[:6], "counter_searches": answer.counter_searches[:3]}
+        "plan": answer.plan, "searches": answer.searches[:6], "counter_searches": answer.counter_searches[:3],
+        "filing_words": answer.filing_words[:8]}
 
 
 async def _sources(folder: ResearchFolder, tools: Tools, faults: str) -> Content:
@@ -145,7 +148,9 @@ async def _findings(folder: ResearchFolder, tools: Tools, faults: str) -> Conten
     question, sources = _question(folder), rules.read(folder, "sources", Sources)
     read = await asyncio.gather(*(_read_study(question, s, tools, faults) for s in sources.sources))
     kept, left_out = [], []
-    for source, found in zip(sources.sources, read, strict=True):
+    for source, (found, nothing) in zip(sources.sources, read, strict=True):
+        if not found:
+            left_out.append(f"{source.id}: no finding. {nothing}")
         for number, draft in enumerate(found, start=1):
             name = f"{source.id}-{number}"
             try:
@@ -162,9 +167,14 @@ async def _findings(folder: ResearchFolder, tools: Tools, faults: str) -> Conten
     return Findings(findings=kept, left_out=left_out).model_dump(mode="json")
 
 
-async def _read_study(question: Question, source: Source, tools: Tools, faults: str) -> list[drafts.FindingDraft]:
+async def _read_study(question: Question, source: Source, tools: Tools, faults: str) -> tuple[list[drafts.FindingDraft], str]:
+    """The findings of one study, or why it has none. A study without one is read a second time: the person approved it for a reason."""
     prompt = f"{_asked(question)}\n\n{drafts.study_block(1, source.title, source.year, source.text)}"
-    return (await _ask(tools.model, drafts.FINDINGS, prompt, faults, drafts.FindingsDraft)).findings
+    answer = await _ask(tools.model, drafts.FINDINGS, prompt, faults, drafts.FindingsDraft)
+    if not answer.findings:
+        again = f"{prompt}\n\n{drafts.SECOND_READING}\nWhy it was chosen: {source.why or 'not said'}"
+        answer = await _ask(tools.model, drafts.FINDINGS, again, faults, drafts.FindingsDraft)
+    return answer.findings, answer.nothing_because
 
 
 async def _assumptions(folder: ResearchFolder, tools: Tools, faults: str) -> Content:
@@ -176,20 +186,26 @@ async def _assumptions(folder: ResearchFolder, tools: Tools, faults: str) -> Con
             figures, notes = given[company].figures, [f"Figures given by a person: {given[company].source}"]
         else:
             figures, notes = await tools.figures(company)
-        cases.append(await _case(folder, question, company, figures, notes, tools, faults))
+        filing = await tools.filing(company, question.filing_words) if question.filing_words else None
+        if filing is None:
+            notes = [*notes, "No passage of an annual report was found for this question."]
+        cases.append(await _case(folder, question, company, figures, notes, filing, tools, faults))
     return Assumptions(cases=cases).model_dump(mode="json")
 
 
 async def _case(
-    folder: ResearchFolder, question: Question, company: str, figures: CompanyFigures, notes: list[str], tools: Tools, faults: str,
+    folder: ResearchFolder, question: Question, company: str, figures: CompanyFigures, notes: list[str], filing: FilingExtract | None,
+    tools: Tools, faults: str,
 ) -> CompanyCase:  # fmt: skip
     prompt = (f"{_asked(question)}\n\nCompany: {company}\nFigures: {_json(figures.model_dump(exclude_none=True))}\nAbout the figures: "
-              f"{' '.join(notes)}\n\nFindings: {_json(folder.steps['findings'].content['findings'])}")
+              f"{' '.join(notes)}\n\nFindings: {_json(folder.steps['findings'].content['findings'])}"
+              f"\n\n{drafts.filing_block(filing.title, filing.text) if filing else 'No passage of an annual report was found.'}")
     answer = await _ask(tools.model, drafts.CASE, prompt, faults, drafts.CaseDraft)
     valuation = ValueCompanyRequest(
         figures=figures, revenue_growth_pct=answer.revenue_growth_pct, terminal_growth_pct=answer.terminal_growth_pct,
         wacc_pct=answer.wacc_pct, effects=[_effect(e) for e in answer.effects])
-    return CompanyCase(company=company, valuation=valuation, notes=[*notes, *(r for r in answer.reasons if r.strip())][:30])
+    return CompanyCase(company=company, valuation=valuation, notes=[*notes, *(r for r in answer.reasons if r.strip())][:30],
+                       filing=filing and filing.model_copy(update={"quotes": [q for q in answer.filing_quotes if q.strip()][:10]}))
 
 
 def _effect(draft: drafts.EffectDraft) -> CashFlowEffect:
@@ -202,8 +218,9 @@ async def _check(folder: ResearchFolder, tools: Tools, faults: str) -> Content:
     question, brief = _question(folder), check_brief(folder)
     known = {s["url"] for s in brief["sources"]["sources"]}
     against = [s for s in await tools.search(question.counter_searches) if s.url not in known] if question.counter_searches else []
-    prompt = (f"{_asked(question)}\n\nFindings: {_json(brief['findings']['findings'])}\n\nAssumptions: {_json(brief['assumptions'])}"
-              f"\n\nStudies that may speak against it:\n{_numbered(against) or 'none found'}")
+    prompt = (f"{_asked(question)}\n\nFindings: {_json(brief['findings']['findings'])}\n\nAssumptions: {_json(_without_filings(brief['assumptions']))}"
+              f"\n\n{_filings(brief['assumptions'])}"
+              f"\n\nStudies that may speak against it:\n{_numbered(against) or 'none found'}{_settled(folder)}")
     answer = await _ask(tools.checker, drafts.CHECK, prompt, faults, drafts.CheckDraft, _CHECK_TOKENS)
     cases = _json(brief["assumptions"]["cases"])
     try:
@@ -216,11 +233,25 @@ async def _check(folder: ResearchFolder, tools: Tools, faults: str) -> Content:
             "remarks": answer.remarks, "counter_evidence": [e.model_dump() for e in evidence]}
 
 
+def _without_filings(assumptions: Content) -> Content:
+    return {"cases": [{k: v for k, v in case.items() if k != "filing"} for case in assumptions["cases"]]}
+
+
+def _filings(assumptions: Content) -> str:
+    read = [case["filing"] for case in assumptions["cases"] if case.get("filing")]
+    return "\n\n".join(drafts.filing_block(f["title"], f["text"]) for f in read) or "No annual report was read."
+
+
+def _settled(folder: ResearchFolder) -> str:
+    settled = folder.steps["check"].overruled if "check" in folder.steps else []
+    lines = "\n".join(f"- {o.objection}\n  Decision: {o.reason}" for o in settled)
+    return f"\n\nA person has already decided on these objections. Do not raise them again:\n{lines}" if settled else ""
+
+
 async def _report(folder: ResearchFolder, tools: Tools, faults: str) -> Content:
-    held = {step: record.content for step, record in folder.steps.items() if step not in ("sources", "report")}
     sources = rules.read(folder, "sources", Sources).sources
     titles = "\n".join(f"{s.id}: {s.authors} ({s.year}): {s.title}" for s in sources)
-    answer = await _ask(tools.model, drafts.REPORT, f"Folder: {_json(held)}\n\nStudies:\n{titles}", faults, drafts.ReportDraft)
+    answer = await _ask(tools.model, drafts.REPORT, f"Folder: {_json(rules.held_by(folder))}\n\nStudies:\n{titles}", faults, drafts.ReportDraft)
     abstracts = [f"Read only as an abstract: {', '.join(s.id for s in sources if s.abstract_only)}."] if any(s.abstract_only for s in sources) else []
     return {"text": answer.text, "limits": [*abstracts, *answer.limits][:30]}
 

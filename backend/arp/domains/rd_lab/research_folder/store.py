@@ -62,6 +62,9 @@ class ResearchFolderStore:
     def approve(self, folder_id: str, step: Step, version: int, by: str) -> ResearchFolder:
         return self._change(folder_id, lambda folder: order.approve(folder, step, version, by, datetime.now(UTC)))
 
+    def overrule(self, folder_id: str, version: int, problem: str, reason: str, by: str) -> ResearchFolder:
+        return self._change(folder_id, lambda folder: order.overrule(folder, version, problem, reason, by, datetime.now(UTC)))
+
     def begin_run(self, folder_id: str, by: str) -> ResearchFolder:
         return self._change(folder_id, lambda folder: order.begin_run(folder, by, datetime.now(UTC)))
 

@@ -18,6 +18,8 @@
 .rs-lines li > div { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
 .rs-lines small { display: block; color: var(--arp-ink2); font-size: 13px; }
 .rs-lines small[data-missing="true"] { color: var(--arp-amber); }
+.tb-page .rs-problems { max-height: none; }
+.rs-problems button { flex: none; }
 .rs-list { display: grid; gap: 6px; max-width: 92ch; color: var(--arp-ink2); }
 .rs-list li { overflow-wrap: anywhere; }
 .rs-more summary { width: fit-content; color: var(--arp-teal); cursor: pointer; }

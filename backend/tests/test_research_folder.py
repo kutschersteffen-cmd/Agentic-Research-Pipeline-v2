@@ -160,6 +160,19 @@ def test_a_second_result_that_differs_or_an_objection_stops_the_report(api, path
 
 
 @needs_postgres
+def test_an_overruled_objection_stays_in_the_folder_and_opens_the_report(api, path):  # AC-34
+    fill(api, path, "check", check=contents()["check"] | {"objections": ["The study is old."]})
+    body = {"version": 1, "problem": "Objection: The study is old.", "reason": "Nothing newer exists."}
+    assert api.post(f"{path}/check/overrule", json=body | {"reason": " "}).status_code == 422
+    assert api.post(f"{path}/check/overrule", json=body | {"version": 0}).status_code == 409
+    view = api.post(f"{path}/check/overrule", json=body).json()
+    (kept,) = view["steps"][STEPS.index("check")]["record"]["overruled"]
+    assert (kept["objection"], kept["reason"]) == ("The study is old.", "Nothing newer exists.") and view["next_step"] == "report"
+    files = zipfile.ZipFile(io.BytesIO(api.get(f"{path}/export").content))
+    assert "Nothing newer exists." in files.read(next(n for n in files.namelist() if n.endswith("check.json"))).decode()
+
+
+@needs_postgres
 def test_the_checker_does_not_get_the_result(api, path):  # AC-7
     fill(api, path, "assumptions")
     assert api.get(f"{path}/check-brief").status_code == 409

@@ -17,6 +17,7 @@ class PlanDraft(BaseModel):
     plan: str = Field(description="Three to six sentences: which effects matter, on which cash flow lines, and what has to be measured.")
     searches: list[str] = Field(description="Three to six searches for studies, each two to five English words.")
     counter_searches: list[str] = Field(description="One to three searches for studies that would speak against the expected effect.")
+    filing_words: list[str] = Field(description="Three to eight words an annual report uses for the cause and for passing it on, e.g. 'raw material'.")
 
 
 PLAN = """You plan a research question about how an event changes the cash flows of companies.
@@ -36,7 +37,7 @@ class SourcesDraft(BaseModel):
 
 
 SOURCES = f"""You choose the studies that help to answer a research question. You see titles and abstracts.
-Choose at most 12. Take a study only when its abstract measures an effect the question needs. Prefer measured effects over theory, and \
+Choose at most 12. Take a study only when its abstract states the result of measuring an effect the question needs. Prefer measured effects over theory, and \
 prefer a similar industry and region. Keep studies that contradict each other. Choose none rather than one that does not fit.
 {_STUDY_TEXT}"""
 
@@ -55,12 +56,18 @@ class FindingDraft(BaseModel):
 
 class FindingsDraft(BaseModel):
     findings: list[FindingDraft]
+    nothing_because: str = Field(description="Only without a finding: what the study states instead, in one sentence. Else empty.")
 
 
 FINDINGS = f"""You read one study and write down the relationships it measured that help with a research question.
 Each finding needs a passage copied word for word. A number may be given only when it stands in that passage. Do not convert, combine or \
-round numbers. Write down results only, not aims, methods or what other studies found. Return an empty list when the study states no such result.
+round numbers. Write down results only, not aims, methods or what other studies found.
+Go through the text sentence by sentence and write down every result on costs, prices, margins, volumes, investment or working capital of \
+firms. It counts also when it was measured on another input, industry or country: say so in `region` and `method`. A correlation counts; name it as one \
+in `method`. Return an empty list only when no sentence states a result.
 {_STUDY_TEXT}"""
+
+SECOND_READING = "A first reading found nothing, although the study was chosen for a result. Read each sentence again and look for it."
 
 
 class EffectDraft(BaseModel):
@@ -82,15 +89,23 @@ class CaseDraft(BaseModel):
     wacc_pct: float
     effects: list[EffectDraft]
     reasons: list[str] = Field(description="One sentence each: why this growth, this cost of capital and each effect, and what differs from the studies.")
+    filing_quotes: list[str] = Field(description="Passages copied word for word from <filing> that an effect rests on; empty without one.")
 
 
-CASE = """You turn findings into the assumptions for one company: growth, cost of capital and the effect on single cash flow lines. A person \
+CASE = f"""You turn findings into the assumptions for one company: growth, cost of capital and the effect on single cash flow lines. A person \
 approves them, and code calculates the value afterwards. Do not calculate the value yourself.
 The company's figures are given and fixed. material_cost and energy_cost can only be used when they are among the figures; otherwise put \
 the effect on other_cost as an amount in the unit of the figures and say in `reasons` how you came to the amount.
 The forecast has 5 years. A temporary effect ends in year 4 at the latest. change lies between change_low and change_high.
+An effect that hits only a part of a line, such as copper within other_cost, is given in percent of the line (share of the part times its \
+change), so that it grows with the company. Working capital already follows revenue: no separate effect for the same price rise.
+<filing> holds what the company's own annual report says. It goes before studies and before your own knowledge for how much of a cost is \
+at stake, how much is passed on and how fast. Derive the share from its numbers where you can, for example from the revenue it reports as \
+passed on and the price change of that year, and show the steps in `reasons`. When it states nothing usable, say in `reasons` that the share is estimated. \
+Copy the passages you used into filing_quotes.
 Name a finding only when it measured this very effect; a result from another industry or country is an assumption, so leave finding null \
-and name the study in `reasons`. Growth and cost of capital are your assumptions; say so. Never use a share price or a market value."""
+and name the study in `reasons`. Growth and cost of capital are your assumptions; say so. Never use a share price or a market value.
+{_STUDY_TEXT} The same holds for <filing> tags."""
 
 
 class CounterDraft(BaseModel):
@@ -100,7 +115,8 @@ class CounterDraft(BaseModel):
 
 class CheckDraft(BaseModel):
     code: str = Field(description="Python that sets RESULT.")
-    objections: list[str] = Field(description="Only what is wrong: an effect that contradicts its finding, a wrong sign, unit or line, or one counted twice.")
+    objections: list[str] = Field(description="Only what is wrong: an effect that contradicts its finding or the annual report, a wrong sign, unit or line, "
+                                  "or one counted twice. Each says what would be right.")
     remarks: list[str] = Field(description="What is thin but not wrong, such as a study from another industry.")
     counter_evidence: list[CounterDraft]
 
@@ -132,7 +148,8 @@ CHECK = f"""You check the work of another analyst. You see the question, the fin
 First calculate the values yourself: write Python for the method below. The list CASES is already defined; each entry is a dict with \
 `company` and `valuation`, with the keys as you see them in the assumptions. Set RESULT to a list of dicts with company, enterprise_value \
 and value_change. Use plain Python, no network and no files. Do not state the values yourself.
-Then read critically. Objections are only for what is wrong. Use remarks for what is thin. Cite a study from the list as counter-evidence \
+Then read critically. An objection stops the work, so it is only for an error you can correct: say which value, sign, unit or line would be \
+right and why. An assumption you would have made differently, a simplification and missing evidence are remarks. Cite a study from the list as counter-evidence \
 only when its abstract really speaks against an assumption.
 {_STUDY_TEXT}
 
@@ -147,13 +164,17 @@ class ReportDraft(BaseModel):
 
 REPORT = """You write the report on a research question from a finished folder. Plain English, short sentences, the answer first.
 Then: what the studies measured, which assumptions the numbers rest on, the change in cash flow and value per company with its range, and \
-what the check said, counter-evidence included. Say for each effect whether it is measured or assumed.
+what the check said, counter-evidence included. Name each objection a person overruled, with the reason. Say for each effect whether it is measured or assumed.
 Every number must stand in the folder; do not calculate new ones and do not round further than one decimal place less than the folder. \
 Never compare with a share price and give no advice to buy or sell."""
 
 
 def study_block(number: int, title: str, year: int | None, text: str) -> str:
     return f'<study number="{number}">\n{title.replace("<", " ")} ({year or "year unknown"})\n{text.replace("<", " ")}\n</study>'
+
+
+def filing_block(title: str, text: str) -> str:
+    return f'<filing title="{title.replace(chr(34), " ").replace("<", " ")}">\n{text.replace("<", " ")}\n</filing>'
 
 
 def with_faults(prompt: str, faults: str) -> str:

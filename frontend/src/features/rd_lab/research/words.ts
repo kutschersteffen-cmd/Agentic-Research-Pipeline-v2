@@ -10,6 +10,9 @@ export const isStep = (text: string | undefined): text is Step => STEPS.some(([i
 const ROOT = "#/research";
 export const folderHref = (folderId: string, step?: Step): string => `${ROOT}/${encodeURIComponent(folderId)}${step ? `/${step}` : ""}`;
 
+/** How a problem of the check starts that a person may overrule; a value that differs is none. */
+export const OBJECTION = "Objection: ";
+
 export type Tone = "good" | "warn" | "bad" | "run";
 /** What a folder says in the list. `needsYou`: it does not go on without a person. */
 export function folderState(folder: FolderLine): { text: string; tone?: Tone; needsYou: boolean } {

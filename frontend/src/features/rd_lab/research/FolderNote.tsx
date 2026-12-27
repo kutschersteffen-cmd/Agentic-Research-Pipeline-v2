@@ -6,7 +6,7 @@ import { Failure, Note, useRights } from "../../../pages/theme-builder/parts";
 import { approve, exportFolder, giveFigures, startAgent, useFolderAction } from "./api";
 import { contentOf, stepOf, type FolderView, type Step } from "./contents";
 import { FiguresWindow } from "./FiguresWindow";
-import { folderHref, stepName } from "./words";
+import { folderHref, OBJECTION, stepName } from "./words";
 
 const WORK: Record<Step, string> = {
   question: "The agent writes the plan and the searches", sources: "The agent searches studies and reads their abstracts", findings: "The agent reads the studies, one by one",
@@ -60,7 +60,7 @@ export function FolderNote({ folder, shown, unsaved }: { folder: FolderView; sho
   if (state === "problem") return (
     <>
       <Note tone="warn" action={<div className="tb-actions">{link("check", "Open check")}{link("assumptions", "Open assumptions")}{go("Check again", true)}</div>}>
-        <strong>The check found something</strong><p>Correct the assumptions, or let the second model check again.</p>
+        <strong>The check found something</strong><p>Correct the assumptions, let the second model check again{mayApprove(null) && stepOf(folder, "check").record?.problems?.some((p) => p.startsWith(OBJECTION)) ? ", or overrule an objection that does not hold" : ""}.</p>
       </Note>
       <Failure of={run.error} />
     </>

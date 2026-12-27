@@ -33,6 +33,7 @@ class Question(_Content):
     plan: str = Field(default="", max_length=4000, description="Leave it empty and the agent writes it, with the searches.")
     searches: list[Name] = Field(default_factory=list, max_length=6)
     counter_searches: list[Name] = Field(default_factory=list, max_length=3, description="For the check: what would speak against it.")
+    filing_words: list[Name] = Field(default_factory=list, max_length=8, description="What the agent looks up in a company's annual report.")
 
 
 class Source(_Content):
@@ -71,12 +72,22 @@ class Findings(_Content):
     left_out: list[str] = Field(default_factory=list, max_length=300, description="Findings of the agent that broke a rule, with the reason.")
 
 
+class FilingExtract(_Content):
+    """What the company's own annual report says about the question, word for word."""
+
+    title: Name
+    url: str = Field(pattern=r"^https?://", max_length=1000)
+    text: str = Field(min_length=1, max_length=40_000, description="The passages the agent read. Quotes are checked against them.")
+    quotes: list[Text] = Field(default_factory=list, max_length=10, description="The sentences the assumptions rest on.")
+
+
 class CompanyCase(_Content):
     """One company's figures and effects. An effect marked `evidence` names the finding's id as its `source`."""
 
     company: Name
     valuation: ValueCompanyRequest
     notes: list[Text] = Field(default_factory=list, max_length=30, description="Where the figures come from and why these rates.")
+    filing: FilingExtract | None = None
 
 
 class Assumptions(_Content):

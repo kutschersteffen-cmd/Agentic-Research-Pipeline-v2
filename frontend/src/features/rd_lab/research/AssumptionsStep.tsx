@@ -97,6 +97,13 @@ export function AssumptionsStep({ folder, canEdit, onUnsaved }: StepProps & { on
         </section>
       </div>
       {one.notes.length > 0 && <section className="tb-section"><h3>Where the figures come from and why these rates</h3><ul className="rs-list">{one.notes.map((n, i) => <li key={i}>{n}</li>)}</ul></section>}
+      {one.filing && (
+        <section className="tb-section">
+          <h3>From the annual report</h3>
+          {one.filing.quotes.length > 0 ? one.filing.quotes.map((q, i) => <blockquote key={i} className="rs-paper">{q}</blockquote>) : <p>The agent read it and found nothing to rest an effect on.</p>}
+          <p><a href={one.filing.url} target="_blank" rel="noreferrer">Open {one.filing.title}</a></p>
+        </section>
+      )}
       {effect && (
         <DetailPanel title={effect.cause} onClose={close}>
           {finding ? <FindingDetail finding={finding} folder={folder} /> : <p>No study in this folder measured this effect. It is an assumption.</p>}

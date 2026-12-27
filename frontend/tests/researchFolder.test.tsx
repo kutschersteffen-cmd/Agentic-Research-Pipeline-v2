@@ -264,6 +264,43 @@ describe("a folder", () => {
     expect(screen.getByRole("link", { name: "Open assumptions" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Check again" })).toBeTruthy();
   });
+  it("lets an approver overrule an objection with a reason, and never a result that differs", async () => { // AC-34, AC-35
+    const objection = "Objection: The range is too narrow.", differs = "Cable Co: change in value -157.0 here, -100.0 in the check";
+    answers[`POST ${ONE}/check/overrule`] = folder("report", "empty");
+    answers[`POST ${ONE}/run`] = folder("report", "empty", { run: running("report") });
+    show(folder("check", "problem", {}, [objection, differs]));
+    expect(await screen.findAllByRole("button", { name: "Overrule" })).toHaveLength(1);
+    cleanup();
+    show(folder("check", "problem", {}, [objection]));
+    await press("Overrule");
+    const box = within(await screen.findByRole("dialog"));
+    const send = box.getByRole("button", { name: "Overrule and continue" }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    fireEvent.change(box.getByLabelText("Why it does not hold"), { target: { value: " It holds ten years. " } });
+    fireEvent.click(send);
+    expect(await sent(`POST ${ONE}/check/overrule`)).toEqual({ version: 1, problem: objection, reason: "It holds ten years." });
+    await sent(`POST ${ONE}/run`);
+    cleanup();
+    setMe({ user_id: "ana", name: "Ana", role: "analyst", approves_own: false } as never);
+    show(folder("check", "problem", {}, [objection]));
+    expect(await screen.findByText(objection)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Overrule" })).toBeNull();
+  });
+  it("shows what was overruled, by whom and why", async () => { // AC-35
+    const view = folder("report", "to_approve");
+    view.steps.find((s) => s.step === "check")!.record!.overruled = [{ objection: "The range is too narrow.", reason: "It holds ten years.", by: "pia", at: "2026-12-27T11:00:00Z" }];
+    show(view, "check");
+    expect(await screen.findByRole("heading", { name: "Overruled by a person" })).toBeTruthy();
+    expect(screen.getByText(/^pia, .*: It holds ten years\.$/)).toBeTruthy();
+  });
+  it("shows what the annual report says and links it", async () => { // AC-35
+    const view = folder("assumptions", "to_approve");
+    const filing = { title: "Cable Co 10-K", url: "https://example.org/10-k", text: "Copper is 40 percent of cost.", quotes: ["Copper is 40 percent of cost."] };
+    view.steps.find((s) => s.step === "assumptions")!.record!.content = { cases: [{ ...CASE, filing }] } as never;
+    show(view);
+    expect(await screen.findByText("Copper is 40 percent of cost.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Cable Co 10-K" }).getAttribute("href")).toBe("https://example.org/10-k");
+  });
   it("marks the steps in the left pane and an unknown folder says so", async () => {
     show(folder("sources", "to_approve"));
     expect(await screen.findByRole("link", { name: "Sources, waits for approval" })).toBeTruthy();

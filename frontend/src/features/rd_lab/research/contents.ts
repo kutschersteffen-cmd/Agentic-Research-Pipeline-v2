@@ -12,13 +12,13 @@ type Valuation = Schemas["ValueCompanyRequest"];
 export type Valued = Schemas["ValueCompanyResponse"];
 
 // What each step holds: the shapes of backend `arp/domains/rd_lab/research_folder/contents.py`. The API sends a step's content as a plain object.
-export type Question = { question: string; companies: string[]; figures: GivenFigures[]; plan: string; searches: string[]; counter_searches: string[] };
+export type Question = { question: string; companies: string[]; figures: GivenFigures[]; plan: string; searches: string[]; counter_searches: string[]; filing_words?: string[] };
 export type Source = { id: string; title: string; authors: string; year: number | null; url: string; text: string; abstract_only: boolean; why: string };
 export type Finding = {
   id: string; source_id: string; cause: string; effect: string; direction: "up" | "down" | "none" | "mixed"; size: number | null; unit: string;
   method: string; period: string; region: string; quote: string;
 };
-export type CompanyCase = { company: string; valuation: Valuation; notes: string[] };
+export type CompanyCase = { company: string; valuation: Valuation; notes: string[]; filing?: { title: string; url: string; text: string; quotes: string[] } | null };
 export type Contents = {
   question: Question;
   sources: { sources: Source[] };

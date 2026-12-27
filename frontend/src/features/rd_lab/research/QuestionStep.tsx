@@ -27,6 +27,7 @@ export function QuestionStep({ folder, canEdit }: StepProps) {
         {question.plan && <><dt>Plan</dt><dd>{question.plan}</dd></>}
         {question.searches.length > 0 && <><dt>Searches</dt><dd>{question.searches.join(" · ")}</dd></>}
         {question.counter_searches.length > 0 && <><dt>Searches for the opposite</dt><dd>{question.counter_searches.join(" · ")}</dd></>}
+        {!!question.filing_words?.length && <><dt>Looked up in annual reports</dt><dd>{question.filing_words.join(" · ")}</dd></>}
       </dl>
       {canEdit && <div className="tb-actions"><button type="button" className="secondary" onClick={() => setEditing(true)}><Icon name="Edit" />Change question</button></div>}
     </>

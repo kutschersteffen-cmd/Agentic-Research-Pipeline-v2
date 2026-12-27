@@ -11280,6 +11280,36 @@
     "title": "FolderView",
     "type": "object"
    },
+   "OverruleIn": {
+    "additionalProperties": false,
+    "properties": {
+     "problem": {
+      "description": "The objection as the check shows it.",
+      "minLength": 1,
+      "title": "Problem",
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     },
+     "version": {
+      "description": "0 for a step that is still empty.",
+      "minimum": 0.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "problem",
+     "reason"
+    ],
+    "title": "OverruleIn",
+    "type": "object"
+   },
    "StepIn": {
     "additionalProperties": false,
     "properties": {
@@ -43018,6 +43048,36 @@
     "title": "Approval",
     "type": "object"
    },
+   "Overruled": {
+    "description": "An objection of the check that a person found wrong or unimportant.",
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "objection": {
+      "title": "Objection",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "objection",
+     "reason",
+     "by",
+     "at"
+    ],
+    "title": "Overruled",
+    "type": "object"
+   },
    "Run": {
     "description": "The agent's last run. It stops at an approval, at a problem or at the end; `message` says why.",
     "properties": {
@@ -43107,6 +43167,14 @@
       "additionalProperties": true,
       "title": "Content",
       "type": "object"
+     },
+     "overruled": {
+      "description": "Only on the check; a later check keeps them.",
+      "items": {
+       "$ref": "#/components/schemas/Overruled"
+      },
+      "title": "Overruled",
+      "type": "array"
      },
      "problems": {
       "items": {
@@ -111414,6 +111482,59 @@
      }
     },
     "summary": "Check Brief",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/check/overrule": {
+   "post": {
+    "description": "An objection of the check that a person finds wrong. It stays in the folder with the reason, and the report names it.",
+    "operationId": "overrule_objection_api_research_folders__folder_id__check_overrule_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OverruleIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Overrule Objection",
     "tags": [
      "research-folders"
     ]

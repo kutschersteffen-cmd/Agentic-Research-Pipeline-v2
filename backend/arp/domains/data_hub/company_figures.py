@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import NamedTuple
 
 from sqlalchemy import select
 
@@ -11,7 +12,9 @@ from arp.db.models import CompanyIdentifier
 from arp.db.session import transaction
 from arp.domains.data_hub.filing_figures import FilingFigures, filing_figures
 from arp.domains.data_hub.semantic.resolver import PostgresEntityResolver
+from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
+from arp.schemas.common import CompanyRef, DocType
 
 _YEARS_BACK = 2
 
@@ -34,6 +37,20 @@ async def newest_filing_figures(dsn: str, facts: XbrlFactSource, company: str, t
             newest = found
     detail = f"its report for {newest.fiscal_year} does not state {', '.join(newest.missing)}" if newest else "there is no annual report"
     raise NoFigures(f"No figures for {company}: {detail}.")
+
+
+class AnnualReport(NamedTuple):
+    title: str
+    url: str
+    text: str
+
+
+async def newest_annual_report(dsn: str, filings: EdgarDocumentSource, company: str) -> AnnualReport | None:
+    """The text of the newest annual report at the SEC; None when it has none. Raises NoFigures for a company ARP cannot place there,
+    and httpx.HTTPError when a report is listed but does not load."""
+    number = _sec_number(dsn, company)
+    found = await filings.fetch(CompanyRef(company_id=f"cik-{number}", name=company, cik=number), [DocType.ANNUAL_REPORT_10K], strict=True)
+    return next((AnnualReport(d.title, d.source_url, d.full_text) for d in found if d.source_url), None)
 
 
 def _sec_number(dsn: str, company: str) -> str:
