@@ -44,6 +44,22 @@ export const PAGE_ICONS: Partial<Record<string, IconName>> = {
   "All companies": "Company", Presentations: "Analytics", "RFP answers": "Letter", "Standard reports": "Report", "Background agents": "Refresh",
 };
 
+/** The pages of each left pane, from the top down. A page takes its colour from its place, so neighbours always differ. */
+const PANE_PAGES = [
+  ["Overview", "Companies", "Extraction Profile", "Check", "Progress", "Review", "Results", "Inspector", "Open reviews", "Run history", "Research Desk"],
+  ["Overview", "Themes & Radar"],
+  ["Today", "Companies", "Engagements", "VOICE influence", "Outlook & Tracker", "Reports", "Standards", "Proxy Desk", "Review Queue", "Settings"],
+  ["Reference Library", "Schema Workbench", "Transition Barriers", "Plan Assessments", "Benchmarks"],
+  ["Overview", "Feeds", "Security Master", "Release", "Data Library"],
+  ["Portfolios", "Portfolio Analytics", "Alerts & Rules"],
+  ["All companies"],
+  ["Presentations", "RFP answers", "Standard reports", "Background agents"],
+];
+const HUES = ["violet", "sea", "plum", "moss", "slate"];
+const PAGE_HUES = new Map(PANE_PAGES.flatMap((pages) => pages.map((page, i) => [page, HUES[i % HUES.length]] as const)));
+/** The colour of a page's icon in a left pane, as a CSS variable. */
+export const pageColor = (page: string): string | undefined => PAGE_HUES.has(page) ? `var(--page-${PAGE_HUES.get(page)})` : undefined;
+
 /** The kind of a run, by its type. */
 export const RUN_ICONS: Partial<Record<string, IconName>> = {
   extraction: "Source", discovery: "Search", theme: "Theme", emerging_themes: "Theme", transition_plan: "Transition", transition_barrier_refresh: "Exclude",

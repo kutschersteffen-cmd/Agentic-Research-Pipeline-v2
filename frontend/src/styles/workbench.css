@@ -35,9 +35,9 @@
 .wb-spot .wb-label { flex: none; }
 .wb-spot .wb-count { position: absolute; top: 2px; right: 10px; min-width: 16px; padding: 0 3px; font-size: 10px; line-height: 16px; }
 .wb-icon { position: relative; display: grid; flex: none; place-items: center; width: 20px; height: 20px; }
-/* What waits (amber) or runs (blue): a dot on the workspace's icon. The ring keeps it apart from the icon's lines. */
-.wb-rail a[data-state] .wb-icon::after { content: ""; position: absolute; top: -1px; right: -3px; width: 7px; height: 7px; border: 2px solid var(--arp-rail); border-radius: 50%; background: var(--arp-run); }
-.wb-rail a[data-state="waiting"] .wb-icon::after { background: var(--arp-amber); }
+/* What waits (amber) or runs (blue): a dot on the icon of a workspace or a page. The ring keeps it apart from the icon's lines. */
+a[data-state] :is(.wb-icon, .wb-page-icon)::after { content: ""; box-sizing: content-box; position: absolute; top: -1px; right: -3px; width: 7px; height: 7px; border: 2px solid var(--arp-rail); border-radius: 50%; background: var(--arp-run); }
+a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--arp-amber); }
 .wb-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-rail hr { width: 100%; height: 0; margin: 6px 0; border: 0; border-top: 1px solid var(--arp-line); }
 .wb-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--arp-amber); color: var(--arp-ground); font: 600 11px/18px var(--font-mono); text-align: center; }
@@ -113,9 +113,10 @@
 .wb-list li a { gap: 8px; }
 .wb-list a > .icon { margin-right: 0; }
 .wb-list a:not([aria-current]) .icon { color: var(--arp-ink3); }
-/* The icon of a page takes the same colours. */
-.wb-list a[data-state="running"] .icon { color: var(--arp-run); }
-.wb-list a[data-state="waiting"] .icon { color: var(--arp-amber); }
+/* The icon of a page keeps the page's own colour, open or not. */
+.wb-page-icon { position: relative; display: inline-grid; flex: none; }
+.wb-list a .wb-page-icon .icon { margin-right: 0; color: inherit; }
+.ag-pd-left .wb-page-icon { margin-right: 6px; vertical-align: -3px; } /* there the icon stands in the line of text */
 .wb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
 /* The scope is one switch like the others (.seg); the radios stay under it for the keyboard. */
 .co-scope label { position: relative; }

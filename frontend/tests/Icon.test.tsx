@@ -2,7 +2,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Icon, PageIcon, RunIcon } from "../src/components/Icon";
 import { StatusPill } from "../src/components/StatusPill";
-import { taskIcon } from "../src/lib/icons";
+import { PAGE_ICONS, pageColor, taskIcon } from "../src/lib/icons";
+import { sidebarGroupsFor } from "../src/lib/sidebar";
+import { WORKSPACES } from "../src/lib/processes";
 
 afterEach(cleanup);
 
@@ -16,6 +18,15 @@ describe("Icon", () => {
   it("draws nothing for a page or a run type without an icon", () => {
     const { container } = render(<><PageIcon page="No such page" /><RunIcon type="no_such_type" /></>);
     expect(container.innerHTML).toBe("");
+  });
+
+  it("has a colour for every page with an icon in a workspace pane, never the one of the page above", () => {
+    for (const w of WORKSPACES) {
+      const pages = sidebarGroupsFor(w).flatMap((g) => g.links.map(([, label]) => label)).filter((label) => PAGE_ICONS[label] && !(w.id === "rdLab" && label === "Companies"));
+      const colors = pages.map(pageColor);
+      expect(colors.every(Boolean), `${w.name}: ${pages.filter((page) => !pageColor(page))}`).toBe(true);
+      colors.slice(1).forEach((color, i) => expect(color, `${w.name}, ${pages[i + 1]}`).not.toBe(colors[i]));
+    }
   });
 
   it("shows a status with its icon, or with the square alone when it has none", () => {

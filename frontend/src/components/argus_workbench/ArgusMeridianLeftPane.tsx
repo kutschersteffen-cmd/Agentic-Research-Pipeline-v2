@@ -1,4 +1,4 @@
-import { PageIcon } from "../Icon";
+import { PageIcon, PaneIcon } from "../Icon";
 import { useQuery } from "@tanstack/react-query";
 import { flowStepOf } from "../../lib/argusFlow";
 import { PROJECT_IDS, PROJECT_NAMES, projectHref, projectsQuery } from "../../lib/argusProjects";
@@ -46,7 +46,7 @@ function Row({ to, name, count, current, sub = false, state }: { to: string | nu
   return (
     <li>
       <a className="ag-nav-link" href={to} {...(state && stateProps(state))} {...(count != null && { title: undefined })} aria-current={current ? "page" : undefined}>
-        <span>{!sub && <PageIcon page={name} />}{name}</span>
+        <span>{!sub && <PaneIcon page={name} />}{name}</span>
         {count ? <>{" "}<span className="ag-nav-count">{count.toLocaleString("en-US")}</span></> : null}
       </a>
     </li>
