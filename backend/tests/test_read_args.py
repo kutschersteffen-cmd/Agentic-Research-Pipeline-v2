@@ -208,3 +208,25 @@ def test_the_router_prompt_says_names_work_and_shows_enum_values():  # AC-14, AC
 def test_the_router_prompt_names_the_holdings_filters(later):
     assert ('"filters":{"type":"object","keys":["portfolio_id","company_id","sector","country","currency","asset_class"],'
             '"values":"string or list of strings"}') in system_prompt(False, later=later)
+
+
+def test_a_short_name_never_becomes_another_company(pg):
+    apple, eon = _company("Apple Inc.", "AAPL"), _company("E.ON SE", "EOAN")
+    for name, uid in (("Apple Hospitality REIT, Inc.", "APLE"), ("EON Resources Inc.", "EONR"), ("Equus Total Return, Inc.", "EQS"),
+                      ("DELTA AIR LINES", "DAL"), ("DELTA ELECTRONICS", "DELTA_TW")):
+        _company(name, uid)
+    assert companies("Apple", "EON", "apple inc") == [apple, eon, apple]
+    with pytest.raises(ReadArgError, match='Which company do you mean by "Total"[?] Equus Total Return'):
+        companies("Total")
+    with pytest.raises(ReadArgError, match='Which company do you mean by "Delta"[?] DELTA AIR LINES, DELTA ELECTRONICS'):
+        companies("Delta")
+
+
+def test_two_companies_of_one_name_ask_unless_the_legal_form_is_typed(pg):
+    german, _indian = _company("SIEMENS N AG", "SIE"), _company("SIEMENS LTD", "SIEM_IN")
+    for name, uid in (("PORSCHE AUTOMOBIL HOLDING PREF", "PAH3"), ("DR ING HC F PORSCHE PRF AG", "P911")):
+        _company(name, uid)
+    assert companies("Siemens AG") == [german]
+    for name in ("Siemens", "Porsche"):
+        with pytest.raises(ReadArgError, match=f'Which company do you mean by "{name}"'):
+            companies(name)

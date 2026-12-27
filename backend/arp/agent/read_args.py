@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from arp.config import Settings
 from arp.core.auth import Principal
+from arp.core.company_names import NameFit, alias_isin, fit, has_legal_form, words
 from arp.db.postgres_models import PortfolioModel
 from arp.db.session import transaction
 from arp.db.strata_dataset import shown_ids, stored_args
@@ -121,11 +122,49 @@ def _entity_id(value: str, kind: str, label: str) -> str:
 
 
 def _company_id(value: str) -> str:
+    """The company a name means: an exact name or identifier, the only one whose name is the typed one without its legal
+    form, or the only one whose name starts with it. Anything else asks, with the best fitting names first."""
     try:
         check_company_ids([value])
         return value
     except UnresolvedEntityReference:
-        return _entity_id(value, "company", "company")
+        pass
+    if not value.strip():
+        raise ReadArgError(f'No company matches "{value}".')
+    alias = alias_isin(value)
+    found = resolve_entities(ResolveEntitiesRequest(query=f"ISIN:{alias}" if alias else value, kind="company", limit=_LOOKUP_LIMIT))
+    if found.status == "not_found" and _WORDS.search(value):  # accents and umlauts written out differently
+        found = resolve_entities(ResolveEntitiesRequest(query=_longest_word(value), kind="company", limit=_LOOKUP_LIMIT))
+    typed_id = [c for c in found.candidates if c.match_reason.startswith("identifier")]
+    if found.status == "exact" and (alias or not typed_id):
+        return found.candidates[0].id
+    fits = {c.id: fit(value, c.name) for c in found.candidates}
+    settled = _settled(value, {c.id: c.name for c in found.candidates}, fits)
+    if settled:
+        return settled
+    if found.status == "exact":
+        return found.candidates[0].id
+    near = sorted((c for c in found.candidates if fits[c.id] < NameFit.LETTERS), key=lambda c: fits[c.id])
+    if not near:
+        raise ReadArgError(f'No company matches "{value}".')
+    raise ReadArgError(f'Which company do you mean by "{value}"? {", ".join(c.name for c in near[:SIMILAR_LIMIT])}')
+
+
+def _settled(value: str, names: dict[str, str], fits: dict[str, NameFit]) -> str | None:
+    """The one company `value` can mean, None when the person has to choose."""
+    levels = {level: [i for i, f in fits.items() if f == level] for level in NameFit}
+    best = levels[NameFit.LEGAL_NAME]
+    if levels[NameFit.REGISTERED_SHARE]:
+        best = best + levels[NameFit.REGISTERED_SHARE] + levels[NameFit.LEADING_WORDS]
+    elif not best and not levels[NameFit.INNER_WORDS]:  # "Porsche": PORSCHE AUTOMOBIL HOLDING or DR ING HC F PORSCHE
+        best = levels[NameFit.LEADING_WORDS]
+    if len(best) > 1 and has_legal_form(value):  # a typed legal form decides: "Siemens AG" is not SIEMENS LTD
+        best = [i for i in best if fits[i] < NameFit.LEADING_WORDS and set(words(value)) <= set(words(names[i]))]
+    return best[0] if len(best) == 1 else None
+
+
+def _longest_word(value: str) -> str:
+    return max(words(value), key=len)
 
 
 def _portfolio_id(value: str) -> str:
