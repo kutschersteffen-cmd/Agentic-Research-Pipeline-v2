@@ -8,8 +8,7 @@ const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const bar = () => read("../src/components/workbench/Rail.tsx");
 
 test("sp_ac3b_search_is_named_with_its_shortcut", () => {
-  assert.ok(bar().includes('aria-label="Search"'));
-  assert.ok(bar().includes('title="Search or ask (Ctrl K)"'));
+  assert.match(bar(), /title="Search or ask \(Ctrl K\)"[^\n]*\n[^\n]*<\/span>Search\n/); // its text names it, under More
 });
 test("sp_ac5_same_badge_source", () => {
   // One count: the rail's Inbox count is the number of tasks the Inbox lists under `For you`, from the same read.

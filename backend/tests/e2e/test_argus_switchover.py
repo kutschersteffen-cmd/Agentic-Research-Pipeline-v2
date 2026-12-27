@@ -7,6 +7,7 @@ import pytest
 from playwright.sync_api import expect
 
 from arp.config import Settings
+from tests.e2e.test_app_smoke import from_more
 
 URL = os.environ.get("ARP_E2E_URL")
 API = os.environ.get("ARP_E2E_API_URL", "http://127.0.0.1:8000")  # the stack's API (e2e_stack.sh)
@@ -164,7 +165,7 @@ def test_stored_runs_open_from_run_history_with_the_same_counts(page, old_runs):
         assert f"{results}/{results}" in cells, (run_type, cells)
         if reviews:
             if not page.locator("aside.ctx-panel").count():
-                page.get_by_role("button", name="Panel").click()  # the selected run's Run tab links to its review items
+                from_more(page, "button", "Panel")  # the selected run's Run tab links to its review items
             page.locator("aside.ctx-panel").get_by_role("link", name=re.compile(r"\d+ to review")).click()
             if run_type in ("extraction", "transition_plan"):  # their review is the Argus Review of that run (the old Needs you list is the Inbox now)
                 page.wait_for_url(f"**/#/argus/review/{run_id}")

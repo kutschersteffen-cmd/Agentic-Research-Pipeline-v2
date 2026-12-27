@@ -1,152 +1,86 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useAway } from "../../lib/useAway";
-import { WORKSPACES, type WorkspaceId } from "../../lib/processes";
+import { useEffect, useRef, useState } from "react";
 import { useMe, useReviewer } from "../../lib/reviewer";
 import { useTheme } from "../../lib/theme";
-import { RAIL_OBJECTS, RAIL_WORKSPACES, WORKSPACE_ICON, areaOf, workspaceHref, type AreaId } from "../../lib/workbench";
-import { ArpLockup } from "../ArpLockup";
+import { useAway } from "../../lib/useAway";
+import { RAIL_OBJECTS, RAIL_WORKSPACES, areaOf } from "../../lib/workbench";
 import { LineIcon } from "../LineIcon";
 import { OrbMark } from "../OrbMark";
-import { ReviewerField } from "../ReviewerField";
-import { SignedInAs } from "../SignedInAs";
+import { PhoneBar } from "./PhoneBar";
+import { AccountPopover, ObjectLink, WorkspaceLink, type RailProps } from "./railParts";
 
-/** The areas a phone's bar shows itself; its Menu button holds the others. */
-const ON_BAR: AreaId[] = ["home", "inbox"];
-
-/** Top-level navigation rail: ARP logo, research objects, and workspaces (labels always visible by default;
- * workspace screens live in the dedicated Left Panel). Collapses to a 56 px icon rail on demand. */
-export function Rail({
-  hash,
-  inbox,
-  onSearch,
-  onAsk,
-  askShown = false,
-  panelShown,
-  onPanel,
-  leftShown,
-  onToggleLeft,
-  compact = false,
-  onToggleCompact,
-}: {
-  hash: string;
-  search?: string;
-  inbox: number | null;
-  onSearch: () => void;
-  onAsk?: () => void;
-  askShown?: boolean;
-  panelShown: boolean;
-  onPanel: () => void;
-  leftShown?: boolean;
-  onToggleLeft?: () => void;
-  compact?: boolean;
-  onToggleCompact?: () => void;
-}) {
-  const area = areaOf(hash);
+/** The main navigation: a narrow rail with the five workspaces, each with its name under its icon, and More for everything else
+ * (Steffen 2026-12-27). A phone gets a bar at the bottom instead. */
+export function Rail({ phone = false, ...props }: RailProps & { phone?: boolean }) {
   const me = useMe();
   const [reviewer, setReviewer] = useReviewer();
-  const [, toggleTheme] = useTheme();
-  const [account, setAccount] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const popover = useRef<HTMLDivElement>(null);
-  const menuBox = useRef<HTMLDivElement>(null);
-  useAway(menu, menuBox, setMenu);
-  useAway(account, popover, setAccount);
   // Signed in, the verified name is the reviewer: flows that still send the typed name (voting) record it.
   useEffect(() => {
     if (me && reviewer !== me.name) setReviewer(me.name);
   }, [me, reviewer, setReviewer]);
 
-  const link = (id: AreaId, name: string, href: string, icon: ReactNode, count?: number | null) => (
-    <div key={id} className="wb-nav-item" data-area={id}>
-      <a href={href} aria-label={count ? `${name} ${count}` : name} title={name} aria-current={area === id ? "page" : undefined}>
-        <span className="wb-icon">{icon}</span>
-        <span className="wb-label">{name}</span>
-        {count ? <span className="wb-count">{count}</span> : null}
+  if (phone) return <PhoneBar {...props} />;
+  return (
+    <nav className="wb-rail" aria-label="Main">
+      <a className="wb-logo" href="#/home" aria-label="ARP home" title="ARP home">
+        <OrbMark size={16} className="arp-mark" />
       </a>
-    </div>
+      {RAIL_WORKSPACES.map((id) => <WorkspaceLink key={id} id={id} hash={props.hash} stateOf={props.stateOf} className="wb-spot" />)}
+      <More {...props} />
+    </nav>
   );
+}
 
-  const workspaceLink = (id: WorkspaceId) => link(id, WORKSPACES.find((w) => w.id === id)!.name, workspaceHref(id), <LineIcon name={WORKSPACE_ICON[id]} size={16} />);
+/** Everything that is not a workspace. The button carries the Inbox count, so what waits shows without opening it. */
+function More({ hash, inbox, onSearch, onAsk, askShown, panelShown, onPanel, leftShown, onToggleLeft }: RailProps) {
+  const [, toggleTheme] = useTheme();
+  const [open, setOpen] = useState<"more" | "account" | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  useAway(open !== null, box, () => setOpen(null));
+  const here = RAIL_OBJECTS.some((o) => o.id === areaOf(hash));
+  /** A choice closes the list. The focus goes to the button first, so that a window that opens can give it back. */
+  const choose = (action: () => void) => () => {
+    button.current?.focus();
+    setOpen(null);
+    action();
+  };
 
   return (
-    <nav className="wb-rail" aria-label="Main" data-compact={compact ? "true" : undefined}>
-      <div className="wb-rail-top">
-        <a className="wb-logo" href="#/home" aria-label="ARP home" title="ARP home">
-          <ArpLockup size={16} />
-        </a>
-        {onToggleCompact && (
-          <button
-            type="button"
-            className="wb-collapse"
-            aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
-            title={compact ? "Expand sidebar" : "Collapse sidebar"}
-            aria-expanded={!compact}
-            onClick={onToggleCompact}
-          >
-            <LineIcon name="Collapse" size={16} />
+    <div className="wb-rail-more" ref={box}>
+      <button ref={button} type="button" className="wb-spot" aria-label={inbox ? `More, ${inbox} in the Inbox` : "More"} aria-expanded={open !== null} aria-current={here || undefined} onClick={() => setOpen(open ? null : "more")}>
+        <span className="wb-icon"><LineIcon name="More" size={16} /></span>
+        <span className="wb-label">More</span>
+        {inbox ? <span className="wb-count">{inbox}</span> : null}
+      </button>
+      {open === "more" && (
+        <div className="wb-menu-pop" role="group" aria-label="More">
+          <div onClick={choose(() => {})}>{RAIL_OBJECTS.map((o) => <ObjectLink key={o.id} id={o.id} hash={hash} inbox={inbox} />)}</div>
+          <hr />
+          <button type="button" title="Search or ask (Ctrl K)" aria-keyshortcuts="Control+K Meta+K" onClick={choose(onSearch)}>
+            <span className="wb-icon"><LineIcon name="Search" size={16} /></span>Search
           </button>
-        )}
-      </div>
-      <div className="wb-nav-scroll">
-        {RAIL_OBJECTS.map((o) => link(o.id, o.name, o.href, <LineIcon name={o.name} size={16} lit={o.id === "inbox" && !!inbox} />, o.id === "inbox" ? inbox : null))}
-        <hr />
-        {RAIL_WORKSPACES.map((id) => workspaceLink(id))}
-      </div>
-      {/* a phone's bar has room for the first objects only: every other area is one tap away, with its name */}
-      <div className="wb-menu" ref={menuBox}>
-        <button type="button" aria-label="Menu" aria-expanded={menu} data-here={area !== null && !ON_BAR.includes(area)} onClick={() => setMenu(!menu)}>
-          <LineIcon name="Menu" size={16} />
-        </button>
-        {menu && (
-          <div className="wb-menu-pop" role="group" aria-label="All areas" onClick={() => setMenu(false)}>
-            {RAIL_OBJECTS.filter((o) => !ON_BAR.includes(o.id)).map((o) => link(o.id, o.name, o.href, <LineIcon name={o.name} size={16} />))}
-            {RAIL_WORKSPACES.map((id) => workspaceLink(id))}
-            <hr />
-            <button type="button" onClick={toggleTheme}>
-              <span className="wb-icon"><LineIcon name="Theme" size={16} /></span>
-              <span className="wb-label">Switch theme</span>
+          {onAsk && (
+            <button type="button" title="Ask ARP (/)" aria-pressed={askShown} aria-keyshortcuts="/" onClick={choose(onAsk)}>
+              <span className="wb-icon"><OrbMark size={16} className="arp-mark" /></span>Ask ARP
             </button>
-          </div>
-        )}
-      </div>
-      <div className="wb-rail-end">
-        <button type="button" aria-label="Search" title="Search or ask (Ctrl K)" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch}>
-          <span className="wb-icon"><LineIcon name="Search" size={16} /></span>
-          <span className="wb-label">Search</span>
-        </button>
-        <button type="button" className="wb-rail-theme" aria-label="Theme" title="Switch light and dark theme" onClick={toggleTheme}>
-          <span className="wb-icon"><LineIcon name="Theme" size={16} /></span>
-          <span className="wb-label">Theme</span>
-        </button>
-        <div className="wb-account" ref={popover}>
-          <button type="button" aria-label="Account" title="Account" aria-expanded={account} onClick={() => setAccount(!account)}>
-            <span className="wb-icon"><LineIcon name="Account" size={16} /></span>
-            <span className="wb-label">Account</span>
-          </button>
-          {account && (
-            <div className="wb-account-pop" role="group" aria-label="Account">
-              {!me && <ReviewerField hint={false} />}
-              <SignedInAs />
-            </div>
           )}
+          <button type="button" title="Switch light and dark theme" onClick={choose(toggleTheme)}>
+            <span className="wb-icon"><LineIcon name="Theme" size={16} /></span>Theme
+          </button>
+          <button type="button" onClick={() => setOpen("account")}>
+            <span className="wb-icon"><LineIcon name="Account" size={16} /></span>Account
+          </button>
+          {onToggleLeft && (
+            <button type="button" title="Toggle workspace pane" aria-pressed={leftShown} onClick={choose(onToggleLeft)}>
+              <span className="wb-icon"><LineIcon name="Workspace pane" size={16} /></span>Workspace pane
+            </button>
+          )}
+          <button type="button" title="Context panel (Ctrl Alt B)" aria-pressed={panelShown} aria-keyshortcuts="Control+Alt+B" onClick={choose(onPanel)}>
+            <span className="wb-icon"><LineIcon name="Panel" size={16} /></span>Panel
+          </button>
         </div>
-        {onToggleLeft && (
-          <button type="button" className="wb-rail-left" aria-label="Workspace pane" title="Toggle workspace pane" aria-expanded={leftShown} onClick={onToggleLeft}>
-            <span className="wb-icon"><LineIcon name="Workspace pane" size={16} /></span>
-            <span className="wb-label">Workspace pane</span>
-          </button>
-        )}
-        {onAsk && (
-          <button type="button" className="wb-rail-ask" aria-label="Ask ARP" title="Ask ARP (/)" aria-pressed={askShown} aria-keyshortcuts="/" onClick={onAsk}>
-            <span className="wb-icon"><OrbMark size={16} className="arp-mark" /></span>
-            <span className="wb-label">Ask ARP</span>
-          </button>
-        )}
-        <button type="button" className="wb-rail-panel" aria-label="Panel" title="Context panel (Ctrl Alt B)" aria-expanded={panelShown} aria-keyshortcuts="Control+Alt+B" onClick={onPanel}>
-          <span className="wb-icon"><LineIcon name="Panel" size={16} /></span>
-          <span className="wb-label">Panel</span>
-        </button>
-      </div>
-    </nav>
+      )}
+      {open === "account" && <AccountPopover />}
+    </div>
   );
 }

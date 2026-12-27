@@ -7,7 +7,7 @@ import { useRuns } from "../lib/hubData";
 import { dueText, inboxQuery, openText, type InboxTask } from "../lib/inbox";
 import { useMe } from "../lib/reviewer";
 import { WORKSPACES } from "../lib/processes";
-import { runHref, runName, runProgress, runsToday, workspaceOf } from "../lib/runningNow";
+import { runHref, runName, runProgress, runsToday, workspaceOf, workspaceState } from "../lib/runningNow";
 import { RAIL_WORKSPACES, WORKSPACE_ICON, workspaceHref } from "../lib/workbench";
 import { clock } from "../lib/runs";
 import type { RunManifest } from "../types";
@@ -63,8 +63,7 @@ function Workspaces({ tasks, runs }: { tasks: InboxTask[]; runs: RunManifest[] }
     <div className="ws-links">
       {RAIL_WORKSPACES.map((id) => {
         const w = WORKSPACES.find((x) => x.id === id)!;
-        const waiting = tasks.filter((t) => t.workspace === w.name).length;
-        const going = runs.filter((r) => r.status === "running" && workspaceOf(r)?.id === id).length;
+        const { waiting, running } = workspaceState(id, tasks, runs);
         return (
           <a key={id} className="ws-link" data-box="card" href={workspaceHref(id)}>
             <LineIcon name={WORKSPACE_ICON[id]} size={24} />
@@ -72,7 +71,7 @@ function Workspaces({ tasks, runs }: { tasks: InboxTask[]; runs: RunManifest[] }
             <span className="ws-link-purpose">{w.purpose}</span>
             <span className="ws-link-state">
               {waiting > 0 && <span className="ws-link-waiting">{waiting} waiting</span>}
-              {going > 0 && <span className="ws-link-running">{going} running</span>}
+              {running > 0 && <span className="ws-link-running">{running} running</span>}
             </span>
           </a>
         );

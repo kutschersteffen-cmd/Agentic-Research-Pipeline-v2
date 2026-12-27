@@ -1,8 +1,7 @@
-/* The workbench shell (spec research-workbench, slice 1): a labeled nav rail, a workspace list pane, the page, and the
+/* The workbench shell (spec research-workbench, slice 1): the nav rail, a workspace list pane, the page, and the
    context panel. Colours come from the --arp-* palette only: Marine in dark, Schneeweiß in light.
    --pad-x and --pad-y are the page gutter; the page bar (pageBar.css, --topbar-h high) reaches over it. */
-.app-shell-linear { --topbar-h: 44px; --pad-x: 22px; --pad-y: var(--s-12); --pad-b: 80px; --nav-w: 196px; --list-w: 228px; display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); min-height: 100vh; }
-.app-shell-compact { --nav-w: 56px; }
+.app-shell-linear { --topbar-h: 44px; --pad-x: 22px; --pad-y: var(--s-12); --pad-b: 80px; --nav-w: 84px; --list-w: 228px; display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); min-height: 100vh; }
 .app-shell-list { grid-template-columns: var(--nav-w) var(--list-w) minmax(0, 1fr); }
 /* The context panel (spec context-panel) is a last column from 1101 px; below that it lies over the page. */
 .app-shell-ctx { grid-template-columns: var(--nav-w) minmax(0, 1fr) var(--ctx-w); }
@@ -25,34 +24,27 @@
 .wb-pane-grip:hover::before, .wb-pane-grip:focus-visible::before, .wb-pane-grip[data-drag]::before { border-color: var(--arp-run); }
 .wb-pane-grip:focus-visible { outline: var(--focus-ring); outline-offset: 0; } /* the 2 px bar alone is faint (audit F2-20) */
 
-/* Unified labeled sidebar (collapsible to 56 px compact rail): logo, objects, workspaces, utility footer. */
-.wb-rail { position: relative; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; width: var(--nav-w); height: 100%; padding: 12px 10px 10px; overflow: hidden; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; }
-.wb-rail-top { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px 8px; }
-.wb-nav-scroll { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; }
-.wb-nav-item { display: flex; flex-direction: column; }
+/* The rail: the workspaces with their name under the icon, and More for everything else. */
+.wb-rail { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; box-sizing: border-box; width: var(--nav-w); height: 100%; padding: 8px 0; overflow-y: auto; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; }
 .wb-rail a, .wb-rail button { position: relative; display: flex; flex: none; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; height: 30px; margin: 0; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
-.wb-rail a:hover, .wb-rail button:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
-.wb-rail a[aria-current="page"] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
-.wb-rail a.wb-logo { width: auto; height: 28px; padding: 0 4px; color: var(--arp-ink); }
-.wb-rail a.wb-logo:hover { background: none; }
-.wb-rail button.wb-collapse { justify-content: center; width: 28px; height: 28px; padding: 0; color: var(--arp-ink3); }
-.wb-logo svg { display: block; }
-.wb-icon { display: grid; flex: none; place-items: center; width: 20px; height: 20px; }
-.wb-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-rail hr { flex: none; width: 100%; height: 0; margin: 8px 0; border: 0; border-top: 1px solid var(--arp-line); }
-.wb-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--arp-amber); color: var(--arp-ground); font: 600 11px/18px var(--font-mono); text-align: center; }
-.wb-rail-end { display: flex; flex: none; flex-direction: column; gap: 2px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--arp-line); }
+.wb-rail :is(a, button):hover { background: var(--arp-hover); color: var(--arp-ink); }
+.wb-rail :is(a, button)[aria-current] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
 .wb-rail button[aria-expanded="true"] { color: var(--arp-ink); }
-.wb-rail[data-compact="true"] { align-items: center; padding: 10px 0; }
-.wb-rail[data-compact="true"] .wb-rail-top { flex-direction: column; gap: 6px; padding: 0 0 6px; }
-.wb-rail[data-compact="true"] .wb-nav-scroll { align-items: center; width: 100%; }
-.wb-rail[data-compact="true"] .wb-rail-end { align-items: center; width: 100%; border-top: 0; }
-.wb-rail[data-compact="true"] a:not(.wb-logo), .wb-rail[data-compact="true"] button:not(.wb-collapse) { justify-content: center; width: 40px; height: 36px; padding: 0; }
-.wb-rail[data-compact="true"] .wb-label, .wb-rail[data-compact="true"] .arp-lockup-text { display: none; }
-.wb-rail[data-compact="true"] .wb-count { position: absolute; top: 0; right: 0; min-width: 16px; padding: 0 3px; font-size: 10px; line-height: 16px; }
-.wb-rail[data-compact="true"] hr { width: 24px; }
-.wb-account-pop { position: fixed; bottom: 12px; left: calc(var(--nav-w) + 8px); z-index: 80; display: grid; gap: 10px; box-sizing: border-box; width: 280px; padding: 12px; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-menu); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); color: var(--arp-ink2); font-size: 12px; }
-.wb-menu { display: none; } /* phones only, below */
+.wb-rail .wb-logo { justify-content: center; width: 40px; height: 32px; margin-bottom: 8px; padding: 0; }
+.wb-rail .wb-spot { flex-direction: column; justify-content: center; gap: 2px; width: 76px; height: 50px; padding: 0; font-size: 11px; line-height: 14px; }
+.wb-spot .wb-label { flex: none; }
+.wb-spot .wb-count { position: absolute; top: 2px; right: 10px; min-width: 16px; padding: 0 3px; font-size: 10px; line-height: 16px; }
+.wb-icon { position: relative; display: grid; flex: none; place-items: center; width: 20px; height: 20px; }
+/* What waits (amber) or runs (blue): a dot on the workspace's icon. The ring keeps it apart from the icon's lines. */
+.wb-rail a[data-state] .wb-icon::after { content: ""; position: absolute; top: -1px; right: -3px; width: 7px; height: 7px; border: 2px solid var(--arp-rail); border-radius: 50%; background: var(--arp-run); }
+.wb-rail a[data-state="waiting"] .wb-icon::after { background: var(--arp-amber); }
+.wb-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-rail hr { width: 100%; height: 0; margin: 6px 0; border: 0; border-top: 1px solid var(--arp-line); }
+.wb-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--arp-amber); color: var(--arp-ground); font: 600 11px/18px var(--font-mono); text-align: center; }
+/* The list of More (on a phone: of Menu) and the account, beside the rail. The top keeps the whole list in a low window. */
+.wb-menu-pop, .wb-account-pop { position: fixed; top: clamp(8px, 100dvh - 420px, 200px); left: calc(var(--nav-w) + 4px); z-index: 80; box-sizing: border-box; max-height: calc(100dvh - 16px); overflow-y: auto; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-menu); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
+.wb-menu-pop { width: 208px; padding: 8px; }
+.wb-account-pop { display: grid; gap: 10px; width: 280px; padding: 12px; color: var(--arp-ink2); font-size: 12px; }
 .wb-account-pop .reviewer-field { display: grid; gap: 6px; color: var(--arp-ink2); }
 
 /* The list pane, one form in every area: the area's name, groups of screens, one 30 px row per screen, the open one on --arp-sel. */
@@ -70,6 +62,11 @@
 .wb-list li a:hover { background: var(--arp-hover); color: var(--arp-ink); }
 .wb-list li a[aria-current] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
 .wb-list ul.wb-list-views { margin-left: 16px; }
+/* The level under a page or a group: words without icons, held together by a thin line under the parent's icon. */
+.wb-sub { position: relative; }
+.wb-list.wb-list .wb-sub li a { padding-left: 32px; } /* twice: argusMeridian.css loads later */
+.wb-sub::before { content: ""; position: absolute; top: 0; bottom: 0; left: 15.5px; border-left: 1px solid var(--arp-segLine); }
+.ag-pd-left .wb-sub::before { left: 23.5px; }
 .wb-back { display: none; }
 /* A list-pane row with a trailing chip or note (a thread and its status), and a plain note under a group. */
 .wb-list li.wb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 8px; }
@@ -114,6 +111,11 @@
 .wb-list-action:hover { background: var(--arp-hover); }
 .wb-count-text { margin-left: auto; padding-left: 8px; color: var(--arp-ink3); font: 12px var(--font-mono); }
 .wb-list li a { gap: 8px; }
+.wb-list a > .icon { margin-right: 0; }
+.wb-list a:not([aria-current]) .icon { color: var(--arp-ink3); }
+/* The icon of a page takes the same colours. */
+.wb-list a[data-state="running"] .icon { color: var(--arp-run); }
+.wb-list a[data-state="waiting"] .icon { color: var(--arp-amber); }
 .wb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
 /* The scope is one switch like the others (.seg); the radios stay under it for the keyboard. */
 .co-scope label { position: relative; }
@@ -214,22 +216,16 @@
   .app-shell-linear .ag-pd { height: auto; min-height: calc(100dvh - 56px); overflow: visible; }
   .app-shell-linear .app-main:has(> .ag-pd) { overflow: visible; padding-bottom: 56px; }
   .wb-rail { position: fixed; top: auto; right: 0; bottom: 0; left: 0; flex-direction: row; align-items: center; width: auto; height: 56px; padding: 0 6px; overflow: hidden; border-top: 1px solid var(--arp-line); border-right: 0; }
-  .wb-rail-top, .wb-rail .wb-label, .wb-rail .wb-collapse { display: none; }
-  .wb-nav-scroll { flex: 1 1 0; flex-direction: row; align-items: center; min-width: 0; overflow: hidden; }
-  .wb-nav-scroll > :is(hr, .wb-nav-item:not([data-area="home"], [data-area="inbox"])), .wb-rail .wb-rail-theme { display: none; } /* in the menu */
-  .wb-menu { display: block; flex: none; }
+  .wb-bar-areas { display: flex; flex: 1 1 0; gap: 2px; min-width: 0; }
+  .wb-bar-areas .wb-label { display: none; }
+  .wb-menu { flex: none; }
   .wb-menu > button[data-here="true"] { background: var(--arp-sel); color: var(--arp-ink); }
   .wb-rail a, .wb-rail button { justify-content: center; width: 44px; height: 44px; padding: 0; }
   .wb-rail .wb-count { position: absolute; top: 2px; right: 2px; min-width: 16px; padding: 0 3px; font-size: 10px; line-height: 16px; }
-  .wb-rail hr { width: 0; height: 24px; margin: 0 6px; border-top: 0; border-left: 1px solid var(--arp-line); }
   /* The foot (Search, Account, Ask) is a column of the bar beside the scrolling objects and workspaces, never on top of them (F2-02). */
-  .wb-rail-end { flex: none; flex-direction: row; align-items: center; margin: 0; padding: 0 0 0 6px; border-top: 0; background: var(--arp-rail); box-shadow: -1px 0 0 var(--arp-line); }
-  .wb-rail-end .wb-rail-panel { display: none; }
-  .wb-account-pop, .wb-menu-pop { right: 8px; bottom: 64px; left: 8px; width: auto; }
-  .wb-menu-pop { position: fixed; z-index: 80; display: grid; box-sizing: border-box; max-height: calc(100dvh - 128px); padding: 8px; overflow-y: auto; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-menu); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
+  .wb-rail-end { display: flex; flex: none; gap: 2px; padding: 0 0 0 6px; box-shadow: -1px 0 0 var(--arp-line); }
+  .wb-account-pop, .wb-menu-pop { top: auto; right: 8px; bottom: 64px; left: 8px; width: auto; max-height: calc(100dvh - 128px); }
   .wb-rail .wb-menu-pop :is(a, button) { justify-content: flex-start; width: 100%; padding: 0 12px; font-size: 15px; }
-  .wb-rail .wb-menu-pop .wb-label { display: block; }
-  .wb-rail .wb-menu-pop hr { width: 100%; height: 0; margin: 6px 0; border-top: 1px solid var(--arp-line); border-left: 0; }
   .app-shell-linear { align-content: start; } /* the empty rail row takes no share of the free height */
   .wb-list { position: static; width: auto; height: auto; min-height: calc(100vh - 56px); padding-bottom: 72px; border-right: 0; }
   .wb-tree-toggle { width: 44px; height: 44px; }
@@ -372,8 +368,7 @@
 .wb-fixed table.plain-table.plain-table td.run-type { min-width: 9rem; max-width: 10rem; line-height: 1.2; white-space: normal; }
 /* The narrowest phones: seven 44 px buttons fit side by side without the bar's margins. */
 @media (max-width: 340px) {
-  .wb-rail, .wb-rail-end { gap: 0; padding: 0; }
-  .wb-nav-scroll { gap: 0; }
+  .wb-rail, .wb-rail-end, .wb-bar-areas { gap: 0; padding: 0; }
 }
 
 /* Left pane: SEC filings */

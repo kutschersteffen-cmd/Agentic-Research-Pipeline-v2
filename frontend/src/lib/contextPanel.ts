@@ -131,7 +131,7 @@ export function useContextPanel(workspace = "app") {
     setOpen(false);
     if (returnTo.current?.isConnected) returnTo.current.focus();
     returnTo.current = null;
-    focusIfLost("[data-opens-panel], .wb-rail-panel");
+    focusIfLost("[data-opens-panel], .wb-rail-more > button");
   }, [setOpen]);
 
   // Ctrl+Alt+B closes or opens the panel.

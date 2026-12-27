@@ -11,6 +11,7 @@ import { askContext, turnWorkspaceName } from "../src/lib/askContext";
 import { dropOverlay, pushOverlay } from "../src/lib/overlays";
 import { createQueryClient } from "../src/lib/queryClient";
 import { turn } from "./agentTurn";
+import { inMore, moreButton } from "./more";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -122,8 +123,8 @@ describe("the panel over the page, below 1280 px (AC-13)", () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
     expect(panel()).toBeNull();
-    const home = screen.getAllByRole("link", { name: /^Home/ })[0];
-    home.focus();
+    const logo = screen.getByRole("link", { name: "ARP home" });
+    logo.focus();
     press("/");
     expect(panel()).toBeTruthy();
     expect(document.activeElement).toBe(composer());
@@ -131,18 +132,17 @@ describe("the panel over the page, below 1280 px (AC-13)", () => {
     expect(context.textContent).toBe("Everything you can see Home Use this page");
     press("Escape");
     expect(panel()).toBeNull();
-    expect(document.activeElement).toBe(home);
+    expect(document.activeElement).toBe(logo);
   });
 
-  it("opens from the rail's Panel button and closes with Close panel, back on the button", async () => {
+  it("opens with Panel under More and closes with Close panel, back on More", async () => {
     mount();
-    const button = await screen.findByRole("button", { name: "Panel" });
-    button.focus();
-    fireEvent.click(button);
+    await screen.findByRole("heading", { level: 1 });
+    fireEvent.click(inMore("Panel"));
     expect(panel()).toBeTruthy();
     fireEvent.click(within(panel()!).getByRole("button", { name: "Close panel" }));
     expect(panel()).toBeNull();
-    expect(document.activeElement).toBe(button);
+    expect(document.activeElement).toBe(moreButton());
   });
 
   it("ignores / typed into a field and while a dialog is open", async () => {

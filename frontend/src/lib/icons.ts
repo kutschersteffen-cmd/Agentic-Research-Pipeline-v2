@@ -29,13 +29,19 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-/** The icon of a page, by the name its tab or button shows; the left panes show words only. A name that is not here gets no icon. */
+/** The icon of a page, by the name its pane or tab shows. A name that is not here gets no icon; the level under a page in a left pane has none (`.wb-sub`). */
 export const PAGE_ICONS: Partial<Record<string, IconName>> = {
-  Overview: "Overview", Review: "Review", Results: "Results",
-  Documents: "Document", Setup: "Settings", Workbench: "Source", Runs: "History", Calibration: "Check",
-  Holdings: "Results", "Sectors & regions": "Portfolio", ESG: "ESG",
+  Overview: "Overview", Companies: "Company", "Extraction Profile": "Settings", Check: "Check", Progress: "Progress", Review: "Review", Results: "Results", Inspector: "Source",
+  "Open reviews": "Review", "Run history": "History", "Research Desk": "Research", Documents: "Document", Setup: "Settings", Workbench: "Source", Runs: "History", Calibration: "Check",
+  "Themes & Radar": "Theme",
+  Portfolios: "Portfolio", "Portfolio Analytics": "Analytics", "Alerts & Rules": "Alert", Holdings: "Results", "Sectors & regions": "Portfolio", ESG: "ESG",
   "Financed emissions": "Emissions", Exclusions: "Exclude", "Engagement & alerts": "Alert",
+  Today: "Date", Engagements: "Engagement", Reports: "Report", Standards: "Standard", "Proxy Desk": "Vote",
+  "Review Queue": "Review", Settings: "Settings",
+  "Reference Library": "Report", "Schema Workbench": "Settings", "Transition Barriers": "Exclude", "Plan Assessments": "Transition", Benchmarks: "Target",
+  "Outlook & Tracker": "Meeting", "VOICE influence": "Voice", Feeds: "Refresh", "Security Master": "Security", Release: "Approve", "Data Library": "Report",
   Ledger: "Results", Filings: "Document", Transition: "Transition", Stewardship: "Engagement", "Log engagement": "Note", "Start engagement": "Start", "Use in RFP Q&A": "Letter", "Extract missing values": "Source", "Export fact sheet": "Download", Export: "Download",
+  "All companies": "Company", Presentations: "Analytics", "RFP answers": "Letter", "Standard reports": "Report", "Background agents": "Refresh",
 };
 
 /** The kind of a run, by its type. */
