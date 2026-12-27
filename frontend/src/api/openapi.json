@@ -11093,6 +11093,16 @@
       ],
       "title": "Next Step"
      },
+     "run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Run"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "title": {
       "title": "Title",
       "type": "string"
@@ -11103,7 +11113,8 @@
      "title",
      "created_by",
      "created_at",
-     "next_step"
+     "next_step",
+     "run"
     ],
     "title": "FolderLine",
     "type": "object"
@@ -11143,6 +11154,16 @@
       ],
       "title": "Next Step"
      },
+     "run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Run"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "steps": {
       "items": {
        "$ref": "#/components/schemas/StepView"
@@ -11161,6 +11182,7 @@
      "created_by",
      "created_at",
      "next_step",
+     "run",
      "steps"
     ],
     "title": "FolderView",
@@ -42647,6 +42669,61 @@
      "at"
     ],
     "title": "Approval",
+    "type": "object"
+   },
+   "Run": {
+    "description": "The agent's last run. It stops at an approval, at a problem or at the end; `message` says why.",
+    "properties": {
+     "message": {
+      "default": "",
+      "title": "Message",
+      "type": "string"
+     },
+     "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+     },
+     "started_by": {
+      "title": "Started By",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "running",
+       "stopped",
+       "failed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "enum": [
+         "question",
+         "sources",
+         "findings",
+         "assumptions",
+         "calculation",
+         "check",
+         "report"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
+     }
+    },
+    "required": [
+     "state",
+     "started_by",
+     "started_at"
+    ],
+    "title": "Run",
     "type": "object"
    },
    "StepRecord": {
@@ -110873,6 +110950,49 @@
      }
     },
     "summary": "Export Folder",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/run": {
+   "post": {
+    "description": "The agent writes the next steps in the background until a person has to approve one.",
+    "operationId": "run_agent_api_research_folders__folder_id__run_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Run Agent",
     "tags": [
      "research-folders"
     ]

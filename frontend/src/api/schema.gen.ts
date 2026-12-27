@@ -10228,6 +10228,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research-folders/{folder_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Agent
+         * @description The agent writes the next steps in the background until a person has to approve one.
+         */
+        post: operations["run_agent_api_research_folders__folder_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/research-folders/{folder_id}/steps/{step}": {
         parameters: {
             query?: never;
@@ -20553,6 +20573,7 @@ export interface components {
             folder_id: string;
             /** Next Step */
             next_step: ("question" | "sources" | "findings" | "assumptions" | "calculation" | "check" | "report") | null;
+            run: components["schemas"]["Run"] | null;
             /** Title */
             title: string;
         };
@@ -20569,6 +20590,7 @@ export interface components {
             folder_id: string;
             /** Next Step */
             next_step: ("question" | "sources" | "findings" | "assumptions" | "calculation" | "check" | "report") | null;
+            run: components["schemas"]["Run"] | null;
             /** Steps */
             steps: components["schemas"]["StepView"][];
             /** Title */
@@ -30630,6 +30652,31 @@ export interface components {
             at: string;
             /** By */
             by: string;
+        };
+        /**
+         * Run
+         * @description The agent's last run. It stops at an approval, at a problem or at the end; `message` says why.
+         */
+        Run: {
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Started By */
+            started_by: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "stopped" | "failed";
+            /** Step */
+            step?: ("question" | "sources" | "findings" | "assumptions" | "calculation" | "check" | "report") | null;
         };
         /** StepRecord */
         StepRecord: {
@@ -64114,6 +64161,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_agent_api_research_folders__folder_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderView"];
+                };
             };
             /** @description Validation Error */
             422: {

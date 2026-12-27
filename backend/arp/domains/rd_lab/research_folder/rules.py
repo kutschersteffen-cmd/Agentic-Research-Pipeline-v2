@@ -50,7 +50,7 @@ def problems_of(folder: ResearchFolder, content: BaseModel) -> list[str]:
         case Sources():
             _refuse(_twice([s.id for s in content.sources]))
         case Findings():
-            _refuse(_twice([f.id for f in content.findings]) + _unproven(content, read(folder, "sources", Sources)))
+            _refuse(_twice([f.id for f in content.findings]) + unproven(content.findings, read(folder, "sources", Sources)))
         case Assumptions():
             _refuse(_wrong_cases(content, read(folder, "question", Question), read(folder, "findings", Findings)))
         case Check():
@@ -78,10 +78,10 @@ def _twice(names: list[str]) -> list[str]:
     return [f"{name} appears twice" for name in sorted({n for n in names if names.count(n) > 1})]
 
 
-def _unproven(content: Findings, sources: Sources) -> list[str]:
+def unproven(findings: list[Finding], sources: Sources) -> list[str]:
     texts = {s.id: s.text for s in sources.sources}
     faults = []
-    for finding in content.findings:
+    for finding in findings:
         if finding.source_id not in texts:
             faults.append(f"{finding.id}: there is no approved source {finding.source_id}")
         elif not is_grounded(finding.quote, texts[finding.source_id]):

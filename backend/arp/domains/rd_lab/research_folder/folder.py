@@ -15,6 +15,7 @@ from arp.core.errors import ClientInputError
 Step = Literal["question", "sources", "findings", "assumptions", "calculation", "check", "report"]
 STEPS: tuple[Step, ...] = get_args(Step)
 APPROVED_BY_A_PERSON: tuple[Step, ...] = ("sources", "assumptions", "report")
+RunState = Literal["running", "stopped", "failed"]
 StepState = Literal["empty", "outdated", "problem", "to_approve", "done"]
 
 
@@ -39,12 +40,23 @@ class StepRecord(BaseModel):
     approval: Approval | None = None
 
 
+class Run(BaseModel):
+    """The agent's last run. It stops at an approval, at a problem or at the end; `message` says why."""
+
+    state: RunState
+    started_by: str
+    started_at: datetime
+    step: Step | None = None
+    message: str = ""
+
+
 class ResearchFolder(BaseModel):
     folder_id: str
     title: str
     created_by: str
     created_at: datetime
     steps: dict[Step, StepRecord] = Field(default_factory=dict)
+    run: Run | None = None
 
 
 def steps_before(step: Step) -> tuple[Step, ...]:
@@ -70,6 +82,25 @@ def next_step(folder: ResearchFolder) -> Step | None:
     return next((s for s in STEPS if state_of(folder, s) != "done"), None)
 
 
+def step_to_run(folder: ResearchFolder) -> Step | None:
+    """What the agent does next; None when a person has to approve or everything is done."""
+    if state_of(folder, "question") == "done" and not folder.steps["question"].content.get("plan"):
+        return "question"
+    step = next_step(folder)
+    return None if step is None or state_of(folder, step) == "to_approve" else step
+
+
+def begin_run(folder: ResearchFolder, by: str, at: datetime) -> None:
+    if folder.run and folder.run.state == "running":
+        raise NotNow("the agent is already working on this folder")
+    if "question" not in folder.steps:
+        raise NotNow("write the question and the companies first")
+    if (step := step_to_run(folder)) is None:
+        waiting = next_step(folder)
+        raise NotNow(f"{waiting} waits for a person's approval" if waiting else "the folder is complete")
+    folder.run = Run(state="running", started_by=by, started_at=at, step=step)
+
+
 def refuse_unless_open(folder: ResearchFolder, step: Step) -> None:
     blocking = next((s for s in steps_before(step) if state_of(folder, s) != "done"), None)
     if blocking is not None:
@@ -81,6 +112,12 @@ def refuse_unless_current(folder: ResearchFolder, step: Step, expected_version: 
     current = folder.steps[step].version if step in folder.steps else 0
     if expected_version != current:
         raise NotNow(f"{step} is at version {current}, not {expected_version}; load it again")
+
+
+def check_brief(folder: ResearchFolder) -> dict[Step, dict[str, Any]]:
+    """What the check may see: the steps before the calculation."""
+    refuse_unless_open(folder, "check")
+    return {step: folder.steps[step].content for step in steps_before("calculation")}
 
 
 def write(folder: ResearchFolder, step: Step, content: BaseModel, problems: list[str], by: str, at: datetime) -> None:

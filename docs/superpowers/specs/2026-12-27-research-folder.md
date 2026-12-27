@@ -1,6 +1,6 @@
 # Research folder
 
-Status: Draft 2026-12-27. The owner is deciding on the agent approach; this may still change.
+Status: Approach approved by the owner on 2026-12-27 ("fixed workflow with a folder"). The folder and the agent are built; the screen is not.
 On 2026-12-27 the owner asked why not one agent with a fixed workflow and a folder structure. This spec is that answer. Nothing of it is on `main`; a merge to `main` is a separate decision.
 
 Second part of the target picture https://claude.ai/artifact/S2U9EZRxDAZSft7Yd9ewcR (German); it builds on `2026-12-27-valuation-foundation.md`.
@@ -15,7 +15,8 @@ Second part of the target picture https://claude.ai/artifact/S2U9EZRxDAZSft7Yd9e
 
 ## Non-goals (next slices)
 
-- The runs of the language model for each step, the search for studies, and the screen. They write into this folder through the same API.
+- The screen. A clickable prototype comes first.
+- Reading full texts. The agent reads abstracts; a person can add a source with its full text.
 - A store of findings across questions, and links from findings to the theme graph.
 - Several agents that talk to each other.
 
@@ -39,9 +40,28 @@ The code is in `arp/domains/rd_lab/research_folder/`: `contents.py` (what a step
   must be written again. Nothing is deleted. An approval covers one version.
 - The check gets `check-brief`: steps 1 to 4, without the calculation. Code compares both results. More than 0.5 % of the company value apart,
   a missing company or an objection stops the folder until the cause is fixed.
-- The API returns the calculation to every reader, so only the caller of the check keeps it from the checker. The run of the check, in the next
-  slice, must pass on the brief and nothing else.
+- The API returns the calculation to every reader. The agent passes on the brief and nothing else to the checker.
 - The number check accepts any number that the folder holds. It does not prove that the sentence around the number is right.
+
+### The agent
+
+`agent.py` writes the steps, `drafts.py` holds the prompts and the shapes of the answers, `run.py` is the background job `research_folder` of the worker.
+`POST /{id}/run` starts it. It goes on until a person has to approve, the check finds something, or it cannot go on; `run` on the folder says which.
+
+| Step | The model does | Code does |
+|---|---|---|
+| question | writes plan and searches, when the person left the plan empty | keeps the person's question and companies |
+| sources | picks studies from the abstracts found | searches OpenAlex (free, CC0; economics and other social sciences only), drops retracted ones |
+| findings | reads one study per call | gives ids, drops a finding without a literal quote and names it in `left_out` |
+| assumptions | proposes growth, cost of capital and effects | takes the figures from the 10-K or from the person, never from the model |
+| check | the verifier model writes its own program for the method in `drafts.METHOD` | runs it in the sandbox without any access to ARP data, compares |
+| report | writes text and limits | refuses unknown numbers, adds which studies were read only as an abstract |
+
+- A refused answer goes back to the model with the fault, three attempts in all. An objection stops the folder, a remark does not.
+- What a person changes during a run is not overwritten: the run ends with "load it again".
+- OpenAlex takes about 100 searches a day without a key; `ARP_OPENALEX_API_KEY` (free) raises that. No name or e-mail is sent to it.
+- 10-K figures hold no material or energy cost, so a price effect goes on `other_cost` as an amount, or the person gives the figures.
+- Not yet run with a real model: that costs money and needs the owner's release.
 
 ## Acceptance
 
@@ -60,3 +80,13 @@ before anything goes to `main`.
 | AC-8 | A report with a number the folder does not hold | saved | 422 that names the number | unit |
 | AC-9 | A complete folder | exported | a zip with seven numbered directories and a README; the texts of the studies are left out | unit |
 | AC-10 | Any order of saving and approving | after each action | a done step rests only on steps that are not outdated, and an approval step is done only with an approval | unit |
+| AC-11 | A question without a plan, faked model and search | the agent is started, and again after each approval | it stops at sources, assumptions and report; after the last approval `next_step` is null and a start is 409 | unit |
+| AC-12 | A model answer with one real and one invented quote | the findings are written | one finding; the other is named in `left_out` | unit |
+| AC-13 | A company with a 10-K, one with figures from the person, one without either | the assumptions are written | figures of the filing, figures of the person, a failed run that names the company | unit |
+| AC-14 | An answer or a program that breaks a rule | written | it goes back with the fault; after three attempts the run is `failed` with the fault | unit |
+| AC-15 | A finished calculation | the check runs | its prompt holds no result, and it uses the verifier model | unit |
+| AC-16 | A check with another result | written | the run stops with "The check found something"; a new start checks again | unit |
+| AC-17 | A running folder; a lost job | started again; swept | 409; the run is `failed` and can be started | unit |
+| AC-18 | A person saves a step while the agent writes it | the agent saves | the person's version stays, the run is `failed` | unit |
+| AC-19 | No study, none that fits, OpenAlex limited or down | sources are written | the run is `failed` with that reason | unit |
+| AC-20 | Any valid valuation | a program written from `METHOD` alone runs | it gives the values of `value_company` | unit |

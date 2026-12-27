@@ -49,6 +49,7 @@ class FolderLine(BaseModel):
     created_by: str
     created_at: datetime
     next_step: rd_lab.ResearchStep | None
+    run: rd_lab.ResearchRun | None
 
 
 class FolderView(FolderLine):
@@ -115,6 +116,12 @@ def approve_step(
     user: Principal = Depends(require_role("approver")),
 ) -> FolderView:
     return _view(folders.approve(folder_id, step, body.version, user.user_id))
+
+
+@router.post("/{folder_id}/run", status_code=202)
+def run_agent(folder_id: str, settings: Settings = Depends(settings_dep), user: Principal = Depends(current_user)) -> FolderView:
+    """The agent writes the next steps in the background until a person has to approve one."""
+    return _view(rd_lab.start_research_run(require_dsn(settings), folder_id, user.user_id, settings))
 
 
 @router.get("/{folder_id}/check-brief")

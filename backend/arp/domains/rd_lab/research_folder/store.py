@@ -12,7 +12,7 @@ from arp.core.errors import ClientInputError
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.rd_lab.research_folder import folder as order
 from arp.domains.rd_lab.research_folder import rules
-from arp.domains.rd_lab.research_folder.folder import ResearchFolder, Step
+from arp.domains.rd_lab.research_folder.folder import ResearchFolder, RunState, Step
 
 NAMESPACE = "research_folder"
 
@@ -58,11 +58,24 @@ class ResearchFolderStore:
     def approve(self, folder_id: str, step: Step, version: int, by: str) -> ResearchFolder:
         return self._change(folder_id, lambda folder: order.approve(folder, step, version, by, datetime.now(UTC)))
 
-    def check_brief(self, folder_id: str) -> dict[str, dict[str, Any]]:
-        """The content of the steps before the calculation, once the check can start."""
-        folder = self.get(folder_id)
-        order.refuse_unless_open(folder, "check")
-        return {step: folder.steps[step].content for step in order.steps_before("calculation")}
+    def begin_run(self, folder_id: str, by: str) -> ResearchFolder:
+        return self._change(folder_id, lambda folder: order.begin_run(folder, by, datetime.now(UTC)))
+
+    def run_reached(self, folder_id: str, step: Step) -> None:
+        self._edit_run(folder_id, step=step)
+
+    def end_run(self, folder_id: str, state: RunState, message: str) -> None:
+        self._edit_run(folder_id, state=state, message=message)
+
+    def _edit_run(self, folder_id: str, **changes: str) -> None:
+        def edit(folder: ResearchFolder) -> None:
+            if folder.run and folder.run.state == "running":
+                folder.run = folder.run.model_copy(update=changes)
+
+        self._change(folder_id, edit)
+
+    def check_brief(self, folder_id: str) -> dict[Step, dict[str, Any]]:
+        return order.check_brief(self.get(folder_id))
 
     def _change(self, folder_id: str, edit: Callable[[ResearchFolder], None]) -> ResearchFolder:
         def updater(stored: dict | None) -> dict:

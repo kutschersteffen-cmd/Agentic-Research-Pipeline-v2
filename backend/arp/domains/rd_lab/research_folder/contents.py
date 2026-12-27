@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from arp.core.valuation.company_value import ValueCompanyResponse
-from arp.core.valuation.request import ValueCompanyRequest
+from arp.core.valuation.request import CompanyFigures, ValueCompanyRequest
 
 Id = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]{0,59}$")]
 Name = Annotated[str, Field(min_length=1, max_length=200)]
@@ -18,10 +18,21 @@ class _Content(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, allow_inf_nan=False)
 
 
+class GivenFigures(_Content):
+    """A company's figures from the person who asks, for a company that files no 10-K."""
+
+    company: Name
+    figures: CompanyFigures
+    source: Text = Field(description="Where the figures stand, e.g. annual report 2025, page 112.")
+
+
 class Question(_Content):
     question: Text
     companies: list[Name] = Field(min_length=1, max_length=50)
-    plan: Text
+    figures: list[GivenFigures] = Field(default_factory=list, max_length=50)
+    plan: str = Field(default="", max_length=4000, description="Leave it empty and the agent writes it, with the searches.")
+    searches: list[Name] = Field(default_factory=list, max_length=6)
+    counter_searches: list[Name] = Field(default_factory=list, max_length=3, description="For the check: what would speak against it.")
 
 
 class Source(_Content):
@@ -31,6 +42,8 @@ class Source(_Content):
     year: int | None = Field(default=None, ge=1800, le=2100)
     url: str = Field(pattern=r"^https?://", max_length=1000)
     text: str = Field(min_length=1, max_length=400_000, description="The passages that were read. Quotes are checked against them.")
+    abstract_only: bool = False
+    why: str = Field(default="", max_length=1000, description="Why the study fits the question.")
 
 
 class Sources(_Content):
@@ -55,6 +68,7 @@ class Finding(_Content):
 
 class Findings(_Content):
     findings: list[Finding] = Field(min_length=1, max_length=300)
+    left_out: list[str] = Field(default_factory=list, max_length=300, description="Findings of the agent that broke a rule, with the reason.")
 
 
 class CompanyCase(_Content):
@@ -62,6 +76,7 @@ class CompanyCase(_Content):
 
     company: Name
     valuation: ValueCompanyRequest
+    notes: list[Text] = Field(default_factory=list, max_length=30, description="Where the figures come from and why these rates.")
 
 
 class Assumptions(_Content):
@@ -93,7 +108,8 @@ class Check(_Content):
 
     checked_with: Name = Field(description="The model or person that checked.")
     companies: list[Recalculated] = Field(min_length=1, max_length=50)
-    objections: list[Text] = Field(default_factory=list, max_length=50)
+    objections: list[Text] = Field(default_factory=list, max_length=50, description="What is wrong. One objection stops the folder.")
+    remarks: list[Text] = Field(default_factory=list, max_length=50, description="What is thin but not wrong. It does not stop the folder.")
     counter_evidence: list[CounterEvidence] = Field(default_factory=list, max_length=50)
 
 
