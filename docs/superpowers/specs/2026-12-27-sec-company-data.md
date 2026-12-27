@@ -84,7 +84,7 @@ ARP reads SEC EDGAR without wrong or silently missing answers, and one query lay
 - **Annual:** periods of 350 to 380 days from 10-K, 20-F, 40-F and their amendments. Per tag and period the value filed last
   wins, so a restated year shows the restated value. The fiscal year is `fiscal_year_of(period_end)`. Default: the five
   newest fiscal years.
-- **Quarter:** periods of 80 to 100 days from 10-Q and 10-Q/A; balance sheet metrics take the quarter's end date.
+- **Quarter:** periods of 80 to 120 days (Kroger's first quarter has 16 weeks) from 10-Q and 10-Q/A; balance sheet metrics take the quarter's end date.
   `fiscal_year` is the year the quarter ends in (`fiscal_year_of`). Default: the eight newest; `year` filters by
   that year. The fourth quarter is in no 10-Q and is not listed. Cash flow is usually filed for the year to date only and is
   then `not_reported`.

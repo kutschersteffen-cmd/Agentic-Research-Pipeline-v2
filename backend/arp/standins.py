@@ -12,6 +12,7 @@ import threading
 from pathlib import Path
 from typing import Any, TypeVar
 
+import httpx
 from pydantic import BaseModel, ValidationError
 
 from arp.config import get_settings
@@ -21,7 +22,7 @@ from arp.platform.llm.base import LLMUsage
 T = TypeVar("T", bound=BaseModel)
 
 _MISSING = object()
-_LIST_CALLS: dict[Path, tuple[tuple, int]] = {}  # stand-in list file -> (its version, calls answered from it)
+_LIST_CALLS: dict[tuple[Path, str], tuple[tuple, int]] = {}  # stand-in list file and key in it -> (its version, calls answered from it)
 _LIST_LOCK = threading.Lock()
 
 
@@ -45,14 +46,14 @@ def _read(path: Path) -> Any:
     return json.loads(text)
 
 
-def _list_entry(path: Path, entries: list) -> Any:
+def _list_entry(path: Path, entries: list, key: str = "") -> Any:
     """A list stand-in answers call i (counted per file since it was last written) with entry i, then the last one."""
     version = (path.stat().st_mtime_ns, hashlib.sha256(json.dumps(entries).encode()).hexdigest())
     with _LIST_LOCK:
-        seen, n = _LIST_CALLS.get(path, (None, 0))
+        seen, n = _LIST_CALLS.get((path, key), (None, 0))
         if seen != version:
             n = 0
-        _LIST_CALLS[path] = (version, n + 1)
+        _LIST_CALLS[path, key] = (version, n + 1)
     return entries[min(n, len(entries) - 1)] if entries else None
 
 
@@ -118,6 +119,29 @@ class StandInSearchClient(WebSearchClient):
             return [SearchResult.model_validate(r) for r in entry.get("results", [])]  # max_results ignored by design
         except (AttributeError, TypeError, ValidationError):
             raise RuntimeError("stand-in search.json does not match {\"results\": [{\"title\", \"url\", \"snippet\"}]}") from None
+
+
+class StandInSec:
+    """Answers for SEC from sec.json: `{"<url>": {"status": 200, "headers": {}, "body": <JSON or text>}}`, or a list of such answers given out
+    in order. Status 0 is a transport error; a URL that is not in the file answers 404. Waits are logged, not slept."""
+
+    def __init__(self, folder: Path) -> None:
+        self._folder = folder
+
+    async def get(self, url: str) -> httpx.Response:
+        _record(self._folder, {"kind": "sec", "url": url})
+        entries = _read(self._folder / "sec.json")
+        entry = {"status": 404} if entries is _MISSING else entries.get(url, {"status": 404})
+        if isinstance(entry, list):
+            entry = _list_entry(self._folder / "sec.json", entry, url)
+        status, body = entry.get("status", 200), entry.get("body", "")
+        if status == 0:
+            raise httpx.ConnectError("stand-in transport error")
+        text = body if isinstance(body, str) else json.dumps(body)
+        return httpx.Response(status, headers=entry.get("headers"), text=text, request=httpx.Request("GET", url))
+
+    async def wait(self, seconds: float) -> None:
+        _record(self._folder, {"kind": "sec_wait", "seconds": seconds})
 
 
 async def fetch_text(folder: Path, url: str) -> str | None:

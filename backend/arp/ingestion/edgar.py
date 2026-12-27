@@ -14,12 +14,13 @@ from importlib.metadata import version as _pkg_version
 from pathlib import Path
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.company_universe import ANNUAL_DOC_MAX_AGE_DAYS
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.html_text import extract_html_text
+from arp.platform import sec_client
 from arp.platform.storage.document_blob_store import CaptureStoreError
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
@@ -29,7 +30,7 @@ from arp.storage.document_store import DocumentContentStore, derive_doc_id
 logger = logging.getLogger(__name__)
 
 _TICKER_MAP_URL = "https://www.sec.gov/files/company_tickers.json"
-_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik10}.json"
+_SUBMISSIONS_URL = "https://data.sec.gov/submissions/{name}"
 _ARCHIVES_BASE = "https://www.sec.gov/Archives/edgar/data/{cik_int}/{accession_nodash}/{primary_doc}"
 ARCHIVES_PREFIX = "https://www.sec.gov/Archives/"
 
@@ -39,6 +40,8 @@ _FORM_TO_DOCTYPE = {
 }
 
 ANNUAL_FORMS = ("10-K", "20-F", "40-F")
+MAX_OLDER_PAGES = 10  # of a filing list, when no date limits the search: a large bank has more than 70
+FILED_BY_WINDOW_DAYS = 460  # how far before `filed_by` a fetch looks: last year's filing, not one of five years ago
 _US_COUNTRIES = {"us", "usa", "united states"}
 
 # Bump whenever ingestion/html_text.py::extract_html_text's logic changes.
@@ -56,6 +59,22 @@ def _edgar_parser_version() -> str:
     return "|".join(parts)
 
 
+class SecFiling(BaseModel):
+    accession: str
+    form: str
+    filed_at: str
+    report_date: str | None
+    items: str  # of an 8-K, such as `5.02,9.01`; empty for other forms
+    url: str
+    accepted_at: str | None = Field(default=None, exclude=True)
+    primary_document: str = Field(default="", exclude=True)
+
+
+class FilingSearch(BaseModel):
+    filings: list[SecFiling]  # newest first
+    truncated: bool  # older pages of the filing list were not read
+
+
 class AnnualOriginal(BaseModel):
     accession: str
     form: str
@@ -64,6 +83,30 @@ class AnnualOriginal(BaseModel):
     primary_document: str
     content: bytes
     labels: bytes | None = None  # the filing's _lab.xml label linkbase, None when missing or failed
+
+
+def _filing_key(accession: str, primary_doc: str) -> str:
+    return hashlib.sha256(f"edgar:{accession}/{primary_doc}".encode()).hexdigest()
+
+
+def _filings_of(page: dict, cik: str) -> list[SecFiling]:
+    """The filings of one page of SEC's filing list, which holds one column per attribute."""
+    forms = page.get("form", [])
+
+    def column(name: str) -> list:
+        return page.get(name) or [None] * len(forms)
+
+    rows = zip(forms, column("accessionNumber"), column("primaryDocument"), column("filingDate"), column("reportDate"), column("items"),
+               column("acceptanceDateTime"), strict=False)
+    return [SecFiling(accession=accession, form=form, filed_at=filed_at or "", report_date=report_date or None, items=items or "", accepted_at=accepted_at,
+                   primary_document=primary, url=_ARCHIVES_BASE.format(cik_int=int(cik), accession_nodash=accession.replace("-", ""), primary_doc=primary))
+            for form, accession, primary, filed_at, report_date, items, accepted_at in rows]
+
+
+def _older_pages(submissions: dict, filed_from: str | None, filed_to: str | None) -> list[str]:
+    """The names of the older pages of a filing list that can hold filings of these days, newest first."""
+    pages = sorted(submissions.get("filings", {}).get("files") or [], key=lambda p: p["filingTo"], reverse=True)
+    return [p["name"] for p in pages if (not filed_from or p["filingTo"] >= filed_from) and (not filed_to or p["filingFrom"] <= filed_to)]
 
 
 def without_stale_filings(documents: list[SourceDocument]) -> list[SourceDocument]:
@@ -81,8 +124,7 @@ def without_stale_filings(documents: list[SourceDocument]) -> list[SourceDocumen
 class EdgarDocumentSource(DocumentSource):
     """Fetches US filings (10-K, DEF 14A) from SEC EDGAR's free, no-key APIs.
 
-    SEC requires a descriptive User-Agent identifying the requester and
-    asks for a modest request rate; both are respected here. EDGAR has no
+    Requests go through `SecClient` (contact, rate limit, retries). EDGAR has no
     sustainability-report or earnings-transcript endpoint, so those doc
     types come from LocalFileDocumentSource (manual upload or the
     discovery crawler) instead.
@@ -94,16 +136,13 @@ class EdgarDocumentSource(DocumentSource):
         self,
         user_agent: str,
         cache_dir: Path,
-        request_delay_seconds: float = 0.15,
         content_store: DocumentContentStore | None = None,
         submissions_ttl_hours: float = 24.0,
         indexing_config: IndexingConfig | None = None,
     ) -> None:
-        self._headers = {"User-Agent": user_agent}
-        self.headers = self._headers  # public alias for callers composing on top (e.g. XbrlFactSource)
+        self.sec = sec_client.SecClient(user_agent)
         self._cache_dir = cache_dir
         self._cache_dir.mkdir(parents=True, exist_ok=True)
-        self._delay = request_delay_seconds
         self._ticker_map: dict[str, str] | None = None
         self._name_index: list[EdgarNameMatch] | None = None
         self._lock = asyncio.Lock()
@@ -180,74 +219,97 @@ class EdgarDocumentSource(DocumentSource):
             logger.info("EDGAR: could not resolve CIK for %s, skipping", company.company_id)
             return []
 
-        async with httpx.AsyncClient(headers=self._headers, timeout=30.0) as client:
+        async with httpx.AsyncClient(headers=self.sec.headers, timeout=60.0) as client:
             submissions = await self._get_submissions(client, cik.zfill(10))
             if not submissions:
                 return None
-            recent = submissions.get("filings", {}).get("recent", {})
-            forms = recent.get("form", [])
             docs: list[SourceDocument] = []
+            failure: httpx.HTTPError | None = None
             for form in wanted_forms:
-                match = ANNUAL_FORMS if form == "10-K" else (form,)
-                filed = recent.get("filingDate", [""] * len(forms))
-                idx = next((i for i, f in enumerate(forms) if f in match and (not filed_by or filed[i] <= filed_by)), None)
-                if idx is None:
+                filing = await self._newest_filing(client, submissions, cik, ANNUAL_FORMS if form == "10-K" else (form,), filed_by)
+                if filing is None:
                     continue
-                accession = recent["accessionNumber"][idx].replace("-", "")
-                primary_doc = recent["primaryDocument"][idx]
-                filing_date = recent.get("filingDate", [None] * len(forms))[idx]
-                url = _ARCHIVES_BASE.format(cik_int=int(cik), accession_nodash=accession, primary_doc=primary_doc)
-                text, content_key, raw_bytes = await self._get_filing_text(client, url, accession, primary_doc)
-                if not text or not text.strip():
-                    if strict:
-                        raise httpx.HTTPError(f"The {forms[idx]} filed {filing_date} is listed but could not be loaded")
-                    # the text an older parser version made is better than no filing
+                accession = filing.accession.replace("-", "")
+                try:
+                    text, content_key, raw_bytes = await self._get_filing_text(client, filing.url, accession, filing.primary_document)
+                    failed = httpx.HTTPError(f"The {filing.form} filed {filing.filed_at or None} is listed but could not be loaded")
+                except (sec_client.SecRefused, sec_client.SecUnavailable) as exc:
+                    text, content_key, raw_bytes = None, _filing_key(accession, filing.primary_document), None
+                    failed = failure = exc
+                if text and text.strip():
+                    doc = await self._document(client, company, _FORM_TO_DOCTYPE[form], filing, (text, content_key, raw_bytes))
+                    docs += [doc] if doc else []
+                elif strict:
+                    raise failed
+                else:  # the text an older parser version made is better than no filing
                     docs += [d for d in self._stored_filings(company, [_FORM_TO_DOCTYPE[form]], filed_by) if d.content_key == content_key]
-                    continue
-
-                doc_type = _FORM_TO_DOCTYPE[form]
-                report_date = (recent.get("reportDate") or [None] * len(forms))[idx]
-                # The period of report names the year (Argus step 2 reads it from the title); else the filing date.
-                title = f"{company.name} {forms[idx]} (period {report_date})" if report_date else f"{company.name} {forms[idx]} ({filing_date})"
-                kwargs: dict = dict(
-                    company_id=company.company_id,
-                    doc_type=doc_type,
-                    title=title,
-                    source_url=url,
-                    fiscal_period=filing_date,
-                    published_at=recent.get("acceptanceDateTime", [None] * len(forms))[idx],
-                    full_text=text,
-                    sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
-                    language="en",
-                    decimal="point",  # US filings: "383,285" is a thousands group
-                )
-                if self._content_store is not None and content_key is not None:
-                    doc_id = derive_doc_id(company.company_id, doc_type.value, content_key)
-                    kwargs["content_key"] = content_key
-                    kwargs["parser_version"] = _edgar_parser_version()
-                    kwargs["doc_id"] = self._content_store.register_document(
-                        doc_id=doc_id,
-                        company_id=company.company_id,
-                        doc_type=doc_type.value,
-                        content_key=content_key,
-                        title=title,
-                        local_path=None,
-                        source_url=url,
-                    )
-                    if self._indexing_config is not None:
-                        try:
-                            if raw_bytes is None and not self._has_stored_blob(content_key):
-                                # Parse-cache hit, but an earlier store attempt failed: fetch and archive again.
-                                _, raw_bytes = await self._get_and_extract_text(client, url)
-                            self._index_and_archive(
-                                kwargs["doc_id"], company.company_id, doc_type, title, content_key, text, raw_bytes, url, filing_date
-                            )
-                        except (CaptureStoreError, httpx.HTTPError) as exc:
-                            # Not collected: no verified copy of the original bytes.
-                            logger.warning("EDGAR filing %s not collected: %s", url, exc)
-                            continue
-                docs.append(SourceDocument(**kwargs))
+            if failure and not docs:
+                raise failure
             return docs
+
+    async def _document(
+        self, client: httpx.AsyncClient, company: CompanyRef, doc_type: DocType, filing: SecFiling, loaded: tuple[str, str | None, bytes | None]
+    ) -> SourceDocument | None:
+        """The loaded filing (text, content key, original bytes) as a registered document; None when its original could not be archived."""
+        text, content_key, raw_bytes = loaded
+        # The period of report names the year (Argus step 2 reads it from the title); else the filing date.
+        title = f"{company.name} {filing.form} ({f'period {filing.report_date}' if filing.report_date else filing.filed_at or None})"
+        kwargs: dict = dict(
+            company_id=company.company_id,
+            doc_type=doc_type,
+            title=title,
+            source_url=filing.url,
+            fiscal_period=filing.filed_at or None,
+            published_at=filing.accepted_at,
+            full_text=text,
+            sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            language="en",
+            decimal="point",  # US filings: "383,285" is a thousands group
+        )
+        if self._content_store is None or content_key is None:
+            return SourceDocument(**kwargs)
+        kwargs["content_key"] = content_key
+        kwargs["parser_version"] = _edgar_parser_version()
+        kwargs["doc_id"] = self._content_store.register_document(
+            doc_id=derive_doc_id(company.company_id, doc_type.value, content_key),
+            company_id=company.company_id,
+            doc_type=doc_type.value,
+            content_key=content_key,
+            title=title,
+            local_path=None,
+            source_url=filing.url,
+        )
+        if self._indexing_config is not None:
+            try:
+                if raw_bytes is None and not self._has_stored_blob(content_key):
+                    # Parse-cache hit, but an earlier store attempt failed: fetch and archive again.
+                    _, raw_bytes = await self._get_and_extract_text(client, filing.url)
+                self._index_and_archive(
+                    kwargs["doc_id"], company.company_id, doc_type, title, content_key, text, raw_bytes, filing.url, filing.filed_at or None
+                )
+            except (CaptureStoreError, httpx.HTTPError) as exc:
+                # Not collected: no verified copy of the original bytes.
+                logger.warning("EDGAR filing %s not collected: %s", filing.url, exc)
+                return None
+        return SourceDocument(**kwargs)
+
+    async def _newest_filing(
+        self, client: httpx.AsyncClient, submissions: dict, cik: str, forms: tuple[str, ...], filed_by: str | None
+    ) -> SecFiling | None:
+        """The newest filing of these forms filed by that day. Without `filed_by` only the newest page of the filing list is read; with it,
+        the older pages of the FILED_BY_WINDOW_DAYS before it too."""
+
+        def newest(page: dict) -> SecFiling | None:
+            return next((f for f in _filings_of(page, cik) if f.form in forms and (not filed_by or f.filed_at <= filed_by)), None)
+
+        found = newest(submissions.get("filings", {}).get("recent", {}))
+        if found or not filed_by:
+            return found
+        since = (date.fromisoformat(filed_by) - timedelta(days=FILED_BY_WINDOW_DAYS)).isoformat()
+        for name in _older_pages(submissions, since, filed_by):
+            if found := newest(await self._get_older_page(client, name)):
+                return found
+        return None
 
     def _has_stored_blob(self, content_key: str) -> bool:
         """The registry names a stored copy AND the blob store still has it (a lost blob is re-archived)."""
@@ -288,7 +350,7 @@ class EdgarDocumentSource(DocumentSource):
     ) -> AnnualOriginal | None:
         """The first 10-K, 20-F or 40-F (no amendments) in the recent filings, as the original bytes; None if there is none."""
         if client is None:
-            async with httpx.AsyncClient(headers=self._headers, timeout=30.0) as own:
+            async with httpx.AsyncClient(headers=self.sec.headers, timeout=60.0) as own:
                 return await self.fetch_latest_annual_original(cik, client=own, labels=labels)
         cik10 = cik.zfill(10)
         recent = ((await self._get_submissions(client, cik10)) or {}).get("filings", {}).get("recent", {})
@@ -299,8 +361,7 @@ class EdgarDocumentSource(DocumentSource):
         accession = recent["accessionNumber"][idx]
         primary = recent["primaryDocument"][idx]
         url = _ARCHIVES_BASE.format(cik_int=int(cik10), accession_nodash=accession.replace("-", ""), primary_doc=primary)
-        await asyncio.sleep(self._delay)
-        resp = await client.get(url, headers=self._headers)
+        resp = await self.sec.get(url, client=client)
         resp.raise_for_status()
         return AnnualOriginal(
             accession=accession, form=forms[idx], filing_date=recent.get("filingDate", [None] * len(forms))[idx],
@@ -311,16 +372,14 @@ class EdgarDocumentSource(DocumentSource):
     async def _fetch_labels(self, client: httpx.AsyncClient, folder: str) -> bytes | None:
         """The first _lab.xml listed in the filing folder's index.json; None (logged) on any failure."""
         try:
-            await asyncio.sleep(self._delay)
-            resp = await client.get(f"{folder}/index.json", headers=self._headers)
+            resp = await self.sec.get(f"{folder}/index.json", client=client)
             resp.raise_for_status()
             items = resp.json()["directory"]["item"]
             name = next((i["name"] for i in items if i["name"].endswith("_lab.xml")), None)
             if name is None:
                 logger.info("no label file in %s", folder)
                 return None
-            await asyncio.sleep(self._delay)
-            resp = await client.get(f"{folder}/{name}", headers=self._headers)
+            resp = await self.sec.get(f"{folder}/{name}", client=client)
             resp.raise_for_status()
             return resp.content
         except Exception as exc:  # noqa: BLE001 -- a label problem never fails the annual report
@@ -328,13 +387,18 @@ class EdgarDocumentSource(DocumentSource):
             return None
 
     async def _get_submissions(self, client: httpx.AsyncClient, cik10: str) -> dict | None:
+        return await self._get_filing_list(client, f"CIK{cik10}.json", self._cache_dir / f"submissions_{cik10}.json")
+
+    async def _get_older_page(self, client: httpx.AsyncClient, name: str) -> dict:
+        return await self._get_filing_list(client, name, self._cache_dir / name) or {}
+
+    async def _get_filing_list(self, client: httpx.AsyncClient, name: str, path: Path) -> dict | None:
         """Filings change over time, so this is TTL-bounded (unlike the
         accession-keyed filing-document cache below, which never
         expires) -- a plain JSON file next to the ticker map, not the
         content store, since submissions payloads aren't parsed document
         text and don't belong in the parsed_content schema."""
-        path = self._cache_dir / f"submissions_{cik10}.json"
-        if path.exists():
+        if path.exists() and sec_client.cache_allowed():
             try:
                 payload = json.loads(path.read_text())
                 if time.time() - payload["_fetched_at"] < self._submissions_ttl_hours * 3600:
@@ -342,12 +406,12 @@ class EdgarDocumentSource(DocumentSource):
             except (json.JSONDecodeError, KeyError, OSError):
                 pass  # corrupt/stale cache entry -- treat as a miss
 
-        data = await self._get_json(client, _SUBMISSIONS_URL.format(cik10=cik10))
-        if data is not None:
+        data = await self._get_json(client, _SUBMISSIONS_URL.format(name=name))
+        if data is not None and sec_client.cache_allowed():
             try:
                 path.write_text(json.dumps({"_fetched_at": time.time(), "data": data}))
             except OSError:
-                logger.warning("Could not write EDGAR submissions cache for CIK %s", cik10)
+                logger.warning("Could not write the EDGAR filing list %s", path.name)
         return data
 
     async def _get_filing_text(
@@ -371,7 +435,7 @@ class EdgarDocumentSource(DocumentSource):
             text, raw_bytes = await self._get_and_extract_text(client, url)
             return text, None, raw_bytes
 
-        content_key = hashlib.sha256(f"edgar:{accession}/{primary_doc}".encode()).hexdigest()
+        content_key = _filing_key(accession, primary_doc)
         cached = self._content_store.lookup(content_key, _edgar_parser_version())
         if cached is not None:
             return cached.full_text, content_key, None
@@ -390,28 +454,42 @@ class EdgarDocumentSource(DocumentSource):
         return text, content_key, raw_bytes
 
     async def list_filings(self, cik: str, forms: tuple[str, ...]) -> list[dict]:
-        """The filings of these forms in the company's recent submissions, newest first: accession, form, filing date, items (8-K), document
-        and archive URL. Raises httpx.HTTPError when SEC cannot be reached; an empty list when it knows no filings."""
-        async with httpx.AsyncClient(headers=self._headers, timeout=30.0) as client:
-            submissions = await self._get_submissions(client, cik.zfill(10))
-        recent = (submissions or {}).get("filings", {}).get("recent", {})
-        rows = []
-        for i, form in enumerate(recent.get("form", [])):
-            if form not in forms:
-                continue
-            accession, primary = recent["accessionNumber"][i], recent["primaryDocument"][i]
-            rows.append({"accession": accession, "form": form, "filed_at": recent["filingDate"][i], "items": (recent.get("items") or [""] * (i + 1))[i] or "",
-                         "report_date": (recent.get("reportDate") or [""] * (i + 1))[i] or None,
-                         "url": _ARCHIVES_BASE.format(cik_int=int(cik), accession_nodash=accession.replace("-", ""), primary_doc=primary)})  # fmt: skip
-        return sorted(rows, key=lambda r: (r["filed_at"], r["accession"]), reverse=True)
+        """The filings of these forms on the newest page of the company's filing list, newest first. Raises httpx.HTTPError when SEC cannot be
+        reached; an empty list when it knows no filings."""
+        return [f.model_dump() for f in (await self.search_filings(cik, forms)).filings]
+
+    async def search_filings(
+        self, cik: str, forms: tuple[str, ...] = (), *, filed_from: str | None = None, filed_to: str | None = None,
+        items: tuple[str, ...] = (), limit: int | None = None,
+    ) -> FilingSearch:
+        """The filings with one of these forms (exactly: `10-K` leaves out `10-K/A`) and 8-K items, filed in these days, newest first. Older
+        pages of the filing list are read only for `filed_from` or `limit`; without `filed_from` at most MAX_OLDER_PAGES of them."""
+
+        def matching(page: dict) -> list[SecFiling]:
+            return [f for f in _filings_of(page, cik)
+                    if (not forms or f.form in forms) and (not items or set(items) & set(f.items.split(",")))
+                    and (not filed_from or f.filed_at >= filed_from) and (not filed_to or f.filed_at <= filed_to)]
+
+        truncated = False
+        async with httpx.AsyncClient(headers=self.sec.headers, timeout=60.0) as client:
+            submissions = await self._get_submissions(client, cik.zfill(10)) or {}
+            found = matching(submissions.get("filings", {}).get("recent", {}))
+            older = _older_pages(submissions, filed_from, filed_to) if filed_from or limit else []
+            for read, name in enumerate(older):
+                if limit and len(found) >= limit:
+                    break
+                if not filed_from and read == MAX_OLDER_PAGES:
+                    truncated = True
+                    break
+                found += matching(await self._get_older_page(client, name))
+        found.sort(key=lambda f: (f.filed_at, f.accession), reverse=True)
+        return FilingSearch(filings=found[:limit], truncated=truncated)
 
     async def fetch_html(self, url: str) -> str:
         """The filing document as it is filed, tags included (the text a fetch keeps has none). Raises httpx.HTTPError."""
-        async with httpx.AsyncClient(headers=self._headers, timeout=60.0) as client:
-            await asyncio.sleep(self._delay)
-            resp = await client.get(url)
-            resp.raise_for_status()
-            return resp.text
+        resp = await self.sec.get(url)
+        resp.raise_for_status()
+        return resp.text
 
     async def resolve_cik(self, ticker: str | None) -> str | None:
         """Public wrapper over the same CIK resolution `fetch` uses
@@ -429,17 +507,18 @@ class EdgarDocumentSource(DocumentSource):
 
     async def _load_ticker_map(self) -> dict[str, str]:
         cache_path = self._cache_dir / "sec_company_tickers.json"
-        if cache_path.exists():
+        if cache_path.exists() and sec_client.cache_allowed():
             try:
                 raw = json.loads(cache_path.read_text())
                 return {row["ticker"].upper(): str(row["cik_str"]) for row in raw.values()}
             except (json.JSONDecodeError, KeyError, OSError):
                 pass
-        async with httpx.AsyncClient(headers=self._headers, timeout=30.0) as client:
-            resp = await client.get(_TICKER_MAP_URL)
+        async with httpx.AsyncClient(headers=self.sec.headers, timeout=60.0) as client:
+            resp = await self.sec.get(_TICKER_MAP_URL, client=client)
             resp.raise_for_status()
             raw = resp.json()
-        cache_path.write_text(json.dumps(raw))
+        if sec_client.cache_allowed():
+            cache_path.write_text(json.dumps(raw))
         return {row["ticker"].upper(): str(row["cik_str"]) for row in raw.values()}
 
     async def _load_name_index(self) -> list[EdgarNameMatch]:
@@ -449,7 +528,7 @@ class EdgarDocumentSource(DocumentSource):
         search_by_name is actually called, so ordinary document fetching
         never pays for it."""
         cache_path = self._cache_dir / "sec_company_tickers.json"
-        if cache_path.exists():
+        if cache_path.exists() and sec_client.cache_allowed():
             try:
                 raw = json.loads(cache_path.read_text())
                 return [
@@ -458,11 +537,12 @@ class EdgarDocumentSource(DocumentSource):
                 ]
             except (json.JSONDecodeError, KeyError, OSError):
                 pass
-        async with httpx.AsyncClient(headers=self._headers, timeout=30.0) as client:
-            resp = await client.get(_TICKER_MAP_URL)
+        async with httpx.AsyncClient(headers=self.sec.headers, timeout=60.0) as client:
+            resp = await self.sec.get(_TICKER_MAP_URL, client=client)
             resp.raise_for_status()
             raw = resp.json()
-        cache_path.write_text(json.dumps(raw))
+        if sec_client.cache_allowed():
+            cache_path.write_text(json.dumps(raw))
         return [EdgarNameMatch(ticker=row["ticker"], cik=str(row["cik_str"]), title=row["title"]) for row in raw.values()]
 
     async def search_by_name(self, name: str, limit: int = 5) -> list[EdgarNameMatch]:
@@ -494,8 +574,7 @@ class EdgarDocumentSource(DocumentSource):
         return [by_title[t] for t in close_titles]
 
     async def _get_json(self, client: httpx.AsyncClient, url: str) -> dict | None:
-        await asyncio.sleep(self._delay)
-        resp = await client.get(url)
+        resp = await self.sec.get(url, client=client)
         if resp.status_code == 404:
             return None
         resp.raise_for_status()
@@ -506,8 +585,7 @@ class EdgarDocumentSource(DocumentSource):
         response body as fetched, kept alongside the extracted text so a
         caller can archive the true original (see IndexingConfig/
         upload_document_if_enabled) without a second HTTP round-trip."""
-        await asyncio.sleep(self._delay)
-        resp = await client.get(url)
+        resp = await self.sec.get(url, client=client)
         if resp.status_code != 200:
             return None, None
         raw_bytes = resp.content

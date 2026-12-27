@@ -8,6 +8,7 @@ from typing import TypeVar
 
 import httpx
 
+from arp.platform.sec_client import SecUnavailable
 from arp.storage.xbrl_models import CompanyStatus
 
 T = TypeVar("T")
@@ -18,7 +19,7 @@ def _retryable(exc: Exception) -> bool:
     if isinstance(exc, httpx.HTTPStatusError):
         code = exc.response.status_code
         return code == 429 or code >= 500
-    return isinstance(exc, httpx.TransportError)
+    return isinstance(exc, httpx.TransportError) and not isinstance(exc, SecUnavailable)  # SecClient has already tried again
 
 
 async def with_retry(

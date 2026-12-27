@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import arp.domains.data_hub.sec_load as sec_load
 from arp.db.origin_facts import copies_of, origin_facts
 from arp.domains.data_hub.backbone import CodeView, DuplicateCode, MissingFile, import_backbone
 from arp.domains.data_hub.backbone import lookup as lookup_backbone_code
@@ -21,6 +22,11 @@ from arp.domains.data_hub.portfolios import labels as portfolio_labels
 from arp.domains.data_hub.portfolios import summary as portfolio_summary
 from arp.domains.data_hub.portfolios.held_companies import HeldCompany, HeldOn, held_companies
 from arp.domains.data_hub.portfolios.labels import UnknownPortfolio
+from arp.domains.data_hub.sec_figures import METRICS as SEC_METRICS
+from arp.domains.data_hub.sec_figures import Figure as SecFigure
+from arp.domains.data_hub.sec_figures import Metric as SecMetric
+from arp.domains.data_hub.sec_figures import Period as SecPeriod
+from arp.domains.data_hub.sec_figures import figures as sec_figures
 from arp.domains.data_hub.semantic.action_executors import register_default_action_executors
 from arp.domains.data_hub.semantic.actions import PostgresActionStore
 from arp.domains.data_hub.semantic.facts import PostgresFactSource
@@ -49,6 +55,12 @@ from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 DOMAIN_NAME = "data_hub"
 
 __all__ = [
+    "SEC_METRICS",
+    "SecFigure",
+    "SecMetric",
+    "SecPeriod",
+    "sec_figures",
+    "sec_load",
     "DOMAIN_NAME",
     "ClimateFactors",
     "CodeView",

@@ -128,6 +128,16 @@ def _fresh_cached_stores():
 
 
 @pytest.fixture(autouse=True)
+def _no_waiting_for_sec(monkeypatch):
+    """SecClient spaces its requests and waits before it tries again; a test with a fake SEC need not."""
+
+    async def no_wait(seconds: float) -> None:
+        pass
+
+    monkeypatch.setattr("arp.platform.sec_client.sleep", no_wait)
+
+
+@pytest.fixture(autouse=True)
 def _no_gemini_key_from_the_environment(monkeypatch):
     """With ARP_GEMINI_API_KEY set, build_llm_client returns the Gemini-fallback wrapper (spec llm-gemini-fallback),
     so a developer's or cloud session's key would change what every factory test sees. A test that needs the key

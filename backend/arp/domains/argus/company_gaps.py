@@ -21,7 +21,7 @@ from arp.db import company_view as view
 from arp.db import models as m
 from arp.db.companies import universe_key
 from arp.db.company_ledger import SEGMENT_AXES, segment_axes
-from arp.db.company_list import strata_like
+from arp.db.company_list import figure_like
 from arp.db.fields import SchemaRegistry
 from arp.db.origin_facts import origin_facts
 from arp.db.runs import RunStore
@@ -80,7 +80,7 @@ def _filled(session: Session, company_id: UUID, gap: GapId, field_ids: list[str]
         return published.issuperset(field_ids)
     if published:
         return True
-    revenue = view.facts(session, company_id, field_like=(strata_like("revenue"),), limit=_ALL) if gap == "segments" else []
+    revenue = view.facts(session, company_id, field_like=figure_like("revenue"), limit=_ALL) if gap == "segments" else []
     return any(a.axis in SEGMENT_AXES for a in segment_axes(session, company_id, revenue))
 
 

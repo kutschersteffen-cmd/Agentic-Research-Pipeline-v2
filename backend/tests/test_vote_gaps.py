@@ -13,6 +13,7 @@ from sqlalchemy import text
 from arp.config import get_settings
 from arp.domains.stewardiq import vote_facts, vote_gaps, vote_lab
 from arp.domains.stewardiq.vote_facts import Read
+from arp.platform.sec_client import REFUSED
 from arp.schemas.common import DocType, SourceDocument
 from arp.stewardship import voting_gaps
 from tests.test_stewardship_voting_api import (  # noqa: F401
@@ -292,7 +293,7 @@ def test_a_listed_filing_that_does_not_download_is_an_error_not_a_disclosure(rea
             return httpx.Response(200, text=page) if request.url.path.endswith("k.htm") else httpx.Response(status)
 
         monkeypatch.setattr(edgar_module.httpx, "AsyncClient", lambda **k: real(transport=httpx.MockTransport(handler), **k))
-        return EdgarDocumentSource("test agent", tmp_path / f"cache{status}", request_delay_seconds=0)
+        return EdgarDocumentSource("test agent", tmp_path / f"cache{status}")
 
     statements_item(db)  # its keys are in the 10-K
     for status in (429, 403, 503):  # the DEF 14A is listed, its download is refused
@@ -300,7 +301,7 @@ def test_a_listed_filing_that_does_not_download_is_an_error_not_a_disclosure(rea
         evaluate()
         voting_gaps.repo(dsn(db)).delete("M1")
         target = vote_lab._target(dsn(db), "M1")
-        assert asyncio.run(vote_gaps._fetch(dsn(db), source(status), target, "DEF 14A")).error == vote_gaps.NO_EDGAR  # listed, not loaded
+        assert asyncio.run(vote_gaps._fetch(dsn(db), source(status), target, "DEF 14A")).error == (REFUSED if status == 403 else vote_gaps.NO_EDGAR)  # listed, not loaded
         log = search(db, source(status))
         assert results(log)[("targets_disclosed", None)] == "error", status
         assert results(log)[("material_weakness", None)] == "not_found"  # the 10-K loaded and was read

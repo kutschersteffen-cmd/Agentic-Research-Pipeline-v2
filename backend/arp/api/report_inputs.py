@@ -15,10 +15,11 @@ from sqlalchemy.orm import Session
 from arp.api import company_overview_inputs as overview_inputs
 from arp.api.deps import settings_dep
 from arp.config import Settings
+from arp.core.fiscal_year import fiscal_year_of
 from arp.db import company_view as view
 from arp.db import models as m
 from arp.db.company_ledger import segment_axes
-from arp.db.company_list import metric_of
+from arp.db.company_list import metric_of, totals_by_year
 from arp.db.session import require_dsn, transaction
 from arp.domains.argus.public import ProjectError, project_results
 from arp.domains.data_hub.semantic.facts import SIMULATED_SLUG
@@ -121,11 +122,8 @@ def _extracted_money(f: view.CompanyFactRow) -> company.Money | None:
 
 
 def _provider_totals(facts: list[view.CompanyFactRow], metric: str) -> dict[int, company.Money]:
-    """Per year the provider total (basis empty) whose period end is latest in that year."""
-    best: dict[int, company.Money] = {}
-    for f in sorted((f for f in facts if metric_of(f.field_id) == metric and f.basis == "" and f.period_end and _number(f.value) is not None), key=lambda f: (f.period_end, f.field_id)):
-        best[f.period_end.year] = (float(f.value), f.unit or "")
-    return best
+    """Per fiscal year the provider total."""
+    return {year: (float(f.value), f.unit or "") for year, f in totals_by_year(facts, metric).items()}
 
 
 def _extracted_totals(facts: list[view.CompanyFactRow], metric: str) -> dict[int, company.Money]:
@@ -137,7 +135,7 @@ def _extracted_totals(facts: list[view.CompanyFactRow], metric: str) -> dict[int
         money = _extracted_money(f) if metric_of(f.field_id) is None and _metric(f.field_id) == metric and f.period_end else None
         if money is None:
             continue
-        year = f.period_end.year
+        year = fiscal_year_of(f.period_end)
         if f.period_end > ends.get(year, f.period_end):
             values[year] = set()
         ends[year] = max(f.period_end, ends.get(year, f.period_end))

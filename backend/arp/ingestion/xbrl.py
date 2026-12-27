@@ -9,11 +9,11 @@ from datetime import date
 from pathlib import Path
 from typing import Protocol
 
-import httpx
 from pydantic import BaseModel, Field
 
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl_models import FrozenFacts, XbrlFact, _full_year, fiscal_year_of  # noqa: F401
+from arp.platform import sec_client
 from arp.platform.storage.document_blob_store import upload_or_fail
 from arp.schemas.common import DocType, now_iso
 
@@ -209,7 +209,7 @@ class XbrlFactSource:
         """(parsed JSON, raw bytes); the raw bytes are None for a cache file from before step 7b."""
         cik10 = cik.zfill(10)
         path = self._cache_dir / f"xbrl_companyfacts_{cik10}.json"
-        if path.exists():
+        if path.exists() and sec_client.cache_allowed():
             try:
                 payload = json.loads(path.read_text())
                 if time.time() - payload["_fetched_at"] < self._ttl_hours * 3600:
@@ -220,13 +220,14 @@ class XbrlFactSource:
             except (json.JSONDecodeError, KeyError, OSError):
                 pass
 
-        async with httpx.AsyncClient(headers=self._edgar.headers, timeout=30.0) as client:
-            resp = await client.get(_COMPANY_FACTS_URL.format(cik10=cik10))
-            if resp.status_code == 404:
-                return None, None
-            resp.raise_for_status()
-            raw = resp.content
-            data = json.loads(raw)
+        resp = await self._edgar.sec.get(_COMPANY_FACTS_URL.format(cik10=cik10))
+        if resp.status_code == 404:
+            return None, None
+        resp.raise_for_status()
+        raw = resp.content
+        data = json.loads(raw)
+        if not sec_client.cache_allowed():
+            return data, raw
         try:
             # The bytes as served (UTF-8 JSON), so a cache hit can still freeze the same original.
             path.write_text(json.dumps({"_fetched_at": time.time(), "raw": raw.decode("utf-8")}))

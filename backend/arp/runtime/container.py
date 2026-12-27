@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from types import ModuleType
 
+from arp import standins
 from arp.agent.skills import load_skills, set_skills
 from arp.db.trace_store import PostgresTraceRecorder
 from arp.domains import DOMAINS
+from arp.platform import sec_client
 from arp.platform.agent.catalog import register as register_capabilities
 from arp.platform.hooks import (
     register_exposure_sync,
@@ -57,6 +59,8 @@ def wire() -> None:
 
     register_extraction_runner(argus.create_extraction_run, argus.execute_extraction_run)
     register_job_kinds()
+    if (folder := standins.active_dir()) is not None:
+        sec_client.use_stand_in(standins.StandInSec(folder))
     register_rfp_figures(stewardiq.rfp_figures)
     register_rfp_case_studies(stewardiq.rfp_case_studies)
     register_trace_recorder(PostgresTraceRecorder())
