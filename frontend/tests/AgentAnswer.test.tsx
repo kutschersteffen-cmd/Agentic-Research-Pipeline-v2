@@ -1,7 +1,7 @@
 // What Agent ARP shows of a stored turn: figure, sources, steps, plan steps (features/agent/answer.ts) and the rows of its tables and files. Vitest, because these modules import without file endings.
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { exportedTurn, figureNumber, figureOf, figuresOf, figureValue, hasChart, longDate, missingText, planStepDetail, planStepText, singleValue, sourcesOf, stepsOf } from "../src/features/agent/answer";
+import { exportedTurn, figureNumber, figureOf, figuresOf, figureValue, hasChart, longDate, missingText, planStepDetail, planStepText, singleValue, sourcesOf, stepsOf, withName } from "../src/features/agent/answer";
 import { plainResult, plainRows } from "../src/lib/turnExport";
 
 const holdings = (over = {}) => ({
@@ -128,4 +128,26 @@ test("tables and files show names instead of the ids beside them, and keep ids t
   assert.deepEqual(plainRows([{ company_id: id, company_name: "SAP", field_id: "f", field_name: "Scope 1", stored_field_id: "f", value: 1 }]), [{ company_name: "SAP", field_name: "Scope 1", value: 1 }]);
   assert.deepEqual(plainRows([{ company_id: id, value: 1 }]), [{ company_id: id, value: 1 }]);
   assert.deepEqual(plainResult({ groups: [{ key: "k", label: "SAP", value: 1 }], total: 1 }), { groups: [{ name: "SAP", value: 1 }], total: 1 });
+});
+
+test("companies compared by one figure are bars, by several a table", () => {
+  const columns = [{ key: "Revenue, USD million", unit: "USD million" }];
+  const rows = [{ company: "BMW", "Revenue, USD million": 153770 }, { company: "SAP", "Revenue, USD million": 41560 }];
+  const f = figureOf("query_companies", { columns, rows, companies_without_value: ["RWE"] })!;
+  assert.deepEqual([f.title, f.columns, f.rows[0], f.missing], ["Revenue, USD million", ["Company", "Revenue"], { name: "BMW", value: 153770 }, ["RWE"]]);
+  assert.equal(figureOf("query_companies", { columns, rows: rows.slice(0, 1) }), null);
+  assert.equal(figureOf("query_companies", { columns: [...columns, { key: "Margin, %", unit: "%" }], rows }), null);
+});
+
+test("companies compared by several figures are one table in the order asked, not the list that describes the columns", () => {
+  const columns = [{ key: "Revenue, USD million", unit: "USD million" }, { key: "Margin, %", unit: "%" }];
+  const rows = [{ rank: 1, sector: "Autos", company: "BMW", company_id: "x", period_end: "2025-12-31", "Margin, %": 20.3292, "Revenue, USD million": 153770.4 }];
+  assert.deepEqual(plainResult({ columns, rows, companies_in_scope: 2 }),
+    { rows: [{ Company: "BMW", "Revenue, USD million": 153770, "Margin, %": 20.33, "Fiscal year to": "2025-12-31" }] });
+});
+
+test("the name the person picks replaces the one that can mean several", () => {
+  assert.equal(withName("What is Siemens' revenue?", "Siemens", "SIEMENS ENERGY"), "What is SIEMENS ENERGY's revenue?");
+  assert.equal(withName("Compare merck and Pfizer", "Merck", "MERCK & CO INC"), "Compare MERCK & CO INC and Pfizer");
+  assert.equal(withName("Its revenue?", "Tata", "TATA STEEL"), "Its revenue? (TATA STEEL)");
 });

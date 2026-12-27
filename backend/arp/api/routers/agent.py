@@ -18,14 +18,14 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from arp import ask
-from arp.agent import known_questions, loop, quant_loop, turn_run
+from arp.agent import known_questions, loop, proposals, quant_loop, turn_run
 from arp.agent.explorations import ExplorationStore, NotDone, plan_context, write_miniapp
 from arp.agent.read_args import stored_portfolios, stored_themes
 from arp.agent.router import JOB_ROUTES, STOPPED, TurnRouting, TurnStore, failed, system_prompt, user_prompt
 from arp.agent.skills import Skill, match_skill, skills
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, get_reporting_store, get_run_store, resolve, settings_dep
-from arp.api.routers import desk, plans, refine
+from arp.api.routers import desk, plans, refine, semantic
 from arp.api.routers.ask import ERROR_DETAIL, AskDeps, answer, ask_deps
 from arp.api.routers.plans import plan_store
 from arp.config import Settings
@@ -38,6 +38,8 @@ from arp.orchestration.ask_store import AskStore
 from arp.orchestration.plan_planner import PlanRejected, draft_plan
 from arp.orchestration.plan_store import PlanStore
 from arp.platform.llm.base import LLMClient
+from arp.platform.semantic import registry
+from arp.platform.semantic.actions import ActionProposal
 from arp.platform.semantic.trust import TrustFloor
 from arp.refine.turns import turn_out as refine_turn_out
 from arp.research_desk.uploads import registry_entities
@@ -389,10 +391,17 @@ class TurnStep(BaseModel):
     seconds: float | None = None
 
 
+class NameChoice(BaseModel):
+    """A name in the question that stands for several companies, portfolios or themes: the person picks one."""
+
+    typed: str
+    names: list[str]
+
+
 class AgentTurn(BaseModel):
     turn_id: str
     thread_id: str
-    route: Literal["read", "code", "documents", "plan", "edit"]
+    route: Literal["read", "code", "documents", "plan", "edit", "act"]
     capability: str | None
     question: str
     standalone_question: str
@@ -410,6 +419,8 @@ class AgentTurn(BaseModel):
     narrative_unverified: list[float] = []
     earlier_reads: list[EarlierRead] = []  # oldest first
     steps: list[TurnStep] = []  # empty on turns stored before 2026-12-23
+    choice: NameChoice | None = None
+    proposal: proposals.ChangeProposal | None = None  # an `act` turn: the change ARP prepared
 
 
 class LazyLLM:
@@ -632,11 +643,11 @@ def _sse(event: str, payload: dict[str, Any]) -> str:
 
 # what a person reads while a data read runs, where the capability's name does not say it
 _READING = {
-    "aggregate_holdings": "holdings", "query_facts": "company values", "query_operations": "runs and reviews",
+    "aggregate_holdings": "holdings", "query_facts": "company values", "query_companies": "company values", "query_operations": "runs and reviews",
     "query_stewardship": "engagements", "query_voice_ledger": "engagement results", "search_sections": "reports",
     "describe_ontology": "list of stored data", "ontology_context": "list of stored data", "resolve_entities": "company names",
 }
-_STAGES = {"code": "Calculating…", "documents": "Searching the reports…", "plan": "Drafting the plan…"}
+_STAGES = {"act": "Preparing the change…", "code": "Calculating…", "documents": "Searching the reports…", "plan": "Drafting the plan…"}
 
 
 def _stage_label(route: str, capability: str | None) -> str:
@@ -667,6 +678,8 @@ async def _dispatch_inline(routing: TurnRouting, prompt: str, req: AgentTurnRequ
     refusal = skill.refusal(routing.route, routing.capability) if skill else None
     if refusal:
         return failed(refusal)
+    if routing.route == "act":
+        return await run_in_threadpool(proposals.prepare, routing.capability, routing.args, req.question, context, principal)
     if routing.route == "documents":
         return await _documents(routing.standalone_question, req.context.company_id, principal)
     return await _edit(req.question, req.context.document, principal, reports, run_store, settings)
@@ -789,6 +802,10 @@ def list_turn_threads(turns: TurnStore = Depends(turn_store), principal: Princip
 def _settled(turn: dict) -> dict:
     """A documents or edit turn is stored as `running` and never written again: its state is the Research Desk's or
     Refine's turn, read here."""
+    if turn.get("proposal") and turn["proposal"]["action_id"]:
+        receipt = registry.get("ActionStore").get(turn["proposal"]["action_id"])
+        return {**turn, "proposal": {**turn["proposal"], "state": receipt.status, "decided_by": receipt.decided_by,
+                                     "note": receipt.execution_error or receipt.decision_note}} if receipt else turn
     if turn["status"] != "running":
         return turn
     if turn.get("refine_turn_id") is not None:
@@ -824,6 +841,19 @@ def stop_agent_turn(turn_id: str, turns: TurnStore = Depends(turn_store), princi
     if turns.get(turn_id, principal.user_id) is None:
         raise HTTPException(404, "turn not found")
     turns.finish(turn_id, failed(STOPPED))
+    return get_agent_turn(turn_id, turns, principal)
+
+
+@router.post("/turns/{turn_id}/propose", response_model=AgentTurn)
+def propose_turn_change(turn_id: str, turns: TurnStore = Depends(turn_store), principal: Principal = Depends(current_user)) -> dict:
+    """The asker sends the change an `act` turn prepared for approval, exactly as the turn shows it; once per turn."""
+    with turns.locked(turn_id, principal.user_id) as body:
+        if body is None or not body.get("proposal"):
+            raise HTTPException(404, "turn not found")
+        if body["proposal"]["action_id"] is None:
+            request = ActionProposal.model_validate(body["proposal"]["request"])
+            receipt = semantic.propose_ontology_action(request, principal)
+            body["proposal"] = {**body["proposal"], "action_id": receipt.action_id}
     return get_agent_turn(turn_id, turns, principal)
 
 

@@ -358,3 +358,11 @@ def test_a_figure_that_is_not_stored_is_said_when_the_model_fails(client, llm, r
     reads.outcomes["query_companies"] = {"status": "done", "result": EMPTY}
     llm.steps = [read("query_companies"), RuntimeError("down")]
     assert ask(client)["narrative"] == "No value is stored for RWE AG."
+
+
+def test_a_name_that_means_several_offers_its_names(client, llm, reads):
+    choice = {"typed": "Siemens", "names": ["SIEMENS N AG", "SIEMENS ENERGY N AG"]}
+    reads.outcomes["query_companies"] = {**failed('Which company do you mean by "Siemens"?'), "choice": choice}
+    llm.steps = [read("query_companies")]
+    turn = ask(client)
+    assert (turn["status"], turn["choice"], len(llm.calls)) == ("failed", choice, 1)

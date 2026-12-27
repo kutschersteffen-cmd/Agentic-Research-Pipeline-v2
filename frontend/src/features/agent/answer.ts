@@ -1,5 +1,5 @@
 // What an answer of Agent ARP shows besides its text: the figure, the steps and the sources, read from the stored turn.
-import { cleanQuestion, plainRows } from "../../lib/turnExport";
+import { companyTable, cleanQuestion, plainRows } from "../../lib/turnExport";
 import { resultTable } from "../../lib/agent";
 import { factCitation } from "../../lib/transitionWorkbench";
 import type { DryRunStep } from "../../lib/plans";
@@ -101,6 +101,17 @@ function factsFigure(found: Row): Figure | null {
     missing, only: ONLY[String(isRow(found.provenance) ? found.provenance.trust_floor : "")] };
 }
 
+/** Companies compared by one figure; several figures side by side stay a table. */
+function companiesFigure(found: Row): Figure | null {
+  const columns = rowsOf(found.columns);
+  const key = String(columns[0]?.key);
+  const rows = rowsOf(found.rows).flatMap((r) => (typeof r[key] === "number" ? [{ name: text(r.company) ?? "Company", value: r[key] }] : []));
+  if (columns.length !== 1 || rows.length < 2) return null;
+  const unit = text(columns[0].unit) ?? "";
+  return { title: key, unit, columns: ["Company", unit ? key.replace(`, ${unit}`, "") : key], rows,
+    missing: Array.isArray(found.companies_without_value) ? found.companies_without_value.map(String) : [] };
+}
+
 /** The result of a calculation: a list with one text column and one number column. */
 function listFigure(result: unknown): Figure | null {
   const table = resultTable(result);
@@ -119,6 +130,7 @@ function listFigure(result: unknown): Figure | null {
 export function figureOf(capability: string | null, result: unknown): Figure | null {
   if (capability === null) return listFigure(result);
   const found = isRow(result) ? result : {};
+  if (capability === "query_companies") return companiesFigure(found);
   return Array.isArray(found.groups) ? holdingsFigure(found) : capability === "query_facts" ? factsFigure(found) : null;
 }
 
@@ -176,12 +188,13 @@ export type Source = { key: string; title: string; detail: string; quote?: strin
 const DATA_SOURCE: Record<string, string> = {
   query_votes: "Votes", query_stewardship: "Engagements", query_stewardship_policy: "Stewardship policy", query_stewardship_brief: "Stewardship record",
   query_voice_ledger: "Engagement results", query_themes: "Themes", query_theme_graph: "Theme graph", query_operations: "Runs and reviews",
-  query_transition_plan: "Transition plan assessments", aggregate_holdings: "Holdings", query_facts: "Company data", driver_impact: "Theme drivers",
+  query_transition_plan: "Transition plan assessments", aggregate_holdings: "Holdings", query_facts: "Company data", query_companies: "Company data", driver_impact: "Theme drivers",
   search_sections: "Reports and filings",
 };
 export const dataSourceName = (capability: string): string => DATA_SOURCE[capability] ?? sentence(words(capability));
 
-const dataRows = (found: Row): Row[] => {
+export const dataRows = (result: Row): Row[] => {
+  const found = companyTable(result);
   const key = Object.keys(found).find((k) => rowsOf(found[k]).length > 0);
   return key ? plainRows(rowsOf(found[key])) : [];
 };
@@ -241,7 +254,7 @@ export type StepMark = "ok" | "wait" | "run" | "idle" | "flag";
 export type Step = { mark: StepMark; text: string; detail?: string; seconds?: number | null };
 
 const STEP_TEXT: Record<string, string> = {
-  aggregate_holdings: "Read the holdings", query_facts: "Read the company values", query_votes: "Read the votes", query_stewardship: "Read the engagements",
+  aggregate_holdings: "Read the holdings", query_facts: "Read the company values", query_companies: "Compared the companies", query_votes: "Read the votes", query_stewardship: "Read the engagements",
   query_stewardship_policy: "Read the stewardship policy", query_stewardship_brief: "Read the stewardship record", query_voice_ledger: "Read the engagement results",
   query_themes: "Read the themes", query_theme_graph: "Read the theme graph", query_operations: "Read the runs and reviews",
   query_transition_plan: "Read the transition plan assessment", search_sections: "Searched the reports", resolve_entities: "Found the companies",
@@ -257,7 +270,7 @@ const readText = (r: EarlierRead): string => {
 /** What a read covered, for the line under its step: the companies or portfolios it names, else its date. */
 function readDetail(result: unknown): string | undefined {
   const found = isRow(result) ? result : {};
-  const names = Array.isArray(found.portfolio_names) ? found.portfolio_names.map((n) => portfolioName(String(n))) : [...new Set(rowsOf(found.rows).flatMap((r) => text(r.company_name) ?? []))];
+  const names = Array.isArray(found.portfolio_names) ? found.portfolio_names.map((n) => portfolioName(String(n))) : [...new Set(rowsOf(found.rows).flatMap((r) => text(r.company_name) ?? text(r.company) ?? []))];
   const asOf = text(isRow(found.provenance) ? found.provenance.as_of : null) ?? planOf(result).date;
   const shown = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
   return [shown, asOf && longDate(asOf)].filter(Boolean).join(", ") || undefined;
@@ -269,20 +282,37 @@ export function stepsOf(t: AgentTurn, exploration?: Exploration | null): Step[] 
   const timed = (t.steps ?? []).filter((s) => s.kind === "read");
   const read: Step[] = reads.map((r, i) => ({ mark: "ok", text: readText(r), detail: readDetail(r.result), seconds: timed[i]?.seconds }));
   if (t.status === "running") return [...read, { mark: "run", text: t.route === "plan" ? "Draft the plan" : "Write and run the calculation" }];
+  if (t.status === "failed" && t.choice) return [...read, { mark: "wait", text: "Your choice", detail: `“${t.choice.typed}” can mean several` }];
   if (t.status === "failed") {
     return [...read, ...(exploration ? explorationSteps(exploration) : []),
       t.error === "stopped" ? { mark: "idle", text: "Stopped by you" } : { mark: "flag", text: "No answer", detail: "The question is kept" }];
   }
   if (t.route === "plan") return [{ mark: "ok", text: "Drafted a research plan" }, { mark: "wait", text: "Your approval", detail: "Nothing has run yet" }];
+  if (t.route === "act") return [{ mark: "ok", text: "Prepared the change" }, proposalStep(t.proposal)];
   if (t.route === "documents") return [{ mark: "ok", text: "Handed the question to the Research Desk" }];
   if (t.route === "code") return exploration ? explorationSteps(exploration) : [{ mark: "ok", text: "Wrote and ran the calculation" }];
   return [...read, ...figureCheck(t.narrative, t.narrative_unverified ?? [])];
 }
 
+const PROPOSAL_STEP: Record<string, Step> = {
+  PENDING_APPROVAL: { mark: "wait", text: "Waits for approval", detail: "In the Inbox" }, REJECTED: { mark: "flag", text: "Rejected" },
+  FAILED: { mark: "flag", text: "Approved, but not carried out" }, EXECUTED: { mark: "ok", text: "Approved and written" }, APPROVED: { mark: "ok", text: "Approved" },
+};
+const proposalStep = (p: AgentTurn["proposal"]): Step =>
+  p?.state ? PROPOSAL_STEP[p.state] : { mark: "wait", text: "Your confirmation", detail: "Nothing is changed yet" };
+
 function figureCheck(narrative: string | null | undefined, unverified: number[]): Step[] {
-  if (!narrative?.trim()) return [];
+  if (!narrative?.trim() && unverified.length === 0) return [];
   return unverified.length === 0 ? [{ mark: "ok", text: "Checked the figures against the data" }]
     : [{ mark: "flag", text: "Some figures were not found in the data", detail: unverified.join(", ") }];
+}
+
+/** The question with the name the person picked in place of the one that can mean several. */
+export function withName(question: string, typed: string, name: string): string {
+  const at = question.toLowerCase().indexOf(typed.toLowerCase());
+  if (at < 0) return `${question} (${name})`;
+  const rest = question.slice(at + typed.length);
+  return question.slice(0, at) + name + (/^['’](?=\s)/.test(rest) ? `'s${rest.slice(1)}` : rest); // "Siemens' revenue"
 }
 
 /** A person threw the result away. A calculation that hit the turn, cost or call limit is `stopped` too, with the limit as its error. */

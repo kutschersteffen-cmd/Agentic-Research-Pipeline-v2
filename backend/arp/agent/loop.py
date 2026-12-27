@@ -217,7 +217,8 @@ async def run(first: TurnRouting, ask: Ask) -> dict[str, Any]:
         if broken:
             error = "; ".join(b["error"] for b in broken)
             if not all(b.get("retry") for b in broken) or retried or calls >= MAX_STEPS:
-                return _stopped(reads, error, f"Not read: {error}")
+                choice = next((b["choice"] for b in broken if b.get("choice")), None)
+                return _stopped(reads, error, f"Not read: {error}") | ({"choice": choice} if choice else {})
             retried = True
         else:
             error = None

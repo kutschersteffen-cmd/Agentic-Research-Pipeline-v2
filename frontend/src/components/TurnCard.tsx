@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { scanTurnDisclosure } from "../lib/disclosureGuard";
-import { copyTurnToClipboard, downloadTurnFile, plainRows, tableColumns } from "../lib/turnExport";
+import { companyTable, copyTurnToClipboard, downloadTurnFile, plainRows, tableColumns } from "../lib/turnExport";
 import type { TurnFileFormat } from "../lib/turnExport";
 import type { AgentTurn, EarlierRead } from "../types";
 import { Icon } from "./Icon";
@@ -206,7 +206,7 @@ export function ReadResult({ result, csvName, turn, capability, quiet, written }
   /** The caller shows the written answer itself, so the read's own `answer_text` is left out. */
   written?: boolean;
 }) {
-  const found = isRow(result) ? result : {};
+  const found = isRow(result) ? companyTable(result) : {};
   const votes = (capability ?? turn?.capability) === "query_votes";
   const head = (
     <>
@@ -329,6 +329,7 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
   }
   if (t.route === "code") return <CodeResult turn={t} exploration={exploration} />;
   if (t.route === "plan") return <><p>A plan was drafted for your approval.</p><a href={`#/agent/${t.plan_id}`}>Review plan</a></>;
+  if (t.route === "act") return <><p>{`${t.proposal?.title} for ${t.proposal?.subject}. ${t.proposal?.state ? "It was sent for approval." : "Nothing is changed yet."}`}</p><a href={`#/agent/chat/${encodeURIComponent(t.thread_id)}`}>Review the change</a></>;
   if (t.route === "documents") return <><p>Reading the documents in the Research Desk.</p><a href={`#/argus/desk/${t.desk_chat_id}`}>Open in Research Desk</a></>;
   return null;
 }

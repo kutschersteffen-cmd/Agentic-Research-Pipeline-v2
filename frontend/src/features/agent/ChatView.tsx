@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import { typedApi, unwrap } from "../../api/typedClient";
 import { ReadResult, ReadSection, RichText } from "../../components/TurnCard";
 import { askErrorText } from "../../lib/askError";
 import { canAccept } from "../../lib/agent";
@@ -8,8 +9,8 @@ import { queryKeys } from "../../lib/queryClient";
 import { useFocusAfter } from "../../lib/useFocusAfter";
 import type { AskChatState } from "../../lib/useAskChat";
 import type { AgentTurn, Exploration } from "../../types";
-import { AnswerFigure } from "./AnswerFigure";
-import { cleanQuestion, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, readsOf, singleValue, sourcesOf } from "./answer";
+import { AnswerFigure, CompaniesTable } from "./AnswerFigure";
+import { cleanQuestion, dataRows, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, longDate, readsOf, singleValue, sourcesOf, withName } from "./answer";
 import { DisclosureNote, ExportMenu } from "./ExportMenu";
 import { Icon } from "../../components/Icon";
 
@@ -23,6 +24,8 @@ type Actions = {
   onNext: (n: NextStep) => void;
   onRetry: (question: string) => void;
 };
+/** `onTurn` puts a turn that changed in the place of the one shown. */
+type TurnActions = Actions & { onTurn: (turn: AgentTurn) => void };
 
 /** A stored calculation; the key is shared, so an accept shows in the conversation and in the Steps pane at once. */
 export const useExploration = (id: string | null) =>
@@ -54,9 +57,9 @@ function Written({ text, sources, onCite }: { text: string | null | undefined; s
   return sources > 0 ? <p>{sources === 1 ? "Source" : "Sources"} {cites}</p> : null;
 }
 
-function CheckFigures({ numbers }: { numbers: number[] }) {
+function CheckFigures({ numbers, left = false }: { numbers: number[]; left?: boolean }) {
   if (numbers.length === 0) return null;
-  return <p className="ag-check">ARP did not find these figures in the data it read: {numbers.join(", ")}. Check them before you use the answer.</p>;
+  return <p className="ag-check">ARP did not find these figures in the data it read: {numbers.join(", ")}. {left ? "It left out the sentences that hold them." : "Check them before you use the answer."}</p>;
 }
 
 /** A failed or stopped answer: the question stays, one click asks it again. */
@@ -65,6 +68,18 @@ function Unanswered({ text, stopped, onRetry }: { text: string; stopped: boolean
     <>
       <p className={stopped ? undefined : "error-text"} role={stopped ? "status" : "alert"}>{text}</p>
       {onRetry && <div className="ag-next"><button type="button" className="ag-btn" onClick={onRetry}><Icon name="Refresh" />Try again</button></div>}
+    </>
+  );
+}
+
+/** A name that can mean several: one click asks the question again with the name the person picked. */
+function Choose({ question, choice, onPick }: { question: string; choice: NonNullable<AgentTurn["choice"]>; onPick?: (question: string) => void }) {
+  return (
+    <>
+      <p role="status">Which one do you mean by “{choice.typed}”?</p>
+      <ul className="ag-choose" aria-label={`Names for ${choice.typed}`}>
+        {choice.names.map((name) => <li key={name}>{onPick ? <button type="button" className="secondary ag-btn" onClick={() => onPick(withName(question, choice.typed, name))}>{name}</button> : name}</li>)}
+      </ul>
     </>
   );
 }
@@ -152,32 +167,90 @@ function CalculationTurn({ turn, ...actions }: { turn: AgentTurn } & Actions) {
   return <Calculation exploration={{ ...data, narrative: turn.narrative ?? data.narrative }} turn={turn} {...actions} />;
 }
 
-function ReadAnswer({ turn: t, canAsk, onCite, onNext }: { turn: AgentTurn } & Actions) {
+function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentTurn } & Actions) {
   const reads = readsOf(t);
   const narrative = t.narrative?.trim() || null;
   const figures = figuresOf(reads);
   const files = exportedTurn(t);
   const chart = figures.findLastIndex((f) => f !== null); // the last series read is the one the answer is about
   const exportAt = chart >= 0 ? chart : null;
+  const unsaid = (names: string[] = []) => names.filter((n) => !narrative?.includes(n));
+  const unverified = t.narrative_unverified ?? [];
+  const left = !unverified.some((n) => narrative?.replace(/,/g, "").includes(String(n))); // answers stored before 28 December 2026 still hold them
   return (
     <>
       <Written text={narrative} sources={sourcesOf(reads).length} onCite={(i) => onCite(t.turn_id, i)} />
-      <CheckFigures numbers={t.narrative_unverified ?? []} />
+      <CheckFigures numbers={unverified} left={left} />
       <DisclosureNote turn={t} />
       {reads.map((r, i) => {
         const figure = figures[i];
-        if (figure) return <AnswerFigure key={i} figure={figure} actions={i === exportAt && <ExportMenu turn={files} />} />;
+        if (figure) return <AnswerFigure key={i} figure={{ ...figure, missing: unsaid(figure.missing) }} actions={i === exportAt && <ExportMenu turn={files} />} />;
+        if (r.capability === "query_companies") {
+          const compared = dataRows(r.result as Record<string, unknown>);
+          if (narrative && compared.length === 1 && Object.keys(compared[0]).length === 3) return null; // one company's one figure: the sentence says it
+          if (compared.length > 0) return <CompaniesTable key={i} rows={compared} />;
+        }
         if (narrative && chart >= 0) return null; // a lookup on the way to the figure: its data is under Sources
         const single = singleValue(r.result);
         if (single) return <p key={i} className="ag-result"><small>{single.label}</small> {single.value}</p>;
         return <div key={i} className="ag-read"><ReadResult result={r.result} capability={r.capability} csvName={`${r.capability}-${t.turn_id.slice(0, 8)}.csv`} written={narrative !== null} /></div>;
       })}
+      {t.choice && <Choose question={t.question} choice={t.choice} onPick={canAsk ? onRetry : undefined} />}
       {canAsk && <NextRow question={cleanQuestion(t.question).text} onNext={onNext}>{exportAt === null && <ExportMenu turn={t} />}</NextRow>}
     </>
   );
 }
 
-function Answer({ turn: t, ...actions }: { turn: AgentTurn } & Actions) {
+const proposeTurnChange = (turn_id: string) => typedApi.POST("/api/agent/turns/{turn_id}/propose", { params: { path: { turn_id } } }).then((r) => unwrap(r) as AgentTurn);
+const DECIDED: Record<string, (by: string) => string> = {
+  EXECUTED: (by) => `Approved by ${by} and written.`, APPROVED: (by) => `Approved by ${by}.`, REJECTED: (by) => `Rejected by ${by}. Nothing was changed.`,
+  FAILED: (by) => `Approved by ${by}, but not carried out. Nothing was changed.`,
+};
+
+/** A change ARP prepared: what would be different, before and after. It goes to the Inbox for approval only when the person sends it. */
+function ProposedChange({ turn, canAsk, onTurn }: { turn: AgentTurn } & TurnActions) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const p = turn.proposal!;
+  const outcome = `change-${turn.turn_id}`;
+  useFocusAfter(busy, outcome);
+  async function send() {
+    setBusy(true);
+    setError(null);
+    try {
+      onTurn(await proposeTurnChange(turn.turn_id));
+      void queryClient.invalidateQueries({ queryKey: queryKeys.turnThreads });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
+    } catch (e) {
+      setError(askErrorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const replaces = p.changes.some((c) => c.before);
+  return (
+    <>
+      <p><b>{p.title}</b><br />{p.subject}</p>
+      <table className="ag-table ag-change-table">
+        <thead><tr><th scope="col">Field</th>{replaces && <th scope="col">Now</th>}<th scope="col">New</th></tr></thead>
+        <tbody>{p.changes.map((c) => <tr key={c.label}><td>{c.label}</td>{replaces && <td>{c.before ? longDate(c.before) : "None"}</td>}<td>{longDate(c.after)}</td></tr>)}</tbody>
+      </table>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      {p.state === null ? (
+        <div className="ag-dec" data-box="decision">
+          <p id={outcome} tabIndex={-1}><b>Send this change for approval?</b><br />Nothing is changed yet. An approver decides in the Inbox.</p>
+          {canAsk && <button type="button" className="ag-btn" disabled={busy} aria-busy={busy} onClick={() => void send()}>Send for approval</button>}
+        </div>
+      ) : p.state === "PENDING_APPROVAL" ? (
+        <p id={outcome} tabIndex={-1}>Waits for approval. Nothing is changed yet. <a href={`#/inbox?task=${encodeURIComponent(`action:${p.action_id}`)}`}>Open in the Inbox</a></p>
+      ) : <p id={outcome} tabIndex={-1}>{DECIDED[p.state](p.decided_by ?? "an approver")}{p.note ? ` ${p.note}` : ""}</p>}
+    </>
+  );
+}
+
+function Answer({ turn: t, ...actions }: { turn: AgentTurn } & TurnActions) {
+  if (t.status === "failed" && t.choice) return <Choose question={t.question} choice={t.choice} onPick={actions.canAsk ? actions.onRetry : undefined} />;
   if (t.status === "failed") {
     const stopped = t.error === "stopped";
     return <Unanswered text={stopped ? "You stopped this answer." : `${sentence(t.error ?? "ARP could not answer this")} Your question is saved.`} stopped={stopped} onRetry={actions.canAsk ? () => actions.onRetry(t.question) : undefined} />;
@@ -194,6 +267,7 @@ function Answer({ turn: t, ...actions }: { turn: AgentTurn } & Actions) {
       </>
     );
   }
+  if (t.route === "act" && t.proposal) return <ProposedChange turn={t} {...actions} />;
   if (t.route === "code" && t.exploration_id) return <CalculationTurn turn={t} {...actions} />;
   return <ReadAnswer turn={t} {...actions} />;
 }
@@ -207,7 +281,7 @@ export function ChatView({ chat, ...actions }: { chat: AskChatState } & Actions)
       {turns.map((t) => (
         <article key={t.turn_id} className="ag-turn">
           <Question text={t.question} />
-          <Answer turn={t} {...actions} />
+          <Answer turn={t} {...actions} onTurn={chat.putTurn} />
         </article>
       ))}
       {(asking !== null || error) && (
@@ -235,5 +309,5 @@ export function ChatView({ chat, ...actions }: { chat: AskChatState } & Actions)
 export const turnOfExploration = (e: Exploration): AgentTurn => ({
   turn_id: e.id, thread_id: "", route: "code", question: e.question, standalone_question: e.question, reason: "", status: "done", capability: null,
   result: e.result, narrative: e.narrative, narrative_unverified: e.narrative_unverified, error: e.error, exploration_id: e.id, plan_id: null,
-  desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, earlier_reads: [], steps: [],
+  desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, earlier_reads: [], steps: [], choice: null, proposal: null,
 });

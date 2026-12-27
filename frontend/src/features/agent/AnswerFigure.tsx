@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
-import { figureValue, hasChart, missingText, type Figure } from "./answer";
+import { figureNumber, figureValue, hasChart, longDate, missingText, type Figure } from "./answer";
 
 export function FigureTable({ figure: f }: { figure: Figure }) {
   return (
@@ -7,6 +7,20 @@ export function FigureTable({ figure: f }: { figure: Figure }) {
       <thead><tr>{f.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
       <tbody>{f.rows.map((r, i) => <tr key={i}><td>{r.name}</td><td className="ag-num">{figureValue(r.value, f.unit)}</td></tr>)}</tbody>
     </table>
+  );
+}
+
+/** Companies side by side in several figures. The company stays in view when a narrow screen scrolls the rest. */
+export function CompaniesTable({ rows }: { rows: Record<string, unknown>[] }) {
+  const columns = Object.keys(rows[0]);
+  const shown = (v: unknown) => (v === null || v === undefined ? "—" : typeof v === "number" ? figureNumber(v) : longDate(String(v)));
+  return (
+    <div className="ag-figures" tabIndex={0} role="group" aria-label="Companies compared">
+      <table className="ag-table">
+        <thead><tr>{columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i}>{columns.map((c) => <td key={c} className={c === "Company" ? undefined : "ag-num"}>{c === "Company" ? String(r[c]) : shown(r[c])}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
   );
 }
 

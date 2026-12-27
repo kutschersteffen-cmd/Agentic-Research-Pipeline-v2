@@ -18,6 +18,8 @@ PORTFOLIOS = [("portfolio_dax", "DAX"), ("portfolio_sp500", "SP500 (United State
 @pytest.fixture(autouse=True)
 def stored(monkeypatch):
     def company(name):
+        if name.lower() == "siemens":
+            raise ReadArgError("Which one?", typed=name, choices=["SIEMENS N AG", "SIEMENS ENERGY N AG"])
         if name not in COMPANIES:
             raise ReadArgError(f'Which company do you mean by "{name}"?')
         return COMPANIES[name]
@@ -57,7 +59,6 @@ def test_a_common_question_becomes_its_read(question, want):
 
 
 @pytest.mark.parametrize("question", [
-    "What is Siemens' revenue?",  # several companies: the person must choose
     "What is its revenue?", "total revenue",  # no company is named
     "Why did Apple's revenue fall?", "What was Apple's revenue in Q3 2025?", "Apple's revenue growth",  # more than the figure
     "What is the revenue of the largest DAX company?", "Compare Apple and its peers by revenue",
@@ -66,6 +67,10 @@ def test_a_common_question_becomes_its_read(question, want):
 ])
 def test_anything_else_goes_to_the_model(question):
     assert args(question) is None
+
+
+def test_a_name_of_several_companies_is_asked_back_as_it_was_typed():
+    assert args("What is Siemens' revenue?") == revenue("Siemens")
 
 
 def table(rows, *, scope, missing=()):
@@ -82,7 +87,7 @@ def table(rows, *, scope, missing=()):
     ("Compare the revenue of Apple and BMW", table([("Apple Inc.", 478834, "2026-09-26"), ("BMW", 153770, "2024-12-31")], scope=2),
      "Revenue: Apple Inc. (478,834 USD million) and BMW (153,770 USD million). The fiscal years differ."),
     ("Top 1 DAX companies by revenue", table([("BMW", 153770, "2024-12-31")], scope=3, missing=["RWE"]),
-     "The highest Revenue: BMW (153,770 USD million). 2 companies with a value were compared. No value is stored for RWE."),
+     "The highest Revenue: BMW (153,770 USD million). 2 of 3 companies have a value and were compared. No value is stored for RWE."),
     ("RWE revenue", table([], scope=1, missing=["RWE"]), "No value is stored for RWE."),
 ])
 def test_the_sentence_holds_only_what_the_table_shows(question, result, want):

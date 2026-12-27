@@ -40,6 +40,14 @@ _PORTFOLIO_ID_ARGS = ("portfolio_ids", "portfolio_id")
 class ReadArgError(ValueError):
     """A name in a read's arguments that matches nothing, or too much; the message is the turn's `error`."""
 
+    def __init__(self, message: str, *, typed: str = "", choices: Sequence[str] = ()) -> None:
+        super().__init__(message)
+        self.choice = {"typed": typed, "names": list(choices)} if choices else None  # what the person can pick from
+
+
+def _ask_which(label: str, typed: str, names: list[str]) -> ReadArgError:
+    return ReadArgError(f'Which {label} do you mean by "{typed}"? {", ".join(names)}', typed=typed, choices=names)
+
 
 def _whole_words(value: str, name: str) -> bool:
     """`value`'s words appear one after another in `name` (`E.ON` is in `E.ON SE`, not in `AEON`)."""
@@ -97,8 +105,7 @@ def _entity_id(value: str, kind: str, label: str) -> str:
     whole = [c for c in candidates if _whole_words(value, c.name)]
     if len(whole) == 1:
         return whole[0].id
-    names = ", ".join(c.name for c in candidates[:SIMILAR_LIMIT])
-    raise ReadArgError(f'Which {label} do you mean by "{value}"? {names}')
+    raise _ask_which(label, value, [c.name for c in candidates[:SIMILAR_LIMIT]])
 
 
 def company_id(value: str) -> str:
@@ -127,7 +134,7 @@ def company_id(value: str) -> str:
     near = sorted((c for c in found.candidates if fits[c.id] < NameFit.LETTERS), key=lambda c: fits[c.id])
     if not near:
         raise ReadArgError(f'No company matches "{value}".')
-    raise ReadArgError(f'Which company do you mean by "{value}"? {", ".join(c.name for c in near[:SIMILAR_LIMIT])}')
+    raise _ask_which("company", value, [c.name for c in near[:SIMILAR_LIMIT]])
 
 
 def _settled(value: str, names: dict[str, str], fits: dict[str, NameFit]) -> str | None:

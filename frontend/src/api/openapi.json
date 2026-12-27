@@ -159,6 +159,117 @@
     "title": "PresentationSource",
     "type": "object"
    },
+   "ChangeProposal": {
+    "description": "A prepared change as the turn stores it. `action_id` and `state` are set once the person sent it for approval.",
+    "properties": {
+     "action_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Action Id"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/ChangeRow"
+      },
+      "title": "Changes",
+      "type": "array"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "request": {
+      "$ref": "#/components/schemas/ActionProposal"
+     },
+     "state": {
+      "anyOf": [
+       {
+        "enum": [
+         "PENDING_APPROVAL",
+         "APPROVED",
+         "REJECTED",
+         "EXECUTED",
+         "FAILED"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "State"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "subject",
+     "changes",
+     "request"
+    ],
+    "title": "ChangeProposal",
+    "type": "object"
+   },
+   "ChangeRow": {
+    "properties": {
+     "after": {
+      "title": "After",
+      "type": "string"
+     },
+     "before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Before"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "after"
+    ],
+    "title": "ChangeRow",
+    "type": "object"
+   },
    "Button": {
     "properties": {
      "label": {
@@ -1110,6 +1221,16 @@
       ],
       "title": "Capability"
      },
+     "choice": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NameChoice"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "desk_chat_id": {
       "anyOf": [
        {
@@ -1192,6 +1313,16 @@
       ],
       "title": "Plan Id"
      },
+     "proposal": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ChangeProposal"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "question": {
       "title": "Question",
       "type": "string"
@@ -1220,7 +1351,8 @@
        "code",
        "documents",
        "plan",
-       "edit"
+       "edit",
+       "act"
       ],
       "title": "Route",
       "type": "string"
@@ -1830,6 +1962,28 @@
      "href"
     ],
     "title": "InboxRow",
+    "type": "object"
+   },
+   "NameChoice": {
+    "description": "A name in the question that stands for several companies, portfolios or themes: the person picks one.",
+    "properties": {
+     "names": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Names",
+      "type": "array"
+     },
+     "typed": {
+      "title": "Typed",
+      "type": "string"
+     }
+    },
+    "required": [
+     "typed",
+     "names"
+    ],
+    "title": "NameChoice",
     "type": "object"
    },
    "SkillOut": {
@@ -16051,9 +16205,9 @@
       "anyOf": [
        {
         "enum": [
-         "low",
+         "high",
          "medium",
-         "high"
+         "low"
         ],
         "type": "string"
        },
@@ -25287,9 +25441,9 @@
       "anyOf": [
        {
         "enum": [
-         "low",
+         "high",
          "medium",
-         "high"
+         "low"
         ],
         "type": "string"
        },
@@ -42724,9 +42878,9 @@
       "anyOf": [
        {
         "enum": [
-         "low",
+         "high",
          "medium",
-         "high"
+         "low"
         ],
         "type": "string"
        },
@@ -42814,9 +42968,9 @@
       "anyOf": [
        {
         "enum": [
-         "low",
+         "high",
          "medium",
-         "high"
+         "low"
         ],
         "type": "string"
        },
@@ -56977,6 +57131,7 @@
     "enum": [
      "propose_fact_correction",
      "propose_engagement_commitment",
+     "propose_engagement_change",
      "propose_taxonomy_edit",
      "propose_review_resolution",
      "propose_alert_acknowledgement"
@@ -82299,6 +82454,49 @@
      }
     },
     "summary": "Get Agent Turn",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turns/{turn_id}/propose": {
+   "post": {
+    "description": "The asker sends the change an `act` turn prepared for approval, exactly as the turn shows it; once per turn.",
+    "operationId": "propose_turn_change_api_agent_turns__turn_id__propose_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "turn_id",
+      "required": true,
+      "schema": {
+       "title": "Turn Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentTurn"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Turn Change",
     "tags": [
      "agent"
     ]

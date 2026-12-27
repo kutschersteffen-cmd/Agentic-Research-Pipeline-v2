@@ -57,6 +57,7 @@ _NO_NAME = {  # words in a company's place that point at something said before, 
     "net", "gross", "average", "target", "group", "segment", "expected", "quarterly", "annual", "which", "what", "welche", "highest", "lowest",
     "largest", "peers", "sector", "portfolio",
 }
+_IN_NAMES = {"group", "company"}  # but "Nokia Group" is a name
 _AND = re.compile(r" (?:and|und|vs|versus|with|mit|against|gegen) ")
 
 
@@ -95,16 +96,19 @@ class _Forms:
                 yield {re.sub(r"_\d+$", "", k): v for k, v in found.groupdict().items() if v}
 
 
-def _company(name: str) -> str | None:
-    """The one company, None when the name is a description ("the largest DAX company"), a pronoun, unknown or stands for several."""
+def _company(name: str, question: str) -> str | None:
+    """The one company, or the name as typed when it begins the names of several: the read then asks which one. None when
+    the name is a description ("the largest DAX company"), a pronoun or unknown."""
     said = name.split()
-    if len(said) > MAX_COMPANY_WORDS or (said[0] if len(said) == 1 else said[-1]) in _NO_NAME - ({"group", "company"} if len(said) > 1 else set()):
+    if len(said) > MAX_COMPANY_WORDS or (said[-1] in _NO_NAME and not (len(said) > 1 and said[-1] in _IN_NAMES)):
         return None
     for spelling in dict.fromkeys((name, name.replace(" and ", " & "))):  # "Johnson & Johnson"
         try:
             return company_id(spelling)
-        except ReadArgError:
-            continue
+        except ReadArgError as exc:
+            if exc.choice and sum(words(n)[:len(said)] == said for n in exc.choice["names"]) > 1:
+                typed = re.search(re.escape(name), question, re.IGNORECASE)
+                return typed[0] if typed else name
     return None
 
 
@@ -123,7 +127,7 @@ def route(question: str, portfolios: Sequence[tuple[str, str]]) -> TurnRouting |
     if found := next(forms.matches((*_RANK, *_HOLDINGS, *_SPLIT), text), None):
         return _portfolio_read(question, found, forms)
     for found in forms.matches((*_COMPARE, *_ONE_COMPANY), text):
-        ids = [_company(n) for n in (_AND.split(found["companies"]) if "companies" in found else [found["company"]])]
+        ids = [_company(n, question) for n in (_AND.split(found["companies"]) if "companies" in found else [found["company"]])]
         if None not in ids:
             return _read(question, "query_companies", _figures(found, forms) | {"company_ids": list(dict.fromkeys(ids)), "limit": len(ids)})
     return None

@@ -4,12 +4,13 @@ edit) live in `arp/api/routers/agent.py`; code and plan run in `arp/agent/turn_r
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import and_, func, select, text, update
+from sqlalchemy import and_, case, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, aliased
 
@@ -59,6 +60,10 @@ code: new analysis that no capability answers; Python code is written and run fo
 documents: what a company's reports or filings say (needs a company in the context).
 plan: new data must be produced first (extraction, documents, a universe); a plan is drafted for a person to approve.
 edit: change the open document (only when the context has one).
+act: the person tells ARP to record something about an engagement. capability is commitment (a promise the company made)
+or next_step (what we do next); args: company, engagement (its topic, when named), text (the promise or step in the
+person's own words) and due (a date as YYYY-MM-DD, null when none is named; "by June 2027" is 2027-06-30). ARP shows the
+change and writes nothing. A question about engagements is a read, not act.
 
 then_continue: set it on a read when the question needs another read after it, or asks for a summary, comparison,
 overview, explanation, Zusammenfassung, briefing or a number of sentences; without it no text is written. Leave it out
@@ -84,7 +89,7 @@ class TurnRouting(BaseModel):
     """The model's whole output of one deciding step: which route, for `read` which capability and its arguments, for `answer`
     the text (spec one-ask-loop)."""
 
-    route: Literal["read", "code", "documents", "plan", "edit", "answer"]
+    route: Literal["read", "code", "documents", "plan", "edit", "act", "answer"]
     capability: str | None = None
     args: dict[str, Any] | None = None
     standalone_question: str
@@ -167,7 +172,7 @@ def system_prompt(has_document: bool, skill: Skill | None = None, *, later: bool
     system prompt of a step after the first, which may only read or answer."""
     limit = skill.limited_capabilities if skill else None
     if skill is None or skill.advisory:
-        routes = "Routes: read, code, documents, plan" + (", edit" if has_document else "")
+        routes = "Routes: read, code, documents, plan, act" + (", edit" if has_document else "")
     else:
         routes = "Routes: " + ", ".join(r for r in ROUTE_ORDER if r in skill.routes)
     reads = [f"{c.id}: {c.summary} {json.dumps(_compact_schema(c.input_model.model_json_schema()), separators=(',', ':'))}"
@@ -260,7 +265,7 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
     try:
         args = resolve_read_args(cap.id, args, who)
     except ReadArgError as exc:
-        return failed(shown_ids(str(exc)))
+        return failed(shown_ids(str(exc))) | ({"choice": exc.choice} if exc.choice else {})
     try:
         req = cap.input_model.model_validate(args)
     except ValidationError as exc:
@@ -327,6 +332,16 @@ class TurnStore:
             body = s.scalar(select(Turn.body).where(Turn.turn_id == turn_id, Turn.asked_by == user_id))
         return None if body is None else dict(body)
 
+    @contextmanager
+    def locked(self, turn_id: str, user_id: str) -> Iterator[dict | None]:
+        """The person's turn body to change in place, stored at the end; nobody else changes it meanwhile."""
+        with Session(get_engine(self.dsn)) as s, s.begin():
+            row = s.scalar(select(Turn).where(Turn.turn_id == turn_id, Turn.asked_by == user_id).with_for_update())
+            body = None if row is None else dict(row.body)
+            yield body
+            if row is not None:
+                row.body = body
+
     def thread_turns(self, thread_id: str, user_id: str) -> list[dict] | None:
         """The thread's turns, oldest first; None when the user has no such thread."""
         with Session(get_engine(self.dsn)) as s:
@@ -339,7 +354,10 @@ class TurnStore:
         first = aliased(Turn)
         in_thread = Turn.thread_id == Thread.thread_id
         count = select(func.count()).where(in_thread).scalar_subquery()
-        status = select(Turn.body["status"].astext).where(in_thread).order_by(Turn.seq.desc()).limit(1).scalar_subquery()
+        # a question that waits for a choice, or a change nobody sent yet, waits for its asker
+        waits = or_(Turn.body["choice"]["typed"].astext.is_not(None),
+                    and_(Turn.body["proposal"]["title"].astext.is_not(None), Turn.body["proposal"]["action_id"].astext.is_(None)))
+        status = select(case((waits, "waiting"), else_=Turn.body["status"].astext)).where(in_thread).order_by(Turn.seq.desc()).limit(1).scalar_subquery()
 
         def made(key: str):
             return select(func.array_remove(func.array_agg(Turn.body[key].astext), None)).where(in_thread).scalar_subquery()

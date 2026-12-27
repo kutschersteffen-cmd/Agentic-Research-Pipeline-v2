@@ -119,7 +119,7 @@ _ACTIONS = 500
 def _action_task(ctx: Context, a: ActionReceipt) -> OpenTask:
     kind = words(a.action_kind.value.removeprefix("propose_"))
     return OpenTask(
-        id=f"action:{a.action_id}", title=f"{kind}: {a.company_id or a.target_entity_id}", why=a.rationale, workspace="Data Hub",
+        id=f"action:{a.action_id}", title=f"{kind}: {a.payload.get('company') or a.company_id or a.target_entity_id}", why=a.rationale, workspace="Data Hub",
         href="#/dataHub", since=a.proposed_at, places=[place_for(ctx.principal, authors=[a.proposed_by])],
     )
 
@@ -154,7 +154,9 @@ def action_part(ctx: Context, task: str, key: str) -> Part:
 
 def decide_action(ctx: Context, req: DecisionIn, part: Part) -> DecisionOut:
     route = semantic.approve_ontology_action if req.verb == "approve" else semantic.reject_ontology_action
-    route(req.task.removeprefix("action:"), semantic.act.ActionDecisionRequest(note=req.reason.strip() or None), ctx.principal)
+    done = route(req.task.removeprefix("action:"), semantic.act.ActionDecisionRequest(note=req.reason.strip() or None), ctx.principal)
+    if done.status == ActionStatus.FAILED:
+        return DecisionOut(label=f"Approved, but not carried out: {done.execution_error}", reopen=False)
     return DecisionOut(label="Approved" if req.verb == "approve" else "Rejected", reopen=False)
 
 

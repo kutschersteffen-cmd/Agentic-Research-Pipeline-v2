@@ -85,8 +85,8 @@ class QueryCompaniesRequest(BaseModel):
 class ColumnInfo(BaseModel):
     key: str
     unit: str | None
-    companies_with_value: int
-    median: float | None  # over the matching companies
+    companies_with_value: int  # of the matching companies, as the median and the total
+    median: float | None
     total: float | None  # None for a ratio, a growth rate and per-share values
 
 
@@ -323,7 +323,7 @@ def _coverage_notes(req: QueryCompaniesRequest, cols: _Columns, cells: dict[str,
 
 def _column_info(key: str, unit: str | None, i: int, cells: dict[str, list[_Cell | None]], matching: list[str]) -> ColumnInfo:
     values = [cells[cid][i].value for cid in matching if cells[cid][i]]
-    return ColumnInfo(key=key, unit=unit, companies_with_value=_with_value(cells, i), median=_median(values), total=_total(values, unit))
+    return ColumnInfo(key=key, unit=unit, companies_with_value=len(values), median=_median(values), total=_total(values, unit))
 
 
 def _row(rank: int, company: CompanyInfo, keys: list[str], cells: list[_Cell | None], weights: dict[str, float] | None) -> dict[str, Any]:

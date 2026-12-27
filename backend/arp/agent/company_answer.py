@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from arp.agent.vote_summary import language
@@ -14,7 +15,8 @@ MISSING_IN_TEXT = 8
 
 def _number(value: float, german: bool) -> str:
     digits = 0 if abs(value) >= 1000 or value == int(value) else 2
-    text = f"{value:,.{digits}f}"
+    exact = Decimal(repr(value)).quantize(Decimal(1).scaleb(-digits), ROUND_HALF_UP)  # as the chart beside it rounds
+    text = f"{exact:,}"
     return text.translate(str.maketrans(",.", ".,")) if german else text
 
 
@@ -67,13 +69,13 @@ def sentence(question: str, args: dict[str, Any], result: dict[str, Any]) -> str
         ends = first.get("period_end")
         year = (f", Geschäftsjahr bis {_date(ends, True)}" if german else f", fiscal year to {ends}") if ends else ""
         return f"{first['company']}: {name} {_value(first, column, german)}{year}."
-    matching = result["companies_matching"]
+    matching, scope = result["companies_matching"], result["companies_in_scope"]
     if result["companies_in_scope"] <= len(rows) + len(result["companies_without_value"]):
         return f"{name}: {_and(said, german)}.{missing}"
     top = ("niedrigste" if german else "lowest") if args.get("order") == "asc" else ("höchste" if german else "highest")
     behind = said[1:NAMED_IN_TEXT]
     if german:
         text = f"Der {top} Wert für {name}: {said[0]}" + (f", dahinter {_and(behind, True)}" if behind else "")
-        return f"{text}. Verglichen wurden {matching} Unternehmen mit einem Wert.{missing}"
+        return f"{text}. {matching} von {scope} Unternehmen haben einen Wert und wurden verglichen.{missing}"
     text = f"The {top} {name}: {said[0]}" + (f", followed by {_and(behind, False)}" if behind else "")
-    return f"{text}. {matching} companies with a value were compared.{missing}"
+    return f"{text}. {matching} of {scope} companies have a value and were compared.{missing}"
