@@ -8,6 +8,7 @@ a person. The analysis runs as the job `project_calibration`; its result is a do
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Set
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
@@ -20,7 +21,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.domains.argus.projects import store
-from arp.domains.argus.projects.measure import Measured
+from arp.domains.argus.projects.measure import Measured, registry_ids
 from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.store import Conflict, NotFound
 from arp.domains.argus.projects.yardstick import Cause
@@ -125,13 +126,17 @@ def project_runs(project_id: str, run_store: RunStore, addon_id: str | None = No
             if m.params.get("project_id") == project_id and not m.params.get("workbench_id") and (m.params.get("project_addon") or None) == addon_id]
 
 
-def read_values(run_ids: list[str], field_ids: set[str], run_store: RunStore) -> list[Value]:
-    """The values of the schema's fields whose review item is final, once per run and item key."""
+def read_values(run_ids: list[str], field_ids: set[str], run_store: RunStore, set_aside: Set[str] = frozenset()) -> list[Value]:
+    """The values of the schema's fields whose review item is final, once per run and item key. `set_aside`: registry ids of the
+    companies kept for the final check, from which nothing is learned."""
     values: list[Value] = []
     for run_id in run_ids:
         decisions = effective_decisions(run_store, run_id)
         seen: set[str] = set()
+        ids = registry_ids(run_store, run_id) if set_aside else {}
         for record in run_store.read_results(run_id):
+            if ids.get(record["company_id"], record["company_id"]) in set_aside:
+                continue
             for f in record.get("fields") or []:
                 key = results_field_key(record, f)
                 decision = decisions.get(key)

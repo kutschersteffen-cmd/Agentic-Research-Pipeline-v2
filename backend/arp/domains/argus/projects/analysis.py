@@ -12,7 +12,7 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn
-from arp.domains.argus.projects import calibration, store, workbench
+from arp.domains.argus.projects import calibration, store, tries, workbench
 from arp.domains.argus.projects.calibration import OpenError, Proposal
 from arp.domains.argus.projects.findings import learn
 from arp.domains.argus.projects.improve import Idea, unit_ideas, wording_ideas
@@ -21,6 +21,7 @@ from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.store import Conflict
 from arp.domains.argus.projects.strategies import Known
 from arp.domains.argus.projects.tools import tool_ideas
+from arp.domains.argus.projects.tries import Try
 from arp.domains.argus.projects.yardstick import CheckedFact, Finding
 from arp.platform.llm.base import LLMClient
 from arp.schemas.datapoints import DataPointSchema
@@ -68,10 +69,9 @@ def _errors(findings: list[Finding], ideas: list[Idea], schema: DataPointSchema,
                       detail=f.detail, fix=fix(f)) for f in ranked]
 
 
-async def _wording(schema: DataPointSchema, read: RunRead, facts: list[CheckedFact], llm: LLMClient) -> tuple[list[Idea], float]:
-    learning = [f for f in facts if not f.held_out]
-    found = await asyncio.to_thread(compared, read, schema, learning)
-    return await wording_ideas(schema, found, learning, read.names, read.page_text, llm)
+async def _wording(schema: DataPointSchema, read: RunRead, facts: list[CheckedFact], llm: LLMClient, tried: list[Try]) -> tuple[list[Idea], float]:
+    found = await asyncio.to_thread(compared, read, schema, facts)
+    return await wording_ideas(schema, found, facts, read.names, read.page_text, llm, lambda fields, kind: tries.told(tried, fields, kind))
 
 
 async def analyse(
@@ -80,14 +80,18 @@ async def analyse(
     """The rule proposals from the reviewed runs, then, when the project has checked values, how right its newest run is and
     what would remove its errors. `llm`: asked for better wording; None makes no model call."""
     run_ids = calibration.project_runs(project.project_id, run_store)
-    values = await asyncio.to_thread(calibration.read_values, run_ids, {f.field_id for f in schema.fields}, run_store)
-    result = Result(proposals=calibration.propose(project, schema, values, cid), runs_read=len(run_ids))
     saved = await asyncio.to_thread(lambda: saved_values(project.project_id, settings).values)
+    set_aside = {f.company_id for f in saved if f.held_out}
+    learning = [f for f in saved if not f.held_out]
+    values = await asyncio.to_thread(calibration.read_values, run_ids, {f.field_id for f in schema.fields}, run_store, set_aside)
+    result = Result(proposals=calibration.propose(project, schema, values, cid), runs_read=len(run_ids))
 
     def facts_of(run_id: str) -> list[CheckedFact]:
-        """The saved values, and the review decisions on what nobody saved a value for."""
-        have = {(f.company_id, f.field_id) for f in saved}
-        return [*saved, *(f for f in reviewed_values(run_id, schema, run_store) if (f.company_id, f.field_id) not in have)]
+        """The saved values learned from, and the review decisions on what nobody saved a value for. A company set aside is
+        left out whole."""
+        have = {(f.company_id, f.field_id) for f in learning}
+        return [*learning, *(f for f in reviewed_values(run_id, schema, run_store)
+                             if (f.company_id, f.field_id) not in have and f.company_id not in set_aside)]
 
     newest = await asyncio.to_thread(newest_run, run_ids, run_store, facts_of)
     if newest is None:
@@ -95,11 +99,13 @@ async def analyse(
     run_id, facts = newest
     measured, findings, read = await asyncio.to_thread(measure, run_id, schema, facts, run_store, settings)
     ideas = unit_ideas(schema, findings)
+    tried = await asyncio.to_thread(tries.log, project.project_id, settings, run_store)
     if llm is not None:
-        wording, result.cost_usd = await _wording(schema, read, facts, llm)
+        wording, result.cost_usd = await _wording(schema, read, facts, llm, tried)
         ideas += wording
-    tried = await asyncio.to_thread(workbench.tried_tools, project, schema, facts, settings, run_store)
-    ideas += tool_ideas(tried, await asyncio.to_thread(_used, project, settings), measured.causes)
+    compared_tools = await asyncio.to_thread(workbench.tried_tools, project, schema, facts, settings, run_store)
+    ideas += tool_ideas(compared_tools, await asyncio.to_thread(_used, project, settings), measured.causes)
+    ideas = tries.with_memory(ideas, tried)
     result.proposals += [Proposal(proposal_id=f"{cid}.p{n}", **i.model_dump()) for n, i in enumerate(ideas, start=len(result.proposals) + 1)]
     errors = _errors(findings, ideas, schema, read.names, asked=llm is not None)
     result.measured, result.errors = measured, errors[:MAX_ERRORS]
