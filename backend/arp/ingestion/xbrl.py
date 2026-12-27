@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import gzip
 import hashlib
 import json
 import logging
@@ -208,16 +209,18 @@ class XbrlFactSource:
     async def _company_facts(self, cik: str) -> tuple[dict | None, bytes | None]:
         """(parsed JSON, raw bytes); the raw bytes are None for a cache file from before step 7b."""
         cik10 = cik.zfill(10)
-        path = self._cache_dir / f"xbrl_companyfacts_{cik10}.json"
-        if path.exists() and sec_client.cache_allowed():
+        path = self._cache_dir / f"xbrl_companyfacts_{cik10}.json.gz"  # 4 MB of JSON a company on average, a tenth of it compressed
+        kept = path if path.exists() else path.with_suffix("")  # files from before they were compressed
+        if kept.exists() and sec_client.cache_allowed():
             try:
-                payload = json.loads(path.read_text())
+                raw_file = kept.read_bytes()
+                payload = json.loads(gzip.decompress(raw_file) if kept == path else raw_file)
                 if time.time() - payload["_fetched_at"] < self._ttl_hours * 3600:
                     if "raw" in payload:
                         raw = payload["raw"].encode("utf-8")
                         return json.loads(raw), raw
                     return payload["data"], None
-            except (json.JSONDecodeError, KeyError, OSError):
+            except (ValueError, KeyError, OSError, EOFError):  # half written when a run was cut off
                 pass
 
         resp = await self._edgar.sec.get(_COMPANY_FACTS_URL.format(cik10=cik10))
@@ -230,7 +233,7 @@ class XbrlFactSource:
             return data, raw
         try:
             # The bytes as served (UTF-8 JSON), so a cache hit can still freeze the same original.
-            path.write_text(json.dumps({"_fetched_at": time.time(), "raw": raw.decode("utf-8")}))
+            path.write_bytes(gzip.compress(json.dumps({"_fetched_at": time.time(), "raw": raw.decode("utf-8")}).encode(), 5))
         except (OSError, UnicodeDecodeError):
             logger.warning("Could not write XBRL companyfacts cache for CIK %s", cik10)
         return data, raw

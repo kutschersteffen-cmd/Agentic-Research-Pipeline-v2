@@ -5,6 +5,8 @@ from __future__ import annotations
 import copy
 import csv
 import json
+from datetime import date
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,7 +17,9 @@ from arp.api.main import app
 from arp.cli.db import db_app
 from arp.db import models as m
 from arp.db.session import transaction
+from arp.domains.data_hub.public import sec_load, sec_run
 from arp.domains.transition.public import ratings
+from arp.normalise.usd import average_rate, closing_rate
 from arp.platform import sec_client
 from arp.standins import StandInSec
 
@@ -102,7 +106,7 @@ def test_a_dry_run_lists_the_changes_and_stores_nothing(desk):  # AC-29, AC-30
     assert rows["Alpha", "revenue", "2025"] == ["2436", "77084", "3064.4", "found"]
     assert rows["Alpha", "revenue", "2023"] == ["1484", "", "", "contradictory"]
     assert not [k for k in rows if k[0] in ("Beta", "Gamma")]
-    assert "2 companies, 2 figures would change, 0 failed" in out
+    assert "2 companies, 3 figures would change, 0 failed" in out
     assert desk.shown() == {2023: (1484, "SEC XBRL filings"), 2025: (2436, "SEC XBRL filings")}
 
 
@@ -157,10 +161,96 @@ def test_a_restated_figure_replaces_the_loaded_one(desk):
     assert desk.shown() == {2025: (77000, "SEC company facts")}
 
 
-def test_another_currency_is_skipped(desk):  # AC-39
+def test_another_currency_is_converted(desk, pg):  # an amount at the year's average rate, a balance at its closing rate
     desk.sec(alpha=_sec(ALPHA, currency="EUR"))
-    assert "Alpha: skipped: reports in EUR" in desk.run("load-sec")
+    desk.run("load-sec")
+    average, closing = average_rate("EUR", date(2024, 12, 31), date(2025, 12, 31)), closing_rate("EUR", date(2025, 12, 31))
+    assert desk.shown() == {2025: (round(77084 * average.rate, 4), "SEC company facts")}
+    with transaction(pg) as s:
+        stored = {o.field_id.rsplit(":")[-1]: o for o in s.scalars(select(m.FieldObservation).where(m.FieldObservation.fx_rate.is_not(None)))}
+        assert {k: (o.value, o.unit, o.fx_rate_ref) for k, o in stored.items()} == {
+            "revenue": (round(77084 * average.rate, 4), "USD million", "ecb:EUR->USD:average:2025-01..2025-12"),
+            "total_assets": (round(5000 * closing.rate, 4), "USD million", "ecb:EUR->USD:close:2025-12-31")}
+    assert "0 figures changed" in desk.run("load-sec")
+
+
+def test_wrong_years_are_told_in_the_currency_of_the_report(desk):  # Toyota: the import converts every year at one rate, 0.8 here
+    def imported(**old):
+        data = copy.deepcopy(DATASET) | {"generated_at": "2026-12-20T08:00:00Z", "companies": []}
+        data["msci_world"]["constituents"] = [_constituent(2, "Beta", {
+            "fy": 2025, "rev_m": 160, "capex_m": 24, "net_debt_m": 40, "history": [{"fy": 2024, "rev_m": 128, "capex_m": 16}, old]})]
+        desk.import_(data)
+
+    imported(fy=2022, rev_m=79)
+    desk.sec(beta=_sec({("revenue", "2026-03-31"): 200, ("revenue", "2025-03-31"): 160, ("capex", "2026-03-31"): 30, ("capex", "2025-03-31"): 20}, currency="JPY"))
+    _, rows = desk.dry_run()
+    assert rows["Beta", "net_debt", "2025"] == ["40", "", "", "wrong_year"]
+    assert rows["Beta", "capex", "2024"] == ["16", "", "", "wrong_year"] and ("Beta", "revenue", "2022") not in rows
+
+
+def test_a_period_without_a_rate_keeps_what_is_shown(desk):
+    desk.sec(alpha=_sec({("revenue", "2025-12-31"): 500}, currency="CLP"))
+    out = desk.run("load-sec")
+    assert "Alpha: loaded: no CLP exchange rate for 2025-12-31 (see arp/normalise/usd.py)" in out
     assert desk.shown()[2025][0] == 2436
+
+
+def test_the_report_names_each_company_and_its_gaps(desk):
+    desk.run("load-sec", "--report", str(desk.folder / "report.csv"))
+    with (desk.folder / "report.csv").open() as fh:
+        alpha, beta = csv.DictReader(fh)
+    assert (alpha["status"], alpha["newest_year"], alpha["currency"], alpha["changed"], alpha["gaps"]) == ("loaded", "2025", "USD", "3", "revenue 2023 contradictory")
+    assert (beta["company"], beta["status"]) == ("Beta", "no_figures")
+
+
+def test_a_refused_run_stops_at_once_and_says_why(desk):
+    desk.sec(alpha={"status": 403}, beta=_sec({("revenue", "2025-12-31"): 9100}))
+    out = desk.run("load-sec", "--report", str(desk.folder / "report.csv"), code=1)
+    assert "stopped after 0 of 2 companies: SEC refused the request. Set ARP_EDGAR_USER_AGENT" in out
+    assert desk.shown(company=2)[2025][0] == 9000
+
+
+def test_a_company_that_waits_for_its_second_try_is_in_the_report_of_a_refused_run():
+    def fetch(cik):
+        raise {"a": sec_client.SecUnavailable, "b": sec_client.SecRefused}[cik]
+
+    run = sec_run.run([sec_load.Company(uuid4(), name, name) for name in ("a", "b")], fetch, None, store=True)
+    assert (next(run).company.name, "failed") == ("a", "failed")
+    with pytest.raises(sec_client.SecRefused):
+        next(run)
+
+
+def test_a_refusal_during_the_second_tries_reports_every_company_that_still_waits():
+    asked = []
+
+    def fetch(cik):
+        asked.append(cik)
+        raise sec_client.SecUnavailable if len(asked) <= 2 else sec_client.SecRefused
+
+    run = sec_run.run([sec_load.Company(uuid4(), name, name) for name in ("a", "b")], fetch, None, store=True)
+    assert [next(run).company.name for _ in range(2)] == ["a", "b"]
+    with pytest.raises(sec_client.SecRefused):
+        next(run)
+
+
+def test_an_odd_answer_costs_only_that_company(desk):
+    desk.sec(alpha={"body": {"cik": 1, "facts": {"us-gaap": {"Assets": {"units": {"USD": [{"form": "10-K"}]}}}}}}, beta=_sec({("revenue", "2025-12-31"): 9100}))
+    assert "Alpha: failed: KeyError" in desk.run("load-sec", code=1)
+    assert desk.shown(company=2)[2025][0] == 9100
+
+
+def test_a_failed_company_is_tried_again_at_the_end():
+    companies = [sec_load.Company(uuid4(), name, name) for name in ("a", "b")]
+    asked = []
+
+    def fetch(cik):
+        asked.append(cik)
+        if asked == ["a"]:
+            raise sec_client.SecUnavailable
+        return {}
+
+    outcomes = list(sec_run.run(companies, fetch, None, store=True))
+    assert asked == ["a", "b", "a"] and [(o.company.name, o.status) for o in outcomes] == [("b", "no_figures"), ("a", "no_figures")]
 
 
 def test_one_failure_does_not_stop_the_others(desk):  # AC-40

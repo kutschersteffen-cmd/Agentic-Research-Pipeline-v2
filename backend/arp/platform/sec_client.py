@@ -77,6 +77,11 @@ class _Limiter:
 _limiter = _Limiter()
 
 
+async def wait_turn() -> None:
+    """Waits until this process may send its next request to SEC. For callers with their own client; SecClient does it itself."""
+    await sleep(_limiter.reserve())
+
+
 def _wait_before_retry(response: httpx.Response | None, attempt: int) -> float:
     asked = response.headers.get("Retry-After", "") if response is not None else ""
     return min(float(asked), MAX_RETRY_AFTER) if asked.isdigit() else WAITS[attempt]
@@ -106,7 +111,7 @@ class SecClient:
         try:
             if _stand_in is not None:
                 return await _stand_in.get(url)
-            await sleep(_limiter.reserve())
+            await wait_turn()
             return await client.get(url, headers=self.headers)
         except httpx.TransportError:
             return None

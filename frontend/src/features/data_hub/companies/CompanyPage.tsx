@@ -6,6 +6,7 @@ import { useMe } from "../../../lib/reviewer";
 import { useReportScreenTitle } from "../../../lib/screenTitle";
 import { countryName } from "../../../lib/country";
 import type { S } from "../../../types";
+import { CompanyFilings } from "./CompanyFilings";
 import { CompanyLedger } from "./CompanyLedger";
 import { CompanyOverview } from "./CompanyOverview";
 import { CompanyStewardship } from "./CompanyStewardship";
@@ -49,7 +50,7 @@ const ACTIONS: [id: Action, label: string, pane: string][] = [["log", "Log engag
 /** Every tab starts with the same two buttons and its export; Stewardship exports its page, the other tabs the fact sheet. */
 const isOn = (action: Action, tab: CompanyTab) => action === "engage" || action === "log" || (action === "rfp" || action === "export") === (tab === "stewardship");
 
-/** `#/companies/<ref>/<tab>` (spec company-page): the company's name and four tabs, each a route. The name
+/** `#/companies/<ref>/<tab>` (spec company-page): the company's name and five tabs, each a route. The name
  * is on the page once, in the `h1`; whatever is clicked for its source opens in the context panel. */
 export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: CompanyTab }) {
   const ledger = useLedgerTab(companyRef, "profile");
@@ -125,6 +126,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
       </nav>
       {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} onExtract={onExtract} openSource={openSource} />}
       {tab === "ledger" && <CompanyLedger head={head} onExtract={onExtract} />}
+      {tab === "filings" && <CompanyFilings head={head} />}
       {tab === "transition" && <CompanyTransition head={head} openSource={openSource} />}
       {tab === "stewardship" && <CompanyStewardship companyRef={companyRef} companyId={head.id} mayAct={mayAct} openSource={openSource} />}
     </div>

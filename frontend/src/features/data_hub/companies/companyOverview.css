@@ -23,6 +23,7 @@
 .co-table.ov-financials { font-size: 13px; }
 .co-table.ov-financials tbody tr { cursor: default; }
 .co-table.ov-financials :is(td, thead th:not(:first-child)) { padding-right: 0; padding-left: 12px; text-align: right; white-space: nowrap; }
+.co-table.ov-financials tbody .ov-group th { padding-top: 16px; color: var(--arp-ink); font-weight: 500; }
 .co-table.ov-financials tbody th { position: static; color: var(--arp-ink2); font: inherit; letter-spacing: 0; text-transform: none; }
 @container overview (max-width: 760px) {
   .ov-columns { grid-template-columns: minmax(0, 1fr); }

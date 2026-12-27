@@ -15,7 +15,7 @@ from arp.platform.semantic.query_engine import CompanyDriver
 
 Tab = Literal[
     "profile", "activities", "trends", "finances", "segments", "relations", "transition", "stewardship", "holdings",
-    "sources",
+    "sources", "statements",
 ]
 
 

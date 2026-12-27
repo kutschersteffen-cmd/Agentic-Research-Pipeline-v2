@@ -7,9 +7,9 @@ from __future__ import annotations
 import re
 
 from arp import grounding
+from arp.ingestion.risk_section import find_risk_section
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.risk_view.mitigations import MITIGATION_SYSTEM, MitigationQuotes, mitigation_prompt
-from arp.risk_view.section import find_risk_section
 from arp.schemas.common import SourceDocument
 from arp.schemas.thematic import CompanyMatch, MatchVerdict, RiskAssessment, RiskDisclosure, ThemeDefinition
 

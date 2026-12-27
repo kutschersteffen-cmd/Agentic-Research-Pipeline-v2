@@ -19,7 +19,7 @@ _CONTINUES = re.compile(r"^\s*(for|on|in|of|and|to|the|which|as|or)\b")
 _LEADS_IN = re.compile(r"\b(the|in|and|or|see|to|our|under|of|with|this|heading|also)\s*$|,\s*$")  # "... see the / Item 1A. Risk Factors" (Pfizer)
 _PAGE = re.compile(r"^[\d\s|–-]+$")
 _POINTER_CHARS = 2000  # a shorter Item 1A section is a contents row or only names the place of the risk factors
-STOPS = [s.lower() for s in json.loads((Path(__file__).parent / "data" / "section_stops.json").read_text())]
+STOPS = [s.lower() for s in json.loads((Path(__file__).parent / "risk_section_stops.json").read_text())]
 
 
 def clean(line: str) -> str:

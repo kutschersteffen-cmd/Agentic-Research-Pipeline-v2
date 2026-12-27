@@ -159,7 +159,7 @@ def test_requests_that_cannot_be_answered(get, sec):
     assert get(ref="CIK:0000000999").status_code == 404
     assert [get(f"?limit={n}").status_code for n in (0, 201)] == [422, 422]
     empty = get()  # SEC does not know the number
-    assert (empty.status_code, empty.json()) == (200, {"cik": "123", "truncated": False, "filings": []})
+    assert (empty.status_code, empty.json()) == (200, {"cik": "123", "truncated": False, "stored_on": None, "filings": []})
 
 
 COMPANY = CompanyRef(company_id="alpha", name="Alpha Inc", cik="123")

@@ -14,9 +14,9 @@ from bs4 import BeautifulSoup
 
 from arp import grounding, models
 from arp.ingestion import local_files
+from arp.ingestion.risk_section import clean, find_risk_section, is_start
 from arp.retrieval import embeddings
 from arp.risk_view.mitigations import MITIGATION_SYSTEM, MitigationQuotes, mitigation_prompt
-from arp.risk_view.section import clean, find_risk_section, is_start
 
 DATA = Path(__file__).parent / "data"
 THEMES: dict[str, str] = json.loads((DATA / "themes.json").read_text())

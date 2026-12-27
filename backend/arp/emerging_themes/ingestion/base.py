@@ -4,17 +4,13 @@ import asyncio
 import time
 from abc import ABC, abstractmethod
 from datetime import datetime
-from weakref import WeakKeyDictionary
 
 import httpx
 
+from arp.platform import sec_client
 from arp.schemas.emerging_themes import RawMention
 
 RETRY_DELAYS_SECONDS: tuple[float, ...] = (1.0, 2.0)
-
-_SEC_MIN_INTERVAL_SECONDS = 0.1
-_sec_last_start: float = 0.0
-_sec_locks: WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock] = WeakKeyDictionary()
 
 
 def _is_sec_host(url: str) -> bool:
@@ -33,30 +29,14 @@ async def _sleep_at_least(seconds: float) -> None:
         await asyncio.sleep(remaining)
 
 
-async def _wait_for_sec_slot() -> None:
-    global _sec_last_start
-    loop = asyncio.get_running_loop()
-    lock = _sec_locks.get(loop)
-    if lock is None:
-        lock = asyncio.Lock()
-        _sec_locks[loop] = lock
-    async with lock:
-        while True:
-            wait = _sec_last_start + _SEC_MIN_INTERVAL_SECONDS - time.monotonic()
-            if wait <= 0:
-                break
-            await asyncio.sleep(wait)
-        _sec_last_start = time.monotonic()
-
-
 async def get_with_retries(
     client: httpx.AsyncClient, url: str, *, params: dict[str, str] | None = None
 ) -> httpx.Response:
-    """HTTP GET with up to 3 attempts on transport errors, 429, and 5xx, plus process-wide SEC rate limiting."""
+    """HTTP GET with up to 3 attempts on transport errors, 429, and 5xx, plus the SEC rate limit all of ARP shares."""
     delays = RETRY_DELAYS_SECONDS
     for attempt in range(len(delays) + 1):
         if _is_sec_host(url):
-            await _wait_for_sec_slot()
+            await sec_client.wait_turn()
         try:
             resp = await client.get(url, params=params)
         except httpx.TransportError:

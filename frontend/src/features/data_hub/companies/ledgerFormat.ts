@@ -123,3 +123,6 @@ export function risksByTheme<T extends { theme: string }>(risks: T[]): [theme: s
 }
 
 export const weightText = (pct: number | null | undefined): string => (pct != null ? `${pct.toFixed(2)}%` : "—");
+
+/** A number of shares, in billions or millions. */
+export const sharesText = (n: number): string => (Math.abs(n) >= 1e9 ? `${(n / 1e9).toFixed(2)} bn` : `${(n / 1e6).toFixed(1)} m`);

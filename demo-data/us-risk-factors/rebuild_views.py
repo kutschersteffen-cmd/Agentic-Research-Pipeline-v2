@@ -17,7 +17,7 @@ from pathlib import Path
 
 from arp import grounding
 from arp.risk_view import view as rv
-from arp.risk_view.section import find_risk_section
+from arp.ingestion.risk_section import find_risk_section
 
 HERE = Path(__file__).parent
 # Headings the earlier run did not have (it split or merged them differently), labelled by hand.
