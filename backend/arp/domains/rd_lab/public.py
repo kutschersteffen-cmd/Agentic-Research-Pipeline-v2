@@ -73,6 +73,16 @@ from arp.domains.rd_lab.preflight import (
     PreFlightSummary,
     evaluate_preflight,
 )
+from arp.domains.rd_lab.research_folder.export import as_zip as research_folder_zip
+from arp.domains.rd_lab.research_folder.folder import APPROVED_BY_A_PERSON as APPROVED_RESEARCH_STEPS
+from arp.domains.rd_lab.research_folder.folder import STEPS as RESEARCH_STEPS
+from arp.domains.rd_lab.research_folder.folder import ResearchFolder
+from arp.domains.rd_lab.research_folder.folder import Step as ResearchStep
+from arp.domains.rd_lab.research_folder.folder import StepRecord as ResearchStepRecord
+from arp.domains.rd_lab.research_folder.folder import StepState as ResearchStepState
+from arp.domains.rd_lab.research_folder.folder import next_step as next_research_step
+from arp.domains.rd_lab.research_folder.folder import state_of as research_step_state
+from arp.domains.rd_lab.research_folder.store import ResearchFolderStore
 from arp.domains.rd_lab.semantic import RdLabRelationSource, RdLabThemeSource
 from arp.domains.rd_lab.theme_catalog import (
     STATUSES as CATALOG_STATUSES,
@@ -348,4 +358,14 @@ __all__ = [
     "tracked_query_groups",
     "tracking_lines",
     "untrack_candidate",
+    "APPROVED_RESEARCH_STEPS",
+    "RESEARCH_STEPS",
+    "ResearchFolder",
+    "ResearchFolderStore",
+    "ResearchStep",
+    "ResearchStepRecord",
+    "ResearchStepState",
+    "next_research_step",
+    "research_folder_zip",
+    "research_step_state",
 ]

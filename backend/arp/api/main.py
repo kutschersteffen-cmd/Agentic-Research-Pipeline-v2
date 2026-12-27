@@ -83,6 +83,7 @@ from arp.api.routers import (
     rd_lab_workspace,
     refine,
     reporting,
+    research_folders,
     revenue_catalogue,
     review,
     rfp,
@@ -252,6 +253,7 @@ app.include_router(theme_catalog.router, dependencies=[Depends(authorize)])
 app.include_router(theme_tracking.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
 app.include_router(theme_builder.router, dependencies=[Depends(authorize)])
+app.include_router(research_folders.router, dependencies=[Depends(authorize)])
 app.include_router(rd_lab_workspace.router, dependencies=[Depends(authorize)])
 app.include_router(drivers.router, dependencies=[Depends(authorize)])
 app.include_router(drivers.company_router, dependencies=[Depends(authorize)])

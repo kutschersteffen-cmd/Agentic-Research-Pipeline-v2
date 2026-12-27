@@ -11009,6 +11009,252 @@
     "title": "RefineTurnStarted",
     "type": "object"
    },
+   "CheckBrief": {
+    "description": "What the second reader gets: everything the calculation rests on, and nothing it says.",
+    "properties": {
+     "assumptions": {
+      "additionalProperties": true,
+      "title": "Assumptions",
+      "type": "object"
+     },
+     "findings": {
+      "additionalProperties": true,
+      "title": "Findings",
+      "type": "object"
+     },
+     "question": {
+      "additionalProperties": true,
+      "title": "Question",
+      "type": "object"
+     },
+     "sources": {
+      "additionalProperties": true,
+      "title": "Sources",
+      "type": "object"
+     }
+    },
+    "required": [
+     "question",
+     "sources",
+     "findings",
+     "assumptions"
+    ],
+    "title": "CheckBrief",
+    "type": "object"
+   },
+   "FolderIn": {
+    "additionalProperties": false,
+    "properties": {
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "title": "FolderIn",
+    "type": "object"
+   },
+   "FolderLine": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "folder_id": {
+      "title": "Folder Id",
+      "type": "string"
+     },
+     "next_step": {
+      "anyOf": [
+       {
+        "enum": [
+         "question",
+         "sources",
+         "findings",
+         "assumptions",
+         "calculation",
+         "check",
+         "report"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Step"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "folder_id",
+     "title",
+     "created_by",
+     "created_at",
+     "next_step"
+    ],
+    "title": "FolderLine",
+    "type": "object"
+   },
+   "FolderView": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "folder_id": {
+      "title": "Folder Id",
+      "type": "string"
+     },
+     "next_step": {
+      "anyOf": [
+       {
+        "enum": [
+         "question",
+         "sources",
+         "findings",
+         "assumptions",
+         "calculation",
+         "check",
+         "report"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Step"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/StepView"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "folder_id",
+     "title",
+     "created_by",
+     "created_at",
+     "next_step",
+     "steps"
+    ],
+    "title": "FolderView",
+    "type": "object"
+   },
+   "StepIn": {
+    "additionalProperties": false,
+    "properties": {
+     "content": {
+      "additionalProperties": true,
+      "title": "Content",
+      "type": "object"
+     },
+     "version": {
+      "description": "0 for a step that is still empty.",
+      "minimum": 0.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "content"
+    ],
+    "title": "StepIn",
+    "type": "object"
+   },
+   "StepView": {
+    "properties": {
+     "needs_approval": {
+      "title": "Needs Approval",
+      "type": "boolean"
+     },
+     "record": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StepRecord"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "state": {
+      "enum": [
+       "empty",
+       "outdated",
+       "problem",
+       "to_approve",
+       "done"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "step": {
+      "enum": [
+       "question",
+       "sources",
+       "findings",
+       "assumptions",
+       "calculation",
+       "check",
+       "report"
+      ],
+      "title": "Step",
+      "type": "string"
+     }
+    },
+    "required": [
+     "step",
+     "state",
+     "needs_approval",
+     "record"
+    ],
+    "title": "StepView",
+    "type": "object"
+   },
+   "arp__api__routers__research_folders__VersionIn": {
+    "additionalProperties": false,
+    "description": "`version` names what the caller was shown; when the step changed since, the answer is 409.",
+    "properties": {
+     "version": {
+      "description": "0 for a step that is still empty.",
+      "minimum": 0.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "VersionIn",
+    "type": "object"
+   },
    "SuggestMappingRequest": {
     "properties": {
      "catalogue_path": {
@@ -41873,6 +42119,91 @@
     "title": "PreFlightSummary",
     "type": "object"
    },
+   "Approval": {
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     }
+    },
+    "required": [
+     "by",
+     "at"
+    ],
+    "title": "Approval",
+    "type": "object"
+   },
+   "StepRecord": {
+    "properties": {
+     "approval": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Approval"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "based_on": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "question",
+        "sources",
+        "findings",
+        "assumptions",
+        "calculation",
+        "check",
+        "report"
+       ]
+      },
+      "title": "Based On",
+      "type": "object"
+     },
+     "content": {
+      "additionalProperties": true,
+      "title": "Content",
+      "type": "object"
+     },
+     "problems": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Problems",
+      "type": "array"
+     },
+     "saved_at": {
+      "format": "date-time",
+      "title": "Saved At",
+      "type": "string"
+     },
+     "saved_by": {
+      "title": "Saved By",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "content",
+     "saved_by",
+     "saved_at",
+     "based_on"
+    ],
+    "title": "StepRecord",
+    "type": "object"
+   },
    "CompanyRow": {
     "properties": {
      "action": {
@@ -45905,7 +46236,7 @@
     "title": "ReadIn",
     "type": "object"
    },
-   "VersionIn": {
+   "arp__domains__stewardiq__desk__campaign_actions__VersionIn": {
     "properties": {
      "version": {
       "title": "Version",
@@ -95371,7 +95702,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/VersionIn"
+        "$ref": "#/components/schemas/arp__domains__stewardiq__desk__campaign_actions__VersionIn"
        }
       }
      },
@@ -95779,7 +96110,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/VersionIn"
+        "$ref": "#/components/schemas/arp__domains__stewardiq__desk__campaign_actions__VersionIn"
        }
       }
      },
@@ -109544,6 +109875,382 @@
     "summary": "Approve Storyline",
     "tags": [
      "reporting"
+    ]
+   }
+  },
+  "/api/research-folders": {
+   "get": {
+    "operationId": "list_folders_api_research_folders_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FolderLine"
+         },
+         "title": "Response List Folders Api Research Folders Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Folders",
+    "tags": [
+     "research-folders"
+    ]
+   },
+   "post": {
+    "operationId": "create_folder_api_research_folders_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FolderIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Folder",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}": {
+   "get": {
+    "operationId": "get_folder_api_research_folders__folder_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Folder",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/calculate": {
+   "post": {
+    "description": "Values every company of the approved assumptions with `value_company`.",
+    "operationId": "calculate_api_research_folders__folder_id__calculate_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__api__routers__research_folders__VersionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Calculate",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/check-brief": {
+   "get": {
+    "operationId": "check_brief_api_research_folders__folder_id__check_brief_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CheckBrief"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Check Brief",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/export": {
+   "get": {
+    "operationId": "export_folder_api_research_folders__folder_id__export_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Folder",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/steps/{step}": {
+   "put": {
+    "operationId": "save_step_api_research_folders__folder_id__steps__step__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "step",
+      "required": true,
+      "schema": {
+       "enum": [
+        "question",
+        "sources",
+        "findings",
+        "assumptions",
+        "calculation",
+        "check",
+        "report"
+       ],
+       "title": "Step",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StepIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Step",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/steps/{step}/approve": {
+   "post": {
+    "operationId": "approve_step_api_research_folders__folder_id__steps__step__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "step",
+      "required": true,
+      "schema": {
+       "enum": [
+        "question",
+        "sources",
+        "findings",
+        "assumptions",
+        "calculation",
+        "check",
+        "report"
+       ],
+       "title": "Step",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__api__routers__research_folders__VersionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Step",
+    "tags": [
+     "research-folders"
     ]
    }
   },
