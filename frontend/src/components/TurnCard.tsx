@@ -141,7 +141,8 @@ function VoteScope({ found }: { found: Row }) {
 }
 
 function Warnings({ found }: { found: Row }) {
-  const warnings = isRow(found.provenance) && Array.isArray(found.provenance.warnings) ? found.provenance.warnings : [];
+  const listed = (v: unknown) => (Array.isArray(v) ? v : []);
+  const warnings = [...listed(isRow(found.provenance) ? found.provenance.warnings : null), ...listed(found.notes)];
   return <>{warnings.map((w, i) => <p key={i} className="ask-warning muted">{String(w)}</p>)}</>;
 }
 
@@ -206,7 +207,8 @@ export function ReadResult({ result, csvName, turn, capability, quiet, written }
   /** The caller shows the written answer itself, so the read's own `answer_text` is left out. */
   written?: boolean;
 }) {
-  const found = isRow(result) ? companyTable(result) : {};
+  const whole = isRow(result) ? result : {};
+  const found = companyTable(whole);
   const votes = (capability ?? turn?.capability) === "query_votes";
   const head = (
     <>
@@ -221,7 +223,7 @@ export function ReadResult({ result, csvName, turn, capability, quiet, written }
       <>
         {head}
         {tiles}
-        <Warnings found={found} />
+        <Warnings found={whole} />
         {!hasNarrative && <RichText text={found.answer_text} />}
         <ComplianceFootnote found={found} />
       </>
@@ -233,7 +235,7 @@ export function ReadResult({ result, csvName, turn, capability, quiet, written }
       <>
         {head}
         {tiles}
-        <Warnings found={found} />
+        <Warnings found={whole} />
         <dl className="ask-facts">
           {Object.entries(found).filter(([, v]) => isScalar(v)).map(([k, v]) => (
             <div key={k}><dt>{k}</dt><dd className="mono">{cell(v)}</dd></div>
@@ -248,7 +250,7 @@ export function ReadResult({ result, csvName, turn, capability, quiet, written }
     <>
       {head}
       {tiles}
-      <Warnings found={found} />
+      <Warnings found={whole} />
       {!(votes && rows.length === 0) && <RowTable rows={rows} csvName={csvName} />}
       <ComplianceFootnote found={found} />
     </>

@@ -142,3 +142,28 @@ def test_the_newest_value_must_not_be_too_old_only_when_no_year_is_named(ask):
     old = (datetime.now(UTC) - timedelta(days=365 * 6)).year
     out = ask([fact(A, "prov:a_sec:revenue", 7, old)], columns=[{"metric": "Revenue"}], fiscal_year=old)
     assert names(out) == ["Alpha"]
+
+
+def test_every_named_company_has_a_row_unless_a_limit_is_set(ask):
+    many = QueryCompaniesRequest(columns=[{"metric": "Revenue"}], company_ids=[A] * 12)
+    assert (many.limit, QueryCompaniesRequest(columns=[{"metric": "Revenue"}], company_ids=[A] * 12, limit=3).limit) == (12, 3)
+    assert QueryCompaniesRequest(columns=[{"metric": "Revenue"}]).limit == 10
+
+
+def test_an_empty_list_is_no_filter(ask):
+    assert names(ask(REVENUE, columns=[{"metric": "Revenue"}], sectors=[], countries=[], company_ids=[])) == names(ask(REVENUE, columns=[{"metric": "Revenue"}]))
+
+
+def test_a_value_in_another_unit_is_named_as_such(ask):
+    out = ask([*REVENUE, fact(D, "prov:a_sec:revenue", 800, unit="JPY million")], columns=[{"metric": "Revenue"}])
+    assert (out.other_units, out.companies_without_value, "Delta" in names(out)) == ({"Delta": "JPY million"}, [], False)
+
+
+def test_a_threshold_does_not_change_how_many_have_a_value(ask):
+    out = ask(REVENUE, columns=[{"metric": "Revenue", "above": 250}])
+    assert (out.companies_with_value, out.companies_matching) == (3, 1)
+
+
+def test_a_company_with_one_old_and_one_current_source_is_not_called_old(ask):
+    out = ask([*REVENUE, fact(D, "prov:a_sec:revenue", 7, YEAR - 5), fact(D, "prov:b_other:revenue", 9)], columns=[{"metric": "Revenue"}])
+    assert "Delta" in names(out) and not any("older than" in n for n in out.notes)

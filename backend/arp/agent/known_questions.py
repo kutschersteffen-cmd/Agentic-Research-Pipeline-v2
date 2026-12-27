@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import itertools
 import re
+from collections import Counter
 from collections.abc import Iterator, Sequence
 from typing import Any
 
@@ -76,7 +77,9 @@ class _Forms:
 
     def __init__(self, metrics: list[MetricDef], portfolios: Sequence[tuple[str, str]]) -> None:
         self.metrics = {_plain(n): m.name for m in provider_figures(metrics) for n in (m.name, *m.synonyms)}
-        self.portfolios = {_plain(re.sub(r"\s*\(.*\)$", "", name)): pid for pid, name in portfolios}
+        short = [(_plain(re.sub(r"\s*\(.*\)$", "", name)), pid) for pid, name in portfolios]
+        uses = Counter(name for name, _ in short)  # two portfolios that differ only in brackets: the model, or the person, has to tell them apart
+        self.portfolios = {name: pid for name, pid in short if uses[name] == 1}
         self.portfolios |= {k.replace("sp500", "s and p 500"): v for k, v in self.portfolios.items()}
 
         portfolio = _either(list(self.portfolios)) or "(?!)"

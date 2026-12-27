@@ -90,14 +90,15 @@ def checked_numbers(narrative: str) -> list[tuple[str, float]]:
     return [(m.group() + ("%" if _PERCENT.match(text, m.end()) else ""), readings[0]) for m, readings in _checked(text)]
 
 
-def _rounded_to(match: re.Match) -> float | None:
-    """The step a large number was rounded to, None when it has to stand as it is: "86.5 billion" to 0.1 billion,
-    "157,242" to 1."""
+def _rounded_to(match: re.Match) -> list[float | None]:
+    """For each reading the step a large number was rounded to, None when it has to stand as it is: "86.5 billion" to
+    0.1 billion, "157,242" to 1. "1.234 billion" is rounded to 0.001 billion as a decimal and to 1 billion as 1,234."""
     digits, scale = match.group("digits"), match.group("scale")
-    decimals = re.search(r"[.,](\d{1,2})$", digits)
+    written, last = float(re.sub(r"[.,]", "", digits)), re.split(r"[.,]", digits)[-1]
     if scale:
-        return _SCALES[scale.lower()] * 10 ** -(len(decimals.group(1)) if decimals else 0)
-    return 1.0 if decimals is None and _readings(digits)[0] >= 1000 else None
+        return [_SCALES[scale.lower()] * (1 if r == written else 10 ** -len(last)) for r in _readings(digits)]
+    whole = re.search(r"[.,]\d{1,2}$", digits) is None and _readings(digits)[0] >= 1000
+    return [1.0 if whole else None for _ in _readings(digits)]
 
 
 def unverified_numbers(narrative: str, payload: Any) -> list[float]:
@@ -118,9 +119,9 @@ def unverified_numbers(narrative: str, payload: Any) -> list[float]:
     for match, readings in _checked(text):
         digits, scale = match.group("digits"), match.group("scale")
         one_decimal = not scale and re.fullmatch(r"\d+[.,]\d", digits) is not None
-        step = _rounded_to(match)
+        steps = _rounded_to(match)
         stated = any(round(r, 2) in known or (one_decimal and round(r, 1) in known_one_decimal)
-                     or (step is not None and any(abs(r - v) <= step / 2 for v in values)) for r in readings)
+                     or (step is not None and any(abs(r - v) <= step / 2 for v in values)) for r, step in zip(readings, steps, strict=True))
         is_percent = _PERCENT.match(text, match.end()) is not None
         if not stated and not (is_percent and any(round(r / 100, 4) in fractions for r in readings)):
             out.append(readings[0])

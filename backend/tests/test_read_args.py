@@ -2,6 +2,8 @@
 the router prompt's `Portfolios:` and `Themes:` lines, and enum arguments in the capability lines."""
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from arp.agent import read_args
@@ -230,3 +232,17 @@ def test_two_companies_of_one_name_ask_unless_the_legal_form_is_typed(pg):
     for name in ("Siemens", "Porsche"):
         with pytest.raises(ReadArgError, match=f'Which company do you mean by "{name}"'):
             companies(name)
+
+
+def test_a_typed_legal_form_is_not_dropped_when_one_company_is_left(pg):
+    _company("MERCK & CO INC", "MRK")
+    with pytest.raises(ReadArgError, match='Which company do you mean by "Merck KGaA"[?] MERCK & CO INC'):
+        companies("Merck KGaA")
+
+
+def test_a_company_found_by_its_securitys_name_is_offered(monkeypatch):
+    hit = SimpleNamespace(id="m", name="Meta Platforms Inc", match_reason="security name")
+    monkeypatch.setattr(read_args, "resolve_entities", lambda _req: SimpleNamespace(status="ambiguous", candidates=[hit]))
+    with pytest.raises(ReadArgError) as asked:
+        read_args.company_id("Instagram")
+    assert asked.value.choice == {"typed": "Instagram", "names": ["Meta Platforms Inc"]}

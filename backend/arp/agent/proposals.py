@@ -76,12 +76,37 @@ def prepare(change: str | None, raw: dict[str, Any] | None, question: str, conte
             StwEngagementModel.company_uuid == cid, StwEngagementModel.status.in_(OPEN)).order_by(StwEngagementModel.started_at)))
         if not found:
             return failed(f"There is no open engagement with {company}. Start one in StewardIQ first.")
-        fitting = [e for e in found if set(words(args.engagement or "")) & set(words(e.theme or ""))] or found
+        labels = _labels(found)
+        fitting = _fitting(args.engagement or "", found, labels)
         if len(fitting) > 1:
-            names = [e.theme or e.engagement_id for e in fitting]
+            names = [labels[e.engagement_id] for e in fitting]
             return failed(f"Which engagement with {company} do you mean? {', '.join(names)}") | {
                 "choice": {"typed": args.engagement or "engagement", "names": names}}
         return {"status": "done", "proposal": _proposal(change, args, fitting[0], company, cid, question).model_dump(mode="json")}
+
+
+def _labels(engagements: list[StwEngagementModel]) -> dict[str, str]:
+    """What the person picks by: the theme, with the start date and else the id where two engagements share one."""
+    def label(e: StwEngagementModel, *more: str) -> str:
+        return " ".join((e.theme or "Engagement", *more))
+
+    dated = {e.engagement_id: label(e, f"since {e.started_at:%Y-%m-%d}") if e.started_at else label(e, e.engagement_id) for e in engagements}
+    out = {}
+    for e in engagements:
+        i = e.engagement_id
+        same_theme = sum(o.theme == e.theme for o in engagements) > 1
+        out[i] = label(e) if not same_theme else dated[i] if list(dated.values()).count(dated[i]) == 1 else label(e, i)
+    return out
+
+
+def _fitting(typed: str, engagements: list[StwEngagementModel], labels: dict[str, str]) -> list[StwEngagementModel]:
+    """The engagements a topic can mean: the one it names in full, else those with all its words, else those with any."""
+    said = set(words(typed))
+    named = {e.engagement_id: set(words(labels[e.engagement_id])) for e in engagements}
+    for fits in (lambda have: have == said, lambda have: said <= have, lambda have: bool(said & have)):
+        if said and (found := [e for e in engagements if fits(named[e.engagement_id])]):
+            return found
+    return engagements
 
 
 def _proposal(change: Change, args: ActionArgs, e: StwEngagementModel, company: str, cid: UUID, question: str) -> ChangeProposal:
@@ -93,5 +118,5 @@ def _proposal(change: Change, args: ActionArgs, e: StwEngagementModel, company: 
         action_kind=ActionKind.PROPOSE_ENGAGEMENT_CHANGE, target_entity_kind=EntityKind.ENGAGEMENT, target_entity_id=e.engagement_id,
         company_id=str(cid), rationale=f"Asked in Agent ARP: {question}"[:2000],
         payload={"change": change, "company": company, "engagement": e.theme, "text": args.text.strip(),
-                 "due": args.due.isoformat() if args.due else None, "replaces": before.get("text")})
+                 "due": args.due.isoformat() if args.due else None, "replaces": before.get("text"), "replaces_due": before.get("due")})
     return ChangeProposal(title=_TITLE[change], subject=f"{company}: {e.theme}", changes=rows, request=request)

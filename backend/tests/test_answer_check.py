@@ -41,3 +41,22 @@ def test_only_the_wrong_sentence_goes_with_a_heading_that_stood_over_it():
     wrong = unsupported(text, READS, "q")
     assert [w.sentence for w in wrong] == ["BASF has 50 %.", "- It rose by 12 points."]
     assert without(text, wrong) == "## Bottom line\nRWE leads with 38.2 %."
+
+
+@pytest.mark.parametrize("text", [
+    "RWE grew from 38.2 to 40.5, ahead of BASF.",  # two numbers of one company beside two names
+    "The highest value in the United States is 38.2.", "Target emissions fell by 38.2 %.",  # words, not UNITED RENTALS and TARGET CORP
+    "RWE and BASF stand at 38.2 % and 32.4 % respectively.",
+])
+def test_a_true_sentence_is_not_taken_for_a_misplaced_figure(text):
+    more = [*READS, {"rows": [{"company": "RWE AG", "value": 40.5}, {"company": "UNITED RENTALS INC", "value": 15}, {"company": "TARGET CORP", "value": 7}]}]
+    assert unsupported(text, more, "q") == []
+
+
+def test_a_swap_said_in_turn_is_found():
+    assert [w.numbers for w in unsupported("RWE and BASF stand at 32.4 % and 38.2 % respectively.", READS, "q")] == [(32.4, 38.2)]
+
+
+def test_an_abbreviation_does_not_end_a_sentence():
+    text = "RWE hatte 99,5 Mrd. EUR im Jahr 2025. BASF folgt."
+    assert without(text, unsupported(text, READS, "q")) == "BASF folgt."

@@ -51,6 +51,21 @@ def has_legal_form(typed: str) -> bool:
     return len(_core(words(typed))) < len(words(typed))
 
 
+_FORMS = {"incorporated": "inc", "corporation": "corp", "company": "co", "companies": "co", "limited": "ltd"}
+_NO_FORM = {"holding", "holdings", "group", "the", "adr", "reg"}
+
+
+def _forms(name: str) -> set[str]:
+    found = words(name)
+    return {_FORMS.get(w, w) for w in found[len(_core(found)):]} - _NO_FORM
+
+
+def other_legal_form(typed: str, name: str) -> bool:
+    """"Merck KGaA" is not MERCK & CO INC. A name without a legal form contradicts nothing."""
+    asked, have = _forms(typed), _forms(name)
+    return bool(asked and have) and not asked & have
+
+
 def _starts(have: list[str], wanted: list[str]) -> bool:
     if "".join(wanted) in {"".join(have[:n]) for n in range(1, len(have) + 1)}:  # "JP Morgan" of "JPMORGAN CHASE"
         return True
@@ -79,15 +94,26 @@ def fit(typed: str, name: str) -> NameFit:
     return NameFit.LETTERS
 
 
+# First words of company names that a sentence also uses without meaning the company.
+_ORDINARY = frozenset(
+    ["the", "united", "target", "general", "first", "national", "american", "european", "global", "international", "world", "new", "best", "block", "gap",
+     "match", "progressive", "public", "principal", "southern", "western", "northern", "eastern", "north", "south", "east", "west", "standard",
+     "state", "capital", "energy", "power", "water", "air", "bank", "health", "home", "city", "life", "key", "total", "delta", "alpha", "edge",
+     "next", "sector", "value", "revenue", "net", "data", "green", "industrial", "industries", "financial", "digital", "advanced", "applied",
+     "consolidated", "universal", "summit", "core", "central", "pacific", "atlantic", "china", "india", "japan", "germany", "america", "europe",
+     "us", "uk", "eu", "deutsche", "swiss", "royal", "union", "allied", "federal", "real", "trade", "old", "great", "super", "smart", "clean",
+     "solar", "gas", "oil", "steel", "gold", "silver", "technology", "holding", "group", "in", "on", "at", "as", "we", "it", "all", "one", "two"])
+
+
 def distinctive_words(name: str, others: Iterable[str]) -> list[str]:
     """The fewest leading words that name this company among `others`: "rwe" of "RWE AG", "deutsche bank" beside
-    "DEUTSCHE TELEKOM N AG"; empty for a name without words."""
+    "DEUTSCHE TELEKOM N AG", "united rentals" and not "united". Empty for a name that is an ordinary word ("TARGET CORP")."""
     own = _core(words(name))
     rest = [_core(words(o)) for o in others if o != name]
     for n in range(1, len(own) + 1):
-        if len("".join(own[:n])) >= 2 and not any(o[:n] == own[:n] for o in rest):
+        if len("".join(own[:n])) >= 2 and not (n == 1 and own[0] in _ORDINARY) and not any(o[:n] == own[:n] for o in rest):
             return own[:n]
-    return own
+    return [] if len(own) == 1 and own[0] in _ORDINARY else own
 
 
 def alias_isin(typed: str) -> str | None:

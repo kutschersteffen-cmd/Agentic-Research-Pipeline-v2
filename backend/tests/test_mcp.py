@@ -104,3 +104,10 @@ def test_requests_that_break_the_protocol_are_refused(client):
     assert told(client.post("/api/mcp", json=[{"jsonrpc": "2.0"}])) == (400, -32600)
     assert told(send(client, "tools/list", headers={"Origin": "https://elsewhere.test"})) == (403, -32600)
     assert client.get("/api/mcp").status_code == 405
+
+
+def test_a_client_can_ask_for_published_values_only(client, reads):
+    send(client, "tools/call", {"name": "query_facts", "arguments": {"trust_floor": "published"}})
+    assert reads[0][3] == "published"
+    wrong = send(client, "tools/call", {"name": "query_facts", "arguments": {"trust_floor": "any"}}).json()["result"]
+    assert (wrong["isError"], len(reads)) == (True, 1)

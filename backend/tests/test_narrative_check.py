@@ -45,3 +45,10 @@ from arp.agent.narrative_check import unverified_numbers
 ])
 def test_unverified_numbers(narrative, payload, expected):  # B2-C05
     assert unverified_numbers(narrative, payload) == expected
+
+
+def test_three_decimals_before_a_scale_word_are_checked_to_the_third():
+    assert unverified_numbers("Revenue was 1.234 billion.", {"revenue": 1.7e9}) == [1.234e9]
+    assert unverified_numbers("Revenue was 1.234 billion.", {"revenue": 1.2341e9}) == []
+    assert unverified_numbers("The share is 0.305 billion.", {"rank": 1}) == [0.305e9]
+    assert unverified_numbers("Umsatz: 1.234 Mio. EUR", {"revenue": 1_234_100_000}) == []

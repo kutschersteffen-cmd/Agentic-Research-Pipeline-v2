@@ -4,7 +4,7 @@ current protocol revision and, for clients that still open with `initialize`, th
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, get_args
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
@@ -12,11 +12,11 @@ from fastapi.responses import JSONResponse, Response
 
 from arp import __version__
 from arp.agent.loop import shown
-from arp.agent.router import ReadCall, is_read, run_read
+from arp.agent.router import ReadCall, reads, run_read
 from arp.api.auth import Principal, current_user
 from arp.api.deps import settings_dep
 from arp.config import Settings
-from arp.platform.agent.catalog import catalog
+from arp.platform.semantic.query_engine import TrustFloor
 
 router = APIRouter(prefix="/api/mcp", tags=["mcp"])
 
@@ -28,7 +28,7 @@ INSTRUCTIONS = ("Read-only access to ARP's stored company figures, portfolio hol
                 "portfolios and metrics can be given by name. Every result carries its provenance. A value that is not stored is missing "
                 "from the result: do not estimate it.")
 TOOLS_FRESH_MS = 3_600_000
-TRUST_FLOOR = "accepted"  # as a question in the chat
+TRUST_FLOOR = "accepted"  # as a question in the chat, unless the client asks for another one
 PARSE_ERROR, INVALID_REQUEST, METHOD_NOT_FOUND, INVALID_PARAMS = -32700, -32600, -32601, -32602
 HEADER_MISMATCH, UNSUPPORTED_VERSION = -32020, -32022
 
@@ -42,17 +42,20 @@ class RpcError(Exception):
 def _tools() -> list[dict[str, Any]]:
     return [{"name": c.id, "description": c.summary, "inputSchema": c.input_model.model_json_schema(),
              "annotations": {"readOnlyHint": True, "openWorldHint": False}}
-            for c in sorted(catalog(), key=lambda c: c.id) if is_read(c)]
+            for c in sorted(reads(), key=lambda c: c.id)]
 
 
 def _call(params: dict[str, Any], who: Principal) -> dict[str, Any]:
     """A read that fails is a result the calling model can act on; only an unknown tool is an error of the protocol."""
     name, args = params.get("name"), params.get("arguments") or {}
-    if not any(c.id == name and is_read(c) for c in catalog()):
+    if not any(c.id == name for c in reads()):
         raise RpcError(INVALID_PARAMS, f"Unknown tool: {name}")
     if not isinstance(args, dict):
         raise RpcError(INVALID_PARAMS, "arguments must be an object")
-    outcome = run_read(ReadCall(capability=name, args=args), {}, TRUST_FLOOR, who)
+    floor = args.get("trust_floor", TRUST_FLOOR)
+    if floor not in get_args(TrustFloor):
+        return {"content": [{"type": "text", "text": f"trust_floor is one of {', '.join(get_args(TrustFloor))}"}], "isError": True}
+    outcome = run_read(ReadCall(capability=name, args=args), {}, floor, who)
     if outcome["status"] != "done":
         return {"content": [{"type": "text", "text": outcome["error"]}], "isError": True}
     result = outcome["result"]

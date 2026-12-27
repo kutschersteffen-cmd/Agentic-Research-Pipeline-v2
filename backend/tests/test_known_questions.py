@@ -75,7 +75,7 @@ def test_a_name_of_several_companies_is_asked_back_as_it_was_typed():
 
 def table(rows, *, scope, missing=()):
     return {"columns": [{"key": "Revenue, USD million", "unit": "USD million"}], "companies_in_scope": scope,
-            "companies_matching": scope - len(missing), "companies_without_value": list(missing),
+            "companies_matching": scope - len(missing), "companies_with_value": scope - len(missing), "companies_without_value": list(missing),
             "rows": [{"company": c, "Revenue, USD million": v, "period_end": p} for c, v, p in rows]}
 
 
@@ -94,3 +94,19 @@ def test_the_sentence_holds_only_what_the_table_shows(question, result, want):
     said = sentence(question, {} if question.startswith("Top") else {"company_ids": ["c"]}, result)
     assert said == want
     assert answer_check.unsupported(said, [result], question) == []
+
+
+def test_the_sentence_says_how_many_meet_a_condition_and_what_cannot_be_compared():
+    above = {**table([("BMW", 153770, "2024-12-31")], scope=40), "companies_matching": 1, "companies_with_value": 38}
+    assert sentence("Which companies are above 100 billion?", {}, above) == (
+        "The highest Revenue: BMW (153,770 USD million). 38 of 40 companies have a value and were compared. 1 of them meets the condition.")
+    assert sentence("q", {}, {**above, "rows": [], "companies_matching": 0}) == "38 of 40 companies have a value and were compared. 0 of them meet the condition."
+    yen = {**table([("BMW", 153770, "2024-12-31")], scope=2), "companies_with_value": 1, "other_units": {"Toyota": "JPY million"}}
+    assert sentence("Compare BMW and Toyota", {"company_ids": ["a", "b"]}, yen) == (
+        "Revenue: BMW (153,770 USD million). Not compared, because the value is stored in another unit: Toyota (JPY million).")
+
+
+def test_portfolios_that_differ_only_in_brackets_go_to_the_model():
+    both = [("p1", "DAX (public ETF holdings)"), ("p2", "DAX (internal)"), ("p3", "MSCI World")]
+    assert known_questions.route("Top 10 DAX holdings", both) is None
+    assert known_questions.route("Top 10 MSCI World holdings", both).args["portfolio_ids"] == ["p3"]

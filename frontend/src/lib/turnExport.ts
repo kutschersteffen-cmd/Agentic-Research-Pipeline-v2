@@ -47,13 +47,18 @@ export function plainRows(rows: Row[]): Row[] {
   return ids.length === 0 ? rows : rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !ids.includes(k))));
 }
 
-/** A `query_companies` result as its one table: the company, the figures in the order asked, the end of the fiscal year. Its other
+/** A `query_companies` result as its one table: its groups when it was asked for them, else the company, the figures in the order asked, the end of the fiscal year. Its other
  * list describes the columns. Any other result stays as it is. */
 export function companyTable(found: Row): Row {
   const { columns, rows } = found;
   if (!isRowList(columns) || !isRowList(rows) || columns.length === 0 || !columns.every((c) => typeof c.key === "string")) return found;
   const keys = columns.map((c) => String(c.key));
   const round = (v: unknown) => (typeof v === "number" ? Number(v.toFixed(Math.abs(v) >= 1000 ? 0 : 2)) : v ?? null);
+  if (isRowList(found.groups) && found.groups.length > 0) {
+    const what = typeof found.sorted_by === "string" ? ` ${found.sorted_by}` : "";
+    return { rows: found.groups.map((g) => ({ [found.grouped_by === "country" ? "Country" : "Sector"]: g.key, Companies: g.companies,
+      [`Median${what}`]: round(g.median), ...(g.total == null ? {} : { [`Total${what}`]: round(g.total) }) })) };
+  }
   return { rows: rows.map((r) => ({ Company: r.company, ...Object.fromEntries(keys.map((k) => [k, round(r[k])])), "Fiscal year to": r.period_end ?? null })) };
 }
 

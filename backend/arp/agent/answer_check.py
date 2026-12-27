@@ -13,6 +13,8 @@ from arp.core.company_names import distinctive_words, words
 
 _NAME_KEYS = ("company_name", "company", "label", "name", "key")
 _SENTENCES = re.compile(r"(?<=[.!?])\s+(?=[A-ZÄÖÜ*•-])|(?<=[)%]\.)\s+(?=\d)|\n+")
+_NOT_AN_END = re.compile(r"\b(?:Mrd|Mio|Tsd|Inc|Corp|Co|Ltd|Nr|No|St|Dr|bzw|ca|vs|approx|z\.\s?B|U\.S)\.$")  # "99,5 Mrd. EUR", "Apple Inc. had"
+_IN_TURN = re.compile(r"\b(?:respectively|jeweils|beziehungsweise|bzw)\b", re.IGNORECASE)
 _HEADING = re.compile(r"^\s*#")
 
 
@@ -23,6 +25,16 @@ class Unsupported:
     sentence: str
     numbers: tuple[float, ...]
     reason: str
+
+
+def _sentences(text: str) -> list[str]:
+    """The sentences and lines of `text`, each exactly as it stands there."""
+    out, start = [], 0
+    for end in _SENTENCES.finditer(text):
+        if "\n" in end.group() or not _NOT_AN_END.search(text[start:end.start()]):
+            out.append(text[start:end.start()])
+            start = end.end()
+    return [s.strip() for s in (*out, text[start:]) if s.strip()]
 
 
 def _rows(value: Any, name: str | None = None) -> Iterator[tuple[str | None, dict[str, Any]]]:
@@ -57,17 +69,17 @@ class _Names:
     def __init__(self, names: set[str]) -> None:
         self._words = {name: found for name in names if (found := distinctive_words(name, names))}
 
-    def in_order(self, text: str) -> list[str]:
-        """The names the text mentions, in the order of their mentions; one mention names the longest fitting name."""
+    def in_order(self, text: str) -> list[tuple[int, str]]:
+        """The names the text mentions with their places, in order; one mention names the longest fitting name."""
         # "The bank" does not name BANK OF AMERICA: a name starts with a capital or a digit
-        tokens = [(w, not token.islower()) for token in text.split() for w in words(token)]
-        said = [w for w, _ in tokens]
+        tokens = [(w, not token[0].islower(), token.start()) for token in re.finditer(r"\S+", text) for w in words(token[0])]
+        said = [w for w, *_ in tokens]
         out, i = [], 0
         while i < len(said):
             hits = [(len(w), name) for name, w in self._words.items() if tokens[i][1] and said[i:i + len(w)] == w]
             if hits:
                 longest = max(n for n, _ in hits)
-                out.append(min(name for n, name in hits if n == longest))
+                out.append((tokens[i][2], min(name for n, name in hits if n == longest)))
                 i += longest
             else:
                 i += 1
@@ -80,13 +92,28 @@ def _belongs(number_text: str, names: list[str], records: list[tuple[str | None,
     return not holders or any(h is None or h in names for h in holders)
 
 
+def _alternate(names_at: list[int], sentence: str, numbers: list[tuple[str, float]]) -> bool:
+    """"RWE 38.2 % and BASF 32.4 %", or the numbers first: each number stands beside a name of its own. "Apple grew from 383 to
+    391, ahead of Microsoft" does not say which number is whose."""
+    at, places = 0, []
+    for text, _ in numbers:
+        found = sentence.find(text.rstrip("%").rstrip(), at)
+        if found < 0:
+            return False
+        places.append((found, "number"))
+        at = found + 1
+    order = [kind for _, kind in sorted([*places, *((n, "name") for n in names_at)])]
+    return all(a != b for a, b in zip(order, order[1:], strict=False))
+
+
 def _misplaced(sentence: str, names: _Names, records: list[tuple[str | None, dict[str, Any]]]) -> list[float]:
     """The sentence's numbers that the reads hold only for companies it does not say them of."""
-    said = names.in_order(sentence)
+    mentions = names.in_order(sentence)
+    said = [name for _, name in mentions]
     numbers = checked_numbers(sentence)
     if not said or not numbers:
         return []
-    paired = len(said) == len(numbers)  # "RWE 38.2 % and BASF 32.4 %": the first number is the first company's
+    paired = len(said) == len(numbers) and (_IN_TURN.search(sentence) or _alternate([at for at, _ in mentions], sentence, numbers))
     return [value for i, (text, value) in enumerate(numbers) if not _belongs(text, [said[i]] if paired else said, records)]
 
 
@@ -97,7 +124,7 @@ def unsupported(text: str, results: list[Any], question: str) -> list[Unsupporte
     names = _Names({name for name, _ in records if name})
     known = [results, _list_lengths(results), [value for _, value in checked_numbers(question)]]
     out = []
-    for sentence in filter(None, (s.strip() for s in _SENTENCES.split(text))):
+    for sentence in _sentences(text):
         absent = unverified_numbers(sentence, known)
         if absent:
             out.append(Unsupported(sentence, tuple(absent), "not in the data"))

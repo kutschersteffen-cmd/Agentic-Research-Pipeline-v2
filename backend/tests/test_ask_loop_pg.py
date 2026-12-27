@@ -3,11 +3,13 @@ keep a later step from writing. The model and the reads are scripted: what runs 
 `POST /api/agent/turns`."""
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from arp.agent import loop
+from arp.agent import loop, router
 from arp.agent.explorations import ExplorationStore
 from arp.agent.router import ReadCall, TurnRouting, TurnStore, failed, wrong_call
 from arp.api.auth import Principal, current_user
@@ -344,7 +346,7 @@ def test_a_figure_that_stays_wrong_is_left_out(client, llm, reads):
 
 
 EMPTY = {"rows": [], "columns": [{"key": "Revenue, USD million", "unit": "USD million"}], "companies_in_scope": 1,
-         "companies_matching": 0, "companies_without_value": ["RWE AG"]}
+         "companies_matching": 0, "companies_with_value": 0, "companies_without_value": ["RWE AG"]}
 
 
 def test_a_figure_that_is_not_stored_is_looked_for_once_more(client, llm, reads):
@@ -366,3 +368,26 @@ def test_a_name_that_means_several_offers_its_names(client, llm, reads):
     llm.steps = [read("query_companies")]
     turn = ask(client)
     assert (turn["status"], turn["choice"], len(llm.calls)) == ("failed", choice, 1)
+
+
+def test_a_figure_the_disclosure_rewrite_changes_is_left_out(client, llm, reads, monkeypatch):
+    async def rewritten(text, _ask):
+        return text.replace("3 years", "7 years")
+
+    monkeypatch.setattr(loop, "_guarded", rewritten)
+    llm.steps = [read(more=True), answer("We hold 3 years. The trend is down.")]
+    turn = ask(client)
+    assert (turn["narrative"], turn["narrative_unverified"]) == ("The trend is down.", [7.0])
+
+
+def test_a_ranking_on_a_company_page_covers_every_company(monkeypatch):
+    seen = []
+    caps = [SimpleNamespace(id=i, input_model=SimpleNamespace(model_fields={"company_ids": None}, model_validate=seen.append), handler=lambda *_: {},
+                            effect="read") for i in ("query_companies", "query_facts")]
+    monkeypatch.setattr(router, "catalog", lambda: caps)
+    monkeypatch.setattr(router, "_is_read", lambda _cap: True)
+    monkeypatch.setattr(router, "read_company_id", lambda value: value)
+    monkeypatch.setattr(router, "resolve_read_args", lambda _id, args, _who: args)
+    for cap in caps:
+        router.run_read(ReadCall(capability=cap.id, args={}), {"company_id": "apple"}, "accepted", None)
+    assert seen == [{}, {"company_ids": ["apple"]}]

@@ -35427,11 +35427,15 @@ export interface components {
             companies_in_scope: number;
             /** Companies Matching */
             companies_matching: number;
+            /** Companies With Value */
+            companies_with_value: number;
             /**
              * Companies Without Value
              * @default []
              */
             companies_without_value: string[];
+            /** Grouped By */
+            grouped_by?: ("sector" | "country") | null;
             /** Groups */
             groups?: components["schemas"]["CompanyGroup"][] | null;
             /**
@@ -35439,6 +35443,13 @@ export interface components {
              * @default []
              */
             notes: string[];
+            /**
+             * Other Units
+             * @default {}
+             */
+            other_units: {
+                [key: string]: string;
+            };
             /**
              * Portfolio Names
              * @default []
@@ -35449,6 +35460,11 @@ export interface components {
             rows: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Sorted By
+             * @default
+             */
+            sorted_by: string;
         };
         /**
          * AggregationPolicy

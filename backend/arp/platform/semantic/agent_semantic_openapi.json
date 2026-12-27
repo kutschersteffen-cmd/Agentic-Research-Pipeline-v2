@@ -3844,6 +3844,10 @@
       "type": "integer",
       "title": "Companies Matching"
      },
+     "companies_with_value": {
+      "type": "integer",
+      "title": "Companies With Value"
+     },
      "companies_without_value": {
       "items": {
        "type": "string"
@@ -3852,6 +3856,14 @@
       "title": "Companies Without Value",
       "default": []
      },
+     "other_units": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Other Units",
+      "default": {}
+     },
      "portfolio_names": {
       "items": {
        "type": "string"
@@ -3859,6 +3871,26 @@
       "type": "array",
       "title": "Portfolio Names",
       "default": []
+     },
+     "sorted_by": {
+      "type": "string",
+      "title": "Sorted By",
+      "default": ""
+     },
+     "grouped_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "sector",
+         "country"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grouped By"
      },
      "groups": {
       "anyOf": [
@@ -3892,6 +3924,7 @@
      "rows",
      "companies_in_scope",
      "companies_matching",
+     "companies_with_value",
      "provenance"
     ],
     "title": "QueryCompaniesResponse"

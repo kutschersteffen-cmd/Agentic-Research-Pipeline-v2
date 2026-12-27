@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from arp.config import Settings
 from arp.core.auth import Principal
-from arp.core.company_names import NameFit, alias_isin, fit, has_legal_form, words
+from arp.core.company_names import NameFit, alias_isin, fit, has_legal_form, other_legal_form, words
 from arp.db.postgres_models import PortfolioModel
 from arp.db.session import transaction
 from arp.db.strata_dataset import shown_ids, stored_args
@@ -35,6 +35,9 @@ UNKNOWN_METRIC = "unknown field or metric: "
 _LOOKUP_LIMIT = 50  # the most `resolve_entities` returns; a whole-word match must not be cut off by the default 10
 _WORDS = re.compile(r"[A-Za-z0-9]+")
 _PORTFOLIO_ID_ARGS = ("portfolio_ids", "portfolio_id")
+
+
+_OTHER_NAMES = ("security name", "stewardship name")  # the company goes by a name that is not the registry's
 
 
 class ReadArgError(ValueError):
@@ -131,7 +134,7 @@ def company_id(value: str) -> str:
         return settled
     if found.status == "exact":
         return found.candidates[0].id
-    near = sorted((c for c in found.candidates if fits[c.id] < NameFit.LETTERS), key=lambda c: fits[c.id])
+    near = sorted((c for c in found.candidates if fits[c.id] < NameFit.LETTERS or c.match_reason in _OTHER_NAMES), key=lambda c: fits[c.id])
     if not near:
         raise ReadArgError(f'No company matches "{value}".')
     raise _ask_which("company", value, [c.name for c in near[:SIMILAR_LIMIT]])
@@ -147,7 +150,7 @@ def _settled(value: str, names: dict[str, str], fits: dict[str, NameFit]) -> str
         best = levels[NameFit.LEADING_WORDS]
     if len(best) > 1 and has_legal_form(value):  # a typed legal form decides: "Siemens AG" is not SIEMENS LTD
         best = [i for i in best if fits[i] < NameFit.LEADING_WORDS and set(words(value)) <= set(words(names[i]))]
-    return best[0] if len(best) == 1 else None
+    return best[0] if len(best) == 1 and not other_legal_form(value, names[best[0]]) else None
 
 
 def _longest_word(value: str) -> str:

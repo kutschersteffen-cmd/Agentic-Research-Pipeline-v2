@@ -10,7 +10,7 @@ import { useFocusAfter } from "../../lib/useFocusAfter";
 import type { AskChatState } from "../../lib/useAskChat";
 import type { AgentTurn, Exploration } from "../../types";
 import { AnswerFigure, CompaniesTable } from "./AnswerFigure";
-import { cleanQuestion, dataRows, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, longDate, readsOf, singleValue, sourcesOf, withName } from "./answer";
+import { cleanQuestion, dataRows, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, leftOut, longDate, readsOf, singleValue, sourcesOf, states, withName } from "./answer";
 import { DisclosureNote, ExportMenu } from "./ExportMenu";
 import { Icon } from "../../components/Icon";
 
@@ -187,8 +187,8 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
         if (figure) return <AnswerFigure key={i} figure={{ ...figure, missing: unsaid(figure.missing) }} actions={i === exportAt && <ExportMenu turn={files} />} />;
         if (r.capability === "query_companies") {
           const compared = dataRows(r.result as Record<string, unknown>);
-          if (narrative && compared.length === 1 && Object.keys(compared[0]).length === 3) return null; // one company's one figure: the sentence says it
-          if (compared.length > 0) return <CompaniesTable key={i} rows={compared} />;
+          if (narrative && compared.length === 1 && Object.keys(compared[0]).length === 3 && states(narrative, Object.values(compared[0])[1])) return null; // one company's one figure: the sentence says it
+          if (compared.length > 0) return <CompaniesTable key={i} rows={compared} notes={leftOut(r.result, narrative ?? "")} />;
         }
         if (narrative && chart >= 0) return null; // a lookup on the way to the figure: its data is under Sources
         const single = singleValue(r.result);

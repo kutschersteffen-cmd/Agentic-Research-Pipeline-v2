@@ -55,6 +55,23 @@ def _missing(names: list[str], args: dict[str, Any], german: bool) -> str:
             else f" {none} is stored for {_and(shown, False)}.")
 
 
+def _other_units(units: dict[str, str], german: bool) -> str:
+    if not units:
+        return ""
+    shown = [f"{name} ({unit})" for name, unit in list(units.items())[:MISSING_IN_TEXT]]
+    return (f" Nicht vergleichbar, weil in einer anderen Einheit gespeichert: {', '.join(shown)}." if german
+            else f" Not compared, because the value is stored in another unit: {', '.join(shown)}.")
+
+
+def _compared(result: dict[str, Any], german: bool) -> str:
+    """How many companies the ranking covers; with a threshold also how many meet it."""
+    have, scope, matching = result["companies_with_value"], result["companies_in_scope"], result["companies_matching"]
+    if german:
+        return (f"{have} von {scope} Unternehmen haben einen Wert und wurden verglichen."
+                + (f" {matching} davon erfüllen die Bedingung." if matching < have else ""))
+    return f"{have} of {scope} companies have a value and were compared." + (f" {matching} of them meet{'s' if matching == 1 else ''} the condition." if matching < have else "")
+
+
 def _years_differ(rows: list[dict[str, Any]], german: bool) -> str:
     if len({fiscal_year_of(r["period_end"]) for r in rows if r.get("period_end")}) < 2:
         return ""
@@ -67,21 +84,23 @@ def sentence(question: str, args: dict[str, Any], result: dict[str, Any]) -> str
     column = result["columns"][min(args.get("sort_column") or 0, len(result["columns"]) - 1)]
     name = column["key"].rsplit(", ", 1)[0] if column["unit"] else column["key"]
     rows, missing = result["rows"], _years_differ(result["rows"][:NAMED_IN_TEXT], german) + _missing(result["companies_without_value"], args, german)
+    missing += _other_units(result.get("other_units") or {}, german)
+    if result.get("groups") is not None:
+        return None  # the table of the groups is the answer
     if not rows:
-        return missing.strip() or None
+        return " ".join(filter(None, (_compared(result, german) if result["companies_with_value"] else "", missing.strip()))) or None
     said = [f"{r['company']} ({_value(r, column, german)})" for r in rows]
     first = rows[0]
     if result["companies_in_scope"] == 1:
         ends = first.get("period_end")
         year = (f", Geschäftsjahr bis {_date(ends, True)}" if german else f", fiscal year to {ends}") if ends else ""
         return f"{first['company']}: {name} {_value(first, column, german)}{year}."
-    matching, scope = result["companies_matching"], result["companies_in_scope"]
-    if result["companies_in_scope"] <= len(rows) + len(result["companies_without_value"]):
+    if result["companies_in_scope"] <= len(rows) + len(result["companies_without_value"]) + len(result.get("other_units") or {}):
         return f"{name}: {_and(said, german)}.{missing}"
     top = ("niedrigste" if german else "lowest") if args.get("order") == "asc" else ("höchste" if german else "highest")
     behind = said[1:NAMED_IN_TEXT]
     if german:
         text = f"Der {top} Wert für {name}: {said[0]}" + (f", dahinter {_and(behind, True)}" if behind else "")
-        return f"{text}. {matching} von {scope} Unternehmen haben einen Wert und wurden verglichen.{missing}"
+        return f"{text}. {_compared(result, german)}{missing}"
     text = f"The {top} {name}: {said[0]}" + (f", followed by {_and(behind, False)}" if behind else "")
-    return f"{text}. {matching} of {scope} companies have a value and were compared.{missing}"
+    return f"{text}. {_compared(result, german)}{missing}"

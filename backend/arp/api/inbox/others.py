@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
+
+from sqlalchemy import select
 
 from arp.api.inbox import records
 from arp.api.inbox.model import (
@@ -26,6 +30,8 @@ from arp.api.inbox.model import (
     words,
 )
 from arp.api.routers import runs, semantic
+from arp.db.models import Company
+from arp.db.session import transaction
 from arp.orchestration.resume import NotResumable, check_resumable
 from arp.platform.semantic.actions import ActionReceipt, ActionStatus
 from arp.schemas.common import JobStatus, RunManifest
@@ -116,17 +122,30 @@ def reopen_run(ctx: Context, logged: records.Logged) -> None:
 _ACTIONS = 500
 
 
-def _action_task(ctx: Context, a: ActionReceipt) -> OpenTask:
+def _company_names(actions: list[ActionReceipt]) -> dict[str, str]:
+    """The stored names behind the actions' companies: the name in a payload is only what its proposer wrote."""
+    ids = set()
+    for a in actions:
+        with suppress(ValueError):
+            ids.add(UUID(a.company_id or ""))
+    if not ids:
+        return {}
+    with transaction() as s:
+        return {str(i): name for i, name in s.execute(select(Company.id, Company.name).where(Company.id.in_(ids)))}
+
+
+def _action_task(ctx: Context, a: ActionReceipt, names: dict[str, str]) -> OpenTask:
     kind = words(a.action_kind.value.removeprefix("propose_"))
     return OpenTask(
-        id=f"action:{a.action_id}", title=f"{kind}: {a.payload.get('company') or a.company_id or a.target_entity_id}", why=a.rationale, workspace="Data Hub",
+        id=f"action:{a.action_id}", title=f"{kind}: {names.get(a.company_id or '') or a.company_id or a.target_entity_id}", why=a.rationale, workspace="Data Hub",
         href="#/dataHub", since=a.proposed_at, places=[place_for(ctx.principal, authors=[a.proposed_by])],
     )
 
 
 def action_tasks(ctx: Context) -> list[OpenTask]:
     found = semantic.list_ontology_actions(status=ActionStatus.PENDING_APPROVAL, company_id=None, action_kind=None, limit=_ACTIONS)
-    return [_action_task(ctx, a) for a in found]
+    names = _company_names(found)
+    return [_action_task(ctx, a, names) for a in found]
 
 
 def _action(task: str) -> ActionReceipt:
@@ -137,13 +156,14 @@ def _action(task: str) -> ActionReceipt:
 
 
 def action_detail(ctx: Context, task: str) -> TaskDetail:
-    row = _action_task(ctx, _action(task))
+    action = _action(task)
+    row = _action_task(ctx, action, _company_names([action]))
     return single(row, row.title)
 
 
 def action_part(ctx: Context, task: str, key: str) -> Part:
     a = _action(task)
-    row = _action_task(ctx, a)
+    row = _action_task(ctx, a, _company_names([a]))
     facts = [PartFact(label="Proposed by", value=a.proposed_by), PartFact(label=words(a.target_entity_kind.value), value=a.target_entity_id)]
     changes = [f"{words(k)}: {v}" for k, v in a.payload.items() if isinstance(v, (str, int, float))]
     sections = [Section(title="What changes", lines=changes)] if changes else []

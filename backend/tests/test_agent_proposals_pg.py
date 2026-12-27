@@ -130,3 +130,37 @@ def test_a_read_never_turns_into_a_change(client, llm, reads, company, engagemen
     llm.steps = [read(more=True), change(company=company, text="Drop the target"), answer("Done.")]
     turn = ask(client)
     assert turn["proposal"] is None and turn["route"] != "act"
+
+
+def test_an_engagement_the_person_picks_is_not_asked_for_again(client, llm, db, company):  # noqa: F811
+    for i, (theme, day) in enumerate([("Climate strategy", "2025-01-01"), ("Climate lobbying", "2025-01-01"), ("Pay", "2025-01-01"), ("Pay", "2025-06-01")]):
+        _engagement(db, f"eng_{i}", "isin_DE000TEST0001", company, status="open", theme=theme, started_at=day)
+
+    def asked(topic):
+        llm.steps = [change(company=company, text="Publish a target", engagement=topic)]
+        return ask(client, "Note this")
+
+    assert asked("climate")["choice"]["names"] == ["Climate strategy", "Climate lobbying"]
+    assert asked("Climate strategy")["proposal"]["subject"].endswith("Climate strategy")
+    offered = asked("pay")["choice"]["names"]
+    assert offered == ["Pay since 2025-01-01", "Pay since 2025-06-01"]
+    assert asked(offered[1])["proposal"]["request"]["target_entity_id"] == "eng_3"
+
+
+def test_a_due_date_changed_meanwhile_stops_the_change(client, llm, db, company, engagement):  # noqa: F811
+    assert approve(client, send(client, prepared(client, llm, company, "next_step", text="Call the chair"))["action_id"])["status"] == "EXECUTED"
+    late = send(client, prepared(client, llm, company, "next_step", text="Write a letter"))
+    _sql(db, """UPDATE stw_engagements SET extension_metadata = jsonb_set(extension_metadata::jsonb, '{next_step,due}', '"2027-03-15"')""")
+    failed = approve(client, late["action_id"])
+    assert (failed["status"], "2027-03-15" in failed["execution_error"]) == ("FAILED", True)
+
+
+@pytest.mark.parametrize("restricted", [False, True])
+def test_a_proposal_sent_past_the_chat_cannot_name_another_company_or_reach_a_restricted_one(client, db, company, engagement, restricted):  # noqa: F811
+    other = _company(db, name="BMW", isin="DE000TEST0002")
+    asked = {"action_kind": "propose_engagement_change", "target_entity_kind": "Engagement", "target_entity_id": "eng_1", "rationale": "r",
+             "company_id": company if restricted else other, "payload": {"change": "commitment", "company": "BMW", "text": "Publish a target"}}
+    action = client.post("/api/semantic/actions/propose", json=asked).json()["action_id"]
+    if restricted:  # after it was proposed
+        _sql(db, "UPDATE companies SET is_restricted = true WHERE id = :i", i=company)
+    assert (approve(client, action)["status"], commitments(db)) == ("FAILED", None)

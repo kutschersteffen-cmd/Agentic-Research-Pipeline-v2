@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from arp.core.auth import Principal
 from arp.core.fiscal_year import fiscal_year_of
@@ -36,6 +36,7 @@ from arp.platform.semantic.trust import DEFAULT_TRUST_FLOOR, ProvenanceEnvelope,
 
 NEWEST_WITHIN = timedelta(days=913)  # 2.5 years: a company whose newest value is older does not rank beside current ones
 NAMED_MISSING = 25
+MAX_ROWS = 200
 NO_GROUP = "(unknown)"
 
 
@@ -72,8 +73,19 @@ class QueryCompaniesRequest(BaseModel):
     sort_column: int = Field(0, ge=0)  # index into columns
     order: Literal["desc", "asc"] = "desc"
     group_by: Literal["sector", "country"] | None = None
-    limit: int = Field(10, ge=1, le=200)
+    limit: int = Field(10, ge=1, le=MAX_ROWS)  # by default every company of company_ids
     trust_floor: TrustFloor = DEFAULT_TRUST_FLOOR
+
+    @field_validator("portfolio_ids", "company_ids", "sectors", "countries", mode="before")
+    @classmethod
+    def _empty_is_no_filter(cls, value: Any) -> Any:
+        return None if value == [] else value
+
+    @model_validator(mode="after")
+    def _every_named_company(self) -> QueryCompaniesRequest:
+        if self.company_ids and "limit" not in self.model_fields_set:
+            self.limit = min(MAX_ROWS, max(self.limit, len(self.company_ids)))
+        return self
 
     @model_validator(mode="after")
     def _sort_exists(self) -> QueryCompaniesRequest:
@@ -102,8 +114,12 @@ class QueryCompaniesResponse(BaseModel):
     rows: list[dict[str, Any]]  # rank, company, company_id, country, sector, weight_pct, then one entry per column, and period_end
     companies_in_scope: int
     companies_matching: int  # with a value in the sort column and inside every bound; the ranking covers all of them
+    companies_with_value: int  # in the sort column, whatever the bounds
     companies_without_value: list[str] = []  # by name, when they are few: a large company may be missing from a ranking
+    other_units: dict[str, str] = {}  # company -> the unit of its value, which cannot be compared with the rest
     portfolio_names: list[str] = []
+    sorted_by: str = ""  # the key of the column the ranking and the groups are about
+    grouped_by: Literal["sector", "country"] | None = None
     groups: list[CompanyGroup] | None = None
     notes: list[str] = []
     provenance: ProvenanceEnvelope
@@ -177,6 +193,8 @@ class _Columns:
     def cell(self, col: CompanyColumn, cid: str, values: dict[tuple[str, str], _Series]) -> _Cell | None:
         """A company the person named shows its newest value however old it is, with the date; a ranking leaves old ones out."""
         found = self._first(col, cid, values)
+        if found is not None:
+            self.stale.discard(cid)  # one source was old, the next one is not
         if found is None and cid in self.stale and self.req.company_ids is not None:
             self.any_age = True
             found = self._first(col, cid, values)
@@ -291,10 +309,12 @@ def query_companies(req: QueryCompaniesRequest, who: Principal) -> QueryCompanie
     values = _series(picked, today.isoformat())
 
     cells = {cid: [cols.cell(col, cid, values) for col in req.columns] for cid in companies}
-    notes, infos = [], []
+    notes, infos, other_units = [], [], {}
     for i, col in enumerate(req.columns):
         unit = _unit([row[i] for row in cells.values() if row[i]])
         other = [cid for cid, row in cells.items() if row[i] and row[i].unit != unit]
+        if i == req.sort_column:
+            other_units = {companies[cid].name: cells[cid][i].unit or "no unit" for cid in other}
         for cid in other:  # a figure in another unit cannot be ranked beside the rest
             cells[cid][i] = None
         if other:
@@ -305,13 +325,17 @@ def query_companies(req: QueryCompaniesRequest, who: Principal) -> QueryCompanie
     sign = -1 if req.order == "desc" else 1
     matching.sort(key=lambda cid: (sign * cells[cid][req.sort_column].value, companies[cid].name))
 
-    missing = sorted(companies[cid].name for cid, row in cells.items() if row[req.sort_column] is None)
+    missing = sorted(companies[cid].name for cid, row in cells.items()
+                     if row[req.sort_column] is None and companies[cid].name not in other_units)
     return QueryCompaniesResponse(
         columns=[_column_info(key, unit, i, cells, matching) for i, (key, unit) in enumerate(infos)],
         rows=[_row(rank, companies[cid], [k for k, _ in infos], cells[cid], weights) for rank, cid in enumerate(matching[:req.limit], 1)],
         companies_in_scope=len(companies), companies_matching=len(matching),
+        companies_with_value=_with_value(cells, req.sort_column),
+        other_units=dict(sorted(other_units.items())[:NAMED_MISSING]),
         companies_without_value=missing if len(missing) <= NAMED_MISSING else [],
         portfolio_names=[_portfolio_name(p) for p in req.portfolio_ids or []],
+        sorted_by=infos[req.sort_column][0], grouped_by=req.group_by,
         groups=_groups(req, companies, matching, cells, infos[req.sort_column][1]) if req.group_by else None,
         notes=notes + _coverage_notes(req, cols, cells, len(companies)),
         provenance=picked.envelope(req.trust_floor, as_of, missing_count=len(missing),
@@ -327,8 +351,9 @@ def _coverage_notes(req: QueryCompaniesRequest, cols: _Columns, cells: dict[str,
     key = cols.key(req.columns[req.sort_column])
     have = _with_value(cells, req.sort_column)
     notes = [f"{have} of {in_scope} companies have a value for {key}; the others are not compared"] if have < in_scope else []
-    if cols.stale:
-        notes.append(f"{len(cols.stale)} companies left out: their newest value is older than {cols.oldest}")
+    old = [cid for cid in cols.stale if cells[cid][req.sort_column] is None]
+    if old:
+        notes.append(f"{len(old)} companies left out: their newest value is older than {cols.oldest}")
     return notes
 
 

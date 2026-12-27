@@ -170,7 +170,11 @@ async def _answered(ask: Ask, reads: list[dict[str, Any]], text: str | None, may
         if again is not None and again.route == "answer" and (again.text or "").strip():
             text = again.text.strip()
             wrong = answer_check.unsupported(text, results, ask.question)
-    text = await _guarded(answer_check.without(text, wrong), ask)
+    checked = answer_check.without(text, wrong)
+    text = await _guarded(checked, ask)
+    if text != checked:  # the rewrite is the model's too
+        wrong += (late := answer_check.unsupported(text, results, ask.question))
+        text = answer_check.without(text, late)
     return _done(reads, text or None, [n for w in wrong for n in w.numbers])
 
 
@@ -197,7 +201,7 @@ def _own_words(ask: Ask, read: dict[str, Any]) -> str | None:
 
 def _found_nothing(reads: list[dict[str, Any]]) -> bool:
     """A company comparison without a value: another read, such as the reports, may still hold it."""
-    return all(r["capability"] == "query_companies" and not r["result"]["rows"] for r in reads)
+    return all(r["capability"] == "query_companies" and not r["result"]["companies_with_value"] for r in reads)
 
 
 async def run(first: TurnRouting, ask: Ask) -> dict[str, Any]:

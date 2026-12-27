@@ -106,11 +106,23 @@ function companiesFigure(found: Row): Figure | null {
   const columns = rowsOf(found.columns);
   const key = String(columns[0]?.key);
   const rows = rowsOf(found.rows).flatMap((r) => (typeof r[key] === "number" ? [{ name: text(r.company) ?? "Company", value: r[key] }] : []));
-  if (columns.length !== 1 || rows.length < 2) return null;
+  if (columns.length !== 1 || rows.length < 2 || rowsOf(found.groups).length > 0) return null;
   const unit = text(columns[0].unit) ?? "";
   return { title: key, unit, columns: ["Company", unit ? key.replace(`, ${unit}`, "") : key], rows,
     missing: Array.isArray(found.companies_without_value) ? found.companies_without_value.map(String) : [], only: "comparable" };
 }
+
+/** What a comparison does not cover: the companies without a value, unless the text says it, and what the read left out, in its own words. */
+export function leftOut(result: unknown, narrative = ""): string[] {
+  if (!isRow(result)) return [];
+  const [withValue, all] = [Number(result.companies_with_value), Number(result.companies_in_scope)];
+  const covered = withValue < all && !new RegExp(`\\b${withValue} (of|von) ${all}\\b`).test(narrative) ? [`${withValue} of ${all} companies have a value and were compared.`] : [];
+  return [...covered, ...(Array.isArray(result.notes) ? result.notes.map(String) : []).filter((n) => /left out/.test(n))];
+}
+
+/** Whether a text states a value, in English or German notation. */
+export const states = (narrative: string, value: unknown): boolean =>
+  typeof value === "number" && [value, Math.trunc(value)].some((v) => narrative.replace(/(?<=\d)[.,](?=\d)/g, "").includes(figureNumber(v).replace(/[.,]/g, "")));
 
 /** The result of a calculation: a list with one text column and one number column. */
 function listFigure(result: unknown): Figure | null {
