@@ -317,7 +317,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 
 **Chart Colours.** Charts with categories use four slots, `--cat-1` to `--cat-4` (different values per palette; never amber, which is the signal; `lib/palette.ts` explains the validation). They are neither status nor signal. Board diagrams colour up to four flowchart groups with `--cat-1`, `--cat-4`, `--cat-2`, then `--muted`, never amber, because amber means a person must act.
 
-**The Icon Accent Rule.** Every sidebar icon is drawn on a 24-unit grid with 1.5 px lines: a quiet base in `--arp-ink2` and exactly one accent element in `--arp-ink`. An icon takes a colour only from a status: amber on the Inbox's accent, on the status icon Waiting and on a page of a left pane where something waits for the person; the run colour on such a page while a run goes. The tooltip of the page gives the numbers, except on a row that shows a count itself. The current row shows only its selection fill.
+**The Icon Accent Rule.** Every sidebar icon is drawn on a 24-unit grid with 1.5 px lines: a quiet base in `--arp-ink2` and exactly one accent element in `--arp-ink`. An icon takes a colour only from a status: amber on the Inbox's accent, on the status icon Waiting and on a page of a left pane where something waits for the person; the run colour on such a page while a run goes. The tooltip of the page gives the numbers. The current row shows only its selection fill. A row that shows a count itself has no tooltip.
 
 ## Typography
 
