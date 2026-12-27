@@ -42,7 +42,7 @@ class CompanyFigures(_Strict):
 
 
 class CapitalCost(_Strict):
-    """What a WACC is built from. `debt_share_pct` uses market values, not book values."""
+    """What a WACC is built from. ARP holds no market values, so `debt_share_pct` is a share the person gives or an assumption."""
 
     risk_free_rate_pct: float
     beta: float = Field(description="Levered beta: it already contains the company's debt.")
@@ -106,8 +106,6 @@ class ValueCompanyRequest(_Strict):
     wacc_pct: float | None = Field(default=None, gt=0, le=50)
     capital_cost: CapitalCost | None = Field(default=None, description="Give this or wacc_pct, not both.")
     effects: list[CashFlowEffect] = Field(default_factory=list, max_length=20)
-    market_enterprise_value: float | None = Field(
-        default=None, gt=0, description="Market value of equity plus net debt: ARP then names the growth it implies.")
 
     @property
     def base_wacc_pct(self) -> float:

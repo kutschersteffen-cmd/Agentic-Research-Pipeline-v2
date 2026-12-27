@@ -1122,7 +1122,7 @@
      "debt_share_pct"
     ],
     "title": "CapitalCost",
-    "description": "What a WACC is built from. `debt_share_pct` uses market values, not book values."
+    "description": "What a WACC is built from. ARP holds no market values, so `debt_share_pct` is a share the person gives or an assumption."
    },
    "CashFlowEffect": {
     "properties": {
@@ -6268,19 +6268,6 @@
       "type": "array",
       "maxItems": 20,
       "title": "Effects"
-     },
-     "market_enterprise_value": {
-      "anyOf": [
-       {
-        "type": "number",
-        "exclusiveMinimum": 0.0
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Market Enterprise Value",
-      "description": "Market value of equity plus net debt: ARP then names the growth it implies."
      }
     },
     "additionalProperties": false,
@@ -6375,17 +6362,6 @@
       ],
       "title": "Joint Change"
      },
-     "implied_revenue_growth_pct": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Implied Revenue Growth Pct"
-     },
      "warnings": {
       "items": {
        "type": "string"
@@ -6405,7 +6381,6 @@
      "value_change_range",
      "effects",
      "joint_change",
-     "implied_revenue_growth_pct",
      "warnings"
     ],
     "title": "ValueCompanyResponse"

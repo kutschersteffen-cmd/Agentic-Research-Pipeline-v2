@@ -15,8 +15,9 @@ Stage 1 of the target picture "ARP as an evidence-based research platform": http
 
 ## Non-goals (later stages or open decisions)
 
-- Storing share prices and market values. The 5 December decision ("no valuations") stands until Steffen answers the open card. A person
-  may pass a market value in a question; nothing is stored.
+- Share prices and market values. Steffen decided on 2026-12-27 "Nein, nur Cashflows rechnen": ARP shows the effect on margin, cash flow and
+  company value, and never compares the value with a price. So there is no reverse calculation from a market value, and beta and debt share
+  come from the person or are named as assumptions.
 - An agent capability that fetches a company's figures. It follows once the SEC figures (spec `sec-us-companies`) are on `main`.
 - A store for findings from studies, the copper pilot, replication and factor tests, a screen.
 - Banks and insurers, options, tax loss carry-forwards, depreciation on extra capex.
@@ -54,13 +55,14 @@ are covered.
 
 ## Exam
 
-`backend/tests/golden/valuation_basics.jsonl`: 18 own tasks, 15 to calculate, 3 with a missing input or a built-in error. The answer keys
+`backend/tests/golden/valuation_basics.jsonl`: 17 own tasks, 14 to calculate, 3 with a missing input or a built-in error. The answer keys
 come from closed formulas. `arp agent golden --cases` runs them with a real model; that costs model money and needs Steffen's release.
-Bar: 17 of 18 right (the 95 % of the target picture, rounded down to whole tasks).
+Bar: 16 of 17 right (the 95 % of the target picture, rounded down to whole tasks).
 
 2026-12-27: 18 of 18 at the first try. Claude Sonnet wrote the code from the real system prompt, the SDK stub, the two skills and the
 questions, without the answer keys; the code ran in the real sandbox and was scored by the same rules. It wrote one answer per task and saw
-no result, so the loop of `arp agent golden` was not run, and Gemini has not taken the exam. It found that the SDK stub does not show defaults or units.
+no result, so the loop of `arp agent golden` was not run, and Gemini has not taken the exam. It found that the SDK stub does not show defaults
+or units. The task on what a market price implies was taken out afterwards, with the decision above; the other 17 stand.
 
 ## Acceptance
 
@@ -78,9 +80,9 @@ On the research branch the rows are checked by the builder's own tests. Hidden t
 | AC-8 | The same `cause` on `wacc` and on a cash flow line | sent | 422 with "counted twice" | unit |
 | AC-9 | An effect marked `evidence` without `source` | sent | 422 with "names no source" | unit |
 | AC-10 | Terminal growth at or above the wacc | sent | 422 with "wacc must stay above" | unit |
-| AC-11 | An assumption, a loss year, a high terminal share, growth above the risk-free rate, or a market value no growth explains | valued | `warnings` names it | unit |
-| AC-12 | The 15 exam tasks with a calculation | their `solution` is run | each result matches the answer key | unit |
+| AC-11 | An assumption, a loss year, a high terminal share, or growth above the risk-free rate | valued | `warnings` names it | unit |
+| AC-12 | The 14 exam tasks with a calculation | their `solution` is run | each result matches the answer key | unit |
 | AC-13 | The running API | `POST /api/semantic/query/value-company` | 200 with AC-1's value; 422 for AC-10 | unit |
-| AC-14 | A real model and the sandbox | `arp agent golden --cases tests/golden/valuation_basics.jsonl --min-pass 17` | exits 0 | golden, waits for the release |
+| AC-14 | A real model and the sandbox | `arp agent golden --cases tests/golden/valuation_basics.jsonl --min-pass 16` | exits 0 | golden, waits for the release |
 | AC-15 | Facts of an invented company with all tags | `filing_figures` for its year, then `value_company` | the figures match a calculation by hand, and the company is valued | unit |
 | AC-16 | The same facts with a loss, a one-off tax rate, a contradicting debt total, securities of unknown term, or a share count in millions | `filing_figures` | the input is in `missing`, `notes` gives the reason, and nothing is estimated | unit |
