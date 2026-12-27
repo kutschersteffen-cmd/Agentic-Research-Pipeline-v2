@@ -1,4 +1,4 @@
-"""What SEC EDGAR has about a company, asked live: its filings (spec sec-company-data)."""
+"""What SEC EDGAR has about a company, asked live: its filings and its figures (spec sec-company-data)."""
 
 from __future__ import annotations
 
@@ -9,11 +9,13 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
-from arp.api.deps import get_edgar_source
+from arp.api.deps import get_edgar_source, get_xbrl_source
 from arp.db import company_view as view
 from arp.db import models as m
 from arp.db.session import transaction
+from arp.domains.data_hub import public as data_hub
 from arp.ingestion.edgar import EdgarDocumentSource, SecFiling
+from arp.ingestion.xbrl import XbrlFactSource
 from arp.platform.sec_client import UNREACHABLE, SecRefused
 
 router = APIRouter(prefix="/api/companies/{ref}/sec", tags=["companies"])
@@ -23,6 +25,11 @@ class SecFilings(BaseModel):
     cik: str
     truncated: bool  # older filings exist that were not looked through
     filings: list[SecFiling]
+
+
+class SecFigures(BaseModel):
+    cik: str
+    figures: list[data_hub.SecFigure]
 
 
 def company_cik(ref: str) -> str:
@@ -56,3 +63,18 @@ async def get_sec_filings(
     except httpx.HTTPError as exc:
         raise sec_failure(exc) from None
     return SecFilings(cik=cik, truncated=found.truncated, filings=found.filings)
+
+
+@router.get("/figures")
+async def get_sec_figures(
+    cik: Annotated[str, Depends(company_cik)], source: Annotated[XbrlFactSource, Depends(get_xbrl_source)],
+    metric: Annotated[list[data_hub.SecMetric], Query()] = [],  # noqa: B006 - FastAPI copies the default
+    year: Annotated[list[int], Query()] = [],  # noqa: B006
+    period: data_hub.SecPeriod = "annual",
+) -> SecFigures:
+    """The company's key figures from its reports, in the reported currency, newest period first; an empty one says why."""
+    try:
+        facts = await source.fetch_company_facts(cik)
+    except httpx.HTTPError as exc:
+        raise sec_failure(exc) from None
+    return SecFigures(cik=cik, figures=data_hub.sec_figures(facts, metric or data_hub.SEC_METRICS, years=year or None, period=period) if facts else [])
