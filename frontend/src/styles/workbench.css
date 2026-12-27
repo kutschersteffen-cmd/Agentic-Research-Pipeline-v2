@@ -114,8 +114,6 @@
 .wb-list-action:hover { background: var(--arp-hover); }
 .wb-count-text { margin-left: auto; padding-left: 8px; color: var(--arp-ink3); font: 12px var(--font-mono); }
 .wb-list li a { gap: 8px; }
-.wb-list a > .icon { margin-right: 0; }
-.wb-list a:not([aria-current]) .icon { color: var(--arp-ink3); }
 .wb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
 /* The scope is one switch like the others (.seg); the radios stay under it for the keyboard. */
 .co-scope label { position: relative; }
