@@ -5,6 +5,7 @@ model are replaced by stand-ins. Uses the F-meeting of test_stewardship_voting_a
 from __future__ import annotations
 
 import asyncio
+from datetime import timedelta
 
 import httpx
 import pytest
@@ -13,6 +14,7 @@ from sqlalchemy import text
 from arp.config import get_settings
 from arp.domains.stewardiq import vote_facts, vote_gaps, vote_lab
 from arp.domains.stewardiq.vote_facts import Read
+from arp.ingestion.edgar import FilingSearch, SecFiling
 from arp.platform.sec_client import REFUSED
 from arp.schemas.common import DocType, SourceDocument
 from arp.stewardship import voting_gaps
@@ -44,8 +46,23 @@ class Filings:
     """Stands in for EdgarDocumentSource: the documents of a form, or an unreachable SEC for the forms in `fail`. `lenient`
     ignores `filed_by`, as a source that did not leave out the later filings would."""
 
-    def __init__(self, docs=(), fail=(), lenient=False):
-        self.docs, self.fail, self.lenient = list(docs), tuple(fail), lenient
+    def __init__(self, docs=(), fail=(), lenient=False, votes=()):
+        self.docs, self.fail, self.lenient, self.votes = list(docs), tuple(fail), lenient, dict(votes)
+
+    async def search_filings(self, cik, forms, *, filed_from, filed_to, items):
+        """`votes`: (form, day) -> the HTML of the 8-K, or None for one that SEC does not give."""
+        assert items == ("5.07",)
+        if "8-K" in self.fail:
+            raise httpx.ConnectError("no route")
+        return FilingSearch(truncated=False, filings=[
+            SecFiling(accession=day, form=form, filed_at=day, report_date=None, items="5.07", url=f"https://sec.test/{form}/{day}")
+            for form, day in sorted(self.votes, key=lambda v: v[1], reverse=True) if form in forms and filed_from <= day <= filed_to])
+
+    async def fetch_html(self, url):
+        *_, form, day = url.removeprefix("https://sec.test/").rsplit("/", 1)
+        if (html := self.votes[form, day]) is None:
+            raise httpx.ConnectError("no route")
+        return html
 
     async def fetch(self, company, doc_types=None, filed_by=None, strict=False):
         if FORMS[doc_types[0]] in self.fail:
@@ -323,10 +340,100 @@ def test_the_proxy_statement_of_an_earlier_year_is_not_this_meetings(ready, db, 
     assert not voting_gaps.not_found_in(log) & {("targets_disclosed", None)}
 
 
-def test_a_key_that_lists_the_8k_never_ends_not_found():
-    read = {form: vote_gaps._Filing(f"D-{form}", form, None) for form in ("DEF 14A", "10-K")}
-    assert vote_gaps._leaf("prior_say_on_pay_support_pct", None, read, set(), set()) == "error"  # the 8-K is not read yet
+def test_only_the_vote_on_pay_is_read_from_the_8k():  # replaces: a key that lists the 8-K never ends not_found
+    read = {form: vote_gaps._Filing(f"D-{form}", form, None) for form in ("DEF 14A", "10-K", "8-K")}
+    own = {"own_8k": {"sources": ["8-K"]}}
+    assert vote_gaps._leaf("prior_say_on_pay_support_pct", None, read, set(), set()) == "not_found"
+    assert vote_gaps._leaf("own_8k", None, read, set(), set(), own) == "error"
+    read["8-K"].error = "no route"
+    assert vote_gaps._leaf("prior_say_on_pay_support_pct", None, read, set(), set()) == "error"
     assert vote_gaps._leaf("material_weakness", None, read, set(), set()) == "not_found"
+
+
+SUPPORT = ("prior_say_on_pay_support_pct", None)
+
+
+def vote_on_pay(yes, no):
+    return (f"<html><body><p>Item 5.07 Submission of Matters</p><p>Advisory vote on executive compensation</p><table><tr><td>For</td><td>Against</td></tr>"
+            f"<tr><td>{yes}</td><td>{no}</td></tr></table></body></html>")  # fmt: skip
+
+
+def support_facts(db):
+    with db.begin() as conn:
+        return [tuple(r) for r in conn.execute(text(
+            "SELECT f.value_num, f.grounded, d.form, d.source_url FROM vote_governance_facts f LEFT JOIN vote_documents d USING (document_id)"
+            " WHERE f.meeting_id = 'M1' AND f.fact_key = 'prior_say_on_pay_support_pct'"))]
+
+
+@pytest.fixture
+def no_support(ready, db):
+    with db.begin() as conn:
+        conn.execute(text("DELETE FROM vote_governance_facts WHERE fact_key = 'prior_say_on_pay_support_pct'"))
+        return conn.execute(text("SELECT meeting_date FROM vote_meetings WHERE meeting_id = 'M1'")).scalar()
+
+
+def before(day, days):
+    return (day - timedelta(days=days)).date().isoformat()
+
+
+def ask_again(db, filings):
+    voting_gaps.queue(dsn(db), "M1", "analyst1")
+    asyncio.run(vote_gaps.run_job(dsn(db), get_settings(), filings, "M1", "analyst1", "analyst", again=SUPPORT))
+    return voting_gaps.get(dsn(db), "M1")
+
+
+@pytest.mark.parametrize(("votes", "status", "support"), [
+    ({("8-K", 362): (900, 100)}, "found", 90.0),  # AC-46
+    ({("8-K", 362): (900, 100), ("8-K/A", 343): (800, 200)}, "found", 80.0),  # AC-50
+    ({("8-K", 362): (900, 100), ("8-K", 343): None}, "found", 90.0),
+    ({("8-K", 726): (900, 100), ("8-K", 5): (900, 100)}, "not_found", None),  # AC-48
+    ({("8-K", 362): None}, "error", None),  # AC-49
+])  # fmt: skip
+def test_last_years_vote_on_pay_comes_from_the_8k(no_support, db, monkeypatch, votes, status, support):
+    asked = model(monkeypatch, {})
+    source = both()
+    source.votes = {(form, before(no_support, days)): v and vote_on_pay(*v) for (form, days), v in votes.items()}
+    log = ask_again(db, source)
+    assert log["status"] == "done" and results(log)[SUPPORT] == status
+    facts = support_facts(db)
+    assert [(f[0], f[1], f[2]) for f in facts] == ([(support, True, "8-K")] if support else [])
+    assert (SUPPORT[0] in fields_of(asked)["DEF 14A"]) == (support is None)
+
+
+def test_an_unreachable_filing_list_is_an_error_and_a_stored_figure_stays(no_support, db, monkeypatch):  # AC-47
+    model(monkeypatch, {"DEF 14A": {SUPPORT[0]: Read(88.0, "88.0% of votes")}})
+    source = both("Support was 88.0% of votes.")
+    source.fail = ("8-K",)
+    assert results(ask_again(db, source))[SUPPORT] == "found"  # the proxy statement states it
+    source.fail, source.votes = (), {("8-K", before(no_support, 362)): vote_on_pay(900, 100)}
+    ask_again(db, source)
+    assert [f[0] for f in support_facts(db)] == [88.0]
+
+
+@pytest.mark.parametrize("missing", ["filings", "model"])
+def test_the_8k_result_stays_when_the_search_fails(no_support, db, monkeypatch, missing):
+    model(monkeypatch, fail=("DEF 14A", "10-K") if missing == "model" else ())
+    source = both()
+    source.fail = ("DEF 14A", "10-K") if missing == "filings" else ()
+    source.votes = {("8-K", before(no_support, 362)): vote_on_pay(900, 100)}
+    log = ask_again(db, source)
+    assert (log["status"], log["error"]) == ("failed", vote_gaps.NO_EDGAR if missing == "filings" else vote_gaps.NO_MODEL)
+    assert results(log)[SUPPORT] == "found" and [f[0] for f in support_facts(db)] == [90.0]
+
+
+def test_the_8k_alone_is_enough_when_nothing_else_is_asked_for(no_support, db, monkeypatch):
+    monkeypatch.setattr(vote_gaps, "wanted", lambda *_: [SUPPORT])
+    source = both()
+    source.fail, source.votes = ("DEF 14A", "10-K"), {("8-K", before(no_support, 362)): vote_on_pay(900, 100)}
+    log = ask_again(db, source)
+    assert log["status"] == "done" and results(log) == {SUPPORT: "found"}
+
+
+def test_an_empty_8k_is_passed_over(no_support, db, monkeypatch):
+    model(monkeypatch, {})
+    source = both()
+    source.votes = {("8-K", before(no_support, 343)): "", ("8-K", before(no_support, 362)): vote_on_pay(900, 100)}
+    assert results(ask_again(db, source))[SUPPORT] == "found"
 
 
 def test_a_search_asks_for_the_inputs_of_a_computed_fact(ready, db, monkeypatch):
