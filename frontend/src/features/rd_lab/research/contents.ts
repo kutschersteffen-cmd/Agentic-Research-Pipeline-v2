@@ -5,6 +5,13 @@ export type FolderLine = Schemas["FolderLine"];
 export type FolderView = Schemas["FolderView"];
 export type StepView = Schemas["StepView"];
 export type Step = StepView["step"];
+/** What a folder can show: one of its seven steps, or the watch that goes on after them. */
+export type Shown = Step | "watch";
+export type WatchView = Schemas["WatchView"];
+export type WatchItem = Schemas["WatchItem"];
+export type WatchColumn = Schemas["WatchColumn"];
+export type WatchReading = Schemas["WatchCell"]["reading"];
+export type WatchChoice = Schemas["WatchDecisionIn"]["choice"];
 export type GivenFigures = Schemas["GivenFigures"];
 export type Figures = Schemas["CompanyFigures"];
 export type Effect = Schemas["CashFlowEffect"];

@@ -7,7 +7,7 @@
 .tb-intro { color: var(--arp-ink2); }
 .tb-intro strong { color: var(--arp-ink); font-weight: 600; }
 .tb-warn { color: var(--arp-amber); }
-.tb-failure { color: var(--arp-red); }
+.tb-failure, .tb-pane > .tb-failure { color: var(--arp-red); }
 
 /* The theme below the bar: its name, its status, and the buttons of the step. */
 .tb-theme { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 32px; }

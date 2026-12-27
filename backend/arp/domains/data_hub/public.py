@@ -10,7 +10,13 @@ from arp.db.origin_facts import copies_of, origin_facts
 from arp.domains.data_hub.backbone import CodeView, DuplicateCode, MissingFile, import_backbone
 from arp.domains.data_hub.backbone import lookup as lookup_backbone_code
 from arp.domains.data_hub.changes import merge_companies, merge_preview, undo_change
-from arp.domains.data_hub.company_figures import NoFigures, newest_annual_report, newest_filing_figures
+from arp.domains.data_hub.company_figures import (
+    NoFigures,
+    newest_annual_report,
+    newest_filing_figures,
+    report_text,
+    reports_since,
+)
 from arp.domains.data_hub.company_graph import CompanyGraphRequest, CompanyGraphResponse, PostgresCompanyGraphSource
 from arp.domains.data_hub.library import collections as library_collections
 from arp.domains.data_hub.library import document as library_document
@@ -119,6 +125,8 @@ __all__ = [
     "merge_companies",
     "merge_preview",
     "newest_annual_report",
+    "report_text",
+    "reports_since",
     "newest_filing_figures",
     "origin_facts",
     "portfolio_documents",

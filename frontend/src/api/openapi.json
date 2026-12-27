@@ -11166,6 +11166,26 @@
      "title": {
       "title": "Title",
       "type": "string"
+     },
+     "watch_phase": {
+      "anyOf": [
+       {
+        "enum": [
+         "running",
+         "outdated",
+         "ended",
+         "failed",
+         "unread",
+         "decide",
+         "holds"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Watch Phase"
      }
     },
     "required": [
@@ -11177,7 +11197,8 @@
      "companies",
      "next_step",
      "next_state",
-     "run"
+     "run",
+     "watch_phase"
     ],
     "title": "FolderLine",
     "type": "object"
@@ -11263,6 +11284,36 @@
      "title": {
       "title": "Title",
       "type": "string"
+     },
+     "watch": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WatchView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "watch_phase": {
+      "anyOf": [
+       {
+        "enum": [
+         "running",
+         "outdated",
+         "ended",
+         "failed",
+         "unread",
+         "decide",
+         "holds"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Watch Phase"
      }
     },
     "required": [
@@ -11275,9 +11326,39 @@
      "next_step",
      "next_state",
      "run",
-     "steps"
+     "watch_phase",
+     "steps",
+     "watch"
     ],
     "title": "FolderView",
+    "type": "object"
+   },
+   "LimitsIn": {
+    "additionalProperties": false,
+    "properties": {
+     "limits": {
+      "additionalProperties": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array"
+      },
+      "description": "Per assumption the lowest and the highest value it may take.",
+      "title": "Limits",
+      "type": "object"
+     }
+    },
+    "required": [
+     "limits"
+    ],
+    "title": "LimitsIn",
     "type": "object"
    },
    "OverruleIn": {
@@ -11380,6 +11461,186 @@
      "record"
     ],
     "title": "StepView",
+    "type": "object"
+   },
+   "WatchCell": {
+    "properties": {
+     "reading": {
+      "$ref": "#/components/schemas/arp__domains__rd_lab__research_folder__watch__Reading"
+     },
+     "state": {
+      "enum": [
+       "holds",
+       "early",
+       "against",
+       "silent"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state",
+     "reading"
+    ],
+    "title": "WatchCell",
+    "type": "object"
+   },
+   "WatchColumn": {
+    "description": "A report that was read, with a cell per assumption it says something about.",
+    "properties": {
+     "accession": {
+      "title": "Accession",
+      "type": "string"
+     },
+     "cells": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/WatchCell"
+      },
+      "title": "Cells",
+      "type": "object"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "filed_at": {
+      "title": "Filed At",
+      "type": "string"
+     },
+     "form": {
+      "title": "Form",
+      "type": "string"
+     },
+     "left_out": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Left Out",
+      "type": "array"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession",
+     "company",
+     "form",
+     "period_end",
+     "filed_at",
+     "url",
+     "cells",
+     "left_out"
+    ],
+    "title": "WatchColumn",
+    "type": "object"
+   },
+   "WatchDecisionIn": {
+    "additionalProperties": false,
+    "properties": {
+     "choice": {
+      "enum": [
+       "change",
+       "keep",
+       "end"
+      ],
+      "title": "Choice",
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     },
+     "reports": {
+      "description": "The newest report of each company as shown; 409 when a newer one was read since.",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Reports",
+      "type": "array"
+     }
+    },
+    "required": [
+     "choice",
+     "reason",
+     "reports"
+    ],
+    "title": "WatchDecisionIn",
+    "type": "object"
+   },
+   "WatchView": {
+    "properties": {
+     "decisions": {
+      "items": {
+       "$ref": "#/components/schemas/Decision"
+      },
+      "title": "Decisions",
+      "type": "array"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/WatchItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "not_watched": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Not Watched",
+      "type": "array"
+     },
+     "reports": {
+      "items": {
+       "$ref": "#/components/schemas/WatchColumn"
+      },
+      "title": "Reports",
+      "type": "array"
+     },
+     "run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WatchRun"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "unread": {
+      "items": {
+       "$ref": "#/components/schemas/WatchReport"
+      },
+      "title": "Unread",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items",
+     "reports",
+     "unread",
+     "not_watched",
+     "decisions",
+     "run"
+    ],
+    "title": "WatchView",
     "type": "object"
    },
    "arp__api__routers__research_folders__VersionIn": {
@@ -43207,6 +43468,295 @@
     "title": "StepRecord",
     "type": "object"
    },
+   "Amount": {
+    "description": "A number as the report writes it, in the figures' unit or in percent, with the row or sentence it stands in.",
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "role": {
+      "enum": [
+       "now",
+       "before",
+       "debt",
+       "cash",
+       "rate"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "row": {
+      "title": "Row",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "role",
+     "label",
+     "value",
+     "row"
+    ],
+    "title": "Amount",
+    "type": "object"
+   },
+   "Decision": {
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "choice": {
+      "enum": [
+       "change",
+       "keep",
+       "end"
+      ],
+      "title": "Choice",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "reports": {
+      "description": "The newest report of each company the person saw.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Reports",
+      "type": "array"
+     }
+    },
+    "required": [
+     "choice",
+     "reason",
+     "by",
+     "at",
+     "reports"
+    ],
+    "title": "Decision",
+    "type": "object"
+   },
+   "WatchItem": {
+    "description": "One assumption of step 4. A judged one has no limits: the model says whether the report speaks for or against it.",
+    "properties": {
+     "assumed": {
+      "title": "Assumed",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "expected": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expected"
+     },
+     "high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "growth",
+       "tax_rate",
+       "net_debt",
+       "judged"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "company",
+     "name",
+     "assumed",
+     "kind"
+    ],
+    "title": "WatchItem",
+    "type": "object"
+   },
+   "WatchReport": {
+    "properties": {
+     "accession": {
+      "title": "Accession",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "filed_at": {
+      "title": "Filed At",
+      "type": "string"
+     },
+     "form": {
+      "title": "Form",
+      "type": "string"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession",
+     "company",
+     "form",
+     "period_end",
+     "filed_at",
+     "url"
+    ],
+    "title": "WatchReport",
+    "type": "object"
+   },
+   "WatchRun": {
+    "properties": {
+     "message": {
+      "default": "",
+      "title": "Message",
+      "type": "string"
+     },
+     "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+     },
+     "started_by": {
+      "title": "Started By",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "running",
+       "stopped",
+       "failed"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state",
+     "started_by",
+     "started_at"
+    ],
+    "title": "WatchRun",
+    "type": "object"
+   },
+   "arp__domains__rd_lab__research_folder__watch__Reading": {
+    "properties": {
+     "announced": {
+      "default": false,
+      "description": "The report announces something that will move the assumption.",
+      "title": "Announced",
+      "type": "boolean"
+     },
+     "numbers": {
+      "items": {
+       "$ref": "#/components/schemas/Amount"
+      },
+      "title": "Numbers",
+      "type": "array"
+     },
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
+     "summary": {
+      "title": "Summary",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the limits are held against, in percent. Code calculates it.",
+      "title": "Value"
+     },
+     "verdict": {
+      "enum": [
+       "holds",
+       "against",
+       "silent"
+      ],
+      "title": "Verdict",
+      "type": "string"
+     },
+     "why": {
+      "default": "",
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "verdict",
+     "summary"
+    ],
+    "title": "Reading",
+    "type": "object"
+   },
    "CompanyRow": {
     "properties": {
      "action": {
@@ -57888,56 +58438,6 @@
     "title": "StepSettings",
     "type": "object"
    },
-   "Reading": {
-    "properties": {
-     "page": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Page"
-     },
-     "unit": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Unit"
-     },
-     "value": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "number"
-       },
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Value"
-     }
-    },
-    "required": [
-     "value",
-     "unit",
-     "page"
-    ],
-    "title": "Reading",
-    "type": "object"
-   },
    "RuleOutcome": {
     "properties": {
      "answers": {
@@ -57968,7 +58468,7 @@
      "first": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Reading"
+        "$ref": "#/components/schemas/arp__extraction__trial_answers__Reading"
        },
        {
         "type": "null"
@@ -58015,7 +58515,7 @@
      "second": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Reading"
+        "$ref": "#/components/schemas/arp__extraction__trial_answers__Reading"
        },
        {
         "type": "null"
@@ -58373,6 +58873,56 @@
      "outcomes"
     ],
     "title": "TrialRule",
+    "type": "object"
+   },
+   "arp__extraction__trial_answers__Reading": {
+    "properties": {
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value",
+     "unit",
+     "page"
+    ],
+    "title": "Reading",
     "type": "object"
    },
    "SecFiling": {
@@ -111806,6 +112356,154 @@
      }
     },
     "summary": "Approve Step",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/watch": {
+   "post": {
+    "description": "Holds the finished folder against the reports its companies filed since, in the background. The first call starts the watch.",
+    "operationId": "read_reports_api_research_folders__folder_id__watch_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Reports",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/watch/decision": {
+   "post": {
+    "description": "Change the assumptions, keep the thesis or end the watch. The decision stays in the folder.",
+    "operationId": "decide_on_thesis_api_research_folders__folder_id__watch_decision_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WatchDecisionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Decide On Thesis",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/watch/limits": {
+   "put": {
+    "operationId": "set_watch_limits_api_research_folders__folder_id__watch_limits_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LimitsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Watch Limits",
     "tags": [
      "research-folders"
     ]

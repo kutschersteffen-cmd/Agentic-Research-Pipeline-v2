@@ -52,6 +52,19 @@
 .tb-page .rs-report :is(.ask-answer, .ask-md-list) { font-size: 15px; line-height: 1.6; }
 .rs-report h3 { margin: 20px 0 6px; }
 
+.rs-watch-tools { margin-left: auto; }
+.rs-watch-wrap { max-height: 560px; overflow: auto; }
+.rs-watch th { white-space: nowrap; }
+.rs-watch :is(th, td):first-child { min-width: 200px; }
+.tb-page button.rs-cell { display: block; width: 100%; min-width: 130px; height: auto; margin: 0; padding: 6px 8px; border: 0; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; text-align: left; white-space: normal; }
+.tb-page button.rs-cell:hover { background: var(--arp-hover); }
+.tb-page button.rs-cell[aria-pressed="true"] { background: var(--arp-sel); }
+.rs-amount-row { display: contents; }
+.rs-choices { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; }
+.rs-choices label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.rs-choices input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; }
+.rs-limits input { flex: none; width: 88px; }
+
 @media (max-width: 759px) {
   .rs-wide { display: none; }
   .rs-step-pick { display: block; }

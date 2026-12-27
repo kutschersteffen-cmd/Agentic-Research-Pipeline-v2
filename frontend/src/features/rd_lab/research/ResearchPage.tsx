@@ -9,5 +9,5 @@ import { isStep } from "./words";
 export function ResearchPage({ params: [id, step] }: { params: string[] }) {
   if (!id) return <ResearchList />;
   if (id === "new") return <NewQuestion />;
-  return <FolderPage key={id} folderId={id} step={isStep(step) ? step : null} />;
+  return <FolderPage key={id} folderId={id} step={isStep(step) || step === "watch" ? step : null} />;
 }

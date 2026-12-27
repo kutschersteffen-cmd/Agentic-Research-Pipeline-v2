@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx
 from fastapi import APIRouter, Depends, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_xbrl_source, settings_dep
@@ -45,6 +45,43 @@ class OverruleIn(VersionIn):
     reason: str = Field(min_length=1, max_length=1000)
 
 
+class LimitsIn(_Body):
+    limits: rd_lab.WatchLimits = Field(description="Per assumption the lowest and the highest value it may take.")
+
+    @model_validator(mode="after")
+    def _ordered(self) -> LimitsIn:
+        if any(low >= high for low, high in self.limits.values()):
+            raise ValueError("the first number must be smaller than the second")
+        return self
+
+
+class WatchDecisionIn(_Body):
+    choice: rd_lab.WatchChoice
+    reason: str = Field(min_length=1, max_length=1000)
+    reports: list[str] = Field(min_length=1, description="The newest report of each company as shown; 409 when a newer one was read since.")
+
+
+class WatchCell(BaseModel):
+    state: rd_lab.WatchState
+    reading: rd_lab.WatchReading
+
+
+class WatchColumn(rd_lab.WatchReport):
+    """A report that was read, with a cell per assumption it says something about."""
+
+    cells: dict[str, WatchCell]
+    left_out: list[str]
+
+
+class WatchView(BaseModel):
+    items: list[rd_lab.WatchItem]
+    reports: list[WatchColumn]
+    unread: list[rd_lab.WatchReport]
+    not_watched: list[str]
+    decisions: list[rd_lab.WatchDecision]
+    run: rd_lab.WatchRun | None
+
+
 class StepView(BaseModel):
     step: rd_lab.ResearchStep
     state: rd_lab.ResearchStepState
@@ -62,6 +99,7 @@ class FolderLine(BaseModel):
     next_step: rd_lab.ResearchStep | None
     next_state: rd_lab.ResearchStepState | None
     run: rd_lab.ResearchRun | None
+    watch_phase: rd_lab.ResearchWatchPhase | None  # null while the folder is not watched
 
 
 class FilingYear(BaseModel):
@@ -74,6 +112,7 @@ class FilingYear(BaseModel):
 
 class FolderView(FolderLine):
     steps: list[StepView]
+    watch: WatchView | None
 
 
 class CheckBrief(BaseModel):
@@ -92,14 +131,22 @@ def store(settings: Settings = Depends(settings_dep)) -> rd_lab.ResearchFolderSt
 def _line(folder: rd_lab.ResearchFolder) -> dict[str, Any]:
     step, question = rd_lab.next_research_step(folder), folder.steps.get("question")
     asked = question.content if question else {"question": "", "companies": []}
-    return {**folder.model_dump(exclude={"steps"}), "question": asked["question"], "companies": len(asked["companies"]),
-            "next_step": step, "next_state": rd_lab.research_step_state(folder, step) if step else None}
+    return {**folder.model_dump(exclude={"steps", "watch"}), "question": asked["question"], "companies": len(asked["companies"]),
+            "next_step": step, "next_state": rd_lab.research_step_state(folder, step) if step else None, "watch_phase": rd_lab.research_watch_phase(folder)}
 
 
 def _view(folder: rd_lab.ResearchFolder) -> FolderView:
     steps = [StepView(step=s, state=rd_lab.research_step_state(folder, s), needs_approval=s in rd_lab.APPROVED_RESEARCH_STEPS,
                       record=folder.steps.get(s)) for s in rd_lab.RESEARCH_STEPS]
-    return FolderView(**_line(folder), steps=steps)
+    return FolderView(**_line(folder), steps=steps, watch=folder.watch and _watch(folder.watch))
+
+
+def _watch(watch: rd_lab.ResearchWatch) -> WatchView:
+    items = {i.id: i for i in watch.items}
+    columns = [WatchColumn(**r.model_dump(exclude={"readings"}),
+                           cells={key: WatchCell(state=rd_lab.watch_state(items[key], reading), reading=reading) for key, reading in r.readings.items()})
+               for r in watch.reports]
+    return WatchView(**watch.model_dump(include={"items", "unread", "not_watched", "decisions", "run"}), reports=columns)
 
 
 @router.get("")
@@ -172,6 +219,28 @@ def overrule_objection(
 def run_agent(folder_id: str, settings: Settings = Depends(settings_dep), user: Principal = Depends(current_user)) -> FolderView:
     """The agent writes the next steps in the background until a person has to approve one."""
     return _view(rd_lab.start_research_run(require_dsn(settings), folder_id, user.user_id, settings))
+
+
+@router.post("/{folder_id}/watch", status_code=202)
+def read_reports(folder_id: str, settings: Settings = Depends(settings_dep), user: Principal = Depends(current_user)) -> FolderView:
+    """Holds the finished folder against the reports its companies filed since, in the background. The first call starts the watch."""
+    return _view(rd_lab.start_research_watch(require_dsn(settings), folder_id, user.user_id, settings))
+
+
+@router.put("/{folder_id}/watch/limits")
+def set_watch_limits(
+    folder_id: str, body: LimitsIn, folders: rd_lab.ResearchFolderStore = Depends(store), user: Principal = Depends(require_role("approver")),
+) -> FolderView:
+    return _view(folders.set_limits(folder_id, body.limits))
+
+
+@router.post("/{folder_id}/watch/decision")
+def decide_on_thesis(
+    folder_id: str, body: WatchDecisionIn, folders: rd_lab.ResearchFolderStore = Depends(store),
+    user: Principal = Depends(require_role("approver")),
+) -> FolderView:
+    """Change the assumptions, keep the thesis or end the watch. The decision stays in the folder."""
+    return _view(folders.decide(folder_id, body.choice, body.reason, body.reports, user.user_id))
 
 
 @router.get("/{folder_id}/check-brief")

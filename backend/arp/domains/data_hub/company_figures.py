@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import NamedTuple
 
 from sqlalchemy import select
@@ -12,7 +12,8 @@ from arp.db.models import CompanyIdentifier
 from arp.db.session import transaction
 from arp.domains.data_hub.filing_figures import FilingFigures, filing_figures
 from arp.domains.data_hub.semantic.resolver import PostgresEntityResolver
-from arp.ingestion.edgar import EdgarDocumentSource
+from arp.ingestion.edgar import ANNUAL_FORMS, FILED_BY_WINDOW_DAYS, EdgarDocumentSource, SecFiling
+from arp.ingestion.html_text import extract_html_text
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.schemas.common import CompanyRef, DocType
 
@@ -51,6 +52,22 @@ async def newest_annual_report(dsn: str, filings: EdgarDocumentSource, company: 
     number = _sec_number(dsn, company)
     found = await filings.fetch(CompanyRef(company_id=f"cik-{number}", name=company, cik=number), [DocType.ANNUAL_REPORT_10K], strict=True)
     return next((AnnualReport(d.title, d.source_url, d.full_text) for d in found if d.source_url), None)
+
+
+async def reports_since(dsn: str, filings: EdgarDocumentSource, company: str, day: date) -> list[SecFiling]:
+    """The quarterly and annual reports filed after the annual report that was the newest one on `day`, oldest first. Raises NoFigures for
+    a company without one, and httpx.HTTPError when the SEC does not answer."""
+    earliest = (day - timedelta(days=FILED_BY_WINDOW_DAYS)).isoformat()
+    found = (await filings.search_filings(_sec_number(dsn, company), (*ANNUAL_FORMS, "10-Q"), filed_from=earliest)).filings
+    base = next((f for f in found if f.form in ANNUAL_FORMS and f.filed_at <= day.isoformat()), None)
+    if base is None:
+        raise NoFigures(f"{company} has no annual report at the SEC.")
+    return [f for f in reversed(found) if (f.filed_at, f.accession) > (base.filed_at, base.accession)]
+
+
+async def report_text(filings: EdgarDocumentSource, url: str) -> str:
+    """The text of one report as `newest_annual_report` gives it. Raises httpx.HTTPError."""
+    return extract_html_text(await filings.fetch_html(url))
 
 
 def _sec_number(dsn: str, company: str) -> str:

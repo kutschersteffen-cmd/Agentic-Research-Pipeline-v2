@@ -31,6 +31,8 @@ def _files(folder: ResearchFolder) -> dict[str, str]:
         if step == "report":
             limits = "\n".join(f"- {limit}" for limit in content["limits"])
             files[f"{number}-{step}/report.md"] = f"{content['text']}\n\n## Limits\n\n{limits}\n"
+    if folder.watch:
+        files["8-watch/watch.json"] = json.dumps(folder.watch.model_dump(mode="json"), indent=2, ensure_ascii=False)
     return files
 
 

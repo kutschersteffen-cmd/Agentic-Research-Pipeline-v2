@@ -5,15 +5,16 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
 from arp.core.errors import ClientInputError
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.rd_lab.research_folder import folder as order
 from arp.domains.rd_lab.research_folder import rules
-from arp.domains.rd_lab.research_folder.contents import GivenFigures
+from arp.domains.rd_lab.research_folder.contents import Assumptions, GivenFigures
 from arp.domains.rd_lab.research_folder.folder import ResearchFolder, RunState, Step
+from arp.domains.rd_lab.research_folder.watch import Choice, Limits, Watch, items_of
 
 NAMESPACE = "research_folder"
 
@@ -80,6 +81,30 @@ class ResearchFolderStore:
                 folder.run = folder.run.model_copy(update=changes)
 
         self._change(folder_id, edit)
+
+    def start_watch(self, folder_id: str, by: str) -> ResearchFolder:
+        def edit(folder: ResearchFolder) -> None:
+            items = items_of(rules.read(folder, "assumptions", Assumptions).cases) if "assumptions" in folder.steps else []
+            order.start_watch(folder, items, by, datetime.now(UTC))
+
+        return self._change(folder_id, edit)
+
+    def edit_watch(self, folder_id: str, edit: Callable[[Watch], None]) -> ResearchFolder:
+        """For the job and the daily look: nothing happens when the watch is gone."""
+        return self._change(folder_id, lambda folder: edit(folder.watch) if folder.watch else None)
+
+    def end_watch_run(self, folder_id: str, state: Literal["stopped", "failed"], message: str) -> None:
+        def edit(watch: Watch) -> None:
+            if watch.run and watch.run.state == "running":
+                watch.run = watch.run.model_copy(update={"state": state, "message": message})
+
+        self.edit_watch(folder_id, edit)
+
+    def set_limits(self, folder_id: str, limits: Limits) -> ResearchFolder:
+        return self._change(folder_id, lambda folder: order.set_limits(folder, limits))
+
+    def decide(self, folder_id: str, choice: Choice, reason: str, reports: list[str], by: str) -> ResearchFolder:
+        return self._change(folder_id, lambda folder: order.decide(folder, choice, reason, reports, by, datetime.now(UTC)))
 
     def check_brief(self, folder_id: str) -> dict[Step, dict[str, Any]]:
         return order.check_brief(self.get(folder_id))

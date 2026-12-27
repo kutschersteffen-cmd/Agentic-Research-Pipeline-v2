@@ -11,6 +11,18 @@ from typing import Any, Literal, get_args
 from pydantic import BaseModel, Field
 
 from arp.core.errors import ClientInputError
+from arp.domains.rd_lab.research_folder.watch import (
+    Choice,
+    Decision,
+    Limits,
+    ReadReport,
+    Watch,
+    WatchItem,
+    WatchReport,
+    WatchRun,
+    due,
+    newest_reports,
+)
 
 Step = Literal["question", "sources", "findings", "assumptions", "calculation", "check", "report"]
 STEPS: tuple[Step, ...] = get_args(Step)
@@ -68,6 +80,7 @@ class ResearchFolder(BaseModel):
     created_at: datetime
     steps: dict[Step, StepRecord] = Field(default_factory=dict)
     run: Run | None = None
+    watch: Watch | None = None
 
 
 def steps_before(step: Step) -> tuple[Step, ...]:
@@ -171,3 +184,83 @@ def approve(folder: ResearchFolder, step: Step, version: int, by: str, at: datet
     if (state := state_of(folder, step)) != "to_approve":
         raise NotNow(f"{step} cannot be approved: it is {state}")
     folder.steps[step].approval = Approval(by=by, at=at)
+
+
+WatchPhase = Literal["running", "outdated", "ended", "failed", "unread", "decide", "holds"]
+
+
+def watch_phase(folder: ResearchFolder) -> WatchPhase | None:
+    """Where the watch stands; None while there is none."""
+    watch = folder.watch
+    if watch is None:
+        return None
+    if watch.run and watch.run.state == "running":
+        return "running"
+    if _watch_is_outdated(folder, watch):
+        return "outdated"
+    if watch.ended:
+        return "ended"
+    if due(watch):
+        return "decide"
+    if watch.run and watch.run.state == "failed":
+        return "failed"
+    return "unread" if watch.unread else "holds"
+
+
+def _watch_is_outdated(folder: ResearchFolder, watch: Watch) -> bool:
+    return next_step(folder) is not None or folder.steps["assumptions"].version != watch.assumptions_version
+
+
+def start_watch(folder: ResearchFolder, items: list[WatchItem], by: str, at: datetime) -> None:
+    """Begins the watch, takes an ended one up again, or reads on. New assumptions begin a new one; earlier decisions stay."""
+    if (step := next_step(folder)) is not None:
+        raise NotNow(f"the watch starts when the report is approved; {step} is {state_of(folder, step).replace('_', ' ')}")
+    if folder.watch and folder.watch.run and folder.watch.run.state == "running":
+        raise NotNow("the reports are being read; wait until it stops")
+    if folder.watch is None or _watch_is_outdated(folder, folder.watch):
+        assumptions = folder.steps["assumptions"]
+        folder.watch = Watch(assumptions_version=assumptions.version, since=assumptions.saved_at, items=items,
+                             decisions=folder.watch.decisions if folder.watch else [])
+    folder.watch.ended = False
+    folder.watch.run = WatchRun(state="running", started_by=by, started_at=at)
+
+
+def note_filings(watch: Watch, found: list[WatchReport], not_watched: list[str]) -> None:
+    read = {r.accession for r in watch.reports}
+    watch.unread = [f for f in found if f.accession not in read]
+    watch.not_watched = not_watched
+
+
+def add_reading(watch: Watch, report: ReadReport) -> None:
+    watch.unread = [f for f in watch.unread if f.accession != report.accession]
+    watch.reports = sorted([*(r for r in watch.reports if r.accession != report.accession), report], key=lambda r: (r.filed_at, r.accession))
+
+
+def open_watch(folder: ResearchFolder) -> Watch:
+    """The watch, when a person may act on it now."""
+    if folder.watch is None:
+        raise NotNow("this folder is not watched")
+    if (phase := watch_phase(folder)) in ("running", "outdated", "ended"):
+        raise NotNow({"running": "the reports are being read; wait until it stops", "ended": "the watch has ended",
+                      "outdated": "the assumptions changed; the watch starts again when the new report is approved"}[phase])
+    return folder.watch
+
+
+def set_limits(folder: ResearchFolder, limits: Limits) -> None:
+    watch = open_watch(folder)
+    for item in watch.items:
+        if item.kind != "judged" and item.id in limits:
+            item.low, item.high = limits[item.id]
+
+
+def decide(folder: ResearchFolder, choice: Choice, reason: str, reports: list[str], by: str, at: datetime) -> None:
+    """What happens with the thesis after the newest reports. A change opens the assumptions as a new version to approve."""
+    watch = open_watch(folder)
+    if not reports or sorted(reports) != sorted(r.accession for r in newest_reports(watch)):
+        raise NotNow("there is a newer report; load the page again")
+    watch.decisions.insert(0, Decision(choice=choice, reason=reason, by=by, at=at, reports=reports))
+    if choice == "end":
+        watch.ended = True
+    if choice == "change":
+        record = folder.steps["assumptions"]
+        folder.steps["assumptions"] = record.model_copy(update={"version": record.version + 1, "approval": None})

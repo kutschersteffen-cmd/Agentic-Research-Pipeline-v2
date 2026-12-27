@@ -36,6 +36,7 @@ from arp.domains.data_hub import public as data_hub
 from arp.domains.data_hub.public import library_intake
 from arp.domains.rd_lab import theme_graph
 from arp.domains.rd_lab.research_folder import run as research_run
+from arp.domains.rd_lab.research_folder import watch_run
 from arp.domains.rd_lab.theme_builder import proposals as theme_proposals
 from arp.domains.rd_lab.theme_builder.store import BuilderStore
 from arp.domains.stewardiq import vote_analysis as vote_analysis_job
@@ -551,6 +552,17 @@ async def research_folder(params: dict) -> None:
 
 def research_folder_gave_up(params: dict, error: str) -> None:
     research_run.gave_up(require_dsn(restore_settings(params.get("settings") or {})), params["folder_id"])
+
+
+async def research_watch(params: dict) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    dsn = require_dsn(settings)
+    tools = watch_run.tools_for(dsn, settings, build_llm_client(settings), EdgarDocumentSource(settings.edgar_user_agent, settings.cache_dir))
+    await watch_run.run(dsn, params["folder_id"], tools)
+
+
+def research_watch_gave_up(params: dict, error: str) -> None:
+    watch_run.gave_up(require_dsn(restore_settings(params.get("settings") or {})), params["folder_id"])
 
 
 async def profile_test(params: dict) -> None:

@@ -5,7 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter, useLocation } from "react-router-dom";
 import type { components } from "../src/api/schema.gen";
 import { edited, typedOf } from "../src/features/rd_lab/research/assumptionDraft";
-import type { CompanyCase, Contents, FolderView, Step } from "../src/features/rd_lab/research/contents";
+import type { CompanyCase, Contents, FolderView, Shown, Step, WatchView } from "../src/features/rd_lab/research/contents";
 import { ResearchNav } from "../src/features/rd_lab/research/ResearchNav";
 import { ResearchPage } from "../src/features/rd_lab/research/ResearchPage";
 import { STEPS, around, folderState, num, numbers } from "../src/features/rd_lab/research/words";
@@ -51,7 +51,7 @@ type State = FolderView["steps"][number]["state"];
 function folder(at: Step | null, state: State = "empty", over: Partial<FolderView> = {}, problems: string[] = []): FolderView {
   const reach = at === null ? STEPS.length : STEPS.findIndex(([id]) => id === at);
   return {
-    folder_id: "copper-1", title: "What does dearer copper do?", question: "What does dearer copper do?", companies: 1, created_by: "ana", created_at: "2026-12-27T10:00:00Z", run: null, next_step: at, next_state: at && state,
+    folder_id: "copper-1", title: "What does dearer copper do?", question: "What does dearer copper do?", companies: 1, created_by: "ana", created_at: "2026-12-27T10:00:00Z", run: null, watch: null, watch_phase: null, next_step: at, next_state: at && state,
     steps: STEPS.map(([step], i) => {
       const now: State = i < reach ? "done" : i === reach ? state : "empty";
       return {
@@ -103,7 +103,7 @@ function open(hash: string) {
   window.location.hash = hash;
   render(<QueryClientProvider client={createQueryClient()}><HashRouter><PanelHost><Screens /></PanelHost></HashRouter></QueryClientProvider>);
 }
-const show = (view: FolderView, step?: Step) => { answers[`GET ${ONE}`] = view; answers[`GET ${F}`] = [view]; open(`#/research/copper-1${step ? `/${step}` : ""}`); };
+const show = (view: FolderView, step?: Shown) => { answers[`GET ${ONE}`] = view; answers[`GET ${F}`] = [view]; open(`#/research/copper-1${step ? `/${step}` : ""}`); };
 
 describe("the list", () => {
   it("says what each question waits for and counts those that need a person", async () => { // AC-24
@@ -309,6 +309,104 @@ describe("a folder", () => {
     answers = { [`GET ${F}`]: [] };
     open("#/research/gone-1");
     expect(await screen.findByText(/This question does not exist/)).toBeTruthy();
+  });
+});
+
+const LONG = "Income tax expense was 8.8 million on income before taxes of 58.6 million.";
+const WATCH: WatchView = {
+  items: [
+    { id: "a1", company: "Cable Co", name: "Tax rate", assumed: "25 %", kind: "tax_rate", expected: 25, low: 15, high: 35 },
+    { id: "a2", company: "Cable Co", name: "Passing on copper", assumed: "60 % in year 1", kind: "judged", expected: null, low: null, high: null },
+  ],
+  reports: [{
+    accession: "0000000001-27-000002", company: "Cable Co", form: "10-Q", period_end: "2027-03-31", filed_at: "2027-05-04", url: "https://example.org/q1", left_out: ["Growth: the quote does not stand in the report"],
+    cells: {
+      a1: { state: "against", reading: { item_id: "a1", verdict: "holds", announced: false, summary: "Tax is lower", why: "A one-off credit.", quote: LONG, value: 15, numbers: [{ role: "tax", label: "Income tax expense", value: 8.8, row: "" }, { role: "income", label: "Income before taxes", value: 58.6, row: "" }] } },
+      a2: { state: "silent", reading: { item_id: "a2", verdict: "silent", announced: false, summary: "Nothing on prices", why: "", quote: "", value: null, numbers: [] } },
+    },
+  }],
+  unread: [], not_watched: [], decisions: [], run: null,
+} as unknown as WatchView;
+const UNREAD = { accession: "0000000001-27-000009", company: "Cable Co", form: "10-Q", period_end: "2027-06-30", filed_at: "2027-08-03", url: "https://example.org/q2" } as WatchView["unread"][number];
+const watched = (phase: FolderView["watch_phase"], over: Partial<WatchView> = {}) => folder(null, "empty", { watch: { ...WATCH, ...over }, watch_phase: phase });
+
+describe("the watch", () => {
+  it("shows every assumption against every report, and a cell's quote, numbers and limit", async () => { // thesis-watch AC-15
+    show(watched("decide"));
+    fireEvent.click(await screen.findByRole("button", { name: "Tax rate, 10-Q to 31 Mar 2027: Against" }));
+    expect(await screen.findByText(LONG)).toBeTruthy();
+    expect(screen.getByText("15 %. Allowed is 15 to 35 %.")).toBeTruthy();
+    expect(screen.getByText("58.6 USD m")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Open the 10-Q/ }).getAttribute("href")).toBe("https://example.org/q1");
+    expect(screen.getByRole("button", { name: /^Passing on copper.*Not stated$/ })).toBeTruthy();
+    expect(screen.getByText("Left out: 1")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Decide" })).toHaveLength(1);
+  });
+  it("saves a decision only with a choice and a reason", async () => { // AC-16
+    answers[`POST ${ONE}/watch/decision`] = watched("holds");
+    show(watched("decide"), "watch");
+    await press("Decide");
+    await press("Save decision");
+    expect((await screen.findByRole("alert")).textContent).toBe("Choose one of the three.");
+    fireEvent.click(screen.getByRole("radio", { name: /^Keep the thesis/ }));
+    await press("Save decision");
+    expect(screen.getByRole("alert").textContent).toMatch(/^Write a reason/);
+    expect(calls).toEqual([]);
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "One-off credit" } });
+    await press("Save decision");
+    expect(await sent(`POST ${ONE}/watch/decision`)).toEqual({ choice: "keep", reason: "One-off credit", reports: ["0000000001-27-000002"] });
+    expect(await screen.findByText("Nothing to decide")).toBeTruthy();
+  });
+  it("lets an analyst see that an approver decides", async () => { // AC-16
+    setMe({ user_id: "ana", name: "Ana", role: "analyst", approves_own: false } as never);
+    show(watched("decide"), "watch");
+    expect(await screen.findByText("An approver decides what happens with it.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^(Decide|Limits)$/ })).toBeNull();
+  });
+  it("saves limits, and none whose first number is not the smaller one", async () => {
+    answers[`PUT ${ONE}/watch/limits`] = watched("holds");
+    show(watched("decide"), "watch");
+    await press("Limits");
+    fireEvent.change(await screen.findByLabelText("Tax rate, from"), { target: { value: "40" } });
+    await press("Save limits");
+    expect(screen.getByRole("alert").textContent).toBe("Tax rate: the first number must be smaller than the second.");
+    fireEvent.change(screen.getByLabelText("Tax rate, from"), { target: { value: "10" } });
+    await press("Save limits");
+    expect(await sent(`PUT ${ONE}/watch/limits`)).toEqual({ limits: { a1: [10, 35] } });
+  });
+  it("starts only when a person asks, and names the reports that wait", async () => {
+    answers[`POST ${ONE}/watch`] = watched("running");
+    show(folder(null), "watch");
+    await press("Start watch");
+    await sent(`POST ${ONE}/watch`);
+    expect(await screen.findByText("The agent reads the new reports")).toBeTruthy();
+    cleanup();
+    show(watched("unread", { unread: [UNREAD] }), "watch");
+    expect(await screen.findByText(/^Cable Co, 10-Q to 30 Jun 2027\. Each report takes one call/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Read it" })).toBeTruthy();
+  });
+  it("keeps the watch shut until the report is approved", async () => {
+    show(folder("report", "to_approve"), "watch");
+    expect(await screen.findByText("Not started")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start watch" })).toBeNull();
+  });
+  it("says in the list and the left pane that a person is needed", async () => { // AC-17
+    const says = (["decide", "unread", "running", "holds"] as const).map((phase) => folderState(watched(phase)));
+    expect(says.map((s) => [s.text, s.needsYou])).toEqual([["Decide on the thesis", true], ["New report", true], ["Reads new reports", false], ["Watched", false]]);
+    show(watched("decide"));
+    expect(await screen.findByRole("link", { name: "Watch, needs a look" })).toBeTruthy();
+  });
+  it("takes new figures of a company and lets the agent propose the assumptions again", async () => { // after a purchase, say
+    answers[`PUT ${ONE}/figures`] = folder("assumptions");
+    answers[`POST ${ONE}/run`] = folder("assumptions", "empty", { run: running("assumptions") });
+    show(folder(null), "assumptions");
+    await press("Enter new figures");
+    fireEvent.change(await screen.findByLabelText("Revenue"), { target: { value: "1300" } });
+    fireEvent.change(screen.getByLabelText("Where they stand"), { target: { value: "10-Q, page 5" } });
+    await press("Save figures");
+    expect(await sent(`PUT ${ONE}/figures`)).toMatchObject({ company: "Cable Co", source: "10-Q, page 5", figures: { revenue: 1300, material_cost: 400 } });
+    await sent(`POST ${ONE}/run`);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });
 

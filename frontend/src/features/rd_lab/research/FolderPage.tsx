@@ -9,18 +9,19 @@ import { useFolder } from "./api";
 import { AssumptionsStep } from "./AssumptionsStep";
 import { CalculationStep } from "./CalculationStep";
 import { CheckStep } from "./CheckStep";
-import { contentOf, stepOf, type FolderView, type Step } from "./contents";
+import { contentOf, stepOf, type FolderView, type Shown, type Step } from "./contents";
 import { FindingsStep } from "./FindingsStep";
 import { FolderNote } from "./FolderNote";
 import { QuestionStep } from "./QuestionStep";
 import { ReportStep } from "./ReportStep";
 import { SourcesStep } from "./SourcesStep";
-import { STEPS, currentStep, folderHref, stepDot, stepName } from "./words";
+import { STEPS, currentStep, folderHref, stepDot, stepName, watchDot } from "./words";
+import { WatchStep } from "./WatchStep";
 
 const ABOVE = [{ label: "Research", href: "#/research" }];
 
 /** One question with its seven steps. Without a step in the address the page follows the agent. */
-export function FolderPage({ folderId, step }: { folderId: string; step: Step | null }) {
+export function FolderPage({ folderId, step }: { folderId: string; step: Shown | null }) {
   const { data: folder, isError, error } = useFolder(folderId);
   if (!folder) return (
     <div className="tb-page">
@@ -32,7 +33,11 @@ export function FolderPage({ folderId, step }: { folderId: string; step: Step | 
   return (
     <div className="tb-page">
       <ScreenHead title={folder.title} above={ABOVE} />
-      <OpenStep key={`${shown}/${stepOf(folder, shown).record?.version ?? 0}`} folder={folder} step={shown} />
+      <div className="rs-step-pick">
+        <Select name="Step" value={shown} onChange={(to) => { window.location.hash = folderHref(folder.folder_id, to); }}
+          options={[...STEPS.map(([id, name], i) => ({ value: id as Shown, label: `${i + 1}. ${name} (${stepDot(folder, id)[1]})` })), { value: "watch" as Shown, label: `8. Watch (${watchDot(folder)[1]})` }]} />
+      </div>
+      {shown === "watch" ? <WatchStep folder={folder} /> : <OpenStep key={`${shown}/${stepOf(folder, shown).record?.version ?? 0}`} folder={folder} step={shown} />}
     </div>
   );
 }
@@ -49,10 +54,6 @@ function OpenStep({ folder, step }: { folder: FolderView; step: Step }) {
   const props = { folder, canEdit };
   return (
     <>
-      <div className="rs-step-pick">
-        <Select name="Step" value={step} onChange={(to) => { window.location.hash = folderHref(folder.folder_id, to); }}
-          options={STEPS.map(([id, name], i) => ({ value: id, label: `${i + 1}. ${name} (${stepDot(folder, id)[1]})` }))} />
-      </div>
       <FolderNote folder={folder} shown={step} unsaved={unsaved} />
       <div className="tb-section-head rs-step-head">
         <h2>{stepName(step)}</h2>

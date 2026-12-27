@@ -3,11 +3,11 @@ import { Modal } from "../../../components/ui/Modal";
 import { Failure, Field } from "../../../pages/theme-builder/parts";
 import type { Figures, GivenFigures } from "./contents";
 
-type Key = Exclude<keyof Figures, "unit" | "net_debt" | "shares">;
+type Key = Exclude<keyof Figures, "unit" | "shares">;
 const FIELDS: [Key, string, optional?: "optional"][] = [
   ["revenue", "Revenue"], ["material_cost", "Material cost", "optional"], ["energy_cost", "Energy cost", "optional"], ["other_cost", "Other operating cost"],
   ["other_cost_variable_pct", "Of that, moves with sales, %", "optional"], ["depreciation", "Depreciation"], ["capex", "Capital expenditure"],
-  ["working_capital", "Working capital"], ["tax_rate_pct", "Tax rate, %"],
+  ["working_capital", "Working capital"], ["tax_rate_pct", "Tax rate, %"], ["net_debt", "Net debt", "optional"],
 ];
 
 /** A company's last reported year, typed in from its report. */

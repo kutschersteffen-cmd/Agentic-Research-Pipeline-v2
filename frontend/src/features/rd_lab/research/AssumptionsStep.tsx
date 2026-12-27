@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { StepTabs } from "../../../components/StepTabs";
 import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { Failure, usePick } from "../../../pages/theme-builder/parts";
-import { saveStep, useFolderAction } from "./api";
-import { contentOf, type CompanyCase, type Effect } from "./contents";
+import { enterFigures, saveStep, useFolderAction } from "./api";
+import { contentOf, type CompanyCase, type Effect, type GivenFigures } from "./contents";
 import { edited, typedOf, type TypedCase, type TypedEffect } from "./assumptionDraft";
 import { FindingDetail } from "./FindingsStep";
 import { DetailPanel } from "./DetailPanel";
+import { FiguresWindow } from "./FiguresWindow";
 import type { StepProps } from "./FolderPage";
-import { lineName, num } from "./words";
+import { folderHref, lineName, num } from "./words";
 
 const period = (e: Effect) => (e.end_year ? `years ${e.start_year} to ${e.end_year}` : e.start_year > 1 ? `from year ${e.start_year}` : "permanent");
 const COSTS = ["material_cost", "energy_cost", "other_cost"];
@@ -21,6 +22,8 @@ export function AssumptionsStep({ folder, canEdit, onUnsaved }: StepProps & { on
   const { picked, pick, close } = usePick<number>();
   const unsaved = JSON.stringify(typed) !== JSON.stringify(cases.map(typedOf));
   useEffect(() => { onUnsaved(unsaved); return () => onUnsaved(false); }, [unsaved, onUnsaved]);
+  const [entering, setEntering] = useState(false);
+  const enter = useFolderAction(folder.folder_id, (given: GivenFigures) => enterFigures(folder.folder_id, given), () => { setEntering(false); window.location.hash = folderHref(folder.folder_id); });
   const discard = () => setTyped(cases.map(typedOf));
   const { question: leaving } = useLeaveQuestion(unsaved, discard);
   const save = useFolderAction(folder.folder_id, (all: CompanyCase[]) => saveStep(folder, "assumptions", { cases: all }));
@@ -88,7 +91,7 @@ export function AssumptionsStep({ folder, canEdit, onUnsaved }: StepProps & { on
           </table>
         </section>
         <section className="tb-section">
-          <h3>Figures, {unit}</h3>
+          <div className="tb-section-head"><h3>Figures, {unit}</h3>{canEdit && <button type="button" className="secondary" disabled={unsaved} onClick={() => setEntering(true)}>Enter new figures</button>}</div>
           <table className="tb-table" aria-label={`Figures of ${one.company}`}>
             <tbody>
               {FIGURES.map(([key, name]) => { const value = one.valuation.figures[key]; return value == null ? null : <tr key={key}><td>{name}</td><td className="tb-number">{num(value)}</td></tr>; })}
@@ -103,6 +106,9 @@ export function AssumptionsStep({ folder, canEdit, onUnsaved }: StepProps & { on
           {one.filing.quotes.length > 0 ? one.filing.quotes.map((q, i) => <blockquote key={i} className="rs-paper">{q}</blockquote>) : <p>The agent read it and found nothing to rest an effect on.</p>}
           <p><a href={one.filing.url} target="_blank" rel="noreferrer">Open {one.filing.title}</a></p>
         </section>
+      )}
+      {entering && (
+        <FiguresWindow company={one.company} given={{ company: one.company, figures: one.valuation.figures, source: "" }} busy={enter.isPending} error={enter.error} onSave={enter.mutate} onClose={() => setEntering(false)} />
       )}
       {effect && (
         <DetailPanel title={effect.cause} onClose={close}>
