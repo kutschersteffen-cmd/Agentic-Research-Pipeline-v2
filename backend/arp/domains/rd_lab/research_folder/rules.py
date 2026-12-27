@@ -3,6 +3,7 @@ agrees with the first, and the report states no number that the folder does not 
 
 from __future__ import annotations
 
+import re
 from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
@@ -149,10 +150,20 @@ def held_by(folder: ResearchFolder) -> dict[str, Any]:
 
 def _unknown_numbers(report: Report, folder: ResearchFolder) -> list[str]:
     held = held_by(folder)
-    text = report.text
-    for finding in read(folder, "findings", Findings).findings:
-        text = text.replace(finding.quote, " ")
-    return [f"the report states {n:g}, which is not in the folder" for n in unverified_numbers(text, [held, _unsigned(held)])]
+    texts = "\n".join(_texts(held))
+    texts += re.sub(r" (million|billion)\b", "", texts)  # a report may write "$36.7m" for "$36.7 million"
+    written = unverified_numbers(texts, None)  # against nothing: every number the texts state
+    return [f"the report states {n:g}, which is not in the folder"
+            for n in unverified_numbers(report.text, [held, _unsigned(held), _unsigned(written)])]
+
+
+def _texts(value: Any, key: str = "") -> list[str]:
+    """Notes, quotes and remarks, but not the pages of an annual report: a report may cite only what a step took from them."""
+    if isinstance(value, dict):
+        return [t for k, v in value.items() if (key, k) != ("filing", "text") for t in _texts(v, k)]
+    if isinstance(value, list):
+        return [t for v in value for t in _texts(v, key)]
+    return [value] if isinstance(value, str) else []
 
 
 def _unsigned(value: Any) -> Any:

@@ -131,6 +131,17 @@ def test_a_change_makes_later_steps_outdated_and_takes_the_approval_away(api, pa
 
 
 @needs_postgres
+def test_a_report_may_cite_a_number_from_a_note_but_not_from_an_unquoted_page(api, path):  # AC-36
+    whole = contents()["assumptions"]
+    quote = "Copper surcharges were 36.7 million."
+    whole["cases"][0] |= {"notes": ["Copper cost of about $329.9m is derived from the surcharges."],
+                          "filing": {"title": "10-K", "url": "https://example.org/k", "text": f"{quote} Rent was 71.3 million.", "quotes": [quote]}}
+    fill(api, path, "check", assumptions=whole)
+    refused = api.put(f"{path}/steps/report", json={"version": 0, "content": {"text": "Copper costs 329.9, surcharges 36.7, rent 71.3.", "limits": ["One company."]}})
+    assert refused.status_code == 422 and refused.json()["detail"] == "the report states 71.3, which is not in the folder"
+
+
+@needs_postgres
 @pytest.mark.parametrize(("step", "change", "message"), [
     ("findings", {"quote": "Cable makers pass on every higher copper price at once."}, "does not stand in study"),
     ("findings", {"size": 80}, "does not state 80"),

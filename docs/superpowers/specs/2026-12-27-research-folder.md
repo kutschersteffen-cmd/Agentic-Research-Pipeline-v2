@@ -42,7 +42,8 @@ The code is in `arp/domains/rd_lab/research_folder/`: `contents.py` (what a step
   a missing company or an objection stops the folder until the cause is fixed. An approver may overrule an objection with a reason, never a
   result that differs (`POST /{id}/check/overrule`). The decision stays in the folder, goes to a later check and into the report.
 - The API returns the calculation to every reader. The agent passes on the brief and nothing else to the checker.
-- The number check accepts any number that the folder holds. It does not prove that the sentence around the number is right.
+- The number check accepts any number that the folder holds, also one written in a note, a quote or a remark. A number from the annual report counts
+  only when a quote holds it. The check does not prove that the sentence around the number is right.
 
 ### The agent
 
@@ -126,3 +127,4 @@ before anything goes to `main`.
 | AC-33 | A study without a finding | findings are written | it is read a second time; when that finds nothing either, `left_out` names it with the reason | unit |
 | AC-34 | A check with two objections, one with another result | an approver overrules an objection with a reason | it leaves the problems and stays in `overruled`; after the last one the folder goes on; a later check gets the decision and keeps it; a result that differs is refused with 409, as is a running folder | unit |
 | AC-35 | A check, assumptions with a filing | opened | `Overrule` only for an approver and only on objections, a reason is required; what was overruled shows person, day and reason; the quotes and a link to the filing stand under the assumptions | unit |
+| AC-36 | A note with 329.9, a quote from the 10-K with 36.7, a line of the 10-K nobody quoted with 71.3 | a report states all three | refused, and only 71.3 is named | unit |
