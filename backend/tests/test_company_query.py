@@ -87,6 +87,16 @@ def test_old_values_and_other_units_are_left_out_and_said(ask):
     assert any(n.startswith("1 companies left out: their newest value is older than") for n in out.notes)
 
 
+def test_a_company_the_person_named_shows_an_old_value_with_its_date(ask):
+    old = fact(D, "prov:a_sec:revenue", 7, YEAR - 5)
+    ranked = ask([*REVENUE, old], columns=[{"metric": "Revenue"}])
+    assert "Delta" not in names(ranked) and ranked.companies_without_value == ["Delta"]
+    named = ask([*REVENUE, old], columns=[{"metric": "Revenue"}], company_ids=[D])
+    assert [(r["Revenue, USD million"], r["period_end"]) for r in named.rows] == [(7, f"{YEAR - 5}-12-31")]
+    fresher = fact(D, "prov:b_other:revenue", 9)
+    assert ask([*REVENUE, old, fresher], columns=[{"metric": "Revenue"}], company_ids=[D]).rows[0]["Revenue, USD million"] == 9
+
+
 def test_a_margin_uses_one_period_and_a_threshold_uses_another_column(ask):
     facts = [*REVENUE, fact(A, "prov:a_sec:net_income", 20), fact(B, "prov:a_sec:net_income", 30), fact(C, "prov:a_sec:net_income", 90, YEAR - 1)]
     out = ask(facts, columns=[{"metric": "net profit", "divided_by": "revenue"}, {"metric": "revenue", "above": 100}])

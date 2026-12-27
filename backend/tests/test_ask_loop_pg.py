@@ -356,7 +356,7 @@ def test_a_figure_that_is_not_stored_is_looked_for_once_more(client, llm, reads)
 
 def test_a_figure_that_is_not_stored_is_said_when_the_model_fails(client, llm, reads):
     reads.outcomes["query_companies"] = {"status": "done", "result": EMPTY}
-    llm.steps = [read("query_companies"), RuntimeError("down")]
+    llm.steps = [read("query_companies", company_ids=["RWE"]), RuntimeError("down")]
     assert ask(client)["narrative"] == "No value is stored for RWE AG."
 
 

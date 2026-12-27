@@ -155,6 +155,7 @@ class _Columns:
         self.sources = {n: _sources(n, catalog) for n in names}
         self.labels = {n: metrics_named(n, catalog)[0].name for n in names}
         self.stale: set[str] = set()
+        self.any_age = False
 
     def key(self, col: CompanyColumn) -> str:
         if col.divided_by:
@@ -168,12 +169,22 @@ class _Columns:
         if not series:
             return None
         newest = max(series, key=lambda p: p or "")
-        if newest is not None and newest < self.oldest:
+        if newest is not None and newest < self.oldest and not self.any_age:
             self.stale.add(cid)
             return None
         return series[newest]
 
     def cell(self, col: CompanyColumn, cid: str, values: dict[tuple[str, str], _Series]) -> _Cell | None:
+        """A company the person named shows its newest value however old it is, with the date; a ranking leaves old ones out."""
+        found = self._first(col, cid, values)
+        if found is None and cid in self.stale and self.req.company_ids is not None:
+            self.any_age = True
+            found = self._first(col, cid, values)
+            self.any_age = False
+            self.stale.discard(cid)
+        return found
+
+    def _first(self, col: CompanyColumn, cid: str, values: dict[tuple[str, str], _Series]) -> _Cell | None:
         for stored in self.sources[col.metric]:
             series = values.get((cid, stored), {})
             if col.divided_by:

@@ -87,10 +87,10 @@ def table(rows, *, scope, missing=()):
     ("Compare the revenue of Apple and BMW", table([("Apple Inc.", 478834, "2026-09-26"), ("BMW", 153770, "2024-12-31")], scope=2),
      "Revenue: Apple Inc. (478,834 USD million) and BMW (153,770 USD million). The fiscal years differ."),
     ("Top 1 DAX companies by revenue", table([("BMW", 153770, "2024-12-31")], scope=3, missing=["RWE"]),
-     "The highest Revenue: BMW (153,770 USD million). 2 of 3 companies have a value and were compared. No value is stored for RWE."),
+     "The highest Revenue: BMW (153,770 USD million). 2 of 3 companies have a value and were compared. No current value is stored for RWE."),
     ("RWE revenue", table([], scope=1, missing=["RWE"]), "No value is stored for RWE."),
 ])
 def test_the_sentence_holds_only_what_the_table_shows(question, result, want):
-    said = sentence(question, {}, result)
+    said = sentence(question, {} if question.startswith("Top") else {"company_ids": ["c"]}, result)
     assert said == want
     assert answer_check.unsupported(said, [result], question) == []

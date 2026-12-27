@@ -38,15 +38,21 @@ def _and(names: list[str], german: bool) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} {'und' if german else 'and'} {names[-1]}"
 
 
-def _missing(names: list[str], german: bool) -> str:
+def _missing(names: list[str], args: dict[str, Any], german: bool) -> str:
     if not names:
         return ""
+    if year := args.get("fiscal_year"):
+        none = f"Kein Wert für das Geschäftsjahr {year}" if german else f"No value for the fiscal year {year}"
+    elif args.get("company_ids"):
+        none = "Kein Wert" if german else "No value"
+    else:  # a ranking leaves values of earlier years out
+        none = "Kein aktueller Wert" if german else "No current value"
     shown = names[:MISSING_IN_TEXT]
     if len(names) > len(shown):
         more = len(names) - len(shown)
         shown.append(f"{more} weitere" if german else f"{more} more")
-    return (f" Kein Wert ist gespeichert für {_and(shown, True)}." if german
-            else f" No value is stored for {_and(shown, False)}.")
+    return (f" {none} ist gespeichert für {_and(shown, True)}." if german
+            else f" {none} is stored for {_and(shown, False)}.")
 
 
 def _years_differ(rows: list[dict[str, Any]], german: bool) -> str:
@@ -60,7 +66,7 @@ def sentence(question: str, args: dict[str, Any], result: dict[str, Any]) -> str
     german = language(question) == "German" or _GERMAN.search(question) is not None
     column = result["columns"][min(args.get("sort_column") or 0, len(result["columns"]) - 1)]
     name = column["key"].rsplit(", ", 1)[0] if column["unit"] else column["key"]
-    rows, missing = result["rows"], _years_differ(result["rows"][:NAMED_IN_TEXT], german) + _missing(result["companies_without_value"], german)
+    rows, missing = result["rows"], _years_differ(result["rows"][:NAMED_IN_TEXT], german) + _missing(result["companies_without_value"], args, german)
     if not rows:
         return missing.strip() or None
     said = [f"{r['company']} ({_value(r, column, german)})" for r in rows]

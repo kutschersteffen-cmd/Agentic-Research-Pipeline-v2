@@ -32,7 +32,7 @@ export const readsOf = (t: Pick<AgentTurn, "route" | "capability" | "result" | "
 /** One series of named values: what the bars and the two-column table draw. */
 export type Figure = { title: string; unit: string; columns: [string, string]; rows: { name: string; value: number }[]; missing?: string[];
   /** The read took only values of this standing, so a missing one may exist and wait for review. */
-  only?: "reviewed" | "published" };
+  only?: "reviewed" | "published" | "comparable" };
 
 /** Who was asked for and has no value, in words: a bar that is not there says nothing. */
 export function missingText(names: string[] = [], only?: Figure["only"]): string | null {
@@ -109,7 +109,7 @@ function companiesFigure(found: Row): Figure | null {
   if (columns.length !== 1 || rows.length < 2) return null;
   const unit = text(columns[0].unit) ?? "";
   return { title: key, unit, columns: ["Company", unit ? key.replace(`, ${unit}`, "") : key], rows,
-    missing: Array.isArray(found.companies_without_value) ? found.companies_without_value.map(String) : [] };
+    missing: Array.isArray(found.companies_without_value) ? found.companies_without_value.map(String) : [], only: "comparable" };
 }
 
 /** The result of a calculation: a list with one text column and one number column. */
