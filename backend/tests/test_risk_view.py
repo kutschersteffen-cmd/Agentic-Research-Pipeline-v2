@@ -122,6 +122,36 @@ def test_section_finder_skips_contents_and_cross_references():  # real 10-K layo
     assert find_risk_section(wrapped) == (0, len(wrapped))
 
 
+RISKS = "We may lose customers and money.\n" * 100  # longer than a pointer to the section
+
+
+def _section(text):
+    span = find_risk_section(text)
+    return span and text[slice(*span)]
+
+
+def test_item_1a_beats_a_later_longer_note_called_risk_factors():  # real 10-K layout: Caterpillar, JPMorgan (whose "Risk reporting" ran to the end)
+    text = "Item 1A. Risk Factors\n" + RISKS + "Item 1B. Unresolved Staff Comments\nNone.\n"
+    assert _section(text + "Risk Factors\nRisk factors are disclosed within Item 1A.\n" + "Notes\n" * 2000) == "Item 1A. Risk Factors\n" + RISKS
+    assert _section(text + "Risk reporting\nTo enable monitoring.\n" + "More text\n" * 2000) == "Item 1A. Risk Factors\n" + RISKS
+    assert _section("Risk reporting\nTo enable monitoring.\n") is None
+
+
+def test_without_item_headings_the_contents_name_the_end_of_the_section():  # Citigroup, Morgan Stanley, GE
+    tail = "More about it.\n" * 1000 + "Consolidated financial statements\n"
+    citi = "RISK FACTORS | \n50\nMANAGING RISK FACTORS | \n60\nNET ZERO AND SUSTAINABILITY | \n65\nHUMAN CAPITAL\n66\n" + "Overview\n" * 9
+    assert _section(citi + "RISK FACTORS\n" + RISKS + "NET ZERO AND SUSTAINABILITY\n" + tail) == "RISK FACTORS\n" + RISKS
+    ms = "Risk Factors\n1A | \n13\nCybersecurity\n1C\n25\n" + "Overview\n" * 9
+    assert _section(ms + "Risk Factors\n" + RISKS + "Cybersecurity\n" + tail) == "Risk Factors\n" + RISKS
+    ge = "Risk Factors\n24\nLegal Proceedings\n31\n" + "Overview\n" * 9
+    row = "Item 1A. |  | Risk Factors |  | 24-31\nItem 1B. |  | Unresolved Staff Comments |  | Not applicable\n"  # the cross-reference table at the end
+    assert _section(ge + "RISK FACTORS. The following may matter.\n" + RISKS + "LEGAL PROCEEDINGS. Refer to a note.\n" + tail + row) == (
+        "RISK FACTORS. The following may matter.\n" + RISKS)
+    split = ge + "RISK FACTORS. \nThe following may matter.\n" + RISKS + "LEGAL PROCEEDINGS. \nRefer to a note.\n" + tail  # the risk view's own text
+    assert _section(split) == "RISK FACTORS. \nThe following may matter.\n" + RISKS
+    assert _section("Risk Factors\n50–64\n1B.\n" + split) == "RISK FACTORS. \nThe following may matter.\n" + RISKS
+
+
 def test_no_section_makes_no_call(env):  # AC-1, AC-2
     v = run_doc(env, env.pdf("p0.pdf", P0), "Z")
     assert v["status"] == "no_section" and v["risks"] == []
