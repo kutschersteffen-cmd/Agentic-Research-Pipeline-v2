@@ -10198,6 +10198,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research-folders/filing-year": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Filing Year
+         * @description Whether the agent will find the company's figures at the SEC; 422 says why not, so that a person can enter them first.
+         */
+        get: operations["filing_year_api_research_folders_filing_year_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/research-folders/{folder_id}": {
         parameters: {
             query?: never;
@@ -10262,6 +10282,26 @@ export interface paths {
         /** Export Folder */
         get: operations["export_folder_api_research_folders__folder_id__export_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-folders/{folder_id}/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give Figures
+         * @description A company's figures from a person. The sources stay approved; the assumptions are written again.
+         */
+        put: operations["give_figures_api_research_folders__folder_id__figures_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -20596,6 +20636,18 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * FilingYear
+         * @description The 10-K the agent would take a company's figures from.
+         */
+        FilingYear: {
+            /** Company */
+            company: string;
+            /** Missing */
+            missing: string[];
+            /** Period End */
+            period_end: string | null;
+        };
         /** FolderIn */
         FolderIn: {
             /** Title */
@@ -20603,6 +20655,8 @@ export interface components {
         };
         /** FolderLine */
         FolderLine: {
+            /** Companies */
+            companies: number;
             /**
              * Created At
              * Format: date-time
@@ -20612,14 +20666,20 @@ export interface components {
             created_by: string;
             /** Folder Id */
             folder_id: string;
+            /** Next State */
+            next_state: ("empty" | "outdated" | "problem" | "to_approve" | "done") | null;
             /** Next Step */
             next_step: ("question" | "sources" | "findings" | "assumptions" | "calculation" | "check" | "report") | null;
+            /** Question */
+            question: string;
             run: components["schemas"]["Run"] | null;
             /** Title */
             title: string;
         };
         /** FolderView */
         FolderView: {
+            /** Companies */
+            companies: number;
             /**
              * Created At
              * Format: date-time
@@ -20629,8 +20689,12 @@ export interface components {
             created_by: string;
             /** Folder Id */
             folder_id: string;
+            /** Next State */
+            next_state: ("empty" | "outdated" | "problem" | "to_approve" | "done") | null;
             /** Next Step */
             next_step: ("question" | "sources" | "findings" | "assumptions" | "calculation" | "check" | "report") | null;
+            /** Question */
+            question: string;
             run: components["schemas"]["Run"] | null;
             /** Steps */
             steps: components["schemas"]["StepView"][];
@@ -30759,6 +30823,20 @@ export interface components {
             taxonomy_id: string;
             /** Total Companies */
             total_companies: number;
+        };
+        /**
+         * GivenFigures
+         * @description A company's figures from the person who asks, for a company that files no 10-K.
+         */
+        GivenFigures: {
+            /** Company */
+            company: string;
+            figures: components["schemas"]["CompanyFigures"];
+            /**
+             * Source
+             * @description Where the figures stand, e.g. annual report 2025, page 112.
+             */
+            source: string;
         };
         /** Approval */
         Approval: {
@@ -64228,6 +64306,37 @@ export interface operations {
             };
         };
     };
+    filing_year_api_research_folders_filing_year_get: {
+        parameters: {
+            query: {
+                company: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilingYear"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_folder_api_research_folders__folder_id__get: {
         parameters: {
             query?: never;
@@ -64342,6 +64451,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_figures_api_research_folders__folder_id__figures_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GivenFigures"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderView"];
+                };
             };
             /** @description Validation Error */
             422: {

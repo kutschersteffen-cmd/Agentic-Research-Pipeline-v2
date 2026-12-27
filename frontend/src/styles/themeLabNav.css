@@ -12,3 +12,6 @@
 @media (max-width: 759px) {
   .tb-nav a { min-height: 44px; }
 }
+.tb-waiting { margin-left: auto; color: var(--arp-amber); font: 12px var(--font-mono); }
+.tb-nav .rs-nav-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-nav-number { margin-left: auto; color: var(--arp-ink3); font: 12px var(--font-mono); }

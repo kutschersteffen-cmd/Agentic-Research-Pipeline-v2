@@ -3,17 +3,21 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from arp.api.auth import Principal, current_user, require_role
-from arp.api.deps import settings_dep
+from arp.api.deps import get_xbrl_source, settings_dep
+from arp.api.routers.sec_data import sec_failure
 from arp.config import Settings
 from arp.db.session import require_dsn
+from arp.domains.data_hub import public as data_hub
 from arp.domains.rd_lab import public as rd_lab
+from arp.ingestion.xbrl import XbrlFactSource
 
 router = APIRouter(prefix="/api/research-folders", tags=["research-folders"])
 
@@ -48,8 +52,19 @@ class FolderLine(BaseModel):
     title: str
     created_by: str
     created_at: datetime
+    question: str  # empty until somebody writes it
+    companies: int
     next_step: rd_lab.ResearchStep | None
+    next_state: rd_lab.ResearchStepState | None
     run: rd_lab.ResearchRun | None
+
+
+class FilingYear(BaseModel):
+    """The 10-K the agent would take a company's figures from."""
+
+    company: str
+    period_end: str | None
+    missing: list[str]
 
 
 class FolderView(FolderLine):
@@ -70,7 +85,10 @@ def store(settings: Settings = Depends(settings_dep)) -> rd_lab.ResearchFolderSt
 
 
 def _line(folder: rd_lab.ResearchFolder) -> dict[str, Any]:
-    return {**folder.model_dump(exclude={"steps"}), "next_step": rd_lab.next_research_step(folder)}
+    step, question = rd_lab.next_research_step(folder), folder.steps.get("question")
+    asked = question.content if question else {"question": "", "companies": []}
+    return {**folder.model_dump(exclude={"steps"}), "question": asked["question"], "companies": len(asked["companies"]),
+            "next_step": step, "next_state": rd_lab.research_step_state(folder, step) if step else None}
 
 
 def _view(folder: rd_lab.ResearchFolder) -> FolderView:
@@ -89,6 +107,16 @@ def create_folder(body: FolderIn, folders: rd_lab.ResearchFolderStore = Depends(
     return _view(folders.create(body.title, user.user_id))
 
 
+@router.get("/filing-year")
+async def filing_year(company: str, facts: XbrlFactSource = Depends(get_xbrl_source), settings: Settings = Depends(settings_dep)) -> FilingYear:
+    """Whether the agent will find the company's figures at the SEC; 422 says why not, so that a person can enter them first."""
+    try:
+        found = await data_hub.newest_filing_figures(require_dsn(settings), facts, company, date.today())
+    except httpx.HTTPError as exc:
+        raise sec_failure(exc) from None
+    return FilingYear(company=company, period_end=found.period_end, missing=found.missing)
+
+
 @router.get("/{folder_id}")
 def get_folder(folder_id: str, folders: rd_lab.ResearchFolderStore = Depends(store)) -> FolderView:
     return _view(folders.get(folder_id))
@@ -100,6 +128,14 @@ def save_step(
     user: Principal = Depends(current_user),
 ) -> FolderView:
     return _view(folders.save(folder_id, step, body.content, body.version, user.user_id))
+
+
+@router.put("/{folder_id}/figures")
+def give_figures(
+    folder_id: str, body: rd_lab.GivenFigures, folders: rd_lab.ResearchFolderStore = Depends(store), user: Principal = Depends(current_user),
+) -> FolderView:
+    """A company's figures from a person. The sources stay approved; the assumptions are written again."""
+    return _view(folders.give_figures(folder_id, body, user.user_id))
 
 
 @router.post("/{folder_id}/calculate")

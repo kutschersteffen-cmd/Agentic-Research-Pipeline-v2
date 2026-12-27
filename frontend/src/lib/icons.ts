@@ -33,7 +33,7 @@ export type IconName = keyof typeof ICONS;
 export const PAGE_ICONS: Partial<Record<string, IconName>> = {
   Overview: "Overview", Companies: "Company", "Extraction Profile": "Settings", Check: "Check", Progress: "Progress", Review: "Review", Results: "Results", Inspector: "Source",
   "Open reviews": "Review", "Run history": "History", "Research Desk": "Research", Documents: "Document", Setup: "Settings", Workbench: "Source", Runs: "History", Calibration: "Check",
-  "Themes & Radar": "Theme",
+  "Themes & Radar": "Theme", Research: "Research",
   Portfolios: "Portfolio", "Portfolio Analytics": "Analytics", "Alerts & Rules": "Alert", Holdings: "Results", "Sectors & regions": "Portfolio", ESG: "ESG",
   "Financed emissions": "Emissions", Exclusions: "Exclude", "Engagement & alerts": "Alert",
   Today: "Date", Engagements: "Engagement", Reports: "Report", Standards: "Standard", "Proxy Desk": "Vote", "Verify research": "Check", Corrections: "Edit", Policies: "Policy",

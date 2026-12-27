@@ -206,11 +206,12 @@ async def test_code_that_does_not_run_goes_back_to_the_checker(store):  # AC-14
 
 @needs_postgres
 async def test_only_one_run_at_a_time_and_a_lost_one_can_be_started_again(store, monkeypatch):  # AC-17
+    monkeypatch.setattr(run, "has_active_job", lambda *_: False)
+    run.sweep(DSN)  # what an earlier test run left behind in this database
     folder_id = asked(store)
     store.begin_run(folder_id, "ana")
     with pytest.raises(NotNow, match="already working"):
         store.begin_run(folder_id, "ana")
-    monkeypatch.setattr(run, "has_active_job", lambda *_: False)
     assert run.sweep(DSN) == 0  # it has only just started
     old = datetime.now(UTC) - timedelta(hours=2)
     store._change(folder_id, lambda f: setattr(f, "run", Run(state="running", started_by="ana", started_at=old)))

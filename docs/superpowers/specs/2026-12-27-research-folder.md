@@ -63,6 +63,24 @@ The code is in `arp/domains/rd_lab/research_folder/`: `contents.py` (what a step
 - 10-K figures hold no material or energy cost, so a price effect goes on `other_cost` as an amount, or the person gives the figures.
 - Not yet run with a real model: that costs money and needs the owner's release.
 
+### The screens
+
+Theme Lab holds them, under `Research` in the left pane (`frontend/src/features/rd_lab/research/`, prototype
+https://claude.ai/artifact/61zk8HH11w7zbHBpXPiFhg). The pane shows how many questions wait for a person and, in an open question, its
+seven steps with their state; the page shows one step, the panel on the right a study or a finding with the quoted sentence marked.
+
+| Address | What it is |
+|---|---|
+| `#/research` | every question with what it waits for |
+| `#/research/new` | question and companies; each company says at once if the SEC has its figures (`GET /filing-year`, one SEC request) |
+| `#/research/<folder>` | the step the agent works on or that waits; it moves on with the agent |
+| `#/research/<folder>/<step>` | one step |
+
+- `Approve and continue` approves the version that is shown and starts the agent. Unsaved assumptions block it.
+- Figures that a person enters (`PUT /{id}/figures`) do not touch sources and findings, since these do not rest on figures. The assumptions
+  and all that follows become outdated.
+- A person can change the question, the studies and the assumptions. Findings, calculation, check and report are read only on the screen.
+
 ## Acceptance
 
 On the research branch the rows are checked by the builder's own tests. Hidden tests and a state model in `tests/state_models/` are owed
@@ -90,3 +108,14 @@ before anything goes to `main`.
 | AC-18 | A person saves a step while the agent writes it | the agent saves | the person's version stays, the run is `failed` | unit |
 | AC-19 | No study, none that fits, OpenAlex limited or down | sources are written | the run is `failed` with that reason | unit |
 | AC-20 | Any valid valuation | a program written from `METHOD` alone runs | it gives the values of `value_company` | unit |
+| AC-21 | A finished folder; one with outdated sources; one the agent works on | a person enters a company's figures | sources and findings stay done, the later steps are outdated; outdated steps stay outdated; 409. A company that is not in the question is 422 | unit |
+| AC-22 | An empty folder; one whose sources wait | the list is read | `next_step`/`next_state` are question/empty and sources/to_approve, with the number of companies | unit |
+| AC-23 | A company with a 10-K, one ARP does not know, a silent SEC | `filing-year` is asked | period end and what is missing; 422 with the reason; 503 | unit |
+| AC-24 | Four folders: waiting, running, stopped, complete | the list is opened | "Approve sources", "Agent works: findings", "Stopped", "Complete"; "4 questions, 2 need you" | unit |
+| AC-25 | A new question with a company that has a 10-K | `Start research` | folder made, question saved, agent started; the page follows it. After a refused save the second try uses the same folder | unit |
+| AC-26 | A company the SEC does not have | `Start research` | nothing is sent, "Enter the figures of ... first."; with entered figures it starts | unit |
+| AC-27 | A step that waits | approved by an approver; seen by an analyst; the report approved | shown version approved and agent started; no button, "An approver decides"; nothing is started | unit |
+| AC-28 | Sources and findings | a finding is picked; a study is removed or added | its sentence is marked in the study; removal asks first, a new study gets a free id | unit |
+| AC-29 | Assumptions | a value is changed, or is no number | approval is blocked until saved; saving is blocked and the field is named | unit |
+| AC-30 | An agent that stopped because a company has no figures | the person enters them | figures saved, agent started again | unit |
+| AC-31 | A finished calculation; a check that differs | opened | change in percent with its range and every forecast year; what differs, `Open assumptions` and `Check again` | unit |

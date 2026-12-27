@@ -17,6 +17,7 @@ from arp.domains.rd_lab.research_folder.contents import (
     CompanyResult,
     Finding,
     Findings,
+    GivenFigures,
     Question,
     Report,
     Sources,
@@ -62,6 +63,14 @@ def problems_of(folder: ResearchFolder, content: BaseModel) -> list[str]:
 
 def read(folder: ResearchFolder, step: Step, model: type[T]) -> T:
     return model.model_validate(folder.steps[step].content)
+
+
+def question_with(folder: ResearchFolder, given: GivenFigures) -> Question:
+    """The folder's question with these figures for their company, in place of any it had."""
+    if "question" not in folder.steps or given.company not in (question := read(folder, "question", Question)).companies:
+        raise NotAccepted(f"{given.company} is not in the question")
+    others = [g for g in question.figures if g.company != given.company]
+    return question.model_copy(update={"figures": [*others, given]})
 
 
 def calculate(folder: ResearchFolder) -> Calculation:

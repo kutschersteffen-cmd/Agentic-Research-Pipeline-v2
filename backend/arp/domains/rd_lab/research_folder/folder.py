@@ -126,6 +126,19 @@ def write(folder: ResearchFolder, step: Step, content: BaseModel, problems: list
                                     based_on=_versions_before(folder, step), problems=problems)
 
 
+def give_figures(folder: ResearchFolder, question: BaseModel, by: str, at: datetime) -> None:
+    """Saves a question in which only company figures changed. Sources and findings do not rest on figures, so they and their
+    approval stay; the assumptions and all that follows are written again."""
+    if folder.run and folder.run.state == "running":
+        raise NotNow("the agent is working on this folder; wait until it stops")
+    before = folder.steps["question"].version
+    write(folder, "question", question, [], by, at)
+    for step in ("sources", "findings"):
+        record = folder.steps.get(step)
+        if record and record.based_on["question"] == before:
+            record.based_on["question"] = folder.steps["question"].version
+
+
 def approve(folder: ResearchFolder, step: Step, version: int, by: str, at: datetime) -> None:
     if step not in APPROVED_BY_A_PERSON:
         raise NotNow(f"{step} needs no approval")

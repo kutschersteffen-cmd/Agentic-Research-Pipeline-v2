@@ -47,7 +47,7 @@ test("sidebar_argus_is_fixed_and_others_use_the_rule", () => {
   assert.equal(sidebarGroupsFor(ws("dataHub")), DATA_HUB_GROUPS);
   assert.deepEqual(DATA_HUB_GROUPS.map((g) => [g.title, g.links.map(([, l]) => l)]), [["Data Hub", ["Overview", "Feeds", "Security Master", "Release", "Data Library"]]]);
   assert.equal(sidebarGroupsFor(ws("rdLab")), RD_LAB_GROUPS);
-  assert.deepEqual(RD_LAB_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Themes & Radar", "Overview", "Theme Graph", "Activities", "Schema", "Companies", "Results"]);
+  assert.deepEqual(RD_LAB_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Themes & Radar", "Research", "Overview", "Theme Graph", "Activities", "Schema", "Companies", "Results"]);
 });
 
 test("sidebar_ac13_current_link_is_the_longest_match", () => {

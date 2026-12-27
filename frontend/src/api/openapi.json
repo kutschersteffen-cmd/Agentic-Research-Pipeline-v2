@@ -11042,6 +11042,40 @@
     "title": "CheckBrief",
     "type": "object"
    },
+   "FilingYear": {
+    "description": "The 10-K the agent would take a company's figures from.",
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "missing": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     }
+    },
+    "required": [
+     "company",
+     "period_end",
+     "missing"
+    ],
+    "title": "FilingYear",
+    "type": "object"
+   },
    "FolderIn": {
     "additionalProperties": false,
     "properties": {
@@ -11060,6 +11094,10 @@
    },
    "FolderLine": {
     "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
      "created_at": {
       "format": "date-time",
       "title": "Created At",
@@ -11072,6 +11110,24 @@
      "folder_id": {
       "title": "Folder Id",
       "type": "string"
+     },
+     "next_state": {
+      "anyOf": [
+       {
+        "enum": [
+         "empty",
+         "outdated",
+         "problem",
+         "to_approve",
+         "done"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next State"
      },
      "next_step": {
       "anyOf": [
@@ -11092,6 +11148,10 @@
        }
       ],
       "title": "Next Step"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
      },
      "run": {
       "anyOf": [
@@ -11113,7 +11173,10 @@
      "title",
      "created_by",
      "created_at",
+     "question",
+     "companies",
      "next_step",
+     "next_state",
      "run"
     ],
     "title": "FolderLine",
@@ -11121,6 +11184,10 @@
    },
    "FolderView": {
     "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
      "created_at": {
       "format": "date-time",
       "title": "Created At",
@@ -11133,6 +11200,24 @@
      "folder_id": {
       "title": "Folder Id",
       "type": "string"
+     },
+     "next_state": {
+      "anyOf": [
+       {
+        "enum": [
+         "empty",
+         "outdated",
+         "problem",
+         "to_approve",
+         "done"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next State"
      },
      "next_step": {
       "anyOf": [
@@ -11153,6 +11238,10 @@
        }
       ],
       "title": "Next Step"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
      },
      "run": {
       "anyOf": [
@@ -11181,7 +11270,10 @@
      "title",
      "created_by",
      "created_at",
+     "question",
+     "companies",
      "next_step",
+     "next_state",
      "run",
      "steps"
     ],
@@ -42876,6 +42968,35 @@
      "impacts"
     ],
     "title": "PreFlightSummary",
+    "type": "object"
+   },
+   "GivenFigures": {
+    "additionalProperties": false,
+    "description": "A company's figures from the person who asks, for a company that files no 10-K.",
+    "properties": {
+     "company": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Company",
+      "type": "string"
+     },
+     "figures": {
+      "$ref": "#/components/schemas/CompanyFigures"
+     },
+     "source": {
+      "description": "Where the figures stand, e.g. annual report 2025, page 112.",
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company",
+     "figures",
+     "source"
+    ],
+    "title": "GivenFigures",
     "type": "object"
    },
    "Approval": {
@@ -111118,6 +111239,49 @@
     ]
    }
   },
+  "/api/research-folders/filing-year": {
+   "get": {
+    "description": "Whether the agent will find the company's figures at the SEC; 422 says why not, so that a person can enter them first.",
+    "operationId": "filing_year_api_research_folders_filing_year_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "company",
+      "required": true,
+      "schema": {
+       "title": "Company",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FilingYear"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Filing Year",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
   "/api/research-folders/{folder_id}": {
    "get": {
     "operationId": "get_folder_api_research_folders__folder_id__get",
@@ -111285,6 +111449,59 @@
      }
     },
     "summary": "Export Folder",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/figures": {
+   "put": {
+    "description": "A company's figures from a person. The sources stay approved; the assumptions are written again.",
+    "operationId": "give_figures_api_research_folders__folder_id__figures_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GivenFigures"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Give Figures",
     "tags": [
      "research-folders"
     ]

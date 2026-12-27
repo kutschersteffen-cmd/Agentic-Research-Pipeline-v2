@@ -10,6 +10,7 @@ import os
 import zipfile
 from datetime import UTC, datetime
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from hypothesis import given, settings
@@ -18,6 +19,8 @@ from hypothesis import strategies as st
 from arp.api.auth import Principal, current_user
 from arp.api.main import app
 from arp.api.routers import research_folders as router
+from arp.domains.data_hub import company_figures
+from arp.domains.data_hub.filing_figures import FilingFigures
 from arp.domains.rd_lab.research_folder import folder as order
 from arp.domains.rd_lab.research_folder.contents import Question
 from arp.domains.rd_lab.research_folder.folder import STEPS, NotNow, ResearchFolder
@@ -192,3 +195,61 @@ def test_after_any_actions_a_done_step_rests_on_done_steps(actions):  # AC-10
         if order.state_of(folder, step) == "done":
             assert all(order.state_of(folder, s) in ("done", "to_approve") for s in order.steps_before(step))
             assert (folder.steps[step].approval is not None) == (step in order.APPROVED_BY_A_PERSON)
+
+
+@needs_postgres
+def test_figures_from_a_person_keep_the_approved_sources(api, path):  # AC-21
+    fill(api, path, "report")
+    given = {"company": "Cable Co", "figures": FIGURES | {"revenue": 1100}, "source": "Annual report 2025, page 3"}
+    view = api.put(f"{path}/figures", json=given).json()
+    assert states(view) == dict.fromkeys(STEPS, "outdated") | dict.fromkeys(("question", "sources", "findings"), "done")
+    again = api.put(f"{path}/figures", json=given | {"source": "Page 4"}).json()
+    assert [g["source"] for g in again["steps"][0]["record"]["content"]["figures"]] == ["Page 4"]
+    assert api.put(f"{path}/figures", json=given | {"company": "Other Co"}).status_code == 422
+
+
+@needs_postgres
+def test_figures_for_an_outdated_step_do_not_make_it_current(api, path):  # AC-21
+    fill(api, path, "findings")
+    api.put(f"{path}/steps/question", json={"version": 1, "content": contents()["question"] | {"question": "Another question?"}})
+    view = api.put(f"{path}/figures", json={"company": "Cable Co", "figures": FIGURES, "source": "Page 3"}).json()
+    assert states(view)["sources"] == states(view)["findings"] == "outdated"
+
+
+@needs_postgres
+def test_figures_wait_until_the_agent_stops(api, path):  # AC-21
+    fill(api, path, "findings")
+    ResearchFolderStore(DSN).begin_run(path.rsplit("/", 1)[1], "ana")
+    answer = api.put(f"{path}/figures", json={"company": "Cable Co", "figures": FIGURES, "source": "Page 3"})
+    assert answer.status_code == 409 and "wait until it stops" in answer.json()["detail"]
+
+
+@needs_postgres
+def test_the_list_says_what_each_folder_waits_for(api, path):  # AC-22
+    def line() -> dict:
+        return next(f for f in api.get("/api/research-folders").json() if path.endswith(f["folder_id"]))
+
+    assert (line()["question"], line()["companies"], line()["next_step"], line()["next_state"]) == ("", 0, "question", "empty")
+    fill(api, path, "sources")
+    assert (line()["companies"], line()["next_step"], line()["next_state"]) == (1, "sources", "to_approve")
+
+
+@needs_postgres
+def test_a_person_sees_before_the_start_if_the_sec_has_the_figures(api, monkeypatch):  # AC-23
+    async def found(_dsn, _facts, company, _today):
+        if company == "Silent Co":
+            raise httpx.ConnectError("no answer")
+        if company != "Cable Co":
+            raise company_figures.NoFigures(f"ARP knows no company named {company}.")
+        return FilingFigures(fiscal_year=2025, period_end="2025-12-31", missing=["material_cost"])
+
+    monkeypatch.setattr(router, "require_dsn", lambda _: DSN)
+    app.dependency_overrides[router.get_xbrl_source] = lambda: None
+    monkeypatch.setattr(router.data_hub, "newest_filing_figures", found)
+
+    def ask(company: str) -> httpx.Response:
+        return api.get("/api/research-folders/filing-year", params={"company": company})
+
+    assert ask("Cable Co").json() == {"company": "Cable Co", "period_end": "2025-12-31", "missing": ["material_cost"]}
+    assert (ask("Other Co").status_code, ask("Other Co").json()["detail"]) == (422, "ARP knows no company named Other Co.")
+    assert ask("Silent Co").status_code == 503

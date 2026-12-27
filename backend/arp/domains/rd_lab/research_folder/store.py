@@ -12,6 +12,7 @@ from arp.core.errors import ClientInputError
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.rd_lab.research_folder import folder as order
 from arp.domains.rd_lab.research_folder import rules
+from arp.domains.rd_lab.research_folder.contents import GivenFigures
 from arp.domains.rd_lab.research_folder.folder import ResearchFolder, RunState, Step
 
 NAMESPACE = "research_folder"
@@ -54,6 +55,9 @@ class ResearchFolderStore:
             order.write(folder, "calculation", rules.calculate(folder), [], by, datetime.now(UTC))
 
         return self._change(folder_id, edit)
+
+    def give_figures(self, folder_id: str, given: GivenFigures, by: str) -> ResearchFolder:
+        return self._change(folder_id, lambda folder: order.give_figures(folder, rules.question_with(folder, given), by, datetime.now(UTC)))
 
     def approve(self, folder_id: str, step: Step, version: int, by: str) -> ResearchFolder:
         return self._change(folder_id, lambda folder: order.approve(folder, step, version, by, datetime.now(UTC)))

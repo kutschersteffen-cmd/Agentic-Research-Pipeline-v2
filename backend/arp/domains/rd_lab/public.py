@@ -73,6 +73,7 @@ from arp.domains.rd_lab.preflight import (
     PreFlightSummary,
     evaluate_preflight,
 )
+from arp.domains.rd_lab.research_folder.contents import GivenFigures
 from arp.domains.rd_lab.research_folder.export import as_zip as research_folder_zip
 from arp.domains.rd_lab.research_folder.folder import APPROVED_BY_A_PERSON as APPROVED_RESEARCH_STEPS
 from arp.domains.rd_lab.research_folder.folder import STEPS as RESEARCH_STEPS
@@ -361,6 +362,7 @@ __all__ = [
     "tracking_lines",
     "untrack_candidate",
     "APPROVED_RESEARCH_STEPS",
+    "GivenFigures",
     "RESEARCH_STEPS",
     "ResearchFolder",
     "ResearchFolderStore",
