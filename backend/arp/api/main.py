@@ -95,6 +95,7 @@ from arp.api.routers import (
     schema_trials,
     schema_versions,
     search,
+    sec_data,
     security_master,
     semantic,
     standard_reports,
@@ -210,6 +211,7 @@ app.include_router(themes.router, dependencies=[Depends(authorize)])
 app.include_router(companies.router, dependencies=[Depends(authorize)])
 app.include_router(company_gaps.router, dependencies=[Depends(authorize)])
 app.include_router(company_ledger.router, dependencies=[Depends(authorize)])
+app.include_router(sec_data.router, dependencies=[Depends(authorize)])
 app.include_router(extraction.router, dependencies=[Depends(authorize)])
 app.include_router(schema_drafts.router, dependencies=[Depends(authorize)])
 app.include_router(rule_formulas.router, dependencies=[Depends(authorize)])

@@ -21,6 +21,7 @@ from arp.db.session import transaction
 from arp.domains.stewardiq import vote_builder, vote_context, vote_facts, vote_lab, vote_season, vote_store
 from arp.domains.stewardiq.vote_workflow import VoteRefused
 from arp.ingestion.edgar import EdgarDocumentSource
+from arp.platform.sec_client import SecRefused
 from arp.schemas.common import CompanyRef, DocType
 from arp.stewardship import voting, voting_gaps, voting_rules
 from arp.stewardship.config_store import PolicyStore
@@ -38,6 +39,11 @@ SPECIAL_MEETING_DAYS = 3  # a period of report after the filing date and further
 NO_RULES = "The active guidelines have no rules"
 NO_EDGAR = "EDGAR could not be reached"
 NO_MODEL = "The model could not be reached"
+
+
+def edgar_error(exc: Exception) -> str:
+    """What a person reads when SEC gave no filing: its refusal says which setting to change."""
+    return str(exc) if isinstance(exc, SecRefused) else NO_EDGAR
 
 
 @dataclass
@@ -136,8 +142,8 @@ async def _fetch(dsn: str, source: EdgarDocumentSource, target: vote_lab._Target
     day = target.meeting_date
     try:
         fetched = await source.fetch(ref, [FORMS[form]], filed_by=day.isoformat() if day else None, strict=True)
-    except (httpx.HTTPError, ValueError):
-        return _Filing(error=NO_EDGAR)
+    except (httpx.HTTPError, ValueError) as exc:
+        return _Filing(error=edgar_error(exc))
     found = next((d for d in fetched if day is None or (vote_lab.filed(d) or day) <= day), None)  # none of them after the meeting
     filed = vote_lab.filed(found) if found else None
     if found is None or (day and filed and (day - filed).days > WINDOW_DAYS[form]):  # none, or the one of an earlier year
