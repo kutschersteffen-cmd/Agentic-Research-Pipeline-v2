@@ -9,7 +9,7 @@ Value the company with `value_company`. Never compute a cash flow, wacc or value
 
 Order of work:
 1. Figures. Read them from ARP, one fiscal year, one currency, in millions. `value_company` needs revenue, other_cost, depreciation, capex, working_capital and tax_rate_pct. Name each missing figure and stop; do not fill it with a typical value. The person may give an assumption.
-2. Clean them. Take one-off gains and losses out of operating income. Leases count once: lease debt in net_debt means lease interest is not an operating cost.
+2. Clean them. Take one-off gains and losses out of operating income. Leases count once: under US GAAP the rent of operating leases is an operating cost, so only finance leases go into net_debt.
 3. other_cost = revenue - operating income - depreciation - material_cost - energy_cost. Check that operating income comes out as reported.
 4. Growth. State where the rate comes from: past years, market size, investment. Growth above the industry for ever is not a forecast.
 5. Cost of capital. Use `capital_cost` with market weights. A levered beta already holds the debt. Rates and cash flows are both nominal, in the same currency.

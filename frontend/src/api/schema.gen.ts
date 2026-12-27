@@ -26611,7 +26611,7 @@ export interface components {
             material_cost?: number | null;
             /**
              * Net Debt
-             * @description Debt and leases minus cash; needed for the equity value.
+             * @description Debt and finance leases minus cash; needed for the equity value. Leave operating leases out when their rent is an operating cost (US GAAP).
              */
             net_debt?: number | null;
             /**
