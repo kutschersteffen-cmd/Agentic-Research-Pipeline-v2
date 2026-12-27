@@ -345,7 +345,6 @@ async def test_text_cached_under_an_older_parser_version_is_parsed_again(tmp_pat
     store = DocumentContentStore(tmp_path / "store", dsn=pg_dsn())
     source = EdgarDocumentSource(
         user_agent="test-agent test@example.com", cache_dir=tmp_path / "cache", content_store=store,
-        request_delay_seconds=0,
     )
     _write_submissions_cache(tmp_path / "cache", "0000320193", _SUBMISSIONS)
     content_key = hashlib.sha256(f"edgar:{_ACCESSION}/{_PRIMARY_DOC}".encode()).hexdigest()

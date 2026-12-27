@@ -62,7 +62,7 @@ def _source(tmp_path) -> XbrlFactSource:
 async def test_picks_the_years_full_fiscal_year_not_latest_filed_quarter(tmp_path, monkeypatch):
     source = _source(tmp_path)
     _write_cache(tmp_path / "cache", "0000320193", _COMPANY_FACTS)
-    monkeypatch.setattr("arp.ingestion.xbrl.httpx.AsyncClient", _FailingClient)
+    monkeypatch.setattr("httpx.AsyncClient", _FailingClient)
 
     facts = await source.fetch_company_facts("320193")
     assert facts is not None  # served from the fresh cache, no network
@@ -90,7 +90,7 @@ async def test_falls_back_through_tag_priority_list(tmp_path, monkeypatch):
     }
     source = _source(tmp_path)
     _write_cache(tmp_path / "cache", "0000320193", facts_json)
-    monkeypatch.setattr("arp.ingestion.xbrl.httpx.AsyncClient", _FailingClient)
+    monkeypatch.setattr("httpx.AsyncClient", _FailingClient)
 
     facts = await source.fetch_company_facts("320193")
 
@@ -102,7 +102,7 @@ async def test_falls_back_through_tag_priority_list(tmp_path, monkeypatch):
 async def test_no_matching_tags_returns_none_fields_not_zero(tmp_path, monkeypatch):
     source = _source(tmp_path)
     _write_cache(tmp_path / "cache", "0000320193", {"facts": {"us-gaap": {}}})
-    monkeypatch.setattr("arp.ingestion.xbrl.httpx.AsyncClient", _FailingClient)
+    monkeypatch.setattr("httpx.AsyncClient", _FailingClient)
 
     facts = await source.fetch_company_facts("320193")
 
@@ -114,7 +114,7 @@ async def test_no_matching_tags_returns_none_fields_not_zero(tmp_path, monkeypat
 async def test_stale_cache_is_refetched(tmp_path, monkeypatch):
     source = _source(tmp_path)
     _write_cache(tmp_path / "cache", "0000320193", _COMPANY_FACTS, fetched_at=time.time() - 8 * 24 * 3600)
-    monkeypatch.setattr("arp.ingestion.xbrl.httpx.AsyncClient", _FailingClient)
+    monkeypatch.setattr("httpx.AsyncClient", _FailingClient)
 
     try:
         await source.fetch_company_facts("320193")
@@ -127,7 +127,7 @@ async def test_stale_cache_is_refetched(tmp_path, monkeypatch):
 async def test_fetch_capex_rnd_trend_computes_year_over_year_change(tmp_path, monkeypatch):
     source = _source(tmp_path)
     _write_cache(tmp_path / "cache", "0000320193", _COMPANY_FACTS)
-    monkeypatch.setattr("arp.ingestion.xbrl.httpx.AsyncClient", _FailingClient)
+    monkeypatch.setattr("httpx.AsyncClient", _FailingClient)
 
     trend = await source.fetch_capex_rnd_trend("apple", "320193")
 
@@ -147,7 +147,7 @@ async def test_fetch_capex_rnd_trend_computes_year_over_year_change(tmp_path, mo
 async def test_fetch_capex_rnd_trend_returns_none_for_non_filer(tmp_path, monkeypatch):
     source = _source(tmp_path)
     _write_cache(tmp_path / "cache", "0000320193", {"facts": {"us-gaap": {}}})
-    monkeypatch.setattr("arp.ingestion.xbrl.httpx.AsyncClient", _FailingClient)
+    monkeypatch.setattr("httpx.AsyncClient", _FailingClient)
 
     trend = await source.fetch_capex_rnd_trend("apple", "320193")
 

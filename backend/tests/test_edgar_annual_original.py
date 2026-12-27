@@ -23,7 +23,7 @@ def _source(tmp_path, forms, *, seed=True):
         }
         payload = {"_fetched_at": time.time(), "data": {"filings": {"recent": recent}}}
         (cache / f"submissions_{CIK}.json").write_text(json.dumps(payload))
-    return EdgarDocumentSource(user_agent="t t@example.com", cache_dir=cache, request_delay_seconds=0)
+    return EdgarDocumentSource(user_agent="t t@example.com", cache_dir=cache)
 
 
 def _client(handler):

@@ -2632,6 +2632,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ref}/sec/filings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sec Filings
+         * @description The company's filings, newest first, by form (exactly as SEC names it), day of filing and 8-K item.
+         */
+        get: operations["get_sec_filings_api_companies__ref__sec_filings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{ref}/simulated-esg": {
         parameters: {
             query?: never;
@@ -20862,6 +20882,15 @@ export interface components {
             /** Versions */
             versions: components["schemas"]["SchemaVersion"][];
         };
+        /** SecFilings */
+        SecFilings: {
+            /** Cik */
+            cik: string;
+            /** Filings */
+            filings: components["schemas"]["SecFiling"][];
+            /** Truncated */
+            truncated: boolean;
+        };
         /** SmartSearchRequest */
         SmartSearchRequest: {
             /** Question */
@@ -34897,6 +34926,21 @@ export interface components {
             /** Sentence */
             sentence: string;
         };
+        /** SecFiling */
+        SecFiling: {
+            /** Accession */
+            accession: string;
+            /** Filed At */
+            filed_at: string;
+            /** Form */
+            form: string;
+            /** Items */
+            items: string;
+            /** Report Date */
+            report_date: string | null;
+            /** Url */
+            url: string;
+        };
         /** RunCompanyProgress */
         RunCompanyProgress: {
             /** Company Id */
@@ -48923,6 +48967,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompanyRiskFactors"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sec_filings_api_companies__ref__sec_filings_get: {
+        parameters: {
+            query?: {
+                form?: string[];
+                item?: string[];
+                filed_from?: string | null;
+                filed_to?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecFilings"];
                 };
             };
             /** @description Validation Error */

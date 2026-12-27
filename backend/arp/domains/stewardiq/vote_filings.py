@@ -145,7 +145,7 @@ async def run_job(dsn: str, settings: Settings, source: EdgarDocumentSource, xbr
 def _message(exc: Exception) -> str:
     if isinstance(exc, VoteRefused):
         return exc.message
-    return vote_gaps.NO_EDGAR if isinstance(exc, httpx.HTTPError) else f"{type(exc).__name__}: {exc}"
+    return vote_gaps.edgar_error(exc) if isinstance(exc, httpx.HTTPError) else f"{type(exc).__name__}: {exc}"
 
 
 def _stored_documents(dsn: str, meeting_id: str) -> dict[str, dict]:
@@ -248,8 +248,8 @@ async def fetch_later(dsn: str, source: EdgarDocumentSource, meeting_id: str, ac
     proxy = (_stored_documents(dsn, meeting_id).get("DEF 14A") or {}).get("filed_at") or await asyncio.to_thread(_proxy_date, dsn, meeting_id)
     try:
         rows = await source.list_filings(target.cik, LATER_FORMS)
-    except (httpx.HTTPError, ValueError):
-        raise VoteRefused(502, vote_gaps.NO_EDGAR) from None
+    except (httpx.HTTPError, ValueError) as exc:
+        raise VoteRefused(502, vote_gaps.edgar_error(exc)) from None
     day = target.meeting_date.isoformat() if target.meeting_date else "9999-12-31"
     if not proxy and target.meeting_date:  # no proxy date known: only the months before the meeting
         proxy = (target.meeting_date - timedelta(days=PROXY_LEAD_DAYS)).isoformat()
