@@ -62,8 +62,8 @@ export const LINE_ICONS = {
     accent: [["path", { d: "M15 3.75v16.5" }]],
   },
   "More": {
-    base: [["path", { d: "M5 12h.01M19 12h.01" }]],
-    accent: [["path", { d: "M12 12h.01" }]],
+    base: [["circle", { cx: "5", cy: "12", r: "0.75" }], ["circle", { cx: "19", cy: "12", r: "0.75" }]],
+    accent: [["circle", { cx: "12", cy: "12", r: "0.75" }]],
   },
   "Account": {
     base: [["circle", { cx: "12", cy: "8.25", r: "3.75" }]],

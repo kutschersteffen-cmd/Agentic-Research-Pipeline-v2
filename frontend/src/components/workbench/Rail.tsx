@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FocusEvent } from "react";
 import { useMe, useReviewer } from "../../lib/reviewer";
 import { useTheme } from "../../lib/theme";
 import { useAway } from "../../lib/useAway";
@@ -45,8 +45,17 @@ function More({ hash, inbox, onSearch, onAsk, askShown, panelShown, onPanel, lef
     action();
   };
 
+  /** The list lies over the workspace pane, so it closes when the focus moves on to something behind it. */
+  const onBlur = (e: FocusEvent) => {
+    if (e.relatedTarget && !box.current?.contains(e.relatedTarget)) setOpen(null);
+  };
+  const openAccount = () => {
+    button.current?.focus();
+    setOpen("account");
+  };
+
   return (
-    <div className="wb-rail-more" ref={box}>
+    <div className="wb-rail-more" ref={box} onBlur={onBlur}>
       <button ref={button} type="button" className="wb-spot" aria-label={inbox ? `More, ${inbox} in the Inbox` : "More"} aria-expanded={open !== null} aria-current={here || undefined} onClick={() => setOpen(open ? null : "more")}>
         <span className="wb-icon"><LineIcon name="More" size={16} /></span>
         <span className="wb-label">More</span>
@@ -67,7 +76,7 @@ function More({ hash, inbox, onSearch, onAsk, askShown, panelShown, onPanel, lef
           <button type="button" title="Switch light and dark theme" onClick={choose(toggleTheme)}>
             <span className="wb-icon"><LineIcon name="Theme" size={16} /></span>Theme
           </button>
-          <button type="button" onClick={() => setOpen("account")}>
+          <button type="button" onClick={openAccount}>
             <span className="wb-icon"><LineIcon name="Account" size={16} /></span>Account
           </button>
           {onToggleLeft && (

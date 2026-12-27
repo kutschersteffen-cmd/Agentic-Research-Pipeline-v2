@@ -2,7 +2,7 @@
 // The workbench shell (spec research-workbench, slice 1): the rail, the list pane, the area of a route, the palette's list and the pieces
 // later slices use.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Rail } from "../src/components/workbench/Rail";
 import { ListPane } from "../src/components/workbench/ListPane";
 import { DotStepper } from "../src/components/workbench/DotStepper";
@@ -12,7 +12,7 @@ import { CommandPalette } from "../src/components/CommandPalette";
 import { paletteItems } from "../src/lib/commandPalette";
 import { areaOf } from "../src/lib/workbench";
 import { redirectHash } from "../src/lib/nav";
-import { openMore } from "./more";
+import { moreButton, openMore } from "./more";
 import { typeAndPick } from "./pick";
 
 afterEach(cleanup);
@@ -124,10 +124,25 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
   it("opens the account popover with the signed-in line, and Escape closes it", () => {
     rail("#/home");
     expect(screen.queryByRole("group", { name: "Account" })).toBeNull();
-    fireEvent.click(within(openMore()).getByRole("button", { name: "Account" }));
+    const account = within(openMore()).getByRole("button", { name: "Account" });
+    account.focus();
+    fireEvent.click(account);
+    expect(document.activeElement).toBe(moreButton());
     expect(screen.getByRole("group", { name: "Account" })).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("group", { name: "Account" })).toBeNull();
+  });
+});
+
+describe("the list of More", () => {
+  it("closes when the focus leaves it, and not on a move inside it", () => {
+    rail("#/home");
+    const list = openMore();
+    within(list).getByRole("button", { name: "Theme" }).focus();
+    within(list).getByRole("button", { name: "Panel" }).focus();
+    expect(screen.queryByRole("group", { name: "More" })).toBeTruthy();
+    act(() => screen.getByRole("link", { name: "Argus View" }).focus());
+    expect(screen.queryByRole("group", { name: "More" })).toBeNull();
   });
 });
 

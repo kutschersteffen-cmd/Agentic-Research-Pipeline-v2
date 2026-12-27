@@ -13,12 +13,13 @@ export const workspaceOf = (run: RunManifest) => WORKSPACES.find((w) => (w.id ==
 
 export type WorkspaceState = { waiting: number; running: number };
 
-/** The pages that have tasks of their own, and per workspace the page that shows its runs and every other task. */
-const TASK_PAGES = ["#/argus/review", "#/proxybeacon", "#/stewardship/review", "#/transitionBarrier", "#/release"];
-const RUN_PAGE: Record<WorkspaceId, string> = {
-  argus: "#/argus/runs", rdLab: "#/rdLab", stewardiq: "#/stewardship/review", transitionIntel: "#/transitionBarrier", dataHub: "#/dataHub",
+/** The pages that have tasks of their own, and per workspace the page that shows its runs and every other task. Data Hub has none: its
+ * identity and discovery runs open in Argus View, so they colour only the workspace. */
+const TASK_PAGES = ["#/argus/review", "#/proxybeacon", "#/stewardship/review", "#/transitionBarrier", "#/release", "#/dataHub"];
+const RUN_PAGE: Partial<Record<WorkspaceId, string>> = {
+  argus: "#/argus/runs", rdLab: "#/rdLab", stewardiq: "#/stewardship/review", transitionIntel: "#/transitionBarrier",
 };
-function pageOf(id: WorkspaceId, task: InboxTask): string {
+function pageOf(id: WorkspaceId, task: InboxTask): string | undefined {
   if (task.id.startsWith("items:security:")) return "#/securityMaster";
   const path = task.href.split("?")[0];
   return TASK_PAGES.find((page) => path === page || path.startsWith(page + "/")) ?? RUN_PAGE[id];

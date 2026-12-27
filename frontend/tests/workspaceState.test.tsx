@@ -19,6 +19,8 @@ const TASKS = [
   task("run:r2", "Argus View", "#/argus/run/r2"),
   task("ballots:1", "StewardIQ", "#/proxybeacon/research?meeting=m1"),
   task("items:security:r3", "Data Hub", "#/argus/runs?run=r3"),
+  task("items:identity:r5", "Data Hub", "#/argus/runs?run=r5"),
+  task("action:a1", "Data Hub", "#/dataHub"),
   task("run:r4", "Theme Lab", "#/argus/runs?run=r4"),
 ];
 
@@ -37,7 +39,8 @@ describe("workspaceState", () => {
     expect(workspaceState("argus", TASKS, runs, "#/argus/desk")).toEqual(none);
     expect(workspaceState("stewardiq", TASKS, runs, "#/proxybeacon")).toEqual({ waiting: 1, running: 0 });
     expect(workspaceState("dataHub", TASKS, runs, "#/securityMaster")).toEqual({ waiting: 1, running: 0 });
-    expect(workspaceState("dataHub", TASKS, runs, "#/dataHub")).toEqual({ waiting: 0, running: 1 });
+    expect(workspaceState("dataHub", TASKS, runs, "#/dataHub")).toEqual({ waiting: 1, running: 0 });
+    expect(workspaceState("dataHub", TASKS, runs)).toEqual({ waiting: 3, running: 1 });
     expect(workspaceState("rdLab", TASKS, runs, "#/rdLab")).toEqual({ waiting: 1, running: 0 });
   });
 });

@@ -44,7 +44,7 @@
 /* The list of More (on a phone: of Menu) and the account, beside the rail. The top keeps the whole list in a low window. */
 .wb-menu-pop, .wb-account-pop { position: fixed; top: clamp(8px, 100dvh - 420px, 200px); left: calc(var(--nav-w) + 4px); z-index: 80; box-sizing: border-box; max-height: calc(100dvh - 16px); overflow-y: auto; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-menu); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
 .wb-menu-pop { width: 208px; padding: 8px; }
-.wb-account-pop { display: grid; gap: 10px; width: 280px; padding: 12px; color: var(--arp-ink2); font-size: 12px; }
+.wb-account-pop { top: clamp(8px, 100dvh - 420px, 312px); display: grid; gap: 10px; width: 280px; padding: 12px; color: var(--arp-ink2); font-size: 12px; }
 .wb-account-pop .reviewer-field { display: grid; gap: 6px; color: var(--arp-ink2); }
 
 /* The list pane, one form in every area: the area's name, groups of screens, one 30 px row per screen, the open one on --arp-sel. */

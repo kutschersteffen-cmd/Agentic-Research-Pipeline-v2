@@ -40,11 +40,12 @@ function extractionPage(parts: string[], extraction: string): string | null {
   return third && extraction === `run:${decodeURIComponent(third)}` ? RUN_PAGES[second] ?? null : null;
 }
 
+/** A row with a count gets no tooltip: the count is of values, the tooltip of tasks. */
 function Row({ to, name, count, current, sub = false, state }: { to: string | null; name: string; count?: number | null; current: boolean; sub?: boolean; state?: WorkspaceState }) {
   if (!to) return <li><span className="ag-nav-off"><span><PageIcon page={name} />{name}</span></span></li>;
   return (
     <li>
-      <a className="ag-nav-link" href={to} {...(state && stateProps(state))} aria-current={current ? "page" : undefined}>
+      <a className="ag-nav-link" href={to} {...(state && stateProps(state))} {...(count != null && { title: undefined })} aria-current={current ? "page" : undefined}>
         <span>{!sub && <PageIcon page={name} />}{name}</span>
         {count ? <>{" "}<span className="ag-nav-count">{count.toLocaleString("en-US")}</span></> : null}
       </a>
