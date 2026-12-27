@@ -34,6 +34,7 @@ from arp.platform.llm.base import LLMClient
 
 ATTEMPTS = 3
 MOST_SOURCES = 12
+_CHECK_TOKENS = 32_768  # the check thinks long: with the default its answer was cut off twice, and each cut answer is paid for
 _FENCE = re.compile(r"^\s*```\w*\s*$", re.MULTILINE)  # models like to wrap code in Markdown
 T = TypeVar("T", bound=BaseModel)
 Content = dict[str, Any]
@@ -89,8 +90,9 @@ async def _write(store: ResearchFolderStore, folder: ResearchFolder, step: Step,
     raise Stopped(f"The agent could not write {step}: {faults}")
 
 
-async def _ask(model: LLMClient, system: str, prompt: str, faults: str, shape: type[T]) -> T:
-    answer, _ = await model.complete_structured(system=system, prompt=drafts.with_faults(prompt, faults), output_model=shape)
+async def _ask(model: LLMClient, system: str, prompt: str, faults: str, shape: type[T], max_tokens: int = 8192) -> T:
+    answer, _ = await model.complete_structured(
+        system=system, prompt=drafts.with_faults(prompt, faults), output_model=shape, max_tokens=max_tokens)
     return answer
 
 
@@ -202,7 +204,7 @@ async def _check(folder: ResearchFolder, tools: Tools, faults: str) -> Content:
     against = [s for s in await tools.search(question.counter_searches) if s.url not in known] if question.counter_searches else []
     prompt = (f"{_asked(question)}\n\nFindings: {_json(brief['findings']['findings'])}\n\nAssumptions: {_json(brief['assumptions'])}"
               f"\n\nStudies that may speak against it:\n{_numbered(against) or 'none found'}")
-    answer = await _ask(tools.checker, drafts.CHECK, prompt, faults, drafts.CheckDraft)
+    answer = await _ask(tools.checker, drafts.CHECK, prompt, faults, drafts.CheckDraft, _CHECK_TOKENS)
     cases = _json(brief["assumptions"]["cases"])
     try:
         result = await tools.run_code(f"import json\nCASES = json.loads({cases!r})\n{_FENCE.sub('', answer.code)}")
