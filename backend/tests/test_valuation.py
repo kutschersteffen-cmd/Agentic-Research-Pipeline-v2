@@ -49,7 +49,7 @@ def test_the_cable_maker_loses_a_sixth_when_copper_gets_dearer():  # AC-1, AC-2
 @pytest.mark.parametrize("case", [c for c in CASES if "solution" in c], ids=lambda c: c["id"])
 def test_each_exam_task_has_a_right_answer_key(case):  # AC-12
     answer = value_company(ValueCompanyRequest.model_validate(case["solution"]))
-    asked = {"wacc": answer.wacc_pct, "per-share": answer.before.value_per_share, "priced-in": answer.implied_revenue_growth_pct,
+    asked = {"wacc": answer.wacc_pct, "per-share": answer.before.value_per_share,
              "no-growth": answer.before.enterprise_value, "growth-costs-money": answer.before.enterprise_value}
     in_pct = case["id"].startswith("copper")
     found = asked.get(case["id"], answer.value_change_pct if in_pct else answer.value_change)
@@ -142,11 +142,9 @@ def test_what_cannot_be_valued_is_refused_with_the_reason(effects, changes, mess
 
 def test_doubts_are_said():  # AC-11
     cost = {"risk_free_rate_pct": 2, "beta": 1, "equity_risk_premium_pct": 5, "credit_spread_pct": 1, "debt_share_pct": 0}
-    warnings = value_company(request(wacc_pct=None, capital_cost=cost, terminal_growth_pct=3, years=1,
-                                     market_enterprise_value=1e9)).warnings
+    warnings = value_company(request(wacc_pct=None, capital_cost=cost, terminal_growth_pct=3, years=1)).warnings
     assert any("lies after the forecast" in w for w in warnings)
     assert "terminal growth is above the risk-free rate" in warnings
-    assert "no growth between -50 and 100 pct explains the market value" in warnings
     loss = value_company(request([effect("price", -20)]))
     assert loss.after.years[0].tax == 0 and any("loss year" in w for w in loss.warnings)
 

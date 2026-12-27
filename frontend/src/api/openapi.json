@@ -28615,17 +28615,6 @@
       "title": "Effects",
       "type": "array"
      },
-     "implied_revenue_growth_pct": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Implied Revenue Growth Pct"
-     },
      "joint_change": {
       "anyOf": [
        {
@@ -28706,7 +28695,6 @@
      "value_change_range",
      "effects",
      "joint_change",
-     "implied_revenue_growth_pct",
      "warnings"
     ],
     "title": "ValueCompanyResponse",
@@ -28787,7 +28775,7 @@
    },
    "CapitalCost": {
     "additionalProperties": false,
-    "description": "What a WACC is built from. `debt_share_pct` uses market values, not book values.",
+    "description": "What a WACC is built from. ARP holds no market values, so `debt_share_pct` is a share the person gives or an assumption.",
     "properties": {
      "beta": {
       "description": "Levered beta: it already contains the company's debt.",
@@ -29091,19 +29079,6 @@
      },
      "figures": {
       "$ref": "#/components/schemas/CompanyFigures"
-     },
-     "market_enterprise_value": {
-      "anyOf": [
-       {
-        "exclusiveMinimum": 0.0,
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Market value of equity plus net debt: ARP then names the growth it implies.",
-      "title": "Market Enterprise Value"
      },
      "revenue_growth_pct": {
       "description": "One value per year; the last one stays.",

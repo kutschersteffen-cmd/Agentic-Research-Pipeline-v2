@@ -11,7 +11,6 @@ from arp.core.valuation.request import CashFlowEffect, ValueCompanyRequest
 
 DECIMALS = 4
 HIGH_TERMINAL_SHARE_PCT = 75
-GROWTH_BOUNDS_PCT = (-50.0, 100.0)
 
 
 class CompanyValue(BaseModel):
@@ -45,7 +44,6 @@ class ValueCompanyResponse(BaseModel):
     value_change_range: tuple[float, float] | None  # every ranged effect at its worse or better end
     effects: list[EffectValue]
     joint_change: float | None  # the part of value_change that only the effects together explain
-    implied_revenue_growth_pct: float | None  # the yearly growth that explains market_enterprise_value
     warnings: list[str]
 
 
@@ -54,14 +52,13 @@ def value_company(req: ValueCompanyRequest) -> ValueCompanyResponse:
     after = discount(req, req.effects) if req.effects else None
     change = after.enterprise_value - before.enterprise_value if after else None
     effects = [_effect_value(req, e, before.enterprise_value) for e in req.effects]
-    implied = _implied_growth(req)
     return _rounded(ValueCompanyResponse(
         unit=req.figures.unit, wacc_pct=req.base_wacc_pct, before=_company_value(req, before),
         after=_company_value(req, after) if after else None, value_change=change,
         value_change_pct=100 * change / before.enterprise_value if change is not None and before.enterprise_value > 0 else None,
         value_change_range=_joint_range(req, before.enterprise_value), effects=effects,
         joint_change=change - sum(e.value_change for e in effects) if change is not None else None,
-        implied_revenue_growth_pct=implied, warnings=_warnings(req, before, after, implied)))
+        warnings=_warnings(req, before, after)))
 
 
 def _company_value(req: ValueCompanyRequest, found: Discounted) -> CompanyValue:
@@ -109,28 +106,7 @@ def _joint_range(req: ValueCompanyRequest, before: float) -> tuple[float, float]
     return value(worst) - before, value(best) - before
 
 
-def _implied_growth(req: ValueCompanyRequest) -> float | None:
-    """The one yearly growth rate over the forecast that gives the market's enterprise value; None when no rate does."""
-    if req.market_enterprise_value is None:
-        return None
-
-    def gap(growth: float) -> float:
-        return discount(req.model_copy(update={"revenue_growth_pct": [growth]}), []).enterprise_value - req.market_enterprise_value
-
-    low, high = GROWTH_BOUNDS_PCT
-    rising = gap(high) > gap(low)
-    if gap(low) * gap(high) > 0:
-        return None
-    for _ in range(60):
-        middle = (low + high) / 2
-        if (gap(middle) > 0) == rising:
-            high = middle
-        else:
-            low = middle
-    return (low + high) / 2
-
-
-def _warnings(req: ValueCompanyRequest, before: Discounted, after: Discounted | None, implied: float | None) -> list[str]:
+def _warnings(req: ValueCompanyRequest, before: Discounted, after: Discounted | None) -> list[str]:
     share = 100 * before.value_of_terminal / before.enterprise_value if before.enterprise_value > 0 else 0
     risk_free = req.capital_cost.risk_free_rate_pct if req.capital_cost else None
     rows = [*before.rows, *(after.rows if after else [])]
@@ -141,7 +117,6 @@ def _warnings(req: ValueCompanyRequest, before: Discounted, after: Discounted | 
         (any(row.operating_income < 0 for row in rows), "a loss year pays no tax here; later use of the loss is not counted"),
         (before.enterprise_value <= 0, "the cash flows give no positive value, so changes in pct are left out"),
         (bool(assumed), "assumed, not measured: " + ", ".join(dict.fromkeys(assumed))),
-        (req.market_enterprise_value is not None and implied is None, "no growth between -50 and 100 pct explains the market value"),
     ]
     return [text for applies, text in found if applies]
 

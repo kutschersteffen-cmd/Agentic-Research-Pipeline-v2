@@ -26462,8 +26462,6 @@ export interface components {
             before: components["schemas"]["CompanyValue"];
             /** Effects */
             effects: components["schemas"]["EffectValue"][];
-            /** Implied Revenue Growth Pct */
-            implied_revenue_growth_pct: number | null;
             /** Joint Change */
             joint_change: number | null;
             /** Unit */
@@ -26513,7 +26511,7 @@ export interface components {
         };
         /**
          * CapitalCost
-         * @description What a WACC is built from. `debt_share_pct` uses market values, not book values.
+         * @description What a WACC is built from. ARP holds no market values, so `debt_share_pct` is a share the person gives or an assumption.
          */
         CapitalCost: {
             /**
@@ -26649,11 +26647,6 @@ export interface components {
             /** Effects */
             effects?: components["schemas"]["CashFlowEffect"][];
             figures: components["schemas"]["CompanyFigures"];
-            /**
-             * Market Enterprise Value
-             * @description Market value of equity plus net debt: ARP then names the growth it implies.
-             */
-            market_enterprise_value?: number | null;
             /**
              * Revenue Growth Pct
              * @description One value per year; the last one stays.

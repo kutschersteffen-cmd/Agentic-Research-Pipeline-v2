@@ -8,7 +8,7 @@ triggers: expected return, risk premium, carbon premium, greenium, factor return
 Keep three claims apart: what the company is worth, what an investor will earn, and what it does for society. Evidence for one is not evidence for another.
 
 Basics:
-- A good company is not a good investment when the price already says so. Ask what is priced in.
+- A good company is not by itself a good investment: the price may already say so. ARP holds no prices, so say that this stays open.
 - A lower cost of capital raises the value today and lowers the return expected from then on. Both promises hold together only while the market is still adjusting.
 - A high past return can come from a surprise, such as rising concern about climate. It does not show a high expected return.
 - Higher risk means a higher expected return only for risk that investors cannot spread away.
