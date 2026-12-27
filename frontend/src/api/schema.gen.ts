@@ -25849,7 +25849,7 @@ export interface components {
              * Tab
              * @enum {string}
              */
-            tab: "profile" | "activities" | "trends" | "finances" | "segments" | "relations" | "transition" | "stewardship" | "holdings" | "sources";
+            tab: "profile" | "activities" | "trends" | "finances" | "segments" | "relations" | "transition" | "stewardship" | "holdings" | "sources" | "statements";
         };
         /** Money */
         Money: {
@@ -49101,7 +49101,7 @@ export interface operations {
     get_company_ledger_api_companies__ref__ledger_get: {
         parameters: {
             query?: {
-                tab?: "profile" | "activities" | "trends" | "finances" | "segments" | "relations" | "transition" | "stewardship" | "holdings" | "sources";
+                tab?: "profile" | "activities" | "trends" | "finances" | "segments" | "relations" | "transition" | "stewardship" | "holdings" | "sources" | "statements";
             };
             header?: never;
             path: {

@@ -170,6 +170,13 @@ def test_finances_tab_has_a_null_per_year_without_values(ledger_fixture):
     assert content["series"] == {"operating_income": [None, None], "free_cash_flow": [None, None], "net_debt": [None, None]}
 
 
+def test_statements_tab_has_every_figure_of_the_statements(ledger_fixture):
+    content = _tab(ledger_fixture, ALPHA, "statements")
+    assert content["years"] == [2024, 2025] and len(content["series"]) == 26
+    assert [r["value"] for r in content["series"]["revenue"]] == [900, 1000]
+    assert content["series"]["goodwill"] == [None, None]
+
+
 def test_activities_tab(ledger_fixture):  # AC-100
     classes = {c["scheme"]: c for c in _tab(ledger_fixture, ALPHA, "activities")["classifications"]}
     assert classes["NACE2.1"]["marks"] == ["mapped"] and classes["GICS"]["marks"] == []

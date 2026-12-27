@@ -1,14 +1,15 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import { countryName } from "../../../lib/country";
 import type { S } from "../../../types";
 import { FinancialsTable } from "./FinancialsTable";
 import { RevenueBars } from "./RevenueBars";
-import { financialsOf, keyFigures } from "./companyFinancials";
+import { financialsOf, hasMore, keyFigures } from "./companyFinancials";
 import type { OpenSource } from "./CompanyPage";
 import type { GapId } from "./ExtractMissing";
 import { GapState } from "./GapState";
-import { useCompanyRatings, useGaps, useHolders, useLedgerTab, useRiskFactors, useStewardship } from "./companyQueries";
+import { useAnnualReport, useCompanyRatings, useGaps, useHolders, useLedgerTab, useRiskFactors, useStewardship, useStoredFilings } from "./companyQueries";
+import { SECTION_NAMES, firstParagraph, reportText, sourceText, wordsText } from "./secFilings";
 import { dateText, engagementRows, lastActivity, lastAgm, sourceNote, voteSummary } from "./companyStewardship";
 import type { OpenFact } from "./Marks";
 import { filingText, industryOf, risksByTheme, valueText, weightText } from "./ledgerFormat";
@@ -24,6 +25,7 @@ type Head = S["LedgerHead"];
 const OVERVIEW_AXES = ["segment", "operating_segment", "geography", "product_company"];
 const LINES_PER_AXIS = 8;
 const THEMES_SHOWN = 5;
+const FILINGS_SHOWN = 5;
 
 function Section({ title, link, card, children }: { title: string; link?: [text: string, href: string]; card?: boolean; children: ReactNode }) {
   return (
@@ -38,8 +40,8 @@ function Section({ title, link, card, children }: { title: string; link?: [text:
 const answered = (query: { isPending: boolean; isError: boolean }, value: ReactNode): ReactNode =>
   query.isPending ? "…" : query.isError ? <span className="error-text">could not be loaded</span> : value;
 
-const Facts = ({ rows, counts }: { rows: [label: string, value: ReactNode][]; counts?: boolean }) => (
-  <dl className={counts ? "ov-facts ov-counts" : "ov-facts"}>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
+const Facts = ({ rows, counts }: { rows: [label: ReactNode, value: ReactNode][]; counts?: boolean }) => (
+  <dl className={counts ? "ov-facts ov-counts" : "ov-facts"}>{rows.map(([label, value], i) => <div key={i}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
 );
 
 type OnExtract = (gap: GapId) => void;
@@ -59,12 +61,36 @@ function Missing({ companyId, id, empty, onExtract }: { companyId: string; id: G
 type Profile = ReturnType<typeof useLedgerTab>;
 const profileOf = (profile: Profile) => profile.data?.content as Partial<S["ProfileContent"]> | undefined;
 
-function Description({ companyId, profile, onFact, onExtract }: { companyId: string; profile: Profile; onFact: OpenFact; onExtract?: OnExtract }) {
+/** The report's own words where no description is stored; `empty` when there is no report either. */
+function FromReport({ head, href, empty }: { head: Head; href: string; empty: ReactNode }) {
+  const { data, isLoading, isError } = useAnnualReport(head, "business");
+  const text = firstParagraph(data?.sections.find((s) => s.name === "business" && s.status === "found")?.text ?? "");
+  if (isLoading) return <p className="muted loading" role="status">Loading…</p>;
+  if (isError) return <p className="error-text">The description could not be loaded.</p>;
+  if (!text) return empty;
+  return <><p>{text}</p><p className="muted">First paragraph of “Business”, {sourceText(data!.filing!)}. <a href={`${href}?section=business`}>Read in the annual report</a></p></>;
+}
+
+function LatestFilings({ head, href }: { head: Head; href: string }) {
+  const { data, isError } = useStoredFilings(head);
+  if (isError) return <Section card title="Latest filings"><p className="error-text">The filings could not be loaded.</p></Section>;
+  if (!data?.filings.length) return null;
+  return <Section card title="Latest filings" link={[`All ${data.filings.length}`, `${href}?view=list`]}><Facts counts rows={data.filings.slice(0, FILINGS_SHOWN).map((f) => [reportText(f), dayText(f.filed_at)])} /></Section>;
+}
+
+function ReportSections({ head, href }: { head: Head; href: string }) {
+  const { data } = useAnnualReport(head, "business");
+  const sections = data?.sections.filter((s) => s.status !== "not_found") ?? [];
+  if (!sections.length) return null;
+  return <Section card title="Annual report"><Facts counts rows={sections.map((s) => [<a key={s.name} href={`${href}?section=${s.name}`}>{SECTION_NAMES[s.name]}</a>, wordsText(s.characters)])} /></Section>;
+}
+
+function Description({ head, filingsHref, profile, onFact, onExtract }: { head: Head; filingsHref: string; profile: Profile; onFact: OpenFact; onExtract?: OnExtract }) {
   const row = profileOf(profile)?.description;
   return (
     <Section title="What the company does">
       {profile.isPending ? <p className="muted loading" role="status">Loading…</p> : profile.isError ? <p className="error-text">The description could not be loaded.</p> : row ? <><p>{String(row.value)}</p><p className="muted">Source: <button type="button" className="link-button" onClick={(e) => onFact(row.fact_id, e.currentTarget)}>{row.source_label.replace(/ p\.(\d+)$/, ", p. $1")}</button></p></>
-        : <Missing companyId={companyId} id="profile" empty="No description stored yet." onExtract={onExtract} />}
+        : <FromReport head={head} href={filingsHref} empty={<Missing companyId={head.id} id="profile" empty="No description stored yet." onExtract={onExtract} />} />}
     </Section>
   );
 }
@@ -121,6 +147,8 @@ export function CompanyOverview({ head, onFiling, onExtract, openSource }: { hea
   const profile = useLedgerTab(head.id, "profile");
   const trends = useLedgerTab(head.id, "trends");
   const finances = useLedgerTab(head.id, "finances");
+  const statements = useLedgerTab(head.id, "statements").data?.content as S["SeriesContent"] | undefined;
+  const [showAll, setShowAll] = useState(false);
   const segments = useLedgerTab(head.id, "segments");
   const activities = useLedgerTab(head.id, "activities");
   const transition = useLedgerTab(head.id, "transition");
@@ -133,6 +161,7 @@ export function CompanyOverview({ head, onFiling, onExtract, openSource }: { hea
 
   const page = `#/companies/${encodeURIComponent(head.id)}`;
   const ledgerHref = `${page}/ledger`;
+  const filingsHref = `${page}/filings`;
   const financials = financialsOf(trends.data.content as Partial<S["TrendsContent"]>, finances.data.content as Partial<S["SeriesContent"]>);
   const allFigures = keyFigures(financials);
   const figures = allFigures.some((f) => f.text && f.text !== "—") ? allFigures : []; // five dashes say nothing; the Financials below say what is missing
@@ -149,10 +178,11 @@ export function CompanyOverview({ head, onFiling, onExtract, openSource }: { hea
       {trailError && selected == null && <p className="error-text" role="alert">{trailError}</p>}
       <div className="ov-columns">
         <div>
-          <Description companyId={head.id} profile={profile} onFact={openFact} onExtract={onExtract} />
+          <Description head={head} filingsHref={filingsHref} profile={profile} onFact={openFact} onExtract={onExtract} />
           <RevenueSources companyId={head.id} onExtract={onExtract} content={segments.data.content as Partial<S["SegmentsContent"]>} ledgerHref={ledgerHref} />
           <Section title="Financials" link={["In the ledger", `${ledgerHref}?open=financials`]}>
-            <FinancialsTable financials={financials} onFact={openFact} />
+            <FinancialsTable financials={financials} all={showAll ? statements : undefined} onFact={openFact} />
+            {statements && hasMore(statements) && <p><button type="button" className="link-button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? "Show main figures" : "Show all 26 figures"}</button></p>}
           </Section>
           <ReleasedFromArgus company={head.id} name={head.name} openSource={openSource} />
         </div>
@@ -171,6 +201,8 @@ export function CompanyOverview({ head, onFiling, onExtract, openSource }: { hea
               <Facts rows={[["Plan rating", answered(ratings, planRating?.letter)], ["Stored indicators", indicators]]} />
             </Section>
           )}
+          <LatestFilings head={head} href={filingsHref} />
+          <ReportSections head={head} href={filingsHref} />
           <MainRisks company={head.id} ledgerHref={ledgerHref} />
           <HeldIn company={head.id} />
         </div>
