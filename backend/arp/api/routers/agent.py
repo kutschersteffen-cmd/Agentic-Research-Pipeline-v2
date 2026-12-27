@@ -625,7 +625,7 @@ _READING = {
     "aggregate_holdings": "holdings", "query_facts": "company values", "query_operations": "runs and reviews",
     "query_stewardship": "engagements", "query_voice_ledger": "engagement results", "search_sections": "reports",
     "describe_ontology": "list of stored data", "ontology_context": "list of stored data", "resolve_entities": "company names",
-    "value_company": "company value",
+    "value_company": "company value", "query_company_graph": "group and board",
 }
 _STAGES = {"code": "Calculating…", "documents": "Searching the reports…", "plan": "Drafting the plan…"}
 

@@ -75,7 +75,7 @@ def wire() -> None:
         OperationsSource=data_hub.DataHubOperationsSource(), TransitionSource=transition.RunTransitionSource(),
         StewardshipSource=stewardiq.PostgresStewardshipSource(),
         ThemeSource=rd_lab.RdLabThemeSource(), RelationSource=rd_lab.RdLabRelationSource(),
-        ActionStore=data_hub.PostgresActionStore(),
+        ActionStore=data_hub.PostgresActionStore(), CompanyGraphSource=data_hub.PostgresCompanyGraphSource(),
     )
     data_hub.register_default_action_executors()
     if not _capabilities_registered:
