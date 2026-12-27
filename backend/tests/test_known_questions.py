@@ -110,3 +110,9 @@ def test_portfolios_that_differ_only_in_brackets_go_to_the_model():
     both = [("p1", "DAX (public ETF holdings)"), ("p2", "DAX (internal)"), ("p3", "MSCI World")]
     assert known_questions.route("Top 10 DAX holdings", both) is None
     assert known_questions.route("Top 10 MSCI World holdings", both).args["portfolio_ids"] == ["p3"]
+
+
+def test_a_table_of_groups_says_how_many_companies_it_covers():
+    groups = [{"key": "Industrials", "companies": 38, "median": 5, "total": 190}]
+    found = {**table([("BMW", 5, "2024-12-31")], scope=40), "groups": groups, "grouped_by": "sector", "companies_matching": 38, "companies_with_value": 38}
+    assert sentence("Revenue by sector", {}, found) == "38 of 40 companies have a value and were compared."

@@ -31,7 +31,8 @@ class Fakes:
         self.stored = facts
 
     def list_metrics(self):
-        return [metric("prov:a_sec:revenue", "Revenue"), metric("prov:b_other:revenue", "Revenue"), metric("prov:a_sec:net_income", "Net income")]
+        return [metric("prov:a_sec:revenue", "Revenue"), metric("prov:b_other:revenue", "Revenue"), metric("prov:a_sec:net_income", "Net income"),
+                metric("prov:b_other:net_income", "Net income")]
 
     def overlays(self):
         return []
@@ -167,3 +168,11 @@ def test_a_threshold_does_not_change_how_many_have_a_value(ask):
 def test_a_company_with_one_old_and_one_current_source_is_not_called_old(ask):
     out = ask([*REVENUE, fact(D, "prov:a_sec:revenue", 7, YEAR - 5), fact(D, "prov:b_other:revenue", 9)], columns=[{"metric": "Revenue"}])
     assert "Delta" in names(out) and not any("older than" in n for n in out.notes)
+
+
+def test_a_ratio_takes_both_figures_from_one_source_and_one_currency(ask):
+    margin = [{"metric": "net profit", "divided_by": "revenue"}]
+    profit = fact(A, "prov:b_other:net_income", 20)
+    both = ask([fact(A, "prov:a_sec:revenue", 200), fact(A, "prov:b_other:revenue", 100), profit], columns=margin)
+    assert (both.rows[0]["Net income / Revenue, %"], len(both.rows)) == (20, 1)
+    assert ask([fact(A, "prov:a_sec:revenue", 200, unit="EUR million"), profit], columns=margin).rows == []

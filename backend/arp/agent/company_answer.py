@@ -86,7 +86,7 @@ def sentence(question: str, args: dict[str, Any], result: dict[str, Any]) -> str
     rows, missing = result["rows"], _years_differ(result["rows"][:NAMED_IN_TEXT], german) + _missing(result["companies_without_value"], args, german)
     missing += _other_units(result.get("other_units") or {}, german)
     if result.get("groups") is not None:
-        return None  # the table of the groups is the answer
+        return _compared(result, german) + missing  # the table of the groups is the answer; this says what it covers
     if not rows:
         return " ".join(filter(None, (_compared(result, german) if result["companies_with_value"] else "", missing.strip()))) or None
     said = [f"{r['company']} ({_value(r, column, german)})" for r in rows]

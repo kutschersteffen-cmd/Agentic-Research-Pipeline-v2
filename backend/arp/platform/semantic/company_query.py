@@ -4,6 +4,7 @@ here every company is compared before the cut, on whole-company annual values of
 
 from __future__ import annotations
 
+import re
 import statistics
 from collections import defaultdict
 from dataclasses import dataclass
@@ -34,6 +35,7 @@ from arp.platform.semantic.query_engine import (
 )
 from arp.platform.semantic.trust import DEFAULT_TRUST_FLOOR, ProvenanceEnvelope, TrustFloor
 
+_CURRENCY = re.compile(r"[A-Z]{3}\b")
 NEWEST_WITHIN = timedelta(days=913)  # 2.5 years: a company whose newest value is older does not rank beside current ones
 NAMED_MISSING = 25
 MAX_ROWS = 200
@@ -203,15 +205,12 @@ class _Columns:
         return found
 
     def _first(self, col: CompanyColumn, cid: str, values: dict[tuple[str, str], _Series]) -> _Cell | None:
-        for stored in self.sources[col.metric]:
-            series = values.get((cid, stored), {})
-            if col.divided_by:
-                cell = self._ratio(series, col.divided_by, cid, values)
-            else:
-                cell = self._single(series, col.growth_years, cid)
-            if cell is not None:
-                return cell
-        return None
+        series = [values.get((cid, stored), {}) for stored in self.sources[col.metric]]
+        if col.divided_by:  # both figures from one source if any has both; emissions per revenue need two
+            cells = (self._ratio(s, col.divided_by, cid, values, one_source) for one_source in (True, False) for s in series)
+        else:
+            cells = (self._single(s, col.growth_years, cid) for s in series)
+        return next((c for c in cells if c is not None), None)
 
     def _single(self, series: _Series, growth_years: int | None, cid: str) -> _Cell | None:
         now = self._current(series, cid)
@@ -226,15 +225,17 @@ class _Columns:
             return None
         return _Cell((value / start - 1) * 100, "%", now.period_end)
 
-    def _ratio(self, series: _Series, divisor: str, cid: str, values: dict[tuple[str, str], _Series]) -> _Cell | None:
+    def _ratio(self, series: _Series, divisor: str, cid: str, values: dict[tuple[str, str], _Series], one_source: bool) -> _Cell | None:
         for stored in self.sources[divisor]:
             other = values.get((cid, stored), {})
-            top = self._current({p: f for p, f in series.items() if p in other}, cid)
+            top = self._current({p: f for p, f in series.items() if p in other and (not one_source or f.source == other[p].source)}, cid)
             below = _amount(other[top.period_end]) if top else None
             if not below or below < 0:  # a margin on no revenue, or debt over negative equity, misleads
                 continue
             units = (top.canonical_unit or top.unit, other[top.period_end].canonical_unit or other[top.period_end].unit)
             same = units[0] == units[1]
+            if not same and all(_CURRENCY.match(u or "") for u in units):  # EUR over USD is no margin
+                continue
             return _Cell(_amount(top) / below * (100 if same else 1), "%" if same else f"{units[0]} / {units[1]}", top.period_end)
         return None
 

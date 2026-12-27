@@ -165,7 +165,7 @@ def action_part(ctx: Context, task: str, key: str) -> Part:
     a = _action(task)
     row = _action_task(ctx, a, _company_names([a]))
     facts = [PartFact(label="Proposed by", value=a.proposed_by), PartFact(label=words(a.target_entity_kind.value), value=a.target_entity_id)]
-    changes = [f"{words(k)}: {v}" for k, v in a.payload.items() if isinstance(v, (str, int, float))]
+    changes = [f"{words(k)}: {words(v) if k == 'change' else v}" for k, v in a.payload.items() if isinstance(v, (str, int, float))]
     sections = [Section(title="What changes", lines=changes)] if changes else []
     part = Part(title=row.title, facts=facts, sections=[*sections, Section(title="Why", lines=[a.rationale])], href=row.href,
                 buttons=[Button(verb="approve", label="Approve"), Button(verb="reject", label="Reject")])  # fmt: skip

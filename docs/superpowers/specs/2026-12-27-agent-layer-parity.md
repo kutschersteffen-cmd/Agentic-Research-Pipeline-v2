@@ -6,6 +6,8 @@ Status: built on the feature branch `claude/project-thread-msteo8`, not on `main
 
 Steffen, 2026-12-27: an agent layer on par with Palantir's, that gives answers without mistakes and is faster than the
 agents of Google and Anthropic. It develops the one Ask loop (`2026-12-22-one-ask-loop.md`) further; it replaces nothing.
+That is the aim, not a result: a comparison with those agents needs runs with paid models. What the rows below hold is
+the speed without a model (AC-1) and the checks against wrong figures.
 
 ## What was missing
 
@@ -25,17 +27,20 @@ Read from Palantir's documentation (Agent Studio tools, announcements of Decembe
 
 1. **Company names.** `arp/core/company_names.py` grades how well a typed name fits a registry name. Only a clear best fit
    becomes a company; otherwise ARP asks. A typed legal form counts: "Merck KGaA" is not MERCK & CO INC.
-2. **`query_companies`** (`arp/platform/semantic/company_query.py`): one value per company and figure, always from one
-   source and one fiscal year end, in one unit. It ranks, filters, divides, and computes growth. It says how many
-   companies it covers, which have no value and which cannot be compared. Values older than 2.5 years stay out of rankings.
+2. **`query_companies`** (`arp/platform/semantic/company_query.py`): one value per company and figure. A figure and a
+   growth rate come from one source. A ratio takes both figures of one fiscal year end, from one source if any has both, and never of two currencies. It ranks, filters, divides, and computes growth. It says how many
+   companies it covers, names those without a value when there are at most
+   25, and names those with another unit. Values older than 2.5 years stay out, unless the company or the year was named.
 3. **Figure check** (`arp/agent/answer_check.py`): a sentence whose number no read holds, or that gives one company
-   the figure of another, is left out of the answer. The person sees which numbers were left out.
+   the figure of another, is written again once, else left out. The person
+   sees which numbers were left out. This covers answers written from reads. Calculations keep the check they had: numbers are flagged, not removed.
+   Years, numbers of the question and lengths of lists are not checked.
 4. **Known questions** (`arp/agent/known_questions.py`): a question that consists of nothing but a stored figure, stored
    companies or a portfolio, a year and filler words is answered without a model. One unknown word, and the model gets it.
    The router with regular expressions that slice 2 of one-ask-loop deleted guessed from keywords inside any sentence;
    this one has to account for every word. Switch: `ARP_AGENT_KNOWN_QUESTIONS=false`.
 5. **Changes in the chat** (`arp/agent/proposals.py`): the model fills a form, the person sees it and sends it, a second
-   person approves it in the Inbox. Nothing is written before that. The executor checks company, restriction and the
+   person approves it in the Inbox (only the dev sign-in without a token approves its own). Nothing is written before that. The executor checks company, restriction and the
    replaced value again.
 6. **MCP** (`arp/api/routers/mcp.py`): the read capabilities as tools, for the signed-in user with their rights. Current
    stateless protocol revision 2026-07-28 and the older `initialize` handshake.
@@ -48,33 +53,45 @@ A screen on which people build agents; writes over MCP; other actions than the t
 
 ## Acceptance
 
-Data: the demo pack, unless "Given" says otherwise. `ARP_AGENT_KNOWN_QUESTIONS` is on.
+Data: the demo pack, unless "Given" says otherwise. `ARP_AGENT_KNOWN_QUESTIONS` is on and `ARP_STANDINS_DIR` unset (with
+stand-ins every question goes to the router).
 
 | ID | Given | When | Then (observable, exact) | Checked by |
 |----|-------|------|--------------------------|------------|
-| AC-1 | no model key | "What was BMW's revenue in 2024?" | status `done`, the text holds 153,770 USD million, no model call | golden |
-| AC-2 | no model key | "Which DAX companies have the highest revenue?" | Mercedes-Benz, BMW, Deutsche Telekom in this order; the text says how many of 40 companies have a value | golden |
+| AC-1 | no model key | `arp agent ask-golden --cases tests/golden/ask_known.jsonl --min-pass 6 --budgets` | exits 0: six right answers, 0 model calls, median at most 1.0 s | golden |
+| AC-2 | three companies with 300, 200 and 100 of five in scope | ask for the highest | the three in this order, then "3 of 5 companies have a value and were compared." | unit |
 | AC-3 | SIEMENS N AG and SIEMENS LTD stored | "What is Siemens' revenue?" | no figure; one button per company; a click answers for that company | unit |
 | AC-4 | only MERCK & CO INC stored | a read for "Merck KGaA" | "Which company do you mean", MERCK & CO INC offered | unit |
-| AC-5 | a question with a word outside the known forms | ask it | the model decides, as before | unit |
+| AC-5 | the demo pack | "Why did Apple's revenue fall?" | the model decides: 1 router call | unit |
 | AC-6 | two portfolios that differ only in brackets | "Top 10 DAX holdings" | the model decides | unit |
 | AC-7 | a company with two sources, one older than 2.5 years | rank by the figure | the current value is used and the company is not counted as old | unit |
 | AC-8 | a company whose value is in JPY among USD values | compare them | it is not ranked; the answer names it with its unit | unit |
-| AC-9 | a threshold | rank | `companies_with_value` ignores the threshold, `companies_matching` applies it, the text says both | unit |
+| AC-9 | values 100, 200 and 300 | rank those above 250 | `companies_with_value` 3, `companies_matching` 1, and the text says both | unit |
 | AC-10 | the page of one company | the model asks `query_companies` without companies | every company is compared | unit |
-| AC-11 | reads with RWE 38.2 % and BASF 32.4 % | the model writes "BASF has 38.2 %" | the sentence is missing; 38.2 is listed as left out | unit |
+| AC-11 | reads with RWE 38.2 % and BASF 32.4 % | the model writes "BASF has 38.2 %", and again when asked once more | the sentence is missing; `narrative_unverified` is `[38.2]` | unit |
+| AC-22 | as AC-11 | the second answer is right | it is shown; `narrative_unverified` is `[]` | unit |
 | AC-12 | the disclosure rewrite changes a number | answer | the changed number is left out | unit |
 | AC-13 | an open engagement with RWE | ask to set its next step, press "Send for approval" | one pending action; the engagement is unchanged until another person approves | unit |
 | AC-14 | two engagements of one theme | ask for a change | a button per engagement with its start date; the choice is not asked for again | unit |
 | AC-15 | the next step or its date changed after sending | approve | status `FAILED`, the message names the current value, nothing overwritten | unit |
-| AC-16 | an action that names another company, or a company restricted since | approve | status `FAILED`, nothing written | unit |
+| AC-16 | an action sent to `POST /api/semantic/actions/propose` that names another company than the engagement's | approve | status `FAILED`, nothing written | unit |
+| AC-23 | the company became restricted after the action was sent | approve | status `FAILED`, nothing written | unit |
+| AC-24 | a closed engagement | approve a change to it | status `FAILED`, nothing written | unit |
+| AC-25 | a prepared change | send it twice | one action | unit |
+| AC-26 | revenue from two sources, net income from the second only | net income divided by revenue | both figures of the second source | unit |
+| AC-27 | net income in USD, revenue in EUR | the same | no value | unit |
 | AC-17 | a viewer's token | `tools/list` and `tools/call` over MCP | only reads; a write is an unknown tool | unit |
-| AC-18 | a grouped comparison | "revenue by sector" | a table with companies, median and total per sector, and how many companies it covers, on screen and in the export | unit |
+| AC-18 | a grouped comparison | "revenue by sector" | a table with companies, median and total per sector and the sentence "<n> of <m> companies have a value and were compared.", on screen and in the export | unit |
 | AC-19 | 1440 px dark and 390 px light | ranking, choice, table, groups, change | no overlap, no console error, no failed request | evaluator |
-| AC-21 | the demo pack, approver 1 and approver 2, Agent ARP | approver 1 asks "Set the next step for RWE: call the chair about the capex plan by 15 January 2027", presses "Send for approval"; approver 2 approves it in the Inbox | the chat shows the change, then "Open in the Inbox"; after the approval and a reload, RWE's engagement shows the next step with its date | holdout |
-| AC-20 | a paid model released by the owner | `ask_loop.jsonl` | at least 11 of 12 pass | golden |
+| AC-21 | the demo pack, signed in as `t_approver1`, then `t_approver2`; a model or a stand-in that returns the form; RWE has one open engagement | approver 1 asks "Set the next step for RWE: call the chair about the capex plan by 15 January 2027", presses "Send for approval"; approver 2 approves it in the Inbox | the chat shows the change, then "Open in the Inbox"; after the approval and a reload, RWE's engagement shows the next step with its date | holdout |
+| AC-20 | a paid model released by the owner | `arp agent ask-golden --cases tests/golden/ask_loop.jsonl --min-pass 11 --budgets` | exits 0 (12 cases) | golden |
+| AC-28 | the demo pack | "What is Siemens' revenue?", click SIEMENS N AG, reload, open the chat | 85,116 USD million (2024) before and after the reload | holdout |
+| AC-29 | a question handed to documents or a plan | ask it | the same turn as before this change | unit |
+| AC-30 | the page of one company | the model asks `query_facts` without a company | that company's facts, as before | unit |
 
-Must not change: every other route of `/api/agent/turns`, and `query_facts` for callers that name it.
+Must not change: the hand-offs to documents, plan and code (AC-29) and `query_facts` (AC-30).
+
+Supersedes in `2026-12-22-one-ask-loop.md`: AC-4 (now AC-20) and AC-10 (an invented number now costs a second call and its sentence, AC-11).
 
 ## Changed existing tests
 
