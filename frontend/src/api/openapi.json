@@ -28921,7 +28921,8 @@
        "transition",
        "stewardship",
        "holdings",
-       "sources"
+       "sources",
+       "statements"
       ],
       "title": "Tab",
       "type": "string"
@@ -88093,7 +88094,8 @@
         "transition",
         "stewardship",
         "holdings",
-        "sources"
+        "sources",
+        "statements"
        ],
        "title": "Tab",
        "type": "string"

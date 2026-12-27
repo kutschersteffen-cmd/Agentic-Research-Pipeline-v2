@@ -68,6 +68,12 @@ from arp.schemas.segment_fields import EXTERNAL, GROUP
 
 TREND_METRICS = HEAD_METRICS
 FINANCE_METRICS = ("operating_income", "free_cash_flow", "net_debt")
+# Every key figure SEC company facts have, as the statements print them (spec sec-filings, slice 2)
+STATEMENT_METRICS = (
+    "revenue", "gross_profit", "sga", "rnd", "depreciation", "operating_income", "income_tax", "net_income", "eps_diluted", "diluted_shares",
+    "operating_cash_flow", "capex", "free_cash_flow", "investing_cash_flow", "financing_cash_flow", "dividends", "buybacks", "stock_compensation",
+    "total_assets", "current_assets", "cash", "goodwill", "total_liabilities", "current_liabilities", "long_term_debt", "equity",
+)  # fmt: skip
 TREND_YEARS = 5
 SEGMENT_AXES = ("segment", "operating_segment")  # the breakdowns shown as `By segment`
 RISKS_SHOWN = 10
@@ -232,6 +238,12 @@ def _finances(ctx: Ctx) -> SeriesContent:
     return SeriesContent(years=years, series=_aligned(ctx, picked, years, FINANCE_METRICS))
 
 
+def _statements(ctx: Ctx) -> SeriesContent:
+    picked = _picked(ctx, STATEMENT_METRICS)
+    years = _years(picked)
+    return SeriesContent(years=years, series=_aligned(ctx, picked, years, STATEMENT_METRICS))
+
+
 def _published_segments(session: Session, company_id: UUID) -> SegmentAxis | None:
     """The published `seg_revenue_external` of the latest year, one run per year (`segment_facts`); none when there is none."""
     facts = segment_facts([company_id], session=session)
@@ -337,6 +349,7 @@ def _sources(ctx: Ctx) -> SourcesContent:
 TABS: dict[str, Callable[[Ctx], Content]] = {
     "profile": _profile, "activities": _activities, "trends": _trends, "finances": _finances, "segments": _segments,
     "relations": _relations, "transition": _transition, "stewardship": _stewardship, "holdings": _holdings, "sources": _sources,
+    "statements": _statements,
 }
 
 

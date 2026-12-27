@@ -15,6 +15,13 @@ export const companyListPage = async (f: ListFilters, offset: number) =>
 export const companyLedger = async (ref: string, tab: LedgerTab) =>
   unwrap(await typedApi.GET("/api/companies/{ref}/ledger", { params: { path: { ref }, query: { tab } } }));
 
+export const storedFilings = async (ref: string) =>
+  unwrap(await typedApi.GET("/api/companies/{ref}/sec/filings/stored", { params: { path: { ref } } }));
+
+/** The newest annual report's sections; the text only of the one asked for. */
+export const annualReport = async (ref: string, section?: S["SecReportSection"]["name"]) =>
+  unwrap(await typedApi.GET("/api/companies/{ref}/sec/annual-report", { params: { path: { ref }, query: { section } } }));
+
 export const companyRiskFactors = async (ref: string) =>
   unwrap(await typedApi.GET("/api/companies/{ref}/risk-factors", { params: { path: { ref } } }));
 

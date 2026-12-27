@@ -3,7 +3,7 @@ import { api } from "../../../api/client";
 import { issuerRef } from "../../../lib/transitionWorkbench";
 import { portfoliosQuery } from "../portfolios/queries";
 import type { CompanyDocumentRow, S } from "../../../types";
-import { company360, companyGaps, companyLedger, companyRiskFactors, companyStewardship, issuerDialogue, issuerMeetings, issuerNeeds, warRoom } from "./api";
+import { annualReport, company360, companyGaps, companyLedger, companyRiskFactors, companyStewardship, issuerDialogue, issuerMeetings, issuerNeeds, storedFilings, warRoom } from "./api";
 import type { LedgerTab } from "./ledgerFormat";
 
 const FRESH_MS = 60_000; // a ledger is point-in-time data (the ledger view uses the same)
@@ -34,6 +34,17 @@ export function useHolders(ref: string) {
 /** Every risk factor of the company's newest filing (the ledger's profile tab stops at ten). */
 export const useRiskFactors = (ref: string) =>
   useQuery({ queryKey: ["company-risk-factors", ref], queryFn: () => companyRiskFactors(ref), staleTime: FRESH_MS });
+
+/** Whether SEC knows the company: only then it can have filings. */
+export const secNumberOf = (head: S["LedgerHead"]): string | undefined => head.identifiers.find((i) => i.scheme === "CIK" && !i.valid_to)?.value;
+
+/** The filings with SEC that ARP keeps for the company. */
+export const useStoredFilings = (head: S["LedgerHead"]) =>
+  useQuery({ queryKey: ["sec-filings", head.id], queryFn: () => storedFilings(head.id), staleTime: FRESH_MS, enabled: !!secNumberOf(head) });
+
+/** The newest annual report's sections, with the text of `section`. */
+export const useAnnualReport = (head: S["LedgerHead"], section?: S["SecReportSection"]["name"]) =>
+  useQuery({ queryKey: ["sec-annual-report", head.id, section ?? ""], queryFn: () => annualReport(head.id, section), staleTime: FRESH_MS, enabled: !!secNumberOf(head) });
 
 const stewardiqKey = (name: string, companyId: string | undefined) => ["stewardiq", name, companyId];
 
