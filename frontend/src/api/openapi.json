@@ -12697,6 +12697,27 @@
     "title": "SchemaVersions",
     "type": "object"
    },
+   "SecFigures": {
+    "properties": {
+     "cik": {
+      "title": "Cik",
+      "type": "string"
+     },
+     "figures": {
+      "items": {
+       "$ref": "#/components/schemas/Figure-Output"
+      },
+      "title": "Figures",
+      "type": "array"
+     }
+    },
+    "required": [
+     "cik",
+     "figures"
+    ],
+    "title": "SecFigures",
+    "type": "object"
+   },
    "SecFilings": {
     "properties": {
      "cik": {
@@ -36567,6 +36588,147 @@
      "simulated"
     ],
     "title": "PortfolioSummary",
+    "type": "object"
+   },
+   "Figure-Input": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "value",
+     "label"
+    ],
+    "title": "Figure",
+    "type": "object"
+   },
+   "Figure-Output": {
+    "properties": {
+     "filed_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filed At"
+     },
+     "fiscal_year": {
+      "title": "Fiscal Year",
+      "type": "integer"
+     },
+     "form": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Form"
+     },
+     "inputs": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Inputs",
+      "type": "array"
+     },
+     "metric": {
+      "enum": [
+       "revenue",
+       "operating_income",
+       "net_income",
+       "rnd",
+       "capex",
+       "operating_cash_flow",
+       "free_cash_flow",
+       "total_assets",
+       "equity"
+      ],
+      "title": "Metric",
+      "type": "string"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "period_start": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period Start"
+     },
+     "status": {
+      "enum": [
+       "found",
+       "not_reported",
+       "contradictory"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "tag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tag"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "metric",
+     "fiscal_year",
+     "period_end",
+     "unit",
+     "status"
+    ],
+    "title": "Figure",
     "type": "object"
    },
    "AcceptPoints": {
@@ -67753,7 +67915,7 @@
      },
      "figures": {
       "items": {
-       "$ref": "#/components/schemas/Figure"
+       "$ref": "#/components/schemas/Figure-Input"
       },
       "maxItems": 2,
       "title": "Figures",
@@ -75830,24 +75992,6 @@
      "weight"
     ],
     "title": "WeightedNode",
-    "type": "object"
-   },
-   "Figure": {
-    "properties": {
-     "label": {
-      "title": "Label",
-      "type": "string"
-     },
-     "value": {
-      "title": "Value",
-      "type": "string"
-     }
-    },
-    "required": [
-     "value",
-     "label"
-    ],
-    "title": "Figure",
     "type": "object"
    },
    "NextAction": {
@@ -87768,6 +87912,100 @@
      }
     },
     "summary": "Get Company Risk Factors",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/sec/figures": {
+   "get": {
+    "description": "The company's key figures from its reports, in the reported currency, newest period first; an empty one says why.",
+    "operationId": "get_sec_figures_api_companies__ref__sec_figures_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "metric",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "enum": [
+         "revenue",
+         "operating_income",
+         "net_income",
+         "rnd",
+         "capex",
+         "operating_cash_flow",
+         "free_cash_flow",
+         "total_assets",
+         "equity"
+        ],
+        "type": "string"
+       },
+       "title": "Metric",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "integer"
+       },
+       "title": "Year",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "period",
+      "required": false,
+      "schema": {
+       "default": "annual",
+       "enum": [
+        "annual",
+        "quarter"
+       ],
+       "title": "Period",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SecFigures"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Sec Figures",
     "tags": [
      "companies"
     ]

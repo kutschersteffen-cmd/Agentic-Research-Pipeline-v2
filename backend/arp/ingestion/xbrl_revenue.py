@@ -17,7 +17,8 @@ _OTHER_INCOME_TAGS = ("InterestIncomeExpenseNet", "PremiumsEarnedNet", "Operatin
 # Pairs of the income statement that add up to total revenue.
 _SUMS = (("CostsAndExpenses", "OperatingIncomeLoss"), ("OperatingExpenses", "OperatingIncomeLoss"),
          ("CostOfRevenue", "GrossProfit"), ("CostOfGoodsAndServicesSold", "GrossProfit"))
-_ALL_TAGS = tuple(dict.fromkeys((*REVENUE_TOTAL_TAGS, *_OTHER_INCOME_TAGS, *(t for pair in _SUMS for t in pair))))
+# Every tag `total_tag` looks at.
+REVENUE_RULE_TAGS = tuple(dict.fromkeys((*REVENUE_TOTAL_TAGS, *_OTHER_INCOME_TAGS, *(t for pair in _SUMS for t in pair))))
 
 
 def total_tag(values: dict[str, float]) -> str | None:
@@ -47,11 +48,11 @@ def _adds_up(revenue: float, values: dict[str, float]) -> bool:
 
 def annual_revenue(facts_json: dict, fiscal_year: int) -> XbrlFact | None:
     """Total revenue of the full year that ends in `fiscal_year`, from the annual reports."""
-    facts = {t: f for t in _ALL_TAGS if (f := XbrlFactSource.fact_for_tags(facts_json, [t], fiscal_year=fiscal_year))}
+    facts = {t: f for t in REVENUE_RULE_TAGS if (f := XbrlFactSource.fact_for_tags(facts_json, [t], fiscal_year=fiscal_year))}
     return facts.get(total_tag({t: f.value for t, f in facts.items()}) or "")
 
 
 def quarter_revenue(facts_json: dict, quarter_end: str) -> tuple[float, float | None] | None:
     """(total revenue of the three months ending `quarter_end`, the same three months a year earlier)."""
-    pairs = {t: p for t in _ALL_TAGS if (p := XbrlFactSource.quarter_facts(facts_json, [t], quarter_end=quarter_end))}
+    pairs = {t: p for t in REVENUE_RULE_TAGS if (p := XbrlFactSource.quarter_facts(facts_json, [t], quarter_end=quarter_end))}
     return pairs.get(total_tag({t: now for t, (now, _) in pairs.items()}) or "")

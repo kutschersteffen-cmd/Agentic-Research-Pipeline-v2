@@ -2632,6 +2632,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ref}/sec/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sec Figures
+         * @description The company's key figures from its reports, in the reported currency, newest period first; an empty one says why.
+         */
+        get: operations["get_sec_figures_api_companies__ref__sec_figures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{ref}/sec/filings": {
         parameters: {
             query?: never;
@@ -20882,6 +20902,13 @@ export interface components {
             /** Versions */
             versions: components["schemas"]["SchemaVersion"][];
         };
+        /** SecFigures */
+        SecFigures: {
+            /** Cik */
+            cik: string;
+            /** Figures */
+            figures: components["schemas"]["Figure-Output"][];
+        };
         /** SecFilings */
         SecFilings: {
             /** Cik */
@@ -28307,6 +28334,49 @@ export interface components {
             waci: number | null;
             /** Waci Coverage */
             waci_coverage: number | null;
+        };
+        /** Figure */
+        "Figure-Input": {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** Figure */
+        "Figure-Output": {
+            /** Filed At */
+            filed_at?: string | null;
+            /** Fiscal Year */
+            fiscal_year: number;
+            /** Form */
+            form?: string | null;
+            /**
+             * Inputs
+             * @default []
+             */
+            inputs: string[];
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "revenue" | "operating_income" | "net_income" | "rnd" | "capex" | "operating_cash_flow" | "free_cash_flow" | "total_assets" | "equity";
+            /** Period End */
+            period_end: string;
+            /** Period Start */
+            period_start?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "found" | "not_reported" | "contradictory";
+            /** Tag */
+            tag?: string | null;
+            /** Unit */
+            unit: string;
+            /** Url */
+            url?: string | null;
+            /** Value */
+            value?: number | null;
         };
         /** AcceptPoints */
         AcceptPoints: {
@@ -39455,7 +39525,7 @@ export interface components {
             /** Closing */
             closing?: components["schemas"]["NextAction"][];
             /** Figures */
-            figures?: components["schemas"]["Figure"][];
+            figures?: components["schemas"]["Figure-Input"][];
             /** Sections */
             sections?: components["schemas"]["SectionPlan"][];
             /** Slides */
@@ -42524,13 +42594,6 @@ export interface components {
             sector: string;
             /** Weight */
             weight: number;
-        };
-        /** Figure */
-        Figure: {
-            /** Label */
-            label: string;
-            /** Value */
-            value: string;
         };
         /** NextAction */
         NextAction: {
@@ -48967,6 +49030,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompanyRiskFactors"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sec_figures_api_companies__ref__sec_figures_get: {
+        parameters: {
+            query?: {
+                metric?: ("revenue" | "operating_income" | "net_income" | "rnd" | "capex" | "operating_cash_flow" | "free_cash_flow" | "total_assets" | "equity")[];
+                year?: number[];
+                period?: "annual" | "quarter";
+            };
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecFigures"];
                 };
             };
             /** @description Validation Error */
