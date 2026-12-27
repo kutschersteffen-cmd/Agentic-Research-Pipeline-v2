@@ -19,7 +19,7 @@ LIST = {"portfolio_id": "P", "as_of_date": DAY}
 
 
 def _as(user: str, role: str) -> None:
-    app.dependency_overrides[current_user] = lambda: Principal(user_id=user, name=user, role=role)
+    app.dependency_overrides[current_user] = lambda: Principal(user_id=user, name=user, role=role, roles=["holdings_reader"])
 
 
 def _bond(client) -> str:

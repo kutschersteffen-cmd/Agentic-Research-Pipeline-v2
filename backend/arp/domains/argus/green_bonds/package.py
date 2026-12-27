@@ -27,7 +27,7 @@ Currency = Annotated[str, Field(pattern=r"^[A-Z]{3}$")]
 
 
 class _Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, allow_inf_nan=False)
 
 
 class BondEntry(_Strict):
@@ -75,7 +75,7 @@ class FigureEntry(_Strict):
     category: str | None = None
     region: str | None = None
     whole_project: bool | None = None
-    financing_share: float | None = Field(default=None, ge=0, le=1)
+    financing_share: float | None = Field(default=None, gt=0, le=1)
     allocated_amount: float | None = None
     reference_amount: float | None = Field(default=None, gt=0)
     reference_currency: Currency | None = None

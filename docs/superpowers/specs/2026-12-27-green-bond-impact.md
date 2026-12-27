@@ -10,14 +10,15 @@ For the green bonds of a portfolio on a date, ARP says what the issuers report a
 
 ## Decisions
 
-1. **Pro rata.** A bond takes the part of a reported figure that its nominal is of the amount the report relates to. This holds for reports on one bond, on an issue year and on all green bonds of an issuer. Together the bonds of a report get at most the whole figure.
+1. **Pro rata.** A bond takes the part of a reported figure that its nominal is of the amount the report relates to. This holds for reports on one bond, on an issue year and on all green bonds of an issuer. Together the bonds of a report get at most the whole figure; where ARP has no exchange rate for one of them, the figure is marked as doubtful.
 2. **Older bonds do not count.** A report that covers only earlier bonds of the issuer gives a newer bond no figure.
 3. **Never an invented value.** A missing figure is a state with its reason, never zero and never estimated from money. Every figure that ARP keeps out names a rule of the rulebook (`rulebook.py`); one that a person left out keeps the person's reason.
-4. **Versions, not changes.** A corrected figure is a new version. A stored list is never changed. A saved result keeps its inputs.
+4. **Versions, not changes.** A corrected figure is a new version. What a person decided about a figure in ARP stands when the same package comes in again, and gives way when the package itself brings something new. A stored list is never changed. A saved result keeps its inputs.
 5. **The conservative estimate only lowers.** It stands beside the reported total and is never above it.
-6. **People release.** 95 % of the avoided tonnes, every assignment of a counted report to its bond, every figure and quote the report shows of the ten largest positions, and kind and date of every counted document are confirmed first. Another person than the one who saved the result releases it.
+6. **People release.** Confirmed first are: 95 % of the avoided tonnes, a tonne only together with the statements about its figure (stage, financed part, country); every assignment of a counted report to its bond; every figure, use, region and quote of the ten largest positions; 95 % of each sum the report shows over all bonds (uses, regions, EU Taxonomy, every other measure); kind and date of every counted document. A result whose list, reports or figures have changed since it was saved is not released. Another person than the one who saved the result releases it.
 7. **The report invents nothing.** It holds only what the saved result, its inputs and the rules hold. The same saved result gives the same file, byte for byte. So a draft names only what was open when the result was saved. The report of a released result is stored at the release and never changes, also when ARP changes.
-8. **No data in the repository.** Lists, figures, quotes and report files come in as a package. Tests use invented data.
+8. **Holdings need the right.** Every path below `/api/argus/green-bonds` answers 403 without the grant `holdings_reader`; the project then shows the pages it had before lists existed.
+9. **No data in the repository.** Lists, figures, quotes and report files come in as a package. Tests use invented data.
 
 ## Parts
 
@@ -32,21 +33,22 @@ For the green bonds of a portfolio on a date, ARP says what the issuers report a
 Package A, invented. `A(1,000)` below means this file:
 
 ```json
-{"bonds": [{"isin": "US0378331005", "name": "Alpha 2030", "issuer": "Alpha", "currency": "EUR", "coupon_pct": 4, "issue_size": 100000000}],
- "pools": [{"pool_id": "alpha-1", "issuer": "Alpha", "name": "Alpha report", "level": "bond", "bonds": [{"isin": "US0378331005", "relation": "covers"}]}],
+{"bonds": [{"isin": "XS9990000010", "name": "Alpha 2030", "issuer": "Alpha", "currency": "EUR", "coupon_pct": 4, "issue_size": 100000000}],
+ "pools": [{"pool_id": "alpha-1", "issuer": "Alpha", "name": "Alpha report", "level": "bond", "bonds": [{"isin": "XS9990000010", "relation": "covers"}]}],
  "figures": [{"ref": "alpha-1-1", "pool_id": "alpha-1", "field": "ghg_avoided", "value": 1000, "unit": "tCO2e", "yearly": true, "whole_project": false,
    "allocated_amount": 100000000, "reference_amount": 100000000, "reference_currency": "EUR", "document": "alpha.pdf", "page": 7, "quote": "1,000 t"}],
  "documents": [],
  "lists": [{"portfolio_id": "P", "portfolio": "Fund P", "as_of_date": "2026-06-30", "volume_eur": 20000000,
-   "positions": [{"isin": "US0378331005", "nominal": 10000000, "market_value_eur": 10000000}]}]}
+   "positions": [{"isin": "XS9990000010", "nominal": 10000000, "market_value_eur": 10000000}]}]}
 ```
 
 - Every part may be left out. A row that shares its database with others uses its own `portfolio_id`, `pool_id`, `ref` and issuer.
+- All users of the rows below have the grant `holdings_reader` unless a row says otherwise: in the browser stack these are `t_monitor1` (analyst), `t_approver1` and `t_approver2`. `t_analyst1` has it not.
 - Import: `arp green-bonds import <file>`. With sign-in on, the command needs `ARP_CLI_TOKEN` of an analyst.
 - "The impact" is `GET /api/argus/green-bonds/impact?portfolio_id=P&as_of_date=2026-06-30`. Other paths below start with `/api/argus/green-bonds` too. A bond's `security_id` is in the impact.
 - `POST /calculations` takes `{"portfolio_id": "P", "as_of_date": "2026-06-30"}` and answers `calculation_id`. `GET /figures?portfolio_id=P&as_of_date=2026-06-30` lists figures with their `figure_id`; `POST /figures/{figure_id}/check` with `{}` confirms one. `POST /bonds/{security_id}/reports/{pool_id}/confirm` confirms an assignment.
 - `POST /lists` is a form: `portfolio`, `portfolio_id`, `as_of_date`, `volume_eur`, `file`. The CSV has the header `ISIN;Name;Issuer;Currency;Nominal;Market value EUR`.
-- "Everything confirmed" means: the figure and the assignment confirmed, `{"documents": [{"document": "alpha.pdf", "kind": "report", "dated": "2026-04"}]}` imported, and only then the result saved.
+- "Everything confirmed" means: every figure of `GET /figures` and the assignment confirmed, `{"documents": [{"document": "alpha.pdf", "kind": "report", "dated": "2026-04"}]}` imported, and only then the result saved. A result saved before a change of its list, reports or figures cannot be released any more.
 
 ## Out of scope
 
@@ -70,10 +72,10 @@ Impact of bonds without a figure, carbon accounting of the issuers, a scheduled 
 | AC-12 | A with `whole_project` true | the impact | total 0; `derived` has one line with `kind` `upper_limit` and `amount` 100 | holdout |
 | AC-13 | AC-12 | `GET /bonds/{security_id}` | the figure's `rule.number` is 3 | holdout |
 | AC-14 | A without figures | the impact | total 0; the bond's `state` is `not_reported` | holdout |
-| AC-15 | A stored | `POST /lists` for 2026-12-31, volume 30,000,000: Alpha with nominal and value 20,000,000, a new bond Beta (US5949181045, EUR) with 5,000,000 | 201; `new_bonds` is 1 | holdout |
+| AC-15 | A stored | `POST /lists` for 2026-12-31, volume 30,000,000: Alpha with nominal and value 20,000,000, a new bond Beta (XS9990000028, EUR) with 5,000,000 | 201; `new_bonds` is 1 | holdout |
 | AC-16 | AC-15 | the impact on 2026-12-31 | 200 | holdout |
 | AC-17 | AC-15 | `GET /changes?portfolio_id=P&before=2026-06-30&after=2026-12-31` | Alpha is `changed` with `avoided_after` 200; Beta is `new` with `state` `not_read` | holdout |
-| AC-18 | A stored | `POST /lists` with the ISIN US0378331006 | 422; `detail` has `wrong check digit` | holdout |
+| AC-18 | A stored | `POST /lists` with the ISIN XS9990000011 | 422; `detail` has `wrong check digit` | holdout |
 | AC-19 | A saved as a result, then the figure corrected to 2,000 | `GET /calculations/{id}` | `same_again` true and `avoided` 100 | holdout |
 | AC-20 | A saved, nothing confirmed | `GET /calculations/{id}/release` | `missing` has four entries; the first has `95 % are needed` | holdout |
 | AC-21 | AC-20 | an approver who did not save it: `POST /calculations/{id}/release` | 422 | holdout |
@@ -104,6 +106,17 @@ Impact of bonds without a figure, carbon accounting of the issuers, a scheduled 
 | AC-46 | a database at revision 0049 with data | `arp db upgrade`, twice | revision `0051_green_bond_sign_off`; the second run changes nothing | unit |
 | AC-47 | the golden sets of today | `arp golden-set run` | exit code 0 | golden |
 
+| AC-53 | everything confirmed and saved, then A imported with 2,000 t | another approver: `POST .../release` | 422; `detail` has `changed since this result was saved` | holdout |
+| AC-54 | A stored, a person answered the figure with `{"value": 500}` | import A(1,000) again | `0 figures`; the impact stays 50 | holdout |
+| AC-55 | AC-54 | import A with 700 | the impact is 70; the figure is unconfirmed | holdout |
+| AC-56 | A with `value` `NaN` (or `Infinity`) | import | exit code 1; nothing is stored | holdout |
+| AC-57 | A stored | `POST /lists` with `volume_eur` `nan` | 422 | holdout |
+| AC-58 | an analyst without `holdings_reader` | `GET /portfolios`, the impact, `GET /figures` | 403 each | holdout |
+| AC-59 | A plus `use_of_proceeds` (category `Green Building`, 100,000,000 EUR), the CO2 figure, assignment and document confirmed, saved | `GET /calculations/{id}/release` | `missing` has one entry; it starts with `Nobody has compared 1 of 2` | holdout |
+| AC-60 | A plus an `impact_stage` `realised` whose `category` is `alpha-1-1`; only the CO2 figure confirmed, saved | `GET /calculations/{id}/release` | the first entry has `confirmed 0 %` | holdout |
+| AC-61 | A stored in EUR | import A with `currency` `USD` for the same ISIN | exit code 1; the message has `ARP holds the bond` | holdout |
+| AC-62 | a user without `holdings_reader` | `#/argus/projects/green-bonds` | the overview of `argus-project-screens`, with the line `Lists of bonds show holdings` | evaluator |
+
 State rules, in `backend/tests/state_models/test_green_bond_results.py`; each holds after any sequence of correcting, assigning, confirming, saving and releasing:
 
 | ID | Given | When | Then (observable, exact) | Checked by |
@@ -113,5 +126,6 @@ State rules, in `backend/tests/state_models/test_green_bond_results.py`; each ho
 | AC-50 | a stored version of a figure | any sequence | G3: its value never changes | unit |
 | AC-51 | a confirmed assignment | the report is assigned to the bond in another way | G4: the assignment is not confirmed any more | unit |
 | AC-52 | a saved result | any sequence but its own release | G5: its report stays the same file | unit |
+| AC-63 | a saved result | any sequence | G6: it is never released after its figures or reports have changed | unit |
 
 Must not change: the rows of `argus-project-screens` (AC-45) and of the golden sets (AC-47).

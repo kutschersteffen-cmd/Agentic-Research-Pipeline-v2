@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 from calendar import month_abbr
 from collections import Counter, defaultdict
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -52,9 +53,9 @@ STATES: dict[BondState, tuple[str, str, str, int | None]] = {
     "older_bond_only": ("older", "Earlier bonds only", "The issuer has reported on earlier bonds, but not on this one", 11),
     "not_accessible": ("closed", "Not accessible", "Nobody could open the report, so nothing is known about its content", None),
     "not_found": ("none", "None found", "The search found no report on the bond", None),
-    "not_read": ("none", "Not read yet", "Nobody has looked for a report on the bond yet", None),
+    "not_read": ("unread", "Not read yet", "Nobody has looked for a report on the bond yet", None),
 }
-GROUPS = {"covers": "Covers the bond", "older": "Earlier bonds only", "closed": "Not accessible", "none": "None found"}
+GROUPS = {"covers": "Covers the bond", "older": "Earlier bonds only", "closed": "Not accessible", "none": "None found", "unread": "Not looked for yet"}
 GIVEN = {
     "re_capacity": "renewable capacity", "re_generation": "renewable energy", "energy_savings": "energy saved", "absolute_emissions_t": "emissions of the projects", "certified_area_m2": "certified floor area",
     "homes_financed": "homes", "network_km": "length of networks", "land_hectares": "land area", "ev_financed": "electric vehicles", "material_recycled_t": "material recycled", "households_supplied": "households supplied",
@@ -88,9 +89,10 @@ def investor_report(saved: CheckedCalculation, inputs: dict, missing: list[str])
         example=_example(data, standard.method), places=(places := _places(data, standard.method)), highest=max((max(p["used"], *(p["factors"] or (0,))) for p in places), default=1), css=(SOURCES / "report.css").read_text(encoding="utf-8"), fonts=_fonts())
 
 
+@cache  # reading the page once is enough: it is part of the code
 def _page() -> Environment:
     page = Environment(loader=FileSystemLoader(SOURCES), autoescape=True, undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
-    page.filters |= {"n": lambda x, digits=0: f"{x:,.{digits}f}", "pct": lambda x, digits=1: f"{100 * x:.{digits}f}\u00a0%", "month": _month, "day": _day, "use": _use, "short": lambda name: name if len(name) <= 30 else f"{name[:29].rstrip()}…", "zip_with": lambda names, values: list(zip(names, values, strict=True))}
+    page.filters |= {"n": lambda x, digits=0: f"{x:,.{digits}f}", "less": lambda x: f"−{x:,.0f}" if round(x) else "0", "pct": lambda x, digits=1: f"{100 * x:.{digits}f}\u00a0%", "month": _month, "day": _day, "use": _use, "short": lambda name: name if len(name) <= 26 else f"{name[:24].rstrip()}…", "zip_with": lambda names, values: list(zip(names, values, strict=True))}
     return page
 
 

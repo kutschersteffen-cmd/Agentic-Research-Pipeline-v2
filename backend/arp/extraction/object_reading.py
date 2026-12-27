@@ -4,7 +4,6 @@ and the answer, a list of objects with their facts. What the facts become is in 
 from __future__ import annotations
 
 import asyncio
-import itertools
 import logging
 from dataclasses import dataclass
 
@@ -159,7 +158,7 @@ async def read_objects(
     question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[ObjectReading] = ObjectReading,
 ) -> Reading:
     """One reading of the evidence, in parts when it is long: a model skips lines when it reads a whole annual report at once."""
-    parts = await asyncio.gather(*(_read_part(question, list(part), llm, answer) for part in itertools.batched(evidence, MAX_BLOCKS)))
+    parts = await asyncio.gather(*(_read_part(question, evidence[i:i + MAX_BLOCKS], llm, answer) for i in range(0, len(evidence), MAX_BLOCKS)))
     return Reading([o for p in parts for o in p.objects], [u for p in parts for u in p.usages], failed=sum(p.failed for p in parts))
 
 

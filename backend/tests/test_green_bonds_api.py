@@ -18,7 +18,7 @@ from arp.domains.argus.projects.store import Conflict, Invalid
 from tests.test_argus_projects_api import _company, client, run_store, settings  # noqa: F401 - fixtures
 
 API = "/api/argus/green-bonds"
-ALPHA, BETA = "US0378331005", "US5949181045"
+ALPHA, BETA = "XS9990000010", "XS9990000028"
 DAY, NEXT_DAY = "2026-06-30", "2026-12-31"
 
 
@@ -170,7 +170,7 @@ def test_an_uploaded_list_adds_new_bonds_and_shows_the_changes(client):
 
 def test_a_wrong_file_or_an_unknown_day_says_so(client):
     service.import_package(_package(), "ana")
-    assert "wrong check digit" in _upload(client, "US0378331006;A;A;EUR;1;1\n").json()["detail"]
+    assert "wrong check digit" in _upload(client, "XS9990000011;A;A;EUR;1;1\n").json()["detail"]
     assert "nominal" in _upload(client, f"{ALPHA};A;A;EUR;1,5;1\n").json()["detail"], "1,5 could mean 1.5 or 15"
     assert "worth more than the whole portfolio" in _upload(client, f"{ALPHA};A;A;EUR;31000000;31000000\n").json()["detail"]
     assert client.get(f"{API}/impact", params={"portfolio_id": "P", "as_of_date": "2020-01-01"}).status_code == 404

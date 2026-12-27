@@ -61,7 +61,7 @@ const toCheck = (over: Partial<FigureToCheck>): FigureToCheck => ({ ...figure({}
 const FIGURES = { confirmed: 0, total: 400, figures: [toCheck({ doubt: "0.003 t of CO2 for each MWh" }), toCheck({ figure_id: 2, ref: "f2", field: "re_generation", value: 5000, unit: "MWh", held_part: 500 }),
   toCheck({ figure_id: 3, ref: "f3", document: "beta.pdf", page: 2, issuer: "Beta", held_part: 300, quote: "3,000 t" })] };
 
-interface World { figures: { figures: FigureToCheck[]; confirmed: number; total: number }; checked: { id: string; body: unknown }[]; lists: unknown; listsStatus?: number; sameAgain: boolean; missing: string[]; boxes: (address: string) => PageBox[]; calls: { method: string; path: string }[] }
+interface World { grants?: string[]; figures: { figures: FigureToCheck[]; confirmed: number; total: number }; checked: { id: string; body: unknown }[]; lists: unknown; listsStatus?: number; sameAgain: boolean; missing: string[]; boxes: (address: string) => PageBox[]; calls: { method: string; path: string }[] }
 
 function open(page: string, over: Partial<World> = {}): World {
   const w: World = { lists: { portfolios: LISTS }, sameAgain: true, missing: ["A person has confirmed 0 %"], boxes: () => [], calls: [], figures: FIGURES, checked: [], ...over };
@@ -71,7 +71,7 @@ function open(page: string, over: Partial<World> = {}): World {
     const path = new URL(req ? req.url : String(input), "http://x").pathname;
     const method = (req?.method ?? init?.method ?? "GET").toUpperCase();
     w.calls.push({ method, path });
-    if (path === "/api/me") return json({ user_id: "u1", role: "analyst", name: "Alice" });
+    if (path === "/api/me") return json({ user_id: "u1", role: "analyst", name: "Alice", roles: w.grants ?? ["holdings_reader"] });
     if (path === "/api/argus/projects") return json({ projects: [{ project_id: "green-bonds", name: "Green Bonds", runs: 0, open_review: 0, companies: 0, covered: 0, rev: 1 }] });
     if (path === P) return json(project);
     if (path === `${G}/portfolios`) return json(w.lists, w.listsStatus);
@@ -110,6 +110,15 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.location.hash = "";
+});
+
+describe("a user without access to holdings", () => {
+  it("sees the pages from before lists existed, is told why, and nothing asks for a list", async () => {
+    const w = open("", { grants: [] });
+    expect(await screen.findByText(/Lists of bonds show holdings/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add a list of bonds" })).toBeNull();
+    expect(w.calls.some((c) => c.path.startsWith(`${G}/impact`))).toBe(false);
+  });
 });
 
 describe("check figures", () => {
@@ -195,6 +204,20 @@ describe("check figures", () => {
     expect(screen.queryByLabelText(/^Number on the page/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Right/ }));
     await waitFor(() => expect(w.checked).toEqual([{ id: "1", body: {} }]));
+  });
+
+  it("shows what a statement says, which figure it is about and its sentence, and takes no other number", async () => {
+    const stage = toCheck({ figure_id: 5, ref: "f5", field: "impact_stage", category: "f1", value: 60, value_text: "realised", unit: "pct", held_part: 0, quote: "in operation since 2024", label: "Measured output" });
+    const use = toCheck({ figure_id: 6, ref: "f6", field: "use_of_proceeds", category: "Green Building", value: 40, unit: "pct", held_part: 0, quote: "40 %" });
+    const w = open("results?view=check&page=alpha.pdf%3A7", { figures: { ...FIGURES, figures: [toCheck({ label: "Wind", confirmed_by: "ben" }), stage, use] } });
+    const row = (await screen.findByText("“in operation since 2024”")).closest("li")!;
+    expect(row.textContent).toContain("How far it has happened");
+    expect(row.textContent).toContain("Realised, 60 % · Avoided CO₂, Wind · Measured output");
+    expect(row.textContent).not.toContain("for one year");
+    expect(within(row).queryByRole("button", { name: /Other number/ })).toBeNull();
+    fireEvent.click(within(row).getByRole("button", { name: /Right/ }));
+    await waitFor(() => expect(w.checked).toEqual([{ id: "5", body: {} }]));
+    expect(screen.getByText("Green Building").closest("li")!.textContent).toContain("40 %");
   });
 
   it("can be left where scrolling answers with a promise, as in new browsers", async () => {

@@ -34,14 +34,3 @@ def largest(data: CalculationInput) -> list[Position]:
 def report_of(position: Position) -> BondPool | None:
     """The report that covers the bond, else one about an older bond."""
     return min(position.pools, key=lambda link: link.relation != "covers", default=None)
-
-
-def quoted(data: CalculationInput) -> list[tuple[Position, Pool, Figure]]:
-    """Every figure and sentence the investor report takes from a report of the largest positions, once, with the largest position it is quoted for."""
-    found: dict[str, tuple[Position, Pool, Figure]] = {}
-    for position in largest(data):
-        if link := report_of(position):
-            pool = data.pools[link.pool_id]
-            for f in [*measured_of(pool, data), *statements_of(pool)]:
-                found.setdefault(f.ref, (position, pool, f))
-    return list(found.values())

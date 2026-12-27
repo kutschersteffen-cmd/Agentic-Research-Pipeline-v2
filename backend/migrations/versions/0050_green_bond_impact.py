@@ -102,6 +102,7 @@ def _figures_table() -> None:
         sa.Column("document_url", sa.Text),
         sa.Column("page", sa.Integer, nullable=False),
         sa.Column("quote", sa.Text, nullable=False),
+        sa.Column("changed_in_arp", sa.Boolean, nullable=False, server_default=sa.text("false")),
         sa.Column("added_by", sa.Text, nullable=False),
         _now("added_at"),
         sa.UniqueConstraint("ref", "version", name="uq_impact_figures_ref_version"),

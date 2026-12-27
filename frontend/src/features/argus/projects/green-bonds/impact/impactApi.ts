@@ -81,7 +81,7 @@ export const reportUrl = (document: string) => `${API_BASE}/api/argus/green-bond
 export const impactKey = ["argus", "green-bonds"] as const;
 const own = (...key: string[]) => [...impactKey, ...key];
 
-export const usePortfolios = () => useQuery({ queryKey: own("portfolios"), queryFn: get.portfolios });
+export const usePortfolios = (enabled: boolean) => useQuery({ queryKey: own("portfolios"), queryFn: get.portfolios, enabled });
 export const useImpact = (portfolio: string, day: string) => useQuery({ queryKey: own("impact", portfolio, day), queryFn: () => get.impact(portfolio, day) });
 export const useSums = (portfolio: string, day: string) => useQuery({ queryKey: own("sums", portfolio, day), queryFn: () => get.sums(portfolio, day) });
 export const useGoals = (portfolio: string, day: string) => useQuery({ queryKey: own("goals", portfolio, day), queryFn: () => get.goals(portfolio, day) });

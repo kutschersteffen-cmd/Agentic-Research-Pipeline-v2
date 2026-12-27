@@ -23,7 +23,6 @@ from arp.domains.argus.green_bonds.bond_checks import BondCheck, ChecksOfList
 from arp.domains.argus.green_bonds.calculation import calculate, not_counted
 from arp.domains.argus.green_bonds.checks import doubts
 from arp.domains.argus.green_bonds.comparison import ListComparison, compare
-from arp.domains.argus.green_bonds.estimate import FullResult
 from arp.domains.argus.green_bonds.exclusions import Exclusions
 from arp.domains.argus.green_bonds.financed_share import said, share_open
 from arp.domains.argus.green_bonds.from_reading import HeldBond, package_of
@@ -123,7 +122,7 @@ class NewList(BaseModel):
 class FigureCheck(BaseModel):
     """What a person saw on the page of the report."""
 
-    value: float | None = Field(default=None, description="The number the page gives, when it is another one.")
+    value: float | None = Field(default=None, allow_inf_nan=False, description="The number the page gives, when it is another one.")
     wrong: str | None = Field(default=None, min_length=3, max_length=500, description="Why the figure must not count.")
 
 
@@ -234,9 +233,8 @@ def bond(security_id: str) -> BondDetail:
             .where(HoldingModel.kind == "portfolio", HoldingModel.security_id == security_id)
             .order_by(HoldingModel.as_of_date.desc(), PortfolioModel.name)).all()
         links, pools = reading.pools_of(session, [security_id])
-        needed = {f.reference_currency for p in pools.values() for f in p.figures if f.reference_currency}
         day, stated = (held[0][0].as_of_date, held[0][2]) if held else (date.today().isoformat(), {})
-        rates = reading.with_average_rates(stated, needed, int(day[:4]))
+        rates = reading.with_average_rates(stated, reading.currencies_of(pools), int(day[:4]))
         own, confirmed = links.get(security_id, []), {link.pool.pool_id: link.confirmed_by for link in sign_off.links_of(session, pools, [security_id]).get(security_id, [])}
         checked, found = sign_off.checks_of_bond(session, security_id, pools, int(day[:4]))
         return BondDetail(
@@ -348,7 +346,7 @@ def decide_find(find_id: int, decision: report_search.Decision, by: str) -> None
 
 def calculation_package(calculation_id: uuid.UUID) -> bytes:
     with transaction() as session:
-        return audit_package(reading.checked_calculation(session, calculation_id), session.get_one(ImpactCalculation, calculation_id).inputs)
+        return audit_package(reading.as_saved(session, calculation_id), session.get_one(ImpactCalculation, calculation_id).inputs)
 
 
 def calculation_report(calculation_id: uuid.UUID) -> str:
@@ -365,6 +363,5 @@ def _reports(session: Session) -> JsonDocumentRepo:
 
 
 def _make_report(session: Session, calculation_id: uuid.UUID) -> str:
-    saved, row = reading.checked_calculation(session, calculation_id), session.get_one(ImpactCalculation, calculation_id)
-    saved.result.derived = FullResult.model_validate(row.result).derived if row.result.get("estimates") else []  # as saved, not by today's rules
+    saved, row = reading.as_saved(session, calculation_id), session.get_one(ImpactCalculation, calculation_id)
     return investor_report(saved, row.inputs, [] if saved.released_by else sign_off.missing_in_saved(saved.result, CalculationInput.model_validate(row.inputs)))

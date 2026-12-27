@@ -24,7 +24,8 @@ from arp.db.models import Company
 from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
 from arp.domains.argus.green_bonds.calculation import calculate
 from arp.domains.argus.green_bonds.estimate import FullResult, full_result
-from arp.domains.argus.green_bonds.model import BondPool, CalculationInput, Figure, Pool, Position, Rules
+from arp.domains.argus.green_bonds.model import MEASURES, BondPool, CalculationInput, Figure, Pool, Position, Rules
+from arp.domains.argus.green_bonds.rulebook import WRONG
 from arp.domains.argus.projects.sources import bond_issuers
 from arp.domains.argus.projects.store import NotFound
 from arp.normalise import fx
@@ -83,6 +84,8 @@ def current_figures(session: Session, pool_ids: set[str]) -> dict[str, list[Figu
     last = {(c.ref, c.version, c.outcome): c for c in checks}
     found: dict[str, list[Figure]] = defaultdict(list)
     for row in rows:
+        if row.field not in MEASURES and (row.left_out or "").startswith(WRONG):
+            continue  # a person did not find it on the page, and no reason would say so beside a split or a statement
         confirmed, looked = (last.get((row.ref, row.version, outcome)) for outcome in ("confirmed", "looked_again"))
         found[row.pool_id].append(Figure.model_validate(row, from_attributes=True).model_copy(update={
             "confirmed_by": confirmed.checked_by if confirmed else None, "second_look": looked.note if looked else None}))
@@ -109,6 +112,11 @@ def pools_of(session: Session, security_ids: list[str]) -> tuple[dict[str, list[
         for p in rows}
 
 
+def currencies_of(pools: dict[str, Pool]) -> set[str]:
+    """What the figures of the reports relate to, and what the bonds of the reports were issued in, held or not."""
+    return {f.reference_currency for p in pools.values() for f in p.figures if f.reference_currency} | {c for p in pools.values() for c in p.issued}
+
+
 def with_average_rates(stated: dict[str, float], needed: set[str], year: int) -> dict[str, float]:
     """The list's own rates; a currency only a report uses falls back to the ECB's average of the year, or of the year before."""
     rates = {"EUR": 1.0, **stated}
@@ -132,7 +140,7 @@ def calculation_input(session: Session, portfolio_id: str, as_of_date: str, rule
     names = dict(session.execute(select(Company.id, Company.name).where(Company.id.in_(set(issuers.values())))).all())
     sizes = dict(session.execute(select(BondTerms.security_id, BondTerms.issue_size).where(BondTerms.security_id.in_(ids))).all())
     links, pools = pools_of(session, ids)
-    needed = {s.currency for _, s in rows} | {f.reference_currency for p in pools.values() for f in p.figures if f.reference_currency}
+    needed = {s.currency for _, s in rows} | currencies_of(pools)
     return CalculationInput(
         portfolio_id=portfolio_id, portfolio=session.get_one(PortfolioModel, portfolio_id).name, as_of_date=as_of_date, volume_eur=entry.volume_eur,
         eur_per_unit=with_average_rates(entry.eur_per_unit, needed, int(as_of_date[:4])), pools=pools, rules=rules or Rules(goals=True, stages=True, at_most_all=True),
@@ -164,6 +172,14 @@ def save_calculation(session: Session, portfolio_id: str, as_of_date: str, by: s
 def saved_calculations(session: Session, portfolio_id: str) -> list[SavedCalculation]:
     rows = session.scalars(select(ImpactCalculation).where(ImpactCalculation.portfolio_id == portfolio_id).order_by(ImpactCalculation.saved_at.desc()))
     return [_saved(r) for r in rows]
+
+
+def as_saved(session: Session, calculation_id: uuid.UUID) -> CheckedCalculation:
+    """A saved calculation for a file that leaves ARP: every line as it was saved, none by today's rules."""
+    checked, row = checked_calculation(session, calculation_id), session.get_one(ImpactCalculation, calculation_id)
+    if row.result.get("estimates"):  # an older one can hold lines of another shape, and gets no investor report
+        checked.result = FullResult.model_validate(row.result)
+    return checked
 
 
 def checked_calculation(session: Session, calculation_id: uuid.UUID) -> CheckedCalculation:

@@ -51,6 +51,10 @@ class Figure(BaseModel):
     confirmed_by: str | None = Field(default=None, description="Who compared this version of the figure with the page of the report.")
     second_look: str | None = Field(default=None, description="What the search of the report found about a figure that does not fit.")
 
+    def applied_share(self) -> float:
+        """The part of the printed figure that is financed: a figure that already is the financed part is never reduced again."""
+        return 1 if self.whole_project is False or self.financing_share is None else self.financing_share
+
 
 class Pool(BaseModel):
     pool_id: str

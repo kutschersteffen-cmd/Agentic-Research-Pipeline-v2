@@ -78,13 +78,13 @@ def goal_figures_of(pool: Pool, position: Position, held_eur: float, data: Calcu
 
 def _line(f: Figure, pool: Pool, position: Position, held_eur: float, data: CalculationInput) -> GoalFigure | None:
     measure, rate = MEASURE_OF_FIELD.get(f.field), data.eur_per_unit.get(f.reference_currency or "")
-    if not measure or f.left_out or not f.value or not f.reference_amount or not rate:
+    if not measure or f.left_out or not f.value or f.value < 0 or not f.reference_amount or not rate:
         return None
     several = f.yearly is False and measure != "land_managed"  # land is a stock, like installed capacity
     years = years_of(f"{f.label or ''} {f.quote}") if several else 1.0
     if not years:
         return None
     kind: GoalFigureKind = "upper_limit" if not share_known(f) else "average" if several else "counted"
-    amount = f.value * (f.financing_share or 1) / years * pool.allocated_share * held_eur / shared_over(f, pool, data)
+    amount = f.value * f.applied_share() / years * pool.allocated_share * held_eur / shared_over(f, pool, data)
     return GoalFigure(measure=measure, kind=kind, security_id=position.security_id, bond=position.name, ref=f.ref, label=f.label, stated=f.value, years=years,
                       amount=amount, document=f.document, page=f.page)

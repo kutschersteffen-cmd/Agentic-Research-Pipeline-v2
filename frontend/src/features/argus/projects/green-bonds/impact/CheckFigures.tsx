@@ -11,17 +11,28 @@ import { useCanEdit } from "../../useCanEdit";
 import { isOpen, openOf, pagesToCheck, printedNumber, typedNumber, type PageToCheck } from "./checkPages";
 import { impactApi, impactKey, reportUrl, useToCheck, type FigureToCheck } from "./impactApi";
 import { listHref, type Chosen } from "./ListPicker";
-import { amountText, fieldName, LEVELS, partName } from "./words";
+import { amountText, fieldName, LEVELS, partName, STATEMENTS, TESTS } from "./words";
 
 const START_ZOOM = 150; // the number is readable and its column heading still in view
 type Seen = { value?: number; wrong?: string };
 type Form = "number" | "wrong";
 
 const isQuote = (f: FigureToCheck) => f.field === "report_statement"; // a sentence without a number
+const isText = (f: FigureToCheck) => isQuote(f) || f.field in STATEMENTS;
+const NO_SPAN = new Set(["re_capacity", "use_of_proceeds", "pool_amount", "project_region"]); // an amount of money or a stock has no years
 const TOPICS: Record<string, string> = { money: "What the money finances", effect: "What it achieves", method: "How the issuer calculates", check: "Who checked it", limits: "Limits the report names" };
-const about = (f: FigureToCheck) => isQuote(f) ? TOPICS[f.category ?? ""] : [f.category && partName(f.category), f.region && partName(f.region), f.label, f.year].filter(Boolean).join(", ");
+const project = (f: FigureToCheck) => [f.category && partName(f.category), f.region && partName(f.region), f.label, f.year].filter(Boolean).join(", ");
+/** What a row is about. A statement names the figure it belongs to: its category is the ref of that figure, a test or a use of the money. */
+function about(f: FigureToCheck, all: FigureToCheck[]): string {
+  if (isQuote(f)) return TOPICS[f.category ?? ""];
+  if (!isText(f)) return project(f);
+  const of = all.find((x) => x.ref === f.category);
+  const said = `${STATEMENTS[f.field](f.value_text ?? "")}${f.value === null ? "" : `, ${amountText(f.value)} %`}`;
+  const belongs = of ? `${fieldName(of.field)}${project(of) && `, ${project(of)}`}` : f.category ? TESTS[f.category] ?? partName(f.category) : "The whole report";
+  return [said, belongs, f.label].filter(Boolean).join(" · ");
+}
 const whole = (f: FigureToCheck) => (f.whole_project ? "for the whole project" : null);
-const span = (f: FigureToCheck) => (f.field === "re_capacity" || isQuote(f) ? null : f.yearly === false ? "for several years" : "for one year");
+const span = (f: FigureToCheck) => (NO_SPAN.has(f.field) || isText(f) ? null : f.yearly === false ? "for several years" : "for one year");
 
 /** Another number, or why the figure must not count. */
 function SeenForm({ form, figure, busy, onSend, onClose }: { form: Form; figure: FigureToCheck; busy: boolean; onSend: (seen: Seen) => void; onClose: () => void }) {
@@ -43,19 +54,19 @@ function SeenForm({ form, figure, busy, onSend, onClose }: { form: Form; figure:
   );
 }
 
-function FigureRow({ figure, picked, form, canEdit, busy, onPick, onForm, onSend }: {
-  figure: FigureToCheck; picked: boolean; form: Form | null; canEdit: boolean; busy: boolean;
+function FigureRow({ figure, all, picked, form, canEdit, busy, onPick, onForm, onSend }: {
+  figure: FigureToCheck; all: FigureToCheck[]; picked: boolean; form: Form | null; canEdit: boolean; busy: boolean;
   onPick: () => void; onForm: (form: Form | null) => void; onSend: (seen: Seen) => void;
 }) {
   const facts = [LEVELS[figure.level], span(figure), whole(figure)].filter(Boolean).join(" · ");
   return (
     <li className="gbc-figure" data-picked={picked || undefined}>
       <button type="button" className="gbc-pick" aria-pressed={picked} onClick={onPick}>
-        <span><strong>{fieldName(figure.field)}</strong><small className="muted">{about(figure)}</small></span>
-        <span className="mono gbc-value">{isQuote(figure) ? "" : figure.value === null ? "–" : amountText(figure.value)} <small>{figure.unit}</small></span>
+        <span><strong>{fieldName(figure.field)}</strong><small className="muted">{about(figure, all)}</small></span>
+        <span className="mono gbc-value">{!isText(figure) && <>{figure.value === null ? "–" : amountText(figure.value)} <small>{figure.unit === "pct" ? "%" : figure.unit}</small></>}</span>
       </button>
-      {picked && <p className="muted">{facts}{figure.held_part === 0 ? ". Only shown in the investor report" : figure.field === "ghg_avoided" && <>. Adds <span className="mono">{amountText(figure.held_part)}</span> t to the portfolio</>}</p>}
-      {picked && isQuote(figure) && <p>“{figure.quote}”</p>}
+      {picked && <p className="muted">{facts}{figure.held_part === 0 ? ". Only behind the investor report" : figure.field === "ghg_avoided" && <>. Adds <span className="mono">{amountText(figure.held_part)}</span> t to the portfolio</>}</p>}
+      {picked && isText(figure) && <p>“{figure.quote}”</p>}
       {figure.doubt && <p data-need={isOpen(figure) || undefined}>{figure.doubt}</p>}
       {picked && figure.second_look && <p className="muted">{figure.second_look}</p>}
       {figure.confirmed_by && <p className="muted">Confirmed by {figure.confirmed_by}</p>}
@@ -64,7 +75,7 @@ function FigureRow({ figure, picked, form, canEdit, busy, onPick, onForm, onSend
         : (
           <div className="gbc-actions">
             <button type="button" disabled={busy} onClick={() => onSend({})}><Icon name="Check" />Right <kbd>A</kbd></button>
-            {!isQuote(figure) && <button type="button" className="btn-ghost" disabled={busy} onClick={() => onForm("number")}>Other number <kbd>E</kbd></button>}
+            {!isText(figure) && <button type="button" className="btn-ghost" disabled={busy} onClick={() => onForm("number")}>Other number <kbd>E</kbd></button>}
             <button type="button" className="btn-ghost" disabled={busy} onClick={() => onForm("wrong")}>{isQuote(figure) ? "Must not be quoted" : "Must not count"} <kbd>R</kbd></button>
           </div>
         ))}
@@ -112,7 +123,7 @@ function useMarks(page: PageToCheck, pick: (f: FigureToCheck) => void) {
 }
 
 /** The list of pages with the picked one opened to its figures, and beside it the page itself. */
-function PageCheck({ pages, page, href, onDone }: { pages: PageToCheck[]; page: PageToCheck; href: (page: PageToCheck) => string; onDone: () => void }) {
+function PageCheck({ pages, all, page, href, onDone }: { pages: PageToCheck[]; all: FigureToCheck[]; page: PageToCheck; href: (page: PageToCheck) => string; onDone: () => void }) {
   const queryClient = useQueryClient();
   const canEdit = useCanEdit();
   const [ref, setRef] = useState((openOf(page)[0] ?? page.figures[0]).ref);
@@ -138,7 +149,7 @@ function PageCheck({ pages, page, href, onDone }: { pages: PageToCheck[]; page: 
   });
   const send = (seen: Seen, figures = [figure]) => { if (canEdit && !answer.isPending && figures.every(isOpen)) answer.mutate({ figures, seen }); };
   const ask = (next: Form) => { if (canEdit && isOpen(figure)) setForm(next); };
-  useKeys({ j: () => pick(page.figures[at + 1]), k: () => pick(page.figures[at - 1]), a: () => send({}), e: () => { if (!isQuote(figure)) ask("number"); }, r: () => ask("wrong") });
+  useKeys({ j: () => pick(page.figures[at + 1]), k: () => pick(page.figures[at - 1]), a: () => send({}), e: () => { if (!isText(figure)) ask("number"); }, r: () => ask("wrong") });
   return (
     <div className="gbc">
       <nav aria-label="Report pages" className="gbc-list">
@@ -153,7 +164,7 @@ function PageCheck({ pages, page, href, onDone }: { pages: PageToCheck[]; page: 
                 <div className="gbc-figures">
                   <ul aria-label="Figures of this page">
                     {page.figures.map((f) => (
-                      <FigureRow key={f.ref} figure={f} picked={f.ref === figure.ref} form={form} canEdit={canEdit} busy={answer.isPending} onPick={() => pick(f)} onForm={setForm} onSend={send} />
+                      <FigureRow key={f.ref} figure={f} all={all} picked={f.ref === figure.ref} form={form} canEdit={canEdit} busy={answer.isPending} onPick={() => pick(f)} onForm={setForm} onSend={send} />
                     ))}
                   </ul>
                   {canEdit && plain.length > 1 && <button type="button" className="btn-ghost" disabled={answer.isPending} onClick={() => send({}, plain)}><Icon name="Check" />{plain.length === open.length ? `All ${open.length} open figures are right` : `The ${plain.length} figures without a doubt are right`}</button>}
@@ -189,7 +200,7 @@ export function CheckFigures({ project, chosen, asked }: { project: Project; cho
       <p className="gbi-since">
         <span className="mono">{amountText(data.confirmed)}</span> of <span className="mono">{amountText(data.total)}</span> t a year confirmed. <span className="mono">{pages.filter((p) => openOf(p).length > 0).length}</span> of <span className="mono">{pages.length}</span> pages are open, the ones with the most tonnes come first.
       </p>
-      <PageCheck key={page.id} pages={pages} page={page} href={href} onDone={() => { if (next) window.location.hash = href(next); }} />
+      <PageCheck key={page.id} pages={pages} all={data.figures} page={page} href={href} onDone={() => { if (next) window.location.hash = href(next); }} />
     </>
   );
 }

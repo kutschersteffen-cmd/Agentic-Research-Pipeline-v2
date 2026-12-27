@@ -61,9 +61,18 @@ const FIELDS: Record<string, string> = {
   pool_amount: "Total amount", use_of_proceeds: "Use of proceeds", project_region: "Region of the projects", eu_taxonomy: "EU taxonomy", sdg_link: "UN goal (SDG)",
   water_saved_m3: "Water saved", water_treated_m3: "Water treated", drinking_water_m3: "Drinking water supplied", waste_avoided_t: "Waste avoided", waste_treated_t: "Waste treated", material_recycled_t: "Material recycled",
   households_supplied: "Households supplied", people_served: "People served", passengers: "Passengers", ev_financed: "Electric vehicles financed", certified_area_m2: "Certified floor area",
-  homes_financed: "Homes financed", network_km: "Network length", land_hectares: "Land area", absolute_emissions_t: "Emissions of the projects", ghg_captured: "CO₂ captured", report_statement: "Quote for the investor report", other: "Other figure",
+  homes_financed: "Homes financed", network_km: "Network length", land_hectares: "Land area", absolute_emissions_t: "Emissions of the projects", ghg_captured: "CO₂ captured", report_statement: "Quote for the investor report", impact_stage: "How far it has happened", financed_part: "Financed part", figure_country: "Country",
+  main_goal: "Main goal", taxonomy_use: "EU taxonomy, climate criterion", taxonomy_test: "EU taxonomy, further test", taxonomy_activity: "EU taxonomy, activity", other: "Other figure",
 };
 export const fieldName = (field: string) => MEASURES[field as Measure]?.name ?? FIELDS[field] ?? field.replaceAll("_", " ");
+
+/** What a statement of a report says, in words; it has no number of its own, at most the part it holds for. */
+export const STATEMENTS: Record<string, (said: string) => string> = {
+  impact_stage: (said) => STAGES[said as Stage]?.name ?? said, main_goal: (said) => ENVIRONMENT[said as EnvironmentalGoal] ?? said,
+  taxonomy_use: (said) => PROOF[said as keyof typeof PROOF] ?? said, taxonomy_test: (said) => PROOF[said as keyof typeof PROOF] ?? said,
+  taxonomy_activity: (said) => (said === "none" ? "On no list" : said), figure_country: (said) => said, financed_part: () => "Only the financed part",
+};
+export const TESTS: Record<string, string> = { dnsh: "No significant harm", safeguards: "Minimum safeguards" };
 
 /** The UN Sustainable Development Goals by number, in their short names. */
 export const GOALS = ["", "No poverty", "Zero hunger", "Good health and well-being", "Quality education", "Gender equality", "Clean water and sanitation", "Affordable and clean energy",

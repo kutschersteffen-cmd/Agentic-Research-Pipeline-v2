@@ -104,7 +104,7 @@ def _held_part(book, row) -> float:
 
 
 def test_the_excel_file_leads_from_the_total_to_the_reported_figure():
-    data = _input([_figure(value=500, reference_currency="USD", financing_share=0.5), _figure(ref="old", yearly=False)], currency="USD", allocated_share=0.4)
+    data = _input([_figure(value=500, reference_currency="USD", whole_project=True, financing_share=0.5), _figure(ref="old", yearly=False)], currency="USD", allocated_share=0.4)
     result = calculate(data)
     book = load_workbook(io.BytesIO(workbook(data, result)))
     assert _held_part(book, 2) == pytest.approx(result.totals["ghg_avoided"].amount) == pytest.approx(10)

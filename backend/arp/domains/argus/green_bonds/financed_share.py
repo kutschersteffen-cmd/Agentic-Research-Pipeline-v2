@@ -16,7 +16,7 @@ def share_open(figure: Figure, pool: Pool) -> bool:
 
 def said(figure: Figure, pool: Pool) -> str | None:
     """How ARP knows which part of the projects the figure stands for; None where the report leaves it open."""
-    if figure.financing_share:
+    if figure.financing_share and figure.whole_project is not False:
         return f"ARP applies the share the report gives: {figure.financing_share:.1%}"
     if figure.whole_project:
         return "The report gives the whole projects"

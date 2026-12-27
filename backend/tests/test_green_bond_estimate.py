@@ -9,7 +9,8 @@ import pytest
 from typer.testing import CliRunner
 
 from arp.cli import green_bonds as cli
-from arp.domains.argus.green_bonds.estimate import FIELD, REPORTED, STEPS, Method, estimate, estimate_lines, reference_factor
+from arp.domains.argus.green_bonds.estimate import REPORTED, STEPS, Method, estimate, estimate_lines, reference_factor
+from arp.domains.argus.green_bonds.figure_statements import COUNTRY
 from arp.domains.argus.green_bonds.model import CalculationInput
 from arp.domains.argus.green_bonds.reference_factors import ELECTRICITY, UNKNOWN_PLACE
 from tests.test_green_bond_calculation import _figure, _input
@@ -23,7 +24,7 @@ def _wind(country: str | None = "DE", mwh: float = 2000, stage: str = "realised"
     figures = [_figure(label=label, **changes), _figure("re_generation", mwh, ref="mwh", unit="MWh", label=label),
                _figure("impact_stage", category="f", value_text=stage, **STAGE), FINANCED_PART]
     if country:
-        figures.append(_figure(FIELD, 100, ref="c", category="f", value_text=country, yearly=None))
+        figures.append(_figure(COUNTRY, 100, ref="c", category="f", value_text=country, yearly=None))
     return _input(figures)
 
 

@@ -189,7 +189,7 @@ def _figures(data: CalculationInput, bonds: list[BondResult], rates: dict[str, _
             relates = f.reference_amount * data.eur_per_unit[f.reference_currency]
             over = shared_over(f, pool, data)
             divisor = f"V{row}" if over > relates else f"(I{row}*K{row})"
-            yield [isin, name, NAMES[measure], _project(f), f.value, f.unit, f.financing_share or 1, pool.allocated_share, f.reference_amount, f.reference_currency,
+            yield [isin, name, NAMES[measure], _project(f), f.value, f.unit, f.applied_share(), pool.allocated_share, f.reference_amount, f.reference_currency,
                    rates[f.reference_currency or ""], nominal, rate, _Formula(f"=E{row}*G{row}*H{row}*L{row}*M{row}/{divisor}"), f.year,
                    f.document, f.page, f.quote, f.document_url, f.confirmed_by, None if f.confirmed_by else doubted.get(f.ref),
                    over if over > relates else None, said(f, pool) or "Not stated in the report"]

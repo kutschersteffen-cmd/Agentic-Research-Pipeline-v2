@@ -37,7 +37,7 @@ def per_million(figure: Figure, eur_per_unit: dict[str, float]) -> float | None:
     rate = eur_per_unit.get(figure.reference_currency or "")
     if not amount or not rate or figure.value is None:
         return None
-    return figure.value * (figure.financing_share or 1) / (amount * rate) * MILLION
+    return figure.value * figure.applied_share() / (amount * rate) * MILLION
 
 
 def highest_believed(figure: Figure, rules: Rules) -> float:

@@ -57,6 +57,7 @@ def _known(ids: dict[str, str], isin: str) -> str:
 
 def _write_bonds(session: Session, bonds: list[BondEntry], issuers: dict[str, uuid.UUID]) -> int:
     known = security_ids(session, [b.isin for b in bonds])
+    _refuse_another_currency(session, bonds)
     new = {b.isin: b for b in bonds if b.isin not in known}
     session.add_all(SecurityModel(
         security_id=b.isin, isin=b.isin, name=b.name, asset_class="corporate_bond", currency=b.currency, company_uuid=issuers[b.issuer.lower()])
@@ -71,6 +72,14 @@ def _write_bonds(session: Session, bonds: list[BondEntry], issuers: dict[str, uu
         session.add(terms)
     session.flush()
     return len(new)
+
+
+def _refuse_another_currency(session: Session, bonds: list[BondEntry]) -> None:
+    """A nominal in another currency than ARP holds for the bond would be converted with the wrong rate."""
+    held = dict(session.execute(select(SecurityModel.isin, SecurityModel.currency).where(SecurityModel.isin.in_({b.isin for b in bonds}))).all())
+    for bond in bonds:
+        if held.get(bond.isin, bond.currency) != bond.currency:
+            raise Invalid(f"ARP holds the bond {bond.isin} in {held[bond.isin]}, the file says {bond.currency}. Correct the file, or the bond in the security master.")
 
 
 def _write_pools(session: Session, pools: list[PoolEntry], issuers: dict[str, uuid.UUID]) -> int:
@@ -94,16 +103,21 @@ def _write_pools(session: Session, pools: list[PoolEntry], issuers: dict[str, uu
     return added
 
 
-def write_figures(session: Session, figures: list[FigureEntry], by: str) -> int:
+def write_figures(session: Session, figures: list[FigureEntry], by: str, in_arp: bool = False) -> int:
+    """Adds what is new as the next version. A package is compared with what a package brought last: what somebody found on the page
+    since then (`in_arp`) stands until the package itself says something else."""
     refs = {f.ref for f in figures}
     rows = session.scalars(select(ImpactFigure).where(ImpactFigure.ref.in_(refs)).order_by(ImpactFigure.version))
-    newest = {row.ref: (row.version, FigureEntry.model_validate(row, from_attributes=True, extra="ignore")) for row in rows}
+    newest: dict[str, tuple[int, FigureEntry | None]] = {}
+    for row in rows:
+        entry = FigureEntry.model_validate(row, from_attributes=True, extra="ignore")
+        newest[row.ref] = (row.version, newest[row.ref][1] if row.changed_in_arp and not in_arp else entry)
     added = 0
     for figure in figures:
         version, stored = newest.get(figure.ref, (0, None))
         if stored == figure:
             continue
-        session.add(ImpactFigure(**figure.model_dump(), version=version + 1, added_by=by))
+        session.add(ImpactFigure(**figure.model_dump(), version=version + 1, changed_in_arp=in_arp, added_by=by))
         newest[figure.ref] = (version + 1, figure)
         added += 1
     session.flush()

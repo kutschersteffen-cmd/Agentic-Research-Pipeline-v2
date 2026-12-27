@@ -12,11 +12,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from arp.db.green_bond_models import BondTerms, ImpactCalculation, ImpactDocument, ImpactPoolBond
+from arp.domains.argus.green_bonds.behind_report import parts, shown_one_by_one, sums_to_confirm
 from arp.domains.argus.green_bonds.bond_checks import BondCheck, ChecksOfBond, ChecksOfList, Link, checks, excluded
 from arp.domains.argus.green_bonds.exclusions import Exclusions
 from arp.domains.argus.green_bonds.model import CalculationInput, ImpactResult, Pool
 from arp.domains.argus.green_bonds.package import DocumentEntry
-from arp.domains.argus.green_bonds.statements import quoted
+from arp.domains.argus.green_bonds.reading import calculation_input
 from arp.domains.argus.green_bonds.taxonomy import TaxonomyProfile, taxonomy
 from arp.domains.argus.green_bonds.workbook import BondSheets
 from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
@@ -84,9 +85,22 @@ def _unconfirmed(result: ImpactResult) -> list[str]:
 
 
 def _uncompared(data: CalculationInput) -> list[str]:
-    shown = [f for _, _, f in quoted(data)]
-    unseen = sum(not f.confirmed_by for f in shown)
-    return [f"Nobody has compared {unseen} of {len(shown)} figures and quotes from the reports of the largest positions with their page"] if unseen else []
+    behind = parts(data)
+    shown = [f for _, _, f in shown_one_by_one(data, behind)]
+    unseen, missing = sum(not f.confirmed_by for f in shown), []
+    if unseen:
+        missing.append(f"Nobody has compared {unseen} of {len(shown)} figures and quotes from the reports of the largest positions with their page")
+    if sums := sums_to_confirm(data, behind, LEAST_CONFIRMED):
+        missing.append(f"Less than {100 * LEAST_CONFIRMED:.0f} % is confirmed of: {', '.join(sums)}")
+    return missing
+
+
+def _outdated(session: Session, row: ImpactCalculation, data: CalculationInput) -> bool:
+    """Whether ARP would calculate from something else today. Who confirmed a figure or looked at it again is no such change."""
+    def content(d: CalculationInput) -> dict:
+        return d.model_dump(exclude={"report_dates": True, "pools": {"__all__": {"figures": {"__all__": {"confirmed_by", "second_look"}}}}})
+
+    return content(calculation_input(session, row.portfolio_id, row.as_of_date, data.rules)) != content(data)
 
 
 def missing_in_saved(result: ImpactResult, data: CalculationInput) -> list[str]:
@@ -99,7 +113,8 @@ def missing_for_release(session: Session, row: ImpactCalculation) -> list[str]:
     saves again. Documents and assignments are looked up as they are today."""
     result = ImpactResult.model_validate({**row.result, "derived": []})  # the lines beside the total may have an older shape
     data = CalculationInput.model_validate(row.inputs)
-    missing = _unconfirmed(result)
+    missing = ["The list, the reports or their figures have changed since this result was saved. Save it again"] if _outdated(session, row, data) else []
+    missing += _unconfirmed(result)
     counted = {b.security_id: b.pool_id for b in result.bonds if b.pool_id}
     pools = {i: data.pools[i] for i in counted.values()}
     links = links_of(session, pools, list(counted))

@@ -54,7 +54,7 @@ def derived_of(pool: Pool, position: Position, held_eur: float, data: Calculatio
         rate = data.eur_per_unit.get(f.reference_currency or "")
         if not kind or not years or not rate or not f.reference_amount:
             continue
-        yearly = f.value * (f.financing_share or 1) / years
+        yearly = f.value * f.applied_share() / years
         if (per_million(f, data.eur_per_unit) or 0) / years <= highest_believed(f, data.rules):
             out.append(DerivedFigure(
                 kind=kind, share_known=share_known(f), security_id=position.security_id, bond=position.name, ref=f.ref, label=f.label, stated=f.value,
@@ -64,7 +64,7 @@ def derived_of(pool: Pool, position: Position, held_eur: float, data: Calculatio
 
 def _kind(figure: Figure) -> DerivedKind | None:
     """The line a figure belongs to; none for one that counts or that stays out altogether."""
-    if figure.field != "ghg_avoided" or not figure.value or figure.left_out not in (None, ENABLED):
+    if figure.field != "ghg_avoided" or not figure.value or figure.value < 0 or figure.left_out not in (None, ENABLED):
         return None
     if figure.left_out:
         return "enabled"

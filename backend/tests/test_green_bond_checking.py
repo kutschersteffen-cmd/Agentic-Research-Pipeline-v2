@@ -93,7 +93,7 @@ def _look(settings) -> dict:
 
 
 def _figure_now(client) -> dict:
-    (pool,) = client.get(f"{API}/bonds/US0378331005").json()["pools"]
+    (pool,) = client.get(f"{API}/bonds/XS9990000010").json()["pools"]
     return next(f for f in pool["figures"] if f["field"] == "ghg_avoided")
 
 

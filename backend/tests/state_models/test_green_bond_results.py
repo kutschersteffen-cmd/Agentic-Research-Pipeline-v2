@@ -1,4 +1,4 @@
-"""Saved Green Bonds results (spec green-bond-impact G1 to G5) on Postgres: a figure is corrected and confirmed, the assignment of
+"""Saved Green Bonds results (spec green-bond-impact G1 to G6) on Postgres: a figure is corrected and confirmed, the assignment of
 the report changes and is confirmed, results are saved and released by two people, in any order. Invented data."""
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ class ResultMachine(RuleBasedStateMachine):
         with create_engine(dsn).begin() as conn:
             conn.execute(text(f"TRUNCATE {TABLES} CASCADE"))
         self.value, self.relation = 1000.0, "covers"
-        self.saved: dict[uuid.UUID, tuple[str, str]] = {}  # result -> who saved it, its report
+        self.saved: dict[uuid.UUID, tuple[str, str, tuple]] = {}  # result -> who saved it, its report, what it was saved from
         self.released: set[uuid.UUID] = set()
         self.versions: dict[tuple[str, int], float | None] = {}
         self.write()
@@ -67,21 +67,33 @@ class ResultMachine(RuleBasedStateMachine):
     @rule(by=PEOPLE)
     def save(self, by):
         saved = service.save_calculation("P", DAY, by).calculation_id
-        self.saved[saved] = (by, service.calculation_report(saved))
+        self.saved[saved] = (by, service.calculation_report(saved), (self.value, self.relation))
+
+    @rule(by=PEOPLE, meanwhile=st.sampled_from([1000.0, 2000.0]))
+    def confirm_save_and_release(self, by, meanwhile):
+        """The whole way in one step, sometimes with a correction before the release."""
+        self.confirm_everything("ana")
+        self.save("ana")
+        self.correct_the_figure(meanwhile)
+        for _ in range(2):  # the second time it is already released
+            self.try_to_release(list(self.saved)[-1], by)
 
     @precondition(lambda self: self.saved)
     @rule(by=PEOPLE, data=st.data())
     def release(self, by, data):
-        result = data.draw(st.sampled_from(list(self.saved)))
+        self.try_to_release(data.draw(st.sampled_from(list(self.saved))), by)
+
+    def try_to_release(self, result, by):
         try:
             service.release(result, by, approves_own=False)
         except ProjectError:
             return
-        saver, _ = self.saved[result]
+        saver, _, saved_from = self.saved[result]
         assert result not in self.released, "G1: a released result was released again"
         assert by != saver, "G2: somebody released a result they saved themselves"
+        assert saved_from == (self.value, self.relation), "G6: a result was released after its figures or reports had changed"
         self.released.add(result)
-        self.saved[result] = (saver, service.calculation_report(result))
+        self.saved[result] = (saver, service.calculation_report(result), saved_from)
 
     @precondition(lambda self: self.saved)
     @rule(data=st.data())

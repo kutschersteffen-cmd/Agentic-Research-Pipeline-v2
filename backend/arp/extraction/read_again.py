@@ -167,7 +167,8 @@ async def ask(
     def place(p: Point) -> tuple[str, int]:
         return p.doc_id, p.page
 
-    pages = [list(batch) for _, group in itertools.groupby(sorted(points, key=place), key=place) for batch in itertools.batched(group, MAX_POINTS)]
+    by_page = [list(group) for _, group in itertools.groupby(sorted(points, key=place), key=place)]
+    pages = [group[i:i + MAX_POINTS] for group in by_page for i in range(0, len(group), MAX_POINTS)]
     done = await asyncio.gather(*(_ask_page(question, batch, evidence, llm, answer) for batch in pages))
     replies = [(batch[r.point - 1], r) for batch, result in zip(pages, done, strict=True) if result
                for r in result[0].replies if r.stated and 1 <= r.point <= len(batch)]

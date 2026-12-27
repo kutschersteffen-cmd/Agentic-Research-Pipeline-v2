@@ -27228,8 +27228,8 @@ export interface components {
         };
         /**
          * ToCheck
-         * @description The counted figures of a list: avoided CO2 first, by tonnes, then the other measures. Last what the investor report shows
-         *     from the reports of the largest positions beyond that; it adds nothing to the result.
+         * @description The counted figures of a list: avoided CO2 first, by tonnes, then the other measures. Last what the
+         *     investor report rests on beyond that, such as quotes, uses and regions; it adds no tonnes.
          */
         ToCheck: {
             /**

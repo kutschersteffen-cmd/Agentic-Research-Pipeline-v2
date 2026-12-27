@@ -129,6 +129,7 @@ class ImpactFigure(Base):
     document_url: Mapped[str | None] = mapped_column(Text)
     page: Mapped[int] = mapped_column(Integer)
     quote: Mapped[str] = mapped_column(Text)
+    changed_in_arp: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))  # a person or the second look, not a package
     added_by: Mapped[str] = mapped_column(Text)
     added_at: Mapped[datetime] = _now()
 

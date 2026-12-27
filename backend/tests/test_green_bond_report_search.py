@@ -80,7 +80,7 @@ def test_an_issuer_whose_report_is_fresh_is_not_searched(client):
 def test_the_search_stops_when_the_engine_refuses(client):
     package = _package().model_dump()
     package["pools"], package["figures"] = [], []
-    isins = [package["bonds"][0]["isin"], BETA, "US02079K3059", "US0231351067"]
+    isins = [package["bonds"][0]["isin"], BETA, "XS9990000036", "XS9990000044"]
     package["bonds"] = [{"isin": isin, "name": f"Bond {i}", "issuer": f"Issuer {i}", "currency": "EUR"} for i, isin in enumerate(isins)]
     package["lists"][0]["positions"] = [{"isin": isin, "nominal": 1e6, "market_value_eur": 1e6} for isin in isins]
     service.import_package(Package.model_validate(package), "ana")

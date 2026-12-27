@@ -141,13 +141,13 @@ def test_two_lists_show_new_gone_and_changed_bonds():
 
 
 def test_an_isin_needs_its_check_digit():
-    assert BondEntry(isin=" us0378331005 ", name="n", issuer="i", currency="USD").isin == "US0378331005"
+    assert BondEntry(isin=" xs9990000010 ", name="n", issuer="i", currency="USD").isin == "XS9990000010"
     with pytest.raises(ValidationError, match="wrong check digit"):
-        BondEntry(isin="US0378331006", name="n", issuer="i", currency="USD")
+        BondEntry(isin="XS9990000011", name="n", issuer="i", currency="USD")
 
 
 def _row(**changes) -> dict:
-    return {"ISIN": "US0378331005", "Name": "Alpha 2030", "Issuer": "Alpha", "Currency": "USD", "Nominal": "1,000,000", "Market value EUR": 450000.0,
+    return {"ISIN": "XS9990000010", "Name": "Alpha 2030", "Issuer": "Alpha", "Currency": "USD", "Nominal": "1,000,000", "Market value EUR": 450000.0,
             "Price": 90, "Coupon %": "4.5", **changes}
 
 
@@ -161,7 +161,7 @@ def test_a_list_file_names_the_missing_column_and_the_wrong_row():
     with pytest.raises(Invalid, match="no column issuer"):
         read_list([(2, {k: v for k, v in _row().items() if k != "Issuer"})])
     with pytest.raises(Invalid, match="Row 3, isin: .*wrong check digit"):
-        read_list([(2, _row()), (3, _row(ISIN="US0378331006"))])
+        read_list([(2, _row()), (3, _row(ISIN="XS9990000011"))])
     with pytest.raises(Invalid, match="no rows"):
         read_list([])
 

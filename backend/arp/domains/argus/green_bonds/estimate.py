@@ -23,12 +23,12 @@ from pydantic import BaseModel, Field
 
 from arp.domains.argus.green_bonds.calculation import calculate, counted_figures, held_part
 from arp.domains.argus.green_bonds.checks import doubts
+from arp.domains.argus.green_bonds.figure_statements import COUNTRY
 from arp.domains.argus.green_bonds.financed_share import share_open
 from arp.domains.argus.green_bonds.model import CalculationInput, Figure, ImpactResult, ImpactStage, Pool
 from arp.domains.argus.green_bonds.reference_factors import ELECTRICITY, LIFE_CYCLE, LIFE_CYCLE_UNKNOWN, SAVED_HEAT, UNKNOWN_PLACE
 from arp.domains.argus.green_bonds.stages import stage_parts
 
-FIELD = "figure_country"  # a statement about one figure: its ref in `category`, the country in `value_text`, the per cent in `value`
 Step = Literal["operating", "open_points", "reference", "life_cycle", "rebound", "uncertainty"]
 STEPS: tuple[Step, ...] = ("operating", "open_points", "reference", "life_cycle", "rebound", "uncertainty")
 Reference = Literal["reported", "combined_margin", "grid_average", "lower_of"]
@@ -79,6 +79,7 @@ class EstimateLine(BaseModel):
     kind: Kind
     reported: float = Field(description="Tonnes a year in the reported total.")
     mwh: float | None = Field(description="Electricity generated or energy saved that belongs to the held part.")
+    output_ref: str | None = Field(default=None, description="The figure the MWh come from.")
     places: dict[str, float] = Field(description="Country -> part of the output; '?' where the report names none.")
     life_cycle: float
     open_point: str | None
@@ -95,23 +96,28 @@ class EstimateResult(BaseModel):
     lines: list[tuple[EstimateLine, float]]
 
 
-def _energy(pool: Pool, figure: Figure) -> tuple[Kind, float | None]:
-    """MWh per tonne reported, where the report gives the output of the same projects."""
+def _usable(energy: Figure) -> bool:
+    """An amount of energy that can stand against a year of CO2: nobody left it out, and it is for one year."""
+    return bool(energy.value) and not energy.left_out and energy.yearly is not False
+
+
+def _energy(pool: Pool, figure: Figure) -> tuple[Kind, float | None, str | None]:
+    """MWh per tonne reported and the ref of the output, where the report gives the output of the same projects."""
     for field, kind in (("re_generation", "electricity"), ("energy_savings", "savings")):
-        same = next((f for f in pool.figures if f.field == field and f.value and f.label == figure.label and f.year == figure.year), None)
+        same = next((f for f in pool.figures if f.field == field and _usable(f) and f.label == figure.label and f.year == figure.year), None)
         if same and bool(same.whole_project) == bool(figure.whole_project) and figure.value:
-            return kind, _mwh(same) / figure.value  # type: ignore[return-value]
-    return "reported_only", None
+            return kind, _mwh(same) / figure.value, same.ref  # type: ignore[return-value]
+    return "reported_only", None, None
 
 
-def _shared_output(pool: Pool, figure: Figure, counted: list[Figure]) -> tuple[Kind, float | None]:
+def _shared_output(pool: Pool, figure: Figure, counted: list[Figure]) -> tuple[Kind, float | None, str | None]:
     """The output of several figures printed as one total: it belongs to them when it is about the same money."""
-    for total in (f for f in pool.figures if f.field == "re_generation" and f.value and f.allocated_amount and not f.whole_project):
+    for total in (f for f in pool.figures if f.field == "re_generation" and _usable(f) and f.allocated_amount and not f.whole_project):
         parts = [f for f in counted if f.allocated_amount and f.reference_amount == total.reference_amount]
         own = total.label in {f.label for f in counted}  # belongs to that one figure
         if not own and len(parts) > 1 and figure in parts and sum(f.allocated_amount or 0 for f in parts) == total.allocated_amount:
-            return "electricity", _mwh(total) / sum(f.value or 0 for f in parts)
-    return "reported_only", None
+            return "electricity", _mwh(total) / sum(f.value or 0 for f in parts), total.ref
+    return "reported_only", None, None
 
 
 def _names(label: str | None, words: tuple[str, ...]) -> bool:
@@ -124,7 +130,7 @@ def _mwh(figure: Figure) -> float:
 
 
 def _places(pool: Pool, figure: Figure) -> dict[str, float]:
-    said = [f for f in pool.figures if f.field == FIELD and f.category == figure.ref and f.value]
+    said = [f for f in pool.figures if f.field == COUNTRY and f.category == figure.ref and f.value]
     named: dict[str, float] = defaultdict(float)
     for f in said:
         named[f.value_text if f.value_text in ELECTRICITY else "?"] += (f.value or 0) / 100
@@ -146,15 +152,15 @@ def estimate_lines(data: CalculationInput) -> list[EstimateLine]:
         doubted = {f.label: why for f in pool.figures if (why := doubts(pool, data.eur_per_unit).get(f.ref))}
         counted = counted_figures(pool, "ghg_avoided", data)
         for f in counted:
-            kind, mwh_per_tonne = _energy(pool, f)
+            kind, mwh_per_tonne, output = _energy(pool, f)
             if kind == "reported_only":
-                kind, mwh_per_tonne = _shared_output(pool, f, counted)
+                kind, mwh_per_tonne, output = _shared_output(pool, f, counted)
             open_point = doubted.get(f.label) or ("The report does not say which part of the project is financed" if share_open(f, pool) else None)
             for stage in stage_parts(f, pool):
                 reported = held_part(f, pool, held_eur, data) * stage.part
                 lines.append(EstimateLine(
                     security_id=bond.security_id, bond=bond.name, issuer=bond.issuer, pool_id=pool.pool_id, ref=f.ref, label=f.label, document=f.document,
-                    page=f.page, stage=stage.stage, kind=kind, reported=reported, mwh=mwh_per_tonne and mwh_per_tonne * reported,
+                    page=f.page, stage=stage.stage, kind=kind, reported=reported, mwh=mwh_per_tonne and mwh_per_tonne * reported, output_ref=output,
                     places=_places(pool, f), life_cycle=_life_cycle(f.label), open_point=open_point,
                     saving=kind == "savings" or _names(f.label, SAVING_WORDS), renewable=_names(f.label, RENEWABLE_WORDS)))
     return lines

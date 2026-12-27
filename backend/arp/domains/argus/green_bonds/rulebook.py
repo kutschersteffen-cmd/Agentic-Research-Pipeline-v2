@@ -27,6 +27,7 @@ NO_EFFECT = "The report does not say whether the CO2 is avoided"
 NO_SPAN = "The report does not say whether the figure is for one year"
 NO_RATE = "No exchange rate for"  # the currency follows
 TOO_MUCH = "More than"  # the limit follows
+BELOW_ZERO = "The figure is below zero"
 WRONG = "Not right on the page:"  # what a person wrote follows
 
 
@@ -61,7 +62,7 @@ RULES = {rule.number: rule for rule in (
 
 RULE_OF_REASON = {
     SEVERAL_YEARS: 1, SHARE_UNKNOWN: 3, NO_AMOUNT: 4, NO_LEVEL: 4, NO_EFFECT: 4, NO_SPAN: 4, OTHER_AMOUNT: 6, PART: 7, ENABLED: 9,
-    STORED: 10, EMITTED: 10, WAITS: 13, TOO_MUCH: 13, WRONG: 13, NO_RATE: 14}
+    STORED: 10, EMITTED: 10, WAITS: 13, TOO_MUCH: 13, BELOW_ZERO: 13, WRONG: 13, NO_RATE: 14}
 
 
 def rule_of(reason: str | None) -> Rule | None:

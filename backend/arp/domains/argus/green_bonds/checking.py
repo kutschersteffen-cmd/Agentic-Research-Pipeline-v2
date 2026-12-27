@@ -14,13 +14,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from arp.db.green_bond_models import ImpactFigure, ImpactFigureCheck
+from arp.domains.argus.green_bonds.behind_report import parts, shown_one_by_one
 from arp.domains.argus.green_bonds.calculation import calculate, counted_figures, held_part
 from arp.domains.argus.green_bonds.checks import doubts, open_points
+from arp.domains.argus.green_bonds.figure_statements import about_figure
 from arp.domains.argus.green_bonds.intake import write_figures
 from arp.domains.argus.green_bonds.model import MEASURES, CalculationInput, Figure, Level, Pool
 from arp.domains.argus.green_bonds.package import FigureEntry
 from arp.domains.argus.green_bonds.rulebook import WRONG
-from arp.domains.argus.green_bonds.statements import quoted
 from arp.domains.argus.projects.store import Conflict, NotFound
 from arp.extraction.second_look import OpenPoint, Report, SecondLook, printed_as, said_at_the_figure, second_look
 
@@ -44,8 +45,8 @@ class FigureToCheck(Figure):
 
 
 class ToCheck(BaseModel):
-    """The counted figures of a list: avoided CO2 first, by tonnes, then the other measures. Last what the investor report shows
-    from the reports of the largest positions beyond that; it adds nothing to the result."""
+    """The counted figures of a list: avoided CO2 first, by tonnes, then the other measures. Last what the
+    investor report rests on beyond that, such as quotes, uses and regions; it adds no tonnes."""
 
     figures: list[FigureToCheck]
     confirmed: float = Field(description="Tonnes of avoided CO2 whose figures a person confirmed.")
@@ -92,10 +93,22 @@ def to_check(data: CalculationInput, folder: Path) -> ToCheck:
             doubt=doubted.get(f.ref), has_page=report_path(folder, f.document) is not None) for f in pool.figures if f.ref in held]
     found.sort(key=lambda f: (MEASURES.index(f.field), -f.held_part))
     found += [FigureToCheck(
-        **f.model_dump(), pool=pool.name, level=pool.level, issuer=position.issuer, bonds=1, held_part=0, doubt=None, has_page=report_path(folder, f.document) is not None)
-        for position, pool, f in quoted(data) if f.ref not in held]
+        **f.model_dump(), pool=pool.name, level=pool.level, issuer=issuer, bonds=1, held_part=0, doubt=None, has_page=report_path(folder, f.document) is not None)
+        for issuer, pool, f in _behind_the_report(data, used_by, held)]
     total = result.totals["ghg_avoided"]
     return ToCheck(figures=found, confirmed=total.confirmed, total=total.amount)
+
+
+def _behind_the_report(data: CalculationInput, used_by: dict[str, list], held: Counter[str]) -> list[tuple[str | None, Pool, Figure]]:
+    """What the investor report rests on beside the counted figures, once: what the reports say about a counted figure, then the
+    largest positions, then what the sums of the report add up."""
+    behind = parts(data)
+    found = [(bonds[0].issuer, pool, said) for pool_id, bonds in used_by.items() for pool in [data.pools[pool_id]]
+             for f in pool.figures if f.ref in held and f.field == "ghg_avoided" for said in about_figure(f, pool)]
+    found += [(position.issuer, pool, f) for position, pool, f in shown_one_by_one(data, behind)]
+    found += [(part.position.issuer, part.pool, f) for part in behind for f in part.figures]
+    once = {f.ref: (issuer, pool, f) for issuer, pool, f in reversed(found) if f.ref not in held}
+    return list(reversed(once.values()))
 
 
 def confirm(session: Session, figure_id: int, value: float | None, wrong: str | None, by: str) -> None:
@@ -122,7 +135,7 @@ def _newest(session: Session, ref: str) -> ImpactFigure:
 
 def _next_version(session: Session, row: ImpactFigure, change: dict, by: str) -> None:
     entry = FigureEntry.model_validate(row, from_attributes=True, extra="ignore")
-    write_figures(session, [entry.model_copy(update=change)], by)
+    write_figures(session, [entry.model_copy(update=change)], by, in_arp=True)
 
 
 # The second look

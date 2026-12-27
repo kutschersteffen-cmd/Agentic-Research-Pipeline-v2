@@ -31493,7 +31493,7 @@
     "type": "object"
    },
    "ToCheck": {
-    "description": "The counted figures of a list: avoided CO2 first, by tonnes, then the other measures. Last what the investor report shows\nfrom the reports of the largest positions beyond that; it adds nothing to the result.",
+    "description": "The counted figures of a list: avoided CO2 first, by tonnes, then the other measures. Last what the\ninvestor report rests on beyond that, such as quotes, uses and regions; it adds no tonnes.",
     "properties": {
      "confirmed": {
       "description": "Tonnes of avoided CO2 whose figures a person confirmed.",

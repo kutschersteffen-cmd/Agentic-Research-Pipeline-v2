@@ -18,7 +18,7 @@ from arp.schemas.datapoints import ExtractedField
 from arp.schemas.review import results_field_key
 from tests.test_argus_projects_api import _company, run_store, settings  # noqa: F401 - fixtures
 
-ALPHA, BETA = "US0378331005", "US5949181045"
+ALPHA, BETA = "XS9990000010", "XS9990000028"
 SURE = {"level": "portfolio", "effect": "avoided", "span": "year", "share": "financed"}
 
 

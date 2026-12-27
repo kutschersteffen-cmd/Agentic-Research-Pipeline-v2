@@ -12,6 +12,7 @@ from collections import defaultdict
 from arp.domains.argus.green_bonds.checks import MILLION, doubts, highest_believed, per_million
 from arp.domains.argus.green_bonds.derived import derived_of
 from arp.domains.argus.green_bonds.environmental_goals import goal_figures_of, goal_shares, goals_of, main_goal
+from arp.domains.argus.green_bonds.figure_statements import about_figure
 from arp.domains.argus.green_bonds.financed_share import share_open
 from arp.domains.argus.green_bonds.model import (
     MEASURES,
@@ -34,7 +35,15 @@ from arp.domains.argus.green_bonds.model import (
     Total,
 )
 from arp.domains.argus.green_bonds.money import position_doubt, shared_over
-from arp.domains.argus.green_bonds.rulebook import NO_AMOUNT, NO_RATE, OTHER_AMOUNT, SEVERAL_YEARS, SHARE_UNKNOWN, TOO_MUCH
+from arp.domains.argus.green_bonds.rulebook import (
+    BELOW_ZERO,
+    NO_AMOUNT,
+    NO_RATE,
+    OTHER_AMOUNT,
+    SEVERAL_YEARS,
+    SHARE_UNKNOWN,
+    TOO_MUCH,
+)
 from arp.domains.argus.green_bonds.shares import regions_of, uses_of
 from arp.domains.argus.green_bonds.stages import STAGES, stage_parts
 
@@ -47,6 +56,8 @@ def why_not_counted(figure: Figure, rules: Rules, eur_per_unit: dict[str, float]
         return figure.left_out
     if figure.value is None or not figure.reference_amount or not figure.reference_currency:
         return NO_AMOUNT
+    if figure.value < 0:
+        return BELOW_ZERO
     if figure.yearly is False and figure.field != "re_capacity":  # installed capacity is a stock, not a yearly flow
         return SEVERAL_YEARS
     if figure.whole_project is not False and not figure.financing_share:
@@ -80,7 +91,7 @@ def _spent(pool: Pool, currency: str) -> float:
 
 
 def financed(figure: Figure) -> float:
-    return (figure.value or 0) * (figure.financing_share or 1)
+    return (figure.value or 0) * figure.applied_share()
 
 
 def held_part(figure: Figure, pool: Pool, held_eur: float, data: CalculationInput) -> float:
@@ -104,7 +115,7 @@ def _measure(pool: Pool, field: Measure, held_eur: float, data: CalculationInput
     for f in figures:
         added = held_part(f, pool, held_eur, data)
         amount += added
-        confirmed += added if f.confirmed_by else 0
+        confirmed += added if f.confirmed_by and all(s.confirmed_by for s in about_figure(f, pool)) else 0
         part = (f.allocated_amount or 0) / f.reference_amount
         low += part
         high += part if f.allocated_amount is not None else float(bool(f.value))

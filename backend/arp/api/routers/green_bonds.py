@@ -10,7 +10,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, ConfigDict
 
-from arp.api.auth import Principal, current_user, require_role
+from arp.api.auth import Principal, require_holdings_reader, require_role
 from arp.api.deps import settings_dep
 from arp.checks.numeric import candidates
 from arp.config import Settings
@@ -32,7 +32,7 @@ from arp.runtime.schedulers import get_green_bond_search_scheduler
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 _AS_IT_IS = Mapping(provider="green_bonds", columns={})
 
-router = APIRouter(prefix="/api/argus/green-bonds", tags=["argus"], dependencies=[Depends(current_user)])
+router = APIRouter(prefix="/api/argus/green-bonds", tags=["argus"], dependencies=[Depends(require_holdings_reader)])  # every page shows what a portfolio holds
 
 
 class ListRef(BaseModel):
@@ -189,7 +189,7 @@ def get_report_text(
 
 @router.post("/lists", status_code=201)
 async def add_list(
-    portfolio: str = Form(min_length=1, max_length=200), as_of_date: date = Form(), volume_eur: float = Form(gt=0),
+    portfolio: str = Form(min_length=1, max_length=200), as_of_date: date = Form(), volume_eur: float = Form(gt=0, allow_inf_nan=False),
     portfolio_id: str | None = Form(default=None), file: UploadFile = File(...),
     settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst")),
 ) -> service.AddedList:

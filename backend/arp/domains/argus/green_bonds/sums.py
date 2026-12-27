@@ -81,7 +81,7 @@ def _line(figures: list[Figure], pool: Pool, held_eur: float, data: CalculationI
     reference_eur = amount * data.eur_per_unit[currency]
     pages = dict.fromkeys((f.document, f.page) for f in figures)
     return SumLine(
-        stated=sum(financed(f) for f in figures), financed_part=any(f.financing_share not in (None, 1) for f in figures),
+        stated=sum(financed(f) for f in figures), financed_part=any(f.applied_share() != 1 for f in figures),
         reference_amount=amount, reference_currency=currency, reference_eur=reference_eur, shared_over=over if (over := shared_over(figures[0], pool, data)) > reference_eur else None,
         amount=sum(held_part(f, pool, held_eur, data) for f in figures), pages=[ReportPage(document=d, page=p) for d, p in pages])
 

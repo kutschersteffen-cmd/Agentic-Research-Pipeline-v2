@@ -68,6 +68,9 @@ def _parts_and_whole(pool: Pool) -> Iterator[tuple[Figure, str]]:
 
 def _bonds_and_reference(pool: Pool, eur_per_unit: dict[str, float]) -> Iterator[tuple[Figure, str]]:
     """Each bond gets its part of a figure. The parts of all bonds together must not be more than the figure."""
+    if unknown := sorted(set(pool.issued) - set(eur_per_unit)):
+        for f in (f for f in pool.figures if f.reference_amount):
+            yield f, f"ARP has no exchange rate for {', '.join(unknown)}, so nobody knows whether the bonds of the report together get more than all of the figure"
     if (bonds := _bonds(pool, eur_per_unit)) is None:
         return
     for f in pool.figures:
