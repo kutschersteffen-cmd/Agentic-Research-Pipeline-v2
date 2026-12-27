@@ -71,7 +71,7 @@ describe("the list pane", () => {
     stub(world());
     render(
       <QueryClientProvider client={createQueryClient()}>
-        <WorkbenchShell leftPane="page" listW={228} onListW={() => {}} rightPane={null} onPick={() => {}}>
+        <WorkbenchShell leftPane="page" rightPane={null} onPick={() => {}}>
           <ArgusMeridianLeftPane hash="#/argus" flowId={null} inboxCount={0} extraction="" onPick={() => {}} />
         </WorkbenchShell>
       </QueryClientProvider>,

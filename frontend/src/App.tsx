@@ -19,7 +19,6 @@ import { StewardIQList } from "./components/workbench/StewardIQList";
 import { ThemeLabNav } from "./pages/theme-builder/ThemeLabNav";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
 import { ArgusMeridianShell } from "./components/argus_workbench/ArgusMeridianShell";
-import { PaneGrip } from "./components/workbench/PaneGrip";
 import { Tooltips } from "./components/ui/Tooltips";
 import { WorkbenchShell } from "./components/workbench/WorkbenchShell";
 import { Rail } from "./components/workbench/Rail";
@@ -322,22 +321,6 @@ function App() {
     return next;
   });
 
-  const [navW, setNavW] = useState(() => {
-    try { const n = Number(localStorage.getItem("arp.navW")); return Number.isFinite(n) && n >= 148 && n <= 280 ? n : 196; } catch { return 196; }
-  });
-  const [listW, setListW] = useState(() => {
-    try { const n = Number(localStorage.getItem("arp.listW")); return Number.isFinite(n) && n >= 168 && n <= 360 ? n : 228; } catch { return 228; }
-  });
-  const updateNavW = (next: number) => {
-    const clamped = Math.min(280, Math.max(148, Math.round(next)));
-    setNavW(clamped);
-    try { localStorage.setItem("arp.navW", String(clamped)); } catch { /* storage blocked */ }
-  };
-  const updateListW = (next: number) => {
-    const clamped = Math.min(360, Math.max(168, Math.round(next)));
-    setListW(clamped);
-    try { localStorage.setItem("arp.listW", String(clamped)); } catch { /* storage blocked */ }
-  };
   // Argus and Theme Lab's own page keep their left pane's state: they render it into the shell's left column (`LeftPane`).
   const pageOwnsLeftPane = active === "argus" || active === "rdLab";
   const autoHideLeft = list?.workspace === "rdLab" && panel.shown && !panel.docked;
@@ -369,7 +352,7 @@ function App() {
     <div
       className={`app-shell app-shell-linear${compactNow ? " app-shell-compact" : ""}${listShown ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}${autoHideLeft ? " app-shell-tl-ctx" : ""}`}
       data-phone={listOnPhone ? "list" : "page"}
-      style={{ "--ctx-w": `${panel.width}px`, "--nav-w": compactNow ? "56px" : `${navW}px`, "--list-w": `${listW}px` } as CSSProperties}
+      style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}
     >
       {/* Routing lives in the hash, so the skip link focuses <main> (on a phone, the list that takes its place) instead of
           following an in-page anchor. */}
@@ -399,7 +382,6 @@ function App() {
           compact={compactNow}
           onToggleCompact={toggleCompact}
         />
-        {!compactNow && <PaneGrip label="Resize navigation rail" value={navW} min={148} max={280} onChange={updateNavW} onReset={() => updateNavW(196)} />}
       </div>
       <KeyShortcuts pageKeys={pageKeys} />
       {paletteOpen && (
@@ -412,8 +394,6 @@ function App() {
       )}
       <WorkbenchShell
         leftPane={listShown ? (pageOwnsLeftPane ? "page" : leftPaneNode) : null}
-        listW={listW}
-        onListW={updateListW}
         onPick={() => setPicked(true)}
         listTitle={phone && listOnPhone && list ? list.name ?? (list.root === "#/companies" ? "Companies" : "Portfolios") : null}
         rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && active !== "inbox" && areaOf(`#${location.pathname}`) !== "argus"} />}
