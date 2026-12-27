@@ -31,6 +31,24 @@ def test_a_model_error_fails_the_case(monkeypatch):
     assert why == "model call failed: ValueError: no key"
 
 
+def test_a_case_runs_under_the_skill_it_names(monkeypatch):
+    import asyncio
+
+    used = []
+
+    async def answer(*args, skill=None, **kwargs):
+        used.append(skill and skill.id)
+        return {"status": "done", "final_turn": None, "result": 1}
+
+    monkeypatch.setattr(golden.loop, "run_code", answer)
+    case = {"id": "a", "question": "q", "expected_capabilities": []}
+    asyncio.run(golden.run_case(None, None, case))
+    asyncio.run(golden.run_case(None, None, {**case, "skill": "company-valuation"}))
+    assert used == [None, "company-valuation"]
+    with pytest.raises(ValueError, match="case a: unknown skill nope"):
+        asyncio.run(golden.run_case(None, None, {**case, "skill": "nope"}))
+
+
 def test_tool_route_serves_the_sandbox_tools_from_this_process():
     with golden.tool_route() as origin:
         assert httpx.get(f"{origin}/health").json() == {"ok": True}

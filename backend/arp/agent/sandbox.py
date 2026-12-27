@@ -21,6 +21,7 @@ from sqlalchemy import text
 
 from arp.config import Settings, get_settings
 from arp.core.auth import Principal
+from arp.core.valuation import value_company
 from arp.db.engine import get_engine
 from arp.db.session import require_dsn
 from arp.db.strata_dataset import shown_ids, shown_json, stored_args
@@ -185,6 +186,7 @@ PRIMITIVES = {
     "ontology_context": lambda args, _p: qe.ontology_context(args, registry.get("ThemeSource")),
     "driver_impact": lambda args, _p: qe.driver_impact(args, registry.get("ThemeSource")),
     "search_sections": lambda args, _p: search_sections(args),
+    "value_company": lambda args, _p: value_company(args),
 }
 _UNPROCESSABLE = (InvalidAggregationError, qe.UnresolvedEntityReference, qe.UnknownMetricError,
                   qe.SemanticQueryError)

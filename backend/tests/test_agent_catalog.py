@@ -22,7 +22,7 @@ from arp.themes.dossiers import Dossier, DossierStore
 SANDBOX = ["aggregate_holdings", "describe_ontology", "driver_impact", "ontology_context", "query_companies", "query_facts",
            "query_operations",
            "query_stewardship", "query_stewardship_brief", "query_stewardship_policy", "query_theme_graph", "query_themes",
-           "query_voice_ledger", "query_votes", "resolve_entities", "search_metrics", "search_sections", "traverse_relations"]
+           "query_voice_ledger", "query_votes", "resolve_entities", "search_metrics", "search_sections", "traverse_relations", "value_company"]
 PLAN = ["document_discovery", "extraction", "identity_resolution", "report_render", "universe_build", "xbrl_facts"]
 ROUTER = ["query_transition_plan"]
 
