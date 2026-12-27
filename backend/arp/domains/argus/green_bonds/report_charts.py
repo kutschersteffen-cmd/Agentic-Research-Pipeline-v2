@@ -148,6 +148,65 @@ def _longest(areas: list[float], side: float) -> float:
     return max(max(r, 1 / r) for r in (a * side * side / (total * total) for a in areas))
 
 
+# The uses of the money, each with the issuers behind it
+
+
+@dataclass
+class Use:
+    box: Tile
+    holdings: list[tuple[str, bool, Tile]]  # issuer, does the bond have a CO2 figure that counts, place inside the box
+
+
+def uses_map(bonds: list[BondResult], ratio: float) -> list[Use]:
+    """One box for each use, inside it one for each issuer. Every area is a share of the portfolio."""
+    parts: dict[str, dict[tuple[str, bool], float]] = defaultdict(lambda: defaultdict(float))
+    for b in bonds:
+        for use, part in b.uses.items():
+            parts[use][b.issuer or b.name, b.state == "counted"] += part * b.share_of_volume
+    found = []
+    for box in tiles(sorted(((use, share, share) for use, held in parts.items() if (share := sum(held.values())) > 0), key=lambda r: (-r[1], r[0])), ratio):
+        held = sorted(((key, share) for key, share in parts[box.name].items() if share > 0), key=lambda r: (-r[1], r[0]))
+        inside = tiles([(issuer, share, share) for (issuer, _), share in held], box.width * ratio / box.height)
+        found.append(Use(box, [(issuer, counted, tile) for ((issuer, counted), _), tile in zip(held, inside, strict=True)]))
+    return found
+
+
+# The regions of the projects on a map. land.txt is a grid drawn from the land outlines of Natural Earth, which are in the public domain.
+
+EAST, NORTH, STEP = -168, 76, 3  # the first character of land.txt, in degrees, and the distance to the next
+MAP_WIDTH, MAP_HEIGHT, LARGEST = 351, 133, 17  # one unit is one degree; LARGEST is the radius for the largest share
+REGIONS = {  # name in the reading schema -> middle of its circle (degrees east, north) and where its label stands
+    "Developed Europe": (4, 48, "above"), "Emerging Europe": (31, 51, "right"), "North America": (-98, 41, "below"), "Latam & Caribbean": (-58, -12, "right"), "Africa": (20, 3, "right"),
+    "Middle East": (46, 25, "right"), "Japan": (138, 37, "below"), "Asia (ex Japan)": (105, 27, "left"), "Australia": (134, -25, "left"), "New Zealand": (173, -41, "left")}
+
+
+@dataclass
+class Circle:
+    name: str
+    share: float
+    x: float
+    y: float
+    r: float
+    side: str
+
+
+@dataclass
+class RegionMap:
+    width: float
+    height: float
+    land: str  # the path of the dots that draw the land
+    circles: list[Circle]
+    elsewhere: list[tuple[str, float]]  # what has no place on a map, such as money the report does not split
+
+
+def region_map(regions: list[tuple[str, float]], land: str) -> RegionMap:
+    """The area of a circle is the region's share. `land`: rows of characters, `#` where there is land."""
+    dots = "".join(f"M{EAST + STEP * i + 170} {78 - NORTH + STEP * k}h0" for k, row in enumerate(land.splitlines()) for i, mark in enumerate(row) if mark == "#")
+    most = max((share for name, share in regions if name in REGIONS), default=1)
+    circles = [Circle(name, share, REGIONS[name][0] + 170, 78 - REGIONS[name][1], LARGEST * math.sqrt(share / most), REGIONS[name][2]) for name, share in regions if name in REGIONS and share > 0]
+    return RegionMap(MAP_WIDTH, MAP_HEIGHT, dots, circles, [(name, share) for name, share in regions if name not in REGIONS])
+
+
 # One dot for each bond
 
 

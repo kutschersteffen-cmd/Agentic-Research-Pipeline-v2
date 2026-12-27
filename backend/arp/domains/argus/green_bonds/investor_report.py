@@ -28,7 +28,7 @@ from arp.domains.argus.green_bonds.estimate import (
 from arp.domains.argus.green_bonds.model import BondResult, BondState, CalculationInput, Figure, Pool, Position
 from arp.domains.argus.green_bonds.reading import CheckedCalculation
 from arp.domains.argus.green_bonds.reference_factors import ELECTRICITY, LIFE_CYCLE
-from arp.domains.argus.green_bonds.report_charts import money_flow, spread, tiles
+from arp.domains.argus.green_bonds.report_charts import money_flow, region_map, spread, tiles, uses_map
 from arp.domains.argus.green_bonds.rulebook import RULES, rule_of
 from arp.domains.argus.green_bonds.shares import uses_of
 from arp.domains.argus.green_bonds.sign_off import LEAST_CONFIRMED, taxonomy_of_list
@@ -81,6 +81,7 @@ def investor_report(saved: CheckedCalculation, inputs: dict, missing: list[str])
     return page.render(
         saved=saved, result=result, total=result.totals["ghg_avoided"], standard=standard, estimates=result.estimates, missing=missing, bonds=bonds,
         states=_states(bonds), group_names=GROUPS, issuers=issuers[:ISSUERS_SHOWN], tiles=[(kind, tiles(issuers, ratio)) for kind, ratio in TILES], flow=flow,
+        use_boxes=[(kind, uses_map(result.bonds, ratio)) for kind, ratio in TILES], regions=region_map([(r.name, r.share_of_volume) for r in result.regions], (SOURCES / "land.txt").read_text(encoding="utf-8")),
         spreads=[(kind, spread(result.bonds, standard, width, row)) for kind, width, row in SPREADS], stages=_stages(result.stages), stage_names=STAGE_NAMES, taxonomy=_taxonomy(data), positions=_positions(data, bonds),
         measures={name: result.totals[m] for m, name in NAMES.items() if m != "ghg_avoided" and result.totals[m].bonds}, goals=_goals(result.goal_figures),
         enabled=sum(d.amount for d in result.derived if d.kind == "enabled"), steps=STEPS, life_cycle=LIFE_CYCLE, rules=RULES.values(), needed=LEAST_CONFIRMED,

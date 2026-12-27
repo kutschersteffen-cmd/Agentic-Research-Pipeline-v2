@@ -8,7 +8,7 @@ import pytest
 
 from arp.domains.argus.green_bonds.estimate import Method, SavedEstimate
 from arp.domains.argus.green_bonds.model import BondResult, MeasureOfBond
-from arp.domains.argus.green_bonds.report_charts import MORE_USES, NO_SPLIT, money_flow, spread, tiles
+from arp.domains.argus.green_bonds.report_charts import MORE_USES, NO_SPLIT, money_flow, region_map, spread, tiles, uses_map
 
 GROUP_OF = {"counted": "covers", "not_reported": "covers", "older_bond_only": "older"}
 NAMES = {"counted": "Counts", "not_reported": "No figure"}
@@ -63,3 +63,30 @@ def test_a_list_without_any_figure_still_gives_charts():
     standard = SavedEstimate(method=Method(), amount=0, per_million=0, taken_off={}, by_bond={})
     assert [n.key for n in _flow(*bonds).nodes] == ["all", "older", "cash"]
     assert tiles([], 3) == [] and spread(bonds, standard, 1000, 170).reported.dots == []
+
+
+@pytest.mark.parametrize("ratio", [3.0, 0.8])
+def test_the_boxes_of_the_uses_are_as_large_as_the_money_each_issuer_puts_there(ratio):
+    bonds = [_bond("a", 0.4, Wind=0.75, Rail=0.25), _bond("b", 0.2, "not_reported", Wind=0.5), _bond("c", 0.1)]
+    boxes = uses_map(bonds, ratio)
+    assert [(u.box.name, u.box.value) for u in boxes] == [("Wind", pytest.approx(0.4)), ("Rail", pytest.approx(0.1))]
+    assert [(issuer, counted, tile.value) for issuer, counted, tile in boxes[0].holdings] == [("a", True, pytest.approx(0.3)), ("b", False, pytest.approx(0.1))]
+    for use in boxes:
+        for _, _, tile in use.holdings:
+            area = use.box.width * use.box.height * tile.width * tile.height / 100**4
+            assert area == pytest.approx(tile.value / 0.5)
+
+
+def test_one_issuer_with_two_bonds_for_one_use_is_one_box():
+    first, second = _bond("a", 0.2, Wind=1), _bond("b", 0.1, Wind=1).model_copy(update={"issuer": "a"})
+    (wind,) = uses_map([first, second], 3)
+    assert [(issuer, tile.value) for issuer, _, tile in wind.holdings] == [("a", pytest.approx(0.3))]
+
+
+def test_the_circles_on_the_map_have_the_area_of_their_share_and_nothing_is_dropped():
+    chart = region_map([("Developed Europe", 0.4), ("Japan", 0.1), ("Other/Mixed", 0.05)], "#.\n.#")
+    europe, japan = chart.circles
+    assert europe.r**2 / japan.r**2 == pytest.approx(4)
+    assert chart.elsewhere == [("Other/Mixed", 0.05)]
+    assert chart.land == "M2 2h0M5 5h0"
+    assert europe.x < japan.x <= chart.width
