@@ -66,7 +66,7 @@ STEPS = {"operating": "Only what is in operation", "open_points": "Nothing with 
 
 
 def investor_report(saved: CheckedCalculation, inputs: dict, missing: list[str]) -> str:
-    """`inputs`: what the result was saved with. `missing`: what keeps it from being released."""
+    """`inputs`: what the result was saved with. `missing`: what nobody had confirmed when it was saved."""
     if not saved.result.estimates:
         raise Invalid("This result was saved before ARP kept the estimate with it. Save the result again.")
     if not saved.same_again:

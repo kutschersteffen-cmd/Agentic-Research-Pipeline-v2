@@ -40,7 +40,7 @@
 <main id="main" tabindex="-1"><div class="bar">{{ result.portfolio }}</div>
 <header class="band" id="summary">
 <div class="title"><h1>Green bond impact: summary</h1><p>{{ result.portfolio }}, holdings of {{ result.as_of_date|day }}</p></div>
-{% if draft %}<div class="wait"><p><strong>Draft, not released.</strong> Not for investors. {% if missing %}Still missing: {% for text in missing %}{{ text }}{{ '. ' if not loop.last else '.' }}{% endfor %}{% else %}Everything is confirmed, an approver has to release the result.{% endif %}</p></div>
+{% if draft %}<div class="wait"><p><strong>Draft, not released.</strong> Not for investors. {% for text in missing %}{{ text }}. {% endfor %}ARP shows beside the saved result what else is needed for the release.</p></div>
 {% else %}<p class="released">Released on {{ saved.released_at.strftime('%Y-%m-%d')|day }} by {{ saved.released_by }}.</p>{% endif %}
 <div class="strip"><div><b class="big">{{ total.amount|n }} t</b><p>CO₂e avoided a year, as the issuers report it</p></div><div><b class="big">{{ standard.amount|n }} t</b><p>Conservative estimate of the same projects</p></div><div><b class="big">{{ total.per_million|n(1) }} / {{ standard.per_million|n(1) }} t</b><p>Reported / estimated for each EUR 1m of the portfolio</p></div><div><b class="big">{{ covered|length }} of {{ bonds|length }}</b><p>bonds have a report that covers them</p></div><div><b class="big">EUR {{ (result.volume_eur / 1e6)|n }}m</b><p>Portfolio volume, {{ bonds|map(attribute='bond')|map(attribute='issuer')|unique|list|length }} issuers</p></div></div>
 <div class="dash">

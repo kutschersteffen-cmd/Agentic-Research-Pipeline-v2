@@ -76,23 +76,37 @@ def confirm_assignment(session: Session, security_id: str, pool_id: str, by: str
     link.confirmed_by, link.confirmed_at = by, datetime.now(UTC)
 
 
+def _unconfirmed(result: ImpactResult) -> list[str]:
+    total = result.totals["ghg_avoided"]
+    if total.confirmed >= LEAST_CONFIRMED * total.amount:
+        return []
+    return [f"A person has confirmed {_share(total.confirmed, total.amount)} of the avoided CO₂ in this result; {100 * LEAST_CONFIRMED:.0f} % are needed"]
+
+
+def _uncompared(data: CalculationInput) -> list[str]:
+    shown = [f for _, _, f in quoted(data)]
+    unseen = sum(not f.confirmed_by for f in shown)
+    return [f"Nobody has compared {unseen} of {len(shown)} figures and quotes from the reports of the largest positions with their page"] if unseen else []
+
+
+def missing_in_saved(result: ImpactResult, data: CalculationInput) -> list[str]:
+    """What is open in the saved result itself. It never changes, so a draft that names it stays the same file."""
+    return [*_unconfirmed(result), *_uncompared(data)]
+
+
 def missing_for_release(session: Session, row: ImpactCalculation) -> list[str]:
     """Everything that keeps a saved result inside ARP. The confirmed figures are those of the saved result: whoever confirms more
     saves again. Documents and assignments are looked up as they are today."""
     result = ImpactResult.model_validate({**row.result, "derived": []})  # the lines beside the total may have an older shape
     data = CalculationInput.model_validate(row.inputs)
-    total, missing = result.totals["ghg_avoided"], []
-    if total.confirmed < LEAST_CONFIRMED * total.amount:
-        missing.append(f"A person has confirmed {_share(total.confirmed, total.amount)} of the avoided CO₂ in this result; {100 * LEAST_CONFIRMED:.0f} % are needed")
+    missing = _unconfirmed(result)
     counted = {b.security_id: b.pool_id for b in result.bonds if b.pool_id}
     pools = {i: data.pools[i] for i in counted.values()}
     links = links_of(session, pools, list(counted))
     waiting = sum(any(link.pool.pool_id == pool_id and not link.confirmed_by for link in links.get(bond, [])) for bond, pool_id in counted.items())
     if waiting:
         missing.append(f"For {waiting} of {len(counted)} counted bonds nobody has confirmed that the report belongs to the bond")
-    shown = [f for _, _, f in quoted(data)]
-    if unseen := sum(not f.confirmed_by for f in shown):
-        missing.append(f"Nobody has compared {unseen} of {len(shown)} figures and quotes from the reports of the largest positions with their page")
+    missing += _uncompared(data)
     documents = {f.document for pool in pools.values() for f in pool.figures} - set(documents_of(session, pools))
     if documents:
         missing.append(f"Kind and date are missing for {len(documents)} {'document' if len(documents) == 1 else 'documents'}")

@@ -31,6 +31,7 @@ from arp.domains.argus.green_bonds.investor_report import investor_report
 from arp.domains.argus.green_bonds.list_file import rates_from_prices, read_list
 from arp.domains.argus.green_bonds.model import (
     MEASURES,
+    CalculationInput,
     Figure,
     ImpactResult,
     Level,
@@ -366,4 +367,4 @@ def _reports(session: Session) -> JsonDocumentRepo:
 def _make_report(session: Session, calculation_id: uuid.UUID) -> str:
     saved, row = reading.checked_calculation(session, calculation_id), session.get_one(ImpactCalculation, calculation_id)
     saved.result.derived = FullResult.model_validate(row.result).derived if row.result.get("estimates") else []  # as saved, not by today's rules
-    return investor_report(saved, row.inputs, [] if saved.released_by else sign_off.missing_for_release(session, row))
+    return investor_report(saved, row.inputs, [] if saved.released_by else sign_off.missing_in_saved(saved.result, CalculationInput.model_validate(row.inputs)))

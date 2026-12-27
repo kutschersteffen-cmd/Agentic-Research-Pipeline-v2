@@ -80,7 +80,19 @@ def test_a_draft_comes_out_the_same_after_every_later_change_of_the_data(loaded)
     changed = _two_bonds(quote="Another sentence.").model_copy(update={"lists": [], "documents": [DocumentEntry(document="beta.pdf", kind="report", dated="2020-01")]})
     changed.figures[0].value = 9000
     service.import_package(changed, "ana")
+    loaded.post(f"{API}/bonds/{_bond(loaded)}/reports/alpha-1/confirm")
     assert _report(loaded, calculation) == before
+
+
+def test_a_draft_stays_the_same_when_its_own_document_gets_a_date(client):
+    package = _two_bonds()
+    dated, package.documents = package.documents, []
+    service.import_package(package, "ana")
+    _as("ana", "analyst")
+    calculation = _save(client)
+    before = _report(client, calculation)
+    service.import_package(Package(documents=dated), "ana")
+    assert _report(client, calculation) == before
 
 
 def test_a_released_report_stays_the_same_file_when_rules_or_texts_of_arp_change(loaded, monkeypatch):
