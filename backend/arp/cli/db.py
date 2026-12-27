@@ -215,16 +215,17 @@ def companies_import_strata(
 def companies_load_sec(
     company: list[str] = typer.Option([], "--company", help="A company: a UUID or SCHEME:value. Repeatable; default every company with an SEC number."),
     dry_run: Path | None = typer.Option(None, "--dry-run", help="Write every figure that would change to this CSV and store nothing."),
+    report: Path | None = typer.Option(None, "--report", help="Write one line per company to this CSV: its status, newest year and gaps."),
 ) -> None:
-    """Loads revenue, operating income, capex, R&D and free cash flow from SEC company facts; the imported totals they replace are closed."""
+    """Loads the key figures of SEC company facts in US dollars; the imported totals they replace are closed. Safe to repeat: a second run
+    changes nothing, and one that was cut off carries on with the answers it has already fetched."""
     import asyncio
-
-    import httpx
 
     from arp.cli._shared import _xbrl_source
     from arp.db.company_view import resolve_ref
     from arp.db.session import transaction
-    from arp.domains.data_hub.public import sec_load
+    from arp.domains.data_hub.public import sec_load, sec_run
+    from arp.platform.sec_client import SecRefused
 
     dsn, source = require_dsn(get_settings()), _xbrl_source()
     with transaction(dsn) as session:
@@ -233,30 +234,28 @@ def companies_load_sec(
             typer.echo(f"unknown company {', '.join(unknown)}", err=True)
             raise typer.Exit(1)
         companies = sec_load.companies(session, ids.values())
-    changes, closed, failed = [], set(), 0
-    for c in companies:
-        try:
-            facts = asyncio.run(source.fetch_company_facts(c.cik))
-            found = sec_load.loaded_figures(facts) if facts else []
-            if currency := sec_load.foreign_currency(found):
-                typer.echo(f"{c.name}: skipped: reports in {currency}")
-                continue
-            with transaction(dsn) as session:
-                planned = sec_load.plan(session, c.id, found)
-                if dry_run is None:
-                    sec_load.store(session, c, planned)
-        except (httpx.HTTPError, ValueError) as exc:
-            typer.echo(f"{c.name}: failed: {exc}")
-            failed += 1
-            continue
-        changes += [(c, change) for change in planned.changes]
-        closed |= {f.field_id for f in planned.close}
+    outcomes, refused = [], ""
+    try:
+        for outcome in sec_run.run(companies, lambda cik: asyncio.run(source.fetch_company_facts(cik)), lambda: transaction(dsn), store=dry_run is None):
+            outcomes.append(outcome)
+            if outcome.note:
+                typer.echo(f"{outcome.company.name}: {outcome.status}: {outcome.note}")
+            if len(outcomes) % 100 == 0:
+                typer.echo(f"{len(outcomes)} of {len(companies)} companies")
+    except SecRefused as exc:
+        refused = str(exc)
+    changes = [(o.company, change) for o in outcomes for change in o.changes]
     if dry_run is not None:
         sec_load.write_changes(dry_run, changes)
-    for line in _ratings_on(closed):
+    if report is not None:
+        sec_run.write_report(report, outcomes)
+    for line in _ratings_on({field for o in outcomes for field in o.closed}):
         typer.echo(line)
-    typer.echo(f"{len(companies)} companies, {len(changes)} figures {'would change' if dry_run else 'changed'}, {failed} failed")
-    if failed:
+    failed = sum(o.status == "failed" for o in outcomes)
+    typer.echo(f"{len(outcomes)} companies, {len(changes)} figures {'would change' if dry_run else 'changed'}, {failed} failed")
+    if refused:
+        typer.echo(f"stopped after {len(outcomes)} of {len(companies)} companies: {refused}", err=True)
+    if failed or refused:
         raise typer.Exit(1)
 
 

@@ -50,6 +50,8 @@ class ProviderRow:
     period_end: date | None
     value: Any
     basis: str = ""  # a breakdown of the value, e.g. `segment:Grid`; empty for the total
+    fx_rate: float | None = None  # the rate the value was converted with, and where it comes from
+    fx_rate_ref: str | None = None
 
 
 @dataclass
@@ -160,7 +162,7 @@ def _ingest(
             company_id=companies[ids], field_id=fid, field_version=versions[fid], source_kind=SourceKind.PROVIDER,
             source_id=src.source_id, load_id=load.load_id, period_end=r.period_end, basis=r.basis, value=r.value,
             value_state=ValueState.NOT_FOUND if r.value is None else ValueState.FOUND,
-            unit=r.unit, canonical_value=r.value, canonical_unit=r.unit,
+            unit=r.unit, canonical_value=r.value, canonical_unit=r.unit, fx_rate=r.fx_rate, fx_rate_ref=r.fx_rate_ref,
         ))
     report.observations = sum(i is not None for i in record(session, observations))
     return report
