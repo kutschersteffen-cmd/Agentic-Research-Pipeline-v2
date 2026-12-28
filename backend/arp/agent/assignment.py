@@ -29,7 +29,6 @@ MAX_SENTENCES = 5
 FILINGS_SHOWN = 20
 MODEL_TIMEOUT_S = 120
 NOT_WRITTEN = "ARP could not write this section."
-DRAFT = "Draft, not approved."
 SYSTEM = f"""\
 You write one section of a company analysis for an investment analyst. Use only the numbered sources shown; never your memory.
 Return at most {MAX_SENTENCES} short, plain sentences in English. sources: the numbers of the sources each sentence rests on, at least one.
@@ -53,6 +52,7 @@ class Assignment(AssignmentRequest):
     state: Literal["to_approve", "approved", "sent_back"] = "to_approve"
     decided_by: str | None = None
     decided_at: str | None = None
+    decision_note: str | None = None
 
 
 class SourcedSentence(BaseModel):

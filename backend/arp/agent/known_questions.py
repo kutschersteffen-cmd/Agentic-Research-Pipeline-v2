@@ -51,6 +51,10 @@ _SPLIT = (
     r"(?:show (?:me )?)?{the}{portfolio}(?: portfolio)? by (?P<by_0>sector|country)",
     r"(?:zeige? (?:mir )?|wie ist )?{the}(?P<by_0>sektor|laender)(?:aufteilung|verteilung|gewichtung|gewichte) {in_} {the}{portfolio}(?: portfolios?)?",
 )
+_ANALYSIS = re.compile(
+    r"(?:write (?:me )?|make (?:me )?|do |create |prepare |erstelle? (?:mir )?|schreibe? (?:mir )?)?(?:an? |eine )?(?:full |complete |vollstaendige )?"
+    r"(?:company analysis (?:of |for |on )|unternehmensanalyse (?:von |zu |fuer |ueber )?|analy[sz]e |analysiere )" + _THE +
+    r"(?P<company>.+?)(?: (?:against|versus|vs|gegen) (?P<peers>.+))?")
 _BY = {"sector": "sector", "country": "country", "sektor": "sector", "laender": "country"}
 _NO_NAME = {  # words in a company's place that point at something said before, or belong to the figure
     "it", "its", "their", "they", "them", "this", "that", "these", "those", "our", "my", "your", "his", "her", "company", "companies", "firm",
@@ -144,6 +148,8 @@ def route(question: str, portfolios: Sequence[tuple[str, str]]) -> TurnRouting |
     text = _plain(question)
     if len(text) > 200:
         return None
+    if found := _ANALYSIS.fullmatch(text):
+        return _assignment(found, question)
     source = registry.get("MetricSource")
     forms = _Forms(merge_catalog(source.list_metrics(), source.overlays()), portfolios)
     if found := next(forms.matches((*_RANK, *_HOLDINGS, *_SPLIT), text), None):
@@ -153,6 +159,14 @@ def route(question: str, portfolios: Sequence[tuple[str, str]]) -> TurnRouting |
         if None not in ids:
             return _read(question, "query_companies", _figures(found, forms) | {"company_ids": list(dict.fromkeys(ids)), "limit": len(ids)})
     return None
+
+
+def _assignment(found: re.Match[str], question: str) -> TurnRouting | None:
+    company, *peers = [_company(n, question) for n in (found["company"], *(_AND.split(found["peers"]) if found["peers"] else []))]
+    if company is None or None in peers:  # "analyse the votes at Apple" is no company
+        return None
+    return TurnRouting(route="assignment", args={"company": company, "peers": peers}, standalone_question=question,
+                       reason="A company analysis was asked for.")
 
 
 def _figures(found: dict[str, str], forms: _Forms) -> dict[str, Any]:
