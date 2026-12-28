@@ -1,7 +1,7 @@
 # Research folder
 
-Status: Approach approved by the owner on 2026-12-27 ("fixed workflow with a folder"). The folder and the agent are built; the screen is not.
-On 2026-12-27 the owner asked why not one agent with a fixed workflow and a folder structure. This spec is that answer. Nothing of it is on `main`; a merge to `main` is a separate decision.
+Status: Approach approved by the owner on 2026-12-27 ("fixed workflow with a folder"). The owner asked for it on `main` on 2026-12-28 (prepare, merge after his word).
+On 2026-12-27 the owner asked why not one agent with a fixed workflow and a folder structure. This spec is that answer.
 
 Second part of the target picture https://claude.ai/artifact/S2U9EZRxDAZSft7Yd9ewcR (German); it builds on `2026-12-27-valuation-foundation.md`.
 
@@ -15,7 +15,6 @@ Second part of the target picture https://claude.ai/artifact/S2U9EZRxDAZSft7Yd9e
 
 ## Non-goals (next slices)
 
-- The screen. A clickable prototype comes first.
 - Reading full texts. The agent reads abstracts; a person can add a source with its full text.
 - A store of findings across questions, and links from findings to the theme graph.
 - Several agents that talk to each other.
@@ -87,20 +86,20 @@ seven steps with their state; the page shows one step, the panel on the right a 
 
 ## Acceptance
 
-On the research branch the rows are checked by the builder's own tests. Hidden tests and a state model in `tests/state_models/` are owed
-before anything goes to `main`.
+Rows marked `holdout` work through the API alone and need no language model. The other rows are checked by the builder's own tests with
+a stand-in for the model, the study search and the SEC. `RF1` to `RF4` stand in `tests/state_models/test_research_folders.py`.
 
 | ID | Given | When | Then (observable, exact) | Checked by |
 |----|-------|------|--------------------------|------------|
-| AC-1 | An invented cable maker, copper +30 %, pass-through 60 % then 90 % | all seven steps are written and approved | the calculation shows -16.75 %; `next_step` is null | unit |
-| AC-2 | A folder whose sources are saved but not approved | findings are saved | 409 with "sources is to approve" | unit |
-| AC-3 | A person with role `analyst` | approves the sources | 403 | unit |
-| AC-4 | A complete folder | the sources are saved again | sources is `to_approve`, every later step is `outdated`; approving the old version is 409 | unit |
-| AC-5 | A finding whose quote is not in its source, whose size is not in the quote, or whose source is not in the folder | saved | 422 that names the finding's fault; the step stays empty | unit |
-| AC-6 | An effect marked `evidence` that names no finding of the folder | saved | 422 with "names no finding" | unit |
-| AC-7 | A check with another result or an objection | saved | the check is `problem`, the report is refused with 409; `check-brief` holds no result | unit |
-| AC-8 | A report with a number the folder does not hold | saved | 422 that names the number | unit |
-| AC-9 | A complete folder | exported | a zip with seven numbered directories and a README; the texts of the studies are left out | unit |
+| AC-1 | An invented cable maker, copper +30 %, pass-through 60 % then 90 % | all seven steps are written and approved | the calculation shows -16.75 %; `next_step` is null | holdout |
+| AC-2 | A folder whose sources are saved but not approved | findings are saved | 409 with "sources is to approve" | holdout |
+| AC-3 | A person with role `analyst` | approves the sources | 403 | holdout |
+| AC-4 | A complete folder | the sources are saved again | sources is `to_approve`, every later step is `outdated`; approving the old version is 409 | holdout |
+| AC-5 | A finding whose quote is not in its source, whose size is not in the quote, or whose source is not in the folder | saved | 422 that names the finding's fault; the step stays empty | holdout |
+| AC-6 | An effect marked `evidence` that names no finding of the folder | saved | 422 with "names no finding" | holdout |
+| AC-7 | A check with another result or an objection | saved | the check is `problem`, the report is refused with 409; `check-brief` holds no result | holdout |
+| AC-8 | A report with a number the folder does not hold | saved | 422 that names the number | holdout |
+| AC-9 | A complete folder | exported | a zip with seven numbered directories and a README; the texts of the studies are left out | holdout |
 | AC-10 | Any order of saving and approving | after each action | a done step rests only on steps that are not outdated, and an approval step is done only with an approval | unit |
 | AC-11 | A question without a plan, faked model and search | the agent is started, and again after each approval | it stops at sources, assumptions and report; after the last approval `next_step` is null and a start is 409 | unit |
 | AC-12 | A model answer with one real and one invented quote | the findings are written | one finding; the other is named in `left_out` | unit |
@@ -108,12 +107,12 @@ before anything goes to `main`.
 | AC-14 | An answer or a program that breaks a rule | written | it goes back with the fault; after three attempts the run is `failed` with the fault | unit |
 | AC-15 | A finished calculation | the check runs | its prompt holds no result, and it uses the verifier model | unit |
 | AC-16 | A check with another result | written | the run stops with "The check found something"; a new start checks again | unit |
-| AC-17 | A running folder; a lost job | started again; swept | 409; the run is `failed` and can be started | unit |
+| AC-17 | A running folder; a lost job | started again; swept | 409; the run is `failed` and can be started | holdout |
 | AC-18 | A person saves a step while the agent writes it | the agent saves | the person's version stays, the run is `failed` | unit |
 | AC-19 | No study, none that fits, OpenAlex limited or down | sources are written | the run is `failed` with that reason | unit |
 | AC-20 | Any valid valuation | a program written from `METHOD` alone runs | it gives the values of `value_company` | unit |
-| AC-21 | A finished folder; one with outdated sources; one the agent works on | a person enters a company's figures | sources and findings stay done, the later steps are outdated; outdated steps stay outdated; 409. A company that is not in the question is 422 | unit |
-| AC-22 | An empty folder; one whose sources wait | the list is read | `next_step`/`next_state` are question/empty and sources/to_approve, with the number of companies | unit |
+| AC-21 | A finished folder; one with outdated sources; one the agent works on | a person enters a company's figures | sources and findings stay done, the later steps are outdated; outdated steps stay outdated; 409. A company that is not in the question is 422 | holdout |
+| AC-22 | An empty folder; one whose sources wait | the list is read | `next_step`/`next_state` are question/empty and sources/to_approve, with the number of companies | holdout |
 | AC-23 | A company with a 10-K, one ARP does not know, a silent SEC | `filing-year` is asked | period end and what is missing; 422 with the reason; 503 | unit |
 | AC-24 | Four folders: waiting, running, stopped, complete | the list is opened | "Approve sources", "Agent works: findings", "Stopped", "Complete"; "4 questions, 2 need you" | unit |
 | AC-25 | A new question with a company that has a 10-K | `Start research` | folder made, question saved, agent started; the page follows it. After a refused save the second try uses the same folder | unit |
@@ -125,6 +124,11 @@ before anything goes to `main`.
 | AC-31 | A finished calculation; a check that differs | opened | change in percent with its range and every forecast year; what differs, `Open assumptions` and `Check again` | unit |
 | AC-32 | A company with a 10-K, one without | assumptions are written | the lines of the report with the plan's `filing_words` go to the model and to the check; a quote that does not stand in them goes back; without a passage a note says so | unit |
 | AC-33 | A study without a finding | findings are written | it is read a second time; when that finds nothing either, `left_out` names it with the reason | unit |
-| AC-34 | A check with two objections, one with another result | an approver overrules an objection with a reason | it leaves the problems and stays in `overruled`; after the last one the folder goes on; a later check gets the decision and keeps it; a result that differs is refused with 409, as is a running folder | unit |
+| AC-34 | A check with two objections, one with another result | an approver overrules an objection with a reason | it leaves the problems and stays in `overruled`; after the last one the folder goes on; a later check gets the decision and keeps it; a result that differs is refused with 409, as is a running folder | holdout |
 | AC-35 | A check, assumptions with a filing | opened | `Overrule` only for an approver and only on objections, a reason is required; what was overruled shows person, day and reason; the quotes and a link to the filing stand under the assumptions | unit |
-| AC-36 | A note with 329.9, a quote from the 10-K with 36.7, a line of the 10-K nobody quoted with 71.3 | a report states all three | refused, and only 71.3 is named | unit |
+| AC-36 | A note with 329.9, a quote from the 10-K with 36.7, a line of the 10-K nobody quoted with 71.3 | a report states all three | refused, and only 71.3 is named | holdout |
+| RF1 | A research folder | any order of actions | a done step rests only on done steps, and an approval step is done only with an approval of its newest version | unit |
+| RF2 | A research folder | any order of actions | an old version is never saved over or approved | unit |
+| RF3 | A research folder | any order of actions | the agent runs once at a time and only with something to do; a run that has ended does not change | unit |
+| RF4 | A research folder | a person gives figures | sources and findings keep their state, every later step is empty or outdated | unit |
+| AC-37 | A folder written through the API up to its sources, which wait for an approval | an approver opens Theme Lab, `Research` in the left pane, then the folder, and approves the sources | the list says "Approve sources"; on the folder page the step Sources is done; both also after a reload | holdout |

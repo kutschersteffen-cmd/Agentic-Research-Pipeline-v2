@@ -1,7 +1,7 @@
 # Thesis watch
 
 Status: Approved by the owner on 2026-12-27 on the clickable prototype https://claude.ai/artifact/TQMBzCJKstHRgB9nkMEEbi ("Ja, so bauen").
-Research branch only; a merge to `main` is a separate decision. It builds on `2026-12-27-research-folder.md`.
+Prepared for `main` on the owner's word of 2026-12-28. It builds on `2026-12-27-research-folder.md`.
 
 ## Goals
 
@@ -52,24 +52,25 @@ What is watched, per company, taken from the approved assumptions by code:
 
 ## Acceptance
 
-Checked by the builder's own tests on the research branch; hidden tests are owed before `main`.
+Rows marked `holdout` work through the API alone. The others need a model or the SEC and are checked by the builder's own tests with stand-ins.
 
 | ID | Given | When | Then (observable, exact) | Checked by |
 |----|-------|------|--------------------------|------------|
 | AC-1 | A complete folder: growth 3 %, tax 11 %, net debt 905.7 USD m, one cost effect with 85 % then 95 % passed on | the watch starts | five assumptions; limits -7 to 13, 1 to 21, -25 to 25; none for the other two | unit |
-| AC-2 | A folder whose report is not approved; one that is being read | the watch is started | 409 | unit |
+| AC-2 | A folder whose report is not approved; one that is being read | the watch is started | 409 | holdout |
 | AC-3 | An annual report, a 10-Q before it and two after it | the reports are looked for | the two later ones, oldest first; a company without an SEC number is named | unit |
 | AC-4 | Revenue 2,412.486 against 1,995.074; debt 3,050.41 and cash 380.706 m; tax 11.6 % | read | 20.9 % Against, +194.8 % Against, 11.6 % Holds | unit |
 | AC-5 | A number inside its limits, and the report announces a change | read | Early sign | unit |
 | AC-6 | A quote that is not in the report, a number that is not in its row, a number in the summary that no passage holds | read | it goes back with the fault; after three attempts it is left out and named, the others stay | unit |
 | AC-7 | The newest report speaks against an assumption | the list and the folder are read | `decide`; after a decision on that report not any more; an older report alone asks for nothing | unit |
-| AC-8 | An analyst; an approver without a reason; one who saw older reports | decides | 403; 422; 409 | unit |
+| AC-8 | An analyst; an approver without a reason; one who saw older reports | decides | 403; 422; 409 | holdout |
 | AC-9 | An approver changes the assumptions | decided | assumptions `to_approve` as a new version, later steps `outdated`, the watch `outdated`; the decision stays also after the watch starts anew | unit |
 | AC-10 | The watch has ended | new filings are looked for; it is started again | nothing is looked for; reports and decisions are still there | unit |
-| AC-11 | Limits are changed; the first number is not smaller than the second | saved | the states follow without a new reading; 422 | unit |
+| AC-11 | Limits are changed; the first number is not smaller than the second | saved | the states follow without a new reading; 422 | holdout |
 | AC-12 | A new filing | the daily look | the folder says `unread`, no model is called | unit |
 | AC-13 | A lost job; a report that does not load | swept; read | the reading is `failed` with the reason and can be started; reports read before stay | unit |
 | AC-14 | A watched folder | exported | `8-watch/watch.json` with readings and decisions | unit |
 | AC-15 | The screen: readings, one Against | opened, a cell is picked | table assumptions by reports, `Decide` in the note; the panel shows the quote, the numbers, the limit and a link to the report | unit |
 | AC-16 | The screen: a decision without choice or reason; an analyst | `Save decision` | refused with a message; no button, "An approver decides" | unit |
 | AC-17 | The list and the left pane | a watch waits for a decision or has unread reports | "Decide on the thesis" / "New report"; it counts as needing a person | unit |
+| RF5 | A watched folder | any order of actions | a decision is taken only while the watch is open and is never lost; changed assumptions wait for an approval | unit |
