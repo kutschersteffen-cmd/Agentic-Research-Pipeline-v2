@@ -14,7 +14,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from arp.domains.argus.green_bonds.model import Figure, Pool
-from arp.domains.argus.green_bonds.shares import NOT_ALLOCATED
+from arp.domains.argus.green_bonds.shares import NOT_ALLOCATED, rejected_part
 
 USE, ACTIVITY, TEST = "taxonomy_use", "taxonomy_activity", "taxonomy_test"
 FIELDS = {USE, ACTIVITY, TEST}
@@ -138,7 +138,7 @@ class TaxonomyProfile(BaseModel):
 def taxonomy(pool: Pool) -> TaxonomyProfile | None:
     """None where the report does not split the proceeds by use in amounts."""
     parts = [f for f in pool.figures if f.field == "use_of_proceeds" and f.value and not f.left_out]
-    total, uses = sum(f.value or 0 for f in parts), [f for f in parts if f.category != NOT_ALLOCATED]
+    total, uses = sum(f.value or 0 for f in parts) + rejected_part(pool, "use_of_proceeds", parts), [f for f in parts if f.category != NOT_ALLOCATED]
     if not uses:
         return None
     rows = [row for f in uses for row in _levels(f, (f.value or 0) / total * pool.allocated_share, pool)]
