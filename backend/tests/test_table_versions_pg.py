@@ -353,6 +353,28 @@ def test_a_question_that_is_wrong_says_so_every_time(client, pg):
         assert client.post("/api/semantic/query/aggregate-holdings", json={}).status_code == 422
 
 
+def test_a_large_question_is_answered_without_keeping_its_text(client, pg):
+    from arp.api import kept_answers
+
+    body = b'{"metric_id": "market_value_eur"}' + b" " * 1_000_000
+    for _ in range(2):
+        assert client.post("/api/semantic/query/aggregate-holdings", content=body, headers={"Content-Type": "application/json"}).status_code == 200
+    assert max(len(repr(key)) for key in kept_answers._kept._answers) < 100_000
+
+
+def test_a_reader_who_leaves_while_sending_the_question_is_no_error(client, pg):
+    import asyncio
+
+    from arp.api.kept_answers import KeptAnswers
+
+    async def gone():
+        return {"type": "http.disconnect"}
+
+    scope = {"type": "http", "method": "POST", "path": "/api/semantic/query/aggregate-holdings", "query_string": b"",
+             "headers": [(b"host", b"localhost")], "client": ("127.0.0.1", 50000), "app": client.app}
+    asyncio.run(KeptAnswers(None)(scope, gone, None))  # neither the route nor an answer is reached
+
+
 def test_every_kept_question_exists():
     from arp.api.kept_routes import KEPT_QUESTIONS
     from arp.api.main import app

@@ -9,6 +9,7 @@ clock, no other file."""
 from __future__ import annotations
 
 import gzip
+import hashlib
 import os
 import re
 import time
@@ -21,7 +22,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
-from starlette.requests import Request
+from starlette.requests import ClientDisconnect, Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from arp.api.auth import current_user
@@ -105,13 +106,16 @@ class KeptAnswers:
         if folders is None or settings is None or user is None:
             await self.app(scope, receive, send)
             return
-        body = b""
+        asked = b""
         if scope["method"] == "POST":
-            body = await Request(scope, receive).body()
-            receive = _again(body, receive)
+            try:
+                body = await Request(scope, receive).body()
+            except ClientDisconnect:
+                return
+            asked, receive = hashlib.sha256(body).digest(), _again(body, receive)  # a body may be 20 MB, too large for a key
         versions, files = await run_in_threadpool(_state, settings, folders)
         today = date.today(), datetime.now(UTC).date()
-        key = (scope["path"], scope["query_string"], body, user, hash(settings.model_dump_json()), today, files)
+        key = (scope["path"], scope["query_string"], asked, user, hash(settings.model_dump_json()), today, files)
         answer = _kept.fresh(key, versions)
         if answer is None:
             with reads.noted() as words:
