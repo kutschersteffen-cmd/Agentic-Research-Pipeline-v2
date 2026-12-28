@@ -13,6 +13,7 @@ from arp.agent.narrative_check import Figures, checked_numbers
 from arp.core.company_names import distinctive_words, words
 
 _NAME_KEYS = ("company_name", "company", "label", "name", "key")
+_DIGIT = re.compile(r"\d")
 _SENTENCES = re.compile(r"(?<=[.!?])\s+(?=[A-ZÄÖÜ*•-])|(?<=[)%]\.)\s+(?=\d)|\n+")
 _NOT_AN_END = re.compile(r"\b(?:Mrd|Mio|Tsd|Inc|Corp|Co|Ltd|Nr|No|St|Dr|bzw|ca|vs|approx|z\.\s?B|U\.S)\.$")  # "99,5 Mrd. EUR", "Apple Inc. had"
 _IN_TURN = re.compile(r"\b(?:respectively|jeweils|beziehungsweise|bzw)\b", re.IGNORECASE)
@@ -73,6 +74,15 @@ def _rows(value: Any, name: str | None = None) -> Iterator[tuple[str | None, dic
 
 def _flat(row: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in row.items() if not isinstance(v, dict | list)}
+
+
+def _quoted(value: Any) -> list[float]:
+    """The numbers a read states in prose: a passage of a filing, the rationale of a vote, the text of a commitment."""
+    if isinstance(value, dict):
+        return [n for k, v in value.items() if k not in _NAME_KEYS for n in _quoted(v)]
+    if isinstance(value, list):
+        return [n for v in value for n in _quoted(v)]
+    return [n for _, n in checked_numbers(value)] if isinstance(value, str) and " " in value and _DIGIT.search(value) else []
 
 
 def _list_lengths(value: Any) -> list[int]:
@@ -169,9 +179,9 @@ def _misplaced(sentence: str, numbers: list[tuple[str, float]], meant: list[str]
 def unsupported(text: str, results: list[Any], question: str) -> list[Unsupported]:
     """The sentences of `text` that the reads do not bear out. A number from the question ("top 10") and the length of a
     list in a read ("the 7 companies") are known too."""
-    records = [(name, Figures(_flat(row))) for r in results for name, row in _rows(r)]
+    records = [(name, Figures([_flat(row), _quoted(_flat(row))])) for r in results for name, row in _rows(r)]
     names = _Names({name for name, _ in records if name})
-    known = Figures([results, _list_lengths(results), [value for _, value in checked_numbers(question)]])
+    known = Figures([results, _quoted(results), _list_lengths(results), [value for _, value in checked_numbers(question)]])
     losses_without_minus = _MINUS_SAID.search(text) is not None and _KEPT_AS_LOSS.search(str(results)) is not None
     out = []
     for sentence in _sentences(text):

@@ -110,3 +110,13 @@ def test_a_loss_kept_without_a_minus_may_be_told_as_one():
 def test_a_fall_to_a_figure_is_no_minus():
     reads = [{"label": "Ford", "revenue": 383.0}, {"label": "Ford", "revenue": 391.0}]
     assert unsupported("Ford's revenue fell from 391 to 383.", reads, "q") == []
+
+
+FILINGS = [{"rows": [{"company_name": "General Motors", "text": "Tariffs cost us $3.1 billion in 2025, or 2.4% of revenue."},
+                     {"company_name": "Ford", "text": "We paid 800 million in tariffs."}]}]
+
+
+def test_a_number_of_a_passage_is_data_of_its_company():
+    assert unsupported("General Motors names tariff costs of 3.1 billion USD, 2.4 % of revenue.", FILINGS, "q") == []
+    assert [w.numbers for w in unsupported("Ford names tariff costs of 3.1 billion USD.", FILINGS, "q")] == [(3.1e9,)]
+    assert [w.numbers for w in unsupported("General Motors paid 7 billion USD.", FILINGS, "q")] == [(7e9,)]

@@ -34,7 +34,8 @@ Read from Palantir's documentation (Agent Studio tools, announcements of Decembe
 3. **Figure check** (`arp/agent/answer_check.py`): a sentence whose number no read holds, or that gives one company
    the figure of another, is written again once, else left out. The person
    sees which numbers were left out. This covers answers written from reads. Calculations keep the check they had: numbers are flagged, not removed.
-   Years, numbers of the question and lengths of lists are not checked. A minus said in words ("a net loss of 18,756",
+   Years, numbers of the question and lengths of lists are not checked. A number a read states in prose (a passage of a filing,
+   the rationale of a vote) is data of the company that record names. A minus said in words ("a net loss of 18,756",
    "fell by 5 %") counts as the minus the data holds, and a gain told as "a net loss of 5,879" is left out. Limits: a gain told
    with "fell by" is not noticed, because a reduction may be stored without a minus; a loss told only by brackets, "(18,756)", is
    left out; a sentence without a company name is checked for its numbers
