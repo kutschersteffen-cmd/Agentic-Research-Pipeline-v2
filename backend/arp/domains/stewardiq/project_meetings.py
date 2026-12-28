@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 import arp.domains.stewardiq.vds_load as vds_load
+import arp.domains.stewardiq.vote_dossier as vote_dossier
 import arp.domains.stewardiq.vote_season as vote_season
 import arp.domains.stewardiq.vote_shadow as vote_shadow
 import arp.domains.stewardiq.vote_store as vote_store
@@ -41,11 +42,6 @@ STEPS = ("filing", "facts", "recommendation", "compared", "released")
 # --- Rules -------------------------------------------------------------------------------------------------------
 
 
-def _missing_keys(entry: dict) -> list[str]:
-    """The fact keys a `missing` entry lacks, from its reason (`key: no grounded fact; key: not known`)."""
-    return [part.split(":")[0] for part in entry["reason"].split("; ")] if entry["outcome"] == "missing" else []
-
-
 @dataclass(frozen=True)
 class Line:
     """One item of a meeting: ARP's recommendation (the released one while the meeting is released), what each provider
@@ -69,7 +65,7 @@ class Line:
         """(fact key, director) of the facts the rules lacked for an open item. A decided one, by a rule or by hand, needs no more."""
         if not self.recommendation or not self.open:
             return []
-        keys = dict.fromkeys(key for entry in self.recommendation["trace"] for key in _missing_keys(entry))
+        keys = dict.fromkeys(key for entry in self.recommendation["trace"] for key in vote_dossier._missing_keys(entry))
         director = self.recommendation["director_name"]
         return [(k, director if voting.CATALOGUE[k]["level"] == "director" else None) for k in keys if k in voting.CATALOGUE]
 

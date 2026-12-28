@@ -21,6 +21,7 @@ ROUTES = [
     ("POST", "/api/portfolio/ask", {"question": "exposure by sector"}),
     ("GET", "/api/holdings/holders", None),
     ("GET", "/api/stewardship/mandates", None),
+    ("GET", "/api/stewardship/mandates/house/overlay", None),
     ("POST", "/api/portfolio/monitoring/rules", {**RULE, "rule_type": "concentration_threshold"}),
     ("POST", "/api/portfolio/monitoring/rules", {**RULE, "rule_type": "portfolio_aggregate_threshold", "field_id": "climate_carbon_intensity"}),
 ]

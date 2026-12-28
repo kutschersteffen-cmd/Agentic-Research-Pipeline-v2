@@ -181,6 +181,33 @@ def test_ac4_no_portfolios(db):
     ]
 
 
+def test_ac7_ac9_client_overlay(db):
+    _fixture(db)
+    o = _as("viewer1").get(f"{BASE}/nordic/overlay").json()
+    assert o["holdings"] == [
+        {"company_id": "c_a", "name": "Alpha AG", "exposure_eur": 600.0, "weight_pct": 60.0, "engaged": True,
+         "open_issues": 1, "live_exceptions": 0},
+        {"company_id": "c_b", "name": "Beta plc", "exposure_eur": 400.0, "weight_pct": 40.0, "engaged": False,
+         "open_issues": 0, "live_exceptions": 0},
+    ]  # fmt: skip
+    assert (o["aum_eur"], o["company_count"], o["engaged_count"], o["live_exception_count"], o["house_view_pct"],
+            o["exceptions"]) == (1000.0, 2, 1, 0, 100.0, [])  # fmt: skip
+    assert _as("viewer1").get(f"{BASE}/nobody/overlay").status_code == 404
+
+
+def test_ac8_house_overlay(db):
+    _fixture(db)
+    o = _as("viewer1").get(f"{BASE}/house/overlay").json()
+    assert [(h["company_id"], h["exposure_eur"]) for h in o["holdings"]] == [
+        ("c_a", 600.0),
+        ("c_c", 500.0),
+        ("c_b", 400.0),
+        ("c_d", 50.0),
+    ]
+    assert o["holdings"][1]["engaged"] is True and o["holdings"][1]["open_issues"] == 1
+    assert (o["engaged_count"], o["live_exception_count"], o["house_view_pct"], o["exceptions"]) == (2, 0, 100.0, [])
+
+
 def test_ac45_newest_snapshot_per_portfolio(db):
     _fixture(db)
     store = _store()
@@ -189,8 +216,9 @@ def test_ac45_newest_snapshot_per_portfolio(db):
         "2026-07-31",
         [Holding(holder_id="p_nordic_eq", security_id="s_a", as_of_date="2026-07-31", market_value_eur=200.0)],
     )
-    nordic = next(m for m in _as("viewer1").get(BASE).json()["mandates"] if m["mandate_id"] == "nordic")
-    assert (nordic["aum_eur"], nordic["company_count"]) == (300.0, 2)
+    o = _as("viewer1").get(f"{BASE}/nordic/overlay").json()
+    assert [(h["company_id"], h["exposure_eur"]) for h in o["holdings"]] == [("c_a", 200.0), ("c_b", 100.0)]
+    assert o["aum_eur"] == 300.0
 
 
 def test_ac10_ac11_ac12_create(db):
@@ -208,11 +236,12 @@ def test_ac10_ac11_ac12_create(db):
         "SELECT client_name, legacy_company_id, company_uuid, source, extension_metadata->>'created_by' "
         "FROM stw_client_exceptions",
     ) == [("Nordic Sovereign", "c_b", None, "app", "analyst1")]
-    listed = _as("viewer1").get(f"{BASE}/nordic/exceptions").json()["exceptions"]
-    assert [x["exception_id"] for x in listed] == [e["exception_id"]]
+    o = _as("viewer1").get(f"{BASE}/nordic/overlay").json()
+    assert (o["live_exception_count"], o["holdings"][1]["live_exceptions"], o["house_view_pct"]) == (1, 1, 50.0)
+    assert [x["exception_id"] for x in o["exceptions"]] == [e["exception_id"]]
 
 
-def test_ac13_a_declined_exception_is_dismissed(db):
+def test_ac13_ac46_dismissed_is_not_live(db):
     _fixture(db)
     _create()
     second = _create()
@@ -220,6 +249,8 @@ def test_ac13_a_declined_exception_is_dismissed(db):
     rows = _as("viewer1").get(f"{BASE}/nordic/exceptions").json()["exceptions"]
     assert [(r["exception_id"], r["status"]) for r in rows][0] == (second["exception_id"], "dismissed")
     assert len(rows) == 2
+    o = _as("viewer1").get(f"{BASE}/nordic/overlay").json()
+    assert (o["live_exception_count"], o["holdings"][1]["live_exceptions"]) == (1, 1)
 
 
 @pytest.mark.parametrize(
@@ -351,3 +382,12 @@ def test_ac1b_mandates_statement_count_does_not_grow_with_mandates(db):
     one = _statements_for(db, overlay_mod.list_mandates, companies=5, clients=1)
     three = _statements_for(db, overlay_mod.list_mandates, companies=5, clients=3)
     assert one == three > 0
+
+
+def test_ac2_overlay_statement_count_does_not_grow_with_companies(db):
+    def house(store):
+        overlay_mod.overlay(store, db, [], "house")
+
+    few = _statements_for(db, house, companies=5)
+    many = _statements_for(db, house, companies=10)
+    assert few == many > 0

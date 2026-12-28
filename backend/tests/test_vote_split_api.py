@@ -4,6 +4,9 @@ F-meeting, F-facts and F-filed of test_stewardship_voting_api; F-mandate is two 
 # ruff: noqa: F811  (the fixtures are imported from test_stewardship_voting_api and used by name)
 from __future__ import annotations
 
+import csv
+import io
+
 import pytest
 from sqlalchemy import text
 
@@ -106,13 +109,22 @@ def test_split_matrix_and_house_untouched(mandates, evaluated):  # AC-179, AC-18
     assert get("meetings/NOPE/split").status_code == 404
 
 
-def test_split_summary(mandates, evaluated):  # AC-70
+def test_split_summary_and_csv(mandates, evaluated):  # AC-70, AC-181
     adopt("pfn", CLIMATE)
     adopt("ins", SOCIAL, approver="approver2")
     summary = get("split-summary").json()
     assert summary == {"split_items": 2, "mandates": [
         {"mandate_id": "ins", "label": "Insurance Group", "voting_overrides": 1, "split_items": 1},
         {"mandate_id": "pfn", "label": "Pension fund North", "voting_overrides": 1, "split_items": 1}]}  # fmt: skip
+    r = get("export-split.csv?meeting_id=M1")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    rows = list(csv.reader(io.StringIO(r.text)))
+    assert rows == [
+        ["company", "meeting_date", "item_number", "mandate", "house_direction", "mandate_direction"],
+        ["Test Corp", "2025-05-14", "5", "Pension fund North", "refer", "against"],
+        ["Test Corp", "2025-05-14", "7", "Insurance Group", "refer", "abstain"],
+    ]
+    assert get("export-split.csv?meeting_id=NOPE").status_code == 404
 
 
 def test_declined_override_does_not_count(mandates, evaluated):

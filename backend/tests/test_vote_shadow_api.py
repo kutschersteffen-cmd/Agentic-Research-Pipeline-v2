@@ -11,8 +11,6 @@ import json
 import pytest
 from sqlalchemy import text
 
-from arp.db.session import transaction
-from arp.domains.stewardiq import vote_shadow
 from tests.test_stewardship_voting_api import (  # noqa: F401
     BASE,
     DSN,
@@ -336,8 +334,7 @@ def test_every_npx_row_is_recorded_with_its_reason(db, tmp_path, capsys):  # AC-
     dsn = db.url.render_as_string(hide_password=False)
     counts = load_npx(tmp_path, dsn)
     assert counts["meetings"] == 1
-    with transaction(dsn) as s:
-        got = vote_shadow.npx_coverage(s)
+    got = _as("viewer1").get(f"{BASE}/npx-coverage").json()
     assert got == {"rows": 8, "accepted": 3, "quarantined": 5, "by_reason": {"no_vote": 1, "unknown_vote": 1, "duplicate_row": 1, "conflicting_votes": 2},
                    "files": [{"file": "t.csv", "rows": 8, "accepted": 3, "quarantined": 5}]}  # fmt: skip
     status = dict(db.connect().execute(text("SELECT line, coalesce(reason, 'accepted') FROM vote_npx_rows")).all())

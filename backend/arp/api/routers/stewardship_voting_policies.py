@@ -366,6 +366,11 @@ def list_comparisons(latest: bool = False, settings: Settings = Depends(settings
     return {"comparisons": [_comparison_out(d, latest) for d in (docs[:1] if latest else docs)]}
 
 
+@router.get("/comparisons/{comparison_id}", response_model=PolicyComparison)
+def get_comparison(comparison_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
+    return _comparison_out(_run(settings, lambda _s: vote_compare.get(require_dsn(settings), comparison_id)))
+
+
 # --- The provider's file -----------------------------------------------------------------------------------------
 
 

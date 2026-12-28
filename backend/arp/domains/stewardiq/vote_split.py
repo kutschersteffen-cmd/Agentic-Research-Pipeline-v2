@@ -5,11 +5,17 @@ mandate would vote. Mandates come from `overlay.client_mandates` (the house excl
 
 from __future__ import annotations
 
+import csv
+import io
+
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from arp.db.postgres_models import VoteItemModel, VoteRecommendationModel
+from arp.db.postgres_models import VoteItemModel, VoteMeetingModel, VoteRecommendationModel
+from arp.domains.stewardiq.vote_report import _cell, company_name
 from arp.domains.stewardiq.vote_store import _item_sort, _meeting
+
+SPLIT_CSV_HEADER = ("company", "meeting_date", "item_number", "mandate", "house_direction", "mandate_direction")
 
 Override = tuple[str, str]  # (position issue id, direction)
 
@@ -68,3 +74,19 @@ def split_summary(s: Session, mandates: list[dict]) -> dict:
             per_mandate[mid] += 1
     return {"split_items": split_items,
             "mandates": [{**m, "voting_overrides": len(overrides.get(m["mandate_id"], [])), "split_items": per_mandate[m["mandate_id"]]} for m in mandates]}  # fmt: skip
+
+
+def export_csv(s: Session, mandates: list[dict], meeting_id: str) -> str:
+    """One row per (item, mandate) whose direction differs from the house, by item number, then mandate order."""
+    meeting: VoteMeetingModel = _meeting(s, meeting_id)
+    name = company_name(s, meeting)
+    day = meeting.meeting_date.date().isoformat() if meeting.meeting_date else ""
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\r\n")
+    writer.writerow(SPLIT_CSV_HEADER)
+    for item in split(s, mandates, meeting_id)["items"]:
+        for m in mandates:
+            direction = item["directions"][m["mandate_id"]]
+            if direction != item["house"]:
+                writer.writerow([_cell(name), day, item["item_number"] or "", _cell(m["label"]), item["house"], direction])
+    return out.getvalue()

@@ -12,7 +12,7 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
 from arp.api.auth import Principal, current_user, require_role
@@ -24,6 +24,7 @@ from arp.domains.stewardiq import (
     overlay,
     vote_analysis,
     vote_backtest,
+    vote_dossier,
     vote_gaps,
     vote_lab,
     vote_report,
@@ -41,6 +42,7 @@ from arp.storage.portfolio_store_factory import build_portfolio_store
 
 router = APIRouter(prefix="/api/stewardship/voting", tags=["stewardship"])
 POLICY = "voting_guidelines"
+MAX_DOSSIER_VERSIONS = 6
 
 
 class MeetingRow(BaseModel):
@@ -349,6 +351,21 @@ class DisagreementRow(BaseModel):
     decision_reason: str | None
 
 
+class NpxFile(BaseModel):
+    file: str
+    rows: int
+    accepted: int
+    quarantined: int
+
+
+class NpxCoverage(BaseModel):
+    rows: int
+    accepted: int
+    quarantined: int
+    by_reason: dict[str, int]
+    files: list[NpxFile]
+
+
 class RuleCheck(BaseModel):
     issue_id: str
     parameter: str
@@ -466,6 +483,101 @@ class BacktestChange(BaseModel):
     rule_ids: list[str]
 
 
+class DossierQuestion(BaseModel):
+    text: str
+    kind: str
+    director_name: str | None
+    company: str | None
+    meeting_date: datetime | None
+
+
+class DossierDecision(BaseModel):
+    direction: str
+    final_direction: str
+    status: str
+    reason: str
+
+
+class DossierOpen(TraceEntry):
+    documents: list[str]  # the documents a search for missing facts read
+
+
+class DossierFact(BaseModel):
+    fact_id: str
+    fact_key: str
+    director_name: str | None
+    value: float | bool | str | None
+    document_id: str | None
+    document: str | None
+    page: int | None
+    quote: str | None
+    grounded: bool
+
+
+class DossierPeer(BaseModel):
+    fact_key: str
+    value: float
+    median: float
+    peers: int
+    percentile: int
+
+
+class DossierPrior(BaseModel):
+    meeting_id: str
+    meeting_date: datetime | None
+    item_id: str
+    description: str | None
+    votes: list[FiledVote]
+    support_pct: float | None
+
+
+class DossierIssue(BaseModel):
+    engagement_id: str
+    theme: str | None
+    status: str | None
+    escalation_stage: str | None
+
+
+class DossierEngagement(BaseModel):
+    issues: list[DossierIssue]
+    missed_commitments: int
+
+
+class DossierVersion(BaseModel):
+    version: int
+    direction: str
+    reason: str
+    proposal: str | None
+    trace: list[TraceEntry]
+
+
+class DossierProvider(BaseModel):
+    provider: str
+    recommendation: str | None  # None: the provider has no recommendation for the item
+    file: str
+
+
+class Dossier(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    item_id: str
+    meeting_id: str
+    question: DossierQuestion
+    decision: DossierDecision | None
+    proposal: str | None
+    confidence: Literal["low", "medium", "high"] | None
+    against: list[TraceEntry]
+    for_: list[TraceEntry] = Field(alias="for")
+    open: list[DossierOpen]
+    facts: list[DossierFact]
+    prior_year: DossierPrior | None
+    peers: list[DossierPeer]
+    engagement: DossierEngagement
+    deadline: datetime | None
+    versions: list[DossierVersion]  # the versions asked for with `?versions=`, evaluated now
+    providers: list[DossierProvider]  # empty without a provider file
+    votes: list[FiledVote]  # the votes filed on this item
+
+
 class AnalysisAnswer(BaseModel):
     question_id: str
     question: str
@@ -557,6 +669,16 @@ class AuditEvent(BaseModel):
     hash: str
 
 
+class SignificantVote(BaseModel):
+    item_id: str
+    company_name: str | None
+    meeting_date: date | None
+    item_number: str | None
+    final_direction: str
+    management_recommendation: str | None
+    reason: Literal["against_management", "override", "engagement_escalation"]
+
+
 class SplitMandate(BaseModel):
     mandate_id: str
     label: str
@@ -644,6 +766,22 @@ async def post_lab(
         raise HTTPException(422, str(e)) from None
     except vote_workflow.VoteRefused as e:
         raise HTTPException(e.status, e.message) from None
+
+
+@router.get("/items/{item_id}/dossier", response_model=Dossier)
+def get_dossier(
+    item_id: str,
+    versions: list[int] = Query([], max_length=MAX_DOSSIER_VERSIONS, description="Guideline versions to evaluate the item under, besides the recommendation's own."),
+    settings: Settings = Depends(settings_dep),
+    _: Principal = Depends(current_user),
+) -> dict:
+    """What an analyst needs to decide an item: the decision, its reasons, what is open and the context, the item under other
+    guideline versions, the providers' recommendations and the votes filed on it."""
+    policies = PolicyStore(require_dsn(settings))
+    known = {v["version"] for v in policies.versions(POLICY)}
+    if unknown := [v for v in versions if v not in known]:
+        raise HTTPException(404, f"Unknown version {unknown[0]}")
+    return _run(settings, vote_dossier.build, item_id, lambda version: policies.content(POLICY, version), versions)
 
 
 @router.post("/items/{item_id}/analysis", status_code=202)
@@ -792,6 +930,11 @@ def post_decide(item_id: str, body: DecideIn, settings: Settings = Depends(setti
     return _run(settings, vote_shadow.decide_class, item_id, body.source, body.class_, body.reason, principal.user_id, principal.role, principal.approves_own)
 
 
+@router.get("/npx-coverage", response_model=NpxCoverage)
+def get_npx_coverage(settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
+    return _run(settings, vote_shadow.npx_coverage)
+
+
 # --- Policy checks, exports (slice 4) ----------------------------------------------------------------------------
 
 
@@ -897,6 +1040,11 @@ def get_export_csv(meeting_id: str, settings: Settings = Depends(settings_dep), 
     return Response(_run(settings, vote_report.export_csv, meeting_id), media_type="text/csv")
 
 
+@router.get("/significant-votes.json", response_model=list[SignificantVote])
+def get_significant_votes(year: int | None = None, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> list[dict]:
+    return _run(settings, vote_report.significant_votes, year)
+
+
 # --- Split voting per client mandate (slice 5) -------------------------------------------------------------------
 
 
@@ -908,3 +1056,9 @@ def get_split(meeting_id: str, settings: Settings = Depends(settings_dep), _: Pr
 @router.get("/split-summary", response_model=SplitSummary)
 def get_split_summary(settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
     return _run(settings, vote_split.split_summary, overlay.client_mandates(build_portfolio_store(settings)))
+
+
+@router.get("/export-split.csv")
+def get_export_split_csv(meeting_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> Response:
+    mandates = overlay.client_mandates(build_portfolio_store(settings))
+    return Response(_run(settings, vote_split.export_csv, mandates, meeting_id), media_type="text/csv")
