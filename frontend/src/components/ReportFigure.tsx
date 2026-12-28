@@ -24,7 +24,7 @@ const figureOf = (c: ReportChart): Figure => ({
 export function ReportFigure({ chart, language }: { chart: ReportChart; language: Report["language"] }) {
   const [show, setShow] = useState<WidgetShow>("chart");
   const heading = useId();
-  const cells = (row: (string | number)[], both: string | number) => [row[0], both, ...row.slice(3)]; // "23 of 35" in one column
+  const cells = (row: (string | number)[], both: string | number) => (chart.separate ? row : [row[0], both, ...row.slice(3)]); // "23 of 35" in one column
   return (
     <section className="rf" lang={language} aria-labelledby={heading} style={paletteStyle("App")}>
       <div className="rf-head">

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
@@ -14,6 +14,7 @@ import { AnswerFigure, CompaniesTable } from "./AnswerFigure";
 import { cleanQuestion, dataRows, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, leftOut, longDate, readsOf, singleValue, sourcesOf, states, withName } from "./answer";
 import { DisclosureNote, ExportMenu } from "./ExportMenu";
 import { Icon } from "../../components/Icon";
+import { AnswerVotes } from "../stewardiq";
 
 /** Where an answer can go next: a presentation or a research plan about the same question. */
 export type NextStep = { mode: "Present" | "Plan"; question: string; explorationId?: string };
@@ -173,6 +174,7 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
   const narrative = t.narrative?.trim() || null;
   const figures = figuresOf(reads);
   const files = exportedTurn(t);
+  const report = reads.map((r) => reportOf(r.result)).findLast(Boolean);
   const chart = figures.findLastIndex((f) => f !== null); // the last series read is the one the answer is about
   const exportAt = chart >= 0 ? chart : null;
   const unsaid = (names: string[] = []) => names.filter((n) => !narrative?.includes(n));
@@ -180,7 +182,7 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
   const left = !unverified.some((n) => narrative?.replace(/,/g, "").includes(String(n))); // answers stored before 28 December 2026 still hold them
   return (
     <>
-      <Written text={narrative} report={reads.map((r) => reportOf(r.result)).findLast(Boolean)} sources={sourcesOf(reads).length} onCite={(i) => onCite(t.turn_id, i)} />
+      <Written text={narrative} report={report} sources={sourcesOf(reads).length} onCite={(i) => onCite(t.turn_id, i)} />
       <CheckFigures numbers={unverified} left={left} />
       <DisclosureNote turn={t} />
       {reads.map((r, i) => {
@@ -196,6 +198,7 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
         if (single) return <p key={i} className="ag-result"><small>{single.label}</small> {single.value}</p>;
         return <div key={i} className="ag-read"><ReadResult result={r.result} capability={r.capability} csvName={`${r.capability}-${t.turn_id.slice(0, 8)}.csv`} written={narrative !== null} /></div>;
       })}
+      {!!report?.companies?.length && <Suspense fallback={<p className="ag-lead loading" role="status">Loading votes…</p>}><AnswerVotes companies={report.companies} /></Suspense>}
       {t.choice && <Choose question={t.question} choice={t.choice} onPick={canAsk ? onRetry : undefined} />}
       {canAsk && <NextRow question={cleanQuestion(t.question).text} onNext={onNext}>{exportAt === null && <ExportMenu turn={t} />}</NextRow>}
     </>

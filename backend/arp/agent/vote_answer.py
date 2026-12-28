@@ -139,7 +139,7 @@ def _reasons_table(summary: dict[str, Any], german: bool) -> dict[str, Any] | No
     companies = named["companies"] if len(named["companies"]) > 1 else []
     rows = [[reason_name(r["section"], german), r["votes"], r["alone"], *(r["companies"].get(c, 0) for c in companies)] for r in named["rows"][:REASONS_SHOWN]]
     return {"heading": "Gründe der Gegenstimmen" if german else "Reasons for votes against", "kind": "bar",
-            "columns": [*(("Grund", "Stimmen", "Einziger Grund") if german else ("Reason", "Votes", "Only reason")), *companies], "rows": rows, "plotted": [1, 2]}
+            "columns": [*(("Grund", "Stimmen", "Einziger Grund") if german else ("Reason", "Votes", "Only reason")), *companies], "rows": rows, "plotted": [1, 2], "separate": True}
 
 
 def _reasons_section(summary: dict[str, Any], german: bool) -> list[str]:

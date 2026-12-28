@@ -186,6 +186,17 @@
 @media (max-width: 759px) { .va-inline { width: 100%; } .va-inline select { flex: 1 1 120px; } }
 
 /* Widgets drawn for a file, beside the visible page. */
+/* The voting record below an answer (AnswerVotes.tsx). */
+.va-record { container-type: inline-size; margin: 24px 0; padding-top: 16px; border-top: 1px solid var(--arp-line); }
+.va-record .va-pages { flex-wrap: wrap; margin-bottom: 20px; }
+:root:root .va-record .va-company h2 { font-size: 20px; }
+.va-record .va-company p.va-lead { font-size: 15px; }
+.va-record-widgets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.va-record-more { margin: 24px 0 0; }
+@container (min-width: 760px) {
+  .va-record-widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .va-record-widgets > [data-wide] { grid-column: 1 / -1; }
+}
 .va-file { position: fixed; top: 0; left: -10000px; }
 .va-file-chart { width: 640px; background: #fff; color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); }
 .va-file-chart[data-wide] { width: 1000px; }

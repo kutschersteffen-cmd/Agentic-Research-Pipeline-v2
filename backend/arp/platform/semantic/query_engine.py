@@ -330,6 +330,26 @@ class VoteReasonSummary(VoteReasonCount):
     companies: list[VoteReasonCompany] = []  # when at most 10 companies are in scope
 
 
+class VoteReasonNamed(BaseModel):
+    """One of our rules, as the published reasons name it."""
+
+    section: str  # of our voting guidelines, such as `1.1.7`
+    expects: str
+    votes: int
+    alone: int  # of these, the votes that name no other rule
+    companies: dict[str, int]
+
+
+class VoteReasonsNamed(BaseModel):
+    """How often each of our rules led to a vote against management. One vote may name several."""
+
+    against_management: int
+    without_published_reason: int
+    without_section: int  # a reason is stored, but it names none of our rules
+    companies: list[str]
+    rows: list[VoteReasonNamed]
+
+
 class VoteSummary(BaseModel):
     total_items: int = 0
     meetings_count: int = 0
@@ -351,6 +371,7 @@ class VoteSummary(BaseModel):
     first_meeting: str | None = None
     last_meeting: str | None = None
     reason: VoteReasonSummary | None = None  # when the request names a reason
+    reasons: VoteReasonsNamed | None = None  # when at most 10 companies are in scope and a vote went against management
     not_governance_count: int = 0  # category `governance`: shareholder proposals on other matters, left out
 
 
