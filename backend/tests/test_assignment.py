@@ -6,6 +6,7 @@ import pytest
 from arp.agent import assignment, known_questions
 from arp.agent.assignment import AssignmentRequest, AssignmentText, SourcedSentence
 from arp.core.auth import Principal
+from arp.domains.data_hub import filing_reads
 
 WHO = Principal(user_id="ana", name="ana", role="analyst")
 SECTIONS = ["Summary", "Key figures", "Compared with peers", "Why the figures moved", "Risks the company names", "Since the annual report", "Our votes and engagements"]
@@ -156,7 +157,7 @@ def test_a_german_question_gets_a_german_analysis(monkeypatch):
     assert said["Kennzahlen"].split("\n")[:2] == ["- Umsatz: 100 Mio. USD im Geschäftsjahr bis 31.12.2025, +25,0 % zum Vorjahr (80).",
                                                   "- Operatives Ergebnis: ARP hat keinen Wert für das neueste Geschäftsjahr."]
     assert said["Vergleich mit Wettbewerbern"].endswith("Verglichen mit den Unternehmen des Sektors Materials mit dem nächsten Umsatz.")
-    assert said["Seit dem Geschäftsbericht"] == "- 01.05.2026, 8-K: results"
+    assert said["Seit dem Geschäftsbericht"] == "- 01.05.2026, 8-K: Ergebnisse"
     assert said["Zusammenfassung"] == "Der Umsatz stieg auf 100 Mio. USD." and out["narrative_unverified"] == []
     assert all("Write in German." in p for p in model.prompts)
 
@@ -172,3 +173,7 @@ def test_the_language_is_that_of_the_question(monkeypatch, question, language):
     monkeypatch.setattr(assignment, "company_id", lambda name: name)
     monkeypatch.setattr(assignment, "_name", lambda cid: cid)
     assert assignment.resolve({"company": "nucor"}, question).language == language
+
+
+def test_every_event_of_an_8k_has_german_words():
+    assert set(filing_reads._ITEMS.values()) <= set(assignment._GERMAN)

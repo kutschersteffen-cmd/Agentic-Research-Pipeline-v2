@@ -46,6 +46,13 @@ _GERMAN = {
     "ARP holds no votes and no engagements for this company.": "ARP hat keine Abstimmungen und keine Engagements zu diesem Unternehmen.",
     "ARP holds no management discussion for this company.": "ARP hat keinen Lagebericht zu diesem Unternehmen.",
     "ARP holds no annual report text for this company.": "ARP hat keinen Text des Geschäftsberichts zu diesem Unternehmen.",
+    # what an 8-K reports (`filing_reads`)
+    "new major contract": "neuer wichtiger Vertrag", "contract ended": "Vertrag beendet", "insolvency": "Insolvenz", "cyber incident": "Cybervorfall",
+    "acquisition or disposal": "Kauf oder Verkauf von Unternehmensteilen", "results": "Ergebnisse", "new debt": "neue Schulden", "debt due early": "Schulden vorzeitig fällig",
+    "restructuring": "Restrukturierung", "impairment": "Wertminderung", "delisting notice": "Hinweis auf Delisting", "unregistered share sale": "nicht registrierter Aktienverkauf",
+    "change of auditor": "Wechsel des Abschlussprüfers", "earlier accounts not reliable": "frühere Abschlüsse nicht verlässlich", "change of control": "Kontrollwechsel",
+    "change of directors or officers": "Wechsel im Board oder Management", "change of bylaws": "Satzungsänderung", "shareholder votes": "Abstimmung der Aktionäre",
+    "investor information": "Anlegerinformation", "other events": "andere Ereignisse",
 }  # fmt: skip
 SYSTEM = f"""\
 You write one section of a company analysis for an investment analyst. Use only the numbered sources shown; never your memory.
@@ -267,10 +274,14 @@ async def _filings(work: _Work, since: str | None) -> str:
         return f"Seit dem {shown_date(str(start), True)} ist keine Meldung gelistet." if work.german else f"No filing is listed since {start}."
     # insiders' trades and other routine forms say nothing about the business
     told = [r for r in found["rows"] if r["kind"] != "other"]
-    lines = [f"- {shown_date(r['filed_at'][:10], work.german)}, {r['form']}{': ' + r['about'] if r['about'] else ''}" for r in told]
+    lines = [f"- {shown_date(r['filed_at'][:10], work.german)}, {r['form']}{': ' + _about(work, r['about']) if r['about'] else ''}" for r in told]
     none = (f"Seit dem {shown_date(str(start), True)} ist kein Bericht, kein Ereignis und keine Einladung zur Hauptversammlung gelistet." if work.german
             else f"No report, event or proxy statement is listed since {start}.")
     return "\n".join(lines) or none
+
+
+def _about(work: _Work, about: str) -> str:
+    return ", ".join(_GERMAN.get(part, part) for part in about.split(", ")) if work.german else about
 
 
 async def _stewardship(work: _Work) -> str:
