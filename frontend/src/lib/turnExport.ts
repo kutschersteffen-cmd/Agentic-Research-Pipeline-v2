@@ -257,8 +257,17 @@ export function buildTurnHtmlDocument(turn: TurnFile): string {
     + `</body></html>`;
 }
 
+/** A company analysis with its state in the first line, as its files have it: nobody may take a draft for an approved one. */
+function withApproval(turn: TurnFile): TurnFile {
+  const work = turn.assignment;
+  if (!work) return turn;
+  const state = work.state === "approved" ? `Approved by ${work.decided_by} on ${work.decided_at?.slice(0, 10)}.` : "Draft, not approved.";
+  return { ...turn, narrative: [state, turn.narrative].filter(Boolean).join("\n\n") };
+}
+
 /** Copy rich HTML + Markdown fallback to clipboard so pasting into Outlook, Word, or Teams keeps full layout. */
-export async function copyTurnToClipboard(turn: TurnFile): Promise<"rich" | "text"> {
+export async function copyTurnToClipboard(shared: TurnFile): Promise<"rich" | "text"> {
+  const turn = withApproval(shared);
   const md = buildTurnMarkdown(turn);
   const html = buildTurnHtmlDocument(turn);
   if (typeof navigator !== "undefined" && navigator.clipboard && typeof ClipboardItem !== "undefined" && typeof navigator.clipboard.write === "function") {
