@@ -31,7 +31,7 @@ def _spec(chart: dict[str, Any], tokens) -> dict:
     rows = chart["rows"]
     height = 24 + 76 * len(rows) if chart["kind"] == "bar" else 380
     series = [Series(name, [row[i] for row in rows], [color] * len(rows)) for i, (name, color) in zip(chart["plotted"], legend(chart), strict=True)]
-    return chart_spec(ChartPrim("chart", 0, 0, _WIDTH, height, chart["kind"], [row[0] for row in rows], series, "", True), tokens, "light", highlight=False)
+    return chart_spec(ChartPrim("chart", 0, 0, _WIDTH, height, chart["kind"], [row[0] for row in rows], series, "", True, label_share=0.4), tokens, "light", highlight=False)
 
 
 def picture(chart: dict[str, Any]) -> bytes | None:
