@@ -45,7 +45,7 @@ export function ThemeLabNav({ address, theme = null, onRadar = false, onPick }: 
         <PaneGroup title="All themes">
           <PaneRow name="Themes & Radar" to="#/rdLab" state={stateOf("rdLab", "#/rdLab")} current={here === "start" ? "page" : onRadar && "true"} />
         </PaneGroup>
-        <PaneGroup title="Theme" add={{ href: graphHref("choose"), label: "New theme" }}>
+        <PaneGroup title="Theme" add={{ href: graphHref("choose"), label: "New theme graph" }}>
           <PaneRow name="Overview" to={theme || here === "overview" ? overviewHref(ref) : null} current={here === "overview" && "page"} />
           {STEPS.map(([step, label]) => {
             const { reached, count, ...state } = steps[step];

@@ -27,7 +27,7 @@ describe("Theme Lab's left pane", () => {
   it("without a theme only Theme Graph has a link, beside New", () => {
     show(null);
     expect(rows()).toEqual(["(Overview)", "Theme Graph", "(Activities)", "(Schema)", "(Companies)", "(Results)"]);
-    expect(screen.getByRole("link", { name: "New theme" }).getAttribute("href")).toBe("#/rdLab/graph");
+    expect(screen.getByRole("link", { name: "New theme graph" }).getAttribute("href")).toBe("#/rdLab/graph");
     expect(screen.getByRole("link", { current: "page" }).textContent).toBe("Themes & Radar");
   });
 
