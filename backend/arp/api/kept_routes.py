@@ -135,12 +135,10 @@ _FROM_THE_DATABASE = """
 /api/stewardship/issuers/{company_uuid}/warroom
 /api/stewardship/mandates
 /api/stewardship/mandates/clients
-/api/stewardship/mandates/{mandate_id}/overlay
 /api/stewardship/programmes
 /api/stewardship/programmes/{programme_id}
 /api/stewardship/programmes/{programme_id}/suggestions
 /api/stewardship/report
-/api/stewardship/report.pptx
 /api/stewardship/reporting/layer-a
 /api/stewardship/reporting/layer-a.csv
 /api/stewardship/reporting/layer-a.pdf
@@ -166,14 +164,12 @@ _FROM_THE_DATABASE = """
 /api/stewardship/voting/meetings/{meeting_id}/profile
 /api/stewardship/voting/meetings/{meeting_id}/reviews
 /api/stewardship/voting/meetings/{meeting_id}/split
-/api/stewardship/voting/npx-coverage
 /api/stewardship/voting/policies
 /api/stewardship/voting/providers
 /api/stewardship/voting/readiness
 /api/stewardship/voting/recommendations.csv
 /api/stewardship/voting/researched-meetings
 /api/stewardship/voting/rules/starter
-/api/stewardship/voting/significant-votes.json
 /api/stewardship/voting/split-summary
 /api/stewardship/voting/votes
 /api/stewardship/voting/votes/cube

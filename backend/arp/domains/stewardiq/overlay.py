@@ -15,7 +15,6 @@ from sqlalchemy import text
 from arp.db.session import transaction
 from arp.schemas.common import new_id
 from arp.stewardship.house import house_build
-from arp.stewardship.monitoring import OPEN
 from arp.stewardship.worklist import fund_holdings
 
 HOUSE = "house"
@@ -23,7 +22,6 @@ HOUSE_LABEL = "House"
 EXCEPTION_TYPES = ("exclusion_list", "programme_override", "threshold_override", "reporting_overlay")
 VOTING_OVERRIDE = "voting_override"
 VOTE_DIRECTIONS = ("for", "against", "abstain")
-LIVE = ("open", "acknowledged", "pending", "active")
 _CID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _COLUMNS = (
     "exception_id, client_id, legacy_company_id, exception_type, theme, vote_direction, note, status, decision, "
@@ -156,34 +154,6 @@ def list_exceptions(store, dsn: str, mandate_id: str) -> list[dict]:
         raise UnknownMandate(mandate_id)
     _mandate(store, mandate_id)
     return _list_exceptions(dsn, mandate_id)
-
-
-def overlay(store, dsn: str, records, mandate_id: str) -> dict:
-    """The mandate's holdings with house engagement coverage and its exceptions. `records`: every engagement record."""
-    m = _mandate(store, mandate_id)
-    funds, names = _funds_and_names(store)
-    rows, aum = _holdings(names, funds, m["portfolio_ids"])
-    open_issues = {r.company_id: sum(1 for i in r.issues if i.status in OPEN) for r in records}
-    exceptions = [] if mandate_id == HOUSE else _list_exceptions(dsn, mandate_id)
-    live: dict[str, int] = {}
-    for e in exceptions:
-        if e["status"] in LIVE and e["company_id"]:
-            live[e["company_id"]] = live.get(e["company_id"], 0) + 1
-    for row in rows:
-        n = open_issues.get(row["company_id"], 0)
-        row |= {"engaged": n > 0, "open_issues": n, "live_exceptions": live.get(row["company_id"], 0)}
-    following = sum(1 for row in rows if row["live_exceptions"] == 0)
-    return {
-        "mandate_id": mandate_id,
-        **m,
-        "aum_eur": aum,
-        "company_count": len(rows),
-        "engaged_count": sum(1 for row in rows if row["engaged"]),
-        "live_exception_count": sum(1 for e in exceptions if e["status"] in LIVE),
-        "house_view_pct": round(following / len(rows) * 100, 1) if rows else 100.0,
-        "holdings": rows,
-        "exceptions": exceptions,
-    }
 
 
 def _check_voting_override(

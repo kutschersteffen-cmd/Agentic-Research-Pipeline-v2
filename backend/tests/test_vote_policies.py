@@ -69,7 +69,9 @@ def compare(user="analyst1", **body) -> dict:
     r = _as(user).post(f"{BASE}/comparisons", json=body)
     assert r.status_code == 202, r.text
     jobs.join_in_process_jobs()
-    return _as("viewer1").get(f"{BASE}/comparisons/{r.json()['comparison_id']}").json()
+    [latest] = _as("viewer1").get(f"{BASE}/comparisons?latest=true").json()["comparisons"]
+    assert latest["comparison_id"] == r.json()["comparison_id"]
+    return latest
 
 
 def queued_versions() -> list[str]:
@@ -324,7 +326,6 @@ def test_what_a_comparison_refuses(ruled):
     assert (done["provider"], done["versions"][0]["compared"], done["versions"][0]["agree"]) == ("B", 1, 1)
     assert compare(versions=[1], against="fund")["versions"][0]["compared"] > 1  # the filed votes on the items themselves
     assert _as("viewer1").post(f"{BASE}/comparisons", json={"versions": [1]}).status_code == 403
-    assert _as("viewer1").get(f"{BASE}/comparisons/vcmp_nope").status_code == 404
 
 
 def test_corrected_facts_count_when_they_are_asked_for(db):  # AC-48

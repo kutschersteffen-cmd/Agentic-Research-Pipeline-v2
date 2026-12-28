@@ -653,24 +653,12 @@
     "flat": true,
     "max_sql": 1
   },
-  "GET /api/stewardship/mandates/{mandate_id}/overlay": {
-    "flat": true,
-    "max_sql": 5,
-    "params": {
-      "mandate_id": "perf-a"
-    }
-  },
   "GET /api/stewardship/programmes": {
     "flat": true,
     "max_sql": 1
   },
   "GET /api/stewardship/report": {
     "class": "page",
-    "flat": true,
-    "max_sql": 4
-  },
-  "GET /api/stewardship/report.pptx": {
-    "class": "export",
     "flat": true,
     "max_sql": 4
   },
@@ -740,9 +728,6 @@
     "flat": true,
     "max_sql": 5
   },
-  "GET /api/stewardship/voting/export-split.csv": {
-    "skip": "needs a voting meeting; the perf seed has none"
-  },
   "GET /api/stewardship/voting/export.csv": {
     "skip": "needs a voting meeting; the perf seed has none"
   },
@@ -759,10 +744,6 @@
     "max_sql": 14
   },
   "GET /api/stewardship/voting/meetings": {
-    "flat": true,
-    "max_sql": 1
-  },
-  "GET /api/stewardship/voting/npx-coverage": {
     "flat": true,
     "max_sql": 1
   },
@@ -802,10 +783,6 @@
   "GET /api/stewardship/voting/rules/starter": {
     "flat": true,
     "max_sql": 1
-  },
-  "GET /api/stewardship/voting/significant-votes.json": {
-    "flat": true,
-    "max_sql": 2
   },
   "GET /api/stewardship/voting/split-summary": {
     "flat": true,

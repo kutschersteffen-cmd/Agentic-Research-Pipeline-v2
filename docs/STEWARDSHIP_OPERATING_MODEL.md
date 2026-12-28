@@ -1457,10 +1457,7 @@ its own versioned `escalation_rules` (`PolicyStore(..., client=True)`, stored un
   engagements with house and client steps, the client escalations the house
   decided, the voting-policy decisions, and the data sources.
 - `GET /api/stewardship/streams/{id}/report` returns it as data (the Reporting
-  studio shows it); `.../report.pptx` renders the same content as a deck through
-  the house deck renderer (`arp/reporting/house_pptx.py`), so it
-  uses the house deck design and no text is model-written. The deck is rendered
-  on request and not stored.
+  studio shows it); no text is model-written.
 - Not built: a report period (everything is "as of today"), template choice, and
   a stored Report Run for audit.
 
