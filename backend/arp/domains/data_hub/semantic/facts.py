@@ -13,6 +13,7 @@ from uuid import UUID
 from sqlalchemy import and_, exists, or_, select
 
 from arp.db import models as m
+from arp.db.company_view import is_doubtful
 from arp.db.postgres_models import PublishedFactModel
 from arp.db.session import transaction
 from arp.domains.data_hub.semantic.resolver import legacy_keys
@@ -129,7 +130,7 @@ class PostgresFactSource:
         # columns, not rows of the mapped classes: a question about every company reads tens of thousands
         q = (select(F.company_id, F.field_id, F.period_end, F.basis, F.status, F.value, F.canonical_value, F.canonical_unit,
                     F.valid_from, Obs.id, Obs.unit, Obs.source_id, Obs.fx_rate, Obs.fx_rate_ref).join(Obs, Obs.id == F.observation_id)
-             .where(F.field_id.in_(field_ids), *_period_filter(F.period_end, period_end, snapshot_date, as_date=True)))
+             .where(F.field_id.in_(field_ids), ~is_doubtful(), *_period_filter(F.period_end, period_end, snapshot_date, as_date=True)))
         if ids is not None:
             q = q.where(F.company_id.in_(ids))
         if as_of is None:
