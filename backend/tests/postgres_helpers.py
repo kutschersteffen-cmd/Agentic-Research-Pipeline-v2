@@ -33,7 +33,9 @@ def reset_postgres_tables(dsn: str) -> None:
     so it stays. Only the tables that hold rows, or whose identity sequence moved (a rolled-back insert does that),
     are truncated: with 145 tables, truncating all of them took 0.3 s per test and the rest of the test often
     wrote to three."""
+    from psycopg.errors import DeadlockDetected
     from sqlalchemy import inspect, text
+    from sqlalchemy.exc import OperationalError
 
     import arp.db.models  # noqa: F401  (register every table on Base)
     from arp.db import runs
@@ -41,20 +43,29 @@ def reset_postgres_tables(dsn: str) -> None:
     from arp.db.postgres_models import Base
 
     runs.clear_check_rows_kept()  # RESTART IDENTITY below reuses result ids, which the kept copies are keyed on
-    engine = get_engine(dsn)
-    with engine.begin() as conn:
-        existing = set(inspect(conn).get_table_names())
-        names = [t.name for t in Base.metadata.sorted_tables if t.name in existing]
-        if not names:
-            return
-        # A write another connection still has open (a thread the test started) would be missed by the row check below;
-        # TRUNCATE used to wait for it. SHARE MODE waits the same way and lets this connection read.
-        conn.execute(text(f"LOCK TABLE {', '.join(names)} IN SHARE MODE"))
-        has_rows = " UNION ALL ".join(f"SELECT '{n}' WHERE EXISTS (SELECT 1 FROM {n})" for n in names)
-        dirty = {row[0] for row in conn.execute(text(has_rows))} | {row[0] for row in conn.execute(text(_USED_SEQUENCE_TABLES))}
-        dirty &= set(names)
-        if dirty:
-            conn.execute(text(f"TRUNCATE {', '.join(n for n in names if n in dirty)} RESTART IDENTITY CASCADE"))
+
+    def empty_tables() -> None:
+        with get_engine(dsn).begin() as conn:
+            existing = set(inspect(conn).get_table_names())
+            names = [t.name for t in Base.metadata.sorted_tables if t.name in existing]
+            if not names:
+                return
+            # A write another connection still has open (a thread the test started) would be missed by the row check below;
+            # TRUNCATE used to wait for it. SHARE MODE waits the same way and lets this connection read.
+            conn.execute(text(f"LOCK TABLE {', '.join(names)} IN SHARE MODE"))
+            has_rows = " UNION ALL ".join(f"SELECT '{n}' WHERE EXISTS (SELECT 1 FROM {n})" for n in names)
+            dirty = {row[0] for row in conn.execute(text(has_rows))} | {row[0] for row in conn.execute(text(_USED_SEQUENCE_TABLES))}
+            dirty &= set(names)
+            if dirty:
+                conn.execute(text(f"TRUNCATE {', '.join(n for n in names if n in dirty)} RESTART IDENTITY CASCADE"))
+
+    try:
+        empty_tables()
+    except OperationalError as exc:
+        # A heartbeat thread of the test before can hold one table and want another. Postgres then ends one of the two.
+        if not isinstance(exc.orig, DeadlockDetected):
+            raise
+        empty_tables()
 
 
 def pg_dsn() -> str:
