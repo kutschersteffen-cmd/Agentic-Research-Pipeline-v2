@@ -51,7 +51,8 @@ Finished values and answers stay in memory until the data they were made of chan
   `SELECT arp_count_changes('<table>')`. Without it nothing that reads the table is kept.
 - `@kept` (`arp/db/table_versions.py`) keeps the value of a function of `dsn`. It notes the tables the function reads and
   compares their counters on every call. Everyone shares the value, so nobody may change it. It is made on connections from
-  a small pool of its own (`connections_of_its_own`), so callers may hold a connection while they wait for it.
+  a small pool of its own (`connections_of_its_own`), so callers may hold a connection while they wait for it. The function
+  itself must not: call another kept function before or after its `transaction`, never inside it.
 - `arp/api/kept_answers.py` keeps the answers of the routes listed in `arp/api/kept_routes.py`, per user, day and settings.
   Add a read route there only when its answer depends on the database, those three and the folders named beside it: no
   clock, no running job, no outside service, no other file (`content.db` and a run's `step_counts.json` are files).

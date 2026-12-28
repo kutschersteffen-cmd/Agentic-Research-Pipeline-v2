@@ -735,8 +735,9 @@ class Settings(BaseSettings):
     postgres_max_overflow: int = Field(
         default=6,
         description="Extra connections beyond postgres_pool_size under load (to_thread's worker threads, the API's "
-        "thread pool). (ARP_API_WORKERS + 1) x (pool_size + max_overflow + 4 for kept values) must stay under max_connections - 3: the API "
-        "processes plus `arp worker run` against Postgres' default 100 (4 workers x 40 hit 99 and failed).",
+        "thread pool). (ARP_API_WORKERS + 1) x (pool_size + max_overflow + 8 for kept values) should stay under max_connections - 3: "
+        "the API processes plus `arp worker run`. Postgres' default of 100 is enough for 3 API workers with every connection in use; "
+        "4 workers with 120 clients took 90 (4 workers x 40 hit 99 and failed).",
     )
 
     warm_up: bool = Field(

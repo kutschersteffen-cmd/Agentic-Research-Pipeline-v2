@@ -1,6 +1,6 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
+import { Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
 import { QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
-import { HashRouter, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router-dom";
+import { HashRouter, Route, Routes, UNSAFE_NavigationContext as NavigationContext, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
 import { HomePage } from "./pages/Home";
 import { Inbox } from "./pages/Inbox";
@@ -180,6 +180,16 @@ function App() {
       if (moved) setRoute(parsePath(location.pathname));
     });
   }, [location.pathname, location.search, navigationType, active, routerNavigate, startMove]);
+  // Until then the open screen must not call the person back: a search box that writes its text into the address a moment later would.
+  const router = useContext(NavigationContext);
+  const pagesRouter = useMemo(() => {
+    const unlessLeft = (go: typeof router.navigator.push): typeof go => (to, state, options) => {
+      const back = typeof to !== "string" && to.pathname === shown.pathname && agreed.current.pathname !== shown.pathname;
+      if (!back) go(to, state, options);
+    };
+    const { push, replace } = router.navigator;
+    return { ...router, navigator: { ...router.navigator, push: unlessLeft(push), replace: unlessLeft(replace) } };
+  }, [router, shown.pathname]);
   // On a slow line the same move is made without the transition, which shows "Loading…" in the new screen's place.
   useEffect(() => {
     if (!moving) return;
@@ -354,7 +364,7 @@ function App() {
   const pageKeys = active === "inbox" ? INBOX_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : [];
   const arrived = location.pathname === shown.pathname && location.search === shown.search; // the router's own location also has the state of the move
   return ( // `Routes` hands `shown` to every page below that asks the router for its address
-    <Routes location={arrived ? location : shown}><Route path="*" element={
+    <NavigationContext.Provider value={pagesRouter}><Routes location={arrived ? location : shown}><Route path="*" element={
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
     <PanelSelectionContext.Provider value={panel.setSelection}>
     <PanelShowContext.Provider value={panel.showForPage}>
@@ -468,7 +478,7 @@ function App() {
     </PanelShowContext.Provider>
     </PanelSelectionContext.Provider>
     </AskPanelContext.Provider>
-    } /></Routes>
+    } /></Routes></NavigationContext.Provider>
   );
 }
 

@@ -230,15 +230,18 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     slowPage.code = new Promise<void>((done) => { arrive = done; });
     const answer = globalThis.fetch;
     vi.stubGlobal("fetch", async (input: RequestInfo | URL) => (requestUrl(input).includes("/api/data-hub") ? new Response("{}", { status: 404 }) : answer(input)));
-    renderEntry(["/library?q=steel"], <NavButton to="/drivers" label="Go drivers" />);
+    renderEntry(["/library?q=steel"], <><NavButton to="/drivers" label="Go drivers" /><Address /></>);
     const box = await screen.findByRole<HTMLInputElement>("searchbox", undefined, { timeout: 5_000 });
     expect(box.value).toBe("steel");
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
+      fireEvent.change(box, { target: { value: "copper" } }); // written into the address 300 ms later, when the person has moved on
+      await act(async () => { await vi.advanceTimersByTimeAsync(220); });
       fireEvent.click(screen.getByText("Go drivers"));
       await act(async () => { await vi.advanceTimersByTimeAsync(100); });
       expect(box.isConnected).toBe(true);
-      expect(box.value).toBe("steel");
+      expect(box.value).toBe("copper");
+      expect(screen.getByLabelText("address").textContent).toBe("/drivers");
       await act(async () => { await vi.advanceTimersByTimeAsync(100); });
       expect(screen.getByText("Loading…")).toBeTruthy();
     } finally {

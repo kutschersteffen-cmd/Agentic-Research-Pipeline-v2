@@ -276,11 +276,11 @@ def load_issuers(dsn: str, f: MonitorFilters) -> tuple[list[Issuer], list[Portfo
         if f.portfolio_id and f.portfolio_id not in {p.portfolio_id for p in portfolios}:
             raise MonitorInputError(f"unknown portfolio_id '{f.portfolio_id}'")
         raw = _rollup(session, f)
-        climate = climate_factors(dsn, sorted({r["universe_key"] for r in raw if r["universe_key"]}),
-                                  max((str(r["as_of"])[:10] for r in raw if r["as_of"]), default=None))
         scores = _programme_scores(session)
         programmes = [(str(p), str(label)) for p, label in session.execute(
             text("SELECT programme_id, label FROM stw_programmes WHERE active ORDER BY programme_id")).fetchall()]
+    climate = climate_factors(dsn, sorted({r["universe_key"] for r in raw if r["universe_key"]}),
+                              max((str(r["as_of"])[:10] for r in raw if r["as_of"]), default=None))
     threshold = HOTSPOT_EUR_ONE_FUND if f.portfolio_id else HOTSPOT_EUR_ALL
     ids = [p for p, _ in programmes]
     issuers = [_issuer(r, scores.get(str(r["company_id"]), {}), ids, threshold) for r in _combine(raw, climate)]

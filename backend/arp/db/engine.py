@@ -30,7 +30,6 @@ class PostgresExtraNotInstalled(NotConfigured):
 
 
 _CONNECT_TIMEOUT_SECONDS = 10
-_POOL_OF_ITS_OWN = {"pool_size": 1, "max_overflow": 3}
 _level: ContextVar[int] = ContextVar("level", default=0)  # how many `connections_of_its_own` are open inside each other
 
 
@@ -68,12 +67,13 @@ def _pooled_engine(dsn: str, level: int = 0) -> Engine:
 
     settings = get_settings()
     connect_args = {} if "connect_timeout" in dsn else {"connect_timeout": _CONNECT_TIMEOUT_SECONDS}
-    pool = _POOL_OF_ITS_OWN if level else {"pool_size": settings.postgres_pool_size, "max_overflow": settings.postgres_max_overflow}
+    size, overflow = (settings.postgres_pool_size, settings.postgres_max_overflow) if level == 0 else (1, 3 if level == 1 else 1)
     engine = create_engine(
         dsn,
         pool_pre_ping=True,
         connect_args=connect_args,
-        **pool,
+        pool_size=size,
+        max_overflow=overflow,
         execution_options={"dsn": dsn},
     )
     event.listen(engine, "connect", _without_jit)
