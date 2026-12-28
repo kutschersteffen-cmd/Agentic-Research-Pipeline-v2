@@ -20,6 +20,7 @@ from urllib.parse import urlparse
 import httpx
 
 from arp.agent import loop
+from arp.agent.skills import Skill, skills
 from arp.config import Settings
 from arp.core.auth import Principal
 from arp.platform.llm.base import LLMClient
@@ -33,10 +34,19 @@ def load_cases(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+def _skill(case: dict) -> Skill:
+    """The skill a case names, so an exam also tests the skill's instructions."""
+    found = [s for s in skills() if s.id == case["skill"]]
+    if not found:
+        raise ValueError(f"case {case['id']}: unknown skill {case['skill']}")
+    return found[0]
+
+
 async def run_case(settings: Settings, llm: LLMClient, case: dict) -> str | None:
     """None when the case passes; else why not."""
+    named = {"skill": _skill(case)} if "skill" in case else {}
     try:
-        out = await loop.run_code(settings, case["question"], PRINCIPAL, uuid.uuid4(), 1, llm)
+        out = await loop.run_code(settings, case["question"], PRINCIPAL, uuid.uuid4(), 1, llm, **named)
     except Exception as exc:  # noqa: BLE001 - a failed call fails the case, not the run
         return f"model call failed: {type(exc).__name__}: {exc}"
     if out["status"] != "done":

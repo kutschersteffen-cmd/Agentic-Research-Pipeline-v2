@@ -21,6 +21,7 @@ from sqlalchemy import text
 
 from arp.config import Settings, get_settings
 from arp.core.auth import Principal
+from arp.core.valuation.company_value import value_company
 from arp.db.engine import get_engine
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
@@ -30,6 +31,7 @@ from arp.platform.semantic import openapi_sdk, registry
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic.company_query import query_companies
 from arp.platform.semantic.metrics import InvalidAggregationError
+from arp.platform.semantic.valuation_figures import valuation_figures
 from arp.retrieval.section_search import search_sections
 
 CALL_LIMIT = 50
@@ -200,6 +202,8 @@ PRIMITIVES = {
     "ontology_context": lambda args, _p: qe.ontology_context(args, registry.get("ThemeSource")),
     "driver_impact": lambda args, _p: qe.driver_impact(args, registry.get("ThemeSource")),
     "search_sections": lambda args, _p: search_sections(args),
+    "valuation_figures": valuation_figures,
+    "value_company": lambda args, _p: value_company(args),
 }
 _UNPROCESSABLE = (InvalidAggregationError, qe.UnresolvedEntityReference, qe.UnknownMetricError,
                   qe.SemanticQueryError)

@@ -36,7 +36,7 @@ def board_golden(
 
 @agent_app.command("golden")
 def explore_golden(
-    cases: Path = typer.Option(..., help="One {id, question, expected_capabilities: [str]} JSON object per line."),
+    cases: Path = typer.Option(..., help="One {id, question, expected_capabilities: [str], skill?} JSON object per line."),
     min_pass: int = typer.Option(..., "--min-pass", help="Exit 1 when fewer cases pass."),
 ) -> None:
     """Explore each case once with the real model in the real sandbox; a case passes when its code runs to done and
