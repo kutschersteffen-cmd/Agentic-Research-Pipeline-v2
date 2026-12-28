@@ -73,6 +73,14 @@ class Run(BaseModel):
     message: str = ""
 
 
+class About(BaseModel):
+    """The company risk a folder was opened from."""
+
+    risk: str = Field(description="Key of the category.")
+    thesis_id: str | None = None
+    company_id: str | None = None
+
+
 class ResearchFolder(BaseModel):
     folder_id: str
     title: str
@@ -81,6 +89,7 @@ class ResearchFolder(BaseModel):
     steps: dict[Step, StepRecord] = Field(default_factory=dict)
     run: Run | None = None
     watch: Watch | None = None
+    about: About | None = None
 
 
 def steps_before(step: Step) -> tuple[Step, ...]:

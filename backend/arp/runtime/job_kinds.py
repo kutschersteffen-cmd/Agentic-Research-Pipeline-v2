@@ -12,6 +12,7 @@ from arp.db.runs import RunStore
 from arp.domains.argus.green_bonds import report_search
 from arp.domains.data_hub import public as data_hub
 from arp.domains.data_hub.public import library_intake
+from arp.domains.rd_lab.company_risks import run as company_risks_run
 from arp.domains.rd_lab.research_folder import run as research_run
 from arp.domains.rd_lab.research_folder import watch_run
 from arp.job_runtime.job_manager import JobManager
@@ -38,6 +39,7 @@ REVIEW_TIMEOUT_S = 15 * 60  # the run review
 SCHEMA_DRAFT_TIMEOUT_S = 30 * 60
 THEME_GRAPH_TIMEOUT_S = 15 * 60
 RESEARCH_FOLDER_TIMEOUT_S = 60 * 60  # at most a few steps, each with a handful of model calls
+COMPANY_RISKS_TIMEOUT_S = 60 * 60  # sorting takes a few minutes; the older reports of a sector come from the SEC, one a second
 PROFILE_TEST_TIMEOUT_S = 2 * 60 * 60
 VOTE_BACKTEST_TIMEOUT_S = 60 * 60
 VOTE_COMPARISON_TIMEOUT_S = 60 * 60
@@ -160,6 +162,8 @@ def register_job_kinds() -> None:
                           on_fail=job_handlers.theme_graph_proposals_gave_up, sweep=job_handlers.sweep_theme_graph_proposals))
     register_kind(JobKind(research_run.JOB, job_handlers.research_folder, timeout_s=RESEARCH_FOLDER_TIMEOUT_S,
                           on_fail=job_handlers.research_folder_gave_up, sweep=research_run.sweep))
+    register_kind(JobKind(company_risks_run.JOB, job_handlers.company_risks, timeout_s=COMPANY_RISKS_TIMEOUT_S,
+                          on_fail=job_handlers.company_risks_gave_up, sweep=company_risks_run.sweep))
     register_kind(JobKind(watch_run.JOB, job_handlers.research_watch, timeout_s=RESEARCH_FOLDER_TIMEOUT_S,
                           on_fail=job_handlers.research_watch_gave_up, sweep=watch_run.sweep))
     register_kind(JobKind("profile_test", job_handlers.profile_test, timeout_s=PROFILE_TEST_TIMEOUT_S,

@@ -1,5 +1,6 @@
 import "../../styles/themeLabNav.css";
 import { ResearchNav } from "../../features/rd_lab/research/ResearchNav";
+import { RisksNav } from "../../features/rd_lab/risks/RisksNav";
 import { PaneIcon } from "../../components/Icon";
 import { stateProps } from "../../lib/runningNow";
 import { useWorkspaceStates } from "../../lib/useInbox";
@@ -37,6 +38,7 @@ export function ThemeLabNav({ address, theme = null, onRadar = false, onPick }: 
         <h3>Workflow</h3>
         <a href="#/rdLab" {...stateProps(stateOf("rdLab", "#/rdLab"))} aria-current={address?.screen === "start" ? "page" : onRadar || undefined}><PaneIcon page="Themes & Radar" />Themes &amp; Radar</a>
         <ResearchNav />
+        <RisksNav />
         <h3>Theme Builder</h3>
         <a href={overviewHref(theme && refOf(theme))} aria-current={address?.screen === "overview" ? "page" : undefined}><PaneIcon page="Overview" />Overview</a>
         {STEPS.map(([step, label]) => (

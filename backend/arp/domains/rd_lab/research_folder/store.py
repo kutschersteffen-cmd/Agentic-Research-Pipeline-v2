@@ -13,7 +13,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.rd_lab.research_folder import folder as order
 from arp.domains.rd_lab.research_folder import rules
 from arp.domains.rd_lab.research_folder.contents import Assumptions, GivenFigures
-from arp.domains.rd_lab.research_folder.folder import ResearchFolder, RunState, Step
+from arp.domains.rd_lab.research_folder.folder import About, ResearchFolder, RunState, Step
 from arp.domains.rd_lab.research_folder.watch import Choice, Limits, Watch, items_of
 
 NAMESPACE = "research_folder"
@@ -27,9 +27,10 @@ class ResearchFolderStore:
     def __init__(self, dsn: str) -> None:
         self._repo = JsonDocumentRepo(dsn, NAMESPACE)
 
-    def create(self, title: str, by: str) -> ResearchFolder:
+    def create(self, title: str, by: str, about: About | None = None) -> ResearchFolder:
         name = re.sub(r"[^a-z0-9]+", "-", title.casefold()).strip("-")[:50].strip("-") or "question"
-        folder = ResearchFolder(folder_id=f"{name}-{uuid4().hex[:6]}", title=title, created_by=by, created_at=datetime.now(UTC))
+        folder = ResearchFolder(folder_id=f"{name}-{uuid4().hex[:6]}", title=title, created_by=by, created_at=datetime.now(UTC),
+                                about=about)
         self._repo.put(folder.folder_id, folder.model_dump(mode="json"))
         return folder
 

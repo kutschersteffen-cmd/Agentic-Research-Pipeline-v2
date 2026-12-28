@@ -34,6 +34,7 @@ export const PAGE_ICONS: Partial<Record<string, IconName>> = {
   Overview: "Overview", Companies: "Company", "Extraction Profile": "Settings", Check: "Check", Progress: "Progress", Review: "Review", Results: "Results", Inspector: "Source",
   "Open reviews": "Review", "Run history": "History", "Research Desk": "Research", Documents: "Document", Setup: "Settings", Workbench: "Source", Runs: "History", Calibration: "Check",
   "Themes & Radar": "Theme", Research: "Research",
+  Collection: "Report", "All risks": "Alert", "Similar risks": "Theme", "By sector": "Portfolio", "By company": "Company",
   Portfolios: "Portfolio", "Portfolio Analytics": "Analytics", "Alerts & Rules": "Alert", Holdings: "Results", "Sectors & regions": "Portfolio", ESG: "ESG",
   "Financed emissions": "Emissions", Exclusions: "Exclude", "Engagement & alerts": "Alert",
   Today: "Date", Engagements: "Engagement", Reports: "Report", Standards: "Standard", "Proxy Desk": "Vote",
@@ -47,7 +48,7 @@ export const PAGE_ICONS: Partial<Record<string, IconName>> = {
 /** The pages of each left pane, from the top down. A page takes its colour from its place, so neighbours always differ. */
 const PANE_PAGES = [
   ["Overview", "Companies", "Extraction Profile", "Check", "Progress", "Review", "Results", "Inspector", "Open reviews", "Run history", "Research Desk"],
-  ["Overview", "Themes & Radar", "Research"],
+  ["Overview", "Themes & Radar", "Research", "Collection", "All risks", "Similar risks", "By sector", "By company"],
   ["Today", "Companies", "Engagements", "VOICE influence", "Outlook & Tracker", "Reports", "Standards", "Proxy Desk", "Review Queue", "Settings"],
   ["Reference Library", "Schema Workbench", "Transition Barriers", "Plan Assessments", "Benchmarks"],
   ["Overview", "Feeds", "Security Master", "Release", "Data Library"],
