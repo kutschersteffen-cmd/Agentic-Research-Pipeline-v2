@@ -95,14 +95,14 @@ def _first(table: tuple[tuple[str, Verdict], ...], name: str) -> Verdict | None:
     return next((verdict for pattern, verdict in table if re.search(pattern, name)), None)
 
 
-def uses_in_scope(uses: list[Figure], taxonomy_met: bool, stated: dict[str | None, Figure] | None = None, allocated_share: float = 1) -> list[UseInScope]:
+def uses_in_scope(uses: list[Figure], taxonomy_met: bool, stated: dict[str | None, Figure] | None = None, allocated_share: float = 1, rejected: float = 0) -> list[UseInScope]:
     """One row for each category and pair of verdicts, the largest part first, and one for the proceeds not allocated yet.
-    `stated`: the goals the report names itself."""
+    `stated`: the goals the report names itself. `rejected`: the uses a person took out; no row shows them."""
     stated = stated or {}
     def key(row: tuple[Figure, tuple[Verdict, Verdict]]) -> tuple[str, str, str]:
         return row[0].category or "", row[1][0].reason, row[1][1].reason
     judged = sorted(((use, verdicts(use, taxonomy_met)) for use in uses), key=key)
-    total = sum(use.value or 0 for use in uses)
+    total = sum(use.value or 0 for use in uses) + rejected
     rows = []
     for _, group in groupby(judged, key):
         same = list(group)

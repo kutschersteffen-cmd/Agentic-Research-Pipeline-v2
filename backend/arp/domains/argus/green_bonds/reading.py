@@ -76,10 +76,23 @@ def followed_portfolios(session: Session) -> list[FollowedPortfolio]:
     return list(found.values())
 
 
+def _newest(session: Session, pool_ids: set[str]) -> list[ImpactFigure]:
+    newest = select(ImpactFigure).where(ImpactFigure.pool_id.in_(pool_ids)).distinct(ImpactFigure.ref).order_by(ImpactFigure.ref, ImpactFigure.version.desc())
+    return sorted(session.scalars(newest), key=lambda f: f.figure_id)
+
+
+def _rejected_parts(session: Session, pool_ids: set[str]) -> dict[str, dict[str, dict[str, float]]]:
+    """Pool id -> field -> unit -> the uses and regions a person rejected. Without them the other parts would take their money."""
+    found: dict[str, dict[str, dict[str, float]]] = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))
+    for row in _newest(session, pool_ids):
+        if row.field in ("use_of_proceeds", "project_region") and row.value and row.unit and (row.left_out or "").startswith(WRONG):
+            found[row.pool_id][row.field][row.unit] += row.value
+    return found
+
+
 def current_figures(session: Session, pool_ids: set[str]) -> dict[str, list[Figure]]:
     """Pool id -> the newest version of each of its figures."""
-    newest = select(ImpactFigure).where(ImpactFigure.pool_id.in_(pool_ids)).distinct(ImpactFigure.ref).order_by(ImpactFigure.ref, ImpactFigure.version.desc())
-    rows = sorted(session.scalars(newest), key=lambda f: f.figure_id)
+    rows = _newest(session, pool_ids)
     checks = session.scalars(select(ImpactFigureCheck).where(ImpactFigureCheck.ref.in_([r.ref for r in rows])).order_by(ImpactFigureCheck.check_id))
     last = {(c.ref, c.version, c.outcome): c for c in checks}
     found: dict[str, list[Figure]] = defaultdict(list)
@@ -98,7 +111,7 @@ def pools_of(session: Session, security_ids: list[str]) -> tuple[dict[str, list[
     for link in session.scalars(select(ImpactPoolBond).where(ImpactPoolBond.security_id.in_(security_ids)).order_by(ImpactPoolBond.pool_id)):
         links[link.security_id].append(BondPool(pool_id=link.pool_id, relation=link.relation))
     ids = {link.pool_id for of_bond in links.values() for link in of_bond}
-    figures = current_figures(session, ids)
+    figures, rejected = current_figures(session, ids), _rejected_parts(session, ids)
     rows = session.scalars(select(ImpactPool).where(ImpactPool.pool_id.in_(ids)))
     issued: dict[str, dict[str, float]] = defaultdict(dict)
     for pool_id, currency, size in session.execute(
@@ -108,7 +121,7 @@ def pools_of(session: Session, security_ids: list[str]) -> tuple[dict[str, list[
             .group_by(ImpactPoolBond.pool_id, SecurityModel.currency)):
         issued[pool_id][currency] = size
     return links, {p.pool_id: Pool(
-        pool_id=p.pool_id, name=p.name, level=p.level, report_state=p.report_state, allocated_share=p.allocated_share, issued=issued[p.pool_id], figures=figures.get(p.pool_id, []))
+        pool_id=p.pool_id, name=p.name, level=p.level, report_state=p.report_state, allocated_share=p.allocated_share, issued=issued[p.pool_id], figures=figures.get(p.pool_id, []), rejected=rejected.get(p.pool_id, {}))
         for p in rows}
 
 

@@ -64,6 +64,7 @@ class Pool(BaseModel):
     allocated_share: float = Field(default=1.0, description="Part of the proceeds that is allocated; the amounts of the figures are then the allocated ones.")
     issued: dict[str, float] = Field(default_factory=dict, description="Currency -> nominal of the bonds the report covers, as far as ARP knows them.")
     figures: list[Figure] = []
+    rejected: dict[str, dict[str, float]] = Field(default_factory=dict, description="Field -> unit -> what a person took out of the uses or regions. It stays a part of the whole, as not stated.")
 
 
 class BondPool(BaseModel):

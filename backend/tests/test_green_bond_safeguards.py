@@ -123,6 +123,31 @@ def test_a_statement_a_person_rejected_has_no_effect(analyst):
     assert [s["stage"] for s in analyst.get(f"{API}/impact", params=LIST).json()["stages"]] == ["open"]
 
 
+@pytest.mark.parametrize(("unit", "half", "total", "left"), [("EUR", 50e6, [], 0.5), ("pct", 50, [], 0.5), ("EUR", 50e6, [{"field": "pool_amount", "value": 100e6, "unit": "EUR"}], 0.5),
+                                                             ("EUR", 50e6, [{"field": "pool_amount", "value": 50e6, "unit": "EUR"}], 1), ("pct", 100, [], 1)])
+def test_a_rejected_use_or_region_does_not_give_its_money_to_the_others(analyst, unit, half, total, left):
+    """`left`: the part of the use that stays. It is all of it where the rejected one was a part too many."""
+    parts = [{"field": "use_of_proceeds", "category": use, "value": half, "unit": unit} for use in ("Alternative Energy", "Green Building")]
+    regions = [{"field": "project_region", "region": region, "value": half, "unit": unit} for region in ("Germany", "France")]
+    service.import_package(_with(*parts, *regions, *total), "ana")
+    _check(analyst, "alpha-1-3", wrong="The page names no such use")
+    _check(analyst, "alpha-1-5", wrong="The page names no such region")
+    [bond] = [b for b in analyst.get(f"{API}/impact", params=LIST).json()["bonds"] if b["uses"]]
+    assert bond["uses"] == {"Alternative Energy": pytest.approx(left)} and bond["regions"] == {"Germany": pytest.approx(left)}
+    detail = analyst.get(f"{API}/bonds/{bond['security_id']}").json()
+    [taxonomy] = [pool["taxonomy"] for pool in detail["pools"] if pool["taxonomy"]]
+    assert sum(use["share"] for use in taxonomy["uses"]) == pytest.approx(left)
+    assert sum(use["share"] for use in detail["criteria"]["uses"]) == pytest.approx(left)
+
+
+def test_a_region_listed_twice_leaves_the_others_as_they_are_once_it_is_rejected(analyst):
+    regions = [{"field": "project_region", "region": region, "value": 50e6, "unit": "EUR"} for region in ("Germany", "France", "France")]
+    service.import_package(_with({"field": "use_of_proceeds", "category": "Alternative Energy", "value": 100e6, "unit": "EUR"}, *regions), "ana")
+    _check(analyst, "alpha-1-5", wrong="The same row again")
+    [bond] = [b for b in analyst.get(f"{API}/impact", params=LIST).json()["bonds"] if b["regions"]]
+    assert bond["regions"] == {"Germany": pytest.approx(0.5), "France": pytest.approx(0.5)}
+
+
 # What goes out
 
 

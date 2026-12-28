@@ -18,7 +18,7 @@ from arp.domains.argus.green_bonds.exclusions import FIELD as CONDUCT
 from arp.domains.argus.green_bonds.financed_share import FIELD as FINANCED_PART
 from arp.domains.argus.green_bonds.model import MEASURES, Figure, Pool, Relation, Rules
 from arp.domains.argus.green_bonds.scope import UseInScope, uses_in_scope
-from arp.domains.argus.green_bonds.shares import NOT_ALLOCATED, uses_of
+from arp.domains.argus.green_bonds.shares import NOT_ALLOCATED, rejected_part, uses_of
 from arp.domains.argus.green_bonds.stages import FIELD as STAGE
 from arp.domains.argus.green_bonds.statements import FIELD as STATEMENT
 from arp.domains.argus.green_bonds.taxonomy import FIELDS as TAXONOMY
@@ -92,7 +92,8 @@ def profile(pools: list[tuple[Relation, Pool]], issue_year: int | None, year: in
     taxonomy = said.get("eu_taxonomy")
     # At 85 % aligned the criterion is met, but nobody knows which uses are the other 15 %.
     aligned = taxonomy is not None and taxonomy.value_text == "met" and (taxonomy.value is None or taxonomy.value >= 100)
-    uses = uses_in_scope([f for f in covering.figures if f.field == "use_of_proceeds"], aligned, stated_goals(covering), covering.allocated_share)
+    proceeds = [f for f in covering.figures if f.field == "use_of_proceeds"]
+    uses = uses_in_scope(proceeds, aligned, stated_goals(covering), covering.allocated_share, rejected_part(covering, "use_of_proceeds", proceeds))
     return CriteriaProfile(european_label=label, uses=uses, operating_costs=_operating_costs(covering), criteria=[
         _stated(key, said[key]) if key in said else _criterion(key, *derived.get(key, ("not_verifiable", "The documents read do not say it"))) for key in NAMES])
 

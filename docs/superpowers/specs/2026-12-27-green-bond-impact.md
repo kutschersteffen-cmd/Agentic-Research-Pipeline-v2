@@ -116,6 +116,7 @@ Impact of bonds without a figure, carbon accounting of the issuers, a scheduled 
 | AC-60 | A plus an `impact_stage` `realised` whose `category` is `alpha-1-1`; only the CO2 figure confirmed, saved | `GET /calculations/{id}/release` | the first entry has `confirmed 0 %` | holdout |
 | AC-61 | A stored in EUR | import A with `currency` `USD` for the same ISIN | exit code 1; the message has `ARP holds the bond` | holdout |
 | AC-62 | a user without `holdings_reader` | `#/argus/projects/green-bonds` | the overview of `argus-project-screens`, with the line `Lists of bonds show holdings` | evaluator |
+| AC-64 | A plus two uses and two regions of 50 % each | a person rejects one use and one region | the other use and the other region stay at 50 %, also in the EU Taxonomy and the criteria; the rest is not stated | unit |
 
 State rules, in `backend/tests/state_models/test_green_bond_results.py`; each holds after any sequence of correcting, assigning, confirming, saving and releasing:
 
