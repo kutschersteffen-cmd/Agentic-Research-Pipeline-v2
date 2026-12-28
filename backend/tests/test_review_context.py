@@ -12,7 +12,7 @@ from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.job_runtime.review_queue import append_decision
 from arp.review.context import build_context, page_of, page_window, write_snapshot
-from arp.schemas.common import CompanyRef, RunManifest
+from arp.schemas.common import RunManifest
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition
 from arp.schemas.review import ReviewDecision
 from arp.storage.document_store import DocumentContentStore
@@ -274,19 +274,4 @@ def test_stored_row_without_corrections_is_served_with_empty_list(env):
 
 def test_results_carry_the_run_schemas_field_names(env):
     # the record has no row for a field a planned_move correction names, so only the schema can name it
-    rs = env[0]
     assert _client().get("/api/extraction/runs/ext1/results").json()["results"][0]["field_names"] == {"f1": "Scope 1"}
-    rs.save_manifest(RunManifest(run_id="ext2", run_type="extraction"))
-    rs.save_companies("ext2", [CompanyRef(company_id="C1", name="Acme")])
-    rs.put_input("ext2", "schema", _schema().model_dump(mode="json"))
-    rs.append_result("ext2", {"company_id": "C1", "name": "Acme", "run_id": "ext2", "fields": [], "_key": "C1"})
-    [row] = _client().get("/api/extraction/companies/C1/results").json()["results"]
-    assert row["field_names"] == {"f1": "Scope 1"}
-
-
-def test_company_results_serve_stored_row_with_empty_corrections(env):  # AC-14 through the by-company endpoint
-    rs = env[0]
-    rs.save_manifest(RunManifest(run_id="ext2", run_type="extraction"))
-    rs.save_companies("ext2", [CompanyRef(company_id="C1", name="Acme")])
-    rs.append_result("ext2", {"company_id": "C1", "name": "Acme", "run_id": "ext2", "fields": [FIELD], "_key": "C1"})
-    assert [f["corrections"] for f in _client().get("/api/extraction/companies/C1/results").json()["results"][0]["fields"]] == [[]]

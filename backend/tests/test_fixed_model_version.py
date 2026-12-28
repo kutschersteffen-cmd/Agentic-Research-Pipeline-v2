@@ -84,7 +84,7 @@ def test_a_stored_project_with_it_still_loads(client, settings):
     assert client.get("/api/argus/projects/esg").json()["settings"]["verifier_model"] == LATEST
 
 
-def test_a_stored_run_with_it_still_loads_but_is_not_restarted(client, run_store):
+def test_a_stored_run_with_it_still_loads(client, run_store):
     run_store.save_manifest(RunManifest(run_id="extraction_old", run_type="extraction", company_count=1, status="completed"))
     steps = {"llm_model": LATEST}
     run_store.put_input("extraction_old", "step_settings", steps)
@@ -93,6 +93,4 @@ def test_a_stored_run_with_it_still_loads_but_is_not_restarted(client, run_store
     })
     view = client.get("/api/extraction/runs/extraction_old/steps")
     assert (view.status_code, view.json()["settings"]["llm_model"]) == (200, LATEST)
-    restarted = client.post("/api/extraction/runs/extraction_old/restart", json={"from_step": "start"})
-    assert (restarted.status_code, restarted.json()["detail"]) == (400, MESSAGE)
     assert client.get("/api/extraction/runs/extraction_old/companies").status_code == 200

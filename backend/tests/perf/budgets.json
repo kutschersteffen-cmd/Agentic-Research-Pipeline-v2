@@ -82,10 +82,6 @@
     "flat": true,
     "max_sql": 1
   },
-  "GET /api/argus/model-roles": {
-    "flat": true,
-    "max_sql": 0
-  },
   "GET /api/argus/overview": {
     "flat": true,
     "max_sql": 4
@@ -140,10 +136,6 @@
     "max_sql": 0
   },
   "GET /api/climate/schema": {
-    "flat": true,
-    "max_sql": 0
-  },
-  "GET /api/climate/simulated-schema": {
     "flat": true,
     "max_sql": 0
   },
@@ -214,10 +206,6 @@
   "GET /api/data-hub/states": {
     "flat": true,
     "max_sql": 2
-  },
-  "GET /api/design-studio/analytics-views": {
-    "flat": true,
-    "max_sql": 1
   },
   "GET /api/design-studio/reference-library": {
     "flat": true,
@@ -364,10 +352,6 @@
       "profile": "custom"
     }
   },
-  "GET /api/extraction/presets": {
-    "flat": true,
-    "max_sql": 1
-  },
   "GET /api/extraction/schema-drafts": {
     "flat": true,
     "max_sql": 1
@@ -490,10 +474,6 @@
       "portfolio_id": "all"
     }
   },
-  "GET /api/portfolio/qa-audit": {
-    "flat": true,
-    "max_sql": 0
-  },
   "GET /api/portfolio/summary": {
     "class": "page",
     "flat": true,
@@ -558,10 +538,6 @@
       "month": "2026-09"
     }
   },
-  "GET /api/review/check-effectiveness": {
-    "flat": true,
-    "max_sql": 41
-  },
   "GET /api/review/items": {
     "class": "page",
     "flat": true,
@@ -597,13 +573,6 @@
   "GET /api/runs": {
     "flat": true,
     "max_sql": 1
-  },
-  "GET /api/runs/known-companies": {
-    "flat": true,
-    "max_sql": 1,
-    "query": {
-      "run_type": "extraction"
-    }
   },
   "GET /api/search": {
     "flat": true,
@@ -863,21 +832,9 @@
     "flat": true,
     "max_sql": 4
   },
-  "GET /api/theme-catalog": {
-    "flat": true,
-    "max_sql": 1
-  },
-  "GET /api/theme-catalog/gaps": {
-    "flat": true,
-    "max_sql": 1
-  },
   "GET /api/theme-tracking": {
     "flat": true,
     "max_sql": 2
-  },
-  "GET /api/transition-alignment/benchmarks": {
-    "flat": true,
-    "max_sql": 0
   },
   "GET /api/transition-barrier/criteria": {
     "flat": true,

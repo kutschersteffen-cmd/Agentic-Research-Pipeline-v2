@@ -3,7 +3,6 @@
 import httpx
 import pytest
 
-from arp.api.routers.identity import get_identity_results
 from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.discovery.identity_agents import _format_signals, gather_signals
@@ -83,7 +82,7 @@ def test_older_stored_signals_load():  # AC-15
     assert IdentitySignals.model_validate({"edgar_matches": [], "search_results": []}).lookup_errors == []
 
 
-async def test_identity_results_api_carries_lookup_errors(tmp_path, fake_llm, pg, gleif):  # AC-16
+async def test_stored_identity_results_carry_lookup_errors(tmp_path, fake_llm, pg, gleif):  # AC-16
     settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", identifier_map_path=tmp_path / "idmap.jsonl",
                         documents_dir=tmp_path / "docs", cache_dir=tmp_path / "cache", discovery_state_dir=tmp_path / "disc")
     store = RunStore(pg, settings.runs_dir)
@@ -91,7 +90,7 @@ async def test_identity_results_api_carries_lookup_errors(tmp_path, fake_llm, pg
         verdict=IdentityVerdict.UNRESOLVED, confidence=0.1, rationale="Nothing found.")]})
     run_id = await run_identity_resolution([CompanyRef(company_id="acme", name="Acme")], llm=llm, settings=settings,
                                            run_store=store, edgar=_Edgar(), search_client=_Search(httpx.ConnectTimeout("")))
-    [row] = get_identity_results(run_id, run_store=store)["results"]
+    [row] = store.read_results(run_id)
     assert row["signals"]["lookup_errors"] == ["web search: ConnectTimeout"]
 
 

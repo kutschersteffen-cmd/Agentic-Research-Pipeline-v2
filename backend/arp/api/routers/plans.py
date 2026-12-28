@@ -1,5 +1,5 @@
 """Research Orchestrator API: draft, edit, approve, run and cancel plans (JSON steps, see plan_spec); save them as
-templates and instantiate those on another universe."""
+templates."""
 from __future__ import annotations
 
 import asyncio
@@ -17,19 +17,16 @@ from arp.orchestration.plan_executor import PlanNotRunnable, cancel_plan, claim_
 from arp.orchestration.plan_planner import PlanRejected, draft_plan, replan_plan, revise_plan, unknown_schemas
 from arp.orchestration.plan_planner import check_sources as _check_sources
 from arp.orchestration.plan_planner import current_planner_context as _context
-from arp.orchestration.plan_spec import RetiredPlanFormat
 from arp.orchestration.plan_store import (
     PlanNotFound,
     PlanNotReplannable,
     PlanNotRevisable,
     PlanNotTemplatable,
     PlanStore,
-    TemplateNotFound,
 )
 from arp.orchestration.plan_worker import enqueue_plan, plan_store
 
 router = APIRouter(prefix="/api/plans", tags=["plans"])
-templates_router = APIRouter(prefix="/api/plan-templates", tags=["plans"])
 
 
 class DraftRequest(BaseModel):
@@ -48,11 +45,6 @@ class ReviseRequest(BaseModel):
 
 class TemplateRequest(BaseModel):
     name: str = Field(min_length=1)
-
-
-class InstantiateRequest(BaseModel):
-    source: str
-    version: int | None = None  # None: the newest
 
 
 def _get(store: PlanStore, plan_id: str) -> dict:
@@ -194,25 +186,3 @@ def save_template(plan_id: str, req: TemplateRequest, store: PlanStore = Depends
         return store.save_template(plan_id, req.name, principal.user_id)
     except PlanNotTemplatable as exc:
         raise HTTPException(409, str(exc)) from exc
-
-
-@templates_router.get("/{name}")
-def get_template(name: str, version: int | None = None, store: PlanStore = Depends(plan_store)) -> dict:
-    try:
-        return store.template(name, version)
-    except TemplateNotFound as exc:
-        raise HTTPException(404, "template not found") from exc
-
-
-@templates_router.post("/{name}/instantiate")
-def instantiate_template(name: str, req: InstantiateRequest, store: PlanStore = Depends(plan_store)) -> dict:
-    """A draft plan from the template, with `source` in every `universe_build` step; it runs only after approval."""
-    try:
-        plan_id = store.instantiate(name, req.source, req.version, check=_check_sources)
-    except TemplateNotFound as exc:
-        raise HTTPException(404, "template not found") from exc
-    except RetiredPlanFormat as exc:
-        raise HTTPException(409, str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    return _get(store, plan_id)

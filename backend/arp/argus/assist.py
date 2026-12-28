@@ -74,33 +74,3 @@ def step_five(open_fields: list[dict], keys: list[str] | None = None) -> AssistC
                 "second model agrees. Want to go through those first?")
     return AssistCard(issues=n, actions=[], template=template, facts={
         "step": 5, "quick": n, "open": len(open_fields), "keys": [k for k, q in zip(keys or [], quick, strict=False) if q]})
-
-
-class ItemCard(BaseModel):
-    definition: str | None
-    suggestion: Literal["Approve", "Correct", "Reject"]
-    template: str
-    facts: dict[str, Any]
-
-
-def item_card(bundle: dict) -> ItemCard:
-    """The Detail card of one open value: the field's definition and which decision the evidence points to.
-    Approve when it meets the Review bar's criteria; Correct when the second model read another value;
-    Reject when neither holds."""
-    value = bundle.get("value") or {}
-    spec = bundle.get("field_definition") or {}
-    alternatives = [a for a in (value.get("alternatives") or []) if a.get("value") is not None or a.get("raw_value_text")]
-    if is_quick_yes(value):
-        suggestion, template = "Approve", "High score, one passage and the second model agrees: this only needs a yes."
-    elif alternatives:
-        suggestion = "Correct"
-        template = "The second model read another value. Check its passage, then correct this value or approve it."
-    else:
-        suggestion = "Reject"
-        template = "The score is low and nothing else backs this value. Look for a better passage before approving."
-    return ItemCard(
-        definition=spec.get("description"), suggestion=suggestion, template=template,
-        facts={"field": spec.get("name"), "definition": spec.get("description"), "suggestion": suggestion,
-               "confidence": value.get("confidence"), "passages": len(value.get("citations") or []),
-               "second_model_disagrees": "verifier_disagrees" in [str(r) for r in value.get("review_reasons") or []],
-               "alternatives": len(alternatives)})

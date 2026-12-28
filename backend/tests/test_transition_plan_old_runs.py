@@ -19,7 +19,6 @@ from arp.schemas.common import CompanyRef
 from arp.transition_plan.indicators import load_indicators
 
 RESUME = "Transition-plan runs can no longer be resumed: start a new transition-plan assessment."
-RESTART = "Transition-plan runs can no longer be restarted: start a new transition-plan assessment."
 COMPANIES = [CompanyRef(company_id="c1", name="Acme"), CompanyRef(company_id="c2", name="Beta")]
 
 
@@ -97,13 +96,6 @@ def test_old_run_cannot_be_resumed(api, old_run):  # AC-24
     assert RESUME in res.text
 
 
-@pytest.mark.parametrize("step", ["start", "rules"])
-def test_old_run_cannot_be_restarted(api, old_run, step):  # AC-25, AC-51
-    res = api.post(f"/api/extraction/runs/{old_run}/restart", json={"from_step": step})
-    assert res.status_code == 400
-    assert RESTART in res.text
-
-
 def test_failed_extraction_run_still_resumes(api):  # AC-62
     jm = JobManager(api.store)
     run_id = jm.create_run("extraction", {"schema_id": "s"}, 1, companies=COMPANIES[:1]).run_id
@@ -121,21 +113,6 @@ def _release_preset(pg):
     reg = SchemaRegistry(pg)
     saved = reg.save(build_transition_plan_schema())
     return reg.release(saved.schema_id, saved.version)
-
-
-def test_preset_run_restarts_from_start(api):  # AC-63
-    _release_preset(api.pg)
-    started = api.post("/api/extraction/start", json={"profile": "transition_plan", "companies": [{"company_id": "c1", "name": "Acme"}]})
-    assert started.status_code == 200, started.text
-    run_id = started.json()["run_id"]
-    JobManager(api.store).finish_run(run_id)
-
-    again = api.post(f"/api/extraction/runs/{run_id}/restart", json={"from_step": "start"})
-    assert again.status_code == 200, again.text
-    new_id = again.json()["run_id"]
-    assert new_id != run_id
-    assert api.store.load_manifest(new_id).params["schema_id"] == "transition_plan_indicators"
-    assert api.store.load_manifest(new_id).params["schema_id"] == api.store.load_manifest(run_id).params["schema_id"]
 
 
 def test_completed_old_run_cannot_be_resumed(api, old_run):

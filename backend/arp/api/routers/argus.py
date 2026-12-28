@@ -27,7 +27,6 @@ from arp.api.deps import (
 from arp.api.routers import extraction
 from arp.api.routers.argus_profiles import profile_store
 from arp.api.routers.desk import recent_chats
-from arp.api.routers.universe_workbench import MAX_COMPANIES
 from arp.argus import assist as assist_cards
 from arp.argus.assist import AssistAction
 from arp.argus.assist_step_three import draft_fields, profile_advice, read_results
@@ -56,7 +55,6 @@ from arp.domains.argus.projects.model import ReviewRules
 from arp.domains.argus.projects.runs import only_run
 from arp.domains.argus.projects.store import Invalid
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
-from arp.extraction.model_roles import ModelRole, model_roles
 from arp.extraction.run_rules import RunFieldRules, RunRules
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.registry import (
@@ -80,6 +78,8 @@ from arp.walkthrough.view import build_walkthrough
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/argus", tags=["argus"])
+
+MAX_COMPANIES = 10_000  # per list
 
 
 class DiscoveryStatus(BaseModel):
@@ -224,13 +224,6 @@ class SearchMatch(BaseModel):
 
 class ItemSearchOut(BaseModel):
     matches: list[SearchMatch]
-
-
-class ItemAssistOut(BaseModel):
-    definition: str | None
-    suggestion: Literal["Approve", "Correct", "Reject"]
-    message: str
-    template: str
 
 
 class Viewer:
@@ -744,21 +737,6 @@ async def item_search(
     return ItemSearchOut(matches=[SearchMatch(**m) for m in matches])
 
 
-@router.post("/runs/{run_id}/items/{item_key}/assist", dependencies=[Depends(require_role("analyst"))])
-async def item_assist(
-    run_id: str, item_key: str, run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
-    settings: Settings = Depends(settings_dep), content_store: DocumentContentStore = Depends(get_document_content_store),
-) -> ItemAssistOut:
-    """The Ask ARP card on an open value's Detail page: the field's definition, the decision the evidence points to
-    and a sentence about it (the model's, the template when it cannot answer)."""
-    bundle = await run_in_threadpool(build_context, run_store, run_id, item_key, principal, settings=settings, content_store=content_store)
-    if bundle is None:
-        raise HTTPException(404, "Review item not found")
-    card = assist_cards.item_card(bundle)
-    return ItemAssistOut(definition=card.definition, suggestion=card.suggestion, template=card.template,
-                         message=await assist_message(settings, card.facts, card.template))
-
-
 @router.post("/flows/{flow_id}/documents/upload", dependencies=[Depends(require_role("analyst"))])
 async def upload_flow_document(
     flow_id: str, file: UploadFile, company_id: str = Form(...), doc_type: DocType = Form(...),
@@ -1050,9 +1028,3 @@ def add_flow_companies(
         raise HTTPException(400, "Provide a company or a saved universe.")
     return _add(flow_id, rows, from_thread.run(ticker_ciks, rows, edgar), store, settings, view,  # as edit_company
                 "Saved universe" if req.universe_path else "Typed")
-
-
-@router.get("/model-roles", dependencies=[Depends(current_user)])
-def list_model_roles(settings: Settings = Depends(settings_dep)) -> list[ModelRole]:
-    """The model roles of an extraction run and the model each would use now."""
-    return model_roles(settings)

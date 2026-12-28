@@ -120,11 +120,6 @@ def test_resolve_replaces_refs_and_filters_companies():
         "run": "r_1", "name": "u1", "all": ["a", "b", "c"], "in": ["a"], "list": ["r_1", "x"]}
 
 
-def test_with_source_needs_a_universe_build_step():
-    with pytest.raises(ValueError, match="template has no universe_build source to replace"):
-        plan_spec.with_source(plan(step("x", "xbrl_facts", universe_run_id="r")), "s.csv")
-
-
 def test_a_python_script_is_not_a_plan():
     assert not plan_spec.is_plan('u = universe_build(taxonomy_id="t", source="s")\n')
     assert plan_spec.is_plan(plan(universe()))
