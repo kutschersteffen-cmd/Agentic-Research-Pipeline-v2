@@ -10,6 +10,7 @@ from arp.config import Settings
 from arp.core.auth import Principal
 from arp.core.valuation.company_value import ValueCompanyResponse, value_company
 from arp.core.valuation.request import ValueCompanyRequest
+from arp.domains.data_hub.public import CompanyGraphRequest, CompanyGraphResponse
 from arp.domains.rd_lab.public import QueryThemeGraphResponse
 from arp.platform.semantic import actions as act
 from arp.platform.semantic import company_query as cq
@@ -261,3 +262,10 @@ def value_company_from_cash_flows(req: ValueCompanyRequest) -> ValueCompanyRespo
     """Enterprise value from forecast cash flows, before and after effects on price, volume, costs, investment, working
     capital, tax or the wacc. It calculates only from the figures given and reads nothing. Rates are 0 to 100."""
     return value_company(req)
+
+
+@query_router.post("/company-graph", operation_id="query_company_graph", response_model=CompanyGraphResponse)
+def query_company_graph(req: CompanyGraphRequest) -> CompanyGraphResponse:
+    """Parents, subsidiaries, directors and officers of up to 10 companies, and the other companies in ARP these people serve.
+    `elsewhere` holds the shared directorships; `caveats` say what the sources leave out."""
+    return _run(registry.get("CompanyGraphSource").query_company_graph, req)

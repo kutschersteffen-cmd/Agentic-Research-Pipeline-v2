@@ -163,6 +163,8 @@ SDK rules:
   `aggregate_holdings`, `resolve_entities` and `query_themes`.
 - `value_company`: every discounted cash flow, wacc and effect on value goes through it, never through own formulas. It reads
   nothing: pass the `figures` that `valuation_figures` gives for `company_id` and name every entry of its `missing`. Rates are 0 to 100. A 422 names the input that is missing or contradicts another.
+- `query_company_graph`: `subsidiary_count` and `subsidiaries_by_country` cover all, `subsidiaries` only `entity_limit`. `people` are
+  directors and officers with their `roles` here and `elsewhere`; same person means same `sec_number`, never same name.
 - `query_operations`: every issue it returns is open. An issue row has `source` (`check`, `feed`, `security_master`),
   `severity` (`block` or `warn`), `title`, `detail`, `subject` and `ref`; `subject` is the company name for `check`
   issues, which also carry `run_id`.

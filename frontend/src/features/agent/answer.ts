@@ -214,7 +214,7 @@ const DATA_SOURCE: Record<string, string> = {
   query_votes: "Votes", query_stewardship: "Engagements", query_stewardship_policy: "Stewardship policy", query_stewardship_brief: "Stewardship record",
   query_voice_ledger: "Engagement results", query_themes: "Themes", query_theme_graph: "Theme graph", query_operations: "Runs and reviews",
   query_transition_plan: "Transition plan assessments", aggregate_holdings: "Holdings", query_facts: "Company data", query_companies: "Company data", driver_impact: "Theme drivers",
-  search_sections: "Reports and filings", read_annual_report: "Annual reports", list_filings: "SEC filings", valuation_figures: "Company data", value_company: "Valuation model",
+  search_sections: "Reports and filings", read_annual_report: "Annual reports", list_filings: "SEC filings", valuation_figures: "Company data", value_company: "Valuation model", query_company_graph: "Company graph",
 };
 export const dataSourceName = (capability: string): string => DATA_SOURCE[capability] ?? sentence(words(capability));
 
@@ -290,7 +290,7 @@ const STEP_TEXT: Record<string, string> = {
   query_themes: "Read the themes", query_theme_graph: "Read the theme graph", query_operations: "Read the runs and reviews",
   query_transition_plan: "Read the transition plan assessment", search_sections: "Searched the reports", read_annual_report: "Read the annual reports", list_filings: "Read the list of SEC filings", resolve_entities: "Found the companies",
   describe_ontology: "Looked up what ARP stores", search_metrics: "Looked up the metric", ontology_context: "Looked up what ARP stores", driver_impact: "Read the theme drivers",
-  valuation_figures: "Read the company values", value_company: "Calculated the company value",
+  valuation_figures: "Read the company values", value_company: "Calculated the company value", query_company_graph: "Read the group and board",
 };
 const stepText = (capability: string): string => STEP_TEXT[capability] ?? `Read ${words(capability)}`;
 

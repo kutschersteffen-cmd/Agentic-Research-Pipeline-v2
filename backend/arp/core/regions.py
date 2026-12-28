@@ -56,6 +56,7 @@ VI US Virgin Islands; VN Vietnam; VU Vanuatu; WF Wallis and Futuna; WS Samoa; XK
 ZA South Africa; ZM Zambia; ZW Zimbabwe
 """.replace("\n", " ").split(";")
 )
+COUNTRY_NAMES = frozenset(_ISO2.values())
 
 
 def country_name(country: str | None) -> str:
