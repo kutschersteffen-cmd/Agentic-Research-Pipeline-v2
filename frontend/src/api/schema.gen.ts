@@ -17441,7 +17441,10 @@ export interface components {
         AuditFormula: {
             /** A */
             a: number;
-            /** Agrees */
+            /**
+             * Agrees
+             * @default true
+             */
             agrees: boolean;
             /** B */
             b: number;
@@ -18444,6 +18447,11 @@ export interface components {
              * @default []
              */
             later: components["schemas"]["arp__agent__audit_trail__Entry"][];
+            /**
+             * Missing
+             * @default false
+             */
+            missing: boolean;
             trail: components["schemas"]["AuditTrail"];
             /** Unchanged */
             unchanged: boolean | null;

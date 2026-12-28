@@ -2,15 +2,14 @@
 
 A primitive calls `note()` with the stored values it calculated from and the figures it returned. Nothing is kept unless
 the caller opened `recorded()`, so the API routes and the screens pay nothing for it. Every figure says from which columns
-it comes, so that it can be calculated again: here in Python (`recalculate`), and in the Excel file as a formula."""
+it comes, so that the trail can calculate it again (`arp.agent.audit_trail.work_out`), and the Excel file as a formula."""
 from __future__ import annotations
 
 import math
-import statistics
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from typing import Any
 
 MAX_ROWS = 5000  # of one table; a table that is cut says so, and its figures are not calculated again
@@ -77,33 +76,6 @@ def recorded() -> Iterator[list[Working]]:
         _open.reset(token)
 
 
-def _apply(kind: str, a: Any, b: Any) -> float | None:
-    if a is None or b is None or (kind != "product" and not b):
-        return None
-    return {"share": lambda: a / b * 100, "ratio": lambda: a / b, "product": lambda: a * b, "growth": lambda: (a / b - 1) * 100}[kind]()
-
-
-def recalculate(working: Working, figure: Figure) -> float | None:
-    """The figure from the kept rows alone; None when rows were cut or it has no value."""
-    if working.total_rows > len(working.rows):
-        return None
-    at = working.columns.index
-    rows = [r for r in working.rows if figure.where is None or r[at(figure.where[0])] == figure.where[1]]
-    if figure.numerator is None:
-        return float(len(rows))
-    values = [r[at(figure.numerator)] for r in rows if r[at(figure.numerator)] is not None]
-    if not values:
-        return None
-    if figure.median:
-        return statistics.median(values)
-    below = figure.denominator
-    if isinstance(below, str):
-        below = sum(r[at(below)] or 0 for r in rows)
-    if below == 0:
-        return None
-    return sum(values) / (1 if below is None else below) * figure.factor
-
-
 def tolerance(shown: float) -> float:
     """How far the exact value may be from the shown one: its rounding, to at least two decimals."""
     decimals = min(max(len(f"{shown:.10f}".rstrip("0").split(".")[1]), 2), 6)
@@ -114,15 +86,3 @@ def agrees(shown: float | None, again: float | None) -> bool:
     if shown is None or again is None:
         return shown is again
     return math.isclose(shown, again, rel_tol=1e-9, abs_tol=tolerance(shown))
-
-
-def as_document(working: Working) -> dict[str, Any]:
-    """The working as JSON, every figure with its value calculated again."""
-    body = asdict(working)
-    for told, figure in zip(body["figures"], working.figures, strict=True):
-        again = recalculate(working, figure)
-        told |= {"again": again, "agrees": agrees(figure.shown, again) if working.total_rows == len(working.rows) else None}
-    for told, formula in zip(body["formulas"], working.formulas, strict=True):
-        at = [working.columns.index(c) for c in (formula.result, formula.a, formula.b)]
-        told["agrees"] = all(agrees(r[at[0]], _apply(formula.kind, r[at[1]], r[at[2]])) for r in working.rows)
-    return body

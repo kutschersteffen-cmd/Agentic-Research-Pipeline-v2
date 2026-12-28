@@ -75,6 +75,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 :root[data-theme="light"] .ag-page { --ag-bar: #178B8C; }
 /* ---- The audit trail of an answer */
 .ag-audit-open { margin: 8px 0 0; }
+@media (max-width: 759px) { .ag-audit-open .link-button { min-height: 44px; } }
 .ag-audit-head { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .ag-audit h2 { overflow-wrap: anywhere; }
 .ag-audit-steps { margin: 16px 0; padding: 0; list-style: none; counter-reset: step; }

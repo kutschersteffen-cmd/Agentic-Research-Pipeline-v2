@@ -13,7 +13,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import PurePath
 
-from arp.agent import audit_trail, turn_run
+from arp.agent import audit_chain, audit_trail, turn_run
 from arp.agent import router as agent_turns
 from arp.agent.explorations import ExplorationStore
 from arp.agent.presentation.gather import PresentationIn, gather
@@ -478,7 +478,7 @@ def _keep_audit_trail(params: dict, dsn: str, settings: Settings, principal: Pri
     turn = agent_turns.TurnStore(dsn).get(params["turn_id"], principal.user_id)
     exploration = ExplorationStore(dsn).get(turn["exploration_id"]) if turn else None
     if exploration:
-        audit_trail.keep(dsn, turn, [], user_id=principal.user_id, context=turn["context"], trust_floor="accepted", model=exploration["model"] or settings.agent_router_model,
+        audit_chain.keep(dsn, turn, [], user_id=principal.user_id, context=turn["context"], trust_floor="accepted", model=exploration["model"] or settings.agent_router_model,
                          code_turns=audit_trail.code_turns(exploration, dsn), asked_at=turn["created_at"])
 
 

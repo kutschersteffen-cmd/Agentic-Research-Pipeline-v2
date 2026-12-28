@@ -665,14 +665,18 @@ def _votes_working(rows: list[dict[str, Any]], published: dict[str, str | None],
     names = {r["item_id"] for r in found}
     if given:
         rows = [r for r in rows if _subject(r) in given["subjects"]]
+    said = sorted({p for c in given["companies"] for p in c["parts"]}) if given else []
     columns = ["group", "year", "meeting_date", "meeting_type", "item", "proposal", "subject", "management", "vote", "against_management",
-               *(["with_reason", "without_reason", "names_reason"] if given else []), "rationale", "item_id"]
-    body = []
+               *(["with_reason", "without_reason", "names_reason", *(f"part_{p}" for p in said)] if given else ["first_of_meeting", "group_subject"]), "rationale", "item_id"]
+    body, meetings = [], set()
     for r in rows:
         against, why = bool(r["against_management"]), (published.get(r["item_id"]) or "").strip()
+        parts = reason_parts(given["reason"], why) if given and against else []
         body.append([_company_name(r), (r["meeting_date"] or "")[:4], (r["meeting_date"] or "")[:10], r["meeting_type"], r["item_number"], r["description"],
                      _subject(r), r["management_recommendation"], r["vote"], int(against),
-                     *([int(against and bool(why)), int(against and not why), int(r["item_id"] in names)] if given else []), why if len(why) <= 2000 else why[:2000] + "…", r["item_id"]])
+                     *([int(against and bool(why)), int(against and not why), int(r["item_id"] in names), *(int(p in parts) for p in said)] if given else
+                       [int(r["meeting_id"] not in meetings), f"{_company_name(r)}: {_subject(r)}"]), why if len(why) <= 2000 else why[:2000] + "…", r["item_id"]])
+        meetings.add(r["meeting_id"])
     counted = given or {"votes": len(rows), "against_management": sum(bool(r["against_management"]) for r in rows)}
     keys = [("votes", None), ("against_management", "against_management"), *([("with_published_reason", "with_reason"), ("items", "names_reason")] if given else [])]
 
@@ -683,8 +687,24 @@ def _votes_working(rows: list[dict[str, Any]], published: dict[str, str | None],
     if given:
         figures.append(working.Figure("without_published_reason", given["without_published_reason"], "without_reason"))
         figures += [working.Figure(f"{c['company']}: {told(key)}", c[key], column, where=("group", c["company"])) for c in given["companies"] for key, column in keys]
+        figures += [working.Figure(f"{c['company']}: part_{p}", n, f"part_{p}", where=("group", c["company"])) for c in given["companies"] for p, n in c["parts"].items()]
         figures += [working.Figure(f"{year}: {told(key)}", c[key], column, where=("year", year)) for year, c in given["by_year"].items() for key, column in keys]
+    else:
+        figures += [working.Figure("against_share", _pct(counted["against_management"], len(rows)), "against_management", len(rows), 100),
+                    working.Figure("meetings", len(meetings), "first_of_meeting"), *_company_figures(rows)]
     return working.Working("count_votes", columns, body, figures, facts={"reason": (given or {}).get("reason")})
+
+
+def _company_figures(rows: list[dict[str, Any]]) -> list[working.Figure]:
+    """The votes and those against management by company, and by company and subject, as the text of an answer names them."""
+    groups: defaultdict[tuple[str, str], list[bool]] = defaultdict(list)
+    for r in rows:
+        groups["group", _company_name(r)].append(bool(r["against_management"]))
+        groups["group_subject", f"{_company_name(r)}: {_subject(r)}"].append(bool(r["against_management"]))
+    if sum(column == "group" for column, _ in groups) > SUBJECT_COMPANIES:
+        return []
+    return [working.Figure(f"{name}: {key}", counted, numerator, where=(column, name)) for (column, name), against in groups.items()
+            for key, numerator, counted in (("against_management", "against_management", sum(against)), ("votes", None, len(against)))]
 
 
 def _note_workings(rows: list[dict[str, Any]], published: dict[str, str | None], found: list[dict[str, Any]], given: dict[str, Any] | None, reasons: dict[str, Any] | None) -> None:

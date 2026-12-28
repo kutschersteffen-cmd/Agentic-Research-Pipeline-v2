@@ -50,8 +50,9 @@ function TipBox({ tip }: { tip: Tip }) {
 /** On a phone a chart is drawn wider and scaled down, which turns 14 px text into 12 px and leaves room for whole labels. A wider place belongs to a file. */
 const roomy = (width: number) => (window.innerWidth < 600 && width < 600 ? width / 0.857 : width);
 
-/** The place of a hand-drawn SVG: it measures the width and shows the `data-tip` of the mark under the pointer or with the focus. */
-export function ChartPlace({ children }: { children: (width: number) => ReactNode }) {
+/** The place of a hand-drawn SVG: it measures the width and shows the `data-tip` of the mark under the pointer or with the focus.
+ * `scrolls`: the drawing keeps its size on a phone and scrolls sideways, instead of being made smaller. */
+export function ChartPlace({ children, scrolls = false }: { children: (width: number) => ReactNode; scrolls?: boolean }) {
   const [place, width] = useChartWidth(1600, 240);
   const [tip, setTip] = useState<Tip | null>(null);
   return (
@@ -68,7 +69,7 @@ export function ChartPlace({ children }: { children: (width: number) => ReactNod
         setTip(mark && at ? { text: mark.getAttribute("data-tip")!, x: at.left, y: at.bottom - 10 } : null);
       }}
       onBlur={() => setTip(null)}>
-      {children(roomy(width))}
+      {children(scrolls ? width : roomy(width))}
       {tip && <TipBox tip={tip} />}
     </div>
   );

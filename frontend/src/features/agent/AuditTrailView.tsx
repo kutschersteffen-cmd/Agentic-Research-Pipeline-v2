@@ -129,7 +129,8 @@ export function AuditTrailView({ turn, onBack }: { turn: string; onBack: () => v
           <p className="ag-lead">Asked by {trail.asked_by}, {time(trail.asked_at)}</p>
           {data.unchanged === true && <p>Record {trail.number}. Unchanged since it was stored.</p>}
           {data.unchanged === false && <p className="error-text" role="alert">Record {trail.number} was changed after it was stored. Do not rely on it.</p>}
-          {!trail.complete && <p>This answer is from before ARP stored audit trails. The values behind its figures are not here.</p>}
+          {data.missing && <p className="error-text" role="alert">The audit trail of this answer is missing. ARP stored audit trails at that time, so it was deleted or could not be stored. The values behind its figures are not here.</p>}
+          {!trail.complete && !data.missing && <p>This answer is from before ARP stored audit trails. The values behind its figures are not here.</p>}
           {(data.later ?? []).map((e, i) => <p key={i}>{e.label}: {e.value}</p>)}
           <ol className="ag-audit-steps">{trail.steps.map((s, i) => <StepItem key={i} step={s} again={again.data?.steps.find((a) => a.step === i + 1)} />)}</ol>
           {(trail.numbers ?? []).length > 0 && (

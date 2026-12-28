@@ -54,7 +54,7 @@ describe("the voting record in the files", () => {
     fireEvent.click(await screen.findByText("drawn"));
     const [record] = onDrawn.mock.calls[0][0];
     expect(record.company).toBe(name);
-    expect(record.lead).toMatch(/gegen das Management gestimmt/);
+    expect(record.lead).toMatch(/gegen das Management gestimmt.* Sie gehören nicht zum Audit Trail der Antwort\.$/);
     expect(record.sheets).toHaveLength(recordWidgets().length);
     expect(record.sheets[0].columns).toEqual(["Item"]);
     expect(record.sheets[0].rows).toEqual([["Pay (abgeleitet)"]]);
@@ -65,7 +65,7 @@ describe("the voting record in the files", () => {
     const { onDrawn } = file("en");
     fireEvent.click(await screen.findByText("drawn"));
     const [record] = onDrawn.mock.calls[0][0];
-    expect(record.lead).toMatch(/voted against management/);
+    expect(record.lead).toMatch(/voted against management.* It is not part of the audit trail of the answer\.$/);
     expect(record.sheets[0].rows).toEqual([["Pay (derived)", "x"]]);
     expect(screen.getByText("14%")).toBeTruthy();
   });

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from arp.agent.audit_trail import AuditStep, AuditTable, Entry
+from arp.agent.audit_model import AuditStep, AuditTable, Entry
 from arp.agent.audit_words import Words
 
 _STAGES = {
