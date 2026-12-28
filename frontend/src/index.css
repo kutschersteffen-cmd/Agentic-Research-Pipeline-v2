@@ -190,6 +190,12 @@
   --arp-card: #0F1011;
   --arp-cardEdge: #23252A;
   --arp-teal: #5C9BF5; /* links and accents: mid blue since 2026-12-24, the name is older */
+  /* the pages in a left pane, in turn: muted, so that amber and the agent blue stay the loud ones */
+  --page-violet: #A79AE6;
+  --page-sea: #5DB5AE;
+  --page-plum: #D28DB4;
+  --page-moss: #A0B26B;
+  --page-slate: #9DABC6;
   --arp-fill: #73C4CA; /* petrol, for data only: rising themes on the radar, next to the agent blue of new ones */
   --arp-amber: #F0A06E;
   --arp-amberDot: #EC844A;
@@ -280,6 +286,11 @@
   --arp-card: #F8F8F8;
   --arp-cardEdge: #D7D6D9;
   --arp-teal: #1F66D1;
+  --page-violet: #7563C4;
+  --page-sea: #23817C;
+  --page-plum: #A34E80;
+  --page-moss: #617430;
+  --page-slate: #5F6F8C;
   --arp-fill: #226B70;
   --arp-amber: #9A5218;
   --arp-amberDot: #D2731F;
