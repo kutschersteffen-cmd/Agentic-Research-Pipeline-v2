@@ -360,7 +360,7 @@ def test_a_markdown_table_in_the_answer_is_a_table_in_word_and_pdf_html(client):
     assert [["Company", "With <reason>"], ["Acme", "3"], ["Bee", ""]] in cells
     assert not any("|" in p.text for p in doc.paragraphs)
     html = _markdown_html(text)
-    assert '<table class="data"><tr><th>Company</th><th>With &lt;reason&gt;</th></tr><tr><td>Acme</td><td>3</td></tr><tr><td>Bee</td><td></td></tr></table><ul>' in html
+    assert '<table class="data"><thead><tr><th>Company</th><th class="n">With &lt;reason&gt;</th></tr></thead><tr><td>Acme</td><td class="n">3</td></tr><tr><td>Bee</td><td class="n"></td></tr></table><ul>' in html
 
 
 def test_an_answer_about_one_vote_reason_exports_its_own_counts_and_titles():
@@ -397,9 +397,9 @@ def report():
 def test_a_german_answer_has_german_words_and_its_chart_in_word(client, report):
     doc = Document(io.BytesIO(_export(client, "docx", report).content))
     text = [p.text for p in doc.paragraphs]
-    assert text[0].startswith("ARP v2 Research- und Stewardship-Bericht") and "Zahlen geprüft" in text
+    assert text[0].strip().startswith("ARP v2 Research- und Stewardship-Bericht") and "■ Zahlen geprüft    " in text
     assert "Weg: read · Funktion: query_votes · Grund: Eine häufige Frage, ohne Modell aus den gespeicherten Daten beantwortet." in text
-    assert len(doc.inline_shapes) == 1 and "■ Davon begründet    ■ Mangelnde Unabhängigkeit    " in text
+    assert len(doc.inline_shapes) == 2 and "■ Davon begründet    ■ Mangelnde Unabhängigkeit    " in text
     assert [c.text for c in doc.tables[0].rows[0].cells] == ["Stimmen", "Gegen das Management", "Davon begründet", "Nennen diesen Grund"]
     assert [[c.text for c in r.cells] for r in doc.tables[-1].rows] == [["Datum", "Unternehmen", "Vorschlag", "Stimme"], ["2026-05-27", "Acme", "Elect A", "Stimme verweigert"]]
 
@@ -426,4 +426,4 @@ def test_without_the_reporting_extra_word_keeps_the_table(client, report, monkey
     got = _export(client, "docx", report)
     assert got.status_code == 200
     doc = Document(io.BytesIO(got.content))
-    assert not doc.inline_shapes and any(t.rows[0].cells[0].text == "Unternehmen" for t in doc.tables)
+    assert len(doc.inline_shapes) == 1 and any(t.rows[0].cells[0].text == "Unternehmen" for t in doc.tables)

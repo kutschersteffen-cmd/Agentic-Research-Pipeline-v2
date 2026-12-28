@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from arp.agent.file_style import INK, OFFICE_FONT, SERIES, rgb
+
 _WIDTH = 1200  # px; the labels of 24 px are 10 pt high on a page
 
 
@@ -17,16 +19,9 @@ def charts_of(result: Any) -> dict[str, dict[str, Any]]:
     return {c["heading"]: c for c in (report or {}).get("charts") or []}
 
 
-def _colors() -> list[str]:
-    from arp.reporting.house_style import load_tokens
-
-    house = load_tokens().graphite
-    return [house["series_2"], house["highlight"]]
-
-
 def legend(chart: dict[str, Any]) -> list[tuple[str, str]]:
     """`(name, "#rrggbb")` of every series."""
-    return list(zip((chart["columns"][i] for i in chart["plotted"]), _colors(), strict=False))
+    return list(zip((chart["columns"][i] for i in chart["plotted"]), SERIES, strict=False))
 
 
 def _spec(chart: dict[str, Any], tokens) -> dict:
@@ -61,7 +56,7 @@ def add_to_sheet(ws, chart: dict[str, Any]) -> None:
     drawn.title, drawn.height, drawn.width = chart["heading"], max(7.5, 1.4 * last), 18
     for i, (_, color) in zip(chart["plotted"], legend(chart), strict=True):
         drawn.add_data(Reference(ws, min_col=i + 1, min_row=1, max_row=last), titles_from_data=True)
-        drawn.series[-1].graphicalProperties.solidFill = color.lstrip("#")
+        drawn.series[-1].graphicalProperties.solidFill = rgb(color)
     drawn.set_categories(Reference(ws, min_col=1, min_row=2, max_row=last))
     drawn.x_axis.delete = drawn.y_axis.delete = False  # openpyxl hides them by default
     drawn.y_axis.number_format, drawn.y_axis.majorGridlines, drawn.legend.position = "0", None, "b"
@@ -84,10 +79,11 @@ def add_to_slide(slide, chart: dict[str, Any], box: tuple) -> None:
     kind = XL_CHART_TYPE.BAR_CLUSTERED if chart["kind"] == "bar" else XL_CHART_TYPE.COLUMN_CLUSTERED
     drawn = slide.shapes.add_chart(kind, *box, data).chart
     drawn.has_legend, drawn.legend.position, drawn.legend.include_in_layout = True, XL_LEGEND_POSITION.BOTTOM, False
-    drawn.font.size = Pt(14)
+    drawn.font.size, drawn.font.name = Pt(14), OFFICE_FONT
+    drawn.font.color.rgb = RGBColor.from_string(rgb(INK))
     drawn.value_axis.visible = drawn.value_axis.has_major_gridlines = False
     drawn.category_axis.reverse_order = chart["kind"] == "bar"
     drawn.plots[0].has_data_labels, drawn.plots[0].gap_width = True, 60
     for series, (_, color) in zip(drawn.plots[0].series, legend(chart), strict=True):
         series.format.fill.solid()
-        series.format.fill.fore_color.rgb = RGBColor.from_string(color.lstrip("#").upper())
+        series.format.fill.fore_color.rgb = RGBColor.from_string(rgb(color))

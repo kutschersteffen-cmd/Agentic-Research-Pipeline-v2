@@ -8,11 +8,13 @@ import base64
 import html
 import re
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
 from arp.agent.answer_charts import charts_of, legend, picture
 from arp.agent.answer_words import Say, vote_word, words_of
+from arp.agent.file_style import font_file, mark_png, number_columns
 from arp.compliance.disclosure_guard import DisclosureScanResult, extract_turn_texts, scan_texts
 from arp.db.strata_dataset import shown_ids
 
@@ -340,23 +342,28 @@ def footer_lines(payload: dict[str, Any], scan: DisclosureScanResult | None = No
 
 _CSS = """
 @page { size: A4 portrait; margin: 18mm 16mm; }
-body { font-family: Calibri, Carlito, Arial, sans-serif; color: #1e293b; font-size: 10pt; }
-.eyebrow { color: #475569; font-size: 8.5pt; margin: 0 0 2pt; }
-h1 { color: #0f2b46; font-size: 16pt; margin: 0 0 4pt; }
-h2 { color: #0f2b46; font-size: 11pt; margin: 12pt 0 4pt; }
-.badges { color: #0f2b46; font-weight: bold; font-size: 9pt; }
-hr { border: 0; border-top: 1px solid #cbd5e1; margin: 8pt 0; }
-.figures { border-collapse: collapse; margin: 6pt 0; }
-.figures td { background: #f1f5f9; padding: 3pt 8pt; vertical-align: top; }
-.figures .label { color: #475569; font-size: 8pt; }
-.figures .value { color: #0f2b46; font-weight: bold; font-size: 12pt; background: #f8fafc; }
-table.data { border-collapse: collapse; width: 100%; font-size: 8.5pt; margin: 4pt 0; }
-table.data th { background: #0f2b46; color: #fff; text-align: left; padding: 3pt 5pt; }
-table.data td { padding: 3pt 5pt; border-bottom: 1px solid #e2e8f0; }
-table.data tr:nth-child(even) td { background: #f8fafc; }
+body { font-family: Geist, "Segoe UI", Helvetica, Arial, sans-serif; color: #071426; font-size: 10pt; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.eyebrow { color: #455b6e; font-size: 8.5pt; margin: 0 0 4pt; display: flex; align-items: center; gap: 6pt; }
+.eyebrow img { height: 12pt; }
+h1 { font-size: 18pt; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 4pt; }
+h2 { font-size: 12pt; font-weight: 600; letter-spacing: -0.015em; margin: 14pt 0 4pt; padding-top: 8pt; border-top: 0.75pt solid #e9e8ea; break-after: avoid; }
+strong { font-weight: 600; }
+.badges { color: #455b6e; font-size: 9pt; margin: 0 0 8pt; }
+.badges i { display: inline-block; width: 6pt; height: 6pt; margin-right: 4pt; background: #1a7a2f; }
+.badges i.look { background: #9a5218; }
+.badges span { margin-right: 12pt; }
+.figures { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; border-block: 0.75pt solid #e9e8ea; }
+.figures td { padding: 5pt 12pt 0 0; vertical-align: top; }
+.figures .label { color: #455b6e; font-size: 9pt; }
+.figures .value { font-weight: 600; font-size: 15pt; padding: 0 12pt 5pt 0; }
+table.data { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 4pt 0; border-bottom: 0.75pt solid #e9e8ea; }
+table.data th { font-weight: 600; text-align: left; padding: 5pt 6pt 5pt 0; vertical-align: bottom; }
+table.data td { padding: 4pt 6pt 4pt 0; border-top: 0.75pt solid #e9e8ea; vertical-align: top; }
+table.data .n { text-align: right; }
+table.data tr { break-inside: avoid; }
 img.chart { width: 100%; }
-.note, .foot { color: #475569; font-size: 8pt; margin: 2pt 0; }
-.note { font-style: italic; font-size: 8.5pt; }
+.note, .foot { color: #455b6e; font-size: 8.5pt; margin: 2pt 0; }
+.end { margin-top: 14pt; padding-top: 6pt; border-top: 0.75pt solid #e9e8ea; }
 code { font-family: Consolas, monospace; }
 """
 
@@ -373,9 +380,12 @@ def _inline_html(text: str) -> str:
     return "".join(parts)
 
 
-def _cells_html(rows: list[list[str]]) -> str:
-    head, *body = ["".join(f"<{tag}>{_inline_html(c)}</{tag}>" for c in row) for tag, row in zip(["th"] + ["td"] * len(rows), rows, strict=False)]
-    return f'<table class="data"><tr>{head}</tr>{"".join(f"<tr>{row}</tr>" for row in body)}</table>'
+def _cells_html(rows: list[list[str]], text: Callable[[str], str] = _inline_html) -> str:
+    """A table with its header row first; numbers stand at the right."""
+    side = [' class="n"' if n else "" for n in (number_columns(rows[1:]) if len(rows) > 1 else [False] * len(rows[0]))]
+    head, *body = ["".join(f"<{tag}{c}>{text(cell)}</{tag}>" for cell, c in zip(row, side, strict=True))
+                   for tag, row in zip(["th"] + ["td"] * len(rows), rows, strict=False)]
+    return f'<table class="data"><thead><tr>{head}</tr></thead>{"".join(f"<tr>{row}</tr>" for row in body)}</table>'
 
 
 def _chart_html(chart: dict[str, Any]) -> str:
@@ -422,13 +432,14 @@ def shown_of(n: int, total: int, say: Say) -> str:
 
 def _table_html(title: str, rows: list[dict], say: Say) -> str:
     cols = list(rows[0])[:MAX_COLS]
-    head = "".join(f"<th>{html.escape(say(pretty(c)))}</th>" for c in cols)
-    body = "".join(
-        "<tr>" + "".join(f"<td>{html.escape(format_value(c, row.get(c)))}</td>" for c in cols) + "</tr>"
-        for row in rows[:MAX_ROWS]
-    )
+    table = _cells_html([[say(pretty(c)) for c in cols], *([format_value(c, row.get(c)) for c in cols] for row in rows[:MAX_ROWS])], html.escape)
     note = f'<p class="note">{shown_of(MAX_ROWS, len(rows), say)}</p>' if len(rows) > MAX_ROWS else ""
-    return f'<h2>{html.escape(title)}</h2><table class="data"><tr>{head}</tr>{body}</table>{note}'
+    return f'<h2>{html.escape(title)}</h2>{table}{note}'
+
+
+def _font_faces() -> str:
+    return "".join(f"@font-face {{ font-family: Geist; font-weight: {w}; src: url(data:font/ttf;base64,{base64.b64encode(font_file(w)).decode()}); }}"
+                   for w in (400, 600))
 
 
 def answer_html(payload: dict[str, Any], names: dict[str, str], scan: DisclosureScanResult | None = None) -> str:
@@ -440,15 +451,16 @@ def answer_html(payload: dict[str, Any], names: dict[str, str], scan: Disclosure
         eyebrow.append(f"Skill: {payload['skill']}")
     figures = answer_figures(result)
     parts = [
-        f'<p class="eyebrow">{html.escape("  ·  ".join(eyebrow))}</p>',
+        f'<p class="eyebrow"><img src="data:image/png;base64,{base64.b64encode(mark_png()).decode()}" alt="ARP">{html.escape("  ·  ".join(eyebrow))}</p>',
         f"<h1>{html.escape(question)}</h1>",
     ]
     if badges(payload):
-        parts.append(f'<p class="badges">{html.escape("  |  ".join(badges(payload)))}</p>')
-    parts.append("<hr>")
+        look = bool(payload.get("narrative_unverified"))
+        parts.append('<p class="badges">' + "".join(
+            f'<span><i{" class=look" if look and i == 0 else ""}></i>{html.escape(b)}</span>' for i, b in enumerate(badges(payload))) + "</p>")
     if figures:
         parts.append(_figures_html(figures, say))
     parts.append(_markdown_html(narrative_text(payload), charts_of(result)))
     parts += [_table_html(title, rows, say) for title, rows in paper_tables(result, names, say)[:MAX_TABLES]]
-    parts.append("<hr>" + "".join(f'<p class="foot">{html.escape(line)}</p>' for line in footer_lines(payload, scan)))
-    return f"<!doctype html><html><head><meta charset=\"utf-8\"><style>{_CSS}</style></head><body>{''.join(parts)}</body></html>"
+    parts.append('<div class="end">' + "".join(f'<p class="foot">{html.escape(line)}</p>' for line in footer_lines(payload, scan)) + "</div>")
+    return f"<!doctype html><html><head><meta charset=\"utf-8\"><style>{_font_faces()}{_CSS}</style></head><body>{''.join(parts)}</body></html>"

@@ -108,10 +108,10 @@ function tableMarkdown(table: Table): string[] {
 
 function tableHtml(table: Table): string {
   return `<table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:12px;"><thead><tr>${table.columns.map((c) =>
-    `<th style="text-align:left;padding:7px 9px;background:#0f2b46;color:#fff;font-weight:600;border-bottom:1px solid #cbd5e1;">${escHtml(prettyKey(c))}</th>`,
-  ).join("")}</tr></thead><tbody>${table.rows.map((r, i) =>
-    `<tr style="background:${i % 2 === 1 ? "#f8fafc" : "#fff"};">${table.columns.map((c) =>
-      `<td style="padding:6px 9px;border-bottom:1px solid #e2e8f0;color:#1e293b;">${escHtml(cellStr(r[c]))}</td>`,
+    `<th style="text-align:left;padding:7px 9px;color:#071426;font-weight:600;border-bottom:1px solid #e9e8ea;">${escHtml(prettyKey(c))}</th>`,
+  ).join("")}</tr></thead><tbody>${table.rows.map((r) =>
+    `<tr>${table.columns.map((c) =>
+      `<td style="padding:6px 9px;border-bottom:1px solid #e9e8ea;color:#071426;">${escHtml(cellStr(r[c]))}</td>`,
     ).join("")}</tr>`,
   ).join("")}</tbody></table>`;
 }
@@ -127,7 +127,7 @@ function earlierTables(turn: AgentTurn): { capability: string; table: Table }[] 
 function inlineMdToHtml(text: string): string {
   return escHtml(text)
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/`([^`]+)`/g, "<code style=\"font-family:Consolas,monospace;background:#f1f5f9;padding:1px 4px;border-radius:3px;\">$1</code>");
+    .replace(/`([^`]+)`/g, "<code style=\"font-family:Consolas,monospace;background:#f4f4f4;padding:1px 4px;border-radius:3px;\">$1</code>");
 }
 
 function markdownBodyToHtml(md: string): string {
@@ -138,7 +138,7 @@ function markdownBodyToHtml(md: string): string {
     const line = raw.trim();
     if (!line) { closeList(); continue; }
     const h = /^#{1,3}\s+(.+)$/.exec(line);
-    if (h) { closeList(); out.push(`<h3 style="margin:14px 0 4px;font-size:13px;color:#0f2b46;">${inlineMdToHtml(h[1])}</h3>`); continue; }
+    if (h) { closeList(); out.push(`<h3 style="margin:14px 0 4px;font-size:13px;color:#071426;">${inlineMdToHtml(h[1])}</h3>`); continue; }
     const b = /^(?:[-*]|\d+\.)\s+(.+)$/.exec(line);
     if (b) { if (!inList) { out.push("<ul style=\"margin:4px 0 8px;padding-left:20px;\">"); inList = true; } out.push(`<li style="margin:2px 0;">${inlineMdToHtml(b[1])}</li>`); continue; }
     closeList();
@@ -196,13 +196,13 @@ export function buildTurnHtmlDocument(turn: AgentTurn): string {
 
   const kpiHtml = kpis.length
     ? `<div style="display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;">${kpis.map((k) =>
-      `<div style="flex:1 1 110px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;">`
-      + `<div style="font-size:11px;color:#475569;">${escHtml(k.label)}</div>`
-      + `<div style="font-size:16px;font-weight:700;color:#0f2b46;font-family:Consolas,monospace;">${escHtml(k.value)}</div></div>`,
+      `<div style="flex:1 1 110px;padding:10px 12px;border-top:1px solid #e9e8ea;border-bottom:1px solid #e9e8ea;">`
+      + `<div style="font-size:11px;color:#455b6e;">${escHtml(k.label)}</div>`
+      + `<div style="font-size:16px;font-weight:600;color:#071426;">${escHtml(k.value)}</div></div>`,
     ).join("")}</div>`
     : "";
 
-  const heading = (capability: string) => `<h3 style="margin:14px 0 4px;font-size:13px;color:#0f2b46;">${escHtml(prettyKey(capability))}</h3>`;
+  const heading = (capability: string) => `<h3 style="margin:14px 0 4px;font-size:13px;color:#071426;">${escHtml(prettyKey(capability))}</h3>`;
   const earlier = earlierTables(turn);
   const tablesHtml = earlier.map((e) => heading(e.capability) + tableHtml(e.table)).join("")
     + (table ? (earlier.length ? heading(turn.capability ?? "result") : "") + tableHtml(table) : "");
@@ -222,16 +222,16 @@ export function buildTurnHtmlDocument(turn: AgentTurn): string {
   }
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escHtml(text)}</title>`
-    + `<style>@page{margin:18mm;}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1e293b;margin:0;padding:24px;max-width:820px;}</style></head><body>`
-    + `<div style="font-size:11px;color:#475569;margin-bottom:4px;">ARP v2 Research &amp; Stewardship Brief · ${today}${format ? ` · ${escHtml(format)}` : ""}</div>`
-    + `<h1 style="margin:0 0 8px;font-size:20px;color:#0f2b46;line-height:1.3;">${escHtml(text)}</h1>`
-    + (badges.length ? `<div style="margin-bottom:12px;">${badges.map((b) => `<span style="display:inline-block;margin-right:6px;padding:2px 8px;border:1px solid #cbd5e1;border-radius:999px;font-size:11px;font-weight:600;color:#0f2b46;background:#f1f5f9;">${escHtml(b)}</span>`).join("")}</div>` : "")
-    + `<hr style="border:0;border-top:1px solid #cbd5e1;margin:10px 0 14px;" />`
+    + `<style>@page{margin:18mm;}body{font-family:Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#071426;margin:0;padding:24px;max-width:820px;}</style></head><body>`
+    + `<div style="font-size:11px;color:#455b6e;margin-bottom:4px;">ARP v2 Research &amp; Stewardship Brief · ${today}${format ? ` · ${escHtml(format)}` : ""}</div>`
+    + `<h1 style="margin:0 0 8px;font-size:20px;color:#071426;line-height:1.3;">${escHtml(text)}</h1>`
+    + (badges.length ? `<div style="margin-bottom:12px;">${badges.map((b) => `<span style="display:inline-block;margin-right:6px;padding:2px 8px;border:1px solid #e9e8ea;border-radius:999px;font-size:11px;font-weight:600;color:#071426;background:#f4f4f4;">${escHtml(b)}</span>`).join("")}</div>` : "")
+    + `<hr style="border:0;border-top:1px solid #e9e8ea;margin:10px 0 14px;" />`
     + kpiHtml
     + (body ? markdownBodyToHtml(body) : "")
     + tablesHtml
-    + `<hr style="border:0;border-top:1px solid #cbd5e1;margin:18px 0 8px;" />`
-    + `<div style="font-size:11px;color:#64748b;">${escHtml(notes.join(" · "))}</div>`
+    + `<hr style="border:0;border-top:1px solid #e9e8ea;margin:18px 0 8px;" />`
+    + `<div style="font-size:11px;color:#455b6e;">${escHtml(notes.join(" · "))}</div>`
     + `</body></html>`;
 }
 
