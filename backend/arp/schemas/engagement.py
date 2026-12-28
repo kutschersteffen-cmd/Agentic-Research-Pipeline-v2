@@ -341,17 +341,6 @@ class EngagementRecord(BaseModel):
     updated_at: str = Field(default_factory=now_iso)
 
 
-class TriggerEvent(BaseModel):
-    trigger_id: str = Field(default_factory=lambda: new_id("trg"))
-    company_id: str
-    theme: str
-    source: TriggerSource
-    severity: IssueSeverity
-    detail: str = ""
-    detected_at: str = Field(default_factory=now_iso)
-    raised_issue_id: str | None = None
-
-
 # ---- Research Agent output ------------------------------------------------
 
 

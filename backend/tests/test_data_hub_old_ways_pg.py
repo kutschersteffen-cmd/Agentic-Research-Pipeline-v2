@@ -55,7 +55,7 @@ def test_the_old_ways_end_with_the_first_release(hub):
     hub.release()
     before = hub.in_use()
     hub.act_as(APPROVER)
-    for path, request in {**OLD_WAYS, "/api/feeds/esg/pull": {}, "/api/portfolio/demo/seed": {}}.items():
+    for path, request in {**OLD_WAYS, "/api/feeds/esg/pull": {}}.items():
         answer = hub.client.post(path, **request)
         assert (answer.status_code, answer.json()["detail"]) == (409, LOAD_IT_IN_THE_HUB), path
     assert hub.in_use() == before
@@ -65,7 +65,7 @@ def test_the_old_ways_stay_closed_after_going_back_from_the_first_release(hub): 
     go_back(hub, release_something(hub))
     before = hub.in_use()
     hub.act_as(APPROVER)
-    for path, request in {**OLD_WAYS, "/api/feeds/esg/pull": {}, "/api/portfolio/demo/seed": {}}.items():
+    for path, request in {**OLD_WAYS, "/api/feeds/esg/pull": {}}.items():
         answer = hub.client.post(path, **request)
         assert (answer.status_code, answer.json()["detail"]) == (409, LOAD_IT_IN_THE_HUB), path
     assert hub.in_use() == before

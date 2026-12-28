@@ -10,8 +10,6 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from pydantic import BaseModel
-
 from arp.schemas.datapoints import CheckConfig, DataPointSchema, FieldDataType, FieldDefinition
 
 GREEN_TABLE = "green_categories_v1"
@@ -135,17 +133,6 @@ def build_green_schema() -> DataPointSchema:
     )
 
 
-class GreenSummaryRow(BaseModel):
-    metric: str
-    period_end: str | None
-    unit: str | None
-    green_total: float | None
-    aligned: float | None
-    share: float | None
-    beyond_taxonomy: float | None
-    flag: str | None = None
-
-
 def _num(f: dict | None) -> float | None:
     if f is None:
         return None
@@ -157,40 +144,3 @@ def _num(f: dict | None) -> float | None:
 
 def _same_unit(a: dict, b: dict) -> bool:
     return a.get("canonical_unit") is not None and a.get("canonical_unit") == b.get("canonical_unit")
-
-
-def _eu_aligned(eu: dict, m: str, p: str | None) -> dict | None:
-    """Reported aligned amount: aligned % x total amount, same period (turnover is revenue)."""
-    k = "turnover" if m == "revenue" else m
-    pct, amt = eu.get((f"eut_{k}_aligned_pct", p)), eu.get((f"eut_{k}_total_amount", p))
-    if pct is None or amt is None or amt.get("canonical_unit") is None:
-        return None
-    return {"canonical_value": _num(pct) / 100 * _num(amt), "canonical_unit": amt["canonical_unit"]}
-
-
-def green_summary(fields: list[dict], eu_taxonomy_fields: list[dict] | None = None) -> list[GreenSummaryRow]:
-    """Per metric and period: green total, aligned, share and green beyond the Taxonomy (never clipped).
-    The EU Taxonomy run's aligned amount fills in only where the green run has none."""
-    by = {(f.get("field_id"), f.get("period_end")): f for f in fields if _num(f) is not None}
-    eu = {(f.get("field_id"), f.get("period_end")): f for f in eu_taxonomy_fields or [] if _num(f) is not None}
-    rows = []
-    for m in METRICS:
-        gid, aid = f"green_{m}_total", f"green_{m}_eu_aligned"
-        for p in sorted({p for fid, p in by if fid in (gid, aid)}, key=lambda p: p or ""):
-            g, a, s, t = (by.get((fid, p)) for fid in (gid, aid, f"green_{m}_share_pct", f"{m}_total"))
-            a = a or _eu_aligned(eu, m, p)
-            beyond = flag = None
-            if g and a:
-                if not _same_unit(g, a):
-                    flag = "unit_mismatch"
-                else:
-                    beyond = _num(g) - _num(a)
-                    flag = "aligned_exceeds_green" if beyond < 0 else None
-            share = _num(s)
-            if share is None and g and t and _num(t) and _same_unit(g, t):
-                share = _num(g) / _num(t) * 100
-            rows.append(GreenSummaryRow(
-                metric=m, period_end=p, unit=(g or a).get("canonical_unit"), green_total=_num(g), aligned=_num(a),
-                share=share, beyond_taxonomy=beyond, flag=flag,
-            ))
-    return rows

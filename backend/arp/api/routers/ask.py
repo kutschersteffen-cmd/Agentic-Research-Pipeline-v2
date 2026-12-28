@@ -20,7 +20,6 @@ from arp.api.deps import (
     get_taxonomy_store,
     settings_dep,
 )
-from arp.api.routers.security_master import datahub_lists
 from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.platform.llm.base import LLMClient
@@ -94,7 +93,7 @@ async def answer(req: ask.AskRequest, d: AskDeps) -> ask.AskResponse:
             qa, _usage = await qa_agent.answer_question(routing.standalone_question, d.llm, d.store, securities, companies)
             out |= {"portfolio": qa, "answer_text": qa.answer_text if qa.resolvable else qa.clarification_needed}
         elif tool == "smart_search":
-            lists = await run_in_threadpool(datahub_lists, d.settings, d.store, d.idmap, d.run_store, d.taxonomy, d.reports, date.today())
+            lists = await run_in_threadpool(smart_search.datahub_lists, d.settings, d.store, d.idmap, d.run_store, d.taxonomy, d.reports, date.today())
             found, _usage = await smart_search.smart_search(routing.standalone_question, d.llm, **lists)
             out |= {"smart_search": found, "answer_text": found.answer_text if found.resolvable else found.clarification_needed}
         elif tool == "transition_plan":

@@ -157,10 +157,7 @@ Two queues feed it:
   (`log_outreach_sent`, `log_meeting_summary_validated`,
   `log_commitment_verified`, ...) that write to the record store and
   advance `milestone_stage`, kept separate from Research/Drafting so a
-  prompt bug can never silently corrupt milestone state. `tags`
-  (theme-tagging) and SLA-stall flagging live in
-  `backend/arp/engagement/triggers.py`'s `scan_for_stalled_issues` (§5),
-  which calls the same `is_stalled` check the orchestrator uses.
+  prompt bug can never silently corrupt milestone state.
 - **Reporting Agent** (`backend/arp/engagement/reporting_agent.py`) — pure
   aggregation, no LLM calls, over `EngagementStore.list_all()` and a
   voting run's results: `compile_engagement_stats`, `compile_vote_stats`,
@@ -193,24 +190,9 @@ Two queues feed it:
 
 ## 5. Trigger & Detection Layer (engagement side)
 
-Implemented in `backend/arp/engagement/triggers.py`:
-- `run_trigger_screen(companies, source, store)` screens a company universe
-  through a `ControversySource` (an abstract interface — `StaticControversySource`
-  is the only implementation today, taking a caller-supplied signal list; a
-  real MSCI/Sustainalytics/RepRisk-style feed integration is a house
-  decision, not an architectural one, see §8) and opens a new
-  `EngagementIssue` for every signal without an already-open issue on the
-  same company/theme (deduped so a recurring feed can't spawn duplicates).
-- `scan_for_stalled_issues(store, sla_days)` is the SLA half: no external
-  feed needed, just a sweep over every open issue using the same
-  `is_stalled` check the orchestrator uses, marking newly-stalled issues
-  and raising a trigger event for each.
-
-Both are triggered on demand today (`arp engagement trigger-scan`, `POST
-/api/engagement/trigger-scan`) rather than by a continuous background job
-— wiring either into a scheduler (the existing `DiscoveryScheduler` in
-`backend/arp/discovery/scheduler.py` is a reasonable model to copy) is
-future work, not a v1 architectural gap.
+Removed in the clean-up of 2026-12: nothing called the trigger scan (`triggers.py`, `POST
+/api/engagement/trigger-scan`). Issues are opened by an analyst; stored issues that a scan opened or
+marked `stalled` are still read.
 
 ---
 
@@ -467,10 +449,7 @@ exercised for real today, that's noted.
   any `rules: list[PolicyRule]`, so this doesn't require touching the
   pipeline.
 - Real ESG/controversy data-provider integration (MSCI, Sustainalytics,
-  RepRisk, or similar) for the engagement trigger layer. **Stubbed:**
-  `ControversySource` (§5, `backend/arp/engagement/triggers.py`) is an
-  abstract interface; `StaticControversySource` (caller-supplied signals)
-  is the only implementation.
+  RepRisk, or similar) for the engagement trigger layer. Not built.
 - Ballot-casting integration target (custodian API, ISS/Glass Lewis
   platform, or manual instruction with agent-prepared paperwork) — affects
   only the Ballot Casting Agent's tool integration, not the state machine
@@ -511,8 +490,6 @@ backend/arp/storage/engagement_store.py EngagementStore -- record.json + append-
 
 backend/arp/engagement/
   orchestrator.py     decide_next_action, is_stalled, milestone/escalation ordering (§2)
-  triggers.py          ControversySource/StaticControversySource, run_trigger_screen,
-                        scan_for_stalled_issues (§5)
   research_agent.py    Research Agent: research_company_issue, draft_dossier (§3)
   drafting_agent.py    Drafting Agent: draft_outreach_letter, draft_talking_points,
                         draft_meeting_summary (§3)
@@ -530,7 +507,7 @@ backend/arp/voting/
                           cast_approved_votes (review-decision -> cast, §6.5)
 
 backend/arp/api/routers/engagement.py   /api/engagement/... (records, issues, escalation,
-                                         trigger-scan, dossier/outreach/talking-points/
+                                         dossier/outreach/talking-points/
                                          meeting-summary, tracking log endpoints, report)
 backend/arp/api/routers/voting.py       /api/voting/... (runs, ballots, review-queue, review,
                                          cast)
@@ -539,7 +516,6 @@ backend/arp/cli/voting.py                `arp voting ...` (see --help)
 
 backend/tests/test_engagement_store.py
 backend/tests/test_engagement_orchestrator.py
-backend/tests/test_engagement_triggers.py
 backend/tests/test_engagement_tracking_agent.py
 backend/tests/test_engagement_research_agent.py
 backend/tests/test_policy_agent.py

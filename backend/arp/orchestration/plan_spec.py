@@ -222,18 +222,6 @@ def _companies_of(spec: dict, result: dict) -> list[str]:
             if (exposure is None or c["exposure"] in exposure) and (included is None or c["included"] == included)]
 
 
-def with_source(text: str, source: str) -> str:
-    """The plan with `args.source` of every `universe_build` step replaced by `source`. Raises RetiredPlanFormat, and
-    ValueError when there is no such step."""
-    steps = steps_of(text)
-    builds = [s for s in steps if isinstance(s, dict) and s.get("kind") == "universe_build"]
-    if not builds:
-        raise ValueError("template has no universe_build source to replace")
-    for s in builds:
-        s.setdefault("args", {})["source"] = source
-    return dump(steps)
-
-
 def with_kept(kept: list[dict], text: str) -> str:
     """The plan `kept` (done steps of a failed plan, unchanged) followed by the steps of `text`, the new work
     (D4). Raises ValueError when `text` is not a plan with steps."""

@@ -52,7 +52,6 @@ def _no_llm(monkeypatch):
 def client(store, runs_dir, fake_llm, monkeypatch):
     app = FastAPI()
     app.include_router(plans.router)
-    app.include_router(plans.templates_router)
     app.dependency_overrides[plans.plan_store] = lambda: store
     app.dependency_overrides[current_user] = lambda: Principal(user_id="alice", name="alice", role="approver")
 
@@ -226,18 +225,6 @@ def test_edit_refuses_a_source_outside(client, store, runs_dir, tmp_path):  # AC
     assert r.status_code == 422
     assert "is not a saved universe" in r.json()["detail"]
     assert client.get(f"/api/plans/{plan_id}").json()["script"] == before["script"]
-
-
-def test_instantiate_refuses_a_source_outside(client, store, runs_dir, tmp_path):  # AC-70
-    _save(runs_dir, "u.csv", [])
-    plan_id = store.create("b", plan(universe()))
-    store.approve(plan_id, "alice")
-    assert client.post(f"/api/plans/{plan_id}/template", json={"name": "tpl70"}).status_code == 200
-    before = client.get("/api/plans").json()
-    r = client.post("/api/plan-templates/tpl70/instantiate", json={"source": _outside(tmp_path)})
-    assert r.status_code == 422
-    assert "is not a saved universe" in r.json()["detail"]
-    assert client.get("/api/plans").json() == before
 
 
 def test_replan_and_agent_route_refuse_a_source_outside(client, store, runs_dir, pg, tmp_path, monkeypatch):  # AC-71

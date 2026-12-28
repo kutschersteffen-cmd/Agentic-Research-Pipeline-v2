@@ -305,38 +305,6 @@ def results(rating_id: str, version: int) -> dict:
     return _envelope(definition, rating_id, version, row["status"])
 
 
-def what_if(rating_id: str, version: int, body: dict) -> dict:
-    """One company's result with the given values in place of its stored ones; ranks are recomputed."""
-    definition, _ = _stored(rating_id, version)
-    values = body.get("values")
-    if not isinstance(values, dict):
-        raise Invalid("body must be {issuer_ref, values}")
-    covered = _covered2(definition)
-    ref = body.get("issuer_ref")
-    if ref not in covered:
-        raise NotFound(f"no company {ref} in rating {rating_id}")
-    known = {m.field_id for m in metrics_of(definition)} | {r.field_id for r in definition.rules}
-    if unknown := next((f for f in values if f not in known), None):
-        raise Invalid(f"field {shown_ids(unknown)} is not a metric or rule field of this rating")
-    company = covered[ref]
-    covered[ref] = {**company, "indicators": {**company["indicators"], **values},
-                    "argus": {k: v for k, v in company["argus"].items() if k not in values}}
-    return next(r for r in _rows2(definition, covered, True) if r["issuer_ref"] == ref)
-
-
-def diff(rating_id: str, version: int, against: int) -> dict:
-    """The companies whose final letter in `version` differs from the one in `against`, by company name."""
-    rows = {v: {r["issuer_ref"]: r for r in _envelope(_stored(rating_id, v)[0], rating_id, v, with_citations=False)["companies"]}
-            for v in (version, against)}
-    changed = []
-    for ref in rows[version].keys() | rows[against].keys():
-        new, old = rows[version].get(ref, {}), rows[against].get(ref, {})
-        if new.get("letter") != old.get("letter"):
-            changed.append({"issuer_ref": ref, "company": (new or old)["company"], "from": old.get("letter"),
-                            "to": new.get("letter"), "score_from": old.get("score"), "score_to": new.get("score")})
-    return {"against": against, "changed": sorted(changed, key=lambda c: (c["company"] or "", c["issuer_ref"]))}
-
-
 def by_company(issuer_ref: str) -> list[dict]:
     """The latest ratified version of every rating that covers the company, by rating name."""
     out = []

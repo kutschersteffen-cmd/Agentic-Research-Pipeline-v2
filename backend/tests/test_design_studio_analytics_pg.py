@@ -107,36 +107,6 @@ def test_series_months_across_a_year_boundary_and_limits(api):
         assert api.post(f"{URL}/analytics/series", json={"metric_id": "market_value_eur", "months": months}).status_code == 422
 
 
-def test_views_start_with_the_built_in_one_and_save_list_and_delete(api):
-    views = api.get(f"{URL}/analytics-views").json()["views"]
-    assert views[0] == {"view_id": "standard", "name": "Financed emissions", "show": "table", "author": None, "created_at": None,
-                        "metric_ids": ["financed_emissions_pcaf", "waci", "portfolio_weight_pct"], "group_by": "company_id"}
-    _as(ANALYST)
-    made = api.post(f"{URL}/analytics-views", json={"name": "Zeta", "metric_ids": ["waci"], "group_by": "sector", "show": "bars"})
-    assert made.status_code == 201 and made.json()["author"] == "analyst1" and made.json()["view_id"].startswith("aview_")
-    names = [v["name"] for v in api.get(f"{URL}/analytics-views").json()["views"]]
-    assert names == ["Financed emissions", "Zeta"]
-    _as(APPROVER)
-    other = api.delete(f"{URL}/analytics-views/{made.json()['view_id']}")
-    assert (other.status_code, other.json()["detail"]) == (403, "Only the author can delete this view.")
-    _as(ANALYST)
-    assert api.delete(f"{URL}/analytics-views/{made.json()['view_id']}").status_code == 204
-    assert [v["view_id"] for v in api.get(f"{URL}/analytics-views").json()["views"]] == ["standard"]
-
-
-def test_view_rules(api):
-    _as(ANALYST)
-    one = {"metric_ids": ["waci"], "group_by": "sector"}
-    clash = api.post(f"{URL}/analytics-views", json={**one, "name": "financed EMISSIONS", "show": "table"})
-    assert (clash.status_code, clash.json()["detail"]) == (409, "A view with this name exists.")
-    assert api.post(f"{URL}/analytics-views", json={**one, "name": "x", "show": "scatter"}).status_code == 422
-    assert api.post(f"{URL}/analytics-views", json={**one, "metric_ids": ["a", "b"], "name": "x", "show": "series"}).status_code == 422
-    assert api.post(f"{URL}/analytics-views", json={**one, "name": "  ", "show": "table"}).status_code == 422
-    built_in = api.delete(f"{URL}/analytics-views/standard")
-    assert (built_in.status_code, built_in.json()["detail"]) == (409, "The built-in view cannot be deleted.")
-    assert api.delete(f"{URL}/analytics-views/aview_000000000000").status_code == 404
-
-
 def test_a_fact_backed_measure_works_with_as_of_and_over_time(api, engine):  # noqa: F811
     _datapoint(engine, "comp_a", "climate_carbon_intensity", 100.0, "internal_api")
     body = _analytics(api, metric_ids=["waci"], as_of="2026-07-31")

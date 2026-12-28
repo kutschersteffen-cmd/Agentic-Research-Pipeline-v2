@@ -1,4 +1,4 @@
-"""Spec showcase-stewardship-fixes, PR B: engagement state, trigger scan and contacts."""
+"""Spec showcase-stewardship-fixes, PR B: engagement state and contacts."""
 
 from __future__ import annotations
 
@@ -133,30 +133,6 @@ def test_open_issue_can_still_be_escalated(store):  # AC-91 (must not change)
     )
     assert res.status_code == 200
     assert _issue(client, "E91", issue_id)["escalation_stage"] == "written_escalation_to_board"
-
-
-# --- G6: signals for companies not in the list (AC-106..109) ---
-
-
-def _scan(client, signal_ids):
-    return client.post(
-        "/api/engagement/trigger-scan",
-        json={
-            "companies": [{"company_id": "C1", "name": "Acme"}],
-            "signals": [{"company_id": c, "theme": "climate"} for c in signal_ids],
-        },
-    )
-
-
-def test_scan_reports_unlisted_signals(store):  # AC-106, 107, 108, 109
-    client = _client(store)
-    res = _scan(client, ["C2"])
-    assert res.status_code == 200
-    assert not [e for e in res.json()["events"] if e["company_id"] == "C2"]
-    assert res.json()["unlisted_signals"] == {"count": 1, "company_ids": ["C2"]}
-    assert client.get("/api/engagement/records/C2").status_code == 404
-    assert _scan(client, ["C1"]).json()["unlisted_signals"] == {"count": 0, "company_ids": []}
-    assert _scan(client, ["C3", "C2", "C2"]).json()["unlisted_signals"] == {"count": 3, "company_ids": ["C2", "C3"]}
 
 
 # --- G13: contact email (AC-147..151) ---

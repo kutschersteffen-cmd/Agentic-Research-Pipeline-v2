@@ -13,7 +13,7 @@ from arp.portfolio import datapoint_mapping
 from arp.portfolio.climate.esg_intake import FIELD_IDS as CLIMATE_FIELD_IDS
 from arp.portfolio.monthly_run import GRADE_LETTERS, month_end
 from arp.schemas.portfolio import DataPointObservation
-from arp.schemas.showcase import FIELD_IDS
+from arp.schemas.showcase import FIELD_IDS, build_simulated_schema
 from arp.showcase.load import MONTHS, load
 from arp.showcase.simulate import FILE_ORDER, GRADES, read_holdings, simulate, write_dataset
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
@@ -233,12 +233,8 @@ def test_the_command_exits_1_on_a_fail_line(tmp_path, monkeypatch):
     assert result.exit_code == 1 and "FAIL import: " in result.output
 
 
-def test_the_simulated_schema_is_served_next_to_the_climate_schema():
-    from fastapi.testclient import TestClient
-
-    from arp.api.main import app
-
-    body = TestClient(app).get("/api/climate/simulated-schema").json()
-    assert body["schema_id"] == "simulated_esg" and body["name"] == "Simulated ESG"
-    assert [f["field_id"] for f in body["fields"]] == FIELD_IDS and len(FIELD_IDS) == 25
-    assert {f["field_id"] for f in body["fields"] if f["data_type"] == "boolean"} == {"controversial_weapons", "norms_violation", "severe_controversy"}
+def test_the_simulated_schema():
+    schema = build_simulated_schema()
+    assert schema.schema_id == "simulated_esg" and schema.name == "Simulated ESG"
+    assert [f.field_id for f in schema.fields] == FIELD_IDS and len(FIELD_IDS) == 25
+    assert {f.field_id for f in schema.fields if f.data_type == "boolean"} == {"controversial_weapons", "norms_violation", "severe_controversy"}

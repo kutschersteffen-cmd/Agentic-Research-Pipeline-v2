@@ -412,40 +412,6 @@ def trail(session: Session, fact_id: int) -> FactTrail:
                      period_end=fact.period_end, basis=fact.basis, versions=out)
 
 
-# --- run-result queries (formerly api/company_results.py) -------------------------------------
-
-
-def _company_of(session: Session, ref: str) -> UUID | None:
-    """`ref` is what the old endpoints took, the universe company id; a UUID or `SCHEME:value` also works. A universe
-    id may itself hold a colon (`ARP:<uuid>`), so it is also tried whole."""
-    return resolve_ref(session, ref) or lookup(session, "UNIVERSE", ref)
-
-
-def results_by_company(session: Session, run_type: str, ref: str) -> list[dict]:
-    """Every result row for one company across every run of the type, newest run first."""
-    cid = _company_of(session, ref)
-    if cid is None:
-        return []
-    return list(session.scalars(
-        select(m.RunResult.result).join(m.Run, m.Run.run_id == m.RunResult.run_id)
-        .where(m.Run.run_type == run_type, m.RunResult.company_id == cid)
-        .order_by(m.Run.created_at.desc(), m.RunResult.id)
-    ))
-
-
-def known_companies(session: Session, run_type: str) -> list[dict]:
-    """Every company with a result in a run of this type, with the most recently saved name/ticker."""
-    refs = session.scalars(
-        select(m.RunCompany.ref)
-        .join(m.Run, m.Run.run_id == m.RunCompany.run_id)
-        .join(m.RunResult, and_(m.RunResult.run_id == m.RunCompany.run_id, m.RunResult.company_id == m.RunCompany.company_id))
-        .where(m.Run.run_type == run_type)
-        .order_by(m.Run.created_at, m.RunCompany.ordinal)  # later runs overwrite earlier ones below
-    )
-    seen = {r["company_id"]: {"company_id": r["company_id"], "name": r.get("name"), "ticker": r.get("ticker")} for r in refs if r.get("company_id")}
-    return sorted(seen.values(), key=lambda c: c["company_id"])
-
-
 # --- risk factors (spec company-risk-facts) ---------------------------------------------------
 
 

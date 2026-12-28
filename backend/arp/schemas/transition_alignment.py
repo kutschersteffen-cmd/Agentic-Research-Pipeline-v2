@@ -15,55 +15,6 @@ class BenchmarkOut(BaseModel):
     licence: str
 
 
-class RndTestDef(BaseModel):
-    id: str
-    label: str
-    numerator: str
-    denominator: str
-    value: float
-    unit: str
-    citation: str
-
-
-class RedlineDef(BaseModel):
-    id: str
-    label: str
-    fact: str
-    citation: str
-
-
-class KpiDefOut(BaseModel):
-    id: str
-    label: str
-    field_id: str
-    isic_prefixes: list[str]  # resolved: the KPI's own, else the sector's
-    range_text: str
-    levers: list[str]
-    cite: str
-
-
-class SectorBenchmarksOut(BaseModel):
-    sector: str
-    isic_prefixes: list[str]
-    capex: BenchmarkOut
-    rnd_tests: list[RndTestDef]
-    redlines: list[RedlineDef]
-    delivery_kpis: list[KpiDefOut]
-
-
-class ScenarioGroupOut(BaseModel):
-    group: str
-    citation: str
-    prices: dict[int, float]
-
-
-class BenchmarksOut(BaseModel):
-    version: int
-    licence_note: str
-    sectors: list[SectorBenchmarksOut]  # in file order
-    scenario_prices: list[ScenarioGroupOut]
-
-
 class ShareOut(BaseModel):
     value: float
     source: Literal["disclosed", "computed from amounts"]

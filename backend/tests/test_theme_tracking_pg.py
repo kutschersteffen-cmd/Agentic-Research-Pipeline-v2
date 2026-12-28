@@ -6,11 +6,8 @@ AC-33, AC-34 of that spec). Real Postgres; the commands run through typer's CliR
 from __future__ import annotations
 
 import pytest
-from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from arp.api import deps
-from arp.api.main import app
 from arp.cli.theme_catalog import theme_catalog_app
 from arp.cli.theme_tracking import theme_tracking_app
 from arp.config import Settings
@@ -213,20 +210,6 @@ def test_trend_flags_follow_the_radar_formula_ac19_ac20():
     assert trend_of([(1, 0.2)] + [(0, 0.0)] * 6, entropy=0.0).flag == "quiet"  # matched only before the six shown weeks
     assert trend_of([(1, 0.2)], entropy=0.0).flag == "new"
     assert trend_of([(3, 0.3), (3, 0.3), (3, 0.3)], entropy=0.0).flag == "steady"
-
-
-def test_the_catalog_api_adds_only_the_tracked_key_ac42d(world):
-    _, ids, dsn = world
-    app.dependency_overrides[deps.get_taxonomy_store] = lambda: None
-    try:
-        records = {c["name"]: c for c in TestClient(app).get("/api/theme-catalog").json()["candidates"]}
-    finally:
-        app.dependency_overrides.pop(deps.get_taxonomy_store)
-    assert (records["Electrolysers"]["tracked"], records["Water"]["tracked"]) == (True, False)
-    assert set(records["Water"]) == {
-        "candidate_id", "name", "description", "wikidata_id", "sources", "status", "taxonomy_id", "merged_into", "error", "created_at",
-        "tracked",
-    }
 
 
 def test_only_whole_words_and_no_exclusion_match_ac49b():
