@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { api } from "../api/client";
 import type { PageBox } from "../types";
+import { overlaps, sameLine } from "../lib/pageBoxes";
 import { ZOOM } from "../lib/pageZoom";
 import { FileImg } from "./FileLink";
 import "../styles/pdfPageView.css";
@@ -30,12 +31,11 @@ function useBoxes(rawUrl: string, page: number, mark: string | undefined): PageB
   return boxes;
 }
 
-/** Whether two boxes stand in the same line of the page. */
-const sameLine = (a: PageBox, b: PageBox): boolean => a.t < b.b && b.t < a.b;
+const placed = (b: PageBox) => ({ left: `${b.l * 100}%`, top: `${b.t * 100}%`, width: `${(b.r - b.l) * 100}%`, height: `${(b.b - b.t) * 100}%` });
 
 /** A PDF page as an image with the marked text boxed on it, page arrows, zoom and a strip of thumbnails
  * (spec walkthrough-pages, item 12). The page and the zoom belong to the caller. */
-export function PdfPageView({ rawUrl, page, pages, onPage, zoom, onZoom, mark, value, fitMark = false, onNoPage, thumbs = [] }: {
+export function PdfPageView({ rawUrl, page, pages, onPage, zoom, onZoom, mark, value, fitMark = false, onNoPage, thumbs = [], others = [] }: {
   rawUrl: string;
   page: number;
   /** The page count, null while unknown. */
@@ -51,10 +51,13 @@ export function PdfPageView({ rawUrl, page, pages, onPage, zoom, onZoom, mark, v
   /** The page image could not be loaded. */
   onNoPage?: () => void;
   thumbs?: number[];
+  /** Other places on the page, outlined; a click picks one. The caller offers the same choice as a list, so they are no tab stops. */
+  others?: { id: string; name: string; boxes: PageBox[]; onPick: () => void }[];
 }) {
   const boxes = useBoxes(rawUrl, page, mark);
   // The number can stand on the page more than once: only the one in the marked line counts.
   const valueBoxes = (useBoxes(rawUrl, page, value) ?? []).filter((v) => boxes?.some((b) => sameLine(b, v)));
+  const own = valueBoxes.length > 0 ? valueBoxes : (boxes ?? []);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => setLoaded(false), [rawUrl, page]);
   // The marked line comes into the middle of the page window, which scrolls inside itself.
@@ -95,9 +98,12 @@ export function PdfPageView({ rawUrl, page, pages, onPage, zoom, onZoom, mark, v
       <div ref={pane} className="source-page pdf-view-page">
         <div className="source-page-sheet" style={{ width: `${zoom}%` }}>
           <FileImg url={api.documentPageUrl(rawUrl, page)} alt={`Page ${page}`} className="source-page-img" onLoad={() => setLoaded(true)} onError={onNoPage} />
+          {loaded && others.flatMap((o) => o.boxes.filter((b) => !own.some((mine) => overlaps(mine, b))).map((b, i) => (
+            <button key={`${o.id} ${i}`} type="button" tabIndex={-1} aria-label={o.name} title={o.name} className="source-page-other" onClick={o.onPick} style={placed(b)} />
+          )))}
           {loaded && [...(boxes ?? []), ...valueBoxes].map((b, i) => (
             <div key={i} aria-hidden="true" className={`source-page-box${valueBoxes.length === 0 ? "" : valueBoxes.includes(b) ? " is-value" : " is-line"}`}
-              style={{ left: `${b.l * 100}%`, top: `${b.t * 100}%`, width: `${(b.r - b.l) * 100}%`, height: `${(b.b - b.t) * 100}%` }} />
+              style={placed(b)} />
           ))}
         </div>
       </div>

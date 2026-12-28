@@ -24,10 +24,12 @@ from arp.db.postgres_models import DocumentChunkModel as Chunk
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.projects import calibration, store
+from arp.domains.argus.projects.measure import CheckedFact, Measured, measure, saved_values
 from arp.domains.argus.projects.model import Project, ProjectPatch, ProjectSettings, ReviewRules
 from arp.domains.argus.projects.readiness import with_not_ready
-from arp.domains.argus.projects.rules import RulesBody, apply_rules, carry_first_audits, changed_fields, check_review_fields
+from arp.domains.argus.projects.rules import DraftRules, apply_rules, carry_first_audits, changed_fields, check_review_fields
 from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
+from arp.domains.argus.projects.tools import Tried
 from arp.extraction.check_report import compare_reference
 from arp.extraction.computed import reroute_computed
 from arp.extraction.pipeline import _route_and_derive
@@ -54,7 +56,7 @@ class Variant(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     settings: ProjectSettings | None = None
-    rules: RulesBody | None = None
+    rules: DraftRules | None = None
     review: ReviewRules | None = None
 
 
@@ -127,6 +129,7 @@ class Counts(BaseModel):
 class VariantRun(BaseModel):
     run_id: str
     cost_usd: float
+    measured: Measured | None = Field(default=None, exclude_if=lambda v: v is None, description="Against the project's checked values; left out without one.")
     counts: Counts | None = Field(description="Null until both runs have finished.")
 
 
@@ -171,11 +174,11 @@ def _check_request(project: Project, req: DryRunRequest, settings: Settings) -> 
     return ids
 
 
-def _draft(registry: SchemaRegistry, project: Project, rules: RulesBody, by: str) -> SchemaRef:
+def _draft(registry: SchemaRegistry, project: Project, rules: DraftRules, by: str) -> SchemaRef:
     """The candidate's rules as the next version of the project's schema: unreleased, first audits carried over."""
     ref = project.schema_ref
     base = registry.get(ref.schema_id, ref.version)
-    changed = apply_rules(base, rules.fields)
+    changed = apply_rules(base, rules.fields, rules.object_types)
     if not changed_fields(base, changed):
         return ref
     saved = registry.save(changed)
@@ -352,11 +355,35 @@ def get_dry_run(project_id: str, wid: str, settings: Settings, run_store: RunSto
     registry = SchemaRegistry(settings.postgres_dsn)
     schemas = {n: registry.get(**doc["variants"][n]["schema_ref"]) for n in VARIANTS}
     routed = {n: _by_company(run_store, registry, doc["variants"][n]["run_id"], schemas[n], doc["variants"][n]["review"], wid) for n in VARIANTS}
+    measured = _measured(doc, schemas, saved_values(project_id, settings).values, settings, run_store)
     for n in VARIANTS:
+        variants[n].measured = measured.get(n)
         variants[n].counts = _counts(routed[n], len(run_store.read_errors(doc["variants"][n]["run_id"])))
     names = {str(c.id): c.name for c in _companies(settings.postgres_dsn, doc["companies"])}
     cases = reference_cases(settings, run_store, doc["variants"]["A"]["schema_ref"]["schema_id"])
     return DryRun(workbench_id=wid, status=status, variants=variants, rows=_rows(doc, routed, schemas, cases, names))
+
+
+def _measured(doc: dict, schemas: dict[str, DataPointSchema], facts: list[CheckedFact], settings: Settings, run_store: RunStore) -> dict[str, Measured]:
+    """Variant -> what its run got right; empty when nobody checked a value of the dry run's companies."""
+    mine = [f for f in facts if f.company_id in doc["companies"]]
+    return {n: measure(doc["variants"][n]["run_id"], schemas[n], mine, run_store, settings)[0] for n in VARIANTS} if mine else {}
+
+
+def tried_tools(project: Project, schema: DataPointSchema, facts: list[CheckedFact], settings: Settings, run_store: RunStore) -> list[Tried]:
+    """The project's finished dry runs of its present setup against the same one with other tools, both measured."""
+    out = []
+    for wid, doc in _repo(settings).list_items():
+        if doc["project_id"] != project.project_id or doc["project_rev"] != project.rev or doc["candidate"].get("schema_ref"):
+            continue
+        now, new = project.settings.model_dump(), Candidate.model_validate(doc["candidate"])
+        change = {k: v for k, v in new.settings.model_dump().items() if v != now.get(k)}
+        if not change or new.review != project.review or _status(doc, run_store) != "done":
+            continue
+        measured = _measured(doc, dict.fromkeys(VARIANTS, schema), facts, settings, run_store)
+        if measured:
+            out.append(Tried(workbench_id=wid, change=change, current=measured["A"], candidate=measured["B"]))
+    return out
 
 
 def _companies(dsn: str, ids: list[str]) -> list[Company]:

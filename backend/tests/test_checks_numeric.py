@@ -208,3 +208,24 @@ def test_three_place_decimals_are_not_thousands(quote, value, outcome):
 ])
 def test_thousands_with_decimals_and_labels(text, numbers):  # AC-26
     assert candidates(text) == numbers
+
+
+def _labelled(name: str, line: str, keywords=()) -> str:
+    spec = _spec(seed_keywords=list(keywords)).model_copy(update={"name": name})
+    return _run(check_row_label, spec, f"{line}\n", "1,234", value=1234.0, raw="1,234").outcome
+
+
+@pytest.mark.parametrize(("name", "line", "keywords"), [
+    ("Allocated amount", "Unallocated amount  1,234  1,100", ["allocated"]), ("Allocated amount", "Not yet allocated  1,234  1,100", ["allocated"]),
+    ("Unallocated amount", "Allocated amount  1,234  1,100", ()), ("Eligible assets", "Ineligible loans  1,234  1,100", ["eligible"]),
+    ("Financing", "Refinancing  1,234  1,100", ()), ("Generation", "Non-renewable sources  1,234  1,100", ["renewable"]),
+    ("Installed capacity", "Production  1,234 MWh  1,100 MWh", ["MW"]), ("Avoided emissions per year", "Fiscal year  1,234  1,100", ())])
+def test_the_opposite_word_or_a_common_one_is_no_label_of_the_field(name, line, keywords):
+    assert _labelled(name, line, keywords) == "fail"
+
+
+@pytest.mark.parametrize(("name", "line", "keywords"), [
+    ("Allocated amount", "Allocated  1,234  1,100", ()), ("Allocated amount", "Unallocated 100, allocated  1,234", ["allocated"]),
+    ("Installed capacity", "Wind  1,234 MW  1,100 MW", ["MW"]), ("Revenue", "Konzernumsatz  1,234  1,100", ["umsatz"]), ("Total amount", "Amount  1,234  1,100", ())])
+def test_the_word_itself_still_labels_the_row(name, line, keywords):
+    assert _labelled(name, line, keywords) == "pass"

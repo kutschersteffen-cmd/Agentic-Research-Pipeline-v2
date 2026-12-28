@@ -29,6 +29,7 @@ from arp.runtime.container import wire as wire_runtime
 from arp.runtime.schedulers import (
     get_calibration_scheduler,
     get_emerging_themes_scheduler,
+    get_green_bond_search_scheduler,
     get_light_scan_scheduler,
     get_portfolio_monitoring_scheduler,
     get_publishing_scheduler,
@@ -79,6 +80,7 @@ def _build_schedulers() -> list:
         get_portfolio_monitoring_scheduler(),
         get_publishing_scheduler(),
         get_review_analytics_scheduler(),
+        get_green_bond_search_scheduler(),
     ]
 
 

@@ -42,6 +42,7 @@ break: it is not a proof.
 | `test_rfp_project.py` | an RFP project's answers: copies by code, the check of similar answers, drafting, people editing, approving or leaving blank meanwhile; an answer with a figure or a case study that never changes the library, and never approved while its case study version is gone | F1, F2, F4, F5 |
 | `test_data_changes.py` | company merges, their undo in any order and edits by hand in between | J1..J3 |
 | `test_data_states.py` | a data state of the Data Hub: files loaded, replaced and undone, points accepted, a security matched, sent, released (works, fails, worker lost), going back | DS1..DS7 |
+| `test_green_bond_results.py` | saved Green Bonds results: a figure corrected and confirmed, a report assigned and confirmed, results saved and released by two people | G1..G6 |
 
 ## Run
 
