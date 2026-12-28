@@ -8,6 +8,7 @@ from arp.agent.assignment import figure_label, in_german
 from arp.agent.company_answer import shown_date, shown_number, shown_unit
 
 Rows = list[dict[str, Any]]
+_TITLES = {"query_companies": "Compared with peers", "list_filings": "Since the annual report", "read_annual_report": "Annual report", "query_votes": "Votes", "query_stewardship": "Engagements"}
 
 
 def with_analysis_tables(payload: dict[str, Any], *, passages: bool) -> dict[str, Any]:
@@ -22,7 +23,11 @@ def with_analysis_tables(payload: dict[str, Any], *, passages: bool) -> dict[str
     tables: dict[str, Rows] = {}
     for read in reads:
         found = read["result"] if isinstance(read["result"], dict) else {}
-        for title, rows in _tables(read["capability"], found, german, say):
+        try:
+            parts = _tables(read["capability"], found, german, say)
+        except KeyError:  # rows another caller has already named for its readers
+            parts = [(_TITLES[read["capability"]], found["rows"])]
+        for title, rows in parts:
             if german and not passages:  # "32.494" beside the "32.494" of the text, never "32,494"
                 rows = [{k: shown_number(v, german) if isinstance(v, int | float) else v for k, v in row.items()} for row in rows]
             if rows and (passages or title != "Annual report"):

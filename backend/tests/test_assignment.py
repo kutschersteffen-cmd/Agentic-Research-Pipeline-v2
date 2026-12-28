@@ -236,6 +236,13 @@ def test_what_a_company_does_is_no_advice(text):
     assert not recommends(text, "Nucor Corporation")
 
 
+@pytest.mark.parametrize("company, text, advice", [
+    ("The Boeing Company", "The company says we must sell the unit to cut debt.", False), ("The Boeing Company", "We should sell Boeing.", True),
+    ("General Motors Company", "We must sell general parts.", False), ("American Express Company", "We would buy American Express Company.", True)])
+def test_a_company_name_means_its_share(company, text, advice):
+    assert recommends(text, company) is advice
+
+
 @pytest.mark.parametrize("fails, sections", [
     (["query_votes"], ["Our votes and engagements"]), (["query_stewardship"], ["Our votes and engagements"]), (["list_filings"], ["Since the annual report"]),
     (["query_companies"], ["Key figures", "Compared with peers"]), (["read_annual_report"], ["Why the figures moved", "Risks the company names", "Since the annual report"]),
@@ -270,6 +277,11 @@ def test_the_files_have_one_table_per_part_of_the_analysis(monkeypatch, language
     assert paper[titles[0]][0]["unit"] == ("USD million" if language == "English" else "Mio. USD") and list(paper[titles[1]][0])[1] == ("Revenue, USD million" if language == "English" else "Umsatz, Mio. USD")
     workbook = load_workbook(io.BytesIO(render_answer("xlsx", {**out, "question": "Analysis", "route": "assignment"})))
     assert workbook.sheetnames[1:] == [*titles[:2], "Annual report" if language == "English" else "Geschäftsbericht", titles[2]]
+
+
+def test_rows_already_named_for_a_reader_still_make_a_file():
+    payload = {"question": "x", "assignment": {"language": "English"}, "capability": "query_companies", "result": {"rows": [{"Company": "Alpha", "Fiscal year to": "2025-12-31"}]}}
+    assert with_analysis_tables(payload, passages=False)["result"] == {"Compared with peers": [{"Company": "Alpha", "Fiscal year to": "2025-12-31"}]}
 
 
 def test_a_german_file_writes_votes_and_dates_in_german():

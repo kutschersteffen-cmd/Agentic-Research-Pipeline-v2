@@ -40,6 +40,7 @@ _RECOMMENDS = re.compile("|".join((
 )), re.IGNORECASE)
 
 
+_COMMON = {"american", "general", "united", "first", "national", "international", "global"}  # they name no company alone
 SOURCE_HEADINGS = ("Sources", "Quellen")  # the last section of an analysis, which quotes the report
 _MARK = re.compile(r"\s*\[[^\[\]\n]{1,60}\]")
 
@@ -69,8 +70,10 @@ class Checked:
 
 def recommends(text: str, company: str = "") -> bool:
     """Whether the sentence tells the reader to buy, sell or hold, or calls the share cheap or dear. "Buy Nucor" means its share."""
-    if company:
-        text = re.sub(rf"\b(?:{re.escape(company)}|{re.escape(company.split()[0])})(?!\w)", "the stock", text, flags=re.IGNORECASE)
+    if name := re.sub(r"^the\s+", "", company, flags=re.IGNORECASE):
+        short = name.split()[0]
+        names = [name] if short.casefold() in _COMMON else [name, short]
+        text = re.sub(rf"\b(?:{'|'.join(map(re.escape, names))})(?!\w)", "the stock", text)
     return _RECOMMENDS.search(text) is not None
 
 
