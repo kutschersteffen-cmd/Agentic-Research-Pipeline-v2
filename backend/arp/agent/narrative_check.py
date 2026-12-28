@@ -97,8 +97,8 @@ def _rounded_to(match: re.Match) -> list[float | None]:
     written, last = float(re.sub(r"[.,]", "", digits)), re.split(r"[.,]", digits)[-1]
     if scale:
         return [_SCALES[scale.lower()] * (1 if r == written else 10 ** -len(last)) for r in _readings(digits)]
-    whole = re.search(r"[.,]\d{1,2}$", digits) is None and _readings(digits)[0] >= 1000
-    return [1.0 if whole else None for _ in _readings(digits)]
+    whole = re.search(r"[.,]\d{1,2}$", digits) is None and max(_readings(digits)) >= 1000
+    return [1.0 if whole and r >= 1000 else None for r in _readings(digits)]  # "3,120" read as 3.12 is not rounded
 
 
 class Figures:
@@ -117,7 +117,7 @@ class Figures:
         out = []
         for match, readings in _checked(text):
             digits, scale = match.group("digits"), match.group("scale")
-            one_decimal = not scale and re.fullmatch(r"\d+[.,]\d", digits) is not None
+            one_decimal = not scale and re.search(r"[.,]\d$", digits) is not None
             steps = _rounded_to(match)
             stated = any(round(r, 2) in self.known or (one_decimal and round(r, 1) in self.known_one_decimal)
                          or (step is not None and any(abs(r - v) <= step / 2 for v in self.values))

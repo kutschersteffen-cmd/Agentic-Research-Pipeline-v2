@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from langgraph.graph import END, StateGraph
-from langgraph.graph.state import CompiledStateGraph
+if TYPE_CHECKING:
+    from langgraph.graph.state import CompiledStateGraph
 
 
 def build_extract_verify_graph(
@@ -36,6 +36,8 @@ def build_extract_verify_graph(
     `adjudicate` (with `route_after_verify`, returning "adjudicate" or
     "aggregate") is an optional third call between verify and aggregate.
     """
+    from langgraph.graph import END, StateGraph  # about 0.6 s to import: loaded by the first graph, not at start-up
+
     graph = StateGraph(state_cls)
     graph.add_node("gather_evidence", gather_evidence)
     graph.add_node("finalize_no_evidence", finalize_no_evidence)

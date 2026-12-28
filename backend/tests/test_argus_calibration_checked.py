@@ -30,10 +30,10 @@ def _save(env, values: list[dict]):
     return env.client.put(VALUES, json={"values": values})
 
 
-def _run(env, rows: dict[str, list[dict]], pages=(3,)) -> str:
+def _run(env, rows: dict[str, list[dict]], pages=(3,), **params) -> str:
     """A finished run of the project: registry company id -> its rows; the run knows the companies by ids of its own."""
     companies = [CompanyRef(company_id=f"own{n}", name=f"Company {n}", entity_id=i) for n, i in enumerate(rows)]
-    run_id = JobManager(env.store).create_run("extraction", {"project_id": PROJECT}, len(rows), companies=companies).run_id
+    run_id = JobManager(env.store).create_run("extraction", {"project_id": PROJECT, **params}, len(rows), companies=companies).run_id
     for c, fields in zip(companies, rows.values(), strict=True):
         env.store.append_result(run_id, {"company_id": c.company_id, "issuer_key": c.company_id, "name": c.name, "fields": fields})
         env.store.save_trace(run_id, c.company_id, {"fields": {"f1": {"passages": [{"page_start": p, "page_end": p} for p in pages]}}})
@@ -65,11 +65,11 @@ def test_the_newest_run_is_measured_and_every_error_says_who_can_remove_it(env):
     body = _analyse(env)
     assert body["status"] == "done", body["error"]
     m = body["measured"]
-    assert (m["run_id"], m["companies"]) == (run_id, 3)
-    assert (m["learning"]["found"], m["learning"]["missed"], m["held_out"]["missed"]) == (1, 2, 1)
+    assert (m["run_id"], m["companies"]) == (run_id, 2)  # the company set aside is not counted
+    assert (m["learning"]["found"], m["learning"]["missed"]) == (1, 2) and "held_out" not in m
     assert m["causes"] == {"unit": 1, "value_missed": 1}
     assert [p["kind"] for p in body["proposals"]] == ["unit_text"] and body["proposals"][0]["proposal_id"].endswith(".p1")
-    assert {(e["company"], e["cause"], e["fix"]) for e in body["errors"]} == {  # the held-out miss is counted, not listed
+    assert {(e["company"], e["cause"], e["fix"]) for e in body["errors"]} == {  # nothing of the company set aside
         ("Company 0", "value_missed", "wording"), ("Company 1", "unit", "proposal")}
     assert body["cost_usd"] == 0
 

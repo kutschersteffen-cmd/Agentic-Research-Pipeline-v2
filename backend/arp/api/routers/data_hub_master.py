@@ -54,8 +54,7 @@ class CompanyChanges(BaseModel):
 @router.get("/unmatched", dependencies=[sees_holdings])
 def list_unmatched(dsn: Dsn) -> to_match.ToMatch:
     """Held securities without a company, with ARP's suggestion, and what is set aside."""
-    with transaction(dsn) as session:
-        return to_match.list_to_match(session)
+    return to_match.read_to_match(dsn)
 
 
 @router.post("/match", status_code=201, dependencies=[sees_holdings])
@@ -78,8 +77,7 @@ def set_securities_aside(body: SetAsideIn, user: Analyst, dsn: Dsn) -> DataChang
 @router.get("/twice", dependencies=[sees_holdings])
 def list_companies_twice(dsn: Dsn) -> twice.ListedTwice:
     """Groups of companies of one name, with what ARP advises."""
-    with transaction(dsn) as session:
-        return twice.list_twice(session)
+    return twice.read_twice(dsn)
 
 
 @router.post("/keep-apart", status_code=201)

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import TypedDict
 
 import httpx
-from langgraph.graph import END, StateGraph
 
 from arp.discovery.gleif import lei_for_isin
 from arp.discovery.identity_agents import adjudicate_identity, gather_signals
@@ -259,7 +259,10 @@ async def _finalize(state: IdentityState) -> dict:
     return {"result": result}
 
 
-def _build_graph():
+@lru_cache
+def _compiled_graph():
+    from langgraph.graph import END, StateGraph  # about 0.6 s to import: loaded by the first graph, not at start-up
+
     graph = StateGraph(IdentityState)
     graph.add_node("check_known", _check_known)
     graph.add_node("apply_rules", _apply_rules)
@@ -282,10 +285,6 @@ def _build_graph():
     graph.add_edge("adjudicate", "finalize")
     graph.add_edge("finalize", END)
     return graph.compile()
-
-
-# Compiled once and reused across every company invocation.
-_COMPILED_GRAPH = _build_graph()
 
 
 async def resolve_company_identity(
@@ -325,6 +324,6 @@ async def resolve_company_identity(
         "derived_lei": None,
         "homepage": None,
     }
-    final_state = await _COMPILED_GRAPH.ainvoke(initial)
+    final_state = await _compiled_graph().ainvoke(initial)
     result = final_state["result"].model_copy(update={"derived_lei": final_state["derived_lei"]})
     return result, final_state["usages"]

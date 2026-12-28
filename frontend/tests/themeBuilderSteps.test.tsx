@@ -8,7 +8,9 @@ import { setMe } from "../src/lib/auth";
 import { canLeave } from "../src/lib/leaveGuard";
 import { createQueryClient } from "../src/lib/queryClient";
 import { readThemeGraph } from "../src/lib/useThemeGraph";
+import { WorkbenchShell } from "../src/components/workbench/WorkbenchShell";
 import { ThemeLab } from "../src/pages/theme-builder/ThemeLab";
+import { LastThemeNav } from "../src/pages/theme-builder/ThemeLabNav";
 import { graphHref, parseAddress, stepHref } from "../src/pages/theme-builder/address";
 import type { GraphEdge, GraphNode } from "../src/lib/themeGraphView";
 import { edgeWords, linksOf, wholeColumns } from "../src/pages/theme-builder/graphLayout";
@@ -71,6 +73,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   window.location.hash = "";
+  sessionStorage.clear();
 });
 
 const open = (hash: string) => {
@@ -119,6 +122,59 @@ describe("the drawing of a graph", () => {
     const links = linksOf(NODES[1], nodes, [relation("ir", "pem", "INPUT_TO"), relation("act", "pem", "PRODUCES"), relation("pem", "use", "USED_IN"), relation("pem", "alk", "SUBSTITUTES_FOR"), relation("use", "pem", "USES_TECHNOLOGY", "rejected"), relation("t", "pem", "INCLUDES_ACTIVITY")]);
     expect(links.map((l) => `${l.side}: ${l.words} ${l.other.name}`).sort()).toEqual(["Downstream: Used for Green hydrogen", "Other links: Can replace Alkaline", "Upstream: Made by Makes electrolysers", "Upstream: Needs Iridium"]);
     expect([edgeWords("PRODUCES", true), edgeWords("PRODUCES", false), edgeWords("NEW_ONE", true)]).toEqual(["Makes", "Made by", "Linked to"]);
+  });
+});
+
+it("keeps the theme's steps in the left pane on Themes & Radar", async () => {
+  answers[`GET ${T}`] = approved();
+  window.location.hash = "#/rdLab/overview/t1/1";
+  render(<HashRouter><QueryClientProvider client={createQueryClient()}><WorkbenchShell leftPane="page" rightPane={null} onPick={() => undefined}><ThemeLab onSendUniverse={() => undefined} /></WorkbenchShell></QueryClientProvider></HashRouter>);
+  const pane = () => within(screen.getByRole("navigation", { name: "Theme Lab" }));
+  const steps = () => pane().queryByRole("link", { name: "Companies" })?.getAttribute("href");
+  await waitFor(() => expect(steps()).toBe("#/rdLab/companies/t1/1"));
+  fireEvent.click(pane().getByRole("link", { name: "Themes & Radar" }));
+  await waitFor(() => expect(pane().getByRole("link", { name: "Themes & Radar" }).getAttribute("aria-current")).toBe("page"));
+  expect(steps()).toBe("#/rdLab/companies/t1/1");
+});
+
+describe("the left pane of a theme that is not read yet", () => {
+  const STEP_LINKS = ["Overview", "Theme Graph", "Activities", "Schema", "Companies", "Results"].map((s) => `#/rdLab/${s === "Theme Graph" ? "graph" : s.toLowerCase()}/t1/1`);
+  const pane = () => within(screen.getByRole("group", { name: "Theme" }));
+  const links = () => pane().getAllByRole("link").slice(1).map((a) => a.getAttribute("href"));
+  const shell = (hash: string, page = <ThemeLab onSendUniverse={() => undefined} />) => {
+    window.location.hash = hash;
+    render(<HashRouter><QueryClientProvider client={createQueryClient()}><WorkbenchShell leftPane="page" rightPane={null} onPick={() => undefined}>{page}</WorkbenchShell></QueryClientProvider></HashRouter>);
+  };
+
+  it("links every step while it loads, then only the ones it has reached", async () => {
+    let arrive = (_: ThemeState) => {};
+    answers[`GET ${T}`] = () => new Promise<ThemeState>((done) => { arrive = done; });
+    shell("#/rdLab/graph/t1/1");
+    await waitFor(() => expect(links()).toEqual(STEP_LINKS));
+    expect(pane().queryByTitle("Opens once the work gets here")).toBeNull();
+    arrive(theme());
+    await waitFor(() => expect(links()).toEqual(STEP_LINKS.slice(0, 2)));
+  });
+  it("links every step when the read fails, none when the theme does not exist", async () => {
+    answers[`GET ${T}`] = new Refused("Not allowed.", 403);
+    shell("#/rdLab/graph/t1/1");
+    await screen.findByRole("alert");
+    expect(links()).toEqual(STEP_LINKS);
+    cleanup();
+    answers[`GET ${T}`] = undefined;
+    shell("#/rdLab/graph/t1/1");
+    await screen.findByText(/This theme does not exist/);
+    expect(links()).toEqual(["#/rdLab/graph"]);
+  });
+  it("keeps the theme that was open last on Theme Radar", async () => {
+    answers[`GET ${T}`] = approved();
+    shell("#/rdLab/overview/t1/1");
+    await screen.findAllByRole("link", { name: "Companies" });
+    await waitFor(() => expect(sessionStorage.getItem("arp.themeLab.lastTheme")).toContain("t1"));
+    cleanup();
+    render(<QueryClientProvider client={createQueryClient()}><LastThemeNav onRadar /></QueryClientProvider>);
+    expect(links()).toEqual(STEP_LINKS);
+    expect(screen.getByRole("link", { name: "Themes & Radar" }).getAttribute("aria-current")).toBe("true");
   });
 });
 

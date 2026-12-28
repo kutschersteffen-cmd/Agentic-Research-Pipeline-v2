@@ -7,7 +7,8 @@ items through `selected_items`, so the same filters give the same items in the s
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from collections import defaultdict
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
@@ -59,10 +60,6 @@ GROUPS = ("year", "category", "country", "region", "sector", "company", "source"
 OTHER = "Other"  # the second groups a split leaves out
 MIN_VOTED_FOR_RANKING = 5
 EXPORT_LIMIT = 250_000
-LINE_FIELDS = (
-    "meeting_id", "meeting_date", "company", "isin", "country", "meeting_type", "item_id", "item_number", "description", "categories",
-    "proponent", "management_recommendation", "vote", "against_management", "rationale", "source",
-)  # fmt: skip
 
 _I, _M, _C, _S, _D = VoteItemModel, VoteMeetingModel, Company, StwCompanyModel, VoteDecisionModel
 # the decisions of an item folded into two facts
@@ -152,12 +149,12 @@ class VoteFilter:
                     VoteMeetingFundModel.meeting_id == _M.meeting_id, VoteMeetingFundModel.fund_id == VoteFundModel.fund_id, or_(*picked)
                 )
             )
-        if self.against_only:
-            out.append(_against)
+        if self.against_only:  # read as a set, as the votes above
+            out.append(_I.item_id.in_(select(_D.item_id).where(_D.against_management)))
         if self.name:
             out.append(_company.icontains(self.name, autoescape=True))
         if self.q:
-            rationale = exists().where(_D.item_id == _I.item_id, _D.rationale.icontains(self.q, autoescape=True))
+            rationale = _I.item_id.in_(select(_D.item_id).where(_D.rationale.icontains(self.q, autoescape=True)))
             out.append(
                 or_(_company.icontains(self.q, autoescape=True), _M.isin.icontains(self.q, autoescape=True),
                     _I.description.icontains(self.q, autoescape=True), rationale)  # fmt: skip
@@ -278,21 +275,34 @@ def _agenda_order() -> tuple[ColumnElement, ...]:
     return (numbers.nulls_last(), _I.item_number, last_of_file_id.nulls_last(), _I.item_id)
 
 
-def _line_query(flt: VoteFilter, sort: str, desc: bool):
+def _line_order(sort: str, desc: bool) -> tuple[ColumnElement, ...]:
     by = {
         "date": _M.meeting_date, "company": func.lower(_company), "item": func.lower(_I.description), "category": func.array_to_string(_categories, ";"), "vote": _LATEST.c.vote,
     }[sort]  # fmt: skip
     first = (by.desc() if desc else by.asc()).nulls_last()
-    return (
-        _items(
-            _M.meeting_id, func.date(func.timezone("UTC", _M.meeting_date)).label("meeting_date"), _company.label("company"), _M.isin,
-            _country.label("country"), _M.meeting_type, _I.item_id, _I.item_number, _I.description, _I.categories, _proponent.label("proponent"),
-            _I.management_recommendation, _LATEST.c.vote, _against.label("against_management"), _LATEST.c.rationale, _M.source,
-            flt=flt,
-        )  # fmt: skip
-        .outerjoin(_LATEST, _LATEST.c.item_id == _I.item_id)
-        .order_by(first, _company, _M.meeting_date.desc().nulls_last(), _M.meeting_id, *_agenda_order())
-    )
+    return (first, _company, _M.meeting_date.desc().nulls_last(), _M.meeting_id, *_agenda_order())
+
+
+def _line_query(*columns, flt: VoteFilter, sort: str, desc: bool):
+    return _items(
+        _M.meeting_id, func.date(func.timezone("UTC", _M.meeting_date)).label("meeting_date"), _company.label("company"), _M.isin,
+        _country.label("country"), _M.meeting_type, _I.item_id, _I.item_number, _I.description, _I.categories, _proponent.label("proponent"),
+        _I.management_recommendation, _M.source, *columns, flt=flt,
+    ).order_by(*_line_order(sort, desc))  # fmt: skip
+
+
+def _page(session: Session, query) -> list[dict[str, Any]]:
+    """The lines of one page. Their decisions are read by item: folding all decisions for 100 lines took most of the time."""
+    found = [dict(row) for row in _read(session, query).mappings()]
+    decisions: dict[str, list[VoteDecisionModel]] = defaultdict(list)
+    for decision in session.scalars(select(_D).where(_D.item_id.in_([line["item_id"] for line in found])).order_by(_D.decision_id)):
+        decisions[decision.item_id].append(decision)
+    for line in found:
+        of_item = decisions[line["item_id"]]
+        latest = of_item[-1] if of_item else None
+        line |= {"vote": latest and latest.vote, "rationale": latest and latest.rationale,
+                 "against_management": any(d.against_management for d in of_item)}
+    return found
 
 
 def facts(session: Session) -> Result:
@@ -317,17 +327,21 @@ def _with_labels(line: dict[str, Any]) -> dict[str, Any]:
         line["description"], line["categories"], line["proponent"],
         against=line["against_management"], reason=line["rationale"], source=line["source"],
     )  # fmt: skip
-    return {**line, "issue": issue(line["description"]), **asdict(found)}
+    return {**line, "issue": issue(line["description"]), **vars(found), "guidelines": tuple({**vars(g)} for g in found.guidelines)}
 
 
 def lines(
     session: Session, flt: VoteFilter, *, limit: int | None = None, offset: int = 0, sort: str = "date", desc: bool = True
 ) -> list[dict[str, Any]]:
     """The vote lines with their labels; ties of `sort` end with company, newest meeting and agenda order."""
-    query = _line_query(flt, sort, desc).offset(offset)
-    if limit is not None:
-        query = query.limit(limit)
-    return [_with_labels(dict(zip(LINE_FIELDS, row, strict=True))) for row in _read(session, query)]
+    if limit is None:
+        query = _line_query(_LATEST.c.vote, _against.label("against_management"), _LATEST.c.rationale, flt=flt, sort=sort, desc=desc)
+        found = _read(session, query.outerjoin(_LATEST, _LATEST.c.item_id == _I.item_id).offset(offset)).mappings()
+        return [_with_labels(dict(row)) for row in found]
+    query = _line_query(flt=flt, sort=sort, desc=desc).limit(limit).offset(offset)
+    if sort == "vote":
+        query = query.outerjoin(_LATEST, _LATEST.c.item_id == _I.item_id)
+    return [_with_labels(line) for line in _page(session, query)]
 
 
 __all__ = ["ALL_SOURCES", "EXPORT_LIMIT", "GROUPS", "UNKNOWN", "VoteFilter", "both_sources_stored", "count_items", "facts", "lines", "stats"]

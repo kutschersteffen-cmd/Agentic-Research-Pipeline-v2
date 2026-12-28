@@ -22,10 +22,12 @@ from arp.db.change_journal import recording
 from arp.db.companies import lookup, normalise_identifier
 from arp.db.company_merge import merged_into, not_merged_away
 from arp.db.company_view import named_by_people
+from arp.db.engine import dsn_of
 from arp.db.models import Company, CompanyIdentifier, DataChange, IdScheme
 from arp.domains.data_hub.master.follow_isin import follow_isin
 from arp.domains.data_hub.states import matching
 from arp.domains.data_hub.states.held import HeldSecurity, finder_for, securities_in, snapshots_in_use
+from arp.domains.data_hub.states.picture import picture_now
 from arp.domains.data_hub.states.twins import name_key
 from arp.holdings.validate import isin_is_valid
 from arp.schemas.issuer import lei_is_valid
@@ -179,7 +181,7 @@ def read_company(session: Session, company_id: UUID, *, with_holdings: bool) -> 
     held_in = None
     if with_holdings:
         held_in = [HeldAs(portfolio=h.name, security=s.isin or s.name, value_eur=h.value_eur)
-                   for s in held_in_use(session) if s.company_id == company.id for h in s.held_in]
+                   for s in picture_now(dsn_of(session)).securities_in_use if s.company_id == company.id for h in s.held_in]
     return MasterCompany(**_master_data(company, identifiers_of(session, [company.id])[company.id]), restricted=company.is_restricted, held_in=held_in)
 
 

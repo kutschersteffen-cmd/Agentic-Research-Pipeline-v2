@@ -23,6 +23,8 @@ from arp.domains.data_hub.changes import merge_companies
 from arp.domains.data_hub.master.companies import MasterIdentifier, country_of, held_in_use, identifiers_of, sector_of
 from arp.domains.data_hub.master.to_match import Holder, known_companies
 from arp.domains.data_hub.states import matching
+from arp.domains.data_hub.states.held import HeldSecurity
+from arp.domains.data_hub.states.picture import picture_now
 from arp.domains.data_hub.states.store import refuse_while_writing
 from arp.domains.data_hub.states.twins import twins
 
@@ -63,11 +65,18 @@ class Followed(BaseModel):
     failed: list[NotApplied]
 
 
-def list_twice(session: Session) -> ListedTwice:
+def read_twice(dsn: str) -> ListedTwice:
+    held = picture_now(dsn).securities_in_use
+    with transaction(dsn) as session:
+        return list_twice(session, held)
+
+
+def list_twice(session: Session, held: list[HeldSecurity] | None = None) -> ListedTwice:
+    """`held`: `held_in_use`, when already read."""
     groups = twins(((c.company_id, c.name) for c in known_companies(session)), matching.kept_apart(session))
     ids = [i for group in groups for i in group]
     companies = {c.id: c for c in session.scalars(select(Company).where(Company.id.in_(ids)))}
-    identifiers, held_in = identifiers_of(session, ids), _held_in(session)
+    identifiers, held_in = identifiers_of(session, ids), _held_in(held_in_use(session) if held is None else held)
     votes, engagements = _count(session, VoteMeetingModel.company_uuid, ids), _count(session, StwEngagementModel.company_uuid, ids)
     values = _count(session, CompanyFact.company_id, ids)
 
@@ -160,10 +169,10 @@ def follow_advice(dsn: str, by: Principal) -> Followed:
     return done
 
 
-def _held_in(session: Session) -> dict[UUID, list[Holder]]:
+def _held_in(securities: list[HeldSecurity]) -> dict[UUID, list[Holder]]:
     """What each company is held with, by portfolio."""
     values: dict[UUID, dict[str, float | None]] = defaultdict(dict)
-    for security in held_in_use(session):
+    for security in securities:
         if security.company_id is not None:
             held = values[security.company_id]
             for h in security.held_in:

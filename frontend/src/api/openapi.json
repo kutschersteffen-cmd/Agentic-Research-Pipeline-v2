@@ -35886,6 +35886,97 @@
     "title": "StoredDocument",
     "type": "object"
    },
+   "FinalCheck": {
+    "description": "`GET /api/argus/projects/{id}/final-check`.",
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "openings": {
+      "description": "Newest first.",
+      "items": {
+       "$ref": "#/components/schemas/Opening"
+      },
+      "title": "Openings",
+      "type": "array"
+     },
+     "project_rev": {
+      "description": "The present setup; an opening with another one says nothing about it.",
+      "title": "Project Rev",
+      "type": "integer"
+     },
+     "values": {
+      "description": "Checked values set aside.",
+      "title": "Values",
+      "type": "integer"
+     },
+     "waits_for": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Why it cannot be opened now; null when it can.",
+      "title": "Waits For"
+     }
+    },
+    "required": [
+     "values",
+     "companies",
+     "project_rev",
+     "openings",
+     "waits_for"
+    ],
+    "title": "FinalCheck",
+    "type": "object"
+   },
+   "Opening": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "opened_at": {
+      "title": "Opened At",
+      "type": "string"
+     },
+     "opened_by": {
+      "title": "Opened By",
+      "type": "string"
+     },
+     "project_rev": {
+      "title": "Project Rev",
+      "type": "integer"
+     },
+     "result": {
+      "$ref": "#/components/schemas/Tally"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "values": {
+      "description": "Set-aside values of the companies the run read.",
+      "title": "Values",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "opened_at",
+     "opened_by",
+     "run_id",
+     "project_rev",
+     "values",
+     "companies",
+     "result"
+    ],
+    "title": "Opening",
+    "type": "object"
+   },
    "ErrorCase": {
     "properties": {
      "company": {
@@ -36149,6 +36240,74 @@
     "title": "RuleSwitch",
     "type": "object"
    },
+   "Gain": {
+    "description": "The candidate against the present setup on the values learned from. Values set aside for the final check are not in it.",
+    "properties": {
+     "chance": {
+      "description": "How often pure luck gives a lead at least this large.",
+      "title": "Chance",
+      "type": "number"
+     },
+     "gained": {
+      "description": "Values only the candidate has right.",
+      "title": "Gained",
+      "type": "integer"
+     },
+     "gained_companies": {
+      "description": "Companies with a gained value.",
+      "title": "Gained Companies",
+      "type": "integer"
+     },
+     "limit": {
+      "description": "`chance` must not be above it.",
+      "title": "Limit",
+      "type": "number"
+     },
+     "lost": {
+      "description": "Values only the present setup has right, also those of a company the candidate could not read.",
+      "title": "Lost",
+      "type": "integer"
+     },
+     "more_sure_wrong": {
+      "description": "How many more wrong values the candidate lets through without a person, after each setup's review rules, in the companies both read.",
+      "title": "More Sure Wrong",
+      "type": "integer"
+     },
+     "nth": {
+      "description": "Which measured try this is since a change was last adopted.",
+      "title": "Nth",
+      "type": "integer"
+     },
+     "values": {
+      "description": "Checked values of the companies the present setup read; free texts are not judged.",
+      "title": "Values",
+      "type": "integer"
+     },
+     "verdict": {
+      "enum": [
+       "better",
+       "maybe_chance",
+       "no_better",
+       "worse"
+      ],
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "verdict",
+     "values",
+     "gained",
+     "lost",
+     "gained_companies",
+     "more_sure_wrong",
+     "chance",
+     "limit",
+     "nth"
+    ],
+    "title": "Gain",
+    "type": "object"
+   },
    "CheckedValues": {
     "additionalProperties": false,
     "description": "`PUT /api/argus/projects/{id}/checked-values`: replaces the whole list.",
@@ -36169,7 +36328,7 @@
     "type": "object"
    },
    "Measured": {
-    "description": "What one run got right. `learning` and `held_out` never mix: proposals may only come from the first.",
+    "description": "What one run got right of the checked values learned from. Those set aside for the final check are not in it.",
     "properties": {
      "causes": {
       "additionalProperties": {
@@ -36180,7 +36339,7 @@
       "type": "object"
      },
      "companies": {
-      "description": "Companies of the run that have a checked value.",
+      "description": "Companies of the run that have a checked value learned from.",
       "title": "Companies",
       "type": "integer"
      },
@@ -36192,12 +36351,9 @@
       "additionalProperties": {
        "$ref": "#/components/schemas/Tally"
       },
-      "description": "Field id -> its counts, learning and held-out values together.",
+      "description": "Field id -> its counts.",
       "title": "Fields",
       "type": "object"
-     },
-     "held_out": {
-      "$ref": "#/components/schemas/Tally"
      },
      "learning": {
       "$ref": "#/components/schemas/Tally"
@@ -36221,7 +36377,6 @@
      "run_id",
      "companies",
      "learning",
-     "held_out",
      "fields",
      "causes",
      "cost_usd",
@@ -38537,6 +38692,149 @@
     "title": "ThemeView",
     "type": "object"
    },
+   "Tries": {
+    "description": "`GET /api/argus/projects/{id}/tries`, newest first.",
+    "properties": {
+     "tries": {
+      "items": {
+       "$ref": "#/components/schemas/Try"
+      },
+      "title": "Tries",
+      "type": "array"
+     }
+    },
+    "required": [
+     "tries"
+    ],
+    "title": "Tries",
+    "type": "object"
+   },
+   "Try": {
+    "description": "One dry run. `gain` is null while it runs, when it failed, when no value of its companies was checked, and when it only\nchanges the review rules.",
+    "properties": {
+     "adopted_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Adopted At"
+     },
+     "adopted_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Adopted By"
+     },
+     "change": {
+      "additionalProperties": true,
+      "description": "The workbench variant; empty for a dry run older than the log.",
+      "title": "Change",
+      "type": "object"
+     },
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "expected": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the proposal said it would do; null for a person's own change.",
+      "title": "Expected"
+     },
+     "field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of the proposal; empty for a change of the tools.",
+      "title": "Field Id"
+     },
+     "gain": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Gain"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of the proposal it came from; null for a person's own change.",
+      "title": "Kind"
+     },
+     "review_only": {
+      "description": "It changes nothing but the review rules or the limits of a check, so it cannot read more or fewer values right.",
+      "title": "Review Only",
+      "type": "boolean"
+     },
+     "started_at": {
+      "title": "Started At",
+      "type": "string"
+     },
+     "started_by": {
+      "title": "Started By",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "workbench_id": {
+      "title": "Workbench Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "workbench_id",
+     "started_at",
+     "started_by",
+     "status",
+     "kind",
+     "field_id",
+     "expected",
+     "change",
+     "companies",
+     "gain",
+     "review_only",
+     "adopted_at",
+     "adopted_by"
+    ],
+    "title": "Try",
+    "type": "object"
+   },
    "AdoptRequest": {
     "additionalProperties": false,
     "properties": {
@@ -38676,6 +38974,23 @@
    },
    "DryRun": {
     "properties": {
+     "gain": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Gain"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Whether the candidate is better or only lucky; null until done, without a checked value and when `review_only`."
+     },
+     "review_only": {
+      "default": false,
+      "description": "The candidate changes nothing but the review rules or the limits of a check, so it cannot read more or fewer values right.",
+      "title": "Review Only",
+      "type": "boolean"
+     },
      "rows": {
       "description": "Empty until status is done.",
       "items": {
@@ -38857,7 +39172,7 @@
         "type": "null"
        }
       ],
-      "description": "Against the project's checked values; left out without one."
+      "description": "Against the checked values the project learns from; left out without one."
      },
      "run_id": {
       "title": "Run Id",
@@ -91512,6 +91827,90 @@
     ]
    }
   },
+  "/api/argus/projects/{project_id}/final-check": {
+   "get": {
+    "description": "How many checked values are set aside and what earlier openings showed.",
+    "operationId": "get_final_check_api_argus_projects__project_id__final_check_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FinalCheck"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Final Check",
+    "tags": [
+     "argus"
+    ]
+   },
+   "post": {
+    "description": "Measures the newest run on the values set aside; the opening is kept.",
+    "operationId": "open_final_check_api_argus_projects__project_id__final_check_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FinalCheck"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Open Final Check",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/projects/{project_id}/findings": {
    "get": {
     "description": "What the project's errors taught: each kind of error, the strategy against it and the rules learned.",
@@ -92666,6 +93065,49 @@
      }
     },
     "summary": "Take Theme",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/tries": {
+   "get": {
+    "description": "Every dry run of the project with what was expected of it and what came out.",
+    "operationId": "get_tries_api_argus_projects__project_id__tries_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Tries"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Tries",
     "tags": [
      "argus"
     ]

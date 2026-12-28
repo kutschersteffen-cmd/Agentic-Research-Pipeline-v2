@@ -20,6 +20,8 @@ def _row(p: AssessmentProjectModel) -> dict:
 
 
 def _ensure_flagship(session) -> None:
+    if session.get(AssessmentProjectModel, FLAGSHIP) is not None:
+        return  # an insert that adds nothing still counts as a write to the table
     session.execute(
         insert(AssessmentProjectModel)
         .values(project_id=FLAGSHIP, name="Climate Transition (ACT / IEA)", theme=FLAGSHIP)

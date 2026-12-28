@@ -17,6 +17,7 @@ from arp.api.auth import Principal, authorize, current_user
 from arp.api.deps import get_engagement_store
 from arp.api.main import app
 from arp.config import get_settings
+from arp.db import table_versions
 from arp.db.engine import get_engine
 from arp.domains.stewardiq import overlay as overlay_mod
 from arp.schemas.common import CompanyRef
@@ -353,6 +354,7 @@ def _statements(dsn: str, call) -> int:
     def count(conn, cursor, statement, parameters, context, executemany):  # noqa: ARG001
         seen.append(statement)
 
+    table_versions.forget()  # both counts start with nothing kept
     event.listen(engine, "before_cursor_execute", count)
     try:
         call(store)

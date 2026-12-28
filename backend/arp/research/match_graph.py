@@ -4,9 +4,8 @@ import asyncio
 import json
 import logging
 import re
+from functools import lru_cache
 from typing import TypedDict
-
-from langgraph.graph import END, StateGraph
 
 from arp.config import Settings
 from arp.domains.argus.public import document_evidence, merge_evidence
@@ -427,7 +426,10 @@ async def _run_adjudicator_node(state: MatchState) -> dict:
     return {"match": match, "usages": state["usages"] + [usage]}
 
 
-def _build_graph():
+@lru_cache
+def _compiled_graph():
+    from langgraph.graph import END, StateGraph  # about 0.6 s to import: loaded by the first graph, not at start-up
+
     graph = StateGraph(MatchState)
     graph.add_node("compute_indirect", _compute_indirect)
     graph.add_node("resolve_revenue", _resolve_revenue)
@@ -459,12 +461,6 @@ def _build_graph():
     graph.add_edge("run_opposing", "run_adjudicator")
     graph.add_edge("run_adjudicator", END)
     return graph.compile()
-
-
-# Compiled once at import time and reused across every (company, activity)
-# invocation -- construction is not free, and this graph is invoked at
-# companies x activities scale per run.
-_COMPILED_GRAPH = _build_graph()
 
 
 async def match_company_activity(
@@ -535,5 +531,5 @@ async def match_company_activity(
         "usages": [],
         "match": None,
     }
-    final_state = await _COMPILED_GRAPH.ainvoke(initial)
+    final_state = await _compiled_graph().ainvoke(initial)
     return final_state["match"], final_state["usages"]

@@ -142,6 +142,7 @@ from sqlalchemy import text  # noqa: E402
 
 from arp.db.session import transaction  # noqa: E402
 from arp.stewardship import house, universe  # noqa: E402
+from arp.stewardship.sample import load_sample  # noqa: E402
 
 LOGGER = "arp.stewardship.universe"
 BUILT, CHECKED = "House universe built:", "Input check:"
@@ -320,7 +321,7 @@ def test_every_answer_equals_main(data, fixture, request):
 
 def test_one_check_per_request(store_s, logs):
     # AC-28
-    house.house_universe()
+    load_sample()  # the build and the counted votes are kept from here on
     with TestClient(app) as client:
         for url in ENDPOINTS:
             before = len(logs(CHECKED))

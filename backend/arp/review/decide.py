@@ -18,7 +18,7 @@ from arp.core.whole_numbers import spaced_thousands
 from arp.db.runs import RunStore
 from arp.discovery.review import apply_decision
 from arp.grounding import ground_citations
-from arp.job_runtime.history import PriorValue, RunHistory
+from arp.job_runtime.history import PriorValue, last_decided_before
 from arp.job_runtime.review_queue import FINAL_STATES, agrees, append_decision, effective_decisions, same_value
 from arp.review.context import _state, _text, build_context, write_snapshot
 from arp.review.items import get_item
@@ -240,7 +240,7 @@ def _second_reasons_for_decision(
         prior = None
         if kind in ("value", "restatement_candidate"):
             key = item.payload["item_key"] if kind == "restatement_candidate" else item_key
-            prior = RunHistory.load(run_store, exclude_run_id=run_id).last_decided(key)
+            prior = last_decided_before(run_store, run_id, key)
         reasons = second_review_reasons(
             req.decision, kind=kind, item_key=item_key, high_risk=item.high_risk,
             first_audit_passed=field.get("first_audit_passed"), current_value=current,
