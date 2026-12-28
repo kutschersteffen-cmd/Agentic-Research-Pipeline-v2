@@ -1,7 +1,7 @@
 # Company risks
 
 Status: Approved by the owner on 2026-12-28 on the clickable prototype https://claude.ai/artifact/Em7hfaifA1H7ifyszYPMxx ("Ja, ein Agent, so bauen").
-Research branch only; a merge to `main` is a separate decision. It builds on `2026-12-27-research-folder.md`.
+Prepared for `main` on the owner's word of 2026-12-28. It builds on `2026-12-27-research-folder.md`.
 
 ## Goals
 
@@ -55,17 +55,18 @@ Code: `arp/domains/rd_lab/company_risks/`. Pages: `#/risks`, group "Company risk
 
 ## Acceptance
 
-Checked by the builder's own tests on the research branch; hidden tests are owed before `main`.
+Rows marked `holdout` need no language model and no SEC: collecting reads the stored annual reports. AC-24 needs a stand-in for the model.
+The other rows are checked by the builder's own tests.
 
 | ID | Given | When | Then (observable, exact) | Checked by |
 |----|-------|------|--------------------------|------------|
 | AC-1 | A risk section with a heading per risk, a page number and "Table of Contents" between them; one without headings of their own | cut | one statement per heading without page number and contents line; one per first sentence | unit |
 | AC-2 | "Our variable rate debt exposes us to interest rate risk."; "Our substantial debt and rising interest payments could limit us." | sorted | Interest rates; Debt | unit |
-| AC-3 | Three companies with six statements, one of them about past losses | collected | six statements, each company names exactly the categories of its headings, one fits nowhere, one company behind the candidate | unit |
-| AC-4 | A collection is running | collect is started again | 409; the finished collection stays readable until the new one is done | unit |
-| AC-5 | Scope: a sector; a theme with one company included and one excluded; a sector nobody is in; a sector without a name | collected | its companies only; the included one only; 422; 422 | unit |
-| AC-6 | A renamed category; the candidate added | collected again | the name stays; "Losses and swings in results" is the 55th category and has its statements; an empty name brings the old one back | unit |
-| AC-7 | A viewer | reads; collects, compares years, asks for theses, decides, renames, opens a folder | 200; 403 each | unit |
+| AC-3 | Three companies with six statements, one of them about past losses | collected | six statements, each company names exactly the categories of its headings, one fits nowhere, one company behind the candidate | holdout |
+| AC-4 | A collection is running | collect is started again | 409; the finished collection stays readable until the new one is done | holdout |
+| AC-5 | Scope: a sector; a theme with one company included and one excluded; a sector nobody is in; a sector without a name | collected | its companies only; the included one only; 422; 422 | holdout |
+| AC-6 | A renamed category; the candidate added | collected again | the name stays; "Losses and swings in results" is the 55th category and has its statements; an empty name brings the old one back | holdout |
+| AC-7 | A viewer | reads; collects, compares years, asks for theses, decides, renames, opens a folder | 200; 403 each | holdout |
 | AC-8 | A job that is lost | swept | the work is `failed` with "The work was interrupted. Start it again."; the finished collection stays | unit |
 | AC-9 | A sentence that says the company hedges; one that says it may not be able to | measures are looked for | Hedging with the sentence; nothing | unit |
 | AC-10 | The same statement in three reports, one word changed; a statement only in the newest report | the years are compared | nothing new for the first; the second is new | unit |
@@ -75,10 +76,10 @@ Checked by the builder's own tests on the research branch; hidden tests are owed
 | AC-14 | A company without reported operating income; one with a negative free cash flow | the effect is calculated | not calculated and counted as "do not report"; no change in value shown | unit |
 | AC-15 | A financial company names the risk | the effect is calculated | it is counted as needing another model | unit |
 | AC-16 | Evidence whose number is not in the quote, whose quote is not in the report, whose statement does not exist | checked | each is left out and named with the reason; a thesis with none left is left out | unit |
-| AC-17 | An open thesis | Research; later Watch; then Research again | one research folder with the thesis, the quotes and the companies, no run started; the same folder again | unit |
+| AC-17 | An open thesis | Research; later Watch; then Research again | one research folder with the thesis, the quotes and the companies, no run started; the same folder again | holdout |
 | AC-18 | Decided theses | theses are proposed again | they stay, only undecided ones are replaced | unit |
 | AC-19 | Two calculated folders of one company with the same cause on the same line | the value is read | it counts once; the second one says "'copper price' is counted already" | unit |
-| AC-20 | A company that does not name the risk | a folder is opened for it | 404 | unit |
+| AC-20 | A company that does not name the risk | a folder is opened for it | 404 | holdout |
 | AC-21 | The left pane | the candidate is open and two theses wait | 3 at All risks, "Waiting for you"; without a company behind the candidate it is not counted | unit |
 | AC-22 | No collection yet | any page besides Collection | "No risks collected yet" with a link to Collection | unit |
 | AC-23 | Similar risks | each of the five views, each meaning | names and groups do not overlap; Tree and Matrix are missing for "Same line of the model" | unit |
@@ -86,9 +87,9 @@ Checked by the builder's own tests on the research branch; hidden tests are owed
 | AC-25 | A collection | `#/risks/companies`, a dot, Research, Open a research folder | the folder "company: risk" opens at Sources; the tab Research lists it as "not calculated yet" after a reload | holdout |
 | AC-26 | Sentences with a cost, a forecast, another currency, savings against tariffs, an impairment beside them, a refund, a utility | looked through | the amount in USD m only for the cost; the refund is kept as a sentence; nothing for the others | unit |
 | AC-27 | A cost of 25 beside revenue 1,000 and operating income 100; a loss; no figures | Model, "What companies report" | 2.5 %, 20 % (25 of 125); "Loss"; "–" | unit |
-| AC-28 | A theme with one included company in the collection, one without a stored report, one excluded | Results | its rarest risks first with the measure; "1 company of the theme is missing here" | unit |
+| AC-28 | A theme with one included company in the collection, one without a stored report, one excluded | Results | its rarest risks first with the measure; "1 company of the theme is missing here" | holdout |
 | AC-29 | A theme whose companies have reports that are not collected | Collect their risks | Collection opens with this theme chosen and says that the new collection replaces the one shown | unit |
-| AC-30 | "nickel ore" in one report, "attack" only inside "cyberattack" | a box or a driver is opened | the company with its sentence; none | unit |
+| AC-30 | "nickel ore" in one report, "attack" only inside "cyberattack" | a box or a driver is opened | the company with its sentence; none | holdout |
 
 Must not change: a research folder without a risk behaves as before; the Data Hub's newest report and its sections stay as they are
 (tests of `2026-12-27-research-folder.md` and `sec-filings`).
