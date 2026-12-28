@@ -48,12 +48,12 @@
   letter-spacing: normal;
   color: var(--arp-ink);
 }
-.scr-page.st-meridian :is(table.data-table, table.st-table, table.rq-table, table.pb-rows, table.pb-positions, table.pb-table) {
+.scr-page.st-meridian :is(table.data-table, table.rq-table, table.pb-positions, table.pb-table) {
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
 }
-.scr-page.st-meridian :is(table.data-table, table.st-table, table.rq-table, table.pb-rows, table.pb-positions, table.pb-table) th {
+.scr-page.st-meridian :is(table.data-table, table.rq-table, table.pb-positions, table.pb-table) th {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -64,7 +64,7 @@
   text-align: left;
   white-space: nowrap;
 }
-.scr-page.st-meridian :is(table.data-table, table.st-table, table.rq-table, table.pb-rows, table.pb-positions, table.pb-table) td {
+.scr-page.st-meridian :is(table.data-table, table.rq-table, table.pb-positions, table.pb-table) td {
   padding: 9px 12px;
   border-bottom: 1px solid var(--arp-line);
   vertical-align: middle;

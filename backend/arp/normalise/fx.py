@@ -16,7 +16,6 @@ from functools import cache
 from pathlib import Path
 
 FX_TABLE = "fx_v2"
-FX_POLICY = "annual_average_of_period_end_year"
 
 
 @dataclass(frozen=True)

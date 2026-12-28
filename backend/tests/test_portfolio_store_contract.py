@@ -157,7 +157,7 @@ def test_company_round_trip(store):
     assert store.list_companies() == [company]
 
 
-def test_link_rule_round_trip_replace_and_delete(store):
+def test_link_rule_round_trip_and_replace(store):
     from arp.schemas.value_chain import LinkRule
 
     split = LinkRule(kind="split", parts=[{"sectors": ["Copper production"], "share": 0.5}, {"sectors": ["Cultivation of wheat", "Cattle farming"], "share": 0.5}],
@@ -168,10 +168,6 @@ def test_link_rule_round_trip_replace_and_delete(store):
     assert store.get_link_rule("company:sx") == split
     store.save_link_rule("company:sx", nodes)
     assert store.get_link_rule("company:sx") == nodes
-    assert store.list_link_rules() == {"company:sx": nodes}
-    store.delete_link_rule("company:sx")
-    store.delete_link_rule("company:sx")  # deleting what is not there is fine
-    assert store.get_link_rule("company:sx") is None
 
 
 def test_resolution_round_trip_and_review_filter(store):

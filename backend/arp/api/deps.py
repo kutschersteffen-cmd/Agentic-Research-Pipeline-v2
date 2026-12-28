@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import lru_cache
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
 
 from fastapi import Depends, HTTPException, Query, Request
 from starlette.datastructures import UploadFile
@@ -12,7 +12,7 @@ from arp.db.session import require_dsn
 from arp.domains.data_hub.public import refuse_after_release
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
-from arp.llm.factory import build_llm_client, build_verifier_llm_client
+from arp.llm.factory import build_llm_client
 from arp.platform.llm.base import LLMClient
 from arp.platform.storage.document_blob_store import blob_store_for
 from arp.platform.storage.indexing_config import IndexingConfig
@@ -20,11 +20,6 @@ from arp.publish.facts import PublishStore
 from arp.stewardship.config_store import StreamStore
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
-
-if TYPE_CHECKING:
-    from arp.schemas.common import CompanyRef
-    from arp.schemas.datapoints import DataPointSchema
-
 
 # Paging parameters shared by the list routes: a negative or huge value is a 422, not a database error.
 Offset = Annotated[int, Query(ge=0, le=10_000_000)]
@@ -113,13 +108,6 @@ def get_llm_client() -> LLMClient:
     return build_llm_client(get_settings())
 
 
-def get_verifier_llm_client() -> LLMClient:
-    """The Verifier/Kritiker client, deliberately on a different model
-    (settings.llm_verifier_model) than get_llm_client()'s extractor model
-    -- see arp/llm/factory.py::build_verifier_llm_client."""
-    return build_verifier_llm_client(get_settings())
-
-
 @lru_cache
 def get_engagement_store() -> PostgresEngagementStore:
     return PostgresEngagementStore(require_dsn(get_settings()))
@@ -134,20 +122,3 @@ def resolve(request: Request, dep: Callable):
     """`dep()`, honouring the app's dependency overrides: for a store an endpoint needs only after the request is
     validated, so a missing database answers after a 403 or 422."""
     return request.app.dependency_overrides.get(dep, dep)()
-
-
-def get_extraction_starter(request: Request) -> Callable[[DataPointSchema, list[CompanyRef], Settings], str]:
-    """Creates a (non-trial) extraction run and queues its job the way `POST /api/extraction/runs` does; returns its run_id.
-    Raises when the run cannot be created."""
-
-    def start(schema: DataPointSchema, companies: list[CompanyRef], settings: Settings) -> str:
-        from arp.extraction.pipeline import create_extraction_run
-        from arp.job_runtime.jobs import enqueue_new_run
-
-        run_store = resolve(request, get_run_store)
-        build_llm_client(settings), build_verifier_llm_client(settings)  # fail fast: no run is created without a model
-        run_id = create_extraction_run(schema, companies, settings, run_store)
-        enqueue_new_run(run_store, run_id, settings)
-        return run_id
-
-    return start

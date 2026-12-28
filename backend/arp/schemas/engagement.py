@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -339,106 +338,6 @@ class EngagementRecord(BaseModel):
     issues: list[EngagementIssue] = Field(default_factory=list)
     created_at: str = Field(default_factory=now_iso)
     updated_at: str = Field(default_factory=now_iso)
-
-
-# ---- Research Agent output ------------------------------------------------
-
-
-# ---- Watch list (spec stewardship-commitment-loop) -----------------------------
-
-
-class WatchTopic(BaseModel):
-    """A question a person asked to watch for in the company's reports (`stw_watch_topics`)."""
-
-    topic_id: str = Field(default_factory=lambda: new_id("wtp"))
-    source: str = "app"
-    external_id: str | None = None
-    engagement_id: str
-    question: str
-    proof_statement: str | None = None
-    target_date: str | None = None
-    status: Literal["open", "closed"] = "open"
-    created_by: str | None = None
-    created_at: str = Field(default_factory=now_iso)
-    closed_by: str | None = None
-    closed_at: str | None = None
-
-
-class EvidenceSuggestion(BaseModel):
-    """A pending answer from Argus that a person confirms or rejects (`stw_evidence_suggestions`)."""
-
-    suggestion_id: str = Field(default_factory=lambda: new_id("evs"))
-    source: str = "app"
-    external_id: str | None = None
-    kind: Literal["evidence", "new_commitment"]
-    company_id: str
-    engagement_id: str
-    item_kind: Literal["objective", "commitment", "topic"] | None = None
-    item_id: str | None = None
-    activity_id: str | None = None
-    verdict: Literal["found", "against"] | None = None
-    text: str | None = None
-    proof_statement: str | None = None
-    target_date: str | None = None
-    doc_id: str | None = None
-    doc_type: str | None = None
-    doc_title: str | None = None
-    quote: str
-    page: int | None = None
-    reason: str | None = None
-    status: Literal["pending", "confirmed", "rejected"] = "pending"
-    created_at: str = Field(default_factory=now_iso)
-    decided_by: str | None = None
-    decided_at: str | None = None
-    reject_reason: str | None = None
-    created_commitment_id: str | None = None
-
-
-def evidence_text(suggestion: EvidenceSuggestion) -> str:
-    """How a confirmed suggestion is written out: `<doc_title>, page <page>: "<quote>"`, page part only when known;
-    without a title, `page <page>: "<quote>"` or the quote alone."""
-    where = ", ".join(p for p in (suggestion.doc_title, f"page {suggestion.page}" if suggestion.page is not None else None) if p)
-    return f'{where}: "{suggestion.quote}"' if where else f'"{suggestion.quote}"'
-
-
-class WatchItem(BaseModel):
-    """An open objective, commitment or topic on an open engagement, as the check reads it (spec "Terms")."""
-
-    item_kind: Literal["objective", "commitment", "topic"]
-    item_id: str
-    engagement_id: str
-    text: str
-    proof_statement: str | None = None
-    target_date: str | None = None
-
-
-class WatchFlag(BaseModel):
-    """An overdue or broken commitment or objective, shown on ballots and to the priority worklist (spec PR 3)."""
-
-    item_kind: Literal["commitment", "objective"]
-    item_id: str
-    engagement_id: str
-    kind: Literal["overdue", "broken"]
-    text: str
-    target_date: str | None
-    since: str | None
-    message: str
-
-
-class WatchListEntry(BaseModel):
-    """One row of the dossier's watch list (spec "The watch list in the dossier")."""
-
-    item_kind: Literal["objective", "commitment", "topic"]
-    item_id: str
-    text: str
-    proof_statement: str | None
-    target_date: str | None
-    status: str
-    flag: Literal["overdue", "broken"] | None
-    evidence: list[str]
-
-
-# ---- Drafting Agent outputs -------------------------------------------------
 
 
 EVIDENCE_MSG = "Evidence is required to verify a commitment."

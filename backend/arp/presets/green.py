@@ -140,7 +140,3 @@ def _num(f: dict | None) -> float | None:
     if v is None and f.get("canonical_unit") is not None and isinstance(raw, (int, float)) and not isinstance(raw, bool):
         v = raw
     return v
-
-
-def _same_unit(a: dict, b: dict) -> bool:
-    return a.get("canonical_unit") is not None and a.get("canonical_unit") == b.get("canonical_unit")

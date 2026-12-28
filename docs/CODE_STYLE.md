@@ -46,7 +46,7 @@ function, so adding a kind touches one place.
 
 - **Bad:** `export_run_csv` in `arp/api/routers/runs.py`: one route that builds the CSV for every run type
   with an `if/elif` chain, each branch with its own header list and row loop.
-- **Good:** `_RANK` and `BARRIER_TYPES` in `arp/domains/transition/audit.py`: the mapping is data, the code
+- **Good:** `_RANK` in `arp/domains/transition/audit.py`: the mapping is data, the code
   reads it.
 
 ## 4. Name what it is, not which number it is

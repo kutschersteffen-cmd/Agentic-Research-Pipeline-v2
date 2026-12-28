@@ -69,8 +69,3 @@ async def ssrf_guard_request_hook(request: httpx.Request) -> None:
     hardcoded by this app (a taxonomy source, a company website, a
     discovered document link)."""
     await asyncio.to_thread(assert_safe_fetch_target, request.url)
-
-
-def ssrf_guard_sync_request_hook(request: httpx.Request) -> None:
-    """Sync twin of ssrf_guard_request_hook, for an httpx.Client."""
-    assert_safe_fetch_target(request.url)

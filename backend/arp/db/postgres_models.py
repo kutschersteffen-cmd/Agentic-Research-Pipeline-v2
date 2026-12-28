@@ -529,14 +529,6 @@ class StwEventModel(Base):
     at: Mapped[datetime | None] = _ts()
 
 
-# Watch list (spec stewardship-commitment-loop). Kept out of STEWARDSHIP_TABLES, whose size a test pins.
-WATCH_TABLES = ("stw_watch_topics", "stw_evidence_suggestions")
-
-
-# House policy versions (spec run-inputs-in-postgres, slice 2). Kept out of STEWARDSHIP_TABLES, whose size a test pins.
-POLICY_TABLES = ("stw_policy_versions", "stw_policy_activations")
-
-
 class StwPolicyVersionModel(Base):
     __tablename__ = "stw_policy_versions"
 

@@ -22,14 +22,6 @@ class XbrlStore:
     def __init__(self, root: Path) -> None:
         self.root = Path(root)
 
-    @property
-    def selections_dir(self) -> Path:
-        return self.root / "selections"
-
-    @property
-    def taxonomy_dir(self) -> Path:
-        return self.root / "taxonomy"
-
     def company_dir(self, cik10: str) -> Path:
         return self.root / safe_id(cik10, label="cik")
 

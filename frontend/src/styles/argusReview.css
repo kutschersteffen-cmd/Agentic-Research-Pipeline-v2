@@ -56,7 +56,6 @@
   .pair { grid-template-columns: minmax(0, 1fr); }
 }
 /* Argus detail, final layout: a compact bar instead of the flow title and step bar, a one-line review dock, a paged source panel. */
-.app-main:has(> .argus-flow-detail) { padding-top: var(--s-3); }
 .argus-detail-bar { gap: var(--s-3); min-height: 44px; padding: 0 var(--s-1); }
 .argus-detail-sep { color: var(--panel-border-strong); }
 .review-controls-compact { margin: 0; padding: 0; background: transparent; }

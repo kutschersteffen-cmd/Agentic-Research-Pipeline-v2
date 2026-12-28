@@ -154,26 +154,6 @@ class PostgresPortfolioStore(PortfolioRecords):
             row = session.get(LinkRuleModel, subject)
             return None if row is None else LinkRule(kind=row.kind, parts=row.parts, set_by=row.set_by, set_at=row.set_at)
 
-    def list_link_rules(self) -> dict[str, LinkRule]:
-        from sqlalchemy import select
-
-        from arp.db.postgres_models import LinkRuleModel
-
-        with self._session() as session:
-            return {
-                r.subject: LinkRule(kind=r.kind, parts=r.parts, set_by=r.set_by, set_at=r.set_at)
-                for r in session.scalars(select(LinkRuleModel)).all()
-            }
-
-    def delete_link_rule(self, subject: str) -> None:
-        from sqlalchemy import delete
-
-        from arp.db.postgres_models import LinkRuleModel
-
-        with self._session() as session:
-            session.execute(delete(LinkRuleModel).where(LinkRuleModel.subject == subject))
-            session.commit()
-
     # --- security resolutions ----------------------------------------------
 
     def save_resolution(self, resolution: SecurityResolution) -> None:

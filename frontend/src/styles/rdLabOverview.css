@@ -1,56 +1,6 @@
 /* R&D Lab Overview cards, Theme Radar and its forms in the Linear look. Colours only through the --arp-* tokens.
    Scope: the Overview's `.rdlab-overview` (inside `.wsp`) and `.scr-page` (inner pages). */
 
-/* ---- Overview: the radar card, directly under the head, above the pills and bands. Same box as the other boxes of the page. ---- */
-.wsp .rdlab-overview { margin-block: 16px 20px; color: var(--arp-ink); }
-.rdlab-card { padding: 16px 20px 14px; border-radius: var(--r-lg); background: var(--arp-wash); }
-.rdlab-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.rdlab-card h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--arp-ink); }
-.rdlab-card a { color: var(--arp-teal); text-decoration: none; }
-.rdlab-card a:hover { text-decoration: underline; }
-.rdlab-card .muted { color: var(--arp-ink2); }
-.rdlab-caption { margin: 2px 0 12px; font-size: 13px; color: var(--arp-ink2); }
-.rdlab-momentum { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 28px; align-items: start; }
-@media (max-width: 1200px) { .rdlab-momentum { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
-
-/* The map: three greys of zone, the hot zone tinted; dots by flag, the rest grey */
-.rdlab-chart { overflow-x: auto; }
-.rdlab-map { display: block; width: 100%; height: auto; }
-@media (max-width: 640px) { .rdlab-map { min-width: 600px; } }
-.rdlab-zone { fill: color-mix(in srgb, var(--arp-ink) 4%, transparent); }
-.rdlab-zone[data-zone="hot"] { fill: color-mix(in srgb, var(--arp-fill) 12%, transparent); }
-.rdlab-zone[data-zone="noise"] { fill: color-mix(in srgb, var(--arp-ink) 1.5%, transparent); }
-.rdlab-zone-label { fill: var(--arp-ink3); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-.rdlab-grid { stroke: var(--arp-line); }
-.rdlab-tick { fill: var(--arp-ink3); font-family: var(--font-mono); font-size: 11px; }
-.rdlab-dot { cursor: pointer; transition: opacity 0.15s; fill: var(--arp-run); }
-.rdlab-dot[data-tone="accelerating"] { fill: var(--arp-amber); }
-.rdlab-dot[data-tone="rising"] { fill: var(--arp-fill); }
-.rdlab-dot[data-tone="steady"] { fill: var(--arp-ink3); }
-.rdlab-dot[data-tone="cooling"] { fill: color-mix(in srgb, var(--arp-fill) 45%, var(--arp-ink3)); }
-.rdlab-dot[data-tone="rest"] { fill: var(--arp-ink3); opacity: 0.45; }
-.rdlab-num { fill: var(--arp-ground); font-size: 10.5px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-[data-hl] .rdlab-map g:not([data-on]) .rdlab-dot { opacity: 0.2; }
-.rdlab-map g[data-on] .rdlab-dot { stroke: var(--arp-ink); stroke-width: 2; opacity: 1; }
-
-/* The top-10 list: a rank chip in the dot's colour, the name, mentions and burst */
-.rdlab-list-head { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 12px; color: var(--arp-ink3); }
-.rdlab-list { margin: 0; padding: 0; list-style: none; }
-.rdlab-list li { border-top: 1px solid var(--arp-line); border-radius: var(--r-sm); }
-.rdlab-list li:first-child { border-top: 0; }
-.rdlab-list li[data-on] { background: var(--arp-hover); }
-.rdlab-list a { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; height: 36px; padding: 0 6px; color: var(--arp-ink); }
-.rdlab-list a:hover { text-decoration: none; }
-.rdlab-rank { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--arp-run); color: var(--arp-ground); font-size: 11px; font-weight: 600; }
-.rdlab-rank[data-tone="accelerating"] { background: var(--arp-amber); }
-.rdlab-rank[data-tone="rising"] { background: var(--arp-fill); }
-.rdlab-rank[data-tone="steady"] { background: var(--arp-ink3); }
-.rdlab-rank[data-tone="cooling"] { background: color-mix(in srgb, var(--arp-fill) 45%, var(--arp-ink3)); }
-.rdlab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.rdlab-vals { font-family: var(--font-mono); font-size: 12px; color: var(--arp-ink2); white-space: nowrap; }
-.rdlab-vals b { color: var(--arp-ink); font-weight: 500; }
-.rdlab-more { margin: 8px 0 0; font-size: 12px; color: var(--arp-ink3); }
-
 /* ---- Theme Radar chart: tokens instead of the old variables (Overview and Theme Radar page) ---- */
 .radar-chart .radar-grid { stroke: var(--arp-line); stroke-opacity: 1; }
 .radar-chart .radar-threshold { stroke: var(--arp-segEdge); stroke-opacity: 1; }
@@ -83,50 +33,10 @@
 
 /* Side panel */
 .scr-page .radar-panel { background: var(--arp-ground); border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); color: var(--arp-ink); }
-.scr-page .radar-panel :is(.radar-flagline, h3, th) { color: var(--arp-ink3); }
+.scr-page .radar-panel :is(h3, th) { color: var(--arp-ink3); }
 .scr-page .radar-panel td { border-top-color: var(--arp-line); }
-
-/* The two forms side by side, each one labelled the same way */
-.scr-page .radar-form { box-sizing: border-box; display: inline-block; vertical-align: top; width: calc(50% - 10px); margin: 0 20px 20px 0; }
-.scr-page .radar-form + .radar-form { margin-right: 0; }
-/* Side by side, both forms take the hairline so their titles line up (flat-panes) */
-.scr-page .card.radar-form { border-top: 1px solid var(--arp-line); padding-top: var(--s-6); }
-.scr-page .radar-form h2 { margin: 0 0 14px; }
-.scr-page .radar-form .field-label { display: block; margin: 0 0 14px; font-size: 14px; color: var(--arp-ink2); }
-.scr-page .radar-form .field-label > :is(input, select) { margin-top: 6px; width: 100%; max-width: 100%; }
-.scr-page .radar-form .field-label.checkbox-label { display: flex; color: var(--arp-ink); }
-.scr-page .radar-form .field-label.checkbox-label > input { width: auto; margin: 0; }
-.scr-page .radar-form input[type="file"] { color: var(--arp-ink2); font-size: 14px; }
-.scr-page .radar-form input[type="number"] { max-width: 160px; }
-.scr-page .radar-form .help-text { color: var(--arp-ink2); }
-.scr-page .radar-form button:not(.link-button) { height: auto; min-height: 32px; padding-block: 6px; text-align: left; white-space: normal; }
-.scr-page .radar-form .muted { color: var(--arp-ink2); }
-@media (max-width: 1100px) { .scr-page .radar-form { display: block; width: auto; max-width: 720px; margin-right: 0; } }
 
 /* Taxonomies: the action above the toggle bar gets air */
 .scr-page .inline-block:has(> button) { margin: 0 0 12px; }
 /* Theme catalog: 160 uncovered sectors scroll inside their box */
 .scr-page ul[aria-label="Uncovered sectors"] { max-height: 360px; overflow: auto; margin: 0 0 12px; }
-
-/* ---- Overview: Themes in progress (under the radar card) and the universe line (under the band) ---- */
-.wsp .rdlab-progress { margin-block: 0 20px; padding: 16px 20px 12px; border-radius: var(--r-lg); background: var(--arp-wash); color: var(--arp-ink); }
-.rdlab-progress h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--arp-ink); }
-.rdlab-progress .rdlab-card-head a { color: var(--arp-teal); text-decoration: none; }
-.rdlab-progress .rdlab-card-head a:hover { text-decoration: underline; }
-.rdlab-progress .muted { color: var(--arp-ink2); }
-.rdlab-progress table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 14px; }
-.rdlab-progress th { padding: 6px 8px 6px 0; text-align: left; font-size: 13px; font-weight: 400; color: var(--arp-ink3); }
-.rdlab-progress td { padding: 9px 8px 9px 0; border-top: 1px solid var(--arp-line); color: var(--arp-ink2); }
-.rdlab-progress td:first-child { font-weight: 500; }
-.rdlab-progress td a { color: var(--arp-ink); text-decoration: none; }
-.rdlab-progress td a:hover { text-decoration: underline; }
-@media (max-width: 640px) {
-  .rdlab-progress thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .rdlab-progress tr, .rdlab-progress td { display: block; }
-  .rdlab-progress tr { padding: 8px 0; border-top: 1px solid var(--arp-line); }
-  .rdlab-progress td { padding: 2px 0; border-top: 0; overflow-wrap: anywhere; }
-  .rdlab-progress td:not(:first-child)::before { content: attr(data-label) ": "; color: var(--arp-ink3); }
-}
-.rdlab-universe { margin: 12px 0 0; font-size: 14px; color: var(--arp-ink2); }
-.rdlab-universe a { color: var(--arp-teal); text-decoration: none; }
-.rdlab-universe a:hover { text-decoration: underline; }

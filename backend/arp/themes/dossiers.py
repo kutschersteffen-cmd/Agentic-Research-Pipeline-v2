@@ -17,7 +17,7 @@ from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.runs import RunStore
 from arp.emerging_themes.pipeline import load_candidates_with_status
 from arp.job_runtime.review_queue import get_review_queue
-from arp.schemas.common import CompanyRef, JobStatus, RunManifest, now_iso
+from arp.schemas.common import JobStatus, RunManifest, now_iso
 from arp.schemas.emerging_themes import CandidateStatus, ContextBrief
 from arp.schemas.taxonomy import TaxonomyStatus
 from arp.storage.locks import KeyedLock
@@ -221,21 +221,6 @@ def _research(d: Dossier, record: ResearchRecord, latest_ratified: int | None) -
 def _latest_ratified(d: Dossier, taxonomy_store: TaxonomyStore) -> int | None:
     ratified = [t for t in taxonomy_store.list_versions(d.taxonomy_id) if t.status == TaxonomyStatus.RATIFIED] if d.taxonomy_id else []
     return ratified[-1].version if ratified else None
-
-
-def exposed_companies(d: Dossier, run_store: RunStore, taxonomy_store: TaxonomyStore) -> list[CompanyRef] | None:
-    """The companies with at least one match in the newest theme run, in run order; None while step 4 is not done."""
-    theme_runs = run_store.list_runs("theme")
-    if _find_companies(d, run_store, theme_runs, _latest_ratified(d, taxonomy_store))[0] != "done":
-        return None
-    run = _newest_theme_run(d, theme_runs)
-    refs = {c.company_id: c for c in run_store.load_companies(run.run_id) or []}
-    exposed = []
-    for row in run_store.read_results(run.run_id):
-        if matches := row.get("company_matches"):
-            key = row.get("_key") or matches[0].get("company_id")
-            exposed.append(refs.get(key) or CompanyRef(company_id=key, name=matches[0].get("name") or key))
-    return exposed
 
 
 def derive_steps(d: Dossier, run_store: RunStore, taxonomy_store: TaxonomyStore, research: ResearchRecord,

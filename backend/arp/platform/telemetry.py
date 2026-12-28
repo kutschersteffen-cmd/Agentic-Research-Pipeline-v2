@@ -45,15 +45,6 @@ def remove_listener(listener: SpanListener) -> None:
         _listeners.remove(listener)
 
 
-def current_trace_id() -> str | None:
-    """Active 32-hex OpenTelemetry trace id if a recording span is active, else None."""
-    trace = _otel_trace()
-    if trace is None:
-        return None
-    ctx = trace.get_current_span().get_span_context()
-    return f"{ctx.trace_id:032x}" if ctx and ctx.is_valid else None
-
-
 @contextmanager
 def span(name: str, **attrs: Any) -> Iterator[Any]:
     """Run a block inside an OpenTelemetry span when installed, notifying any registered listeners."""

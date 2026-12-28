@@ -4,7 +4,7 @@ import json
 import logging
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import Literal
 
 import httpx
 from pydantic import ValidationError
@@ -13,9 +13,6 @@ from arp.core.jsonl_io import append_jsonl, read_jsonl
 from arp.core.safe_path import safe_id
 from arp.schemas.common import CompanyRef
 from arp.schemas.discovery import DiscoveredDocument, DocumentEvent, DocumentEventType
-
-if TYPE_CHECKING:
-    from arp.ingestion.esef import EsefDocumentSource
 
 logger = logging.getLogger(__name__)
 
@@ -142,21 +139,3 @@ class ChangeDetector:
             return []
         rows = [row for row in read_jsonl(global_events_path) if not (since and row.get("created_at", "") <= since)]
         return rows[-limit:]
-
-
-async def poll_esef_filings(
-    company: CompanyRef, source: EsefDocumentSource, detector: ChangeDetector, doc_types: list | None = None
-) -> list[DocumentEvent]:
-    """ESEF feed polling (E16): the company's latest ESEF filing from the index (by LEI), recorded
-    like any discovered document, so a new or changed filing raises a DocumentEvent."""
-    try:
-        docs = await source.fetch(company, doc_types)
-    except Exception as exc:  # noqa: BLE001 - a polling failure never discards the company's crawl result
-        logger.warning("ESEF filing poll failed for %s: %s", company.company_id, exc)
-        return []
-    found = [
-        DiscoveredDocument(company_id=company.company_id, doc_type=d.doc_type, url=d.source_url,
-                           local_path=d.local_path, sha256=d.content_key or d.sha256)
-        for d in docs if d.source_url
-    ]
-    return await detector.diff_and_record(company, found) if found else []

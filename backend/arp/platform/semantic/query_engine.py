@@ -57,7 +57,6 @@ HOLDINGS_GRANT = "holdings_reader"
 GROUP_DIMENSIONS = ("portfolio_id", "company_id", "sector", "country", "currency", "asset_class")
 _TP_METRICS = ("tp_walk_share_pct", "tp_indicators_disclosed", "tp_walk_count", "tp_talk_count", "tp_confidence_pct")
 _STEWARDSHIP_COUNTS = ("open_engagements", "open_commitments")
-_HOLDINGS_METRICS = ("market_value_eur", "portfolio_weight_pct", "holding_count")
 
 
 class UnresolvedEntityReference(ValueError):
