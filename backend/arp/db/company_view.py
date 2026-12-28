@@ -11,7 +11,7 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import ColumnElement, and_, case, func, or_, select
+from sqlalchemy import ColumnElement, Select, and_, case, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from arp.core.review_state import live_rows
@@ -25,11 +25,20 @@ SEC_SOURCE = "sec_company_facts"  # arp.domains.data_hub.sec_load writes it
 
 def is_doubtful() -> ColumnElement[bool]:
     """An operating income of the imported dataset for a company with SEC company facts. Where SEC has one, it replaced the imported one;
-    where it has none, the company reports none, and the import put its pre-tax profit there (Nucor, Goldman Sachs). Not shown anywhere."""
-    f, sec = m.CompanyFact, aliased(m.CompanyFact)
-    return and_(f.field_id.like("prov:strata\\_%:operating\\_income", escape="\\"),
-                select(sec.id).where(sec.company_id == f.company_id, sec.valid_to.is_(None),
-                                     sec.field_id.like(f"prov:{SEC_SOURCE}:%".replace("_", "\\_"), escape="\\")).exists())
+    where it has none, the company reports none, and the import put its pre-tax profit there (Nucor, Goldman Sachs). A year before the
+    first loaded SEC year counts as good when the company does report an operating income (Broadcom 2021). The agent, the company page and
+    the report leave the doubtful ones out; `GET /api/companies/{ref}/facts` returns every stored value."""
+    f = m.CompanyFact
+
+    def loaded(what: str, column: Any) -> Select[Any]:
+        sec = aliased(m.CompanyFact)
+        return select(column(sec)).where(sec.company_id == f.company_id, sec.valid_to.is_(None),
+                                         sec.field_id.like(f"prov:{SEC_SOURCE}:".replace("_", "\\_") + what, escape="\\"))
+
+    before_sec = and_(loaded("operating\\_income", lambda sec: sec.id).exists(),
+                      f.period_end < loaded("net\\_income", lambda sec: func.min(sec.period_end)).scalar_subquery())
+    return and_(f.field_id.like("prov:strata\\_%:operating\\_income", escape="\\"), loaded("%", lambda sec: sec.id).exists(),
+                func.coalesce(~before_sec, True))
 
 
 class IdentifierOut(BaseModel):
