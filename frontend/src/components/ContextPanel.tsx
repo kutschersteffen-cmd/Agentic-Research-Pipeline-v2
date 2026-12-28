@@ -6,7 +6,7 @@ import { PaneGrip } from "./workbench/PaneGrip";
 
 /** The context panel on the right of every app page (spec context-panel): a head for the page's selection (or the page title),
  * one tab per thing the selection has, and the Ask tab. With `ask` false (Argus: the panel holds only what belongs to the screen,
- * Steffen 2026-12-15) Ask shows only once asked for (`/`, the palette). `title` is the page's title. */
+ * Steffen 2026-12-15) Ask shows only once asked for (`/`, the palette, or the panel opened with its switch). `title` is the page's title. */
 export function ContextPanel({ panel, chat, title, ask = true }: { panel: ContextPanelState; chat: AskChatState; title: string; ask?: boolean }) {
   const { selection } = panel;
   const fixed = PANEL_TAB_ORDER.filter((t) => selection?.tabs[t] != null);

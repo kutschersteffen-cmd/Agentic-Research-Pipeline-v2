@@ -10,7 +10,7 @@ const ON_BAR: ObjectArea[] = ["home", "inbox", "agent"];
 const onBar = (area: AreaId | null) => ON_BAR.some((id) => id === area);
 
 /** The main navigation on a phone: a bar at the bottom. */
-export function PhoneBar({ hash, inbox, stateOf, leftShown, onToggleLeft }: RailProps) {
+export function PhoneBar({ hash, inbox, stateOf, panelShown, onPanel, leftShown, onToggleLeft }: RailProps) {
   const area = areaOf(hash);
   const [, toggleTheme] = useTheme();
   const [account, setAccount] = useState(false);
@@ -32,6 +32,9 @@ export function PhoneBar({ hash, inbox, stateOf, leftShown, onToggleLeft }: Rail
             {RAIL_OBJECTS.filter((o) => !onBar(o.id)).map((o) => <ObjectLink key={o.id} id={o.id} hash={hash} inbox={inbox} />)}
             {RAIL_WORKSPACES.map((id) => <WorkspaceLink key={id} id={id} hash={hash} stateOf={stateOf} />)}
             <hr />
+            <button type="button" aria-pressed={panelShown} onClick={onPanel}>
+              <span className="wb-icon"><LineIcon name="Panel" size={16} /></span>Panel
+            </button>
             <button type="button" onClick={toggleTheme}>
               <span className="wb-icon"><LineIcon name="Theme" size={16} /></span>Switch theme
             </button>
