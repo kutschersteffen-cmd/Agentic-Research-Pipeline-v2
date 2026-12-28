@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import re
 from collections import Counter, defaultdict
-from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, Literal
@@ -257,9 +256,11 @@ class PostgresStewardshipSource:
             meetings: dict[str, VoteMeetingModel] = {}
             stored = s.execute(mq.order_by(VoteMeetingModel.meeting_date.desc())).all()
             registered = {str(i): n for i, n in s.execute(select(Company.id, Company.name).where(Company.id.in_({i for _, ids in name_scopes or [] for i in ids})))}
-            issuers = {q: _named_issuers(stored, q, [registered[i] for i in ids if i in registered]) for q, ids in name_scopes or []}
+            held = {m.issuer_name for m in stored if m.issuer_name}
+            issuers = {q: _named_issuers(held, q, [registered[i] for i in ids if i in registered]) for q, ids in name_scopes or []}
             for m in stored:
-                named = [q for q, ids in name_scopes or [] if str(m.company_uuid) in ids or m.issuer_name in issuers[q]]
+                uuid = str(m.company_uuid) if name_scopes and m.company_uuid is not None else None
+                named = [q for q, ids in name_scopes or [] if uuid in ids or m.issuer_name in issuers[q]]
                 for q in named:
                     by_name[q].append(m)
                 if named or (wanted_uuids is None and name_scopes is None) or (
@@ -508,12 +509,12 @@ def _empty_votes_result() -> dict[str, Any]:
     }
 
 
-def _named_issuers(meetings: Sequence[VoteMeetingModel], name: str, registered: list[str]) -> set[str]:
-    """The issuer names that hold the typed name as whole words and fit it best. When it is the name of a `registered`
+def _named_issuers(issuers: set[str], name: str, registered: list[str]) -> set[str]:
+    """The `issuers` that hold the typed name as whole words and fit it best. When it is the name of a `registered`
     company, only the bare name counts: "Apple Hospitality REIT" is another company. "Toyota" is the start of several
     registered names, so every issuer that starts with it counts, linked to the registry or not."""
     word = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
-    held = {m.issuer_name: m.issuer_name for m in meetings if m.issuer_name and word.search(m.issuer_name)}
+    held = {i: i for i in issuers if word.search(i)}
     group = len(registered) > 1 and all(fit(name, r) == NameFit.LEADING_WORDS for r in registered)
     loosest = NameFit.LETTERS if not registered else NameFit.LEADING_WORDS if group else NameFit.REGISTERED_SHARE
     return {i for i in best_fits(name, held) if fit(name, i) <= loosest}
