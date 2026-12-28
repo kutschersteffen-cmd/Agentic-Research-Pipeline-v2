@@ -37955,6 +37955,20 @@ export interface components {
             /** Total */
             total: number | null;
         };
+        /**
+         * OtherYear
+         * @description A year that ends in January to May has two names: Home Depot calls the one to February 2025 its fiscal 2024.
+         */
+        OtherYear: {
+            /** Company */
+            company: string;
+            /** Period End */
+            period_end: string;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number;
+        };
         /** QueryCompaniesRequest */
         QueryCompaniesRequest: {
             /** Columns */
@@ -37996,6 +38010,11 @@ export interface components {
         };
         /** QueryCompaniesResponse */
         QueryCompaniesResponse: {
+            /**
+             * Also That Year
+             * @default []
+             */
+            also_that_year: components["schemas"]["OtherYear"][];
             /** Columns */
             columns: components["schemas"]["ColumnInfo"][];
             /** Companies In Scope */

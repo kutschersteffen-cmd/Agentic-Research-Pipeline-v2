@@ -114,6 +114,15 @@ def _other_currency(args: dict[str, Any], result: dict[str, Any], german: bool) 
     return ""
 
 
+def _also_that_year(result: dict[str, Any], year: int | None, german: bool) -> str:
+    said = [f"{o['company']} {_value({'v': o['value']}, {'key': 'v', 'unit': o['unit']}, german)} ({_date(o['period_end'], german)})"
+            for o in result.get("also_that_year") or []]
+    if not said:
+        return ""
+    return (f" Manche Unternehmen nennen das Jahr {year}, das erst im Folgejahr endet: {', '.join(said)}." if german
+            else f" Some companies call {year} the year that ends early in {(year or 0) + 1}: {', '.join(said)}.")
+
+
 def sentence(question: str, args: dict[str, Any], result: dict[str, Any]) -> str | None:
     """What the table shows first, and who is missing from it. None without a row and without a missing name to say."""
     german = language(question) == "German" or _GERMAN.search(question) is not None
@@ -121,6 +130,7 @@ def sentence(question: str, args: dict[str, Any], result: dict[str, Any]) -> str
     name = column["key"].rsplit(", ", 1)[0] if column["unit"] else column["key"]
     rows, missing = result["rows"], _years_differ(result["rows"][:NAMED_IN_TEXT], german) + _missing(result["companies_without_value"], args, german)
     missing += _other_units(result.get("other_units") or {}, german) + _other_currency(args, result, german)
+    missing += _also_that_year(result, args.get("fiscal_year"), german)
     if result.get("groups") is not None:
         return _compared(args, result, german) + missing  # the table of the groups is the answer; this says what it covers
     if not rows:
@@ -130,7 +140,7 @@ def sentence(question: str, args: dict[str, Any], result: dict[str, Any]) -> str
     if result["companies_in_scope"] == 1:
         ends = first.get("period_end")
         year = (f", Geschäftsjahr bis {_date(ends, True)}" if german else f", fiscal year to {ends}") if ends else ""
-        return f"{first['company']}: {name} {_value(first, column, german)}{year}."
+        return f"{first['company']}: {name} {_value(first, column, german)}{year}." + _also_that_year(result, args.get("fiscal_year"), german)
     if result["companies_in_scope"] <= len(rows) + len(result["companies_without_value"]) + len(result.get("other_units") or {}):
         return f"{name}: {_and(said, german)}.{missing}"
     top = ("niedrigste" if german else "lowest") if args.get("order") == "asc" else ("höchste" if german else "highest")

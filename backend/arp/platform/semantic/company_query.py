@@ -118,6 +118,15 @@ class CompanyGroup(BaseModel):
     total: float | None
 
 
+class OtherYear(BaseModel):
+    """A year that ends in January to May has two names: Home Depot calls the one to February 2025 its fiscal 2024."""
+
+    company: str
+    value: float
+    unit: str | None
+    period_end: str
+
+
 class QueryCompaniesResponse(BaseModel):
     columns: list[ColumnInfo]
     rows: list[dict[str, Any]]  # rank, company, company_id, country, sector, weight_pct, then one entry per column, and period_end
@@ -126,6 +135,7 @@ class QueryCompaniesResponse(BaseModel):
     companies_with_value: int  # in the sort column, whatever the bounds
     companies_without_value: list[str] = []  # by name, when they are few: a large company may be missing from a ranking
     other_units: dict[str, str] = {}  # company -> the unit of its value, which cannot be compared with the rest
+    also_that_year: list[OtherYear] = []  # for named companies: the sort column's value of the year `fiscal_year` can also mean
     portfolio_names: list[str] = []
     sorted_by: str = ""  # the key of the column the ranking and the groups are about
     grouped_by: Literal["sector", "country"] | None = None
@@ -366,6 +376,7 @@ def query_companies(req: QueryCompaniesRequest, who: Principal) -> QueryCompanie
         companies_with_value=_with_value(cells, req.sort_column),
         other_units=dict(sorted(other_units.items())[:NAMED_MISSING]),
         companies_without_value=missing if len(missing) <= NAMED_MISSING else [],
+        also_that_year=_also_that_year(req, catalog, today, companies, values),
         portfolio_names=[_portfolio_name(p) for p in req.portfolio_ids or []],
         sorted_by=infos[req.sort_column][0], grouped_by=req.group_by,
         groups=_groups(req, companies, matching, cells, infos[req.sort_column][1]) if req.group_by else None,
@@ -373,6 +384,19 @@ def query_companies(req: QueryCompaniesRequest, who: Principal) -> QueryCompanie
         provenance=picked.envelope(req.trust_floor, as_of, missing_count=len(missing),
                                    restricted_issuers=sorted(c for c in matching[:req.limit] if companies[c].is_restricted)),
     )
+
+
+EARLY_YEAR_END = 5  # May
+
+
+def _also_that_year(req: QueryCompaniesRequest, catalog: list[MetricDef], today: date, companies: dict[str, CompanyInfo],
+                    values: dict[tuple[str, str], _Series]) -> list[OtherYear]:
+    if req.fiscal_year is None or req.company_ids is None:
+        return []
+    following = _Columns(req.model_copy(update={"fiscal_year": req.fiscal_year + 1}), catalog, today)
+    found = [(c.name, following.cell(req.columns[req.sort_column], cid, values)) for cid, c in companies.items()]
+    return [OtherYear(company=name, value=cell.value, unit=cell.unit, period_end=cell.period_end) for name, cell in found
+            if cell and cell.period_end and int(cell.period_end[5:7]) <= EARLY_YEAR_END]
 
 
 def _with_value(cells: dict[str, list[_Cell | None]], i: int) -> int:

@@ -110,6 +110,9 @@ def test_the_sentence_says_how_many_meet_a_condition_and_what_cannot_be_compared
     assert sentence("Wie viele Unternehmen haben mehr als 100 Mrd. Umsatz?", {"columns": [{"metric": "revenue", "above": 100e9}]},
                     {**above, "rows": [], "companies_matching": 0}) == (
         "**0 Unternehmen** erfüllen: Revenue über 100 Mrd. USD. 38 von 40 Unternehmen haben einen Wert und wurden verglichen.")
+    retailer = {**table([("HOME DEPOT", 7951, "2024-01-28")], scope=1), "also_that_year": [{"company": "HOME DEPOT", "value": 649, "unit": "USD million", "period_end": "2025-02-02"}]}
+    assert sentence("Home Depot revenue 2024", {"company_ids": ["h"], "fiscal_year": 2024}, retailer) == (
+        "HOME DEPOT: Revenue 7,951 USD million, fiscal year to 2024-01-28. Some companies call 2024 the year that ends early in 2025: HOME DEPOT 649 USD million (2025-02-02).")
     yen = {**table([("BMW", 153770, "2024-12-31")], scope=2), "companies_with_value": 1, "other_units": {"Toyota": "JPY million"}}
     assert sentence("Compare BMW and Toyota", {"company_ids": ["a", "b"]}, yen) == (
         "Revenue: BMW (153,770 USD million). Not compared, because the value is stored in another unit: Toyota (JPY million).")

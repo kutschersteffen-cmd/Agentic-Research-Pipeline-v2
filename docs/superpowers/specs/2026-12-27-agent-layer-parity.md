@@ -82,6 +82,7 @@ stand-ins every question goes to the router).
 | AC-34 | votes at Apple Inc. and Apple Hospitality REIT | `query_votes` with companies ["Apple"] | `matched_issuers` is `["Apple Inc."]` | unit |
 | AC-35 | our votes at one company: "Report on Use of Artificial Intelligence", "Require Independent Board Chair" (both shareholder proposals) and "Ratify Ernst & Young LLP as Auditors" | `query_votes` with category "governance" | `total_items` 2 and `not_governance_count` 1 | unit |
 | AC-36 | the demo pack | "Wie wir abgestimmt haben bei Apple, meta, alphabet und Microsoft bzgl governance issues" | 103 of 170 items against management, one line per company, "Nicht mitgezählt: 39" | golden |
+| AC-37 | HOME DEPOT with share buybacks of 7,951 for the year to 2024-01-28 and 649 for the year to 2025-02-02 | the buybacks of 2024 | both figures, each with the end of its year | unit |
 | AC-10 | the page of one company | the model asks `query_companies` without companies | every company is compared | unit |
 | AC-11 | reads with RWE 38.2 % and BASF 32.4 % | the model writes "BASF has 38.2 %", and again when asked once more | the sentence is missing; `narrative_unverified` is `[38.2]` | unit |
 | AC-22 | as AC-11 | the second answer is right | it is shown; `narrative_unverified` is `[]` | unit |

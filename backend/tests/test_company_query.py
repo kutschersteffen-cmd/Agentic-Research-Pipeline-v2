@@ -191,3 +191,11 @@ def test_a_ratio_takes_both_figures_from_one_source_and_one_currency(ask):
     both = ask([fact(A, "prov:a_sec:revenue", 200), fact(A, "prov:b_other:revenue", 100), profit], columns=margin)
     assert (both.rows[0]["Net income / Revenue, %"], len(both.rows)) == (20, 1)
     assert ask([fact(A, "prov:a_sec:revenue", 200, unit="EUR million"), profit], columns=margin).rows == []
+
+
+def test_a_year_that_ends_early_in_the_next_one_is_shown_beside_the_asked_year(ask):
+    facts = [fact(A, "prov:a_sec:revenue", 90, YEAR - 1, ends="01-28"), fact(A, "prov:a_sec:revenue", 95, YEAR, ends="02-02"), fact(B, "prov:a_sec:revenue", 70),
+             fact(B, "prov:a_sec:revenue", 80, YEAR)]
+    out = ask(facts, columns=[{"metric": "Revenue"}], company_ids=[A, B], fiscal_year=YEAR - 1)
+    assert [(o.company, o.value, o.period_end) for o in out.also_that_year] == [("Alpha", 95, f"{YEAR}-02-02")]  # B's year ends in December
+    assert ask(facts, columns=[{"metric": "Revenue"}], company_ids=[A]).also_that_year == []

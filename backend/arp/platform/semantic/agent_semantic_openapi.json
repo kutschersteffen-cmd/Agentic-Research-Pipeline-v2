@@ -3524,6 +3524,42 @@
     ],
     "title": "OntologySpec"
    },
+   "OtherYear": {
+    "properties": {
+     "company": {
+      "type": "string",
+      "title": "Company"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "period_end": {
+      "type": "string",
+      "title": "Period End"
+     }
+    },
+    "type": "object",
+    "required": [
+     "company",
+     "value",
+     "unit",
+     "period_end"
+    ],
+    "title": "OtherYear",
+    "description": "A year that ends in January to May has two names: Home Depot calls the one to February 2025 its fiscal 2024."
+   },
    "PortfolioStewardshipCoverage": {
     "properties": {
      "portfolio_id": {
@@ -3879,6 +3915,14 @@
       "type": "object",
       "title": "Other Units",
       "default": {}
+     },
+     "also_that_year": {
+      "items": {
+       "$ref": "#/components/schemas/OtherYear"
+      },
+      "type": "array",
+      "title": "Also That Year",
+      "default": []
      },
      "portfolio_names": {
       "items": {
