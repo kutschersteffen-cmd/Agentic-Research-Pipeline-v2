@@ -226,8 +226,8 @@ def _numbers(answer: str | None, steps: list[AuditStep], question: str, say: Wor
     for plain in _pieces(answer or ""):
         line, end = Line(plain, places), 0
         for text, value in checked_numbers(plain):
-            start = plain.find(text.strip(" %"), end)
-            end = max(start, end) + 1
+            here = re.compile(rf"(?<![\d.,]){re.escape(text.strip(' %'))}(?!\d)").search(plain, end)  # the 0 of "2024: 0" is not the one in 2024
+            start, end = here.span() if here else (end, end)
             found = places.find(text, value, line, start) or (say("The question", "Die Frage") if value in asked else None)
             out.append(AuditNumber(number=text.strip(), sentence=plain[:300], found=found))
     return out

@@ -107,116 +107,6 @@
     "title": "RecordSheet",
     "type": "object"
    },
-   "FigureAgain": {
-    "properties": {
-     "label": {
-      "title": "Label",
-      "type": "string"
-     },
-     "now": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Now"
-     },
-     "then": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Then"
-     }
-    },
-    "required": [
-     "label",
-     "then",
-     "now"
-    ],
-    "title": "FigureAgain",
-    "type": "object"
-   },
-   "RepeatedTrail": {
-    "properties": {
-     "at": {
-      "title": "At",
-      "type": "string"
-     },
-     "steps": {
-      "items": {
-       "$ref": "#/components/schemas/StepAgain"
-      },
-      "title": "Steps",
-      "type": "array"
-     }
-    },
-    "required": [
-     "at",
-     "steps"
-    ],
-    "title": "RepeatedTrail",
-    "type": "object"
-   },
-   "StepAgain": {
-    "properties": {
-     "changed": {
-      "default": [],
-      "items": {
-       "$ref": "#/components/schemas/FigureAgain"
-      },
-      "title": "Changed",
-      "type": "array"
-     },
-     "error": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Error"
-     },
-     "rows_now": {
-      "title": "Rows Now",
-      "type": "integer"
-     },
-     "rows_then": {
-      "title": "Rows Then",
-      "type": "integer"
-     },
-     "same": {
-      "title": "Same",
-      "type": "boolean"
-     },
-     "step": {
-      "title": "Step",
-      "type": "integer"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     }
-    },
-    "required": [
-     "step",
-     "title",
-     "same",
-     "rows_then",
-     "rows_now"
-    ],
-    "title": "StepAgain",
-    "type": "object"
-   },
    "AuditFigure": {
     "description": "A figure of a step with how it is calculated again: over the rows where column `where_column` holds `where_value`, the\nsum (or `median`, or without a `numerator` the count) of a column, divided by `denominator`, times `factor`.",
     "properties": {
@@ -455,7 +345,7 @@
      "inputs": {
       "default": [],
       "items": {
-       "$ref": "#/components/schemas/arp__agent__audit_trail__Entry"
+       "$ref": "#/components/schemas/arp__agent__audit_model__Entry"
       },
       "title": "Inputs",
       "type": "array"
@@ -650,7 +540,7 @@
      "versions": {
       "default": [],
       "items": {
-       "$ref": "#/components/schemas/arp__agent__audit_trail__Entry"
+       "$ref": "#/components/schemas/arp__agent__audit_model__Entry"
       },
       "title": "Versions",
       "type": "array"
@@ -687,7 +577,7 @@
     "title": "ReadAgain",
     "type": "object"
    },
-   "arp__agent__audit_trail__Entry": {
+   "arp__agent__audit_model__Entry": {
     "properties": {
      "label": {
       "title": "Label",
@@ -703,6 +593,116 @@
      "value"
     ],
     "title": "Entry",
+    "type": "object"
+   },
+   "FigureAgain": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "now": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Now"
+     },
+     "then": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Then"
+     }
+    },
+    "required": [
+     "label",
+     "then",
+     "now"
+    ],
+    "title": "FigureAgain",
+    "type": "object"
+   },
+   "RepeatedTrail": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/StepAgain"
+      },
+      "title": "Steps",
+      "type": "array"
+     }
+    },
+    "required": [
+     "at",
+     "steps"
+    ],
+    "title": "RepeatedTrail",
+    "type": "object"
+   },
+   "StepAgain": {
+    "properties": {
+     "changed": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/FigureAgain"
+      },
+      "title": "Changed",
+      "type": "array"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "rows_now": {
+      "title": "Rows Now",
+      "type": "integer"
+     },
+     "rows_then": {
+      "title": "Rows Then",
+      "type": "integer"
+     },
+     "same": {
+      "title": "Same",
+      "type": "boolean"
+     },
+     "step": {
+      "title": "Step",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "step",
+     "title",
+     "same",
+     "rows_then",
+     "rows_now"
+    ],
+    "title": "StepAgain",
     "type": "object"
    },
    "PresentationIn": {
@@ -3133,7 +3133,7 @@
      "later": {
       "default": [],
       "items": {
-       "$ref": "#/components/schemas/arp__agent__audit_trail__Entry"
+       "$ref": "#/components/schemas/arp__agent__audit_model__Entry"
       },
       "title": "Later",
       "type": "array"
