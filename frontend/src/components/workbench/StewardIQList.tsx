@@ -1,6 +1,6 @@
 import "../../styles/stewardMeridian.css";
 import { useQuery } from "@tanstack/react-query";
-import { Icon, PageIcon } from "../Icon";
+import { Icon, PaneIcon } from "../Icon";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { reviewKeys, reviewsApi } from "../../features/stewardiq/proxybeacon/reviews";
@@ -51,7 +51,7 @@ export function StewardIQList({ hash, search, onPick }: { hash: string; search?:
               {g.links.map(([href, label]) => href === PROXY_DESK ? (
                 <li key={href}>
                   <div className="wb-list-row">
-                    <a href={href} {...stateProps(stateOf("stewardiq", href))} aria-current={here === href && !open ? "page" : undefined}><PageIcon page={label} />{label}</a>
+                    <a href={href} {...stateProps(stateOf("stewardiq", href))} aria-current={here === href && !open ? "page" : undefined}><PaneIcon page={label} />{label}</a>
                     <button type="button" className="wb-tree-toggle" aria-label={`${open ? "Collapse" : "Expand"} Proxy Desk views`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
                       {open ? "▾" : "▸"}
                     </button>
@@ -63,7 +63,7 @@ export function StewardIQList({ hash, search, onPick }: { hash: string; search?:
                   )}
                   {open && view && <FilingsList open={new URLSearchParams(search).get("meeting")} />}
                 </li>
-              ) : <li key={href}><a href={href} {...stateProps(stateOf("stewardiq", href))} aria-current={here === href ? "page" : undefined}><PageIcon page={label} />{label}</a></li>)}
+              ) : <li key={href}><a href={href} {...stateProps(stateOf("stewardiq", href))} aria-current={here === href ? "page" : undefined}><PaneIcon page={label} />{label}</a></li>)}
             </ul>
           </div>
         ))}
