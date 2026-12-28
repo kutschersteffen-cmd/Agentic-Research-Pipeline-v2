@@ -93,6 +93,8 @@ class StoredFact:
     licence: str | None = None
     observation_id: int | None = None
     citations: tuple[dict, ...] = ()
+    fx_rate: float | None = None     # what the canonical value was converted at, when the company reports in another currency
+    reported_currency: str | None = None
 
 
 @runtime_checkable

@@ -3,6 +3,7 @@ its three routes, with the model stand-in."""
 
 from __future__ import annotations
 
+import json
 import time
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
@@ -292,13 +293,12 @@ def test_a_review_whose_job_was_given_up_reads_failed_and_the_next_post_replaces
 def test_a_running_review_with_a_live_job_reads_running_however_old(env):  # AC-63
     from sqlalchemy import create_engine, text
 
-    from arp.job_runtime.jobs import enqueue
     from arp.run_review.store import INTERRUPTED
 
     JsonDocumentRepo(env.dsn, NAMESPACE).put(RUN, {"run_id": RUN, "status": "running", "started_at": minutes_ago(16), "suggestions": []})
-    job_id = enqueue(env.dsn, "run_review", {"run_id": RUN})
-    with create_engine(env.dsn).begin() as conn:
-        conn.execute(text("UPDATE jobs SET status = 'running', lease_expires_at = now() + interval '1 minute' WHERE id = :id"), {"id": job_id})
+    with create_engine(env.dsn).begin() as conn:  # not `enqueue`: the API would start the job before it is marked as running
+        conn.execute(text("INSERT INTO jobs (kind, params, status, lease_expires_at) VALUES "
+                          "('run_review', CAST(:params AS jsonb), 'running', now() + interval '1 minute')"), {"params": json.dumps({"run_id": RUN})})
     body = env.client.get(URL).json()
     assert (body["status"], body["error"]) == ("running", None)
     assert INTERRUPTED == "The review was interrupted."

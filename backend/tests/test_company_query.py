@@ -1,4 +1,5 @@
 """`query_companies`: rankings, thresholds, margins and growth over every company in scope (spec agent-layer-parity)."""
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -109,6 +110,15 @@ def test_growth_needs_a_positive_start(ask):
     facts = [*REVENUE, fact(A, "prov:a_sec:revenue", 50, YEAR - 2), fact(B, "prov:a_sec:revenue", -5, YEAR - 2)]
     out = ask(facts, columns=[{"metric": "Revenue", "growth_years": 2}])
     assert [(r["company"], r["Revenue growth, 2 years, %"]) for r in out.rows] == [("Alpha", 100.0)]
+
+
+def test_growth_is_that_of_the_currency_the_company_reports_in(ask):
+    facts = [replace(fact(B, "prov:a_sec:revenue", value, year), fx_rate=rate, reported_currency="EUR") for value, year, rate in ((120, YEAR, 1.2), (100, YEAR - 1, 1.0))]
+    columns = [{"metric": "Revenue", "growth_years": 1}, {"metric": "Revenue"}]
+    out = ask(facts, columns=columns, company_ids=[B])
+    assert (out.rows[0]["Revenue growth, 1 year, %"], out.rows[0]["Revenue, USD million"]) == (0.0, 120.0)
+    assert [(v.company, v.column, v.value, v.unit) for v in out.as_reported] == [("Beta", "Revenue, USD million", 100.0, "EUR million")]
+    assert ask([replace(facts[0], fx_rate=None), facts[1]], columns=columns).rows[0]["Revenue growth, 1 year, %"] == pytest.approx(20)  # it changed to dollars
 
 
 def test_a_fiscal_year_is_the_year_the_period_ends_in(ask):
