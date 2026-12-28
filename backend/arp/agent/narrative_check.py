@@ -98,7 +98,7 @@ def _rounded_to(match: re.Match) -> list[float | None]:
     if scale:
         return [_SCALES[scale.lower()] * (1 if r == written else 10 ** -len(last)) for r in _readings(digits)]
     whole = re.search(r"[.,]\d{1,2}$", digits) is None and _readings(digits)[0] >= 1000
-    return [1.0 if whole else None for _ in _readings(digits)]
+    return [1.0 if whole and r >= 1000 else None for r in _readings(digits)]  # "3,120" read as 3.12 is not rounded
 
 
 class Figures:
