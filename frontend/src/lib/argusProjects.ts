@@ -3,8 +3,8 @@ import { API_BASE, downloadFile } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { MODES, OCR, PARSERS, READINGS, RERANKERS, SEARCHES } from "./argusProfiles";
 import type {
-  ArgusProfileOverrides, ArgusProfileSettings, Bond, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, FindingsBook, HeldBond, Measured, Project, ProjectMatrix,
-  ProjectPatch, ProjectReadiness, ProjectResults, ProjectSetupPatch, ProjectSource, ProjectSummary, ProjectTheme, ResolvedCompanies, ReviewRules, RunCompanyResult, RunManifest, RunPlan, RunStart, S, SchemaComparison, SchemaRef, SetupPreview,
+  ArgusProfileOverrides, ArgusProfileSettings, Bond, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, FinalCheck, FindingsBook, Gain, HeldBond, Measured, Project, ProjectMatrix,
+  ProjectPatch, ProjectReadiness, ProjectResults, ProjectSetupPatch, ProjectSource, ProjectSummary, ProjectTheme, ResolvedCompanies, ReviewRules, RunCompanyResult, RunManifest, RunPlan, RunStart, S, SchemaComparison, SchemaRef, SetupPreview, Try,
 } from "../types";
 
 // Argus projects (spec argus-projects, slice 3): teams run the standard Argus process with their own companies, settings and schema.
@@ -20,7 +20,7 @@ export interface DryRow {
   reference: { value: unknown; a_matches: boolean; b_matches: boolean } | null;
 }
 interface DryRunVariant { run_id: string; cost_usd: number; counts: { values: number; review: number; failed: number } | null; measured?: Measured | null }
-export interface DryRun { workbench_id: string; status: "running" | "done" | "failed"; variants: { A: DryRunVariant; B: DryRunVariant }; rows: DryRow[] }
+export interface DryRun { workbench_id: string; status: "running" | "done" | "failed"; variants: { A: DryRunVariant; B: DryRunVariant }; rows: DryRow[]; gain?: Gain | null }
 /** What the candidate changes; a null part keeps the project's own. */
 export type DryRunVariantBody = DryRunRequest["variant"];
 /** What a proposal's `change` carries (the generated type leaves it open): a workbench variant. */
@@ -82,6 +82,10 @@ export const projectApi = {
   findings: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/findings", at(id)).then((r) => unwrap(r) as FindingsBook),
   switchLearnedRule: (id: string, ruleId: string, active: boolean) =>
     typedApi.PUT("/api/argus/projects/{project_id}/findings/rules/{rule_id}", { params: { path: { project_id: id, rule_id: ruleId } }, body: { active } }).then((r) => unwrap(r) as FindingsBook),
+  /** Every dry run with its result, newest first. */
+  tries: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/tries", at(id)).then((r) => unwrap(r).tries as Try[]),
+  finalCheck: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/final-check", at(id)).then((r) => unwrap(r) as FinalCheck),
+  openFinalCheck: (id: string) => typedApi.POST("/api/argus/projects/{project_id}/final-check", at(id)).then((r) => unwrap(r) as FinalCheck),
   saveSetup: (id: string, body: Partial<ProjectSetupPatch>) => typedApi.PUT("/api/argus/projects/{project_id}/setup", { ...at(id), body: body as ProjectSetupPatch }).then((r) => unwrap(r) as Project),
   previewSetup: (id: string, sources: ProjectSource[]) => typedApi.POST("/api/argus/projects/{project_id}/setup/preview", { ...at(id), body: { sources } }).then((r) => unwrap(r) as SetupPreview),
   /** The companies a CSV or text file names; nothing is stored. */
@@ -128,6 +132,8 @@ export const projectKeys = {
   dryRun: (id: string, wid: string) => ["argus", "projects", id, "workbench", wid] as const,
   calibration: (id: string) => ["argus", "projects", id, "calibration"] as const,
   calibrationStatus: (id: string) => ["argus", "projects", id, "calibration-status"] as const,
+  tries: (id: string) => ["argus", "projects", id, "tries"] as const,
+  finalCheck: (id: string) => ["argus", "projects", id, "final-check"] as const,
   findings: (id: string) => ["argus", "projects", id, "findings"] as const,
   runPlan: (id: string, addon?: string) => ["argus", "projects", id, "run-plan", addon ?? ""] as const,
   runCompanies: (id: string, runId: string) => ["argus", "projects", id, "run-companies", runId] as const,

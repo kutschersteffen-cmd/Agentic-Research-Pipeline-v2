@@ -30,6 +30,7 @@ from arp.domains.argus.projects import (
     bonds,
     calibration,
     datasets,
+    final_check,
     findings,
     measure,
     readiness,
@@ -42,6 +43,7 @@ from arp.domains.argus.projects import (
     store,
     theme_views,
     themes,
+    tries,
 )
 from arp.domains.argus.projects import results as project_results
 from arp.domains.argus.projects.documents import StoredDocument, register_upload
@@ -408,6 +410,29 @@ async def put_learned_rule(
 ) -> findings.FindingsBook:
     """Turns a learned rule off or on again; it holds from the next run."""
     return await asyncio.to_thread(findings.switch, project_id, rule_id, body.active, user.user_id, settings)
+
+
+@router.get("/{project_id}/tries", dependencies=[Depends(current_user)])
+async def get_tries(project_id: str, run_store: RunStore = Depends(get_run_store), settings: Settings = Depends(settings_dep)) -> tries.Tries:
+    """Every dry run of the project with what was expected of it and what came out."""
+    return tries.Tries(tries=await asyncio.to_thread(tries.log, project_id, settings, run_store))
+
+
+@router.get("/{project_id}/final-check", dependencies=[Depends(current_user)])
+async def get_final_check(
+    project_id: str, run_store: RunStore = Depends(get_run_store), settings: Settings = Depends(settings_dep),
+) -> final_check.FinalCheck:
+    """How many checked values are set aside and what earlier openings showed."""
+    return await asyncio.to_thread(final_check.get, project_id, settings, run_store)
+
+
+@router.post("/{project_id}/final-check")
+async def open_final_check(
+    project_id: str, run_store: RunStore = Depends(get_run_store), settings: Settings = Depends(settings_dep),
+    user: Principal = Depends(require_role("analyst")),
+) -> final_check.FinalCheck:
+    """Measures the newest run on the values set aside; the opening is kept."""
+    return await asyncio.to_thread(final_check.open_check, project_id, user.user_id, settings, run_store)
 
 
 @router.get("/{project_id}/checked-values", dependencies=[Depends(current_user)])

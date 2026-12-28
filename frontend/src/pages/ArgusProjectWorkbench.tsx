@@ -5,12 +5,13 @@ import { errorDetail } from "../lib/barrier";
 import { cellText } from "../lib/argusLedger";
 import { effectiveSettings } from "../lib/argusProfiles";
 import { useAppSettings } from "../lib/appSettings";
-import { CHECK_KEYS, SETTING_ROWS, latestCalibrationQuery, projectApi, projectHref, projectKeys, projectResultsQuery, rulesChange, settingText, type DryCell, type DryRow, type DryRun, type DryRunStart, type DryRunVariantBody, type ProposalChange } from "../lib/argusProjects";
-import { allValues, foundShare, rightShare } from "../lib/accuracy";
+import { SETTING_ROWS, latestCalibrationQuery, projectApi, projectHref, projectKeys, projectResultsQuery, rulesChange, settingText, type DryCell, type DryRow, type DryRun, type DryRunStart, type DryRunVariantBody, type ProposalChange } from "../lib/argusProjects";
+import { VERDICTS, foundShare, gainText, rightShare, verdictReason } from "../lib/accuracy";
+import { changeLines } from "../features/argus/projects/changeLines";
 import { lacking, Missing } from "../features/argus/projects/Missing";
 import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { useListSearch } from "../lib/useListSearch";
-import type { ArgusProfileOverrides, DataPointSchema, Project, Proposal } from "../types";
+import type { ArgusProfileOverrides, DataPointSchema, Gain, Project, Proposal } from "../types";
 import { AlwaysReviewed, PickChips, SchemaChecks } from "./ArgusProjectRules";
 import { SettingControl } from "./ArgusProjectSettings";
 import { Icon } from "../components/Icon";
@@ -104,7 +105,7 @@ function VariantFigures({ variants }: { variants: DryRun["variants"] }) {
               <td className="mono">{variants[n].counts?.values ?? 0}</td>
               <td className="mono">{variants[n].counts?.review ?? 0}</td>
               <td className="mono">{variants[n].counts?.failed ?? 0}</td>
-              {measured && <><td className="mono">{foundShare(allValues(variants[n].measured!))}</td><td className="mono">{rightShare(allValues(variants[n].measured!))}</td></>}
+              {measured && <><td className="mono">{foundShare(variants[n].measured!.learning)}</td><td className="mono">{rightShare(variants[n].measured!.learning)}</td></>}
             </tr>
           ))}
         </tbody>
@@ -113,23 +114,15 @@ function VariantFigures({ variants }: { variants: DryRun["variants"] }) {
   );
 }
 
-/** What a proposal would change, one line per changed key or review rule. */
-function changeLines(p: Proposal, nameOf: (fieldId: string) => string): string[] {
-  const change = p.change as ProposalChange;
-  const fields = Object.entries(change.rules?.fields ?? {}).flatMap(([fid, c]) => [
-    ...Object.entries(c.check_config ?? {}).filter(([key]) => key !== "unit_texts").map(([key, v]) => `${nameOf(fid)}: ${CHECK_KEYS.find((k) => k.key === key)?.label ?? key} ${v === null ? "empty" : String(v)}`),
-    ...(c.description ? [`${nameOf(fid)}, definition: ${c.description}`] : []),
-    ...(c.extraction_instructions ? [`${nameOf(fid)}, instruction: ${c.extraction_instructions}`] : []),
-  ]);
-  const units: Record<string, string[]> = {}; // what a unit means -> the fields it means it in
-  for (const [fid, c] of Object.entries(change.rules?.fields ?? {})) {
-    for (const [text, meant] of Object.entries((c.check_config?.unit_texts ?? {}) as Record<string, string>)) (units[`"${text}" means ${meant || "the amount of one year"}`] ??= []).push(nameOf(fid));
-  }
-  const searches = Object.values(change.rules?.object_types ?? {}).flatMap((t) => (t.search_queries ? [`Search for: ${t.search_queries.join("; ")}`] : []));
-  const settings = SETTING_ROWS.flatMap((row) => (change.settings?.[row.key] == null ? [] : [`${row.label}: ${settingText(row, change.settings[row.key])}`]));
-  const rules = [...Object.entries(units).map(([what, names]) => `${what}: ${names.join(", ")}`), ...fields, ...searches, ...settings];
-  const review = change.review;
-  return review ? [...rules, `Sample of automatically accepted values ${review.sample_pct} %`, `Always reviewed: ${review.always_review_fields.map(nameOf).join(", ") || "no field"}`] : rules;
+/** Whether the candidate is really better: the checked values on which the two setups differ, and how likely luck explains them. */
+function GainResult({ gain }: { gain: Gain }) {
+  return (
+    <section aria-labelledby="aprj-wb-gain">
+      <h3 id="aprj-wb-gain" className="aprj-sub">Is it really better?</h3>
+      <p><strong>{VERDICTS[gain.verdict]}.</strong> {gainText(gain)}, of {gain.values} checked values.</p>
+      <p className="muted">{verdictReason(gain)} Values set aside for the final check are not counted.</p>
+    </section>
+  );
 }
 
 /** The candidate of a dry run that starts from a proposal of the calibration analysis, in place of the candidate's own controls. */
@@ -140,7 +133,7 @@ function ProposalCandidate({ proposal, nameOf, projectId }: { proposal: Proposal
       <p>From the analysis: <strong>{proposal.field_id ? nameOf(proposal.field_id) : "Tools"}: {proposal.sentence}</strong></p>
       <ul className="aprj-prop-change">
         {proposal.evidence.map((line, n) => <li key={n} className="muted">{line}</li>)}
-        {changeLines(proposal, nameOf).map((line) => <li key={line}>{line}</li>)}
+        {changeLines(proposal.change as ProposalChange, nameOf).map((line) => <li key={line}>{line}</li>)}
       </ul>
       <a className="aprj-prop-own" href={projectHref(projectId, "workbench")}>Use my own changes instead</a>
     </section>
@@ -323,10 +316,11 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
         <section ref={resultRef} aria-labelledby="aprj-wb-result">
           <h2 id="aprj-wb-result" className="aprj-sub">Result</h2>
           <VariantFigures variants={dry.data.variants} />
+          {dry.data.gain && <GainResult gain={dry.data.gain} />}
           <label className="aprj-only"><input type="checkbox" checked={onlyDiffs} onChange={(e) => setOnlyDiffs(e.target.checked)} /> Only rows that differ</label>
           <DryRunRows rows={dry.data.rows} onlyDiffs={onlyDiffs} />
           <div className="row-actions aprj-save">
-            {canEdit && <button type="button" className="primary-button" disabled={adopt.isPending || adopted || stale} aria-busy={adopt.isPending} onClick={() => adopt.mutate()}>Adopt candidate</button>}
+            {canEdit && <button type="button" className="primary-button" disabled={adopt.isPending || adopted || stale} aria-busy={adopt.isPending} onClick={() => adopt.mutate()}>{!dry.data.gain || dry.data.gain.verdict === "better" ? "Adopt candidate" : "Adopt anyway"}</button>}
             {stale && !adopted && <span className="muted" role="status">The candidate changed since this dry run. Run it again to adopt it.</span>}
             {adopted && <span className="muted" role="status">Adopted. The project now uses the candidate. <a href={projectHref(id, "setup")}>See Setup</a>.</span>}
             {adopt.isError && <span className="error-text" role="alert">{errorDetail(adopt.error)}</span>}

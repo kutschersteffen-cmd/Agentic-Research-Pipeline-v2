@@ -1949,6 +1949,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/final-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Final Check
+         * @description How many checked values are set aside and what earlier openings showed.
+         */
+        get: operations["get_final_check_api_argus_projects__project_id__final_check_get"];
+        put?: never;
+        /**
+         * Open Final Check
+         * @description Measures the newest run on the values set aside; the opening is kept.
+         */
+        post: operations["open_final_check_api_argus_projects__project_id__final_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/findings": {
         parameters: {
             query?: never;
@@ -2353,6 +2377,26 @@ export interface paths {
          * @description The theme's companies and schema join the project; every other version of the theme leaves.
          */
         post: operations["take_theme_api_argus_projects__project_id__themes__theme_id__take_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/tries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Tries
+         * @description Every dry run of the project with what was expected of it and what came out.
+         */
+        get: operations["get_tries_api_argus_projects__project_id__tries_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -28949,6 +28993,53 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * FinalCheck
+         * @description `GET /api/argus/projects/{id}/final-check`.
+         */
+        FinalCheck: {
+            /** Companies */
+            companies: number;
+            /**
+             * Openings
+             * @description Newest first.
+             */
+            openings: components["schemas"]["Opening"][];
+            /**
+             * Project Rev
+             * @description The present setup; an opening with another one says nothing about it.
+             */
+            project_rev: number;
+            /**
+             * Values
+             * @description Checked values set aside.
+             */
+            values: number;
+            /**
+             * Waits For
+             * @description Why it cannot be opened now; null when it can.
+             */
+            waits_for: string | null;
+        };
+        /** Opening */
+        Opening: {
+            /** Companies */
+            companies: number;
+            /** Opened At */
+            opened_at: string;
+            /** Opened By */
+            opened_by: string;
+            /** Project Rev */
+            project_rev: number;
+            result: components["schemas"]["Tally"];
+            /** Run Id */
+            run_id: string;
+            /**
+             * Values
+             * @description Set-aside values of the companies the run read.
+             */
+            values: number;
+        };
         /** ErrorCase */
         ErrorCase: {
             /** Company */
@@ -29093,6 +29184,57 @@ export interface components {
             active: boolean;
         };
         /**
+         * Gain
+         * @description The candidate against the present setup on the values learned from. Values set aside for the final check are not in it.
+         */
+        Gain: {
+            /**
+             * Chance
+             * @description How often pure luck gives a lead at least this large.
+             */
+            chance: number;
+            /**
+             * Gained
+             * @description Values only the candidate has right.
+             */
+            gained: number;
+            /**
+             * Gained Companies
+             * @description Companies with a gained value.
+             */
+            gained_companies: number;
+            /**
+             * Limit
+             * @description `chance` must not be above it.
+             */
+            limit: number;
+            /**
+             * Lost
+             * @description Values only the present setup has right.
+             */
+            lost: number;
+            /**
+             * More Sure Wrong
+             * @description How many more wrong values the candidate lets through without a person.
+             */
+            more_sure_wrong: number;
+            /**
+             * Nth
+             * @description The how manieth measured try since a change was last adopted.
+             */
+            nth: number;
+            /**
+             * Values
+             * @description Checked values of the companies both runs read.
+             */
+            values: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "better" | "maybe_chance" | "no_better" | "worse";
+        };
+        /**
          * CheckedValues
          * @description `PUT /api/argus/projects/{id}/checked-values`: replaces the whole list.
          */
@@ -29102,7 +29244,7 @@ export interface components {
         };
         /**
          * Measured
-         * @description What one run got right. `learning` and `held_out` never mix: proposals may only come from the first.
+         * @description What one run got right of the checked values learned from. Those set aside for the final check are not in it.
          */
         Measured: {
             /**
@@ -29114,19 +29256,18 @@ export interface components {
             };
             /**
              * Companies
-             * @description Companies of the run that have a checked value.
+             * @description Companies of the run that have a checked value learned from.
              */
             companies: number;
             /** Cost Usd */
             cost_usd: number;
             /**
              * Fields
-             * @description Field id -> its counts, learning and held-out values together.
+             * @description Field id -> its counts.
              */
             fields: {
                 [key: string]: components["schemas"]["Tally"];
             };
-            held_out: components["schemas"]["Tally"];
             learning: components["schemas"]["Tally"];
             /**
              * Reused Answers
@@ -29960,6 +30101,60 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * Tries
+         * @description `GET /api/argus/projects/{id}/tries`, newest first.
+         */
+        Tries: {
+            /** Tries */
+            tries: components["schemas"]["Try"][];
+        };
+        /**
+         * Try
+         * @description One dry run. `gain` is null while it runs, when it failed, and when no value of its companies was checked.
+         */
+        Try: {
+            /** Adopted At */
+            adopted_at: string | null;
+            /** Adopted By */
+            adopted_by: string | null;
+            /**
+             * Change
+             * @description The workbench variant; empty for a dry run older than the log.
+             */
+            change: {
+                [key: string]: unknown;
+            };
+            /** Companies */
+            companies: number;
+            /**
+             * Expected
+             * @description What the proposal said it would do; null for a person's own change.
+             */
+            expected: string | null;
+            /**
+             * Field Id
+             * @description Of the proposal; empty for a change of the tools.
+             */
+            field_id: string | null;
+            gain: components["schemas"]["Gain"] | null;
+            /**
+             * Kind
+             * @description Of the proposal it came from; null for a person's own change.
+             */
+            kind: string | null;
+            /** Started At */
+            started_at: string;
+            /** Started By */
+            started_by: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** Workbench Id */
+            workbench_id: string;
+        };
         /** AdoptRequest */
         AdoptRequest: {
             /**
@@ -30007,6 +30202,8 @@ export interface components {
         };
         /** DryRun */
         DryRun: {
+            /** @description Whether the candidate is better or only lucky; null until done and without a checked value. */
+            gain?: components["schemas"]["Gain"] | null;
             /**
              * Rows
              * @description Empty until status is done.
@@ -30066,7 +30263,7 @@ export interface components {
             cost_usd: number;
             /** @description Null until both runs have finished. */
             counts: components["schemas"]["Counts"] | null;
-            /** @description Against the project's checked values; left out without one. */
+            /** @description Against the checked values the project learns from; left out without one. */
             measured?: components["schemas"]["Measured"] | null;
             /** Run Id */
             run_id: string;
@@ -50384,6 +50581,68 @@ export interface operations {
             };
         };
     };
+    get_final_check_api_argus_projects__project_id__final_check_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinalCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_final_check_api_argus_projects__project_id__final_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinalCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_findings_api_argus_projects__project_id__findings_get: {
         parameters: {
             query?: never;
@@ -51077,6 +51336,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tries_api_argus_projects__project_id__tries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tries"];
                 };
             };
             /** @description Validation Error */
