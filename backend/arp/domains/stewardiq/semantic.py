@@ -247,14 +247,15 @@ class PostgresStewardshipSource:
             wanted_uuids = set(company_uuids) if company_uuids is not None else None
             wanted_keys = {k for k, v in keys.items() if wanted_uuids is not None and v in wanted_uuids}
 
-            mq = select(VoteMeetingModel)
+            # table rows, not ORM objects: every stored meeting is read (over 20,000)
+            mq = select(VoteMeetingModel.__table__)
             if dt_from is not None:
                 mq = mq.where(VoteMeetingModel.meeting_date >= dt_from)
             if dt_to is not None:
                 mq = mq.where(VoteMeetingModel.meeting_date <= dt_to)
             by_name: dict[str, list[VoteMeetingModel]] = {q: [] for q, _ in name_scopes or []}
             meetings: dict[str, VoteMeetingModel] = {}
-            stored = s.scalars(mq.order_by(VoteMeetingModel.meeting_date.desc())).all()
+            stored = s.execute(mq.order_by(VoteMeetingModel.meeting_date.desc())).all()
             registered = {str(i): n for i, n in s.execute(select(Company.id, Company.name).where(Company.id.in_({i for _, ids in name_scopes or [] for i in ids})))}
             issuers = {q: _named_issuers(stored, q, [registered[i] for i in ids if i in registered]) for q, ids in name_scopes or []}
             for m in stored:
