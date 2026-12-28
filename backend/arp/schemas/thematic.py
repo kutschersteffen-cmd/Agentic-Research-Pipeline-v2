@@ -15,9 +15,7 @@ from arp.schemas.revenue_exposure import RevenueExposureResult
 from arp.schemas.standards import ActivityStandardsMapping
 
 _MIN_APPROVED_RATIONALE_WORDS = 15
-OLD_FORMAT_MESSAGE = (
-    "core_isic_codes (ICIO) is no longer supported; run arp io migrate-exiobase --file <theme.json> to convert it"
-)
+OLD_FORMAT_MESSAGE = "core_isic_codes (ICIO) is no longer supported; give the activity's EXIOBASE sectors as core_sectors"
 
 
 class ActivityTier(StrEnum):

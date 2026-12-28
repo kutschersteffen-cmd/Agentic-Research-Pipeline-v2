@@ -726,40 +726,6 @@ def apply_decision(
         )
 
 
-def repair_edited_facts(session: Session, *, apply: bool) -> tuple[int, int]:
-    """Gives the current edited facts that a correction left as text without a canonical value the number and
-    canonical value `_corrected` now makes (S1-01), as a new version of the fact (the stored text stays in the closed
-    one). A correction whose canonical value cannot be made, or whose period is not the fact's, is left and counted.
-    Returns (facts changed, facts left); nothing is written unless `apply`."""
-    rows = session.execute(
-        select(CompanyFact, FieldObservation, ReviewDecision.edited_value)
-        .join(FieldObservation, FieldObservation.id == CompanyFact.observation_id)
-        .join(ReviewDecision, ReviewDecision.id == CompanyFact.decision_id)
-        .where(CompanyFact.status == FactStatus.EDITED, CompanyFact.valid_to.is_(None), CompanyFact.canonical_value.is_(None))
-    ).all()
-    changed = left = 0
-    for fact, obs, edited in rows:
-        edit = edited if isinstance(edited, dict) else {}
-        value, canonical_value, canonical_unit, period_end = _corrected(session, obs, fact.value, edit)
-        if canonical_value is None or period_end not in (None, fact.period_end):
-            left += 1
-            continue
-        changed += 1
-        if apply:
-            ts = _at(session, None, fact)
-            fact.valid_to = ts
-            session.flush()  # closed first: the partial unique index allows one open row
-            new = CompanyFact(
-                company_id=fact.company_id, field_id=fact.field_id, period_end=fact.period_end, basis=fact.basis, value=value,
-                canonical_value=canonical_value, canonical_unit=canonical_unit, status=fact.status, observation_id=fact.observation_id,
-                decision_id=fact.decision_id, conflicting_sources=fact.conflicting_sources, valid_from=ts,
-            )
-            session.add(new)
-            session.flush()
-            fact.superseded_by = new.id
-    return changed, left
-
-
 def queue_unqueued(session: Session, run_id: str, row: dict, *, queued_at) -> None:
     """A decision or cosign `row` on an item never queued (an auto-accepted value, a whole record):
     queues it now, linked as `queue_item` links queued ones, so the decision has an item and reaches

@@ -377,15 +377,9 @@ setting of the retired 50-industry path (`ARP_ICIO_*`, `ARP_EXIOBASE_*`,
 `ARP_IO_SOURCE`) still in the environment. Stored runs keep the numbers and
 `icio_edition` they were computed with.
 
-**Old data is migrated once.** Themes, taxonomies and link rules saved
-before the switch carry ICIO codes (`core_isic_codes`, `icio_code` link
-parts). Loading such a theme fails with a message naming the fix.
-`arp io migrate-exiobase` rewrites every taxonomy version and link rule in
-place; `--file` converts one theme file. An ICIO code becomes the EXIOBASE
-sectors `exiobase_ixi_to_icio2025.csv` maps to it. A digit-only code (an
-old hand-supplied ISIC Rev.4 code) goes through the NACE table. Five ICIO
-codes match no sector and become an empty list. Any other unknown code
-stops the command before it writes anything.
+**The old format is refused.** Themes and taxonomies saved before the switch
+carry ICIO codes (`core_isic_codes`). Loading one fails with a message that
+says to give the activity's EXIOBASE sectors as `core_sectors` instead.
 
 **Two classification steps sit around the math**, both designed to be cheap
 because they're one-time, not per-company: `core_sectors.py` maps a theme's

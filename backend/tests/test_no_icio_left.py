@@ -6,8 +6,6 @@ EXCLUDED = {"backend/arp/replication/sanity_check.py", "frontend/src/pages/Strat
 ALLOWED = {  # AC-50
     "backend/arp/schemas/thematic.py",
     "backend/arp/schemas/exposure.py",
-    "backend/arp/research/indirect_exposure/migrate/__init__.py",
-    "backend/arp/research/indirect_exposure/migrate/exiobase_ixi_to_icio2025.csv",
     "backend/arp/research/pipeline.py",
     "backend/arp/cli/io_tables.py",
     "frontend/src/api/openapi.json",  # generated: CompanyMatch.isic_code's description (from schemas/thematic.py)
@@ -39,4 +37,4 @@ def test_icio_only_in_allowed_files():
 
 def test_icio_filenames():  # AC-68
     names = {p.relative_to(ROOT).as_posix() for p in _files() if "icio" in p.name.lower()}
-    assert names == {"backend/arp/research/indirect_exposure/migrate/exiobase_ixi_to_icio2025.csv"}
+    assert names == set()

@@ -5,11 +5,11 @@ from arp.research.authority_taxonomy.consolidate import consolidate
 from arp.research.authority_taxonomy.extract import SourceExtraction, _ActivitiesDraft, extract_source
 from arp.research.indirect_exposure.core_sectors import _CoreSectorSelection
 from arp.research.indirect_exposure.factory import SAMPLE_DIR, resolve_indirect_exposure_model
-from arp.research.indirect_exposure.migrate import icio_sectors
 from arp.research.standards_mapping.gics import _GicsSelectionList
 from arp.schemas.authority_taxonomy import Definition, SectorCode, SourceCitation, Technology, Threshold, merge_key
 from arp.schemas.thematic import ActivityDefinition
 from tests.conftest import FakeLLMClient
+from tests.icio_sectors import icio_sectors
 from tests.test_authority_taxonomy_extract import _llm
 
 FIX = Path(__file__).parent / "fixtures" / "authority_taxonomy"

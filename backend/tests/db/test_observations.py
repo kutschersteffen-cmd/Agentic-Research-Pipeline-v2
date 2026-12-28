@@ -576,27 +576,6 @@ def test_correction_with_its_own_unit_and_period_is_stored(run_store, pg):
     assert _current(pg, cid) == [(FY23, 1.1, m.FactStatus.EDITED)]  # nothing left open at 2024
 
 
-def test_repair_gives_old_corrected_text_facts_a_canonical_value(run_store, pg):
-    """S1-01: a fact an earlier correction left as text without a canonical value is repaired, once."""
-    from arp.db.observations import repair_edited_facts
-
-    cid, key = _write_with_unit(run_store, pg, 1234.0)
-    record_review_decision(run_store, "r1", key, "edit", "bob", {"value": "1,100"})
-    record_cosign(run_store, "r1", key, PRINCIPAL)
-    with transaction(pg) as s:  # the fact as the old code stored it
-        f = s.scalar(select(m.CompanyFact).where(m.CompanyFact.valid_to.is_(None)))
-        f.value, f.canonical_value = "1100", None
-    with transaction(pg) as s:
-        assert repair_edited_facts(s, apply=False) == (1, 0)
-    assert _fact_row(pg, cid)[1:3] == ("1100", None)
-    with transaction(pg) as s:
-        assert repair_edited_facts(s, apply=True) == (1, 0)
-    assert _fact_row(pg, cid) == (FY24, 1100.0, 1100000.0, "tCO2e", m.FactStatus.EDITED)
-    with transaction(pg) as s:  # the text stays in the closed version, and the fact is not repaired twice
-        assert repair_edited_facts(s, apply=True) == (0, 0)
-        assert "1100" in s.scalars(select(m.CompanyFact.value).where(m.CompanyFact.valid_to.is_not(None))).all()
-
-
 def _edit(run_store, key, value, **more):
     record_review_decision(run_store, "r1", key, "edit", "bob", {"value": value, **more})
     record_cosign(run_store, "r1", key, PRINCIPAL)
