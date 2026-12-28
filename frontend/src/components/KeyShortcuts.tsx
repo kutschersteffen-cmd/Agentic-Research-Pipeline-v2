@@ -55,7 +55,7 @@ export function KeyShortcuts({ pageKeys }: { pageKeys: KeyHints }) {
             <div><dt><Keys keys={["⌘K"]} /></dt><dd>Search or jump to a screen</dd></div>
             {G_KEYS.map(([k, , name]) => <div key={k}><dt><Keys keys={["G", k.toUpperCase()]} /></dt><dd>Go to {name}</dd></div>)}
             <div><dt><Keys keys={["J", "K"]} /></dt><dd>Move down and up a list</dd></div>
-            <div><dt><Keys keys={ASK_KEY[0]} /></dt><dd>Ask ARP</dd></div>
+            <div><dt><Keys keys={ASK_KEY[0]} /></dt><dd>Agent ARP beside the page</dd></div>
             {own.map(([keys, does]) => <div key={does}><dt><Keys keys={keys} /></dt><dd>{does[0].toUpperCase() + does.slice(1)}</dd></div>)}
           </dl>
         </Modal>

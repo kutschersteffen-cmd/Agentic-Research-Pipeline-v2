@@ -53,7 +53,7 @@ describe("the colour of a link", () => {
   });
 
   it("stands on the workspace in the rail and leaves its name as it is", () => {
-    render(<Rail hash="#/home" inbox={2} stateOf={(id) => (id === "argus" ? { waiting: 2, running: 0 } : none)} onSearch={() => {}} panelShown onPanel={() => {}} />);
+    render(<Rail hash="#/home" inbox={2} stateOf={(id) => (id === "argus" ? { waiting: 2, running: 0 } : none)} panelShown onPanel={() => {}} />);
     const argus = screen.getByRole("link", { name: "Argus View" });
     expect([argus.dataset.state, argus.title]).toEqual(["waiting", "2 waiting for you"]);
     expect(screen.getByRole("link", { name: "Data Hub" }).dataset.state).toBeUndefined();

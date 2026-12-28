@@ -20,17 +20,17 @@ HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute
 vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
 
 const rail = (hash: string, inbox: number | null = null, onPanel = () => {}, phone = false) =>
-  render(<Rail hash={hash} inbox={inbox} onSearch={() => {}} onAsk={() => {}} panelShown onPanel={onPanel} onToggleLeft={() => {}} phone={phone} />);
+  render(<Rail hash={hash} inbox={inbox} panelShown onPanel={onPanel} onToggleLeft={() => {}} phone={phone} />);
 
 describe("the rail (AC-1, AC-2, AC-9)", () => {
   it("holds only the workspaces, each with its name, and More with everything else", () => {
     rail("#/argus");
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link").map((a) => a.textContent || a.getAttribute("aria-label"))).toEqual(["ARP home", "Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent || a.getAttribute("aria-label"))).toEqual(["ARP", "Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
     expect(within(nav).getAllByRole("button").map((b) => b.textContent)).toEqual(["More"]);
     const list = openMore();
     expect(within(list).getAllByRole("link").map((a) => a.textContent)).toEqual(["Home", "Inbox", "Companies", "Portfolios", "Agent ARP"]);
-    expect(within(list).getAllByRole("button").map((b) => b.textContent)).toEqual(["Search", "Ask ARP", "Theme", "Account", "Workspace pane", "Panel"]);
+    expect(within(list).getAllByRole("button").map((b) => b.textContent)).toEqual(["Theme", "Account", "Workspace pane", "Panel"]);
   });
 
   it("More closes on a choice, on Escape and on a press beside it, and gets the focus back", () => {
@@ -72,12 +72,22 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
     expect(screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page")).toEqual([]);
   });
 
+  it("has the panel's switch in the menu of a phone, which has no keys for it", () => {
+    const onPanel = vi.fn();
+    rail("#/home", null, onPanel, true);
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Panel" }));
+    expect(onPanel).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("group", { name: "All areas" })).toBeNull();
+  });
+
   it("draws the logo as the flat Orb mark", () => {
     rail("#/home");
     const link = screen.getByRole("link", { name: "ARP home" });
     const svg = link.querySelector("svg")!;
     expect([svg.getAttribute("width"), svg.getAttribute("height")]).toEqual(["16", "16"]);
     expect(svg.getAttribute("class")).toBe("arp-mark");
+    expect(link.textContent).toBe("ARP");
   });
 
   it("shows the Inbox count from 1 up, on More and in its list, and whether the panel is open", () => {
@@ -106,13 +116,13 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
   it("Menu holds every area the phone bar does not show, and closes on Escape and on a choice", () => {
     rail("#/argus", null, () => {}, true);
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("aria-label"))).toEqual(["Home", "Inbox"]);
-    expect(within(nav).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Menu", "Search", "Account", "Workspace pane", "Ask ARP"]);
+    expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("aria-label"))).toEqual(["Home", "Inbox", "Agent ARP"]);
+    expect(within(nav).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Menu", "Account", "Workspace pane"]);
     const button = screen.getByRole("button", { name: "Menu" });
     expect(button.getAttribute("data-here")).toBe("true"); // the page on screen is one of them
     fireEvent.click(button);
     const menu = () => screen.queryByRole("group", { name: "All areas" });
-    expect(within(menu()!).getAllByRole("link").map((a) => a.textContent)).toEqual(["Companies", "Portfolios", "Agent ARP", "Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
+    expect(within(menu()!).getAllByRole("link").map((a) => a.textContent)).toEqual(["Companies", "Portfolios", "Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(menu()).toBeNull();
     expect(document.activeElement).toBe(button);

@@ -13,9 +13,6 @@ export type RailProps = {
   inbox: number | null;
   /** What waits and runs in a workspace, for the dot on its icon. */
   stateOf?: (id: WorkspaceId) => WorkspaceState;
-  onSearch: () => void;
-  onAsk?: () => void;
-  askShown?: boolean;
   panelShown: boolean;
   onPanel: () => void;
   leftShown?: boolean;

@@ -401,7 +401,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     <div className="page agent-page ag-page">
       <ScreenHead title={title} aside={(phone && onList) || !panelShown ? (
         <>
-          {phone && onList && <button type="button" className="secondary" onClick={onList}>Chats</button>}
+          {phone && onList && <button type="button" className="secondary" onClick={onList}>Chats and search</button>}
           {!panelShown && <button type="button" className="secondary" data-opens-panel="" onClick={() => showPanel()}>Steps and sources</button>}
         </>
       ) : undefined} />

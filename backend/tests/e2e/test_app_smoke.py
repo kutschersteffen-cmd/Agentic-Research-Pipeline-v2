@@ -157,7 +157,7 @@ def test_phone_rail_is_one_row_at_360(page):
     page.route("**/api/inbox", _long_badge)
     _open(page, "/#/stewardiq", 360, 800)
     assert page.locator("nav.wb-rail").bounding_box()["height"] == 56
-    assert page.get_by_role("button", name="Search").bounding_box()["height"] >= 44
+    assert page.get_by_role("link", name="Agent ARP").bounding_box()["height"] >= 44
     assert page.get_by_role("link", name="Inbox").inner_text() == "100"
     assert page.evaluate("() => document.documentElement.scrollWidth") == 360
 
