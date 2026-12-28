@@ -47,7 +47,7 @@ def value(v, effects):
             wc_before = wc
         else:
             after_tax = income - tax
-            back = after_tax * v["terminal_growth_pct"] / (v["terminal_return_on_new_capital_pct"] or wacc) + capex_extra
+            back = max(after_tax, 0) * v["terminal_growth_pct"] / (v["terminal_return_on_new_capital_pct"] or wacc) + capex_extra
             total += (after_tax - back) / ((wacc - v["terminal_growth_pct"]) / 100) * factor
     return total
 
