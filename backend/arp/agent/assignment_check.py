@@ -72,7 +72,7 @@ def recommends(text: str, company: str = "") -> bool:
     """Whether the sentence tells the reader to buy, sell or hold, or calls the share cheap or dear. "Buy Nucor" means its share."""
     if name := re.sub(r"^the\s+", "", company, flags=re.IGNORECASE):
         short = name.split()[0]
-        names = [name] if short.casefold() in _COMMON else [name, short]
+        names = [name, name.title()] if short.casefold() in _COMMON else [name, name.title(), short, short.title()]  # the SEC writes NUCOR CORP
         text = re.sub(rf"\b(?:{'|'.join(map(re.escape, names))})(?!\w)", "the stock", text)
     return _RECOMMENDS.search(text) is not None
 

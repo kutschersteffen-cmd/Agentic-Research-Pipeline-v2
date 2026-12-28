@@ -238,7 +238,7 @@ def test_what_a_company_does_is_no_advice(text):
 
 @pytest.mark.parametrize("company, text, advice", [
     ("The Boeing Company", "The company says we must sell the unit to cut debt.", False), ("The Boeing Company", "We should sell Boeing.", True),
-    ("General Motors Company", "We must sell general parts.", False), ("American Express Company", "We would buy American Express Company.", True)])
+    ("NUCOR CORP", "We would buy Nucor.", True), ("General Motors Company", "We must sell general parts.", False), ("American Express Company", "We would buy American Express Company.", True)])
 def test_a_company_name_means_its_share(company, text, advice):
     assert recommends(text, company) is advice
 
