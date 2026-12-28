@@ -18,7 +18,7 @@ from arp.core.auth import Principal
 from arp.core.fiscal_year import fiscal_year_of
 from arp.core.gics import sector_name
 from arp.core.regions import country_name
-from arp.platform.semantic import registry
+from arp.platform.semantic import registry, working
 from arp.platform.semantic.metrics import MetricDef, metrics_named
 from arp.platform.semantic.ports import CompanyInfo, StoredFact
 from arp.platform.semantic.query_engine import (
@@ -150,6 +150,7 @@ class _Cell:
     value: float
     unit: str | None
     period_end: str | None
+    facts: tuple[StoredFact, ...] = ()  # what it was calculated from: the value, then the divisor or the earlier value
 
 
 # one company's annual values of one metric, from one source: period end (None: undated) -> fact
@@ -240,12 +241,12 @@ class _Columns:
             return None
         value = _amount(now)
         if growth_years is None:
-            return _Cell(value, now.canonical_unit or now.unit, now.period_end)
+            return _Cell(value, now.canonical_unit or now.unit, now.period_end, (now,))
         base = _of_year(series, fiscal_year_of(now.period_end) - growth_years) if now.period_end else None
         start = _amount(base) if base else None
         if not start or start < 0:  # growth from nothing or from a loss has no meaning
             return None
-        return _Cell((value / start - 1) * 100, "%", now.period_end)
+        return _Cell((value / start - 1) * 100, "%", now.period_end, (now, base))
 
     def _ratio(self, series: _Series, divisor: str, cid: str, values: dict[tuple[str, str], _Series], one_source: bool) -> _Cell | None:
         for stored in self.sources[divisor]:
@@ -258,7 +259,8 @@ class _Columns:
             same = units[0] == units[1]
             if not same and all(_CURRENCY.match(u or "") for u in units):  # EUR over USD is no margin
                 continue
-            return _Cell(_amount(top) / below * (100 if same else 1), "%" if same else f"{units[0]} / {units[1]}", top.period_end)
+            return _Cell(_amount(top) / below * (100 if same else 1), "%" if same else f"{units[0]} / {units[1]}", top.period_end,
+                         (top, other[top.period_end]))
         return None
 
 
@@ -372,6 +374,8 @@ def query_companies(req: QueryCompaniesRequest, who: Principal) -> QueryCompanie
     sign = -1 if req.order == "desc" else 1
     matching.sort(key=lambda cid: (sign * cells[cid][req.sort_column].value, companies[cid].name))
 
+    if working.recording():
+        working.note(_working(req, cols, companies, matching, cells, infos))
     missing = sorted(companies[cid].name for cid, row in cells.items()
                      if row[req.sort_column] is None and companies[cid].name not in other_units)
     return QueryCompaniesResponse(
@@ -389,6 +393,42 @@ def query_companies(req: QueryCompaniesRequest, who: Principal) -> QueryCompanie
         provenance=picked.envelope(req.trust_floor, as_of, missing_count=len(missing),
                                    restricted_issuers=sorted(c for c in matching[:req.limit] if companies[c].is_restricted)),
     )
+
+
+def _working(req: QueryCompaniesRequest, cols: _Columns, companies: dict[str, CompanyInfo], matching: list[str],
+             cells: dict[str, list[_Cell | None]], infos: list[tuple[str, str | None]]) -> working.Working:
+    """Every company of the ranking with the stored values behind its figures, for the audit trail."""
+    columns, formulas = ["rank", "company", "group"], []
+    for i, (col, (key, _)) in enumerate(zip(req.columns, infos, strict=True), 1):
+        inputs = [f"{side} {i}" for side in ("value", "divisor" if col.divided_by else "earlier value")[: 1 + bool(col.divided_by or col.growth_years)]]
+        columns += [f"{name}{part}" for name in inputs for part in ("", " unit", " period", " source", " trust")]
+        columns.append(key)
+        if col.divided_by or col.growth_years:
+            share = infos[i - 1][1] == "%"
+            formulas.append(working.RowFormula(key, "growth" if col.growth_years else "share" if share else "ratio", *inputs))
+    canonical = sector_name if req.group_by == "sector" else country_name
+
+    def row(rank: int, cid: str) -> list[Any]:
+        name = getattr(companies[cid], req.group_by) if req.group_by else None
+        out: list[Any] = [rank, companies[cid].name, canonical(name) if name else NO_GROUP if req.group_by else None]
+        for col, cell in zip(req.columns, cells[cid], strict=True):
+            for n in range(1 + bool(col.divided_by or col.growth_years)):
+                sf = cell.facts[n] if cell and len(cell.facts) > n else None
+                out += [_amount(sf), sf.canonical_unit or sf.unit, sf.period_end, sf.source, str(sf.tier)] if sf else [None] * 5
+            out.append(cell.value if cell else None)
+        return out
+
+    key, unit = infos[req.sort_column]
+    values = [cells[cid][req.sort_column].value for cid in matching]
+    figures = [working.Figure("median", _median(values), key, median=True)] if len(values) > 1 else []
+    if len(values) > 1 and (total := _total(values, unit)) is not None:
+        figures.append(working.Figure("total", total, key))
+    if req.group_by:
+        figures += [f for g in _groups(req, companies, matching, cells, unit) for f in (
+            working.Figure(f"{g.key}: median", g.median, key, where=("group", g.key), median=True),
+            *([working.Figure(f"{g.key}: total", g.total, key, where=("group", g.key))] if g.total is not None else []))]
+    return working.Working("compare_companies", columns, [row(n, cid) for n, cid in enumerate(matching, 1)], figures, formulas,
+                           {"metric": cols.key(req.columns[req.sort_column]), "in_scope": len(companies), "matching": len(matching), "order": req.order})
 
 
 EARLY_YEAR_END = 5  # May

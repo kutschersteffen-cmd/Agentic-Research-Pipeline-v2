@@ -192,13 +192,31 @@ def expected(reason: str, published: list[str | None]) -> list[str]:
     return list(dict.fromkeys(SECTIONS[s]["expects"] for sections in _REASONS[reason].values() for s in sections if s in named and s in SECTIONS))
 
 
-def recorded_guidelines(reason: str | None) -> tuple[Guideline, ...]:
-    """The guidelines a published reason names, in its order, each once; `section` is the number as published."""
-    found: dict[str, Guideline] = {}
+def _entries(reason: str | None) -> list[tuple[str, dict[str, str]]]:
+    """`(section as published, its entry)` for every section a published reason names, in its order."""
+    found = []
     for section, words in _SECTION_RE.findall(reason or ""):
         today = _ISSUE_SECTIONS.get(section, section) if _SHARE_ISSUE.search(words) else section
         if entry := _known(today):
-            found.setdefault(entry["id"], Guideline(entry["id"], section, entry["expects"]))
+            found.append((section, entry))
+    return found
+
+
+_FIRST_SECTION: dict[str, str] = {}  # what we expect -> the first section that says it: 1.1.11 and 1.1.11.a are one reason
+for _section, _entry in SECTIONS.items():
+    _FIRST_SECTION.setdefault(_entry["expects"], _section)
+
+
+def named_sections(reason: str | None) -> set[str]:
+    """The different things a published reason holds against the item, each as the first section of our guidelines for it."""
+    return {_FIRST_SECTION[entry["expects"]] for _, entry in _entries(reason)}
+
+
+def recorded_guidelines(reason: str | None) -> tuple[Guideline, ...]:
+    """The guidelines a published reason names, in its order, each once; `section` is the number as published."""
+    found: dict[str, Guideline] = {}
+    for section, entry in _entries(reason):
+        found.setdefault(entry["id"], Guideline(entry["id"], section, entry["expects"]))
     return tuple(found.values())
 
 
@@ -224,4 +242,4 @@ def catalogue() -> list[dict[str, str]]:
     return [{"id": i, "name": name, "expects": text} for i, (name, text) in sorted(GUIDELINES.items())]
 
 
-__all__ = ["FILING_SOURCE", "GUIDELINES", "SECTIONS", "TOPICS", "Guideline", "Labels", "area", "catalogue", "issue", "is_governance_proposal", "label", "pillar", "recorded_guidelines", "topic", "vote_subject"]
+__all__ = ["FILING_SOURCE", "GUIDELINES", "SECTIONS", "TOPICS", "Guideline", "Labels", "area", "catalogue", "issue", "is_governance_proposal", "label", "named_sections", "pillar", "recorded_guidelines", "topic", "vote_subject"]

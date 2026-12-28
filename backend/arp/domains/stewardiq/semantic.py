@@ -41,7 +41,15 @@ from arp.db.session import transaction
 from arp.domains.data_hub.public import stw_company_uuid
 from arp.domains.stewardiq.reporting.layer_a import VIEWS, _cell, complete_from_rule, is_held
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
-from arp.domains.stewardiq.vote_labels import expected, is_governance_proposal, reason_parts, vote_subject
+from arp.domains.stewardiq.vote_labels import (
+    SECTIONS,
+    expected,
+    is_governance_proposal,
+    named_sections,
+    reason_parts,
+    vote_subject,
+)
+from arp.platform.semantic import working
 from arp.stewardship.npx_load import SOURCE as FILING_SOURCE
 
 OPEN_ENGAGEMENT = ("open", "stalled")
@@ -301,11 +309,14 @@ class PostgresStewardshipSource:
             if _is_governance(category):
                 about = [r for r in matched if not _other_matter(r, meetings[r["meeting_id"]].source)]
                 matched, left_out = about, len(matched) - len(about)
-            given = None
+            given, looked_at = None, matched
+            published = {i: decs[-1].rationale for i, decs in decisions.items()}
+            reasons = _reasons_named(matched, published)
             if reason:
-                published = {i: decs[-1].rationale for i, decs in decisions.items()}
                 matched, given = _with_reason(matched, published, reason)
-        summary = {**_summarize_votes(matched), "not_governance_count": left_out, "reason": given}
+        if working.recording():
+            working.note(_votes_working(looked_at, published, matched, given))
+        summary = {**_summarize_votes(matched), "not_governance_count": left_out, "reason": given, "reasons": reasons}
         return {
             "summary": summary,
             "total_matching": len(matched),
@@ -609,6 +620,26 @@ def _with_reason(rows: list[dict[str, Any]], published: dict[str, str | None], r
     }
 
 
+def _reasons_named(rows: list[dict[str, Any]], published: dict[str, str | None]) -> dict[str, Any] | None:
+    """How often each thing our guidelines ask for was a published reason for a vote against management, how often it was the only one, and
+    both per company; the most frequent first. A vote can name several. None when the read covers too many companies."""
+    against = [r for r in rows if r["against_management"]]
+    if not against or len({_company_name(r) for r in rows}) > SUBJECT_COMPANIES:
+        return None
+    found: dict[str, dict[str, Any]] = {}
+    unnamed = 0
+    for r in against:
+        named = named_sections(published.get(r["item_id"]))
+        unnamed += bool(published.get(r["item_id"])) and not named
+        for section in named:
+            entry = found.setdefault(section, {"section": section, "expects": SECTIONS[section]["expects"], "votes": 0, "alone": 0, "companies": Counter()})
+            entry["votes"] += 1
+            entry["alone"] += len(named) == 1
+            entry["companies"][_company_name(r)] += 1
+    return {"against_management": len(against), "without_published_reason": sum(not published.get(r["item_id"]) for r in against), "without_section": unnamed,
+            "companies": sorted({_company_name(r) for r in rows}), "rows": sorted(found.values(), key=lambda e: (-e["votes"], -e["alone"], e["section"]))}
+
+
 def _named(rows: list[dict[str, Any]], parts: dict[str, list[str]]) -> dict[str, Any]:
     """Who the reason was given for, by meeting, and which parts of it."""
     who: defaultdict[str, list[str]] = defaultdict(list)
@@ -625,6 +656,28 @@ def _company_name(row: dict[str, Any]) -> str:
 
 def _subject(row: dict[str, Any]) -> str:
     return vote_subject(row.get("description"), row.get("categories") or [], row.get("proponent"))
+
+
+def _votes_working(rows: list[dict[str, Any]], published: dict[str, str | None], found: list[dict[str, Any]], given: dict[str, Any] | None) -> working.Working:
+    """Every vote that was counted, for the audit trail: with a named reason those on the same subjects, else all that matched."""
+    names = {r["item_id"] for r in found}
+    if given:
+        rows = [r for r in rows if _subject(r) in given["subjects"]]
+    columns = ["group", "year", "meeting_date", "meeting_type", "item", "proposal", "subject", "management", "vote", "against_management",
+               *(["with_reason", "names_reason"] if given else []), "rationale", "item_id"]
+    body = []
+    for r in rows:
+        against, why = bool(r["against_management"]), (published.get(r["item_id"]) or "").strip()
+        body.append([_company_name(r), (r["meeting_date"] or "")[:4], (r["meeting_date"] or "")[:10], r["meeting_type"], r["item_number"], r["description"],
+                     _subject(r), r["management_recommendation"], r["vote"], int(against),
+                     *([int(against and bool(why)), int(r["item_id"] in names)] if given else []), why if len(why) <= 2000 else why[:2000] + "…", r["item_id"]])
+    counted = given or {"votes": len(rows), "against_management": sum(bool(r["against_management"]) for r in rows)}
+    keys = [("votes", None), ("against_management", "against_management"), *([("with_published_reason", "with_reason"), ("items", "names_reason")] if given else [])]
+    figures = [working.Figure(key, counted[key], column) for key, column in keys]
+    if given:
+        figures += [working.Figure(f"{c['company']}: {key}", c[key], column, where=("group", c["company"])) for c in given["companies"] for key, column in keys]
+        figures += [working.Figure(f"{year}: {key}", c[key], column, where=("year", year)) for year, c in given["by_year"].items() for key, column in keys]
+    return working.Working("count_votes", columns, body, figures, facts={"reason": (given or {}).get("reason")})
 
 
 def _summarize_votes(rows: list[dict[str, Any]]) -> dict[str, Any]:

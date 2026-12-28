@@ -22,7 +22,8 @@ from arp.core.auth import Principal
 from arp.core.company_names import NameFit, alias_isin, best_fits, fit
 from arp.core.gics import sector_name
 from arp.core.regions import country_name
-from arp.platform.semantic import registry
+from arp.platform.semantic import registry, working
+from arp.platform.semantic.holdings_working import Lookup, working_of
 from arp.platform.semantic.metrics import (
     AggregationPolicy,
     InvalidAggregationError,
@@ -1011,6 +1012,18 @@ def _largest(groups: list[AggregateGroup], n: int) -> list[AggregateGroup]:
     return sorted(named, key=lambda g: -(g.value or 0))[:n]
 
 
+def _note_working(agg: AggregationPolicy, metric: MetricDef, scope: _Scope, res: _Result, groups: list[AggregateGroup] | None, group_by: str | None,
+                  totals: dict[str, float], scope_total: float) -> None:
+    """The holdings and company values behind the figures, for the audit trail."""
+    held = scope.holdings
+    look = Lookup(lambda m: _values_for(m, held, scope), lambda sf, unit: _amount(sf, unit, set()), _number, lambda i: _metric(i, scope.catalog),
+                  lambda: scope.financed_emissions(held)["inputs"])
+    noted = working_of(agg, metric, held, look, res.value, groups, group_by,
+                       lambda key: totals.get(key, 0.0) if key is not None and group_by == "portfolio_id" else scope_total, UNRESOLVED_GROUP)
+    if noted:
+        working.note(noted)
+
+
 def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> AggregateHoldingsResponse:
     if HOLDINGS_GRANT not in principal.roles:
         raise SemanticAccessError(f"Requires role '{HOLDINGS_GRANT}'")
@@ -1059,6 +1072,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     if groups and req.group_by and req.include_names:
         labels = _group_labels(req.group_by, [g.key for g in groups])
         groups = [g.model_copy(update={"label": labels.get(g.key)}) for g in groups]
+    if working.recording():
+        _note_working(agg, metric, scope, res, groups, req.group_by, totals, scope_total)
     return AggregateHoldingsResponse(
         metric_id=metric.field_id, aggregation=agg.value, value=res.value, numerator_count=res.numerator_count,
         denominator_count=res.denominator_count, groups=groups,

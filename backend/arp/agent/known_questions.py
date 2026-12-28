@@ -16,6 +16,7 @@ from arp.core.company_names import NameFit, alias_isin, fit, is_ordinary, words
 from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import MetricDef, merge_catalog, provider_figures
 
+KNOWN_REASON = "A common question, answered from the stored data without a model."
 MAX_COMPANY_WORDS = 7
 MAX_VOTE_COMPANIES = 10  # as many as `query_votes` takes
 _YEAR = r"(?:(?: in| for| im jahr| im geschaeftsjahr| fuer)?(?: fy)? ?(?P<year>(?<!\d)20\d\d))?"
@@ -160,8 +161,7 @@ def _company(name: str, question: str, sure: NameFit = NameFit.REGISTERED_SHARE)
 
 
 def _read(question: str, capability: str, args: dict[str, Any]) -> TurnRouting:
-    return TurnRouting(route="read", capability=capability, args=args, standalone_question=question,
-                       reason="A common question, answered from the stored data without a model.")
+    return TurnRouting(route="read", capability=capability, args=args, standalone_question=question, reason=KNOWN_REASON)
 
 
 def route(question: str, portfolios: Sequence[tuple[str, str]]) -> TurnRouting | None:

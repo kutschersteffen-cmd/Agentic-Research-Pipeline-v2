@@ -4,9 +4,11 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any
 
+from arp.agent.vote_reason_names import name as reason_name
 from arp.agent.vote_summary import language
 
 PROPOSALS_IN_TEXT = 4
+REASONS_SHOWN = 15
 _SUBJECTS = {  # as `vote_labels.vote_subject` names them, in the order of the text
     "elections": ("Wahl der Direktoren", "director elections"), "pay": ("Vergütung", "pay"), "auditor": ("Abschlussprüfer", "auditor"),
     "capital": ("Kapital", "capital"), "shareholder_proposals": ("Aktionärsanträge", "shareholder proposals"), "other": ("Sonstiges", "other"),
@@ -117,12 +119,47 @@ def _markdown(table: dict[str, Any], of: str) -> str:
 
 
 def report(question: str, result: dict[str, Any]) -> dict[str, Any] | None:
-    """The language and the charts of an answer about one reason, for the chat and the files."""
-    given = result["summary"].get("reason")
-    if not given or not given["against_management"]:
+    """The language, the charts and the companies of an answer about votes, for the chat and the files. The chat shows the
+    Proxy Desk's own view of each of these companies below the answer."""
+    summary, german = result["summary"], language(question) == "German"
+    given = summary.get("reason")
+    charts = [t for t in _tables(given, german) if len(t["rows"]) > 1] if given and given["against_management"] else []
+    if reasons := _reasons_table(summary, german):
+        charts.append(reasons)
+    if not charts:
         return None
-    german = language(question) == "German"
-    return {"language": "de" if german else "en", "charts": [t for t in _tables(given, german) if len(t["rows"]) > 1]}
+    return {"language": "de" if german else "en", "charts": charts, "companies": (summary.get("reasons") or {}).get("companies") or []}
+
+
+def _reasons_table(summary: dict[str, Any], german: bool) -> dict[str, Any] | None:
+    """Every reason with how many votes against name it, how many name nothing else, and both by company in the columns after."""
+    named = summary.get("reasons")
+    if not named or not named["rows"]:
+        return None
+    companies = named["companies"] if len(named["companies"]) > 1 else []
+    rows = [[reason_name(r["section"], german), r["votes"], r["alone"], *(r["companies"].get(c, 0) for c in companies)] for r in named["rows"][:REASONS_SHOWN]]
+    return {"heading": "Gründe der Gegenstimmen" if german else "Reasons for votes against", "kind": "bar",
+            "columns": [*(("Grund", "Stimmen", "Einziger Grund") if german else ("Reason", "Votes", "Only reason")), *companies], "rows": rows, "plotted": [1, 2]}
+
+
+def _reasons_section(summary: dict[str, Any], german: bool) -> list[str]:
+    """How often each reason led to a vote against, as a table under its own heading, and what the counts leave out."""
+    if (table := _reasons_table(summary, german)) is None:
+        return []
+    named = summary["reasons"]
+    more, unsaid, unclear = len(named["rows"]) - REASONS_SHOWN, named["without_published_reason"], named["without_section"]
+    if german:
+        note = [f"Gezählt sind alle {named['against_management']} Stimmen gegen das Management in dieser Auswahl. Eine Stimme kann mehrere Gründe nennen."]
+        note += [f"Ohne gespeicherten Grund: {unsaid}."] if unsaid else []
+        note += [f"Mit einem Grund, der keine unserer Regeln nennt: {unclear}."] if unclear else []
+        note += [f"{more} seltenere Gründe sind nicht gezeigt."] if more > 0 else []
+    else:
+        note = [f"All {named['against_management']} votes against management in this selection are counted. A vote can name several reasons."]
+        note += [f"No stored reason: {unsaid}."] if unsaid else []
+        note += [f"A reason that names none of our rules: {unclear}."] if unclear else []
+        note += [f"{more} rarer reasons are not shown."] if more > 0 else []
+    lines = [table["columns"], ["---"] * len(table["columns"]), *table["rows"]]
+    return [f"## {table['heading']}", "\n".join(f"| {' | '.join(map(str, row))} |" for row in lines), " ".join(note)]
 
 
 def _concerned(company: dict[str, Any], german: bool) -> str:
@@ -187,6 +224,7 @@ def sentence(question: str, result: dict[str, Any]) -> str | None:
         return None
     else:
         parts = [_headline(result, german), "\n".join(_companies(summary, german)), _supported(summary, german)]
+    parts += _reasons_section(summary, german)
     if absent := [c["query"] for c in (result.get("scope") or {}).get("companies") or [] if not c["meetings"]]:
         parts.append(("Keine Stimmen gefunden für: " if german else "No votes found for: ") + ", ".join(absent) + ".")
     if n := summary.get("not_governance_count"):

@@ -13,8 +13,8 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import PurePath
 
+from arp.agent import audit_trail, turn_run
 from arp.agent import router as agent_turns
-from arp.agent import turn_run
 from arp.agent.explorations import ExplorationStore
 from arp.agent.presentation.gather import PresentationIn, gather
 from arp.agent.presentation.sources import load_source
@@ -466,9 +466,20 @@ async def agent_turn(params: dict) -> None:
         kept = agent_turns.TurnStore(dsn).finish(params["turn_id"], outcome)
         if not kept:
             _drop_stopped(outcome, dsn, principal.user_id)
+        elif outcome.get("exploration_id"):
+            _keep_audit_trail(params, dsn, settings, principal)
     except Exception as exc:
         agent_turns.TurnStore(require_dsn(get_settings())).finish(params["turn_id"], agent_turns.failed(f"the turn failed: {exc}"))
         raise
+
+
+def _keep_audit_trail(params: dict, dsn: str, settings: Settings, principal: Principal) -> None:
+    """The trail of a calculation: its code, the data it read and its result."""
+    turn = agent_turns.TurnStore(dsn).get(params["turn_id"], principal.user_id)
+    exploration = ExplorationStore(dsn).get(turn["exploration_id"]) if turn else None
+    if exploration:
+        audit_trail.keep(dsn, turn, [], user_id=principal.user_id, context=turn["context"], trust_floor="accepted", model=exploration["model"] or settings.agent_router_model,
+                         code_turns=audit_trail.code_turns(exploration, dsn), asked_at=turn["created_at"])
 
 
 def agent_turn_gave_up(params: dict, error: str) -> None:

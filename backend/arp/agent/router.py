@@ -280,7 +280,7 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
         first = exc.errors()[0]
         return wrong_call(f"{cap.id}: {'.'.join(str(p) for p in first['loc'])}: {first['msg']}")
     try:
-        return {"status": "done", "result": cap.handler(req, who)}
+        return {"status": "done", "result": cap.handler(req, who), "args": args}
     except (UnknownMetricError, InvalidAggregationError) as exc:
         return wrong_call(shown_ids(str(exc)) + similar_metrics_suffix(str(exc)))
     except READ_ERRORS as exc:
