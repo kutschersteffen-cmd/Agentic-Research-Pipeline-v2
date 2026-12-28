@@ -5,11 +5,13 @@ import io
 import json
 from contextlib import nullcontext
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
+from arp.agent.answer_files import MEDIA, render_answer
 from arp.api.auth import require_role
 from arp.api.deps import get_run_store, settings_dep
 from arp.config import Settings
@@ -224,6 +226,11 @@ def diff_theme_runs(run_id_a: str, run_id_b: str, run_store: RunStore = Depends(
 
 @router.get("/{run_id}/export.csv")
 def export_run_csv(run_id: str, run_store: RunStore = Depends(get_run_store)) -> StreamingResponse:
+    text = _run_csv(run_id, run_store)
+    return StreamingResponse(iter([text]), media_type="text/csv", headers={"Content-Disposition": f"attachment; filename={run_id}.csv"})
+
+
+def _run_csv(run_id: str, run_store: RunStore) -> str:
     manifest = run_store.load_manifest(run_id)
     if manifest is None:
         raise HTTPException(404, "Run not found")
@@ -271,12 +278,41 @@ def export_run_csv(run_id: str, run_store: RunStore = Depends(get_run_store)) ->
             for d in row.get("documents_found", []):
                 writer.writerow(csv_row([row["company_id"], row["name"], row.get("homepage_used"), d["doc_type"], d["url"], d.get("local_path")]))
 
-    buf.seek(0)
-    return StreamingResponse(
-        iter([buf.getvalue()]),
-        media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename={run_id}.csv"},
-    )
+    return buf.getvalue()
+
+
+# What a page has room for, by run type: the columns of the CSV that a reader needs first. Excel has every column.
+_ON_PAGE: dict[str, tuple[str, list[str]]] = {
+    "extraction": ("Data extraction", ["name", "field_name", "value", "unit", "period_end", "confidence", "review_status"]),
+    "theme": ("Thematic universe", ["name", "activity_name", "verdict", "exposure_estimate", "revenue_pct", "confidence", "rationale"]),
+    "transition_plan": ("Transition plan assessment", ["name", "indicator_number", "question", "verdict", "answer", "needs_review"]),
+    "transition_barrier_refresh": ("Transition barrier source refresh", ["code", "region", "outcome", "current_rating", "proposed_rating", "needs_review", "detail"]),
+    "discovery": ("Document discovery", ["name", "doc_type", "url"]),
+}
+
+
+@router.get("/{run_id}/export/{fmt}")
+def export_run_file(run_id: str, fmt: Literal["xlsx", "docx", "pdf"], run_store: RunStore = Depends(get_run_store)) -> Response:
+    """The results of a run in the look of an agent answer: Word and PDF for reading, Excel with every column."""
+    manifest = run_store.load_manifest(run_id)
+    if manifest is None:
+        raise HTTPException(404, "Run not found")
+    if fmt == "xlsx" and manifest.run_type in ("extraction", "theme"):
+        return export_run_xlsx(run_id, run_store)  # with its sheets for the citations and the review
+    if manifest.run_type not in _ON_PAGE:
+        raise HTTPException(404, "This kind of run has no table of results")
+    rows = list(csv.DictReader(io.StringIO(_run_csv(run_id, run_store))))
+    if not rows:
+        raise HTTPException(404, "This run has no results yet")
+    title, columns = _ON_PAGE[manifest.run_type]
+    if fmt != "xlsx":
+        rows = [{c: row[c] for c in columns} for row in rows]
+    done = f"{manifest.completed_count} of {manifest.company_count} done" + (f", {manifest.failed_count} failed" if manifest.failed_count else "")
+    text = f"Run {run_id}, {manifest.created_at[:10]}, status: {manifest.status.value.replace('_', ' ')}. {done}."
+    if manifest.run_type == "extraction":
+        text += " A value stands here once a person has accepted it."
+    body = render_answer(fmt, {"question": title, "route": "run", "narrative": text, "checked": False, "result": {"results": rows}}, allow_blocked=True)  # a quote may hold any word; the file names it
+    return Response(body, media_type=MEDIA[fmt], headers={"Content-Disposition": f'attachment; filename="{run_id}.{fmt}"'})
 
 
 @router.get("/{run_id}/export.xlsx")

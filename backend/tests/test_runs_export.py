@@ -175,3 +175,54 @@ def test_csv_export_leaves_out_values_that_still_wait_for_review(tmp_path, pg, m
         ("no", "", "", "reject"),
         ("old", "6.0", "6.0", ""),
     ]
+
+
+def _file_client(tmp_path, pg):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from arp.api.deps import get_run_store
+    from arp.api.routers import runs
+    from arp.db.runs import RunStore
+
+    store = RunStore(pg, tmp_path)
+    app = FastAPI()
+    app.include_router(runs.router)
+    app.dependency_overrides[get_run_store] = lambda: store
+    return store, TestClient(app)
+
+
+def test_run_results_as_word_and_excel(tmp_path, pg):
+    import io
+
+    from docx import Document
+    from openpyxl import load_workbook
+
+    from arp.schemas.common import RunManifest
+
+    store, client = _file_client(tmp_path, pg)
+    store.save_manifest(RunManifest(run_id="r1", run_type="discovery", company_count=1, completed_count=1))
+    replace_results(store, "r1", [{"company_id": "c", "name": "RWE AG", "homepage_used": "https://rwe.example", "documents_found": [
+        {"doc_type": "annual_report", "url": "https://rwe.example/ar.pdf", "local_path": "ar.pdf"}]}])
+
+    word = client.get("/api/runs/r1/export/docx")
+    assert word.status_code == 200 and word.headers["content-disposition"] == 'attachment; filename="r1.docx"'
+    doc = Document(io.BytesIO(word.content))
+    text = "\n".join([p.text for p in doc.paragraphs] + [c.text for t in doc.tables for row in t.rows for c in row.cells])
+    assert "Document discovery" in text and "1 of 1 done" in text and "https://rwe.example/ar.pdf" in text
+    assert "Numbers Verified" not in text  # nobody checked the figures of a run against anything
+
+    book = load_workbook(io.BytesIO(client.get("/api/runs/r1/export/xlsx").content))
+    cells = {str(c.value) for sheet in book for row in sheet.iter_rows() for c in row}
+    assert {"RWE AG", "https://rwe.example", "ar.pdf"} <= cells  # Excel keeps the columns a page has no room for
+    assert client.get("/api/runs/r1/export/pptx").status_code == 422
+
+
+def test_run_without_a_table_has_no_file(tmp_path, pg):
+    from arp.schemas.common import RunManifest
+
+    store, client = _file_client(tmp_path, pg)
+    store.save_manifest(RunManifest(run_id="empty", run_type="discovery"))
+    store.save_manifest(RunManifest(run_id="other", run_type="emerging_themes"))
+    details = {run: client.get(f"/api/runs/{run}/export/docx").json()["detail"] for run in ("empty", "other", "unknown")}
+    assert details == {"empty": "This run has no results yet", "other": "This kind of run has no table of results", "unknown": "Run not found"}

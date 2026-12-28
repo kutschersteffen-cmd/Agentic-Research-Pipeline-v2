@@ -18,9 +18,12 @@ import { useOpenInRun } from "../../lib/useInbox";
 import { useResume } from "../../lib/useResume";
 import type { RunManifest } from "../../types";
 
+/** The run types with a table of results; the others show their results on pages of their own. */
+const RUNS_WITH_FILES: ReadonlySet<string> = new Set(["extraction", "theme", "transition_plan", "transition_barrier_refresh", "discovery"]);
+
 /** The panel's `Run` tab of a run (spec research-workbench, slice 5): its steps, what it covers, how far it is, and what to do with a failed one.
  * `full` adds what Run History shows: the failure details and the CSV. */
-function RunTab({ run, skipped, onSkip, full = false }: { run: RunManifest; skipped: boolean; onSkip: () => void; full?: boolean }) {
+export function RunTab({ run, skipped, onSkip, full = false }: { run: RunManifest; skipped: boolean; onSkip: () => void; full?: boolean }) {
   const queryClient = useQueryClient();
   const { busyId, error, resume } = useResume();
   const progress = useRunProgress(run);
@@ -59,7 +62,10 @@ function RunTab({ run, skipped, onSkip, full = false }: { run: RunManifest; skip
         {open !== null && open > 0 && (
           <a href={ARGUS_RUN_TYPES.includes(run.run_type) ? reviewHref(run.run_id) : `#/review/${run.run_type}/${encodeURIComponent(run.run_id)}`}>{open} to review</a>
         )}
-        {full && <FileLink url={api.exportRunCsvUrl(run.run_id)} name={`${run.run_id}.csv`}>CSV</FileLink>}
+        {RUNS_WITH_FILES.has(run.run_type) && run.completed_count > 0 && ([["xlsx", "Excel"], ["docx", "Word"], ["pdf", "PDF"]] as const).map(([fmt, name]) => (
+          <FileLink key={fmt} url={api.exportRunFileUrl(run.run_id, fmt)} name={`${run.run_id}.${fmt}`}>{name}</FileLink>
+        ))}
+        {full && RUNS_WITH_FILES.has(run.run_type) && <FileLink url={api.exportRunCsvUrl(run.run_id)} name={`${run.run_id}.csv`}>CSV</FileLink>}
       </p>
       {full && hasFailureDetails(run.status) && <FailureDetails runId={run.run_id} />}
     </div>

@@ -258,8 +258,11 @@ export async function copyTurnToClipboard(turn: AgentTurn): Promise<"rich" | "te
   return "text";
 }
 
+/** `checked`: false where nobody checked the figures of the text against data, so that the file does not say so. */
+export type TurnFile = AgentTurn & { checked?: boolean };
+
 /** Posts the turn to an export route and saves the file under `name` (the server's own file name is not used). */
-async function saveTurnFile(url: string, name: string, turn: AgentTurn, records?: unknown[]): Promise<void> {
+async function saveTurnFile(url: string, name: string, turn: TurnFile, records?: unknown[]): Promise<void> {
   const { blob } = await fetchFile(`${API_BASE}${url}`, {
     question: turn.question,
     route: turn.route,
@@ -268,6 +271,7 @@ async function saveTurnFile(url: string, name: string, turn: AgentTurn, records?
     reason: turn.reason ?? null,
     narrative: turn.narrative ?? null,
     narrative_unverified: turn.narrative_unverified ?? [],
+    checked: turn.checked ?? true,
     result: plainResult(turn.result) ?? null,
     earlier_reads: (turn.earlier_reads ?? []).map((r) => ({ ...r, result: plainResult(r.result) })),
     ...(records && { records }),
@@ -278,7 +282,7 @@ async function saveTurnFile(url: string, name: string, turn: AgentTurn, records?
 export type TurnFileFormat = "docx" | "pptx" | "xlsx" | "pdf";
 
 /** Download the answer as Word, PowerPoint, Excel or PDF from the backend (spec answer-export). */
-export const downloadTurnFile = (turn: AgentTurn, fmt: TurnFileFormat, records?: unknown[]) =>
+export const downloadTurnFile = (turn: TurnFile, fmt: TurnFileFormat, records?: unknown[]) =>
   saveTurnFile(`/api/agent/turns/export/${fmt}`, `arp-${fmt === "docx" ? "brief" : "answer"}-${turn.turn_id.slice(0, 8)}.${fmt}`, turn, records);
 
 /** Download any table through the answer export: `question` is its title, each row a record with the same keys. */

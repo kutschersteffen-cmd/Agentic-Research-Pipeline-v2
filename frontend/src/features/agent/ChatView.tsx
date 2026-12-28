@@ -133,15 +133,19 @@ export function Calculation({ exploration: e, turn, canAsk, onCite, onNext, onRe
   }
   if (e.status !== "done") return <Unanswered text={e.status === "timeout" ? "The calculation took too long. Your question is saved." : `${sentence(e.error ?? "The calculation failed")} Your question is saved.`} stopped={false} onRetry={retry} />;
   const figure = figureOf(null, e.result);
+  const open = canAccept(e);
+  const said = open ? ["**Not accepted.** ARP wrote its own code for this result, and nobody has reviewed it.", e.narrative].filter(Boolean).join("\n\n") : e.narrative;
+  const file = <ExportMenu turn={{ ...turn, narrative: said, narrative_unverified: e.narrative_unverified, checked: !open, result: e.result as AgentTurn["result"] }} />;
   return (
     <>
       <Written text={e.narrative} sources={sourcesOf([], e).length} onCite={(i) => onCite(turn.turn_id, i)} />
       <CheckFigures numbers={e.narrative_unverified} />
       <DisclosureNote turn={turn} />
-      {figure ? <AnswerFigure figure={figure} actions={<ExportMenu turn={turn} />} />
+      {figure ? <AnswerFigure figure={figure} actions={file} />
         : <CalculationResult result={e.result} id={e.id} />}
       {error && <p className="error-text" role="alert">{error}</p>}
-      {canAccept(e) ? (
+      {!figure && (open || !canAsk) && <div className="ag-next">{file}</div>}
+      {open ? (
         <div className="ag-dec" data-box="decision">
           <p id={outcome} tabIndex={-1}><b>Accept this calculation?</b><br />ARP wrote its own code for it. Nobody has reviewed the result.</p>
           {canAsk && (
@@ -154,7 +158,7 @@ export function Calculation({ exploration: e, turn, canAsk, onCite, onNext, onRe
       ) : (
         <>
           <p className="ag-lead" id={outcome} tabIndex={-1}>Accepted by {e.accepted_by}.</p>
-          {canAsk && <NextRow question={e.question} explorationId={e.id} onNext={onNext}>{!figure && <ExportMenu turn={turn} />}</NextRow>}
+          {canAsk && <NextRow question={e.question} explorationId={e.id} onNext={onNext}>{!figure && file}</NextRow>}
         </>
       )}
     </>
@@ -200,7 +204,8 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
       })}
       {!!report?.companies?.length && <Suspense fallback={<p className="ag-lead loading" role="status">Loading votes…</p>}><AnswerVotes companies={report.companies} /></Suspense>}
       {t.choice && <Choose question={t.question} choice={t.choice} onPick={canAsk ? onRetry : undefined} />}
-      {canAsk && <NextRow question={cleanQuestion(t.question).text} onNext={onNext}>{exportAt === null && <ExportMenu turn={t} />}</NextRow>}
+      {canAsk ? <NextRow question={cleanQuestion(t.question).text} onNext={onNext}>{exportAt === null && <ExportMenu turn={t} />}</NextRow>
+        : exportAt === null && <div className="ag-next"><ExportMenu turn={t} /></div>}
     </>
   );
 }

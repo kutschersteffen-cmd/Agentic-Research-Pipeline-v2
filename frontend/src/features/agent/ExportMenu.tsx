@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { scanTurnDisclosure } from "../../lib/disclosureGuard";
-import { copyTurnToClipboard, downloadTurnFile, type TurnFileFormat } from "../../lib/turnExport";
+import { copyTurnToClipboard, downloadTurnFile, type TurnFile, type TurnFileFormat } from "../../lib/turnExport";
 import type { AgentTurn } from "../../types";
 import { markPressed } from "../../lib/pressedButton";
 import { Icon } from "../../components/Icon";
@@ -26,7 +26,7 @@ export function DisclosureNote({ turn }: { turn: AgentTurn }) {
 }
 
 /** Export of one answer: Excel, PowerPoint, Word, PDF, or the text on the clipboard. */
-export function ExportMenu({ turn }: { turn: AgentTurn }) {
+export function ExportMenu({ turn }: { turn: TurnFile }) {
   const [state, setState] = useState<{ busy?: boolean; note?: string; error?: string }>({});
   /** The format whose voting records are being drawn. */
   const [drawing, setDrawing] = useState<TurnFileFormat | null>(null);

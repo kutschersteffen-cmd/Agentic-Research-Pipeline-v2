@@ -309,7 +309,7 @@ def plain_lines(text: str) -> list[str]:
 
 def badges(payload: dict[str, Any]) -> list[str]:
     out, say = [], words_of(payload)
-    if payload.get("narrative"):
+    if payload.get("narrative") and payload.get("checked", True):
         unverified = payload.get("narrative_unverified") or []
         out.append(say("Numbers Verified") if not unverified else f"{say('Check Figures')}: {', '.join(str(x) for x in unverified)}")
     result = payload.get("result")
