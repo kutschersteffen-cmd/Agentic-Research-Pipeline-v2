@@ -152,7 +152,7 @@ export type RowState = "done" | "wait" | "run" | "stopped" | "failed";
 export type ThreadRow = { kind: NonNullable<Selection>["kind"]; id: string; title: string; status: string; state: RowState; created_at: string };
 
 const ROW_STATE: Record<string, RowState> = {
-  running: "run", approved: "wait", draft: "wait", awaiting_review: "wait", failed: "failed", timeout: "failed", cancelled: "stopped", stopped: "stopped",
+  running: "run", approved: "wait", draft: "wait", awaiting_review: "wait", waiting: "wait", failed: "failed", timeout: "failed", cancelled: "stopped", stopped: "stopped",
   gathering: "run", building: "run", storyline_ready: "wait",
 };
 const rowState = (status: string): RowState => ROW_STATE[status] ?? "done";

@@ -10,6 +10,7 @@ from arp.config import Settings
 from arp.core.auth import Principal
 from arp.domains.rd_lab.public import QueryThemeGraphResponse
 from arp.platform.semantic import actions as act
+from arp.platform.semantic import company_query as cq
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import InvalidAggregationError, MetricDef, merge_catalog, search_catalog
@@ -138,6 +139,12 @@ def resolve_entities(req: qe.ResolveEntitiesRequest) -> qe.ResolveEntitiesRespon
 def query_facts(req: qe.QueryFactsRequest, user: Principal = Depends(current_user)) -> qe.QueryFactsResponse:
     """Company facts at a trust floor (default `accepted`), filtered to the caller's entitled sources."""
     return _run(qe.query_facts, req, user)
+
+
+@query_router.post("/companies", operation_id="query_companies", response_model=cq.QueryCompaniesResponse)
+def query_companies(req: cq.QueryCompaniesRequest, user: Principal = Depends(current_user)) -> cq.QueryCompaniesResponse:
+    """Rank, filter, count and compare companies by their figures; every company in scope is compared before the cut to `limit`."""
+    return _run(cq.query_companies, req, user)
 
 
 @query_router.post("/aggregate-holdings", operation_id="aggregate_holdings", response_model=qe.AggregateHoldingsResponse)

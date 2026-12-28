@@ -7,6 +7,7 @@ import arp.domains.stewardiq.project_meetings as project_meetings
 from arp.domains.stewardiq.case_studies import document as case_study_document
 from arp.domains.stewardiq.case_studies import files as case_study_files
 from arp.domains.stewardiq.case_studies.store import CaseStudies
+from arp.domains.stewardiq.engagement_change import record_engagement_change
 from arp.domains.stewardiq.engagement_report import issue_lines
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval, normalize_actor_id
 from arp.domains.stewardiq.reporting import layer_a, layer_b, runs
@@ -58,6 +59,7 @@ __all__ = [
     "project_meetings",
     "project_out",
     "project_summaries",
+    "record_engagement_change",
     "questions_of",
     "rfp_case_studies",
     "rfp_figures",

@@ -119,6 +119,12 @@ def _list_tables(result: Any) -> list[tuple[str, list[dict]]]:
 
     if rows_of(result):
         return [("Result", result)]
+    if isinstance(result, dict) and rows_of(result.get("columns")) and rows_of(result.get("rows")):  # query_companies
+        if rows_of(result.get("groups")):
+            return [(f"Companies by {result.get('grouped_by') or 'group'}", result["groups"])]
+        keys = [c["key"] for c in result["columns"] if "key" in c]
+        return [("Companies", [{"company": r.get("company"), **{k: r.get(k) for k in keys}, "fiscal_year_to": r.get("period_end")}
+                               for r in result["rows"]])]
     if isinstance(result, dict):
         return [(pretty(k), v) for k, v in result.items() if rows_of(v)]
     return []

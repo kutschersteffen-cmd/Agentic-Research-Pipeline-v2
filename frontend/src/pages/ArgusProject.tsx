@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { Handover } from "../features/argus/projects/Handover";
 import { usePhone } from "../features/argus/projects/Missing";
+import { ProjectList } from "../features/argus/projects/ProjectList";
 import { ProjectOverview } from "../features/argus/projects/ProjectOverview";
 import { partsOf } from "../features/argus/projects/projectParts";
 import { ProjectRuns } from "../features/argus/projects/ProjectRuns";
@@ -87,14 +88,13 @@ function NewProject() {
   );
 }
 
-/** `#/argus/projects[/<id>[/setup|workbench|runs|review|results|calibration]]`: one Argus project. */
+/** `#/argus/projects[/<id>[/setup|workbench|runs|review|results|calibration]]`: all projects, or one of them. */
 export function ArgusProject({ params, search }: { params: string[]; search: string }) {
   const [id, tab = "", page] = params;
   const isNew = id === "new";
   const moved = MOVED[tab];
   useEffect(() => {
-    if (!id) window.location.replace(projectHref(PROJECT_IDS[0]));
-    else if (moved) window.location.replace(projectHref(id, moved));
+    if (id && moved) window.location.replace(projectHref(id, moved));
   }, [id, moved]);
   const project = useQuery({ ...projectQuery(id ?? ""), enabled: !!id && !isNew });
   const summary = useQuery(projectsQuery).data?.find((p) => p.project_id === id);
@@ -103,7 +103,8 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
   const signedIn = !!useMe();
   const canEdit = useCanEdit();
 
-  if (!id || moved) return <><header className="page-bar" /><p className="muted loading" role="status">Loading…</p></>;
+  if (!id) return <ProjectList />;
+  if (moved) return <><header className="page-bar" /><p className="muted loading" role="status">Loading…</p></>;
   if (isNew) return <NewProject />;
   if (project.error?.message.startsWith("404")) {
     return <section className="scr"><ScreenHead title="Projects" /><p className="scr-empty">This project does not exist. <a href={projectHref(PROJECT_IDS[0])}>Open the first project</a>.</p></section>;

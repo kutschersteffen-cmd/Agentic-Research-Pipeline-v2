@@ -16,7 +16,7 @@ import { agentParams, agentSelection, ctrlJTarget } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { ListPane } from "./components/workbench/ListPane";
 import { StewardIQList } from "./components/workbench/StewardIQList";
-import { ThemeLabNav } from "./pages/theme-builder/ThemeLabNav";
+import { LastThemeNav } from "./pages/theme-builder/ThemeLabNav";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
 import { ArgusMeridianShell } from "./components/argus_workbench/ArgusMeridianShell";
 import { Tooltips } from "./components/ui/Tooltips";
@@ -354,7 +354,7 @@ function App() {
         : list.name
           ? <AgentList hash={`#${shown.pathname}`} search={shown.search} chat={chat} onSearch={() => setPaletteOpen(true)} onPick={() => { setPicked(true); setPhoneList(false); }} />
           : <PortfolioListPane hash={`#${shown.pathname}`} onPick={() => setPicked(true)} />)}
-      {list.workspace === "rdLab" && <ThemeLabNav onRadar={active === "emergingThemes"} onPick={() => setPicked(true)} />}
+      {list.workspace === "rdLab" && <LastThemeNav onRadar={active === "emergingThemes"} onPick={() => setPicked(true)} />}
       {list.workspace === "dataHub" && <DataHubPane hash={`#${shown.pathname}`} onPick={() => setPicked(true)} />}
       {list.workspace === "stewardiq" && <StewardIQList hash={`#${shown.pathname}`} search={shown.search} onPick={() => setPicked(true)} />}
       {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "dataHub" && <ListPane stateOf={stateOf} workspace={list.workspace} hash={`#${shown.pathname}`} onPick={() => setPicked(true)} />}

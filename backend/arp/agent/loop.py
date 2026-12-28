@@ -17,9 +17,8 @@ from typing import Any
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from arp.agent import sandbox, vote_summary
+from arp.agent import answer_check, company_answer, sandbox, vote_answer, vote_summary
 from arp.agent.explorations import ExplorationStore
-from arp.agent.narrative_check import unverified_numbers
 from arp.agent.quant_loop import (
     _DISCLOSURE_REWRITE_SYSTEM,
     SESSION_CALL_LIMIT,
@@ -35,7 +34,7 @@ from arp.agent.quant_loop import (
     run_turn,
     store,
 )
-from arp.agent.router import TurnRouting, failed, run_read, system_prompt
+from arp.agent.router import ReadCall, TurnRouting, failed, run_read, system_prompt
 from arp.agent.skills import Skill
 from arp.compliance.disclosure_guard import scan_disclosure_text
 from arp.config import Settings
@@ -43,6 +42,7 @@ from arp.core.auth import Principal
 from arp.platform.llm.base import LLMClient
 
 MAX_STEPS = 4
+MAX_READS_AT_ONCE = 5
 MODEL_TIMEOUT_S = 120
 SHOWN_ITEMS = 30  # of every top-level list of a read the model sees
 SHOWN_BYTES = 16_384
@@ -101,6 +101,9 @@ def _step_prompt(ask: Ask, reads: list[dict[str, Any]], error: str | None) -> st
               for i, r in enumerate(reads, 1)] or ["(none)"]
     if reads and reads[-1]["capability"] == "query_themes":  # else the model reads all holdings first and runs out of steps
         parts.append("To read holdings of these companies, pass their ids in filters.company_id at once.")
+    if reads and _found_nothing(reads):  # else the model looks for the same metric under other names, one step each
+        parts.append("query_companies has looked for this figure in every stored source. Read search_sections for the company once; "
+                     "when that does not state it, answer that ARP holds no value.")
     if error:
         parts.append(f"The last read failed: {error}\nCorrect the call, or answer from the reads above.")
     return "\n".join(parts)
@@ -114,11 +117,11 @@ def _step_system(ask: Ask, reads: list[dict[str, Any]]) -> str:
     return system
 
 
-async def _next(ask: Ask, reads: list[dict[str, Any]], error: str | None) -> TurnRouting | None:
+async def _next(ask: Ask, reads: list[dict[str, Any]], error: str | None, repair: str = "") -> TurnRouting | None:
     """The model's next decision; None when the call fails, times out or answers something that is not a `TurnRouting`."""
     try:
         out, _usage = await asyncio.wait_for(
-            ask.llm.complete_structured(system=_step_system(ask, reads), prompt=_step_prompt(ask, reads, error),
+            ask.llm.complete_structured(system=_step_system(ask, reads), prompt=_step_prompt(ask, reads, error) + repair,
                                         output_model=TurnRouting), MODEL_TIMEOUT_S)
     except Exception:  # noqa: BLE001 - the reads so far stand
         return None
@@ -143,7 +146,8 @@ async def _guarded(text: str, ask: Ask) -> str:
 
 
 def _done(reads: list[dict[str, Any]], narrative: str | None = None, unverified: list[float] | None = None) -> dict[str, Any]:
-    """The last read is the turn's own; the ones before it are `earlier_reads`, oldest first."""
+    """The last read is the turn's own; the ones before it are `earlier_reads`, oldest first. `unverified`: the figures of
+    the sentences left out of the narrative."""
     last = reads[-1]
     return {"status": "done", "result": last["result"], "capability": last["capability"], "narrative": narrative,
             "narrative_unverified": unverified or [],
@@ -156,46 +160,95 @@ def _stopped(reads: list[dict[str, Any]], error: str | None, narrative: str | No
     return _done(reads, narrative) if reads else failed(error or NO_DATA)
 
 
-async def _answered(ask: Ask, reads: list[dict[str, Any]], text: str | None) -> dict[str, Any]:
-    if not (text or "").strip():
-        return _done(reads)
-    final = await _guarded(text.strip(), ask)
-    return _done(reads, final, unverified_numbers(final, [r["result"] for r in reads]))
+async def _answered(ask: Ask, reads: list[dict[str, Any]], text: str | None, may_repair: bool) -> dict[str, Any]:
+    """The turn with its written answer. A sentence the reads do not bear out is written again once (`may_repair`: a model
+    call is left), then left out."""
+    text = (text or "").strip()
+    if not text:
+        return _done(reads, _nothing_held(ask, reads))
+    results = [r["result"] for r in reads]
+    wrong = await run_in_threadpool(answer_check.unsupported, text, results, ask.question)
+    if wrong and may_repair:
+        again = await _next(ask, reads, None, "\n" + answer_check.repair_request(text, wrong))
+        if again is not None and again.route == "answer" and (again.text or "").strip():
+            text = again.text.strip()
+            wrong = await run_in_threadpool(answer_check.unsupported, text, results, ask.question)
+    checked = answer_check.without(text, wrong)
+    text = await _guarded(checked, ask)
+    if text != checked:  # the rewrite is the model's too
+        wrong += (late := await run_in_threadpool(answer_check.unsupported, text, results, ask.question))
+        text = answer_check.without(text, late)
+    return _done(reads, text or None, [n for w in wrong for n in w.numbers])
+
+
+async def _read(call: ReadCall, routing: TurnRouting, ask: Ask) -> tuple[dict[str, Any], dict[str, Any]]:
+    """One read of a step: its outcome and the record the turn keeps of it."""
+    started = time.monotonic()
+    refusal = ask.skill.refusal("read", call.capability) if ask.skill else None
+    outcome = failed(refusal) if refusal else await run_in_threadpool(
+        run_read, routing.model_copy(update={"capability": call.capability, "args": call.args}), ask.context, ask.trust_floor, ask.who)
+    return outcome, {"capability": call.capability, "args": call.args or {}, "result": _plain(outcome.get("result")),
+                     "seconds": round(time.monotonic() - started, 1)}
+
+
+def _calls_of(routing: TurnRouting) -> list[ReadCall]:
+    """The step's reads, each once: a model that repeats its first read in `more_reads` means one."""
+    calls = [ReadCall(capability=routing.capability, args=routing.args), *routing.more_reads]
+    return [c for i, c in enumerate(calls) if c not in calls[:i]][:MAX_READS_AT_ONCE]
+
+
+def _own_words(ask: Ask, read: dict[str, Any]) -> str | None:
+    """The sentence ARP writes itself above a table, without a model call."""
+    if read["capability"] == "query_votes":
+        return vote_answer.sentence(ask.question, read["result"])
+    return company_answer.sentence(ask.question, read["args"], read["result"]) if read["capability"] == "query_companies" else None
+
+
+def _found_nothing(reads: list[dict[str, Any]]) -> bool:
+    """A company comparison without a value: another read, such as the reports, may still hold it."""
+    return all(r["capability"] == "query_companies" and not r["result"]["companies_with_value"] for r in reads)
+
+
+def _nothing_held(ask: Ask, reads: list[dict[str, Any]]) -> str | None:
+    """The sentence for a turn that ends without words after a figure was not found: the person must not see an empty list."""
+    missed = [r for r in reads if r["capability"] == "query_companies" and not r["result"]["companies_with_value"]]
+    hits = [r for r in reads if r["capability"] == "search_sections" and r["result"].get("hits")]
+    return _own_words(ask, missed[0]) if missed and not hits else None
 
 
 async def run(first: TurnRouting, ask: Ask) -> dict[str, Any]:
-    """Runs step 1's `read` (or `answer`) and the steps after it; the outcome is a done turn with the last read as its
-    result and the earlier ones in `earlier_reads`, or a failed one."""
+    """Runs step 1's reads (or `answer`) and the steps after it; the outcome is a done turn with the last read as its
+    result and the earlier ones in `earlier_reads`, or a failed one. The reads of one step run at the same time."""
     reads: list[dict[str, Any]] = []
     routing, calls, retried, error = first, 1, False, None
     while True:
         if routing.route == "answer":
-            return await _answered(ask, reads, routing.text) if reads else failed(NO_DATA)
+            return await _answered(ask, reads, routing.text, calls < MAX_STEPS) if reads else failed(NO_DATA)
         if routing.route != "read":  # a write route after step 1: not accepted, the turn ends with what it has
             return _stopped(reads, error)
-        refusal = ask.skill.refusal("read", routing.capability) if ask.skill else None
-        started = time.monotonic()
-        outcome = failed(refusal) if refusal else await run_in_threadpool(
-            run_read, routing, ask.context, ask.trust_floor, ask.who)
-        if outcome["status"] == "done":
-            reads.append({"capability": routing.capability, "args": routing.args or {}, "result": _plain(outcome["result"]),
-                          "seconds": round(time.monotonic() - started, 1)})
-            error = None
-            more = routing.then_continue or _BRIEF.search(ask.question) is not None
-            if calls >= MAX_STEPS:
-                return _done(reads, f"Incomplete: step limit reached ({MAX_STEPS})" if more else None)
-            if not more and len(reads) == 1:  # one table answers; a question that took several reads gets words too
-                return _done(reads)
-            if ask.on_read:
-                ask.on_read({"capability": reads[-1]["capability"], "result": reads[-1]["result"]})
-        else:
-            error = outcome["error"]
-            if not outcome.get("retry") or retried or calls >= MAX_STEPS:
-                return _stopped(reads, error, f"Not read: {error}")
+        outcomes = await asyncio.gather(*(_read(call, routing, ask) for call in _calls_of(routing)))
+        got = [record for outcome, record in outcomes if outcome["status"] == "done"]
+        broken = [outcome for outcome, _ in outcomes if outcome["status"] != "done"]
+        reads += got
+        if broken:
+            error = "; ".join(b["error"] for b in broken)
+            if not all(b.get("retry") for b in broken) or retried or calls >= MAX_STEPS:
+                choice = next((b["choice"] for b in broken if b.get("choice")), None)
+                return _stopped(reads, error, _nothing_held(ask, reads) or f"Not read: {error}") | ({"choice": choice} if choice else {})
             retried = True
+        else:
+            error = None
+            more = routing.then_continue or _BRIEF.search(ask.question) is not None or _found_nothing(reads)
+            if calls >= MAX_STEPS:
+                return _done(reads, _nothing_held(ask, reads) or (f"Incomplete: step limit reached ({MAX_STEPS})" if more else None))
+            if not more and len(reads) == 1:  # one table answers; a question that took several reads gets words too
+                return _done(reads, _own_words(ask, reads[0]))
+        if ask.on_read:
+            for record in got:
+                ask.on_read({"capability": record["capability"], "result": record["result"]})
         next_step = await _next(ask, reads, error)
         if next_step is None:
-            return _stopped(reads, error)
+            return _stopped(reads, error, _own_words(ask, reads[-1]) if len(reads) == 1 else _nothing_held(ask, reads))
         routing, calls = next_step, calls + 1
 
 

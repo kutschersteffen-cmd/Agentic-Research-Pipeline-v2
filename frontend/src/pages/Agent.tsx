@@ -356,7 +356,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const pickedExploration = useExploration(pickedTurn?.exploration_id ?? null).data ?? null;
   const live: Step[] = chat.streamReads.length > 0 || chat.streamStatus ? [
     ...stepsOf({ turn_id: "", thread_id: "", route: "read", status: "done", question: "", standalone_question: "", reason: "", capability: null, result: null, narrative: null,
-      narrative_unverified: [], error: null, exploration_id: null, plan_id: null, desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, steps: [], earlier_reads: chat.streamReads }),
+      narrative_unverified: [], error: null, exploration_id: null, plan_id: null, desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, choice: null, proposal: null, steps: [], earlier_reads: chat.streamReads }),
     { mark: "run", text: chat.streamStatus ?? "Write the answer" },
   ] : [{ mark: "run", text: "Read the question" }];
   const sources = presentId !== null ? presentSources(present) : shownExploration ? sourcesOf([], shownExploration) : pickedTurn && !(isChat && chat.asking !== null) ? sourcesOf(readsOf(pickedTurn), pickedExploration) : isChat ? sourcesOf(chat.streamReads) : [];

@@ -232,7 +232,7 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
     streamReads: flight?.reads ?? NO_READS, streamText: flight?.text ?? "", error, loadError, missed,
     unanswered: flights.filter((f) => isNewChat(f.at)), at, canAsk, draft, setDraft, focusTick,
     skillId, setSkillId, maxTurns, setMaxTurns, thinkingLevel, setThinkingLevel, outputFormat, setOutputFormat,
-    show, newChat, openUnanswered, openThread, about, askNow,
+    show, putTurn, newChat, openUnanswered, openThread, about, askNow,
     adoptPage: () => setPinned(turns.length > 0 ? here : null),
     ask: send, retry, stop,
   };

@@ -214,8 +214,8 @@ def test_the_edit_route_is_offered_only_with_a_document(client, llm):
     ask(client)
     ask(client, context={"workspace": "home", "document": {"kind": "deck", "id": "d"}})
     first, second = (system.splitlines() for system, _ in llm.calls)
-    assert "Routes: read, code, documents, plan" in first and "Routes: read, code, documents, plan, edit" not in first
-    assert "Routes: read, code, documents, plan, edit" in second
+    assert "Routes: read, code, documents, plan, act" in first and "Routes: read, code, documents, plan, act, edit" not in first
+    assert "Routes: read, code, documents, plan, act, edit" in second
 
 
 def test_the_prompt_lists_read_capabilities_and_the_context(client, llm):

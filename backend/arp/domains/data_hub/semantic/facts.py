@@ -119,7 +119,9 @@ class PostgresFactSource:
     @staticmethod
     def _company_facts(s, ids, field_ids, period_end, as_of, snapshot_date, sources) -> list[StoredFact]:
         F, Obs = m.CompanyFact, m.FieldObservation
-        q = (select(F, Obs).join(Obs, Obs.id == F.observation_id)
+        # columns, not rows of the mapped classes: a question about every company reads tens of thousands
+        q = (select(F.company_id, F.field_id, F.period_end, F.basis, F.status, F.value, F.canonical_value, F.canonical_unit,
+                    F.valid_from, Obs.id, Obs.unit, Obs.source_id).join(Obs, Obs.id == F.observation_id)
              .where(F.field_id.in_(field_ids), *_period_filter(F.period_end, period_end, snapshot_date, as_date=True)))
         if ids is not None:
             q = q.where(F.company_id.in_(ids))
@@ -129,15 +131,14 @@ class PostgresFactSource:
             cut = _cutoff(as_of)
             q = q.where(F.valid_from <= cut, or_(F.valid_to.is_(None), F.valid_to > cut))
         out = []
-        for f, o in s.execute(q):
-            src = sources.get(o.source_id)
-            tier = "simulated" if src is not None and src.slug == SIMULATED_SLUG else _STATUS_TIER[f.status]
+        for cid, field_id, ends, basis, status, value, canonical, canonical_unit, valid_from, obs_id, unit, source_id in s.execute(q):
+            src = sources.get(source_id)
             out.append(StoredFact(
-                company_uuid=str(f.company_id), field_id=f.field_id, period_end=_iso(f.period_end), basis=f.basis,
-                tier=tier, value=f.value, unit=o.unit, canonical_value=_float(f.canonical_value),
-                canonical_unit=f.canonical_unit, valid_from=f.valid_from, source=src.slug if src else None,
-                source_slug=src.slug if src else None, licence=src.licence.value if src else None,
-                observation_id=o.id,
+                company_uuid=str(cid), field_id=field_id, period_end=_iso(ends), basis=basis,
+                tier="simulated" if src is not None and src.slug == SIMULATED_SLUG else _STATUS_TIER[status], value=value, unit=unit,
+                canonical_value=_float(canonical), canonical_unit=canonical_unit, valid_from=valid_from,
+                source=src.slug if src else None, source_slug=src.slug if src else None,
+                licence=src.licence.value if src else None, observation_id=obs_id,
             ))
         return out
 

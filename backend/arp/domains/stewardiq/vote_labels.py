@@ -50,6 +50,15 @@ _TOPICS = tuple(
 )
 TOPICS = tuple(name for name, _ in _TOPICS)
 _ANY_TOPIC = re.compile("|".join(words.pattern for _, words in _TOPICS), re.IGNORECASE)  # most items have none
+# The loader files every shareholder proposal without an environmental or social word under shareholder rights, "Report on Use of
+# Artificial Intelligence" too; these words tell which of them are about how the company is governed.
+_GOVERNED = re.compile(
+    r"\b(board|directors?|chair(man)?|committee|vot(e|es|ing)|written consent|(general|special|annual|shareholder) meetings?|agms?|"
+    r"class of shares|share structure|recapitalization|by-?laws?|articles|constitution|charter|governance|severance|clawback|"
+    r"compensation|remuneration|bonus(es)?|share retention|stock plan|repurchase|buybacks?|dividends?|capital return|"
+    r"fiscal council|auditors?|spill|ownership threshold)\b", re.IGNORECASE)
+_NOT_GOVERNED = re.compile(
+    r"\b(child|gender|racial|discriminat\w*|nuclear|csr|decarboni[sz]ation|degree celsius|human capital)\b", re.IGNORECASE)
 _SOCIAL_WORDS = ("child", "human rights", "hate", "pay gap")
 # a number like 1.1.9 or 1.1.11.b that opens a reason or one of its parts; "Please refer to Item 4.1.1" does not
 _SECTION_RE = re.compile(r"(?:^|\n|- |: )\s*(\d{1,2}(?:\.\d{1,2}){1,2}(?:\.[a-z]\b)?)(?![\d.]*[\d%])(.*)")
@@ -78,6 +87,26 @@ def pillar(text: str) -> str:
     if _ENV_RE.search(text):
         return "E"
     return "S" if _SOC_RE.search(text) else "G"
+
+
+def is_governance_proposal(text: str) -> bool:
+    """Whether a shareholder proposal is about how the company is governed: board, votes, share classes, pay, audit."""
+    return bool(_GOVERNED.search(text)) and not _NOT_GOVERNED.search(text)
+
+
+# What a vote answer groups the items by; the kinds not listed are `other`.
+_SUBJECTS = {
+    "elections": ("director_election",), "auditor": ("auditor_ratification",),
+    "pay": ("say_on_pay", "say_on_pay_frequency", "remuneration_policy", "equity_plan", "non_executive_fees"),
+    "capital": ("share_issuance", "share_buyback", "dividend_allocation", "capital_structure"),
+}  # fmt: skip
+_SUBJECT_OF = {kind: subject for subject, kinds in _SUBJECTS.items() for kind in kinds}
+
+
+def vote_subject(text: str | None, categories: list[str], proponent: str | None) -> str:
+    """`elections`, `auditor`, `pay`, `capital`, `shareholder_proposals` or `other`."""
+    found = _SUBJECT_OF.get(classify(text, categories, proponent)[0], "other")
+    return "shareholder_proposals" if (proponent or "").lower() == "shareholder" and found != "elections" else found
 
 
 def topic(text: str) -> str | None:
@@ -172,4 +201,4 @@ def catalogue() -> list[dict[str, str]]:
     return [{"id": i, "name": name, "expects": text} for i, (name, text) in sorted(GUIDELINES.items())]
 
 
-__all__ = ["FILING_SOURCE", "GUIDELINES", "SECTIONS", "TOPICS", "Guideline", "Labels", "area", "catalogue", "issue", "label", "pillar", "recorded_guidelines", "topic"]
+__all__ = ["FILING_SOURCE", "GUIDELINES", "SECTIONS", "TOPICS", "Guideline", "Labels", "area", "catalogue", "issue", "is_governance_proposal", "label", "pillar", "recorded_guidelines", "topic", "vote_subject"]

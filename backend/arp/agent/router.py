@@ -4,12 +4,13 @@ edit) live in `arp/api/routers/agent.py`; code and plan run in `arp/agent/turn_r
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import and_, func, select, text, update
+from sqlalchemy import and_, case, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, aliased
 
@@ -52,15 +53,24 @@ company_ids and taxonomy_id when the context holds them).
 Which companies of one theme are held, and what they are worth: read the theme first, then the holdings, not code.
 The largest holdings, sectors or countries of a portfolio: aggregate_holdings with metric_id portfolio_weight_pct,
 group_by and top_n (10 when the question names no number).
+Companies ranked, filtered or counted by a company figure (largest revenue, highest margin, growth above 10 %, how many
+make a loss), also within a portfolio, sector or country: query_companies, not query_facts and not code.
 In args, a company, portfolio, theme or metric may be given by its name; ARP resolves names to ids.
 code: new analysis that no capability answers; Python code is written and run for it.
 documents: what a company's reports or filings say (needs a company in the context).
 plan: new data must be produced first (extraction, documents, a universe); a plan is drafted for a person to approve.
 edit: change the open document (only when the context has one).
+act: the person tells ARP to record something about an engagement. capability is commitment (a promise the company made)
+or next_step (what we do next); args: company, engagement (its topic, when named), text (the promise or step in the
+person's own words) and due (a date as YYYY-MM-DD, null when none is named; "by June 2027" is 2027-06-30). ARP shows the
+change and writes nothing. A question about engagements is a read, not act.
 
 then_continue: set it on a read when the question needs another read after it, or asks for a summary, comparison,
 overview, explanation, Zusammenfassung, briefing or a number of sentences; without it no text is written. Leave it out
 when the read's table answers the question.
+
+more_reads: further reads (capability and args each) the question needs beside this one, when none depends on another's
+result: they run at the same time. The same figure for several companies is one read with several company_ids.
 
 standalone_question: the question rewritten so it reads on its own, using the context and the thread's earlier
 questions. reason: one sentence on why this route.
@@ -70,17 +80,23 @@ Read capabilities, one per line as `<id>: <summary> <input JSON schema>`:
 """
 
 
+class ReadCall(BaseModel):
+    capability: str | None = None
+    args: dict[str, Any] | None = None
+
+
 class TurnRouting(BaseModel):
     """The model's whole output of one deciding step: which route, for `read` which capability and its arguments, for `answer`
     the text (spec one-ask-loop)."""
 
-    route: Literal["read", "code", "documents", "plan", "edit", "answer"]
+    route: Literal["read", "code", "documents", "plan", "edit", "act", "answer"]
     capability: str | None = None
     args: dict[str, Any] | None = None
     standalone_question: str
     reason: str
     text: str | None = None  # answer: the written answer
     then_continue: bool = False  # read: the loop goes on after this read
+    more_reads: list[ReadCall] = []  # read: other reads that run at the same time (spec agent-layer-parity)
 
 
 def _enum_values(spec: dict[str, Any], defs: dict[str, Any]) -> list[Any] | None:
@@ -93,6 +109,12 @@ def _enum_values(spec: dict[str, Any], defs: dict[str, Any]) -> list[Any] | None
         if isinstance(member, dict) and (found := _enum_values(member, defs)) is not None:
             return found
     return None
+
+
+def _item_props(spec: dict[str, Any], defs: dict[str, Any]) -> dict[str, Any] | None:
+    """The fields of a list's items when they are objects."""
+    ref = spec.get("items", {}).get("$ref") if spec.get("type") == "array" else None
+    return _compact_schema(defs[ref.rsplit("/", 1)[-1]]).get("args") if ref else None
 
 
 def _compact_schema(schema: dict[str, Any]) -> dict[str, Any]:
@@ -109,6 +131,8 @@ def _compact_schema(schema: dict[str, Any]) -> dict[str, Any]:
             compact_props[name] = {"enum": spec["enum"]}
         elif enum is not None:
             compact_props[name] = {"enum": enum}
+        elif item := _item_props(spec, schema.get("$defs", {})):
+            compact_props[name] = [item]
         elif "propertyNames" in spec:
             compact_props[name] = {"type": spec["type"], "keys": spec["propertyNames"]["enum"], "values": "string or list of strings"}
         elif "type" in spec:
@@ -133,7 +157,7 @@ Routes: read, answer
 read: one more capability below; set capability and args (leave out company_ids and taxonomy_id when the context holds
 them). In args, a company, portfolio, theme or metric may be given by its name. Set then_continue when another read
 follows, and whenever the question asks for words: a summary, comparison, overview, explanation, Zusammenfassung,
-Vergleich or a number of sentences.
+Vergleich or a number of sentences. Put reads that do not depend on each other into more_reads: they run at the same time.
 answer: text is the written answer, only from the reads shown; copy every number exactly as it appears there, never
 compute a new one. It ends the turn. Choose it as soon as the reads hold what the question needs.
 Leave standalone_question and reason as empty strings: only the first step's are kept.
@@ -148,7 +172,7 @@ def system_prompt(has_document: bool, skill: Skill | None = None, *, later: bool
     system prompt of a step after the first, which may only read or answer."""
     limit = skill.limited_capabilities if skill else None
     if skill is None or skill.advisory:
-        routes = "Routes: read, code, documents, plan" + (", edit" if has_document else "")
+        routes = "Routes: read, code, documents, plan, act" + (", edit" if has_document else "")
     else:
         routes = "Routes: " + ", ".join(r for r in ROUTE_ORDER if r in skill.routes)
     reads = [f"{c.id}: {c.summary} {json.dumps(_compact_schema(c.input_model.model_json_schema()), separators=(',', ':'))}"
@@ -197,6 +221,11 @@ def _is_read(cap: Capability | None) -> bool:
     return cap is not None and cap.effect == "read" and cap.lane in READ_LANES and cap.handler is not None
 
 
+def reads() -> list[Capability]:
+    """The read capabilities a question, or another agent, can use."""
+    return [c for c in catalog() if _is_read(c)]
+
+
 def failed(error: str) -> dict:
     """The outcome of a turn that did not run; `AgentTurn` defaults the other fields to None."""
     return {"status": "failed", "error": error}
@@ -229,7 +258,10 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
         return wrong_call(f"{routing.capability} is not a read capability")
     args = dict(routing.args or {})
     fields = cap.input_model.model_fields
-    if context.get("company_id") and "company_ids" in fields and args.get("company_ids") is None:
+    if unknown := sorted(k for k, v in args.items() if v is not None and k not in fields):  # left out silently, a filter would widen the answer
+        return wrong_call(f"{cap.id} has no argument {', '.join(unknown)}; it has {', '.join(fields)}")
+    # a ranking asked on a company's page is over every company, so `query_companies` names its companies itself
+    if context.get("company_id") and "company_ids" in fields and args.get("company_ids") is None and cap.id != "query_companies":
         args["company_ids"] = [read_company_id(context["company_id"])]
     if context.get("taxonomy_id") and "taxonomy_id" in fields and args.get("taxonomy_id") is None:
         args["taxonomy_id"] = context["taxonomy_id"]
@@ -241,7 +273,7 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
     try:
         args = resolve_read_args(cap.id, args, who)
     except ReadArgError as exc:
-        return failed(shown_ids(str(exc)))
+        return failed(shown_ids(str(exc))) | ({"choice": exc.choice} if exc.choice else {})
     try:
         req = cap.input_model.model_validate(args)
     except ValidationError as exc:
@@ -308,6 +340,16 @@ class TurnStore:
             body = s.scalar(select(Turn.body).where(Turn.turn_id == turn_id, Turn.asked_by == user_id))
         return None if body is None else dict(body)
 
+    @contextmanager
+    def locked(self, turn_id: str, user_id: str) -> Iterator[dict | None]:
+        """The person's turn body to change in place, stored at the end; nobody else changes it meanwhile."""
+        with Session(get_engine(self.dsn)) as s, s.begin():
+            row = s.scalar(select(Turn).where(Turn.turn_id == turn_id, Turn.asked_by == user_id).with_for_update())
+            body = None if row is None else dict(row.body)
+            yield body
+            if row is not None:
+                row.body = body
+
     def thread_turns(self, thread_id: str, user_id: str) -> list[dict] | None:
         """The thread's turns, oldest first; None when the user has no such thread."""
         with Session(get_engine(self.dsn)) as s:
@@ -320,7 +362,10 @@ class TurnStore:
         first = aliased(Turn)
         in_thread = Turn.thread_id == Thread.thread_id
         count = select(func.count()).where(in_thread).scalar_subquery()
-        status = select(Turn.body["status"].astext).where(in_thread).order_by(Turn.seq.desc()).limit(1).scalar_subquery()
+        # a question that waits for a choice, or a change nobody sent yet, waits for its asker
+        waits = or_(Turn.body["choice"]["typed"].astext.is_not(None),
+                    and_(Turn.body["proposal"]["title"].astext.is_not(None), Turn.body["proposal"]["action_id"].astext.is_(None)))
+        status = select(case((waits, "waiting"), else_=Turn.body["status"].astext)).where(in_thread).order_by(Turn.seq.desc()).limit(1).scalar_subquery()
 
         def made(key: str):
             return select(func.array_remove(func.array_agg(Turn.body[key].astext), None)).where(in_thread).scalar_subquery()
