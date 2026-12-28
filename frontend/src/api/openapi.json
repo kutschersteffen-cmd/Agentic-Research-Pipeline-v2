@@ -57443,6 +57443,7 @@
         "type": "null"
        }
       ],
+      "description": "Keep values greater than this, in ones: 50 billion is 50000000000; 20 percent is 20.",
       "title": "Above"
      },
      "below": {
@@ -57454,7 +57455,20 @@
         "type": "null"
        }
       ],
+      "description": "Keep values less than this, in ones.",
       "title": "Below"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The currency the question names for the bound, as an ISO code, else leave out.",
+      "title": "Currency"
      },
      "divided_by": {
       "anyOf": [
@@ -57489,6 +57503,7 @@
         "type": "null"
        }
       ],
+      "description": "Keep values of at most this, in ones.",
       "title": "Max"
      },
      "metric": {
@@ -57505,6 +57520,7 @@
         "type": "null"
        }
       ],
+      "description": "Keep values of at least this, in ones.",
       "title": "Min"
      }
     },

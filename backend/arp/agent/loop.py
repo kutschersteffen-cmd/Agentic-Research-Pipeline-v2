@@ -101,6 +101,9 @@ def _step_prompt(ask: Ask, reads: list[dict[str, Any]], error: str | None) -> st
               for i, r in enumerate(reads, 1)] or ["(none)"]
     if reads and reads[-1]["capability"] == "query_themes":  # else the model reads all holdings first and runs out of steps
         parts.append("To read holdings of these companies, pass their ids in filters.company_id at once.")
+    if reads and _found_nothing(reads):  # else the model looks for the same metric under other names, one step each
+        parts.append("query_companies has looked for this figure in every stored source. Read search_sections for the company once; "
+                     "when that does not state it, answer that ARP holds no value.")
     if error:
         parts.append(f"The last read failed: {error}\nCorrect the call, or answer from the reads above.")
     return "\n".join(parts)
@@ -162,7 +165,7 @@ async def _answered(ask: Ask, reads: list[dict[str, Any]], text: str | None, may
     call is left), then left out."""
     text = (text or "").strip()
     if not text:
-        return _done(reads)
+        return _done(reads, _nothing_held(ask, reads))
     results = [r["result"] for r in reads]
     wrong = answer_check.unsupported(text, results, ask.question)
     if wrong and may_repair:
@@ -206,6 +209,13 @@ def _found_nothing(reads: list[dict[str, Any]]) -> bool:
     return all(r["capability"] == "query_companies" and not r["result"]["companies_with_value"] for r in reads)
 
 
+def _nothing_held(ask: Ask, reads: list[dict[str, Any]]) -> str | None:
+    """The sentence for a turn that ends without words after a figure was not found: the person must not see an empty list."""
+    missed = [r for r in reads if r["capability"] == "query_companies" and not r["result"]["companies_with_value"]]
+    hits = [r for r in reads if r["capability"] == "search_sections" and r["result"].get("hits")]
+    return _own_words(ask, missed[0]) if missed and not hits else None
+
+
 async def run(first: TurnRouting, ask: Ask) -> dict[str, Any]:
     """Runs step 1's reads (or `answer`) and the steps after it; the outcome is a done turn with the last read as its
     result and the earlier ones in `earlier_reads`, or a failed one. The reads of one step run at the same time."""
@@ -230,7 +240,7 @@ async def run(first: TurnRouting, ask: Ask) -> dict[str, Any]:
             error = None
             more = routing.then_continue or _BRIEF.search(ask.question) is not None or _found_nothing(reads)
             if calls >= MAX_STEPS:
-                return _done(reads, f"Incomplete: step limit reached ({MAX_STEPS})" if more else None)
+                return _done(reads, f"Incomplete: step limit reached ({MAX_STEPS})" if more else _nothing_held(ask, reads))
             if not more and len(reads) == 1:  # one table answers; a question that took several reads gets words too
                 return _done(reads, _own_words(ask, reads[0]))
         if ask.on_read:
@@ -238,7 +248,7 @@ async def run(first: TurnRouting, ask: Ask) -> dict[str, Any]:
                 ask.on_read({"capability": record["capability"], "result": record["result"]})
         next_step = await _next(ask, reads, error)
         if next_step is None:
-            return _stopped(reads, error, _own_words(ask, reads[-1]) if len(reads) == 1 else None)
+            return _stopped(reads, error, _own_words(ask, reads[-1]) if len(reads) == 1 else _nothing_held(ask, reads))
         routing, calls = next_step, calls + 1
 
 

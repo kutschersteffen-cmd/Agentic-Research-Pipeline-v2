@@ -63,9 +63,36 @@ def _other_units(units: dict[str, str], german: bool) -> str:
             else f" Not compared, because the value is stored in another unit: {', '.join(shown)}.")
 
 
-def _compared(result: dict[str, Any], german: bool) -> str:
+_BOUNDS = {"above": ("über", "above"), "below": ("unter", "below"), "min": ("mindestens", "at least"), "max": ("höchstens", "at most")}
+_SHORT = ((10**12, "Bio.", "trillion"), (10**9, "Mrd.", "billion"), (10**6, "Mio.", "million"))
+
+
+def _bound(value: float, unit: str | None, german: bool) -> str:
+    """A bound counts in ones: 50000000000 on a "USD million" column is "50 billion USD"."""
+    if unit == "%":
+        return f"{_number(value, german)} %" if german else f"{_number(value, german)}%"
+    size, word = next(((n, de if german else en) for n, de, en in _SHORT if abs(value) >= n), (1, ""))
+    plain = "" if not unit or "/" in unit else re.sub(r"\s*\b(thousand|million|billion)s?\b", "", unit)
+    return " ".join(filter(None, (_number(value / size, german), word, plain)))
+
+
+def _condition(args: dict[str, Any], result: dict[str, Any], german: bool) -> str:
+    """The bounds as they were read, so that a misread one shows: "Revenue above 50 billion USD"."""
+    said = []
+    for asked, column in zip(args.get("columns") or [], result["columns"], strict=False):
+        name = column["key"].rsplit(", ", 1)[0] if column["unit"] else column["key"]
+        said += [f"{name} {words[0 if german else 1]} {_bound(asked[key], column['unit'], german)}"
+                 for key, words in _BOUNDS.items() if asked.get(key) is not None]
+    return _and(said, german) if said else ""
+
+
+def _compared(args: dict[str, Any], result: dict[str, Any], german: bool) -> str:
     """How many companies the ranking covers; with a threshold also how many meet it."""
     have, scope, matching = result["companies_with_value"], result["companies_in_scope"], result["companies_matching"]
+    if condition := _condition(args, result, german):
+        met = (f"**{matching} Unternehmen** erfüllen: {condition}." if german else f"**{matching} compan{'y' if matching == 1 else 'ies'}** with {condition}.")
+        return f"{met} " + (f"{have} von {scope} Unternehmen haben einen Wert und wurden verglichen." if german
+                            else f"{have} of {scope} companies have a value and were compared.")
     if german:
         return (f"{have} von {scope} Unternehmen haben einen Wert und wurden verglichen."
                 + (f" {matching} davon erfüllen die Bedingung." if matching < have else ""))
@@ -78,17 +105,26 @@ def _years_differ(rows: list[dict[str, Any]], german: bool) -> str:
     return " Die Geschäftsjahre unterscheiden sich." if german else " The fiscal years differ."
 
 
+def _other_currency(args: dict[str, Any], result: dict[str, Any], german: bool) -> str:
+    for asked, column in zip(args.get("columns") or [], result["columns"], strict=False):
+        want, have = (asked.get("currency") or "").strip().upper(), (column["unit"] or "")[:3]
+        if want and want != have and have.isupper() and any(asked.get(key) is not None for key in _BOUNDS):
+            return (f" Die Werte sind in {have} gespeichert; die Grenze in {want} wurde nicht umgerechnet." if german
+                    else f" The values are stored in {have}; the limit in {want} was not converted.")
+    return ""
+
+
 def sentence(question: str, args: dict[str, Any], result: dict[str, Any]) -> str | None:
     """What the table shows first, and who is missing from it. None without a row and without a missing name to say."""
     german = language(question) == "German" or _GERMAN.search(question) is not None
     column = result["columns"][min(args.get("sort_column") or 0, len(result["columns"]) - 1)]
     name = column["key"].rsplit(", ", 1)[0] if column["unit"] else column["key"]
     rows, missing = result["rows"], _years_differ(result["rows"][:NAMED_IN_TEXT], german) + _missing(result["companies_without_value"], args, german)
-    missing += _other_units(result.get("other_units") or {}, german)
+    missing += _other_units(result.get("other_units") or {}, german) + _other_currency(args, result, german)
     if result.get("groups") is not None:
-        return _compared(result, german) + missing  # the table of the groups is the answer; this says what it covers
+        return _compared(args, result, german) + missing  # the table of the groups is the answer; this says what it covers
     if not rows:
-        return " ".join(filter(None, (_compared(result, german) if result["companies_with_value"] else "", missing.strip()))) or None
+        return " ".join(filter(None, (_compared(args, result, german) if result["companies_with_value"] else "", missing.strip()))) or None
     said = [f"{r['company']} ({_value(r, column, german)})" for r in rows]
     first = rows[0]
     if result["companies_in_scope"] == 1:
@@ -100,7 +136,8 @@ def sentence(question: str, args: dict[str, Any], result: dict[str, Any]) -> str
     top = ("niedrigste" if german else "lowest") if args.get("order") == "asc" else ("höchste" if german else "highest")
     behind = said[1:NAMED_IN_TEXT]
     if german:
-        text = f"Der {top} Wert für {name}: {said[0]}" + (f", dahinter {_and(behind, True)}" if behind else "")
-        return f"{text}. {_compared(result, german)}{missing}"
-    text = f"The {top} {name}: {said[0]}" + (f", followed by {_and(behind, False)}" if behind else "")
-    return f"{text}. {_compared(result, german)}{missing}"
+        text = f"Der {top} Wert für {name}: {said[0]}" + (f", dahinter {_and(behind, True)}" if behind else "") + "."
+    else:
+        text = f"The {top} {name}: {said[0]}" + (f", followed by {_and(behind, False)}" if behind else "") + "."
+    compared = _compared(args, result, german)
+    return " ".join([compared, text] if _condition(args, result, german) else [text, compared]) + missing

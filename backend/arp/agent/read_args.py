@@ -123,18 +123,19 @@ def company_id(value: str) -> str:
         raise ReadArgError(f'No company matches "{value}".')
     alias = alias_isin(value)
     found = resolve_entities(ResolveEntitiesRequest(query=f"ISIN:{alias}" if alias else value, kind="company", limit=_LOOKUP_LIMIT))
-    if found.status == "not_found" and _WORDS.search(value):  # accents and umlauts written out differently
+    one_word = found.status == "not_found" and _WORDS.search(value) is not None
+    if one_word:  # accents and umlauts written out differently
         found = resolve_entities(ResolveEntitiesRequest(query=_longest_word(value), kind="company", limit=_LOOKUP_LIMIT))
     typed_id = [c for c in found.candidates if c.match_reason.startswith("identifier")]
-    if found.status == "exact" and (alias or not typed_id):
+    if found.status == "exact" and (alias or not typed_id) and not one_word:
         return found.candidates[0].id
     fits = {c.id: fit(value, c.name) for c in found.candidates}
     settled = _settled(value, {c.id: c.name for c in found.candidates}, fits)
     if settled:
         return settled
-    if found.status == "exact":
+    if found.status == "exact" and not one_word:  # one word of "Eli Lilly & Pfizer" is not the company
         return found.candidates[0].id
-    near = sorted((c for c in found.candidates if fits[c.id] < NameFit.LETTERS or c.match_reason in _OTHER_NAMES), key=lambda c: fits[c.id])
+    near = sorted((c for c in found.candidates if fits[c.id] < NameFit.LETTERS or (c.match_reason in _OTHER_NAMES and not one_word)), key=lambda c: fits[c.id])
     if not near:
         raise ReadArgError(f'No company matches "{value}".')
     raise _ask_which("company", value, [c.name for c in near[:SIMILAR_LIMIT]])

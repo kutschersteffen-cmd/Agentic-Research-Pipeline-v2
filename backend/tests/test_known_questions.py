@@ -45,6 +45,8 @@ def revenue(*ids, **more):
     ("Wie hoch ist der Umsatz von Siemens AG im Jahr 2025?", revenue("S", fiscal_year=2025)),
     ("Compare the revenue of Apple, Microsoft and BMW", revenue("A", "M", "B")),
     ("Vergleiche den Umsatz von BMW und Apple", revenue("B", "A")),
+    ("Please compare the revenue of BMW and Apple, thanks!", revenue("B", "A")),
+    ("Umsatz von BMW und Apple bitte", revenue("B", "A")),
     ("Which DAX companies have the highest revenue?", revenue(portfolio_ids=["portfolio_dax"])),
     ("Top 5 S&P 500 companies by revenue", revenue(portfolio_ids=["portfolio_sp500"])),
     ("Die 5 größten Unternehmen im DAX nach Umsatz", revenue(portfolio_ids=["portfolio_dax"])),
@@ -101,6 +103,13 @@ def test_the_sentence_says_how_many_meet_a_condition_and_what_cannot_be_compared
     assert sentence("Which companies are above 100 billion?", {}, above) == (
         "The highest Revenue: BMW (153,770 USD million). 38 of 40 companies have a value and were compared. 1 of them meets the condition.")
     assert sentence("q", {}, {**above, "rows": [], "companies_matching": 0}) == "38 of 40 companies have a value and were compared. 0 of them meet the condition."
+    asked = {"columns": [{"metric": "revenue", "above": 100e9, "currency": "EUR"}]}
+    assert sentence("Which companies are above 100 billion?", asked, above) == (
+        "**1 company** with Revenue above 100 billion USD. 38 of 40 companies have a value and were compared. The highest Revenue: BMW (153,770 USD million)."
+        " The values are stored in USD; the limit in EUR was not converted.")
+    assert sentence("Wie viele Unternehmen haben mehr als 100 Mrd. Umsatz?", {"columns": [{"metric": "revenue", "above": 100e9}]},
+                    {**above, "rows": [], "companies_matching": 0}) == (
+        "**0 Unternehmen** erfüllen: Revenue über 100 Mrd. USD. 38 von 40 Unternehmen haben einen Wert und wurden verglichen.")
     yen = {**table([("BMW", 153770, "2024-12-31")], scope=2), "companies_with_value": 1, "other_units": {"Toyota": "JPY million"}}
     assert sentence("Compare BMW and Toyota", {"company_ids": ["a", "b"]}, yen) == (
         "Revenue: BMW (153,770 USD million). Not compared, because the value is stored in another unit: Toyota (JPY million).")

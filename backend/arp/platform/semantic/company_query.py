@@ -46,10 +46,12 @@ class CompanyColumn(BaseModel):
     metric: str = Field(min_length=1)  # a metric id or name
     divided_by: str | None = None  # a second metric of the same period: net income divided_by revenue is the net margin
     growth_years: int | None = Field(None, ge=1, le=10)  # the change over so many years, in percent
-    above: float | None = None  # keep companies with a value > above
-    below: float | None = None
-    min: float | None = None  # >= min
-    max: float | None = None
+    # Bounds count in ones, not in the unit the metric is shown in: 50 billion is 50000000000, and 20 % is 20.
+    above: float | None = Field(None, description="Keep values greater than this, in ones: 50 billion is 50000000000; 20 percent is 20.")
+    below: float | None = Field(None, description="Keep values less than this, in ones.")
+    min: float | None = Field(None, description="Keep values of at least this, in ones.")
+    max: float | None = Field(None, description="Keep values of at most this, in ones.")
+    currency: str | None = Field(None, description="The currency the question names for the bound, as an ISO code, else leave out.")
 
     @model_validator(mode="after")
     def _one_kind(self) -> CompanyColumn:
@@ -57,10 +59,15 @@ class CompanyColumn(BaseModel):
             raise ValueError("use divided_by or growth_years, not both")
         return self
 
-    def keeps(self, value: float | None) -> bool:
-        bounds = (self.above, self.below, self.min, self.max)
-        if all(b is None for b in bounds):
+    @property
+    def bounds(self) -> dict[str, float]:
+        return {k: b for k in ("above", "below", "min", "max") if (b := getattr(self, k)) is not None}
+
+    def keeps(self, value: float | None, scale: int) -> bool:
+        """`value` counts in `scale`: 153770 in "USD million" is 153,770,000,000."""
+        if not self.bounds:
             return True
+        value = None if value is None else value * scale
         return (value is not None and (self.above is None or value > self.above) and (self.below is None or value < self.below)
                 and (self.min is None or value >= self.min) and (self.max is None or value <= self.max))
 
@@ -286,6 +293,27 @@ def _unit(cells: list[_Cell]) -> str | None:
     return max(units, key=lambda u: units[u]) if units else None
 
 
+_SCALES = {"thousand": 10**3, "million": 10**6, "billion": 10**9}
+
+
+def _scale(unit: str | None) -> int:
+    """What one of the unit is worth in ones: a million for "USD million"."""
+    return next((n for word, n in _SCALES.items() if unit and "/" not in unit and re.search(rf"\b{word}s?\b", unit)), 1)
+
+
+def _check_bounds(col: CompanyColumn, key: str, unit: str | None) -> str | None:
+    """A bound that must have been written in the metric's own unit would match every company or none. The note says when
+    the question's currency is not the stored one."""
+    scale = _scale(unit)
+    for name, bound in col.bounds.items():
+        if 0 < abs(bound) < scale:
+            raise SemanticQueryError(f"{name}={bound:g} for {key} is too small: give the bound in ones, so 50 billion is 50000000000")
+    stored = _CURRENCY.match(unit or "")
+    if col.bounds and col.currency and stored and stored[0] != col.currency.strip().upper():
+        return f"The question's limit is in {col.currency.strip().upper()}, {key} is stored in {stored[0]}: compared without converting"
+    return None
+
+
 def _total(values: list[float], unit: str | None) -> float | None:
     return sum(values) if values and unit and unit != "%" and "/" not in unit and "per " not in unit else None
 
@@ -320,9 +348,12 @@ def query_companies(req: QueryCompaniesRequest, who: Principal) -> QueryCompanie
             cells[cid][i] = None
         if other:
             notes.append(f"{len(other)} companies left out of {cols.key(col)}: their value is not in {unit}")
+        if note := _check_bounds(col, cols.key(col), unit):
+            notes.append(note)
         infos.append((f"{cols.key(col)}, {unit}" if unit else cols.key(col), unit))
     matching = [cid for cid, row in cells.items() if row[req.sort_column] is not None
-                and all(col.keeps(cell.value if cell else None) for col, cell in zip(req.columns, row, strict=True))]
+                and all(col.keeps(cell.value if cell else None, _scale(unit))
+                                                         for col, cell, (_key, unit) in zip(req.columns, row, infos, strict=True))]
     sign = -1 if req.order == "desc" else 1
     matching.sort(key=lambda cid: (sign * cells[cid][req.sort_column].value, companies[cid].name))
 

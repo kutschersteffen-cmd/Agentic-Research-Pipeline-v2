@@ -62,9 +62,13 @@ _IN_NAMES = {"group", "company"}  # but "Nokia Group" is a name
 _AND = re.compile(r" (?:and|und|vs|versus|with|mit|against|gegen) ")
 
 
+_POLITE = re.compile(r"^\s*(?:please|bitte)\b,?|,?\s*\b(?:please|bitte|thanks|thank you|danke)[\s.!?]*$", re.IGNORECASE)
+
+
 def _plain(text: str) -> str:
     """The question as its words, lower case. "&" and a list comma are read as "and", a possessive as a word of its own."""
     text = re.sub(r"['’]s\b|(?<=s)['’](?=\s)", " s", text)
+    text = _POLITE.sub("", text)
     return " ".join(words(re.sub(r",\s(?:and\s|und\s)?", " and ", text.replace("&", " and "))))
 
 

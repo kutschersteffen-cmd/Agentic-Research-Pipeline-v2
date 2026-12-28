@@ -107,6 +107,15 @@ def test_a_company_name_resolves_to_its_uuid_or_says_why_not(pg):  # AC-6, AC-8,
     assert str(several.value) == 'Which company do you mean by "Siemens Energy"? SIEMENS ENERGY N AG, SIEMENS ENERGY INDIA LTD'
 
 
+def test_one_known_word_does_not_make_two_companies_one(pg):  # "Eli Lilly and Pfizer" must not become Pfizer alone
+    _company("ELI LILLY", "LLY")
+    pfizer = _company("PFIZER", "PFE")
+    assert companies("Pfizer") == [pfizer]
+    for typed in ("Eli Lilly & Pfizer", "Eli Lilly and Pfizer and please", "Foobar Pfizer"):
+        with pytest.raises(ReadArgError):
+            companies(typed)
+
+
 def test_a_company_name_that_is_a_whole_word_of_one_candidate_wins(pg):  # AC-7
     eon = _company("E.ON SE", "EOAN")
     _company("AEON CO LTD", "AEON")

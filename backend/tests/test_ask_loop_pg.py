@@ -391,3 +391,18 @@ def test_a_ranking_on_a_company_page_covers_every_company(monkeypatch):
     for cap in caps:
         router.run_read(ReadCall(capability=cap.id, args={}), {"company_id": "apple"}, "accepted", None)
     assert seen == [{}, {"company_ids": ["apple"]}]
+
+
+def test_a_figure_that_no_read_holds_is_never_an_empty_answer(client, llm, reads):
+    reads.outcomes["query_companies"] = {"status": "done", "result": EMPTY}
+    reads.outcomes["search_sections"] = {"status": "done", "result": {"hits": [], "match": "any"}}
+    llm.steps = [read("query_companies", company_ids=["RWE"]), read("search_sections"), answer("")]
+    assert ask(client)["narrative"] == "No value is stored for RWE AG."
+    assert "every stored source" in llm.calls[1][1] and "every stored source" not in llm.calls[2][1]
+
+
+def test_a_missing_figure_is_said_at_the_step_limit(client, llm, reads):
+    reads.outcomes["query_companies"] = {"status": "done", "result": EMPTY}
+    reads.outcomes["search_sections"] = {"status": "done", "result": {"hits": [], "match": "any"}}
+    llm.steps = [read("query_companies", company_ids=["RWE"]), read("search_sections")]  # the model never stops reading
+    assert ask(client)["narrative"] == "No value is stored for RWE AG."

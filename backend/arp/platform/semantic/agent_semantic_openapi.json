@@ -1213,7 +1213,8 @@
         "type": "null"
        }
       ],
-      "title": "Above"
+      "title": "Above",
+      "description": "Keep values greater than this, in ones: 50 billion is 50000000000; 20 percent is 20."
      },
      "below": {
       "anyOf": [
@@ -1224,7 +1225,8 @@
         "type": "null"
        }
       ],
-      "title": "Below"
+      "title": "Below",
+      "description": "Keep values less than this, in ones."
      },
      "min": {
       "anyOf": [
@@ -1235,7 +1237,8 @@
         "type": "null"
        }
       ],
-      "title": "Min"
+      "title": "Min",
+      "description": "Keep values of at least this, in ones."
      },
      "max": {
       "anyOf": [
@@ -1246,7 +1249,20 @@
         "type": "null"
        }
       ],
-      "title": "Max"
+      "title": "Max",
+      "description": "Keep values of at most this, in ones."
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currency",
+      "description": "The currency the question names for the bound, as an ISO code, else leave out."
      }
     },
     "type": "object",

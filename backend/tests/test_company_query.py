@@ -100,8 +100,8 @@ def test_a_company_the_person_named_shows_an_old_value_with_its_date(ask):
 
 def test_a_margin_uses_one_period_and_a_threshold_uses_another_column(ask):
     facts = [*REVENUE, fact(A, "prov:a_sec:net_income", 20), fact(B, "prov:a_sec:net_income", 30), fact(C, "prov:a_sec:net_income", 90, YEAR - 1)]
-    out = ask(facts, columns=[{"metric": "net profit", "divided_by": "revenue"}, {"metric": "revenue", "above": 100}])
-    assert [(r["company"], r["Net income / Revenue, %"]) for r in out.rows] == [("Beta", 10.0)]  # Alpha is not above 100, Gamma has no common year
+    out = ask(facts, columns=[{"metric": "net profit", "divided_by": "revenue"}, {"metric": "revenue", "above": 100e6}])
+    assert [(r["company"], r["Net income / Revenue, %"]) for r in out.rows] == [("Beta", 10.0)]  # Alpha is not above 100 million, Gamma has no common year
     assert out.columns[0].unit == "%" and out.columns[0].total is None
 
 
@@ -161,8 +161,23 @@ def test_a_value_in_another_unit_is_named_as_such(ask):
 
 
 def test_a_threshold_does_not_change_how_many_have_a_value(ask):
-    out = ask(REVENUE, columns=[{"metric": "Revenue", "above": 250}])
+    out = ask(REVENUE, columns=[{"metric": "Revenue", "above": 250e6}])
     assert (out.companies_with_value, out.companies_matching) == (3, 1)
+
+
+def test_a_bound_counts_in_ones_whatever_unit_the_metric_is_stored_in(ask):
+    assert ask(REVENUE, columns=[{"metric": "Revenue", "min": 200_000_000, "max": 300_000_000}]).companies_matching == 2
+    assert ask(REVENUE, columns=[{"metric": "Revenue", "above": 0}]).companies_matching == 3
+    with pytest.raises(SemanticQueryError, match="give the bound in ones"):  # 250 meant as millions would match every company
+        ask(REVENUE, columns=[{"metric": "Revenue", "above": 250}])
+    margin = [{"metric": "net profit", "divided_by": "revenue", "above": 5}]  # a percentage has no scale
+    assert ask([*REVENUE, fact(B, "prov:a_sec:net_income", 30)], columns=margin).companies_matching == 1
+
+
+def test_a_bound_in_another_currency_is_said_to_be_unconverted(ask):
+    out = ask(REVENUE, columns=[{"metric": "Revenue", "above": 250e6, "currency": "eur"}])
+    assert any("limit is in EUR" in n and "stored in USD" in n for n in out.notes)
+    assert not any("limit is in" in n for n in ask(REVENUE, columns=[{"metric": "Revenue", "above": 250e6, "currency": "USD"}]).notes)
 
 
 def test_a_company_with_one_old_and_one_current_source_is_not_called_old(ask):

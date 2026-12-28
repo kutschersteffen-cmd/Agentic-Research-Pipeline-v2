@@ -35354,19 +35354,36 @@ export interface components {
         };
         /** CompanyColumn */
         CompanyColumn: {
-            /** Above */
+            /**
+             * Above
+             * @description Keep values greater than this, in ones: 50 billion is 50000000000; 20 percent is 20.
+             */
             above?: number | null;
-            /** Below */
+            /**
+             * Below
+             * @description Keep values less than this, in ones.
+             */
             below?: number | null;
+            /**
+             * Currency
+             * @description The currency the question names for the bound, as an ISO code, else leave out.
+             */
+            currency?: string | null;
             /** Divided By */
             divided_by?: string | null;
             /** Growth Years */
             growth_years?: number | null;
-            /** Max */
+            /**
+             * Max
+             * @description Keep values of at most this, in ones.
+             */
             max?: number | null;
             /** Metric */
             metric: string;
-            /** Min */
+            /**
+             * Min
+             * @description Keep values of at least this, in ones.
+             */
             min?: number | null;
         };
         /** CompanyGroup */

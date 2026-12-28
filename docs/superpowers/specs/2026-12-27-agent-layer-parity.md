@@ -66,7 +66,7 @@ stand-ins every question goes to the router).
 | AC-6 | two portfolios that differ only in brackets | "Top 10 DAX holdings" | the model decides | unit |
 | AC-7 | a company with two sources, one older than 2.5 years | rank by the figure | the current value is used and the company is not counted as old | unit |
 | AC-8 | a company whose value is in JPY among USD values | compare them | it is not ranked; the answer names it with its unit | unit |
-| AC-9 | values 100, 200 and 300 | rank those above 250 | `companies_with_value` 3, `companies_matching` 1, and the text says both | unit |
+| AC-9 | values 100, 200 and 300 in USD million | rank those with `above` 250000000 (bounds count in ones; a bound of 250 is refused with "give the bound in ones") | `companies_with_value` 3, `companies_matching` 1, and the text says both | unit |
 | AC-10 | the page of one company | the model asks `query_companies` without companies | every company is compared | unit |
 | AC-11 | reads with RWE 38.2 % and BASF 32.4 % | the model writes "BASF has 38.2 %", and again when asked once more | the sentence is missing; `narrative_unverified` is `[38.2]` | unit |
 | AC-22 | as AC-11 | the second answer is right | it is shown; `narrative_unverified` is `[]` | unit |
