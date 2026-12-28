@@ -136,7 +136,7 @@ class KeyFigureInput(BaseModel):
     """A stored figure that went into a key figure."""
 
     company: str
-    figure: str  # "Revenue"; of a balance that is averaged also the year before, "Equity 2024"
+    figure: str  # "Revenue"; of another year than the newest one shown, as the balance an average starts from, "Equity 2024"
     value: float
     unit: str | None
     period_end: str
@@ -167,6 +167,7 @@ class _Cell:
     value: float
     unit: str | None
     period_end: str | None
+    facts: tuple[StoredFact, ...] = ()  # the value itself; of a growth also the start, of a ratio also the divisor
 
 
 # one company's annual values of one metric, from one source: period end (None: undated) -> fact
@@ -252,12 +253,12 @@ class _Columns:
             return None
         value = amount(now)
         if growth_years is None:
-            return _Cell(value, now.canonical_unit or now.unit, now.period_end)
+            return _Cell(value, now.canonical_unit or now.unit, now.period_end, (now,))
         base = _of_year(series, fiscal_year_of(now.period_end) - growth_years) if now.period_end else None
         start = amount(base) if base else None
         if not start or start < 0:  # growth from nothing or from a loss has no meaning
             return None
-        return _Cell((value / start - 1) * 100, "%", now.period_end)
+        return _Cell((value / start - 1) * 100, "%", now.period_end, (now, base))
 
     def _ratio(self, series: _Series, divisor: str, cid: str, values: dict[tuple[str, str], _Series], one_source: bool) -> _Cell | None:
         for stored in self.sources[divisor]:
@@ -270,7 +271,7 @@ class _Columns:
             same = units[0] == units[1]
             if not same and all(_CURRENCY.match(u or "") for u in units):  # EUR over USD is no margin
                 continue
-            return _Cell(amount(top) / below * (100 if same else 1), "%" if same else f"{units[0]} / {units[1]}", top.period_end)
+            return _Cell(amount(top) / below * (100 if same else 1), "%" if same else f"{units[0]} / {units[1]}", top.period_end, (top, other[top.period_end]))
         return None
 
 
@@ -400,8 +401,8 @@ def query_companies(req: QueryCompaniesRequest, who: Principal) -> QueryCompanie
         companies_without_value=left_out,
         formulas=list(dict.fromkeys(line for col in req.columns for n in (col.metric, col.divided_by) if n
                                     for f in cols.sources[n] if f in BY_ID for line in formula_lines(BY_ID[f]))),
-        inputs=_inputs(worked_out, matching[:req.limit], cells, companies),
-        why_no_value=_why_no_value(req, cols, worked_out.why_not, {cid: c.name for cid, c in companies.items() if c.name in left_out}),
+        inputs=_inputs(req, cols, worked_out, matching[:req.limit], cells, companies),
+        why_no_value=_why_no_value(req, cols, worked_out.why_not, values, {cid: c.name for cid, c in companies.items() if c.name in left_out}),
         also_that_year=_also_that_year(req, catalog, today, companies, values),
         portfolio_names=[_portfolio_name(p) for p in req.portfolio_ids or []],
         sorted_by=infos[req.sort_column][0], grouped_by=req.group_by,
@@ -412,23 +413,36 @@ def query_companies(req: QueryCompaniesRequest, who: Principal) -> QueryCompanie
     )
 
 
-def _inputs(worked_out: KeyFigureValues, shown: list[str], cells: dict[str, list[_Cell | None]], companies: dict[str, CompanyInfo]) -> list[KeyFigureInput]:
+def _inputs(req: QueryCompaniesRequest, cols: _Columns, worked_out: KeyFigureValues, shown: list[str], cells: dict[str, list[_Cell | None]],
+            companies: dict[str, CompanyInfo]) -> list[KeyFigureInput]:
+    """What went into every shown value that rests on a key figure. A figure of another year than the newest one shown carries its year."""
     if len(shown) > SHOWN_INPUTS:
         return []
-    ends = {cid: {cell.period_end for cell in cells[cid] if cell} for cid in shown}
-    found = {(cid, name): fact for (cid, _figure, end), used in worked_out.inputs.items() if end in ends.get(cid, ()) for name, fact in used}
-    return [KeyFigureInput(company=companies[cid].name, figure=name, value=amount(f), unit=f.canonical_unit or f.unit, period_end=f.period_end)
-            for (cid, name), f in found.items()]
+    out = []
+    for cid in shown:
+        used: dict[tuple[str, int], StoredFact] = {}
+        for col, cell in zip(req.columns, cells[cid], strict=True):
+            if cell and any(f.field_id in BY_ID for f in cell.facts):
+                for metric, fact in zip((col.metric, col.divided_by or col.metric), cell.facts, strict=False):
+                    behind = worked_out.inputs.get((cid, fact.field_id, fact.period_end), [(cols.labels[metric], fact)])
+                    used |= {(name, fiscal_year_of(f.period_end)): f for name, f in behind}
+        newest = max((year for _, year in used), default=0)
+        out += [KeyFigureInput(company=companies[cid].name, figure=name if year == newest else f"{name} {year}", value=amount(f),
+                               unit=f.canonical_unit or f.unit, period_end=f.period_end) for (name, year), f in used.items()]
+    return out
 
 
-def _why_no_value(req: QueryCompaniesRequest, cols: _Columns, why_not: dict[tuple[str, str], dict[int, NoValue]], names: dict[str, str]) -> dict[str, NoValue]:
-    """The reason of the asked fiscal year, else of the newest one."""
+def _why_no_value(req: QueryCompaniesRequest, cols: _Columns, why_not: dict[tuple[str, str], dict[int, NoValue]], values: dict[tuple[str, str], _Series],
+                  names: dict[str, str]) -> dict[str, NoValue]:
+    """The reason of the asked fiscal year, else of the newest one. A key figure that has a value for that year or a later one is not the reason."""
     column, out = req.columns[req.sort_column], {}
     for cid, name in names.items():
         for figure in (f for n in (column.metric, column.divided_by) if n for f in cols.sources[n]):
-            reasons = why_not.get((cid, figure))
-            if reasons and (why := reasons.get(req.fiscal_year or max(reasons))):
-                out[name] = why
+            reasons = why_not.get((cid, figure)) or {}
+            year = req.fiscal_year or max(reasons, default=0)
+            newest_value = max((fiscal_year_of(p) for p in values.get((cid, figure), ()) if p), default=0)
+            if year in reasons and (req.fiscal_year or newest_value < year):
+                out.setdefault(name, reasons[year])
     return out
 
 

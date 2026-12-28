@@ -102,6 +102,36 @@ def test_an_answer_shows_what_went_in(store):
         ("Net income", 90, "USD million", "2025-12-31"), ("Equity", 500, "USD million", "2025-12-31"), ("Equity 2024", 400, "USD million", "2024-12-31")]
 
 
+def test_inputs_of_an_earlier_year_carry_the_year(store):  # interest is not stored for 2025, so its cover is that of 2024
+    store(_facts(A, {k: v for k, v in ALPHA.items() if k != "interest_expense"}), _facts(A, ALPHA | {"operating_income": 90}, BEFORE))
+    out = query_companies(QueryCompaniesRequest(columns=[{"metric": "ebit_margin"}, {"metric": "interest_cover"}], company_ids=[A]), WHO)
+    assert [(i.figure, i.value) for i in out.inputs] == [
+        ("Operating income", 150), ("Revenue", 1000), ("Operating income 2024", 90), ("Interest expense 2024", 30)]
+
+
+def test_growth_and_ratios_show_every_input(store):
+    store(_facts(A, ALPHA), _facts(A, ALPHA | {"net_income": 50}, BEFORE))
+    def inputs(**column):
+        return [(i.figure, i.value) for i in query_companies(QueryCompaniesRequest(columns=[column], company_ids=[A]), WHO).inputs]
+    assert inputs(metric="net_margin", growth_years=1) == [("Net income", 90), ("Revenue", 1000), ("Net income 2024", 50), ("Revenue 2024", 1000)]
+    assert inputs(metric="ebitda", divided_by="Interest expense") == [
+        ("Operating income", 150), ("Depreciation and amortization", 50), ("Interest expense", 30)]
+    assert inputs(metric="Net income", divided_by="Revenue") == []  # no key figure
+
+
+def test_a_figure_from_another_source_only_is_not_called_missing(store):
+    store(_facts(A, {k: v for k, v in ALPHA.items() if k != "net_debt"}), _facts(A, {"net_debt": 100}, source="vendor"))
+    why = _ask("leverage")[1].why_no_value["Nucor"]
+    assert (why.reason, why.figure) == ("other_source", "Net debt")
+
+
+def test_an_old_gap_is_no_reason_for_a_missing_growth(store):  # it is missing because 2024 was a loss
+    store(_facts(A, ALPHA), _facts(A, ALPHA | {"net_income": -50}, BEFORE), _facts(A, {"total_assets": 900}, 2023))
+    assert _ask("net_margin")[0]["Nucor"] == 9
+    out = query_companies(QueryCompaniesRequest(columns=[{"metric": "net_margin", "growth_years": 1}], company_ids=[A]), WHO)
+    assert out.rows == [] and out.why_no_value == {}
+
+
 @pytest.mark.parametrize(("figure", "change", "why"), [
     ("ebitda", {"depreciation": None}, ("missing", "Depreciation and amortization")),
     ("payout_ratio", {"net_income": -5}, ("not_positive", "Net income")),

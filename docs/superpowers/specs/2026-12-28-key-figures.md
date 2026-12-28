@@ -29,30 +29,32 @@ the fiscal year. Percentages are stored as 40, not 0.4.
 | `ebitda` | EBITDA | Operating income + Depreciation and amortization | currency of the inputs |  |
 | `ebitda_margin` | EBITDA margin | EBITDA / Revenue | % | EBITDA-Marge |
 | `ebit_margin` | EBIT margin | Operating income / Revenue | % | operating margin, operating profit margin, operating income margin, EBIT-Marge, operative Marge |
-| `net_margin` | Net margin | Net income / Revenue | % | net profit margin, net income margin, profit margin, Nettomarge, Nettogewinnmarge, Umsatzrendite |
+| `net_margin` | Net margin | Net income / Revenue | % | net profit margin, net income margin, profit margin, Nettomarge, Nettogewinnmarge |
 | `fcf_margin` | Free cash flow margin | Free cash flow / Revenue | % | FCF margin, Free-Cashflow-Marge |
 | `rnd_ratio` | R&D ratio | R&D / Revenue | % | R&D intensity, R&D to revenue, Forschungsquote, F&E-Quote |
-| `capex_ratio` | Capex ratio | Capex / Revenue | % | capex intensity, capital intensity, capex to revenue, Investitionsquote |
+| `capex_ratio` | Capex ratio | Capex / Revenue | % | capex intensity, capital intensity, capex to revenue |
 | `tax_rate` | Effective tax rate | Income tax / Income before tax | % | tax rate, effektiver Steuersatz, effektive Steuerquote, Steuerquote |
 | `roe` | Return on equity | Net income / average(Equity) | % | ROE, Eigenkapitalrendite |
-| `roa` | Return on assets | Net income / average(Total assets) | % | ROA, Gesamtkapitalrendite |
+| `roa` | Return on assets | Net income / average(Total assets) | % | ROA |
 | `roic` | Return on invested capital | Operating income × (1 - Effective tax rate) / average(Equity + Total debt) | % | ROIC, Kapitalrendite |
 | `debt_to_equity` | Debt to equity | Total debt / Equity | % | debt equity ratio, D/E ratio, Verschuldungsgrad |
 | `equity_ratio` | Equity ratio | Equity / Total assets | % | Eigenkapitalquote |
-| `leverage` | Net debt to EBITDA | Net debt / EBITDA | x | leverage, leverage ratio, net leverage, net debt/EBITDA, Nettoverschuldungsgrad, dynamischer Verschuldungsgrad |
+| `leverage` | Net debt to EBITDA | Net debt / EBITDA | x | leverage, leverage ratio, net leverage, net debt/EBITDA, dynamischer Verschuldungsgrad |
 | `interest_cover` | Interest cover | Operating income / Interest expense | x | interest coverage, interest coverage ratio, Zinsdeckung, Zinsdeckungsgrad |
 | `current_ratio` | Current ratio | Current assets / Current liabilities | x | Liquidität 3. Grades |
 | `cash_conversion` | Cash conversion | Free cash flow / Net income | % | cash conversion rate, cash conversion ratio, free cash flow conversion, FCF conversion |
 | `payout_ratio` | Payout ratio | Dividends paid / Net income | % | dividend payout ratio, Ausschüttungsquote |
 | `asset_turnover` | Asset turnover | Revenue / average(Total assets) | x | Kapitalumschlag |
 
-EBITDA is not adjusted for one-offs. Cash is not taken off the capital in the return on invested capital. In the return on invested capital
+EBITDA is not adjusted for one-offs. Cash is not taken off the capital in the return on invested capital, and the
+capital leaves out the share of minorities, so the figure is on the high side where minorities are large. Left out as names because they usually
+mean another formula: Gesamtkapitalrendite, Umsatzrendite, Investitionsquote, Nettoverschuldungsgrad. In the return on invested capital
 the tax rate is a fraction; outside 0 to 50 % the figure has no value.
 
 ### Rules for every value (`key_figure_values.py`)
 
 1. All inputs come from one source, one fiscal year and one currency; an average also needs the year before from the same source.
-2. No value, and a reason, when an input is missing (`missing`), when the divisor or one of the two balances of an average is zero or less
+2. No value, and a reason, when an input is missing (`missing`), when it is stored only from another source than the rest (`other_source`), when the divisor or one of the two balances of an average is zero or less
    (`not_positive`), when the divisor is below 0.1 % of total assets (`too_small`), when the tax rate of the return on invested capital is outside
    its range (`out_of_range`), or when the inputs are in different units (`different_units`). The 0.1 % rule does not apply to interest cover, nor
    where total assets are not stored.
@@ -65,16 +67,19 @@ the tax rate is a fraction; outside 0 to 50 % the figure has no value.
 - `POST /api/semantic/query/companies`: a key figure is a column like any stored figure (rank, bounds, growth, groups, fiscal year). Bounds on a
   "%" figure are percent; growth is the relative change in percent, so 9 % after 5 % is 80. New fields of the answer:
   - `formulas`: the key figure's formula, then the formula of each key figure inside it.
-  - `inputs`: a list of {`company`, `figure`, `value`, `unit`, `period_end`}, when the table has at most 5 companies, else empty. The balance of the
-    year before is called "Equity 2024".
-  - `why_no_value`: {company name: {`reason`, `figure`}} for the companies listed in `companies_without_value`. `figure` is the name of the
+  - `inputs`: a list of {`company`, `figure`, `value`, `unit`, `period_end`}, when the table has at most 5 companies, else empty; of a growth also those of
+    the start year, of a key figure over or under a stored figure also that one. A figure of an earlier year than the newest one shown carries its
+    year: "Equity 2024".
+  - `why_no_value`: {company name: {`reason`, `figure`}} for the companies listed in `companies_without_value`, unless the
+    key figure itself has a value and only the growth or ratio has none. `figure` is the name of the
     missing figure or of the divisor: "Equity"; for an average that is too small "average Equity"; for invested capital "Equity + Total debt".
 - `POST /api/semantic/query/facts`: a key figure id gives one row per fiscal year.
 - `GET /api/semantic/metrics`: the 20 are listed with `source_kind` "formula" and their `formula`.
 - Ask: common questions ("What is Apple's EBITDA margin?", "Eigenkapitalrendite von Microsoft") are answered without a model. The text ends
   with a paragraph "Formula: … With, in USD million: …" for one company and "Formula: …" for several, in German "Formel: … Eingesetzt, in Mio. USD: …". For a
   named company without a value the text says why, then the formula: "No value for <company> (<reason>).", "Kein Wert für <company> (<reason>).". The
-  reasons are "<figure> is not stored" / "<figure> ist nicht gespeichert", "… is zero or less" / "… ist null oder negativ", "… is almost zero" /
+  reasons are "<figure> is not stored" / "<figure> ist nicht gespeichert", "… is stored only from another source than the rest" / "… ist nur aus einer anderen
+  Quelle gespeichert als die übrigen Werte", "… is zero or less" / "… ist null oder negativ", "… is almost zero" /
   "… ist fast null", "… is not a usual value in that year" / "… ist in diesem Jahr kein üblicher Wert", "the inputs are stored in different
   units" / "die Eingangswerte haben verschiedene Einheiten". Where a model
   wrote the text and left the formula out, a line "Formula: …" stands under the table or the bars. Where a question about named companies finds no value at all, no empty table stands under the text.
@@ -90,7 +95,15 @@ the tax rate is a fraction; outside 0 to 50 % the figure has no value.
   2. Long-term debt due after one year plus the part due within one year plus borrowings, whichever of the last two are tagged; used when the
      part due within one year is tagged or no long-term debt with its current part is.
   3. Long-term debt with its current part, plus borrowings.
+     No figure when `DebtCurrent` is above 5 % of it and neither the part due within one year, nor the borrowings, nor their sum is within 5 % of
+     `DebtCurrent`: the tag may leave out the part due (Tesla).
   4. `DebtLongtermAndShorttermCombinedAmount`.
+  In rules 1 and 2: a `DebtCurrent` more than 5 % below the part due within one year is ignored when no borrowings are tagged (Dollar Tree). No figure when
+  - neither `DebtCurrent` nor the part due is tagged and the maturity table names more than 5 % of the total for the next twelve months (Caterpillar);
+  - long-term debt with its current part is tagged more than 5 % above long-term debt plus the part due (plus `DebtCurrent` where the part due is
+    not tagged) (Lyft);
+  - the part due and borrowings are tagged, and long-term debt plus the part due is more than 5 % above long-term debt with its current part: the part
+    due may hold the borrowings (Parker-Hannifin).
   Only short-term debt tagged is no figure. Debt more than 1 % above all liabilities is no figure.
 - **Net debt** is total debt less cash and short-term investments. It may be negative. When the filing holds securities and does not tag how
   many are short-term (NVIDIA), there is no figure.
@@ -108,6 +121,7 @@ Where two tags stand for one figure, the first that is tagged counts (borrowings
 | Long-term debt due after one year | `LongTermDebtNoncurrent`, `LongTermDebtAndCapitalLeaseObligations` |
 | … due within one year | `LongTermDebtCurrent`, `LongTermDebtAndCapitalLeaseObligationsCurrent` |
 | Long-term debt with its current part | `LongTermDebt`, `LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities` |
+| Maturities of the next twelve months | `LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths` (a check only) |
 | Short-term debt: borrowings; in total | `ShortTermBorrowings`, `CommercialPaper`; `DebtCurrent` |
 | All debt, used when no long-term debt is tagged | `DebtLongtermAndShorttermCombinedAmount` |
 | Short-term investments | `ShortTermInvestments`, `MarketableSecuritiesCurrent`, `AvailableForSaleSecuritiesDebtSecuritiesCurrent`, `DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent`, `OtherShortTermInvestments` |
@@ -123,8 +137,8 @@ ifrs-full tags: income before tax `ProfitLossBeforeTax`; interest expense `Inter
 depreciation change there.
 
 This replaces decision 4 of `sec-company-data` for net debt: the loaded net debt takes the place of the imported one, and where the tags
-give none, the imported one stays. A dry run over 4,140 filers gave a value for 2024 or later to 3,609 (income before tax), 2,568
-(interest expense), 2,531 (total debt) and 2,199 (net debt); it changes the imported net debt of 278 companies.
+give none, the imported one stays. A dry run over 4,140 filers gave a value for 2024 or later to 3,609 (income before tax), 2,571
+(interest expense), 2,495 (total debt) and 2,171 (net debt); it changes the imported net debt of 272 companies.
 
 The load of real data is not part of the merge. It has a dry run whose differences the owner sees and approves first.
 
@@ -169,6 +183,15 @@ in `companies_without_value`. Wherever a stored figure is asked, a second compan
 | AC-30 | as AC-17 with `DebtCurrent` 15 | → Total debt | 95 | holdout |
 | AC-31 | `CommercialPaper` 5 and no other debt | → Total debt | no value | holdout |
 | AC-32 | `DebtLongtermAndShorttermCombinedAmount` 90 and no other debt | → Total debt | 90 | holdout |
+| AC-47 | `LongTermDebt` 66, `DebtCurrent` 16 | → Total debt | no value | holdout |
+| AC-48 | `LongTermDebtNoncurrent` 24, `LongTermDebtCurrent` 10, `DebtCurrent` 0, `LongTermDebt` 34 | → Total debt | 34 | holdout |
+| AC-49 | `LongTermDebtNoncurrent` 307, `ShortTermBorrowings` 55, `LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths` 71 | → Total debt | no value | holdout |
+| AC-50 | `LongTermDebtNoncurrent` 57, `LongTermDebtCurrent` 4, `LongTermDebt` 100 | → Total debt | no value | holdout |
+| AC-51 | `LongTermDebtNoncurrent` 68, `LongTermDebtCurrent` 18, `CommercialPaper` 10, `DebtCurrent` 7, `LongTermDebt` 75 | → Total debt | no value | holdout |
+| AC-52 | the base company with interest expense 30 for 2024 and none for 2025, operating income 90 for 2024 | `columns` EBIT margin and interest cover | `inputs`: Operating income 150, Revenue 1,000, "Operating income 2024" 90, "Interest expense 2024" 30 | holdout |
+| AC-53 | as AC-13 | `net_margin` with `growth_years` 1 | `inputs`: Net income 90, Revenue 1,000, "Net income 2024" 50, "Revenue 2024" 1,000 | holdout |
+| AC-54 | the base company without cash and with an imported net debt of 100 for 2025 | → `leverage` | no value; reason "other_source", figure "Net debt" | holdout |
+| AC-55 | net income 90 for 2025 and -50 for 2024, revenue 1,000 each, total assets only for 2023 | `net_margin` with `growth_years` 1 | no value; `why_no_value` is {} | unit |
 | AC-33 | `LongTermDebt` 90, `Liabilities` 80 | → Total debt | no value | holdout |
 | AC-18 | `LongTermDebt` 90, `CashAndCashEquivalentsAtCarryingValue` 40, `MarketableSecuritiesCurrent` 70 | → Net debt | -20 | holdout |
 | AC-19 | `LongTermDebt` 90, `CashAndCashEquivalentsAtCarryingValue` 40, `AssetsCurrent` 100, `AvailableForSaleSecuritiesDebtSecurities` 50; no imported net debt | → Net debt | no value | holdout |

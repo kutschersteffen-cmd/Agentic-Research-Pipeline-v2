@@ -17,6 +17,7 @@ _LONG_WITH_CURRENT = ("LongTermDebt", "LongTermDebtAndCapitalLeaseObligationsInc
 _DUE = ("LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent")
 _BORROWED_SHORT = ("ShortTermBorrowings", "CommercialPaper")
 _SHORT_TOTAL = "DebtCurrent"
+_DUE_IN_NOTES = "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths"  # from the maturity table, not the balance sheet
 _ALL = "DebtLongtermAndShorttermCombinedAmount"
 _SHORT_INVESTMENTS = (
     "ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
@@ -31,7 +32,7 @@ _IFRS_SHORT = ("ShorttermBorrowings", "CurrentPortionOfLongtermBorrowings")
 _IFRS_SHORT_INVESTMENTS = ("ShorttermDepositsNotClassifiedAsCashEquivalents", "CurrentInvestments")
 
 BALANCE_TAGS: dict[str, tuple[str, ...]] = {
-    "us-gaap": (*_LONG, *_LONG_WITH_CURRENT, *_DUE, *_BORROWED_SHORT, _SHORT_TOTAL, _ALL, *_SHORT_INVESTMENTS, _SECURITIES_OF_ANY_TERM),
+    "us-gaap": (*_LONG, *_LONG_WITH_CURRENT, *_DUE, *_BORROWED_SHORT, _SHORT_TOTAL, _DUE_IN_NOTES, _ALL, *_SHORT_INVESTMENTS, _SECURITIES_OF_ANY_TERM),
     "ifrs-full": (_IFRS_ALL, *_IFRS_LONG, _IFRS_SHORT_TOTAL, *_IFRS_SHORT, *_IFRS_SHORT_INVESTMENTS),
 }
 
@@ -56,19 +57,41 @@ def _sum(*parts: tuple[str, float] | None) -> Amount:
 
 
 def _us_gaap_debt(value: Value) -> Amount:
-    long, due, borrowed = _first(value, _LONG), _first(value, _DUE), _first(value, _BORROWED_SHORT)
-    whole, short = _first(value, _LONG_WITH_CURRENT), value(_SHORT_TOTAL)
-    if long and short is not None:
+    long, whole = _first(value, _LONG), _first(value, _LONG_WITH_CURRENT)
+    if long and (whole is None or value(_SHORT_TOTAL) is not None or _first(value, _DUE)):
+        return _long_and_short(value, long, whole)
+    if whole:
+        return _with_current_part(value, whole)
+    return Amount(None) if (all_debt := value(_ALL)) is None else Amount(all_debt, (_ALL,))
+
+
+def _long_and_short(value: Value, long: tuple[str, float], whole: tuple[str, float] | None) -> Amount:
+    """Debt due after one year plus what is due within one."""
+    due, borrowed, short = _first(value, _DUE), _first(value, _BORROWED_SHORT), value(_SHORT_TOTAL)
+    if due and borrowed and whole and long[1] + due[1] > whole[1] * (1 + _SAME):
+        return Amount(None, note="The part due within a year may hold the borrowings")  # Parker-Hannifin
+    if due and not borrowed and short is not None and short < due[1] * (1 - _SAME):
+        short = None  # Dollar Tree states no short-term debt beside a billion due
+    if short is not None:
         parts = sum(v for _, v in filter(None, (due, borrowed)))
         # some tag their whole short-term debt as borrowings (Johnson & Johnson); Chevron's total holds debt it shows as long-term
         if due and borrowed and not any(_agree(short, v) for v in (parts, borrowed[1])):
             return Amount(None, note="Short-term debt differs from the sum of its parts")
-        return _sum(long, (_SHORT_TOTAL, short))
-    if long and (due or not whole):
-        return _sum(long, due, borrowed)
-    if whole:
-        return _sum(whole, borrowed)
-    return Amount(None) if (all_debt := value(_ALL)) is None else Amount(all_debt, (_ALL,))
+    debt = _sum(long, due, borrowed) if short is None else _sum(long, (_SHORT_TOTAL, short))
+    if short is None and not due and (value(_DUE_IN_NOTES) or 0) > _SAME * debt.value:
+        return Amount(None, note="Only the notes say how much long-term debt is due within a year")  # Caterpillar
+    if whole and whole[1] > (long[1] + (due[1] if due else short or 0)) * (1 + _SAME):
+        return Amount(None, note="Long-term debt is more than the sum of its parts")  # Lyft
+    return debt
+
+
+def _with_current_part(value: Value, whole: tuple[str, float]) -> Amount:
+    """All long-term debt plus borrowings, unless the filing states short-term debt that neither its borrowings nor its part due explain."""
+    due, borrowed, short = _first(value, _DUE), _first(value, _BORROWED_SHORT), value(_SHORT_TOTAL)
+    explained = [sum(v for _, v in parts) for parts in ((due, borrowed), (due,), (borrowed,)) if all(parts)]
+    if short and short > _SAME * whole[1] and not any(_agree(short, v) for v in explained):
+        return Amount(None, note="Whether long-term debt holds the part due within a year is not said")  # Tesla: it does not
+    return _sum(whole, borrowed)
 
 
 def _ifrs_debt(value: Value) -> Amount:

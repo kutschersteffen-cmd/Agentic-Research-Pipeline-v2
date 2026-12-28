@@ -26,6 +26,9 @@ def _found(metric, balances, flows=()):
     ({"LongTermDebt": 90, "LongTermDebtNoncurrent": 80, "LongTermDebtCurrent": 10}, 90),
     ({"LongTermDebt": 90, "LongTermDebtNoncurrent": 80}, 90),  # the total holds the part due within a year
     ({"DebtLongtermAndShorttermCombinedAmount": 95}, 95),
+    ({"LongTermDebtNoncurrent": 24, "LongTermDebtCurrent": 10, "DebtCurrent": 0, "LongTermDebt": 34}, 34),  # Dollar Tree
+    ({"LongTermDebt": 90, "LongTermDebtCurrent": 10, "DebtCurrent": 15, "ShortTermBorrowings": 5}, 95),
+    ({"LongTermDebtNoncurrent": 80, "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths": 4}, 80),
     ({"ShortTermBorrowings": 5}, None),  # how much is due later is not said
     ({}, None),
 ])  # fmt: skip
@@ -36,6 +39,18 @@ def test_debt_is_added_up_once(tags, debt):
 def test_short_term_debt_that_contradicts_its_parts_gives_no_total():
     tags = {"LongTermDebtNoncurrent": 80, "DebtCurrent": 40, "LongTermDebtCurrent": 10, "ShortTermBorrowings": 5}
     assert total_debt("us-gaap", tags.get) == (None, (), "Short-term debt differs from the sum of its parts")
+
+
+@pytest.mark.parametrize(("tags", "note"), [
+    ({"LongTermDebt": 66, "DebtCurrent": 16}, "Whether long-term debt holds the part due within a year is not said"),  # Tesla
+    ({"LongTermDebtNoncurrent": 307, "ShortTermBorrowings": 55, "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths": 71},
+     "Only the notes say how much long-term debt is due within a year"),  # Caterpillar
+    ({"LongTermDebtNoncurrent": 57, "LongTermDebtCurrent": 4, "LongTermDebt": 100}, "Long-term debt is more than the sum of its parts"),  # Lyft
+    ({"LongTermDebtNoncurrent": 68, "LongTermDebtCurrent": 18, "CommercialPaper": 10, "DebtCurrent": 7, "LongTermDebt": 75},
+     "The part due within a year may hold the borrowings"),  # Parker-Hannifin
+])  # fmt: skip
+def test_debt_that_is_not_fully_said_gives_no_total(tags, note):
+    assert total_debt("us-gaap", tags.get) == (None, (), note)
 
 
 @pytest.mark.parametrize(("tags", "debt"), [

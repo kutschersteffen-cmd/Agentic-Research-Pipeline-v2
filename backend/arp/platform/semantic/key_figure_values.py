@@ -23,10 +23,10 @@ _OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.m
 
 
 class NoValue(BaseModel):
-    """Why a key figure has no value: which figure is missing, zero or less, tiny beside total assets, or outside the range the formula is
-    made for; or the inputs are stored in different units."""
+    """Why a key figure has no value: which figure is missing, stored only from another source than the rest, zero or less, tiny beside
+    total assets, or outside the range the formula is made for; or the inputs are stored in different units."""
 
-    reason: Literal["missing", "not_positive", "too_small", "out_of_range", "different_units"]
+    reason: Literal["missing", "other_source", "not_positive", "too_small", "out_of_range", "different_units"]
     figure: str = ""
 
 
@@ -45,7 +45,7 @@ class KeyFigureValues:
     def still_current(self) -> list[StoredFact]:
         """Without the figures of companies whose newer year has the inputs but no meaningful result: last year's return on equity is no
         answer when the equity has since been used up."""
-        ended = {key: max((y for y, why in reasons.items() if why.reason != "missing"), default=0) for key, reasons in self.why_not.items()}
+        ended = {key: max((y for y, why in reasons.items() if why.reason not in ("missing", "other_source")), default=0) for key, reasons in self.why_not.items()}
         return [f for f in self.facts if fiscal_year_of(f.period_end) > ended[(f.company_uuid, f.field_id)]]
 
 
@@ -75,13 +75,13 @@ def _company_figure(out: KeyFigureValues, company: str, figure: KeyFigure, sourc
         for year in {y for by_year in stored.values() for y in by_year}:
             if isinstance(years.get(year), StoredFact):
                 continue
-            calculation = _Calculation(stored, year)
+            calculation = _Calculation(stored, year, sources)
             try:
                 years[year] = fact = calculation.fact(figure)
             except _NoValue as none:
                 years.setdefault(year, none.why)
             else:
-                out.inputs[(company, figure.id, fact.period_end)] = list(calculation.used.items())
+                out.inputs[(company, figure.id, fact.period_end)] = [(name, f) for (name, _year), f in calculation.used.items()]
     out.facts += [f for f in years.values() if isinstance(f, StoredFact)]
     out.why_not[(company, figure.id)] = {y: why for y, why in years.items() if isinstance(why, NoValue)}
 
@@ -89,9 +89,9 @@ def _company_figure(out: KeyFigureValues, company: str, figure: KeyFigure, sourc
 class _Calculation:
     """One fiscal year of one company from one source."""
 
-    def __init__(self, stored: dict[str, _ByYear], year: int) -> None:
-        self.stored, self.year = stored, year
-        self.used: dict[str, StoredFact] = {}  # by name; of a balance that is averaged also the year before
+    def __init__(self, stored: dict[str, _ByYear], year: int, every_source: list[dict[str, _ByYear]]) -> None:
+        self.stored, self.year, self.every_source = stored, year, every_source
+        self.used: dict[tuple[str, int], StoredFact] = {}  # by name and year: of a balance that is averaged also the year before
 
     def fact(self, figure: KeyFigure) -> StoredFact:
         value = self.value(figure, self.year)
@@ -117,8 +117,9 @@ class _Calculation:
             return self.value(BY_ID[key], year)
         fact = self.stored.get(key, {}).get(year)
         if fact is None:
-            raise _NoValue("missing", name_of(key))
-        self.used[name_of(key) if year == self.year else f"{name_of(key)} {year}"] = fact
+            elsewhere = any(year in stored.get(key, {}) for stored in self.every_source)
+            raise _NoValue("other_source" if elsewhere else "missing", name_of(key))
+        self.used[(name_of(key), year)] = fact
         return amount(fact)
 
     def calculate(self, node: ast.expr, year: int, small_divisor: bool = False) -> float:

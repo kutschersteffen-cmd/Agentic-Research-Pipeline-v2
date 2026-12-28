@@ -62,7 +62,9 @@ def _missing(names: list[str], args: dict[str, Any], german: bool) -> str:
 
 
 _WHY = {  # why a key figure has no value: German, English
-    "missing": ("{} ist nicht gespeichert", "{} is not stored"), "not_positive": ("{} ist null oder negativ", "{} is zero or less"),
+    "missing": ("{} ist nicht gespeichert", "{} is not stored"),
+    "other_source": ("{} ist nur aus einer anderen Quelle gespeichert als die übrigen Werte", "{} is stored only from another source than the rest"),
+    "not_positive": ("{} ist null oder negativ", "{} is zero or less"),
     "too_small": ("{} ist fast null", "{} is almost zero"), "out_of_range": ("{} ist in diesem Jahr kein üblicher Wert", "{} is not a usual value in that year"),
     "different_units": ("die Eingangswerte haben verschiedene Einheiten", "the inputs are stored in different units"),
 }
@@ -86,9 +88,11 @@ def _formula(result: dict[str, Any], german: bool) -> str:
     text = f"\n\n{'Formel' if german else 'Formula'}: {'; '.join(formulas)}."
     if result["companies_in_scope"] != 1 or not inputs:
         return text
-    used = "; ".join(f"{i['figure']} {_number(i['value'], german)}" for i in inputs)
-    unit = _unit(inputs[0]["unit"] or "", german)  # one value never mixes units
-    return f"{text} {'Eingesetzt, in' if german else 'With, in'} {unit}: {used}."
+    used = [f"{i['figure']} {_number(i['value'], german)}" for i in inputs]
+    units = [_unit(i["unit"] or "", german) for i in inputs]
+    if len(set(units)) == 1:
+        return f"{text} {'Eingesetzt, in' if german else 'With, in'} {units[0]}: {'; '.join(used)}."
+    return f"{text} {'Eingesetzt' if german else 'With'}: {'; '.join(f'{u} {unit}' for u, unit in zip(used, units, strict=True))}."
 
 
 def _other_units(units: dict[str, str], german: bool) -> str:

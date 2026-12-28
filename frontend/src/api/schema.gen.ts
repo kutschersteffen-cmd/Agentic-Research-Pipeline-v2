@@ -38095,8 +38095,8 @@ export interface components {
         };
         /**
          * NoValue
-         * @description Why a key figure has no value: which figure is missing, zero or less, tiny beside total assets, or outside the range the formula is
-         *     made for; or the inputs are stored in different units.
+         * @description Why a key figure has no value: which figure is missing, stored only from another source than the rest, zero or less, tiny beside
+         *     total assets, or outside the range the formula is made for; or the inputs are stored in different units.
          */
         NoValue: {
             /**
@@ -38108,7 +38108,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "missing" | "not_positive" | "too_small" | "out_of_range" | "different_units";
+            reason: "missing" | "other_source" | "not_positive" | "too_small" | "out_of_range" | "different_units";
         };
         /**
          * AggregationPolicy

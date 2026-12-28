@@ -3032,6 +3032,7 @@
       "type": "string",
       "enum": [
        "missing",
+       "other_source",
        "not_positive",
        "too_small",
        "out_of_range",
@@ -3050,7 +3051,7 @@
      "reason"
     ],
     "title": "NoValue",
-    "description": "Why a key figure has no value: which figure is missing, zero or less, tiny beside total assets, or outside the range the formula is\nmade for; or the inputs are stored in different units."
+    "description": "Why a key figure has no value: which figure is missing, stored only from another source than the rest, zero or less, tiny beside\ntotal assets, or outside the range the formula is made for; or the inputs are stored in different units."
    },
    "NodeCompany": {
     "properties": {
