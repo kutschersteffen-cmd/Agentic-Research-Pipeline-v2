@@ -220,17 +220,20 @@ def test_a_sentence_without_a_name_speaks_of_the_company_of_the_analysis():
 
 @pytest.mark.parametrize("text", [
     "Investors should buy the stock.", "We recommend buying the shares.", "The stock is a clear buy.", "The shares are undervalued.", "Analysts rate it a sell.",
-    "Investors should reduce their position.", "Buy.", "Wir empfehlen, die Aktie zu kaufen.", "Kaufen.", "Anleger sollten die Aktie halten.", "Die Aktie ist ein klarer Kauf.", "Das Kursziel liegt höher."])
+    "Investors should reduce their position.", "Buy.", "Wir empfehlen, die Aktie zu kaufen.", "Kaufen.", "Anleger sollten die Aktie halten.", "Die Aktie ist ein klarer Kauf.", "Das Kursziel liegt höher.",
+    "We would buy the shares.", "Now is a good time to buy Nucor.", "Buying Nucor makes sense at this level.", "We rate Nucor overweight.", "The stock offers an attractive entry point.", "We should buy Nucor.",
+    "Wir würden die Aktie kaufen.", "Jetzt ist ein guter Zeitpunkt, Nucor zu kaufen.", "Ein Kauf der Aktie lohnt sich.", "Die Aktie bietet einen attraktiven Einstieg."])
 def test_advice_to_trade_is_left_out(text):
-    assert recommends(text)
+    assert recommends(text, "Nucor Corporation")
 
 
 @pytest.mark.parametrize("text", [
     "The company plans to sell its steel unit.", "It bought back shares for 2 billion.", "Customers could buy less steel.", "Large shareholders could sell their shares.", "The board recommends a dividend.",
     "The company must reduce its emissions.", "We hold the largest market share in rebar.", "Das Unternehmen will Aktien zurückkaufen.", "Kunden könnten weniger Stahl kaufen.", "The company may sell shares to fund the plant.",
-    "The company is a buyer of scrap.", "Der Verkauf der Sparte ist abgeschlossen."])
+    "The company is a buyer of scrap.", "Der Verkauf der Sparte ist abgeschlossen.",
+    "The company says we must buy scrap at higher prices.", "We must sell more steel to cover costs.", "Nucor should sell more steel next year.", "We would buy back shares only with free cash.", "Wir müssen Schrott teurer kaufen."])
 def test_what_a_company_does_is_no_advice(text):
-    assert not recommends(text)
+    assert not recommends(text, "Nucor Corporation")
 
 
 @pytest.mark.parametrize("fails, sections", [
@@ -285,3 +288,7 @@ def test_the_sources_name_where_the_figures_come_from_and_never_strata(monkeypat
 def test_a_number_that_was_left_out_is_not_called_unchecked():
     payload = {"narrative": "x", "narrative_unverified": [99], "assignment": {"language": "English"}, "question": "x"}
     assert badges(payload) == ["Figures left out: 99"]
+    payload["narrative_unverified"] = [7.5, 17540.0]
+    assert badges(payload) == ["Figures left out: 7.5, 17540"]
+    payload["assignment"] = {"language": "German"}
+    assert badges(payload) == ["Weggelassene Zahlen: 7,5; 17540"]

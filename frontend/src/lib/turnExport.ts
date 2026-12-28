@@ -214,6 +214,7 @@ export function buildTurnHtmlDocument(turn: TurnFile): string {
   const unverified = turn.narrative_unverified ?? [];
   const badges: string[] = [];
   if (turn.narrative && turn.checked !== false) badges.push(unverified.length === 0 ? "Numbers Verified" : `${turn.assignment ? "Figures left out" : "Check Figures"}: ${unverified.join(", ")}`);
+  if (turn.assignment?.language === "German" && badges.length > 0) badges[0] = unverified.length === 0 ? "Zahlen geprüft" : `Weggelassene Zahlen: ${unverified.map((v) => String(v).replace(".", ",")).join("; ")}`;
   if (isRow(turn.result) && turn.result.audience === "external") badges.push("External-Safe");
 
   const kpiHtml = kpis.length
@@ -261,7 +262,9 @@ export function buildTurnHtmlDocument(turn: TurnFile): string {
 function withApproval(turn: TurnFile): TurnFile {
   const work = turn.assignment;
   if (!work) return turn;
-  const state = work.state === "approved" ? `Approved by ${work.decided_by} on ${work.decided_at?.slice(0, 10)}.` : "Draft, not approved.";
+  const state = work.language === "German"
+    ? (work.state === "approved" ? `Freigegeben von ${work.decided_by} am ${work.decided_at?.slice(0, 10)}.` : "Entwurf, nicht freigegeben.")
+    : work.state === "approved" ? `Approved by ${work.decided_by} on ${work.decided_at?.slice(0, 10)}.` : "Draft, not approved.";
   return { ...turn, narrative: [state, turn.narrative].filter(Boolean).join("\n\n") };
 }
 
@@ -300,8 +303,9 @@ async function saveTurnFile(url: string, name: string, turn: TurnFile, records?:
     narrative: turn.narrative ?? null,
     narrative_unverified: turn.narrative_unverified ?? [],
     checked: turn.checked ?? true,
-    result: plainResult(turn.result) ?? null,
-    earlier_reads: (turn.earlier_reads ?? []).map((r) => ({ ...r, result: plainResult(r.result) })),
+    // the server makes the tables of an analysis from the reads as they are
+    result: (turn.assignment ? turn.result : plainResult(turn.result)) ?? null,
+    earlier_reads: (turn.earlier_reads ?? []).map((r) => (turn.assignment ? r : { ...r, result: plainResult(r.result) })),
     ...(records && { records }),
     assignment: turn.assignment ?? null,
   });

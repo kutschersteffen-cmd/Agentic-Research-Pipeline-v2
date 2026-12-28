@@ -320,12 +320,17 @@ def plain_lines(text: str) -> list[str]:
     return out
 
 
+def _figures(values: list[float], german: bool) -> str:
+    """Single figures in a row, without a separator for thousands: "7, 17540" can only be read as two."""
+    return "; ".join(f"{v:.12g}".replace(".", ",") for v in values) if german else ", ".join(f"{v:.12g}" for v in values)
+
+
 def badges(payload: dict[str, Any]) -> list[str]:
     out, say = [], words_of(payload)
     if payload.get("narrative") and payload.get("checked", True):
         unverified = payload.get("narrative_unverified") or []
         look = "Figures left out" if payload.get("assignment") else "Check Figures"  # an analysis never holds the sentences with them
-        out.append(say("Numbers Verified") if not unverified else f"{say(look)}: {', '.join(f'{x:,.12g}' for x in unverified)}")
+        out.append(say("Numbers Verified") if not unverified else f"{say(look)}: {_figures(unverified, is_german(payload))}")
     result = payload.get("result")
     if isinstance(result, dict) and result.get("audience") == "external":
         out.append("External-Safe (audience=external)")

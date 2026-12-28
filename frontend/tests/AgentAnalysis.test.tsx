@@ -69,3 +69,23 @@ it("an analysis says which figures ARP left out and opens the data it read", asy
   fireEvent.click(screen.getByRole("button", { name: "Show the data read" }));
   expect(await screen.findByRole("tabpanel", { name: "Sources" })).toBeTruthy();
 });
+
+it("a file gets the reads as they are, and a German copy speaks German", async () => {
+  work = { state: "to_approve", language: "German" };
+  const companies = { columns: [{ key: "Revenue, USD million", unit: "USD million" }], rows: [{ company_id: "m", company: "Microsoft", "Revenue, USD million": 5, period_end: "2025-06-30" }] };
+  more = { narrative_unverified: [7.5, 99], capability: "query_companies", result: companies, earlier_reads: [{ capability: "query_companies", result: companies }] };
+  const write = vi.fn().mockResolvedValue(undefined);
+  const items: Record<string, Blob>[] = [];
+  vi.stubGlobal("navigator", { clipboard: { writeText, write } });
+  vi.stubGlobal("ClipboardItem", class { constructor(parts: Record<string, Blob>) { items.push(parts); } });
+  render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Export" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Copy the text" }));
+  await waitFor(() => expect(items).toHaveLength(1));
+  expect(await items[0]["text/html"].text()).toMatch(/Weggelassene Zahlen: 7,5; 99.*Entwurf, nicht freigegeben\./s);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Copied" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Word" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ result: companies, earlier_reads: [{ result: companies }] });
+});
