@@ -93,6 +93,8 @@ class StoredFact:
     licence: str | None = None
     observation_id: int | None = None
     citations: tuple[dict, ...] = ()
+    fx_rate: float | None = None     # what the canonical value was converted at, when the company reports in another currency
+    reported_currency: str | None = None
 
 
 @runtime_checkable
@@ -166,6 +168,7 @@ class StewardshipSource(Protocol):
         self, company_uuids: list[str] | None, *, date_from: str | None = None, date_to: str | None = None,
         category: str | None = None, against_management_only: bool = False, overrides_only: bool = False,
         summary_only: bool = False, limit: int = 200, name_scopes: list[tuple[str, list[str]]] | None = None,
+        reason: str | None = None,
     ) -> dict[str, Any]: ...
 
     def voice_ledger(

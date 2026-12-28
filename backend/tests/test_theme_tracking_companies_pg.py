@@ -161,8 +161,6 @@ def test_the_overview_lists_every_tracked_theme_ac36_ac53(setup, client):
     assert {a["activity_id"]: a["flag"] for a in electrolysers["activities"]} == {"a1": "new", "a2": "new"}
     assert (electrolysers["share"], electrolysers["company_count"], electrolysers["history"]) == (
         0.4, 2, [{"period": WEEK, "mention_count": 2, "share": 0.4}])
-    detail = client.get(f"/api/theme-tracking/themes/{ids['Electrolysers']}").json()
-    assert {a["activity_id"]: a["flag"] for a in detail["activities"]} == {"a1": "new", "a2": "new"}
 
 
 def test_the_overview_without_tracking_is_empty_ac38(pg):
@@ -184,22 +182,15 @@ def test_the_api_needs_a_logged_in_user_ac37(pg):
     app.dependency_overrides.pop(current_user)
     app.dependency_overrides[settings_dep] = lambda: local
     try:
-        client = TestClient(app)
-        assert client.get("/api/theme-tracking").status_code == 401
-        assert client.get("/api/theme-tracking/themes/tc_000000000000").status_code == 401
+        assert TestClient(app).get("/api/theme-tracking").status_code == 401
     finally:
         app.dependency_overrides.pop(settings_dep)
 
 
-def test_a_theme_detail_has_companies_and_evidence_ac39_ac40_ac42e(setup, client):
+def test_an_untracked_theme_leaves_the_overview_ac42e(setup, client):
     _, _, call, ids, _, _ = setup
-    detail = client.get(f"/api/theme-tracking/themes/{ids['Electrolysers']}").json()
-    assert (detail["period"], [c["name"] for c in detail["companies"]], len(detail["evidence"])) == (WEEK, ["Acme", "Beta"], 2)
-    missing = client.get(f"/api/theme-tracking/themes/{ids['Water']}")
-    assert (missing.status_code, missing.json()) == (404, {"detail": "Theme not tracked"})
     call(theme_catalog_app, "untrack", ids["Solar PV"])
     assert [t["name"] for t in client.get("/api/theme-tracking").json()["themes"]] == ["Electrolysers"]
-    assert client.get(f"/api/theme-tracking/themes/{ids['Solar PV']}").status_code == 404
 
 
 def seed(dsn: str, weeks: dict[str, dict], cid: str, name: str = "Electrolysers") -> None:

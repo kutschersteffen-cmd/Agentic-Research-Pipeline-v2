@@ -118,7 +118,7 @@ def _value_rows(facts: list[view.CompanyFactRow], session: Session, labels: dict
 
 
 def _facts_like(ctx: Ctx, *patterns: str) -> list[view.CompanyFactRow]:
-    return view.facts(ctx.session, ctx.company_id, field_like=patterns, limit=_ALL)
+    return view.facts(ctx.session, ctx.company_id, field_like=patterns, limit=_ALL, doubtful=False)
 
 
 def _head(ctx: Ctx) -> LedgerHead:

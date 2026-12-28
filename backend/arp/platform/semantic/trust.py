@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from enum import StrEnum
@@ -45,6 +45,11 @@ def allowed_tiers(floor: TrustFloor) -> frozenset[TrustTier]:
 def tier_rank(tier: TrustTier) -> int:
     """0 for the highest tier; lower wins."""
     return _RANK[tier]
+
+
+def weakest(tiers: Iterable[str]) -> str:
+    """The tier of a value worked out from several: that of its least trusted input."""
+    return max(tiers, key=lambda t: _RANK[TrustTier(t)])
 
 
 def is_entitled(source_slug: str | None, entitled_sources: Sequence[str] | None) -> bool:

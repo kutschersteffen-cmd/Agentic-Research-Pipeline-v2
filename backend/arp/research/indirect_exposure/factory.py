@@ -14,7 +14,7 @@ from arp.research.indirect_exposure.io_import import EXIOBASE_FD, FD_GROUPS, _re
 from arp.research.indirect_exposure.leontief import LeontiefModel
 from arp.research.value_chain.model import NOT_BUILT
 
-# The tier reads the same `arp io build-full` output as the Value Chain Explorer.
+# The tier reads the same `arp io build-full` output as the agent relation FLOWS_TO.
 # See docs/superpowers/specs/2026-10-26-io-full-resolution-tier-design.md.
 
 SAMPLE_DIR = Path(__file__).resolve().parent / "sample_data"

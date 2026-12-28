@@ -16,9 +16,9 @@ import { Mark, MARK_OF_ROW } from "./StepList";
 const POLL_MS = 5000;
 const list = <T,>(name: string, queryFn: () => Promise<T[]>) => ({ queryKey: [...queryKeys.agentLists, name], queryFn });
 
-/** The left pane of Agent ARP: a new chat, what waits for the person, every chat, and the documents ARP writes. It reads its own lists, so
+/** The left pane of Agent ARP: the search over the whole app, a new chat, what waits for the person, every chat, and the documents ARP writes. It reads its own lists, so
  * it is the same on every page of the area. */
-export function AgentList({ hash, search, chat, onPick }: { hash: string; search: string; chat: AskChatState; onPick: () => void }) {
+export function AgentList({ hash, search, chat, onSearch, onPick }: { hash: string; search: string; chat: AskChatState; onSearch: () => void; onPick: () => void }) {
   const inbox = useQuery({ ...list("inbox", api.getAgentInbox), refetchInterval: POLL_MS });
   const rfps = useQuery({ ...list("rfps", api.listRfpProjects), refetchInterval: POLL_MS });
   const chats = useQuery({ queryKey: queryKeys.turnThreads, queryFn: () => api.listTurnThreads(), refetchInterval: (q) => (q.state.data?.some((t) => t.status === "running") ? POLL_MS : false) });
@@ -44,6 +44,7 @@ export function AgentList({ hash, search, chat, onPick }: { hash: string; search
   return (
     <aside className="wb-list ag-list" aria-label="Agent ARP" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
       <h2><LineIcon name="Agent ARP" size={16} />Agent ARP</h2>
+      <button type="button" className="secondary ag-search" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch}><Icon name="Search" />Search<kbd aria-hidden="true">Ctrl K</kbd></button>
       {chat.canAsk && <a className="button-link secondary ag-new" href="#/agent" onClick={() => { chat.newChat(); chat.setDraft(""); }}><Icon name="Add" />New chat</a>}
       {failed && <p className="error-text wb-note" role="alert">Some chats could not be loaded. Reload the page to try again.</p>}
       <h3>Waiting for you</h3>

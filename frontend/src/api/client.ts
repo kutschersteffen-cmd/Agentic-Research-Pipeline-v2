@@ -693,6 +693,7 @@ export const api = {
   getRunErrors: (runId: string) =>
     request<{ errors: { key: string; error: string }[] }>(`/api/runs/${encodeURIComponent(runId)}/errors`),
   getRunFailure: (runId: string) => request<RunFailure>(`/api/runs/${encodeURIComponent(runId)}/failure`),
+  exportRunFileUrl: (runId: string, fmt: "xlsx" | "docx" | "pdf") => `${API_BASE}/api/runs/${encodeURIComponent(runId)}/export/${fmt}`,
   exportRunCsvUrl: (runId: string) => `${API_BASE}/api/runs/${runId}/export.csv`,
   auditPackageObservationUrl: (observationId: number) => `${API_BASE}/api/observations/${observationId}/audit-package.zip`,
   auditPackageRunUrl: (runId: string) => `${API_BASE}/api/runs/${encodeURIComponent(runId)}/audit-package.zip`,

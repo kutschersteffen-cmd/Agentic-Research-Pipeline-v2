@@ -1,18 +1,21 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, Suspense, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
 import { ReadResult, ReadSection, RichText } from "../../components/TurnCard";
+import { reportOf, type Report } from "../../lib/report";
 import { askErrorText } from "../../lib/askError";
 import { canAccept } from "../../lib/agent";
+import { calculationFile } from "../../lib/turnExport";
 import { queryKeys } from "../../lib/queryClient";
 import { useFocusAfter } from "../../lib/useFocusAfter";
 import type { AskChatState } from "../../lib/useAskChat";
 import type { AgentTurn, Exploration } from "../../types";
 import { AnswerFigure, CompaniesTable } from "./AnswerFigure";
-import { cleanQuestion, dataRows, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, leftOut, longDate, readsOf, singleValue, sourcesOf, states, withName } from "./answer";
+import { cleanQuestion, dataRows, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, leftOut, longDate, readsOf, singleValue, sourcesOf, states, unsaidFormulas, withName } from "./answer";
 import { DisclosureNote, ExportMenu } from "./ExportMenu";
 import { Icon } from "../../components/Icon";
+import { AnswerVotes } from "../stewardiq";
 
 /** Where an answer can go next: a presentation or a research plan about the same question. */
 export type NextStep = { mode: "Present" | "Plan"; question: string; explorationId?: string };
@@ -51,9 +54,9 @@ function Cites({ count, onCite }: { count: number; onCite: (i: number) => void }
 }
 
 /** The written answer with the numbers of its sources. */
-function Written({ text, sources, onCite }: { text: string | null | undefined; sources: number; onCite: (i: number) => void }) {
+function Written({ text, sources, onCite, report }: { text: string | null | undefined; report?: Report | null; sources: number; onCite: (i: number) => void }) {
   const cites = <Cites count={sources} onCite={onCite} />;
-  if (text?.trim()) return <RichText text={text} end={cites} />;
+  if (text?.trim()) return <RichText text={text} end={cites} report={report} />;
   return sources > 0 ? <p>{sources === 1 ? "Source" : "Sources"} {cites}</p> : null;
 }
 
@@ -93,9 +96,9 @@ function CalculationResult({ result, id }: { result: unknown; id: string }) {
   const csvName = `calculation-${id.slice(0, 8)}.csv`;
   if (result === null || result === undefined) return <p className="ag-lead">The calculation returned no value.</p>;
   if (isFlat(result)) return <p className="ag-result">{typeof result === "number" ? figureNumber(result) : String(result)}</p>;
-  if (isTable(result)) return <div className="ag-read"><ReadResult result={{ rows: result }} csvName={csvName} /></div>;
+  if (isTable(result)) return <div className="ag-read"><ReadResult result={{ rows: result }} csvName={csvName} calculation={id} /></div>;
   if (!Array.isArray(result) && Object.values(result).every((v) => isFlat(v) || isTable(v)) && Object.values(result).filter((v) => !isFlat(v)).length <= 1) {
-    return <div className="ag-read"><ReadResult result={result} csvName={csvName} /></div>;
+    return <div className="ag-read"><ReadResult result={result} csvName={csvName} calculation={id} /></div>;
   }
   return <pre className="mono ag-code" aria-label="The result of the calculation" tabIndex={0}>{JSON.stringify(result, null, 2)}</pre>;
 }
@@ -131,15 +134,18 @@ export function Calculation({ exploration: e, turn, canAsk, onCite, onNext, onRe
   }
   if (e.status !== "done") return <Unanswered text={e.status === "timeout" ? "The calculation took too long. Your question is saved." : `${sentence(e.error ?? "The calculation failed")} Your question is saved.`} stopped={false} onRetry={retry} />;
   const figure = figureOf(null, e.result);
+  const open = canAccept(e);
+  const file = <ExportMenu turn={calculationFile({ ...turn, narrative: e.narrative, narrative_unverified: e.narrative_unverified, result: e.result as AgentTurn["result"] }, e)} />;
   return (
     <>
       <Written text={e.narrative} sources={sourcesOf([], e).length} onCite={(i) => onCite(turn.turn_id, i)} />
       <CheckFigures numbers={e.narrative_unverified} />
       <DisclosureNote turn={turn} />
-      {figure ? <AnswerFigure figure={figure} actions={<ExportMenu turn={turn} />} />
+      {figure ? <AnswerFigure figure={figure} actions={file} />
         : <CalculationResult result={e.result} id={e.id} />}
       {error && <p className="error-text" role="alert">{error}</p>}
-      {canAccept(e) ? (
+      {!figure && (open || !canAsk) && <div className="ag-next">{file}</div>}
+      {open ? (
         <div className="ag-dec" data-box="decision">
           <p id={outcome} tabIndex={-1}><b>Accept this calculation?</b><br />ARP wrote its own code for it. Nobody has reviewed the result.</p>
           {canAsk && (
@@ -152,7 +158,7 @@ export function Calculation({ exploration: e, turn, canAsk, onCite, onNext, onRe
       ) : (
         <>
           <p className="ag-lead" id={outcome} tabIndex={-1}>Accepted by {e.accepted_by}.</p>
-          {canAsk && <NextRow question={e.question} explorationId={e.id} onNext={onNext}>{!figure && <ExportMenu turn={turn} />}</NextRow>}
+          {canAsk && <NextRow question={e.question} explorationId={e.id} onNext={onNext}>{!figure && file}</NextRow>}
         </>
       )}
     </>
@@ -172,6 +178,7 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
   const narrative = t.narrative?.trim() || null;
   const figures = figuresOf(reads);
   const files = exportedTurn(t);
+  const report = reads.map((r) => reportOf(r.result)).findLast(Boolean);
   const chart = figures.findLastIndex((f) => f !== null); // the last series read is the one the answer is about
   const exportAt = chart >= 0 ? chart : null;
   const unsaid = (names: string[] = []) => names.filter((n) => !narrative?.includes(n));
@@ -179,24 +186,29 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
   const left = !unverified.some((n) => narrative?.replace(/,/g, "").includes(String(n))); // answers stored before 28 December 2026 still hold them
   return (
     <>
-      <Written text={narrative} sources={sourcesOf(reads).length} onCite={(i) => onCite(t.turn_id, i)} />
+      <Written text={narrative} report={report} sources={sourcesOf(reads).length} onCite={(i) => onCite(t.turn_id, i)} />
       <CheckFigures numbers={unverified} left={left} />
       <DisclosureNote turn={t} />
       {reads.map((r, i) => {
         const figure = figures[i];
-        if (figure) return <AnswerFigure key={i} figure={{ ...figure, missing: unsaid(figure.missing) }} actions={i === exportAt && <ExportMenu turn={files} />} />;
+        const formulas = unsaidFormulas(r.result, narrative ?? "").map((f) => <p key={f} className="ag-fig-note">{f}</p>);
+        if (figure) return <Fragment key={i}><AnswerFigure figure={{ ...figure, missing: unsaid(figure.missing) }} actions={i === exportAt && <ExportMenu turn={files} />} />{formulas}</Fragment>;
         if (r.capability === "query_companies") {
           const compared = dataRows(r.result as Record<string, unknown>);
-          if (narrative && compared.length === 1 && Object.keys(compared[0]).length === 3 && states(narrative, Object.values(compared[0])[1])) return null; // one company's one figure: the sentence says it
-          if (compared.length > 0) return <CompaniesTable key={i} rows={compared} notes={leftOut(r.result, narrative ?? "")} />;
+          if (narrative && compared.length === 1 && Object.keys(compared[0]).length === 3 && states(narrative, Object.values(compared[0])[1])) return <Fragment key={i}>{formulas}</Fragment>; // one company's one figure: the sentence says it
+          if (narrative && compared.length === 0 && Object.keys((r.result as { why_no_value?: object }).why_no_value ?? {}).length > 0) return null; // the text says why
+          if (compared.length > 0) return <Fragment key={i}><CompaniesTable rows={compared} notes={leftOut(r.result, narrative ?? "")} />{formulas}</Fragment>;
         }
+        if (narrative && r.capability === "read_annual_report") return null; // the passages stand under Sources, in full
         if (narrative && chart >= 0) return null; // a lookup on the way to the figure: its data is under Sources
         const single = singleValue(r.result);
         if (single) return <p key={i} className="ag-result"><small>{single.label}</small> {single.value}</p>;
         return <div key={i} className="ag-read"><ReadResult result={r.result} capability={r.capability} csvName={`${r.capability}-${t.turn_id.slice(0, 8)}.csv`} written={narrative !== null} /></div>;
       })}
+      {!!report?.companies?.length && <Suspense fallback={<p className="ag-lead loading" role="status">Loading votes…</p>}><AnswerVotes companies={report.companies} /></Suspense>}
       {t.choice && <Choose question={t.question} choice={t.choice} onPick={canAsk ? onRetry : undefined} />}
-      {canAsk && <NextRow question={cleanQuestion(t.question).text} onNext={onNext}>{exportAt === null && <ExportMenu turn={t} />}</NextRow>}
+      {canAsk ? <NextRow question={cleanQuestion(t.question).text} onNext={onNext}>{exportAt === null && <ExportMenu turn={t} />}</NextRow>
+        : exportAt === null && <div className="ag-next"><ExportMenu turn={t} /></div>}
     </>
   );
 }
@@ -249,6 +261,26 @@ function ProposedChange({ turn, canAsk, onTurn }: { turn: AgentTurn } & TurnActi
   );
 }
 
+/** A company analysis: its state first, so that nobody takes a draft for an approved one, then the text, which marks the source of each sentence itself. */
+function Analysis({ turn: t, work, onCite }: { turn: AgentTurn; work: NonNullable<AgentTurn["assignment"]> } & Actions) {
+  const unverified = t.narrative_unverified ?? [];
+  const by = `${work.decided_by ?? "an approver"} on ${longDate(work.decided_at ?? "")}`;
+  return (
+    <>
+      {work.state === "to_approve" ? <p className="ag-check">Draft, not approved. An approver decides in the <a href={`#/inbox?task=${encodeURIComponent(`assignment:${t.turn_id}`)}`}>Inbox</a>.</p>
+        : work.state === "approved" ? <p className="ag-lead">Approved by {by}.</p>
+          : <p className="ag-check">Sent back by {by}: {work.decision_note} ARP wrote a new version below.</p>}
+      <RichText text={t.narrative ?? ""} />
+      {unverified.length > 0 && <p className="ag-check">ARP left out the sentences with these figures, because the sources they name do not hold them: {unverified.join(", ")}.</p>}
+      <DisclosureNote turn={t} />
+      <div className="ag-next">
+        {sourcesOf(readsOf(t)).length > 0 && <button type="button" className="secondary ag-btn" onClick={() => onCite(t.turn_id, 0)}>Show the data read</button>}
+        <ExportMenu turn={t} />
+      </div>
+    </>
+  );
+}
+
 function Answer({ turn: t, ...actions }: { turn: AgentTurn } & TurnActions) {
   if (t.status === "failed" && t.choice) return <Choose question={t.question} choice={t.choice} onPick={actions.canAsk ? actions.onRetry : undefined} />;
   if (t.status === "failed") {
@@ -258,7 +290,7 @@ function Answer({ turn: t, ...actions }: { turn: AgentTurn } & TurnActions) {
   if (t.route === "documents") {
     return <><p>ARP reads the documents for this in the Research Desk.</p><div className="ag-next"><a className="button-link secondary ag-btn" href={`#/argus/desk/${t.desk_chat_id}`}>Open the Research Desk</a></div></>;
   }
-  if (t.status === "running") return <p className="ag-work loading" role="status">{t.route === "plan" ? "ARP is drafting the plan." : "ARP is working. The steps are under Steps."}</p>;
+  if (t.status === "running") return <p className="ag-work loading" role="status">{t.route === "plan" ? "ARP is drafting the plan." : t.route === "assignment" ? "ARP is writing the company analysis. The steps are under Steps." : "ARP is working. The steps are under Steps."}</p>;
   if (t.route === "plan") {
     return (
       <>
@@ -267,6 +299,7 @@ function Answer({ turn: t, ...actions }: { turn: AgentTurn } & TurnActions) {
       </>
     );
   }
+  if (t.assignment) return <Analysis turn={t} work={t.assignment} {...actions} />;
   if (t.route === "act" && t.proposal) return <ProposedChange turn={t} {...actions} />;
   if (t.route === "code" && t.exploration_id) return <CalculationTurn turn={t} {...actions} />;
   return <ReadAnswer turn={t} {...actions} />;
@@ -274,7 +307,7 @@ function Answer({ turn: t, ...actions }: { turn: AgentTurn } & TurnActions) {
 
 /** A chat, oldest question first, with the question in flight at its end. The newest turn fills the view, so its question stands at the top
  * and the answer grows below it. */
-export function ChatView({ chat, ...actions }: { chat: AskChatState } & Actions) {
+export function ChatView({ chat, onAudit, ...actions }: { chat: AskChatState; /** Opens what ARP did for an answer, step by step. */ onAudit?: (turn: string) => void } & Actions) {
   const { turns, asking, error, streamStatus, streamReads, streamText } = chat;
   return (
     <>
@@ -282,6 +315,7 @@ export function ChatView({ chat, ...actions }: { chat: AskChatState } & Actions)
         <article key={t.turn_id} className="ag-turn">
           <Question text={t.question} />
           <Answer turn={t} {...actions} onTurn={chat.putTurn} />
+          {onAudit && t.status !== "running" && <p className="ag-audit-open"><button type="button" id={`audit-${t.turn_id}`} className="link-button" onClick={() => onAudit(t.turn_id)}>Audit trail</button></p>}
         </article>
       ))}
       {(asking !== null || error) && (
@@ -309,5 +343,5 @@ export function ChatView({ chat, ...actions }: { chat: AskChatState } & Actions)
 export const turnOfExploration = (e: Exploration): AgentTurn => ({
   turn_id: e.id, thread_id: "", route: "code", question: e.question, standalone_question: e.question, reason: "", status: "done", capability: null,
   result: e.result, narrative: e.narrative, narrative_unverified: e.narrative_unverified, error: e.error, exploration_id: e.id, plan_id: null,
-  desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, earlier_reads: [], steps: [], choice: null, proposal: null,
+  desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, earlier_reads: [], steps: [], choice: null, proposal: null, assignment: null,
 });

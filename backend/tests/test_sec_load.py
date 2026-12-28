@@ -26,7 +26,7 @@ from arp.standins import StandInSec
 URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{:010d}.json"
 TAGS = {"revenue": "Revenues", "contract": "RevenueFromContractWithCustomerExcludingAssessedTax", "nii": "InterestIncomeExpenseNet",
         "capex": "PaymentsToAcquirePropertyPlantAndEquipment", "rnd": "ResearchAndDevelopmentExpense", "op": "OperatingIncomeLoss",
-        "cash": "NetCashProvidedByUsedInOperatingActivities"}  # fmt: skip
+        "net": "NetIncomeLoss", "cash": "NetCashProvidedByUsedInOperatingActivities"}  # fmt: skip
 
 
 def _constituent(number, name, fin, **kw):
@@ -323,3 +323,93 @@ def test_two_zeros_do_not_make_a_wrong_year(desk):  # American Electric Power 20
     desk.sec(beta=_sec({("revenue", "2025-12-31"): 160, ("capex", "2025-12-31"): 0}))
     _, rows = desk.dry_run()
     assert ("Beta", "revenue", "2025") in rows and not [key for key in rows if key[2] == "2024"]
+
+
+def _statements(balances, flows):
+    """Company facts of 10-Ks by tag: {year: USD million} at its end, and for the year."""
+    def rows(by_year, starts):
+        return [{"end": f"{y}-12-31", "val": v * 1e6, "form": "10-K", "filed": f"{y + 1}-02-20", "accn": f"0000000001-{y - 1999}-000001"}
+                | ({"start": f"{y}-01-01"} if starts else {}) for y, v in by_year.items()]  # fmt: skip
+
+    tags = {t: {"units": {"USD": rows(v, starts)}} for some, starts in ((balances, False), (flows, True)) for t, v in some.items()}
+    return {"body": {"cik": 1, "entityName": "x", "facts": {"us-gaap": tags}}}
+
+
+BASE = (
+    {"StockholdersEquity": {2025: 500, 2024: 400}, "Assets": {2025: 1100, 2024: 900}, "Liabilities": {2025: 600}, "AssetsCurrent": {2025: 300},
+     "LiabilitiesCurrent": {2025: 200}, "CashAndCashEquivalentsAtCarryingValue": {2025: 150, 2024: 100}, "LongTermDebtNoncurrent": {2025: 230, 2024: 350},
+     "LongTermDebtCurrent": {2025: 20}},
+    {"Revenues": {2025: 1000, 2024: 900}, "GrossProfit": {2025: 400}, "OperatingIncomeLoss": {2025: 150}, "DepreciationDepletionAndAmortization": {2025: 50},
+     "NetIncomeLoss": {2025: 90}, "IncomeTaxExpenseBenefit": {2025: 30}, "InterestExpense": {2025: 30}, "ResearchAndDevelopmentExpense": {2025: 60},
+     "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest": {2025: 120}, "PaymentsOfDividends": {2025: 27},
+     "NetCashProvidedByUsedInOperatingActivities": {2025: 115}, "PaymentsToAcquirePropertyPlantAndEquipment": {2025: 70}},
+)  # fmt: skip
+
+
+def _figure(desk, metric):
+    ref = next(r["id"] for r in desk.api.get("/api/company-list").json()["rows"] if r["name"] == "Alpha")
+    res = desk.api.post("/api/semantic/query/companies", json={"columns": [{"metric": metric}], "company_ids": [ref]})
+    assert res.status_code == 200, res.text
+    out = res.json()
+    return (out["rows"][0][out["columns"][0]["key"]] if out["rows"] else None), out
+
+
+def test_every_key_figure_follows_from_a_loaded_filing(desk):  # spec key-figures, AC-1, AC-2
+    desk.sec(alpha=_statements(*BASE))
+    desk.run("load-sec")
+    want = {"gross_margin": 40, "ebitda": 200, "ebitda_margin": 20, "ebit_margin": 15, "net_margin": 9, "fcf_margin": 4.5, "rnd_ratio": 6, "capex_ratio": 7,
+            "tax_rate": 25, "roe": 20, "roa": 9, "roic": 15, "debt_to_equity": 50, "equity_ratio": 45.45, "leverage": 0.5, "interest_cover": 5,
+            "current_ratio": 1.5, "cash_conversion": 50, "payout_ratio": 30, "asset_turnover": 1}  # fmt: skip
+    assert {m: _figure(desk, m)[0] for m in want} == {m: pytest.approx(v, abs=0.01) for m, v in want.items()}
+    listed = {m["field_id"]: m for m in desk.api.get("/api/semantic/metrics").json() if m["source_kind"] == "formula"}
+    assert listed.keys() == want.keys() and listed["roe"]["formula"] == "Return on equity = Net income / average(Equity)"
+
+
+def test_net_debt_from_the_filing_replaces_the_imported_one(desk):  # spec key-figures, AC-20, AC-21
+    desk.sec(alpha=_statements(BASE[0] | {"MarketableSecuritiesCurrent": {2025: 120}}, BASE[1]))
+    assert desk.dry_run()[1]["Alpha", "net_debt", "2025"][:2] == ["700", "-20"]
+    assert desk.shown("net_debt") == {2025: (700, "SEC XBRL filings")}
+    desk.run("load-sec")
+    assert desk.shown("net_debt")[2025] == (-20, "SEC company facts")
+
+
+def test_an_imported_net_debt_stays_where_the_filing_tags_no_debt(desk):  # spec key-figures, AC-22
+    desk.sec(alpha=_statements({k: v for k, v in BASE[0].items() if "Debt" not in k}, BASE[1]))
+    desk.run("load-sec")
+    assert desk.shown("net_debt")[2025] == (700, "SEC XBRL filings")
+
+
+def test_an_imported_operating_income_the_company_does_not_report_is_not_shown(desk):
+    """The import puts the pre-tax profit there; without SEC company facts there is nothing to tell it by, and it stays."""
+    from arp.domains.data_hub.semantic.facts import PostgresFactSource
+
+    data = copy.deepcopy(DATASET) | {"generated_at": "2026-12-20T08:00:00Z", "companies": []}
+    data["msci_world"]["constituents"] = [_constituent(1, "Alpha", {"fy": 2025, "rev_m": 2436, "op_m": 300}), _constituent(2, "Beta", {"fy": 2025, "rev_m": 9000, "op_m": 400})]
+    desk.import_(data)
+    desk.run("load-sec", "--company", "ISIN:US0000000001")
+
+    def read():
+        with transaction() as s:
+            field = s.scalar(select(m.CompanyFact.field_id).where(m.CompanyFact.field_id.like("%operating_income")).limit(1))
+        found = PostgresFactSource(store=object()).facts(None, [field], period_end="2025-12-31", as_of=None, include_citations=False, limit=10)
+        return sorted(f.canonical_value or f.value for f in found)
+
+    assert desk.shown("operating_income", 1) == {} and [v for v, _ in desk.shown("operating_income", 2).values()] == [400]
+    assert read() == [400]
+    with transaction() as s:  # the stored value is untouched
+        assert s.scalar(select(func.count()).select_from(m.CompanyFact).where(m.CompanyFact.field_id.like("%operating_income"), m.CompanyFact.valid_to.is_(None))) == 2
+    desk.sec(alpha=_sec({**ALPHA, ("op", "2025-12-31"): 350}))
+    desk.run("load-sec", "--company", "ISIN:US0000000001")
+    assert [v for v, _ in desk.shown("operating_income", 1).values()] == [350]
+
+
+def test_an_imported_operating_income_from_before_the_loaded_sec_years_stays(desk):
+    """SEC has the operating income of 2024, so the company reports one; its 2021 is only not loaded (Broadcom)."""
+    past = {"fy": 2025, "rev_m": 2436, "history": [{"fy": 2021, "rev_m": 1000, "op_m": 210}, {"fy": 2024, "rev_m": 1100, "op_m": 240}]}
+    data = copy.deepcopy(DATASET) | {"generated_at": "2026-12-20T08:00:00Z", "companies": []}
+    data["msci_world"]["constituents"] = [_constituent(1, "Alpha", past), _constituent(2, "Beta", past)]
+    desk.import_(data)
+    earned = {("net", "2023-12-31"): 90, ("net", "2024-12-31"): 95}
+    desk.sec(alpha=_sec({**ALPHA, **earned, ("op", "2024-12-31"): 230}), beta=_sec(earned))
+    desk.run("load-sec")
+    assert [v for v, _ in desk.shown("operating_income", 1).values()] == [210, 230] and desk.shown("operating_income", 2) == {}

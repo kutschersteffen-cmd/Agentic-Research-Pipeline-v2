@@ -1,12 +1,11 @@
-"""theme-graph-view slice 2: the schema preview of the approved graph (spec rows AC-33 to AC-37)."""
+"""theme-graph-view slice 2: the schema preview of the approved graph (spec rows AC-33, AC-34, AC-36)."""
 
 from __future__ import annotations
 
 from arp.domains.rd_lab.theme_graph_schema import MAX_WORDS, preview_schema
 from arp.research.taxonomy_schema import activity_field_set, build_taxonomy_schema
 from tests.test_stage_evidence_schema import _taxonomy
-from tests.test_theme_graph_pg import _base, elec  # noqa: F401  (fixture)
-from tests.test_theme_graph_trace import G1_EDGES, G1_NODES, TODAY, client, graph  # noqa: F401  (fixture)
+from tests.test_theme_graph_trace import G1_EDGES, G1_NODES, TODAY, graph
 
 
 def g1():
@@ -55,14 +54,3 @@ def test_activity_field_set_is_what_the_schema_builds():  # AC-36 (one source fo
     assert len(fields) == 16
     assert [f.field_id for f in fields][:5] == [f"tax_fx_act_a_{k}" for k in ("revenue_pct", "capex_pct", "opex_pct", "rd_pct", "revenue_amount")]
     assert build_taxonomy_schema(taxonomy).fields[:16] == fields
-
-
-def test_route_reads_only(client, elec):  # noqa: F811  # AC-35, AC-37
-    assert client.get(f"{_base(elec, 2)}/schema-preview").status_code == 404
-    assert client.post(f"{_base(elec)}/init").status_code == 201
-    before = client.get(_base(elec)).json()
-    ok = client.get(f"{_base(elec)}/schema-preview")
-    assert ok.status_code == 200
-    seen = len(ok.json()["activities"]) + len(ok.json()["left_out"])
-    assert seen == len(before["nodes"]) - 1  # every activity node is either in the preview or left out
-    assert client.get(_base(elec)).json() == before

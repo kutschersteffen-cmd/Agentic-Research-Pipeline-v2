@@ -9,7 +9,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -18,9 +18,12 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from arp import ask
-from arp.agent import known_questions, loop, proposals, quant_loop, turn_run
+from arp.agent import audit_chain, known_questions, loop, proposals, quant_loop, turn_run
+from arp.agent.answer_records import MOST_COMPANIES, CompanyRecord
+from arp.agent.assignment import Assignment
+from arp.agent.assignment import resolve as resolve_assignment
 from arp.agent.explorations import ExplorationStore, NotDone, plan_context, write_miniapp
-from arp.agent.read_args import stored_portfolios, stored_themes
+from arp.agent.read_args import ReadArgError, stored_portfolios, stored_themes
 from arp.agent.router import JOB_ROUTES, STOPPED, TurnRouting, TurnStore, failed, system_prompt, user_prompt
 from arp.agent.skills import Skill, match_skill, skills
 from arp.api.auth import Principal, current_user
@@ -401,7 +404,7 @@ class NameChoice(BaseModel):
 class AgentTurn(BaseModel):
     turn_id: str
     thread_id: str
-    route: Literal["read", "code", "documents", "plan", "edit", "act"]
+    route: Literal["read", "code", "documents", "plan", "edit", "act", "assignment"]
     capability: str | None
     question: str
     standalone_question: str
@@ -421,6 +424,7 @@ class AgentTurn(BaseModel):
     steps: list[TurnStep] = []  # empty on turns stored before 2026-12-23
     choice: NameChoice | None = None
     proposal: proposals.ChangeProposal | None = None  # an `act` turn: the change ARP prepared
+    assignment: Assignment | None = None  # a finished `assignment` turn: what it was about and who decided on it
 
 
 class LazyLLM:
@@ -555,6 +559,7 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
     or plan turn answers `running` at once: `arp worker run` runs it and `GET /api/agent/turns/{id}` has the outcome."""
     from arp.platform import telemetry
 
+    log_of_steps = _asked_now()
     skill, history, earlier, context, effective_settings = await _prepare(req, turns, principal, settings)
     with telemetry.span("agent.turn", workspace=req.context.workspace, user_id=principal.user_id, skill=req.skill):
         try:
@@ -565,10 +570,24 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
             raise HTTPException(502, "router model failed") from exc
     if _runs_as_job(routing, skill):
         return await _queue_turn(req, routing, skill, effective_settings, principal, turns, context)
-    outcome = await _dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal, reports, run_store, llm)
+    outcome = await _dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal, reports, run_store, llm, steps=log_of_steps)
     turn = _new_turn(req, routing, skill, outcome)
-    await run_in_threadpool(turns.add, turn, principal.user_id, context)
+    await run_in_threadpool(_store_answered, turns, turn, log_of_steps, req, context, principal, effective_settings)
     return turn
+
+
+def _store_answered(turns: TurnStore, turn: dict, steps: list[dict[str, Any]], req: AgentTurnRequest, context: dict[str, Any], principal: Principal,
+                    settings: Settings) -> None:
+    """Stores the turn and, for a read, its audit trail; the other routes keep records of their own (`audit_records`)."""
+    turns.add(turn, principal.user_id, context)
+    if turn["route"] == "read":
+        audit_chain.keep(turns.dsn, turn, steps, user_id=principal.user_id, context=context, trust_floor=req.trust_floor, model=settings.agent_router_model,
+                         asked_at=steps[0]["at"], instructions=system_prompt(req.context.document is not None, _turn_skill(req)))
+
+
+def _asked_now() -> list[dict[str, Any]]:
+    """The start of a turn's log, for its audit trail."""
+    return [{"kind": "asked", "at": datetime.now(UTC).isoformat(timespec="seconds")}]
 
 
 def _runs_as_job(routing: TurnRouting, skill: Skill | None) -> bool:
@@ -622,12 +641,20 @@ def _new_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill | None, 
 
 async def _queue_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill | None, settings: Settings,
                       principal: Principal, turns: TurnStore, context: dict[str, Any]) -> dict:
-    """A `code` or `plan` turn: stored `running`, queued as an `agent_turn` job (`arp worker run` runs it) and answered
+    """A `code`, `plan` or `assignment` turn: stored `running`, queued as an `agent_turn` job (`arp worker run` runs it) and answered
     at once; the client reads the outcome from `GET /api/agent/turns/{id}`."""
+    work = None
+    if routing.route == "assignment":
+        try:
+            work = await run_in_threadpool(resolve_assignment, routing.args or {}, req.question)
+        except ReadArgError as exc:  # which company is meant: asked before anything starts
+            turn = _new_turn(req, routing, skill, failed(str(exc)) | {"choice": exc.choice})
+            await run_in_threadpool(turns.add, turn, principal.user_id, context)
+            return turn
     turn = _new_turn(req, routing, skill, {"status": "running"})
-    await run_in_threadpool(turns.add, turn, principal.user_id, context)
     params = turn_run.job_params(routing.route, turn["turn_id"], routing.standalone_question, principal, settings,
-                                 max_turns=req.max_turns or 1, skill=skill)
+                                 max_turns=req.max_turns or 1, skill=skill, assignment=work and work.model_dump(), trust_floor=req.trust_floor)
+    await run_in_threadpool(turns.add, {**turn, "job": params} if work else turn, principal.user_id, context)
     try:
         await run_in_threadpool(enqueue, turns.dsn, "agent_turn", params)
     except Exception as exc:  # noqa: BLE001 - nothing would ever end the turn, so it ends here
@@ -644,11 +671,11 @@ def _sse(event: str, payload: dict[str, Any]) -> str:
 # what a person reads while a data read runs, where the capability's name does not say it
 _READING = {
     "aggregate_holdings": "holdings", "query_facts": "company values", "query_companies": "company values", "query_operations": "runs and reviews",
-    "query_stewardship": "engagements", "query_voice_ledger": "engagement results", "search_sections": "reports",
+    "query_stewardship": "engagements", "query_voice_ledger": "engagement results", "search_sections": "reports", "read_annual_report": "annual reports", "list_filings": "SEC filings",
     "describe_ontology": "list of stored data", "ontology_context": "list of stored data", "resolve_entities": "company names",
-    "value_company": "company value", "query_company_graph": "group and board",
+    "valuation_figures": "company values", "value_company": "company value", "query_company_graph": "group and board",
 }
-_STAGES = {"act": "Preparing the change…", "code": "Calculating…", "documents": "Searching the reports…", "plan": "Drafting the plan…"}
+_STAGES = {"act": "Preparing the change…", "assignment": "Writing the company analysis…", "code": "Calculating…", "documents": "Searching the reports…", "plan": "Drafting the plan…"}
 
 
 def _stage_label(route: str, capability: str | None) -> str:
@@ -669,12 +696,14 @@ def _extract_stream_text(outcome: dict[str, Any]) -> str:
 
 async def _dispatch_inline(routing: TurnRouting, prompt: str, req: AgentTurnRequest, context: dict[str, Any], skill: Skill | None,
                            settings: Settings, principal: Principal, reports: ReportingStore, run_store: RunStore,
-                           llm: LLMClient | LazyLLM, on_read: Callable[[dict[str, Any]], None] | None = None) -> dict[str, Any]:
-    """The routes that answer in the request: reads (the loop), the Research Desk and an edit, or a skill's refusal."""
+                           llm: LLMClient | LazyLLM, on_read: Callable[[dict[str, Any]], None] | None = None, *,
+                           steps: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """The routes that answer in the request: reads (the loop, which writes what it did into `steps`), the Research Desk and
+    an edit, or a skill's refusal."""
     if routing.route in ("read", "answer"):
         ask = loop.Ask(question=req.question, context=context, trust_floor=req.trust_floor, who=principal, settings=settings,
                        skill=skill, llm=LaterLLM(llm, settings), base_prompt=prompt, has_document=req.context.document is not None,
-                       on_read=on_read)
+                       on_read=on_read, log=[] if steps is None else steps)
         return await loop.run(routing, ask)
     refusal = skill.refusal(routing.route, routing.capability) if skill else None
     if refusal:
@@ -704,7 +733,8 @@ async def _wait_for_job_turn(turn_id: str, turns: TurnStore, user_id: str, route
         await asyncio.sleep(STREAM_POLL_SECONDS)
         ticks += 1
         if ticks % 2 == 0:
-            yield _sse("status", {"stage": "executing", "route": route, "label": label})
+            read = (current.get("steps") or [{}])[-1].get("capability")  # an assignment stores its steps while it runs
+            yield _sse("status", {"stage": "executing", "route": route, "label": _stage_label("read", read) if read else label})
 
 
 @router.post("/turns/stream")
@@ -715,6 +745,7 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                             run_store: RunStore = Depends(get_run_store)) -> StreamingResponse:
     """SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `read` (the data of a
     read, while the model still writes), `delta`, and final `done` events."""
+    log_of_steps = _asked_now()
     skill, history, earlier, context, effective_settings = await _prepare(req, turns, principal, settings)
 
     async def events():
@@ -746,7 +777,7 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
         else:
             reads: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
             work = asyncio.create_task(_dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal,
-                                                        reports, run_store, llm, on_read=reads.put_nowait))
+                                                        reports, run_store, llm, on_read=reads.put_nowait, steps=log_of_steps))
             work.add_done_callback(lambda _: reads.put_nowait(None))
             try:
                 while (read := await reads.get()) is not None:
@@ -756,7 +787,7 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
             finally:
                 work.cancel()  # the client left; no effect on a finished task
             turn = _new_turn(req, routing, skill, outcome)
-            await run_in_threadpool(turns.add, turn, principal.user_id, context)
+            await run_in_threadpool(_store_answered, turns, turn, log_of_steps, req, context, principal, effective_settings)
         text = _extract_stream_text(turn)
         for i in range(0, len(text), 120):
             yield _sse("delta", {"text": text[i : i + 120]})
@@ -866,6 +897,9 @@ class TurnExportRequest(BaseModel):
     reason: str | None = None
     narrative: str | None = None
     narrative_unverified: list[float] = []
+    checked: bool = True  # False: nobody checked the figures of this text against data, so the file does not say so
     result: Any = None
     earlier_reads: list[EarlierRead] = []
+    records: Annotated[list[CompanyRecord], Field(max_length=MOST_COMPANIES)] = []  # what the Proxy Desk shows about each company
+    assignment: Assignment | None = None
     allow_blocked: bool = False

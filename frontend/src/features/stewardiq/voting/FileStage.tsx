@@ -13,10 +13,10 @@ const PATIENCE_MS = 60_000;
 const CHART_RULES = /\.(wg|va)-|^\*/;
 
 /** One widget of a file, drawn by the page it stands on. */
-export type FilePart = { key: string; title: ReactNode; /** What it shows, in sentences. */ about: string[]; chart: ReactNode | null; wide: boolean; table: ReactNode };
+export type FilePart = { key: string; title: ReactNode; /** What it shows, in sentences. */ about: string[]; chart: ReactNode | null; wide: boolean; /** For a slide: a wide chart gets more room beside each other, so it is less tall. */ broad?: boolean; table: ReactNode };
 
-export function FileStage({ parts, palette, format, onDrawn, onFailed }: {
-  parts: FilePart[]; palette: PaletteName; format: FileFormat; onDrawn: (sheets: Sheet[]) => void; onFailed: (message: string) => void;
+export function FileStage({ parts, palette, format, words, onDrawn, onFailed }: {
+  parts: FilePart[]; palette: PaletteName; format: FileFormat; /** Changes the words of the drawn widgets before they are read. */ words?: (stage: HTMLElement) => void; onDrawn: (sheets: Sheet[]) => void; onFailed: (message: string) => void;
 }) {
   const place = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -35,6 +35,7 @@ export function FileStage({ parts, palette, format, onDrawn, onFailed }: {
     const check = () => {
       if (over || stage.querySelector("[role=status]")) return;
       over = true;
+      words?.(stage);
       read().then(onDrawn, () => onFailed("The file could not be made."));
     };
     const wait = () => { window.clearTimeout(still); still = window.setTimeout(check, STILL_MS); };
@@ -51,7 +52,7 @@ export function FileStage({ parts, palette, format, onDrawn, onFailed }: {
       {parts.map((p) => (
         <section key={p.key}>
           <h2>{p.title}</h2>
-          {p.chart && <div className="va-file-chart" data-wide={p.wide || undefined} style={light}>{p.chart}</div>}
+          {p.chart && <div className="va-file-chart" data-wide={p.wide || undefined} data-broad={p.broad || undefined} style={light}>{p.chart}</div>}
           <div className="va-file-table">{p.table}</div>
         </section>
       ))}

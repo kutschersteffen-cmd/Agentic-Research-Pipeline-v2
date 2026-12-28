@@ -156,7 +156,7 @@ def test_stewardship_in_every_format(client, issues, fmt, media):  # AC-54
 def test_the_sample_universe_is_refused(client, pg):  # AC-55, AC-56
     HouseUniverseSetting(pg).set("sample", "test")
     refused = "This report needs real holdings. The house universe is set to the sample."
-    for r in (_post(client, "stewardship", "xlsx", year=2026), client.get("/api/stewardship/report"), client.get("/api/stewardship/report.pptx")):
+    for r in (_post(client, "stewardship", "xlsx", year=2026), client.get("/api/stewardship/report")):
         assert (r.status_code, r.json()["detail"]) == (409, refused)
     assert _post(client, "voting-season", "xlsx", year=2026).status_code == 200  # not blocked
 

@@ -11,10 +11,16 @@ Metric = Literal[
     "revenue", "gross_profit", "sga", "rnd", "depreciation", "operating_income", "income_tax", "net_income", "eps_diluted", "diluted_shares",
     "operating_cash_flow", "capex", "free_cash_flow", "investing_cash_flow", "financing_cash_flow", "dividends", "buybacks", "stock_compensation",
     "total_assets", "current_assets", "cash", "goodwill", "total_liabilities", "current_liabilities", "long_term_debt", "equity",
+    "income_before_tax", "interest_expense", "total_debt", "short_term_debt", "net_debt",
 ]  # fmt: skip
 METRICS: tuple[Metric, ...] = get_args(Metric)
-BALANCES = ("total_assets", "current_assets", "cash", "goodwill", "total_liabilities", "current_liabilities", "long_term_debt", "equity")  # at a date
+BALANCES = (  # at a date
+    "total_assets", "current_assets", "cash", "goodwill", "total_liabilities", "current_liabilities", "long_term_debt", "equity", "total_debt",
+    "short_term_debt", "net_debt",
+)  # fmt: skip
+WORKED_OUT = ("free_cash_flow", "total_debt", "short_term_debt", "net_debt")  # without tags of their own in TAGS
 FREE_CASH_FLOW_INPUTS = ["operating_cash_flow", "capex"]
+NET_DEBT_INPUTS = ["total_debt", "cash"]
 OTHER_UNITS: dict[Metric, str] = {"eps_diluted": "{currency}/shares", "diluted_shares": "shares"}  # every other figure is in the currency
 MINORITIES = "NetIncomeLossAttributableToNoncontrollingInterest"  # their share, part of ProfitLoss (Freeport: 1.9 of 4.2 bn)
 SIDES = {"us-gaap": "LiabilitiesAndStockholdersEquity", "ifrs-full": "EquityAndLiabilities"}  # must equal total assets
@@ -22,6 +28,8 @@ SIDES = {"us-gaap": "LiabilitiesAndStockholdersEquity", "ifrs-full": "EquityAndL
 # Revenue from contracts leaves out other income: where one of these is larger it is only a part (Barclays' fees, argenx' services).
 IFRS_CONTRACTS = "RevenueFromContractsWithCustomers"
 IFRS_OTHER_INCOME = ("RevenueFromSaleOfGoods", "InterestRevenueCalculatedUsingEffectiveInterestMethod")
+# Added up where a filer tags the two parts and no total (Nucor).
+DEPRECIATION_PARTS = ("Depreciation", "AmortizationOfIntangibleAssets")
 # The first tag with a value wins; revenue has its own rule.
 TAGS: dict[str, dict[str, tuple[str, ...]]] = {
     "us-gaap": {
@@ -32,6 +40,11 @@ TAGS: dict[str, dict[str, tuple[str, ...]]] = {
         "depreciation": ("DepreciationDepletionAndAmortization", "DepreciationAmortizationAndAccretionNet", "DepreciationAndAmortization"),
         "operating_income": ("OperatingIncomeLoss",),
         "income_tax": ("IncomeTaxExpenseBenefit",),
+        "income_before_tax": (
+            "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+            "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+        ),
+        "interest_expense": ("InterestExpense", "InterestExpenseNonoperating", "InterestAndDebtExpense", "InterestExpenseDebt"),
         # without NetIncomeLoss: ProfitLoss less MINORITIES; the common shareholders' tag is after preferred dividends (Occidental)
         "net_income": ("NetIncomeLoss", "NetIncomeLossAvailableToCommonStockholdersBasic", "ProfitLoss"),
         "eps_diluted": ("EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"),
@@ -60,6 +73,8 @@ TAGS: dict[str, dict[str, tuple[str, ...]]] = {
         "depreciation": ("AdjustmentsForDepreciationAndAmortisationExpense", "DepreciationAndAmortisationExpense"),
         "operating_income": ("ProfitLossFromOperatingActivities",),
         "income_tax": ("IncomeTaxExpenseContinuingOperations",),
+        "income_before_tax": ("ProfitLossBeforeTax",),
+        "interest_expense": ("InterestExpense", "InterestExpenseOnBorrowings"),  # not FinanceCosts: SAP's holds losses on shares
         "net_income": ("ProfitLossAttributableToOwnersOfParent", "ProfitLoss"),
         "eps_diluted": ("DilutedEarningsLossPerShare", "BasicAndDilutedEarningsLossPerShare"),
         "diluted_shares": ("AdjustedWeightedAverageShares",),

@@ -24,13 +24,13 @@ export function Timeline({ title, meetings, names, look, table }: Props) {
   return look.timeline === "reason" ? <ByReason title={title} meetings={meetings} names={names} short={look.as === "lines"} /> : <ByItem title={title} meetings={meetings} names={names} look={look} />;
 }
 
-const LEAST = 780;
 const COLUMN = 210;
-/** Where the columns stand; many meetings make the drawing wider than its place, which then scrolls sideways. */
-function columnsIn(place: number, meetings: number, gap: number) {
-  const width = Math.max(place, LEAST, meetings * COLUMN + (meetings - 1) * gap);
-  const column = (width - gap * (meetings - 1)) / meetings;
-  return { width, column, x: (i: number) => i * (column + gap) };
+/** Where the columns stand; many meetings make the drawing wider than its place, which then scrolls sideways and shows whole columns only.
+ * A file cannot scroll: there the columns become as narrow as they can. */
+function columnsIn(place: number, meetings: number, gap: number, inFile: boolean) {
+  const inPlace = Math.min(meetings, Math.max(1, Math.floor((place + gap) / (COLUMN + gap))));
+  const column = inFile && inPlace < meetings ? COLUMN : (place + gap) / inPlace - gap;
+  return { width: meetings * (column + gap) - gap, column, x: (i: number) => i * (column + gap) };
 }
 type Columns = ReturnType<typeof columnsIn>;
 
@@ -69,11 +69,12 @@ function Dates({ meetings, at, gap }: { meetings: MeetingVotes[]; at: Columns; g
 /** The scrolling place of a timeline. */
 function Scroll({ title, meetings, gap, children }: { title: string; meetings: MeetingVotes[]; gap: number; children: (at: Columns) => ReactNode }) {
   const place = usePlaceAtNewest(meetings);
+  const inFile = useInFile();
   return (
     <div className="va-timeline" ref={place} tabIndex={0} role="region" aria-label={`${title}, by meeting`}>
-      <ChartPlace>
+      <ChartPlace scrolls>
         {(width) => {
-          const at = columnsIn(width, meetings.length, gap);
+          const at = columnsIn(width, meetings.length, gap, inFile);
           return <><Dates meetings={meetings} at={at} gap={gap} /><div className="va-timeline-body" style={{ width: at.width }}>{children(at)}</div></>;
         }}
       </ChartPlace>

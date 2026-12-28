@@ -1,7 +1,7 @@
 # Sample input-output model
 
 This directory is one `arp io build-full` output, edition `sample`: the same
-files the indirect-exposure tier and the Value Chain Explorer read from
+files the indirect-exposure tier and the agent relation FLOWS_TO read from
 `ARP_VALUE_CHAIN_DIR` (`manifest.json`, `nodes.csv`, `A.npy`, `L.npy`,
 `G.npy`, `Y.npy`, `y_columns.csv`). **Every value is illustrative**, not an
 EXIOBASE figure. It exists so the tier is runnable and testable out of the box

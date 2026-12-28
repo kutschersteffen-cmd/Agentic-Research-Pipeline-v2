@@ -16,6 +16,7 @@ from arp.db.postgres_models import SecurityModel
 from arp.db.session import transaction
 from arp.db.table_versions import kept
 from arp.domains.data_hub.semantic.facts import DATAPOINT_TIER
+from arp.platform.semantic import working
 from arp.platform.semantic.ports import HoldingRow
 from arp.portfolio import aggregation
 from arp.portfolio.climate.metrics import compute_financed_emissions, load_issuer_values
@@ -172,14 +173,18 @@ class PortfolioHoldingsSource:
             keys = dict.fromkeys((h.portfolio_id, h.security_id, h.as_of_date) for h in part)
             total = {"financed_emissions_tco2e": 0.0, "covered_market_value_eur": 0.0, "uncovered_holding_count": 0}
             covered = simulated = 0
+            inputs: dict[tuple[str, str], tuple] = {}  # per security and date, for the audit trail
             for snap in sorted({k[2] for k in keys}):
                 real = [h for k in keys if k[2] == snap for h in stored[k]]
                 figures = compute_financed_emissions(filtered, real, securities, as_of=snap, issuers=issuers[snap])
                 for k in total:
                     total[k] += figures[k]
                 evic, scope1, scope2, invented = issuers[snap]
+                if working.recording():
+                    ids = {h.security_id: securities[h.security_id].company_id for h in real if h.security_id in securities}
+                    inputs |= {(sec, snap): (evic.get(cid), scope1.get(cid), scope2.get(cid)) for sec, cid in ids.items()}
                 companies = {securities[h.security_id].company_id for h in real} & evic.keys() & scope1.keys() & scope2.keys()
                 covered, simulated = covered + len(companies), simulated + len(companies & invented)
-            return {**total, "covered_company_count": covered, "simulated_company_count": simulated}
+            return {**total, "covered_company_count": covered, "simulated_company_count": simulated, "inputs": inputs}
 
         return of

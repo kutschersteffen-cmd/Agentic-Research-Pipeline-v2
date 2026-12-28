@@ -19,7 +19,6 @@ from arp.research.authority_taxonomy.library import LibraryEntry, save_library
 from arp.research.taxonomy_sources.news_mining import build_theme_from_news_and_transcripts
 
 S2 = "The web search could not be reached, so no new sources were found. Add a URL or upload a document below."
-S3_FLAG = "search_unreachable"
 
 
 class Down:
@@ -69,18 +68,6 @@ def client(tmp_path, monkeypatch):
     c = TestClient(app)
     c.use_search = use
     return c
-
-
-def test_fund_search_down(client):  # AC-28
-    client.use_search(Down())
-    body = client.post("/api/taxonomies/discover-sources", json={"name": "Hydrogen"}).json()
-    assert (body["thematic_funds"], body[S3_FLAG]) == ([], True)
-
-
-def test_fund_search_empty(client):  # AC-29
-    client.use_search(Empty())
-    r = client.post("/api/taxonomies/discover-sources", json={"name": "Hydrogen"})
-    assert (r.status_code, r.json()[S3_FLAG]) == (200, False)
 
 
 S4A = ("The news search could not be reached and no earnings-call transcripts were found for the selected universe, so "

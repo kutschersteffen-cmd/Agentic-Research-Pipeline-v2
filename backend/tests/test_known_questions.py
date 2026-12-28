@@ -12,8 +12,8 @@ from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import AggregationPolicy, MetricDef
 
 COMPANIES = {"apple": "A", "microsoft": "M", "bmw": "B", "johnson & johnson": "J", "siemens ag": "S", "procter & gamble": "P",
-             "exxon": "X", "low": "L", "german": "G"}
-REGISTERED = {"A": "Apple Inc.", "M": "Microsoft Corp.", "B": "BMW", "X": "EXXONMOBIL HOLDINGS CORP", "L": "LOWES COMPANIES INC", "G": "GERMAN AMERICAN BANCORP"}
+             "exxon": "X", "meta": "MP", "banks": "BK", "low": "L", "german": "G"}
+REGISTERED = {"A": "Apple Inc.", "M": "Microsoft Corp.", "B": "BMW", "MP": "Meta Platforms Inc.", "BK": "FIRST BANKS OF OHIO", "J": "Johnson & Johnson", "P": "Procter & Gamble Co", "X": "EXXONMOBIL HOLDINGS CORP", "L": "LOWES COMPANIES INC", "G": "GERMAN AMERICAN BANCORP"}
 PORTFOLIOS = [("portfolio_dax", "DAX"), ("portfolio_sp500", "SP500 (United States)")]
 
 
@@ -74,6 +74,38 @@ def test_a_common_question_becomes_its_read(question, want):
     "Top 500 companies by revenue", "Which FTSE companies have the highest revenue?",
 ])
 def test_anything_else_goes_to_the_model(question):
+    assert args(question) is None
+
+
+def votes(*companies, **more):
+    return "query_votes", {"companies": list(companies), **more}
+
+
+@pytest.mark.parametrize(("question", "want"), [
+    ("Wie wir  abgestimmt haben bei Apple, meta und Microsoft bzgl governance issues", votes("Apple", "meta", "Microsoft", category="governance")),
+    ("Wie haben wir bei Procter & Gamble 2025 zu Governance abgestimmt?",
+     votes("Procter & Gamble", category="governance", date_from="2025-01-01", date_to="2025-12-31")),
+    ("Wie oft haben wir bei Microsoft gegen das Management gestimmt?", votes("Microsoft")),
+    ("How did we vote at Apple and Microsoft on say on pay?", votes("Apple", "Microsoft", category="SAY-ON-PAY")),
+    ("How did we vote on corporate governance at Apple in 2025?", votes("Apple", category="governance", date_from="2025-01-01", date_to="2025-12-31")),
+    ("Unsere Stimmen bei Apple zur Wahl der Direktoren", votes("Apple", category="DIRECTOR ELECTIONS")),
+    ("Wie haben wir bei Apple und Meta zur Unabhängigkeit der Boards abgestimmt?", votes("Apple", "Meta", reason="independence")),
+    ("Erstelle eine Executive Summary unserer Stimmen bei Apple zur Unabhängigkeit der Boards", votes("Apple", reason="independence")),
+    ("Write an executive summary of our votes at Apple on board independence", votes("Apple", reason="independence")),
+    ("How did we vote at Apple on board independence?", votes("Apple", reason="independence")),
+    ("How did we vote at Siemens?", votes("Siemens")),  # the read covers every Siemens company and names each
+])
+def test_a_question_about_our_votes_becomes_its_read(question, want):
+    assert args(question) == want
+
+
+@pytest.mark.parametrize("question", [
+    "Write an executive summary of our votes at Apple",  # without a reason the model writes it
+    "How did we vote at Apple on climate?", "Why did we vote against Apple's directors?", "How will we vote at Apple?",
+    "How did we vote?", "How did we vote in 2025?", "How did we vote at German companies?", "How did we vote at banks?",
+    "How did we vote at Apple and its peers?", "How did we vote for Apple's directors?", "How did others vote at Apple?",
+])
+def test_a_vote_question_with_more_in_it_goes_to_the_model(question):
     assert args(question) is None
 
 

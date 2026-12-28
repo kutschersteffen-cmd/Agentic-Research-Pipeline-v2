@@ -2,11 +2,24 @@
  * - Rich HTML + Markdown clipboard copy (pastes cleanly into Outlook, Word, Teams)
  * - Word, PowerPoint, Excel and PDF downloads via POST /api/agent/turns/export/{fmt}
  * - CSV export for tabular results */
-import { API_BASE, fetchFile, saveBlob } from "../api/client";
-import type { AgentTurn } from "../types";
+import { api, API_BASE, fetchFile, saveBlob } from "../api/client";
+import type { AgentTurn, Exploration } from "../types";
 import { scanTurnDisclosure } from "./disclosureGuard";
 
 type Row = Record<string, unknown>;
+/** `checked`: false where nobody checked the figures of the text against data, so that a file or a copy does not say so. */
+export type TurnFile = AgentTurn & { checked?: boolean };
+
+/** The result of a calculation as it may leave ARP: until a person accepted it, its first line says so and nothing calls it checked.
+ * `calculation` is null when ARP could not read it; then it counts as not accepted. */
+export function calculationFile(turn: AgentTurn, calculation: Exploration | null): TurnFile {
+  if (calculation?.accepted_at) return turn;
+  const why = calculation?.status === "stopped" ? "A person discarded this result." : "ARP wrote its own code for this result, and nobody has reviewed it.";
+  return { ...turn, checked: false, narrative: [`**Not accepted.** ${why}`, turn.narrative].filter(Boolean).join("\n\n") };
+}
+
+export const readCalculation = (id: string): Promise<Exploration | null> => api.getExploration(id).catch(() => null);
+
 const FORMAT_RE = /\s*\[Output format:\s*([^\]]+)\]\s*$/;
 const MAX_EXPORT_COLS = 8;
 
@@ -34,6 +47,8 @@ function extractKpis(result: unknown): { label: string; value: string }[] {
     .map(([k, v]) => ({ label: prettyKey(k), value: cellStr(v) }));
 }
 
+const sectionName = (key: string): string => key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " ");
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Rows as a person reads them: a group of a holdings read is its name and value, and an id column goes when the rows have a name. */
@@ -47,10 +62,17 @@ export function plainRows(rows: Row[]): Row[] {
   return ids.length === 0 ? rows : rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !ids.includes(k))));
 }
 
+/** One row of the filing reads: the passage of an annual report, or a filing and what it reports. */
+function filingRow(r: Row): Row {
+  const said = typeof r.section === "string" ? { Section: sectionName(r.section), Passage: r.text } : { "What it reports": r.about, Period: r.period ?? null };
+  return { Company: r.company_name, Filing: r.form, Filed: r.filed_at, ...said };
+}
+
 /** A `query_companies` result as its one table: its groups when it was asked for them, else the company, the figures in the order asked, the end of the fiscal year. Its other
  * list describes the columns. Any other result stays as it is. */
 export function companyTable(found: Row): Row {
   const { columns, rows } = found;
+  if (isRowList(rows) && rows.length > 0 && rows.every((r) => "company_name" in r && "form" in r && "filed_at" in r)) return { rows: rows.map(filingRow) };
   if (!isRowList(columns) || !isRowList(rows) || columns.length === 0 || !columns.every((c) => typeof c.key === "string")) return found;
   const keys = columns.map((c) => String(c.key));
   const round = (v: unknown) => (typeof v === "number" ? Number(v.toFixed(Math.abs(v) >= 1000 ? 0 : 2)) : v ?? null);
@@ -108,10 +130,10 @@ function tableMarkdown(table: Table): string[] {
 
 function tableHtml(table: Table): string {
   return `<table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:12px;"><thead><tr>${table.columns.map((c) =>
-    `<th style="text-align:left;padding:7px 9px;background:#0f2b46;color:#fff;font-weight:600;border-bottom:1px solid #cbd5e1;">${escHtml(prettyKey(c))}</th>`,
-  ).join("")}</tr></thead><tbody>${table.rows.map((r, i) =>
-    `<tr style="background:${i % 2 === 1 ? "#f8fafc" : "#fff"};">${table.columns.map((c) =>
-      `<td style="padding:6px 9px;border-bottom:1px solid #e2e8f0;color:#1e293b;">${escHtml(cellStr(r[c]))}</td>`,
+    `<th style="text-align:left;padding:7px 9px;color:#071426;font-weight:600;border-bottom:1px solid #e9e8ea;">${escHtml(prettyKey(c))}</th>`,
+  ).join("")}</tr></thead><tbody>${table.rows.map((r) =>
+    `<tr>${table.columns.map((c) =>
+      `<td style="padding:6px 9px;border-bottom:1px solid #e9e8ea;color:#071426;">${escHtml(cellStr(r[c]))}</td>`,
     ).join("")}</tr>`,
   ).join("")}</tbody></table>`;
 }
@@ -127,7 +149,7 @@ function earlierTables(turn: AgentTurn): { capability: string; table: Table }[] 
 function inlineMdToHtml(text: string): string {
   return escHtml(text)
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/`([^`]+)`/g, "<code style=\"font-family:Consolas,monospace;background:#f1f5f9;padding:1px 4px;border-radius:3px;\">$1</code>");
+    .replace(/`([^`]+)`/g, "<code style=\"font-family:Consolas,monospace;background:#f4f4f4;padding:1px 4px;border-radius:3px;\">$1</code>");
 }
 
 function markdownBodyToHtml(md: string): string {
@@ -138,7 +160,7 @@ function markdownBodyToHtml(md: string): string {
     const line = raw.trim();
     if (!line) { closeList(); continue; }
     const h = /^#{1,3}\s+(.+)$/.exec(line);
-    if (h) { closeList(); out.push(`<h3 style="margin:14px 0 4px;font-size:13px;color:#0f2b46;">${inlineMdToHtml(h[1])}</h3>`); continue; }
+    if (h) { closeList(); out.push(`<h3 style="margin:14px 0 4px;font-size:13px;color:#071426;">${inlineMdToHtml(h[1])}</h3>`); continue; }
     const b = /^(?:[-*]|\d+\.)\s+(.+)$/.exec(line);
     if (b) { if (!inList) { out.push("<ul style=\"margin:4px 0 8px;padding-left:20px;\">"); inList = true; } out.push(`<li style="margin:2px 0;">${inlineMdToHtml(b[1])}</li>`); continue; }
     closeList();
@@ -182,7 +204,7 @@ export function buildTurnMarkdown(turn: AgentTurn): string {
   return lines.join("\n").trim();
 }
 
-export function buildTurnHtmlDocument(turn: AgentTurn): string {
+export function buildTurnHtmlDocument(turn: TurnFile): string {
   const { text, format } = cleanQuestion(turn.question);
   const today = new Date().toISOString().slice(0, 10);
   const kpis = extractKpis(turn.result);
@@ -191,18 +213,19 @@ export function buildTurnHtmlDocument(turn: AgentTurn): string {
     || (isRow(turn.result) && typeof turn.result.answer_text === "string" ? turn.result.answer_text.trim() : "");
   const unverified = turn.narrative_unverified ?? [];
   const badges: string[] = [];
-  if (turn.narrative) badges.push(unverified.length === 0 ? "Numbers Verified" : `Check Figures: ${unverified.join(", ")}`);
+  if (turn.narrative && turn.checked !== false) badges.push(unverified.length === 0 ? "Numbers Verified" : `${turn.assignment ? "Figures left out" : "Check Figures"}: ${unverified.join(", ")}`);
+  if (turn.assignment?.language === "German" && badges.length > 0) badges[0] = unverified.length === 0 ? "Zahlen geprüft" : `Weggelassene Zahlen: ${unverified.map((v) => String(v).replace(".", ",")).join("; ")}`;
   if (isRow(turn.result) && turn.result.audience === "external") badges.push("External-Safe");
 
   const kpiHtml = kpis.length
     ? `<div style="display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;">${kpis.map((k) =>
-      `<div style="flex:1 1 110px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;">`
-      + `<div style="font-size:11px;color:#475569;">${escHtml(k.label)}</div>`
-      + `<div style="font-size:16px;font-weight:700;color:#0f2b46;font-family:Consolas,monospace;">${escHtml(k.value)}</div></div>`,
+      `<div style="flex:1 1 110px;padding:10px 12px;border-top:1px solid #e9e8ea;border-bottom:1px solid #e9e8ea;">`
+      + `<div style="font-size:11px;color:#455b6e;">${escHtml(k.label)}</div>`
+      + `<div style="font-size:16px;font-weight:600;color:#071426;">${escHtml(k.value)}</div></div>`,
     ).join("")}</div>`
     : "";
 
-  const heading = (capability: string) => `<h3 style="margin:14px 0 4px;font-size:13px;color:#0f2b46;">${escHtml(prettyKey(capability))}</h3>`;
+  const heading = (capability: string) => `<h3 style="margin:14px 0 4px;font-size:13px;color:#071426;">${escHtml(prettyKey(capability))}</h3>`;
   const earlier = earlierTables(turn);
   const tablesHtml = earlier.map((e) => heading(e.capability) + tableHtml(e.table)).join("")
     + (table ? (earlier.length ? heading(turn.capability ?? "result") : "") + tableHtml(table) : "");
@@ -222,21 +245,32 @@ export function buildTurnHtmlDocument(turn: AgentTurn): string {
   }
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escHtml(text)}</title>`
-    + `<style>@page{margin:18mm;}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1e293b;margin:0;padding:24px;max-width:820px;}</style></head><body>`
-    + `<div style="font-size:11px;color:#475569;margin-bottom:4px;">ARP v2 Research &amp; Stewardship Brief · ${today}${format ? ` · ${escHtml(format)}` : ""}</div>`
-    + `<h1 style="margin:0 0 8px;font-size:20px;color:#0f2b46;line-height:1.3;">${escHtml(text)}</h1>`
-    + (badges.length ? `<div style="margin-bottom:12px;">${badges.map((b) => `<span style="display:inline-block;margin-right:6px;padding:2px 8px;border:1px solid #cbd5e1;border-radius:999px;font-size:11px;font-weight:600;color:#0f2b46;background:#f1f5f9;">${escHtml(b)}</span>`).join("")}</div>` : "")
-    + `<hr style="border:0;border-top:1px solid #cbd5e1;margin:10px 0 14px;" />`
+    + `<style>@page{margin:18mm;}body{font-family:Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#071426;margin:0;padding:24px;max-width:820px;}</style></head><body>`
+    + `<div style="font-size:11px;color:#455b6e;margin-bottom:4px;">ARP v2 Research &amp; Stewardship Brief · ${today}${format ? ` · ${escHtml(format)}` : ""}</div>`
+    + `<h1 style="margin:0 0 8px;font-size:20px;color:#071426;line-height:1.3;">${escHtml(text)}</h1>`
+    + (badges.length ? `<div style="margin-bottom:12px;">${badges.map((b) => `<span style="display:inline-block;margin-right:6px;padding:2px 8px;border:1px solid #e9e8ea;border-radius:999px;font-size:11px;font-weight:600;color:#071426;background:#f4f4f4;">${escHtml(b)}</span>`).join("")}</div>` : "")
+    + `<hr style="border:0;border-top:1px solid #e9e8ea;margin:10px 0 14px;" />`
     + kpiHtml
     + (body ? markdownBodyToHtml(body) : "")
     + tablesHtml
-    + `<hr style="border:0;border-top:1px solid #cbd5e1;margin:18px 0 8px;" />`
-    + `<div style="font-size:11px;color:#64748b;">${escHtml(notes.join(" · "))}</div>`
+    + `<hr style="border:0;border-top:1px solid #e9e8ea;margin:18px 0 8px;" />`
+    + `<div style="font-size:11px;color:#455b6e;">${escHtml(notes.join(" · "))}</div>`
     + `</body></html>`;
 }
 
+/** A company analysis with its state in the first line, as its files have it: nobody may take a draft for an approved one. */
+function withApproval(turn: TurnFile): TurnFile {
+  const work = turn.assignment;
+  if (!work) return turn;
+  const state = work.language === "German"
+    ? (work.state === "approved" ? `Freigegeben von ${work.decided_by} am ${work.decided_at?.slice(0, 10)}.` : "Entwurf, nicht freigegeben.")
+    : work.state === "approved" ? `Approved by ${work.decided_by} on ${work.decided_at?.slice(0, 10)}.` : "Draft, not approved.";
+  return { ...turn, narrative: [state, turn.narrative].filter(Boolean).join("\n\n") };
+}
+
 /** Copy rich HTML + Markdown fallback to clipboard so pasting into Outlook, Word, or Teams keeps full layout. */
-export async function copyTurnToClipboard(turn: AgentTurn): Promise<"rich" | "text"> {
+export async function copyTurnToClipboard(shared: TurnFile): Promise<"rich" | "text"> {
+  const turn = withApproval(shared);
   const md = buildTurnMarkdown(turn);
   const html = buildTurnHtmlDocument(turn);
   if (typeof navigator !== "undefined" && navigator.clipboard && typeof ClipboardItem !== "undefined" && typeof navigator.clipboard.write === "function") {
@@ -259,7 +293,7 @@ export async function copyTurnToClipboard(turn: AgentTurn): Promise<"rich" | "te
 }
 
 /** Posts the turn to an export route and saves the file under `name` (the server's own file name is not used). */
-async function saveTurnFile(url: string, name: string, turn: AgentTurn): Promise<void> {
+async function saveTurnFile(url: string, name: string, turn: TurnFile, records?: unknown[]): Promise<void> {
   const { blob } = await fetchFile(`${API_BASE}${url}`, {
     question: turn.question,
     route: turn.route,
@@ -268,8 +302,12 @@ async function saveTurnFile(url: string, name: string, turn: AgentTurn): Promise
     reason: turn.reason ?? null,
     narrative: turn.narrative ?? null,
     narrative_unverified: turn.narrative_unverified ?? [],
-    result: plainResult(turn.result) ?? null,
-    earlier_reads: (turn.earlier_reads ?? []).map((r) => ({ ...r, result: plainResult(r.result) })),
+    checked: turn.checked ?? true,
+    // the server makes the tables of an analysis from the reads as they are
+    result: (turn.assignment ? turn.result : plainResult(turn.result)) ?? null,
+    earlier_reads: (turn.earlier_reads ?? []).map((r) => (turn.assignment ? r : { ...r, result: plainResult(r.result) })),
+    ...(records && { records }),
+    assignment: turn.assignment ?? null,
   });
   saveBlob(blob, name);
 }
@@ -277,8 +315,8 @@ async function saveTurnFile(url: string, name: string, turn: AgentTurn): Promise
 export type TurnFileFormat = "docx" | "pptx" | "xlsx" | "pdf";
 
 /** Download the answer as Word, PowerPoint, Excel or PDF from the backend (spec answer-export). */
-export const downloadTurnFile = (turn: AgentTurn, fmt: TurnFileFormat) =>
-  saveTurnFile(`/api/agent/turns/export/${fmt}`, `arp-${fmt === "docx" ? "brief" : "answer"}-${turn.turn_id.slice(0, 8)}.${fmt}`, turn);
+export const downloadTurnFile = (turn: TurnFile, fmt: TurnFileFormat, records?: unknown[]) =>
+  saveTurnFile(`/api/agent/turns/export/${fmt}`, `arp-${fmt === "docx" ? "brief" : "answer"}-${turn.turn_id.slice(0, 8)}.${fmt}`, turn, records);
 
 /** Download any table through the answer export: `question` is its title, each row a record with the same keys. */
 export async function downloadRows(question: string, rows: Row[], name: string, fmt: TurnFileFormat): Promise<void> {

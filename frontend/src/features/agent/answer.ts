@@ -25,7 +25,7 @@ export function longDate(iso: string): string {
 
 /** The typed reads of a turn, oldest first. */
 export const readsOf = (t: Pick<AgentTurn, "route" | "capability" | "result" | "earlier_reads">): EarlierRead[] =>
-  [...(t.earlier_reads ?? []), ...(t.route === "read" && t.result != null ? [{ capability: t.capability ?? "read", result: t.result }] : [])];
+  [...(t.earlier_reads ?? []), ...((t.route === "read" || t.route === "assignment") && t.result != null ? [{ capability: t.capability ?? "read", result: t.result }] : [])];
 
 // ---- The figure
 
@@ -120,6 +120,12 @@ export function leftOut(result: unknown, narrative = ""): string[] {
   return [...covered, ...(Array.isArray(result.notes) ? result.notes.map(String) : []).filter((n) => /left out/.test(n))];
 }
 
+/** How ARP works out the key figures of a comparison, unless the text says it. */
+export function unsaidFormulas(result: unknown, narrative = ""): string[] {
+  const formulas = isRow(result) && Array.isArray(result.formulas) ? result.formulas.map(String).filter((f) => !narrative.includes(f)) : [];
+  return formulas.length > 0 ? [`Formula: ${formulas.join("; ")}.`] : [];
+}
+
 /** Whether a text states a value, in English or German notation. */
 export function states(narrative: string, value: unknown): boolean {
   if (typeof value !== "number") return false;
@@ -208,7 +214,7 @@ const DATA_SOURCE: Record<string, string> = {
   query_votes: "Votes", query_stewardship: "Engagements", query_stewardship_policy: "Stewardship policy", query_stewardship_brief: "Stewardship record",
   query_voice_ledger: "Engagement results", query_themes: "Themes", query_theme_graph: "Theme graph", query_operations: "Runs and reviews",
   query_transition_plan: "Transition plan assessments", aggregate_holdings: "Holdings", query_facts: "Company data", query_companies: "Company data", driver_impact: "Theme drivers",
-  search_sections: "Reports and filings", value_company: "Valuation model", query_company_graph: "Company graph",
+  search_sections: "Reports and filings", read_annual_report: "Annual reports", list_filings: "SEC filings", valuation_figures: "Company data", value_company: "Valuation model", query_company_graph: "Company graph",
 };
 export const dataSourceName = (capability: string): string => DATA_SOURCE[capability] ?? sentence(words(capability));
 
@@ -242,6 +248,12 @@ function dataSource(read: EarlierRead): Source {
   return { key: `${read.capability}:${title}`, title, detail, rows, figure: figureOf(read.capability, read.result) ?? undefined };
 }
 
+/** The passages of an annual report, each with the filing's own words and its page at SEC. */
+const reportPassages = (found: Row): Source[] => rowsOf(found.rows).map((r, i) => ({
+  key: `${String(r.url)}:${i}`, title: `${plainValue(String(r.company_name))}, ${words(String(r.section))}`, detail: `${String(r.form)} of ${longDate(String(r.filed_at))}`,
+  quote: String(r.text), rawUrl: String(r.url),
+}));
+
 const planOf = (result: unknown) => {
   const found = isRow(result) ? result : {};
   return { company: text(found.company), date: text(found.run_date), figures: isRow(found.figures) ? found.figures : {} };
@@ -260,7 +272,7 @@ export function sourcesOf(reads: EarlierRead[], exploration?: Pick<Exploration, 
   const plans = reads.filter((r) => r.capability === PLAN_READ);
   const read = reads.flatMap((r) => {
     if (r.capability === PLAN_READ) return r === plans[0] ? [assessments(plans)] : [];
-    const pages = citedPages(isRow(r.result) ? r.result : {});
+    const pages = r.capability === "read_annual_report" ? reportPassages(isRow(r.result) ? r.result : {}) : citedPages(isRow(r.result) ? r.result : {});
     return pages.length > 0 ? pages : [dataSource(r)];
   });
   const called = (exploration?.tool_calls ?? []).map((c) => ({ key: `call:${c.capability_id}`, title: dataSourceName(c.capability_id), detail: "Stored data" }));
@@ -276,9 +288,9 @@ const STEP_TEXT: Record<string, string> = {
   aggregate_holdings: "Read the holdings", query_facts: "Read the company values", query_companies: "Compared the companies", query_votes: "Read the votes", query_stewardship: "Read the engagements",
   query_stewardship_policy: "Read the stewardship policy", query_stewardship_brief: "Read the stewardship record", query_voice_ledger: "Read the engagement results",
   query_themes: "Read the themes", query_theme_graph: "Read the theme graph", query_operations: "Read the runs and reviews",
-  query_transition_plan: "Read the transition plan assessment", search_sections: "Searched the reports", resolve_entities: "Found the companies",
+  query_transition_plan: "Read the transition plan assessment", search_sections: "Searched the reports", read_annual_report: "Read the annual reports", list_filings: "Read the list of SEC filings", resolve_entities: "Found the companies",
   describe_ontology: "Looked up what ARP stores", search_metrics: "Looked up the metric", ontology_context: "Looked up what ARP stores", driver_impact: "Read the theme drivers",
-  value_company: "Calculated the company value", query_company_graph: "Read the group and board",
+  valuation_figures: "Read the company values", value_company: "Calculated the company value", query_company_graph: "Read the group and board",
 };
 const stepText = (capability: string): string => STEP_TEXT[capability] ?? `Read ${words(capability)}`;
 
@@ -300,8 +312,9 @@ function readDetail(result: unknown): string | undefined {
 export function stepsOf(t: AgentTurn, exploration?: Exploration | null): Step[] {
   const reads = readsOf(t);
   const timed = (t.steps ?? []).filter((s) => s.kind === "read");
-  const read: Step[] = reads.map((r, i) => ({ mark: "ok", text: readText(r), detail: readDetail(r.result), seconds: timed[i]?.seconds }));
-  if (t.status === "running") return [...read, { mark: "run", text: t.route === "plan" ? "Draft the plan" : "Write and run the calculation" }];
+  const all: Step[] = reads.map((r, i) => ({ mark: "ok", text: readText(r), detail: readDetail(r.result), seconds: timed[i]?.seconds }));
+  const read = t.route === "assignment" ? oncePerStep(all) : all;
+  if (t.status === "running") return [...read, { mark: "run", text: t.route === "plan" ? "Draft the plan" : t.route === "assignment" ? "Write the company analysis" : "Write and run the calculation" }];
   if (t.status === "failed" && t.choice) return [...read, { mark: "wait", text: "Your choice", detail: `“${t.choice.typed}” can mean several` }];
   if (t.status === "failed") {
     return [...read, ...(exploration ? explorationSteps(exploration) : []),
@@ -311,8 +324,23 @@ export function stepsOf(t: AgentTurn, exploration?: Exploration | null): Step[] 
   if (t.route === "act") return [{ mark: "ok", text: "Prepared the change" }, proposalStep(t.proposal)];
   if (t.route === "documents") return [{ mark: "ok", text: "Handed the question to the Research Desk" }];
   if (t.route === "code") return exploration ? explorationSteps(exploration) : [{ mark: "ok", text: "Wrote and ran the calculation" }];
-  return [...read, ...figureCheck(t.narrative, t.narrative_unverified ?? [])];
+  return [...read, ...figureCheck(t.narrative, t.narrative_unverified ?? []), ...(t.assignment ? [ASSIGNMENT_STEP[t.assignment.state]] : [])];
 }
+
+/** A company analysis reads the same source several times: one line for each source, with the time of all its reads. */
+function oncePerStep(steps: Step[]): Step[] {
+  const seen = new Map<string, Step>();
+  for (const s of steps) {
+    const key = `${s.text}|${s.detail ?? ""}`;
+    const first = seen.get(key);
+    seen.set(key, first ? { ...first, seconds: (first.seconds ?? 0) + (s.seconds ?? 0) } : s);
+  }
+  return [...seen.values()];
+}
+
+const ASSIGNMENT_STEP: Record<NonNullable<AgentTurn["assignment"]>["state"], Step> = {
+  to_approve: { mark: "wait", text: "Waits for approval", detail: "In the Inbox" }, approved: { mark: "ok", text: "Approved" }, sent_back: { mark: "flag", text: "Sent back" },
+};
 
 const PROPOSAL_STEP: Record<string, Step> = {
   PENDING_APPROVAL: { mark: "wait", text: "Waits for approval", detail: "In the Inbox" }, REJECTED: { mark: "flag", text: "Rejected" },

@@ -30,7 +30,7 @@
 .wb-rail :is(a, button):hover { background: var(--arp-hover); color: var(--arp-ink); }
 .wb-rail :is(a, button)[aria-current] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
 .wb-rail button[aria-expanded="true"] { color: var(--arp-ink); }
-.wb-rail .wb-logo { justify-content: center; width: 40px; height: 32px; margin-bottom: 8px; padding: 0; }
+.wb-rail .wb-logo { justify-content: center; width: 76px; height: 32px; margin-bottom: 8px; padding: 0; color: var(--arp-ink); }
 .wb-rail .wb-spot { flex-direction: column; justify-content: center; gap: 2px; width: 76px; height: 50px; padding: 0; font-size: 11px; line-height: 14px; }
 .wb-spot .wb-label { flex: none; }
 .wb-spot .wb-count { position: absolute; top: 2px; right: 10px; min-width: 16px; padding: 0 3px; font-size: 10px; line-height: 16px; }
@@ -233,7 +233,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
   .wb-menu > button[data-here="true"] { background: var(--arp-sel); color: var(--arp-ink); }
   .wb-rail a, .wb-rail button { justify-content: center; width: 44px; height: 44px; padding: 0; }
   .wb-rail .wb-count { position: absolute; top: 2px; right: 2px; min-width: 16px; padding: 0 3px; font-size: 10px; line-height: 16px; }
-  /* The foot (Search, Account, Ask) is a column of the bar beside the scrolling objects and workspaces, never on top of them (F2-02). */
+  /* The foot (Account, Workspace pane) is a column of the bar beside the scrolling objects and workspaces, never on top of them (F2-02). */
   .wb-rail-end { display: flex; flex: none; gap: 2px; padding: 0 0 0 6px; box-shadow: -1px 0 0 var(--arp-line); }
   .wb-account-pop, .wb-menu-pop { top: auto; right: 8px; bottom: 64px; left: 8px; width: auto; max-height: calc(100dvh - 128px); }
   .wb-rail .wb-menu-pop :is(a, button) { justify-content: flex-start; width: 100%; padding: 0 12px; font-size: 15px; }
@@ -323,6 +323,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .run-decision { display: grid; gap: 8px; }
 .run-decision p { margin: 0; }
 .run-actions, .run-links { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+@media (pointer: coarse) { .run-links { gap: 0 16px; } .run-links a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; } }
 .run-log { display: grid; gap: 8px; }
 .step-detail { display: grid; gap: 8px; }
 .step-detail pre { margin: 0; max-height: 280px; padding: 0; overflow: auto; background: none; border: 0; font: 12px/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-word; }

@@ -134,6 +134,10 @@ def test_the_range_of_an_assumption_becomes_a_range_of_value():  # AC-7
     ([effect("tax_rate", 80, "points")], {}, "tax rate out of 0 to 100"),
     ([effect("wacc", -5, "points")], {"terminal_growth_pct": 3}, "wacc must stay above"),
     ([], {"terminal_growth_pct": 8}, "wacc must stay above"),
+    ([], {"terminal_growth_pct": 4, "terminal_return_on_new_capital_pct": 4}, "must stay above terminal_growth_pct"),
+    ([], {"revenue_growth_pct": [1] * 6}, "more values than the 5 forecast years"),
+    ([effect("material_cost", -500, "amount")], {}, "cannot fall by more than it is"),
+    ([effect("price", -5, change_range=(-1, -10))], {}, "lower value first"),
     ([], {"wacc_pct": None}, "either wacc_pct or capital_cost"),
 ])
 def test_what_cannot_be_valued_is_refused_with_the_reason(effects, changes, message):
@@ -147,6 +151,29 @@ def test_doubts_are_said():  # AC-11
     assert "terminal growth is above the risk-free rate" in warnings
     loss = value_company(request([effect("price", -20)]))
     assert loss.after.years[0].tax == 0 and any("loss year" in w for w in loss.warnings)
+
+
+def test_a_loss_that_grows_sets_no_cash_free():  # a loss of 50 a year grows by 6 % for ever
+    loss = {**STEADY, "other_cost": 600, "working_capital": 0}
+    answer = value_company(request(figures=loss, terminal_growth_pct=6, terminal_return_on_new_capital_pct=7))
+    assert answer.before.value_of_terminal == pytest.approx(-53 / 0.02 / 1.08**5, abs=1e-3)
+
+
+def test_accepted_effects_on_capex_and_energy():
+    # capex 10 more a year for ever; energy 100 taken out of other cost, 10 % dearer, taxed at 25 %
+    assert value_company(request([effect("capex", 10, "amount")])).value_change == value_company(request([effect("capex", 20)])).value_change == -125
+    energy = {**STEADY, "other_cost": 350, "energy_cost": 100}
+    assert value_company(request([effect("energy_cost", 10)], figures=energy)).value_change == -93.75
+    both = value_company(request([effect("wacc", 1, "points", cause="Rates"), effect("volume", -5, cause="Water risk")]))
+    assert both.value_change < 0 and len(both.effects) == 2
+
+
+def test_input_that_looks_wrong_is_warned_about():
+    assert any("not 0.08" in w for w in value_company(request(wacc_pct=0.08)).warnings)
+    assert any("below zero" in w for w in value_company(request(terminal_growth_pct=-5)).warnings)
+    far = value_company(request(figures={**STEADY, "capex": 150})).warnings
+    assert any("far apart" in w for w in far)
+    assert not any("loss year" in w for w in value_company(request([effect("price", -10)], revenue_growth_pct=[2])).warnings)
 
 
 def test_the_route_answers_and_names_a_refused_input():  # AC-13

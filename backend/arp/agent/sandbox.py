@@ -23,6 +23,7 @@ from arp.config import Settings, get_settings
 from arp.core.auth import Principal
 from arp.core.valuation.company_value import value_company
 from arp.db.engine import get_engine
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
 from arp.db.strata_dataset import shown_ids, shown_json, stored_args
 from arp.platform.agent.catalog import Capability, catalog
@@ -30,6 +31,7 @@ from arp.platform.semantic import openapi_sdk, registry
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic.company_query import query_companies
 from arp.platform.semantic.metrics import InvalidAggregationError
+from arp.platform.semantic.valuation_figures import valuation_figures
 from arp.retrieval.section_search import search_sections
 
 CALL_LIMIT = 50
@@ -37,6 +39,8 @@ CALL_LIMIT_ERROR = f"capability call limit {CALL_LIMIT} exceeded"
 # Above a run's 60 s wall time (spec hardened-execution-sandbox) plus a cold Pyodide start when no warm one waits.
 PY_SANDBOX_TIMEOUT_SECONDS = 150
 PRUNE_GRACE = "5 minutes"  # expired rows are kept this long, so an execution that ran past its expiry still logs
+READS_NAMESPACE = "sandbox_reads"
+KEPT_READ_BYTES = 2_000_000  # a larger answer of a call is not kept for the audit trail
 EXPLORATION_KEEP = "1 day"  # a multi-turn turn's rows are kept this long: they count toward its exploration's budget
 
 
@@ -47,6 +51,7 @@ class Execution:
     principal: Principal
     tool_calls: list[dict] = field(default_factory=list)  # [{capability_id, args, result_bytes}], filled by release
     breach: str | None = None
+    read_ids: list[str] = field(default_factory=list)  # one per tool call: where `reads_of` finds its answer
 
 
 def sandbox_capabilities() -> dict[str, Capability]:
@@ -122,11 +127,11 @@ def release(token: str) -> Execution | None:
         if row is None:
             return None
         calls = conn.execute(text(
-            "SELECT capability_id, args, result_bytes FROM sandbox_execution_calls WHERE token_sha256 = :k "
+            "SELECT id, capability_id, args, result_bytes FROM sandbox_execution_calls WHERE token_sha256 = :k "
             "ORDER BY id"), {"k": key}).all()
     return Execution(key, frozenset(row.capabilities), Principal.model_validate(row.principal_json),
                      [{"capability_id": c.capability_id, "args": c.args, "result_bytes": c.result_bytes} for c in calls],
-                     row.breach)
+                     row.breach, [str(c.id) for c in calls])
 
 
 def reserve_call(execution: Execution, capability_id: str, args: Any) -> int | None:
@@ -154,10 +159,21 @@ def reserve_call(execution: Execution, capability_id: str, args: Any) -> int | N
     return None
 
 
-def record_result_bytes(call_id: int, nbytes: int) -> None:
+def record_result(call_id: int, result: Any, workings: list[dict[str, Any]]) -> None:
+    """The answer of a call: its size on the call's row, and the data itself for the audit trail (`reads_of`), because the
+    rows go when the token does."""
+    nbytes = result_bytes(result)
+    if nbytes <= KEPT_READ_BYTES:
+        JsonDocumentRepo(require_dsn(get_settings()), READS_NAMESPACE).put_if_absent(str(call_id), {"result": result, "workings": workings})
     with _engine().begin() as conn:
         conn.execute(text("UPDATE sandbox_execution_calls SET result_bytes = :n WHERE id = :id"),
                      {"n": nbytes, "id": call_id})
+
+
+def reads_of(dsn: str, read_ids: list[str]) -> list[dict[str, Any] | None]:
+    """The kept answers of a run's calls, `{result, workings}` each, in order; None for one that was not kept."""
+    found = JsonDocumentRepo(dsn, READS_NAMESPACE).get_many(read_ids)
+    return [found.get(i) for i in read_ids]
 
 
 def _describe_ontology(args, _principal):
@@ -186,6 +202,7 @@ PRIMITIVES = {
     "ontology_context": lambda args, _p: qe.ontology_context(args, registry.get("ThemeSource")),
     "driver_impact": lambda args, _p: qe.driver_impact(args, registry.get("ThemeSource")),
     "search_sections": lambda args, _p: search_sections(args),
+    "valuation_figures": valuation_figures,
     "value_company": lambda args, _p: value_company(args),
     "query_company_graph": lambda args, _p: registry.get("CompanyGraphSource").query_company_graph(args),
 }
@@ -264,7 +281,7 @@ async def execute(code: str, principal: Principal, settings: Settings | None = N
     if status != "done":
         result = None
     return {"status": status, "result": result, "error": error, "tool_calls": calls, "warnings": warnings,
-            "breach": breach}
+            "breach": breach, "read_ids": execution.read_ids if execution else []}
 
 
 def result_bytes(value: Any) -> int:

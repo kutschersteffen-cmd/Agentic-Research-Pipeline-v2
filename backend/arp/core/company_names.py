@@ -46,6 +46,11 @@ def _core(name_words: list[str]) -> list[str]:
     return name_words[:end]
 
 
+def core_words(name: str) -> list[str]:
+    """The words of the name without its legal form: "Apple Inc." is `apple`."""
+    return _core(words(name))
+
+
 def has_legal_form(typed: str) -> bool:
     """"Siemens AG", not "Siemens"."""
     return len(_core(words(typed))) < len(words(typed))

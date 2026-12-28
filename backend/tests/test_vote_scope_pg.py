@@ -66,6 +66,11 @@ def _item(s, meeting, cats=("COMPENSATION",), proponent="issuer", votes=(("for",
     return iid
 
 
+def _reason(s, item, text):
+    s.flush()
+    s.get(VoteDecisionModel, f"vote_{item}_0").rationale = text
+
+
 def _votes(client, **body):
     res = client.post("/api/semantic/query/votes", json=body)
     assert res.status_code == 200, res.text
@@ -174,6 +179,101 @@ def test_the_answer_is_written_without_a_model(client, pg):
         "\n\nNicht mitgezählt: 1 Aktionärsantrag zu einem anderen Thema, etwa KI-Berichte oder Kinderschutz.")
     assert sentence("How did we vote at Apple?", found).startswith("**1 of 2 votes on Governance went against management's recommendation (50.0%)**")
     assert sentence("How did we vote?", _votes(client, companies=["Zzyzx"])) is None
+
+
+def test_the_reason_of_our_votes_is_counted_and_told(client, pg):
+    from arp.agent.vote_answer import sentence
+
+    far = "Against - 1.1.9. Overboarded. " + "x" * 400 + "\n\n"  # the row shows the first 400 characters, the count reads all
+    with transaction(pg) as s:
+        meeting = _meeting(s, "Apple Inc.", "2025-02-25", source="vds")
+        for name, vote, reason in (("Art Levinson", "against", far + "1.1.12. A non-independent member on the Audit Committee."),
+                                   ("Alex Gorsky as Director", "against", "Against - 1.1.11.a. The board is not sufficiently independent."),
+                                   ("Ron Sugar", "against", "Against - 1.1.9. Overboarded."), ("Sue Wagner", "against", None),
+                                   ("Tim Cook", "for", "For - 1.1.11.a. Considered.")):
+            item = _item(s, meeting, cats=("DIRECTOR ELECTIONS",), desc=f"Elect Director {name}", votes=((vote, vote == "against"),))
+            _reason(s, item, reason)
+    found = _votes(client, companies=["Apple"], reason="independence")
+    assert [r["description"] for r in found["rows"]] == ["Elect Director Art Levinson", "Elect Director Alex Gorsky as Director"]
+    counts = {"votes": 5, "against_management": 4, "with_published_reason": 3, "items": 2}
+    assert found["summary"]["reason"] == {
+        "reason": "independence", "subjects": ["elections"], **counts, "without_published_reason": 1, "by_year": {"2025": counts},
+        "guidelines": ["More than half of the board is independent; at controlled companies and in emerging markets at least a third.",
+                       "Independent members make up at least half of the audit, remuneration and nomination committees."],
+        "companies": [{"company": "Apple Inc.", **counts, "parts": {"board": 1, "committees": 1},
+                       "candidates": {"2025-02-25": ["Alex Gorsky", "Art Levinson"]}}]}
+    assert sentence("Wie haben wir bei Apple zur Unabhängigkeit der Boards abgestimmt?", found) == """\
+**2 von 3 begründeten Stimmen gegen das Management nennen mangelnde Unabhängigkeit als Grund** (Thema: Wahl der Direktoren). Für 1 weitere ist kein Grund gespeichert.
+
+## Vergleich
+
+| Unternehmen | Gegen das Management | Davon begründet | Mangelnde Unabhängigkeit |
+| --- | --- | --- | --- |
+| Apple Inc. | 4 von 5 | 3 | 2 |
+
+## Wen es betrifft
+
+- **Apple Inc.** (Board 1, Ausschüsse 1): 2025: Alex Gorsky, Art Levinson
+
+## Unsere Regel
+
+- Mehr als die Hälfte des Boards ist unabhängig, bei kontrollierten Unternehmen und in Schwellenländern mindestens ein Drittel.
+- Unabhängige Mitglieder stellen mindestens die Hälfte des Prüfungs-, Vergütungs- und Nominierungsausschusses.
+
+## Gründe der Gegenstimmen
+
+| Grund | Stimmen | Einziger Grund |
+| --- | --- | --- |
+| Zu viele Mandate | 2 | 1 |
+| Board nicht unabhängig genug | 1 | 1 |
+| Ausschuss nicht unabhängig genug | 1 | 0 |
+
+Gezählt sind alle 4 Stimmen gegen das Management in dieser Auswahl. Eine Stimme kann mehrere Gründe nennen. Ohne gespeicherten Grund: 1."""
+    none = _votes(client, companies=["Apple"], reason="attendance")
+    assert sentence("How did we vote at Apple on attendance?", none).startswith("**0 of 3 votes against management with a stored reason name meeting attendance**")
+    assert _votes(client, companies=["Apple"])["summary"]["reason"] is None
+
+
+def test_directors_are_named_by_the_years_they_share_and_the_years_are_compared():
+    from arp.agent.counted import plain
+    from arp.agent.vote_answer import _reason
+
+    count = {"votes": 4, "against_management": 3, "with_published_reason": 3, "items": 2}
+    company = {"company": "Acme", **count, "parts": {"chair_and_ceo": 2}, "candidates": {"2025-05-01": ["B Bee", "A Ant"], "2026-05-01": ["A Ant"]}}
+    text = plain("\n".join(_reason({"reason": {"reason": "independence", "subjects": ["elections"], **count, "without_published_reason": 0, "guidelines": [],
+                                         "by_year": {"2024": {**count, "with_published_reason": 0}, "2025": count, "2026": count}, "companies": [company]}}, german=False)))
+    assert "- **Acme** (combined chair and CEO 2): 2025 and 2026: A Ant; 2025: B Bee" in text
+    assert text.endswith("| 2025 | 3 of 4 | 3 | 2 |\n| 2026 | 3 of 4 | 3 | 2 |") and "| 2024 |" not in text  # 2024 has no reasons to count
+
+
+def test_the_report_has_the_charts_in_the_language_of_the_question():
+    from arp.agent.vote_answer import report
+
+    count = {"votes": 4, "against_management": 3, "with_published_reason": 3, "items": 2}
+    companies = [{"company": c, **count, "parts": {}, "candidates": {}} for c in ("Acme", "Bee")]
+    result = {"summary": {"reason": {"reason": "independence", "subjects": ["elections"], **count, "by_year": {"2025": count}, "companies": companies}}}
+    assert report("Wie haben wir bei Acme und Bee zur Unabhängigkeit abgestimmt?", result) == {"language": "de", "charts": [
+        {"heading": "Vergleich", "kind": "bar", "columns": ["Unternehmen", "Gegen das Management", "Stimmen", "Davon begründet", "Mangelnde Unabhängigkeit"],
+         "rows": [["Acme", 3, 4, 3, 2], ["Bee", 3, 4, 3, 2]], "plotted": [3, 4]}]}  # one year is no trend
+    assert report("How did we vote at Acme and Bee on independence?", result)["charts"][0]["heading"] == "Comparison"
+    assert report("How did we vote at Acme?", {"summary": {"reason": None}}) is None
+
+
+@pytest.mark.parametrize(("question", "language"), [
+    ("Executive Summary zur Unabhängigkeit der Boards in English", "English"), ("How did we vote at Apple on independence, auf Deutsch?", "German"),
+    ("Largest holdings in German companies", "English"), ("Zeige Stimmen bei Apple", "German"), ("Our votes at Apple", "English")])
+def test_the_answer_has_the_language_asked_for_or_of_the_question(question, language):
+    from arp.agent import vote_summary
+
+    assert vote_summary.language(question) == language
+
+
+def test_every_rule_the_answer_may_quote_has_a_german_text():
+    from arp.agent.vote_answer import _EXPECTED
+    from arp.domains.stewardiq import vote_labels
+
+    quoted = {vote_labels.SECTIONS[s]["expects"] for parts in vote_labels._REASONS.values() for named in parts.values() for s in named}
+    assert quoted == set(_EXPECTED)
 
 
 def test_governance_covers_every_governance_category(client, pg):

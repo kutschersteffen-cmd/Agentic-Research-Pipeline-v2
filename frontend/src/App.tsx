@@ -280,6 +280,7 @@ function App() {
   const me = useMe();
   const canAsk = me != null && me.role !== "viewer";
   // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
+  const [askInPanel, setAskInPanel] = useState(false); // the person opened the panel with its switch, so it offers the chat on every page
   const panel = useContextPanel(areaOf(`#${shown.pathname}`) ?? "app");
   // The Agent page is the chat itself, so an ask there puts the cursor in its chat box instead of opening the Ask tab beside it.
   const onAgent = active === "agent" || active === "reports" || active === "backgroundAgents"; // Standard reports (`#/reports?report=…`) and Background agents are pages of it with an address of their own
@@ -356,7 +357,7 @@ function App() {
       {!list.workspace && (list.root === "#/companies"
         ? <CompaniesListPane hash={`#${shown.pathname}`} onPick={() => setPicked(true)} />
         : list.name
-          ? <AgentList hash={`#${shown.pathname}`} search={shown.search} chat={chat} onPick={() => { setPicked(true); setPhoneList(false); }} />
+          ? <AgentList hash={`#${shown.pathname}`} search={shown.search} chat={chat} onSearch={() => setPaletteOpen(true)} onPick={() => { setPicked(true); setPhoneList(false); }} />
           : <PortfolioListPane hash={`#${shown.pathname}`} onPick={() => setPicked(true)} />)}
       {list.workspace === "rdLab" && <LastThemeNav onRadar={active === "emergingThemes"} onPick={() => setPicked(true)} />}
       {list.workspace === "dataHub" && <DataHubPane hash={`#${shown.pathname}`} onPick={() => setPicked(true)} />}
@@ -398,11 +399,8 @@ function App() {
           hash={`#${location.pathname}`}
           inbox={inboxCount || null}
           stateOf={stateOf}
-          onSearch={() => setPaletteOpen(true)}
-          onAsk={chat.show}
-          askShown={panel.shown && panel.chosen === "ask"}
           panelShown={panel.shown}
-          onPanel={() => (panel.shown ? panel.hide() : panel.show())}
+          onPanel={() => { setAskInPanel(true); if (panel.shown) panel.hide(); else panel.show(); }}
           leftShown={phone ? listOnPhone : listShown}
           onToggleLeft={list ? (phone ? () => setPhoneList((v) => !v) : toggleLeft) : undefined}
           phone={phone}
@@ -421,7 +419,7 @@ function App() {
         leftPane={listShown ? (pageOwnsLeftPane ? "page" : leftPaneNode) : null}
         onPick={() => setPicked(true)}
         listTitle={phone && listOnPhone && list ? list.name ?? (list.root === "#/companies" ? "Companies" : "Portfolios") : null}
-        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && active !== "inbox" && areaOf(`#${shown.pathname}`) !== "argus"} />}
+        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && (askInPanel || (active !== "inbox" && areaOf(`#${shown.pathname}`) !== "argus"))} />}
       >
         {list && !onAgent && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>

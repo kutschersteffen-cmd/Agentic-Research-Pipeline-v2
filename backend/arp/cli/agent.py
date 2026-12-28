@@ -125,3 +125,15 @@ def ask_golden(
     typer.echo("\n".join(lines))
     if not ok:
         raise typer.Exit(code=1)
+
+
+@agent_app.command("audit-check")
+def audit_check() -> None:
+    """Check that no stored audit trail was changed or taken out: every checksum and the chain of numbers. Exit 1 when one was."""
+    from arp.agent.audit_chain import broken_links
+    from arp.db.session import require_dsn
+
+    count, wrong = broken_links(require_dsn(get_settings()))
+    typer.echo("\n".join([f"{count} audit trails checked, {len(wrong)} faults", *wrong]))
+    if wrong:
+        raise typer.Exit(code=1)

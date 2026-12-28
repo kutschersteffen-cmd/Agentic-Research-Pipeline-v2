@@ -1,9 +1,11 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { scanTurnDisclosure } from "../lib/disclosureGuard";
-import { companyTable, copyTurnToClipboard, downloadTurnFile, plainRows, tableColumns } from "../lib/turnExport";
+import { calculationFile, companyTable, copyTurnToClipboard, downloadTurnFile, plainRows, readCalculation, tableColumns } from "../lib/turnExport";
 import type { TurnFileFormat } from "../lib/turnExport";
 import type { AgentTurn, EarlierRead } from "../types";
 import { Icon } from "./Icon";
+import { reportOf, type Report } from "../lib/report";
+import { ReportFigure, ReportVotes } from "./ReportFigure";
 import { apiMessage } from "../lib/apiError";
 
 type Row = Record<string, unknown>;
@@ -48,14 +50,30 @@ function renderInline(text: string): ReactNode[] {
   });
 }
 
-/** Renders plain text or lightweight Markdown (headings, bullets, numbered lists, paragraphs); `end` follows the last word. */
-export function RichText({ text, end }: { text: string; end?: ReactNode }) {
+const cellsOf = (line: string) => line.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+
+function MarkdownTable({ rows: [head, ...body] }: { rows: string[][] }) {
+  return (
+    <div className="table-wrap">
+      <table className="data-table stack-on-phone">
+        <thead><tr>{head.map((c) => <th key={c} scope="col">{renderInline(c)}</th>)}</tr></thead>
+        <tbody>{body.map((r, i) => <tr key={i}>{head.map((h, j) => <td key={h} data-label={h}>{renderInline(r[j] ?? "")}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Renders plain text or lightweight Markdown (headings, bullets, numbered lists, tables, paragraphs); `end` follows the last word.
+ * A section that has a chart in `report` is drawn; its Markdown table is the same figures. */
+export function RichText({ text, end, report }: { text: string; end?: ReactNode; report?: Report | null }) {
   const trimmed = text.trim();
   if (!trimmed.includes("\n") && !/^(#{1,3}\s|[-*]\s|\d+\.\s)/.test(trimmed)) {
     return <p className="ask-answer">{renderInline(trimmed)}{end}</p>;
   }
   const blocks: ReactNode[] = [];
   let bullets: ReactNode[] = [];
+  let table: string[][] = [];
+  let drawn = false; // inside a section shown as a chart
   const lines = trimmed.split("\n");
   const inline = (part: string, idx: number) => (idx === lines.length - 1 ? <>{renderInline(part)}{end}</> : renderInline(part));
   const flushBullets = (key: string) => {
@@ -67,8 +85,18 @@ export function RichText({ text, end }: { text: string; end?: ReactNode }) {
     );
     bullets = [];
   };
+  const flushTable = (key: string) => {
+    if (table.length) blocks.push(<MarkdownTable key={key} rows={table} />);
+    table = [];
+  };
   lines.forEach((raw, idx) => {
     const line = raw.trim();
+    if (line.startsWith("|")) {
+      flushBullets(`b-${idx}`);
+      if (!drawn && !/^\|[\s|:-]+$/.test(line)) table.push(cellsOf(line));
+      return;
+    }
+    flushTable(`t-${idx}`);
     if (!line) {
       flushBullets(`b-${idx}`);
       return;
@@ -76,6 +104,12 @@ export function RichText({ text, end }: { text: string; end?: ReactNode }) {
     const heading = /^#{1,3}\s+(.+)$/.exec(line);
     if (heading) {
       flushBullets(`b-${idx}`);
+      const chart = report?.charts.find((c) => c.heading === heading[1]);
+      drawn = !!chart;
+      if (report && chart) {
+        blocks.push(<ReportFigure key={`f-${idx}`} chart={chart} language={report.language} />);
+        return;
+      }
       blocks.push(<h4 key={`h-${idx}`} className="ask-md-h">{inline(heading[1], idx)}</h4>);
       return;
     }
@@ -88,6 +122,8 @@ export function RichText({ text, end }: { text: string; end?: ReactNode }) {
     blocks.push(<p key={`p-${idx}`} className="ask-answer">{inline(line, idx)}</p>);
   });
   flushBullets("b-end");
+  flushTable("t-end");
+  if (end && lines[lines.length - 1].trim().startsWith("|")) blocks.push(<p key="end" className="ask-answer">{end}</p>);
   return <div className="ask-md">{blocks}</div>;
 }
 
@@ -155,7 +191,7 @@ function Narrative({ turn: t }: { turn: AgentTurn }) {
       <div className="ask-verify-row">
         {unverified.length === 0 ? <span className="ask-pill-ok">Numbers verified</span> : <span className="ask-pill-warn">{`Check figures: ${unverified.join(", ")}`}</span>}
       </div>
-      <RichText text={text} />
+      <RichText text={text} report={reportOf(t.result)} />
     </>
   );
 }
@@ -174,10 +210,15 @@ function ComplianceFootnote({ found }: { found: Row }) {
   );
 }
 
-function RowTable({ rows: raw, csvName }: { rows: Row[]; csvName: string }) {
+/** `calculation` is the id of the calculation that made the rows: until a person accepted it, the CSV says so in its name and in a column. */
+function RowTable({ rows: raw, csvName, calculation }: { rows: Row[]; csvName: string; calculation?: string | null }) {
   const rows = plainRows(raw);
   if (rows.length === 0) return <p className="muted">No rows.</p>;
   const columns = tableColumns(rows, COLUMNS_SHOWN);
+  async function saveCsv() {
+    if (!calculation || (await readCalculation(calculation))?.accepted_at) downloadCsv(columns, rows, csvName);
+    else downloadCsv([...columns, "accepted"], rows.map((r) => ({ ...r, accepted: "no" })), `not-accepted-${csvName}`);
+  }
   return (
     <>
       <div className="table-wrap">
@@ -192,7 +233,7 @@ function RowTable({ rows: raw, csvName }: { rows: Row[]; csvName: string }) {
       </div>
       <div className="ask-table-foot">
         {rows.length > ROWS_SHOWN ? <p className="muted">{`+${rows.length - ROWS_SHOWN} more`}</p> : <span />}
-        <button type="button" className="ask-csv-btn" onClick={() => downloadCsv(columns, rows, csvName)}><Icon name="Download" />
+        <button type="button" className="ask-csv-btn" onClick={() => void saveCsv()}><Icon name="Download" />
           Export CSV
         </button>
       </div>
@@ -202,10 +243,11 @@ function RowTable({ rows: raw, csvName }: { rows: Row[]; csvName: string }) {
 
 /** What a typed read returned (spec agent-panel D3): its `answer_text`, else its first list as a table, else its scalars.
  * A model-written `narrative` comes first; a `query_votes` read shows its scope and four fixed tiles (spec ask-voting-answers). */
-export function ReadResult({ result, csvName, turn, capability, quiet, written }: {
+export function ReadResult({ result, csvName, turn, capability, quiet, written, calculation }: {
   result: unknown; csvName: string; turn?: AgentTurn; capability?: string; quiet?: boolean;
   /** The caller shows the written answer itself, so the read's own `answer_text` is left out. */
   written?: boolean;
+  calculation?: string | null;
 }) {
   const whole = isRow(result) ? result : {};
   const found = companyTable(whole);
@@ -246,12 +288,13 @@ export function ReadResult({ result, csvName, turn, capability, quiet, written }
     );
   }
   const rows = found[key] as Row[];
+  const report = hasNarrative ? reportOf(whole) : null; // its charts stand in the written answer
   return (
     <>
       {head}
-      {tiles}
+      {!report && tiles}
       <Warnings found={whole} />
-      {!(votes && rows.length === 0) && <RowTable rows={rows} csvName={csvName} />}
+      {!(votes && rows.length === 0) && (report ? <ReportVotes report={report} rows={rows} total={Number(found.total_matching)} naming={isRow(found.summary) && isRow(found.summary.reason)} /> : <RowTable rows={rows} csvName={csvName} calculation={calculation} />)}
       <ComplianceFootnote found={found} />
     </>
   );
@@ -268,7 +311,7 @@ function CodeResult({ turn: t, exploration }: { turn: AgentTurn; exploration: Re
     return (
       <div className="ask-code-result">
         <p>Explored with code.</p>
-        {hasListResult && <RowTable rows={t.result as Row[]} csvName={csvName} />}
+        {hasListResult && <RowTable rows={t.result as Row[]} csvName={csvName} calculation={t.exploration_id} />}
         {exploration}
       </div>
     );
@@ -283,8 +326,8 @@ function CodeResult({ turn: t, exploration }: { turn: AgentTurn; exploration: Re
         )}
       </div>
       <RichText text={narrative} />
-      {hasListResult && <RowTable rows={t.result as Row[]} csvName={csvName} />}
-      {!hasListResult && hasObjResult && <ReadResult result={t.result} csvName={csvName} />}
+      {hasListResult && <RowTable rows={t.result as Row[]} csvName={csvName} calculation={t.exploration_id} />}
+      {!hasListResult && hasObjResult && <ReadResult result={t.result} csvName={csvName} calculation={t.exploration_id} />}
       {exploration}
     </div>
   );
@@ -332,6 +375,7 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
   if (t.route === "code") return <CodeResult turn={t} exploration={exploration} />;
   if (t.route === "plan") return <><p>A plan was drafted for your approval.</p><a href={`#/agent/${t.plan_id}`}>Review plan</a></>;
   if (t.route === "act") return <><p>{`${t.proposal?.title} for ${t.proposal?.subject}. ${t.proposal?.state ? "It was sent for approval." : "Nothing is changed yet."}`}</p><a href={`#/agent/chat/${encodeURIComponent(t.thread_id)}`}>Review the change</a></>;
+  if (t.route === "assignment") return <><p>{t.assignment ? `The company analysis of ${t.assignment.company} is written.` : "ARP is writing the company analysis."}</p><a href={`#/agent/chat/${encodeURIComponent(t.thread_id)}`}>Open the analysis</a></>;
   if (t.route === "documents") return <><p>Reading the documents in the Research Desk.</p><a href={`#/argus/desk/${t.desk_chat_id}`}>Open in Research Desk</a></>;
   return null;
 }
@@ -353,9 +397,16 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
     || (isRowList(turn.result) && turn.result.length > 0);
   if (turn.status !== "done" || (turn.route !== "read" && turn.route !== "code") || !hasContent) return null;
 
+  const toShare = async () => (turn.exploration_id ? calculationFile(turn, await readCalculation(turn.exploration_id)) : turn);
+
   async function onCopy() {
     setExportErr(null);
-    await copyTurnToClipboard(turn);
+    try {
+      await copyTurnToClipboard(await toShare());
+    } catch {
+      setExportErr("The browser did not allow the copy. Please try again.");
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
@@ -364,7 +415,7 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
     setExportErr(null);
     setExporting(fmt);
     try {
-      await downloadTurnFile(turn, fmt);
+      await downloadTurnFile(await toShare(), fmt);
     } catch (e) {
       setExportErr(apiMessage(e));
     } finally {

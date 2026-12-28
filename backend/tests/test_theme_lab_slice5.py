@@ -4,12 +4,8 @@ immutable version snapshots & fork (AC-19), and MNPI auto-redaction export (AC-2
 from __future__ import annotations
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from arp.api.auth import Principal, current_user
-from arp.api.routers import rd_lab_workspace
 from arp.domains.rd_lab.governance import (
     REDACTED_MARKER,
     ExportRow,
@@ -176,65 +172,19 @@ def test_mnpi_redacted_export_strips_mnpi_rows_on_public_and_keeps_on_internal()
     assert internal.rows[1].quote == "Internal capex plan is confidential."
 
 
-def test_slice5_governance_router_endpoints():
+def test_an_override_after_the_submit_sends_the_workspace_back_to_draft():
     store = ThemeWorkspaceStore(_MemoryRepo())
-    snaps = _MemoryRepo()
-    user = {"principal": Principal(user_id="analyst_1", name="Analyst", role="analyst")}
-
-    app = FastAPI()
-    app.include_router(rd_lab_workspace.router)
-    app.dependency_overrides[rd_lab_workspace.get_workspace_store] = lambda: store
-    app.dependency_overrides[rd_lab_workspace.get_snapshot_repo] = lambda: snaps
-    app.dependency_overrides[current_user] = lambda: user["principal"]
-
-    client = TestClient(app)
-
-    # Empty rationale -> 422
-    bad = client.post(
-        "/api/rd-lab/workspaces/tax_h2/override",
-        json={"expected_version": 0, "company_id": "c1", "activity_id": "a1", "old_tier": "Low", "new_tier": "High", "rationale": "  "},
+    submitted = submit_for_review(store, "tax_h2", SubmitReviewRequest(expected_version=0, company_count=2), actor="analyst_a")
+    request = OverrideRequest(
+        expected_version=submitted.version, company_id="c1", activity_id="a1", old_tier="Medium", new_tier="High", rationale="Verified."
     )
-    assert bad.status_code == 422
+    overridden = record_override(store, "tax_h2", request, actor="analyst_a")
+    assert (overridden.lifecycle_state, overridden.submitted_by) == ("draft", None)
 
-    # Valid override -> 200 (v1)
-    ovr = client.post(
-        "/api/rd-lab/workspaces/tax_h2/override",
-        json={"expected_version": 0, "company_id": "c1", "activity_id": "a1", "old_tier": "Low", "new_tier": "High", "rationale": "Verified note 4."},
-    )
-    assert ovr.status_code == 200
-    assert ovr.json()["version"] == 1
 
-    # Submit -> 200 (v2)
-    sub = client.post("/api/rd-lab/workspaces/tax_h2/submit", json={"expected_version": 1, "company_count": 3})
-    assert sub.status_code == 200
-    assert sub.json()["lifecycle_state"] == "in_review"
-
-    # Analyst cannot ratify -> 403
-    no_role = client.post("/api/rd-lab/workspaces/tax_h2/ratify", json={"expected_version": 2, "company_count": 3})
-    assert no_role.status_code == 403
-
-    # Independent approver ratifies -> 200 (v3)
-    user["principal"] = Principal(user_id="approver_2", name="Approver", role="approver")
-    rat = client.post("/api/rd-lab/workspaces/tax_h2/ratify", json={"expected_version": 2, "company_count": 3})
-    assert rat.status_code == 200
-    assert rat.json()["lifecycle_state"] == "ratified"
-
-    # Fork -> 200 (taxonomy_version 2 draft)
-    frk = client.post("/api/rd-lab/workspaces/tax_h2/fork", json={"expected_version": 3})
-    assert frk.status_code == 200
-    assert frk.json()["taxonomy_version"] == 2
-
-    # Who submitted it cannot ratify it, except the dev sign-in without a token, which works alone
-    sub = client.post("/api/rd-lab/workspaces/tax_h2/submit", json={"expected_version": frk.json()["version"], "company_count": 3})
-    body = {"expected_version": sub.json()["version"], "company_count": 3}
-    assert client.post("/api/rd-lab/workspaces/tax_h2/ratify", json=body).status_code == 403
-    user["principal"] = user["principal"].model_copy(update={"approves_own": True})
-    assert client.post("/api/rd-lab/workspaces/tax_h2/ratify", json=body).json()["lifecycle_state"] == "ratified"
-
-    # Export with MNPI redaction -> 200
-    exp = client.post(
-        "/api/rd-lab/workspaces/tax_h2/export",
-        json={"audience": "public", "rows": [{"company_id": "c1", "name": "Secret", "mnpi": True, "quote": "MNPI quote"}]},
-    )
-    assert exp.status_code == 200
-    assert exp.json()["redacted_count"] == 1
+def test_the_dev_sign_in_may_ratify_its_own_submit():
+    store = ThemeWorkspaceStore(_MemoryRepo())
+    submitted = submit_for_review(store, "tax_h2", SubmitReviewRequest(expected_version=0, company_count=2), actor="dev")
+    request = RatifyWorkspaceRequest(expected_version=submitted.version, company_count=2)
+    ratified = ratify_workspace(store, _MemoryRepo(), "tax_h2", request, approver_id="dev", approves_own=True)
+    assert ratified.lifecycle_state == "ratified"

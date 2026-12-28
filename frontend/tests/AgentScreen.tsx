@@ -23,7 +23,7 @@ export function AgentScreen({ initial = null, search = "", canAsk = true, pendin
   return (
     <PanelHost>
       <p data-testid="sel">{at.selected ? `${at.selected.kind}:${at.selected.id}` : "none"}</p>
-      <div onClick={follow}><AgentList hash={hash} search={at.search} chat={chat} onPick={() => undefined} /></div>
+      <div onClick={follow}><AgentList hash={hash} search={at.search} chat={chat} onSearch={() => undefined} onPick={() => undefined} /></div>
       <main id="main">
         <Agent selected={at.selected} onSelect={(selected) => setAt({ selected, search: "" })} chat={chat} readOnly={!canAsk} focusToken={0} pendingAsk={pending}
           onPendingAskTaken={() => setPending(null)} search={at.search} onSearch={(q) => setAt({ selected: null, search: q })} />

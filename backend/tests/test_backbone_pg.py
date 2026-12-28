@@ -9,18 +9,15 @@ from contextlib import contextmanager
 
 import pytest
 from alembic import command
-from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, inspect, make_url, pool, text
 from typer.testing import CliRunner
 
-from arp.api.auth import authorize, current_user
-from arp.api.deps import settings_dep
-from arp.api.main import app
 from arp.cli import app as cli_app
 from arp.config import get_settings
 from arp.db import models as m
 from arp.db.migrations import alembic_config, current_revision
 from arp.db.session import transaction
+from arp.domains.data_hub import public as data_hub
 
 
 @contextmanager
@@ -65,17 +62,6 @@ def test_ac1_upgrading_twice_reaches_the_backbone_revision_and_creates_both_tabl
             engine.dispose()
 
 
-def test_ac28_the_backbone_needs_a_logged_in_user(pg):
-    local = get_settings().model_copy(update={"auth_mode": "local"})  # dev mode signs loopback requests in
-    app.dependency_overrides.pop(authorize)
-    app.dependency_overrides.pop(current_user)
-    app.dependency_overrides[settings_dep] = lambda: local
-    try:
-        assert TestClient(app).get("/api/backbone/NACE2.1/26.30").status_code == 401
-    finally:
-        app.dependency_overrides.pop(settings_dep)
-
-
 @pytest.fixture
 def two_linked_codes(pg):
     with transaction() as session:
@@ -93,7 +79,7 @@ def two_linked_codes(pg):
     return pg
 
 
-def test_show_and_the_api_list_parent_children_and_links_from_both_ends(two_linked_codes):
+def test_show_lists_parent_children_and_links_from_both_ends(two_linked_codes):
     shown = CliRunner().invoke(cli_app, ["backbone", "show", "NACE2.1", "26.30"])
     assert shown.exit_code == 0
     assert shown.output.splitlines() == [
@@ -103,12 +89,14 @@ def test_show_and_the_api_list_parent_children_and_links_from_both_ends(two_link
         "link: corresponds CPA2.1 26.30 Communication products",
         "link: corresponds EXIOBASE3 Radio / TV (32) Radio / TV (32)",
     ]
-    client = TestClient(app)
-    body = client.get("/api/backbone/NACE2.1/26.3").json()
-    assert body["children"] == [{"code": "26.30", "label": "Communication equipment"}]
-    assert body["parent"] is None
-    assert client.get("/api/backbone/EXIOBASE3/Radio%20%2F%20TV%20%2832%29").json()["code"] == "Radio / TV (32)"
-    assert client.get("/api/backbone/NACE2.1/99.99").json() == {"detail": "unknown code"}
+
+
+def test_lookup_lists_children_and_takes_a_code_with_a_slash(two_linked_codes):
+    with transaction() as session:
+        parent = data_hub.lookup_backbone_code(session, "NACE2.1", "26.3")
+        assert [(c.code, c.label) for c in parent.children] == [("26.30", "Communication equipment")] and parent.parent is None
+        assert data_hub.lookup_backbone_code(session, "EXIOBASE3", "Radio / TV (32)").code == "Radio / TV (32)"
+        assert data_hub.lookup_backbone_code(session, "NACE2.1", "99.99") is None
 
 
 def test_show_of_an_unknown_code_says_so_and_exits_1(two_linked_codes):

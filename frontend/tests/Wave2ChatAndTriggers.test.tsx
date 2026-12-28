@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../src/api/client";
 import { ContextPanel } from "../src/components/ContextPanel";
 import { Rail } from "../src/components/workbench/Rail";
 import { PANEL_MAX, type ContextPanelState } from "../src/lib/contextPanel";
-import { inMore } from "./more";
+import { openMore } from "./more";
 import { createQueryClient } from "../src/lib/queryClient";
 import { AskPanelContext, useAskChat } from "../src/lib/useAskChat";
 
@@ -102,23 +102,10 @@ describe("Wave 2 — Chat window positioning, width toggle, Rail Ask trigger, an
     expect((screen.getByLabelText("Question") as HTMLTextAreaElement).value).toBe("Explain our proxy voting stance");
   });
 
-  it("has Ask ARP under More on the rail and invokes onAsk when clicked", () => {
-    const onAsk = vi.fn();
-    render(
-      <Rail
-        hash="#/stewardiq"
-        inbox={null}
-        onSearch={() => {}}
-        onAsk={onAsk}
-        askShown={true}
-        panelShown={true}
-        onPanel={() => {}}
-      />,
-    );
-
-    const askBtn = inMore("Ask ARP");
-    expect(askBtn.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(askBtn);
-    expect(onAsk).toHaveBeenCalledTimes(1);
+  it("has one entry for questions and search under More: Agent ARP", () => {
+    render(<Rail hash="#/stewardiq" inbox={null} panelShown onPanel={() => {}} />);
+    const list = within(openMore());
+    expect(list.getByRole("link", { name: "Agent ARP" }).getAttribute("href")).toBe("#/agent");
+    for (const gone of ["Ask ARP", "Search"]) expect(list.queryByRole("button", { name: gone })).toBeNull();
   });
 });

@@ -8,15 +8,24 @@ from typing import Any
 SUMMARY_CAPABILITIES = ("query_votes", "query_stewardship_brief")
 _FORMAT_SUFFIX = re.compile(r"\s*\[Output format:\s*[^\]]+\]\s*$", re.IGNORECASE)
 _GERMAN_WORDS = re.compile(
-    r"\b(der|die|das|und|unsere|unserer|wie|wieso|warum|wir|wo|welche|erstelle|zusammenfassung|abstimmung|abstimmungen)\b", re.IGNORECASE)
+    r"\b(der|die|das|und|unsere|unserer|wie|wieso|warum|wir|wo|welche|erstelle|zusammenfassung|abstimmung|abstimmungen|abgestimmt|stimmen|bei|zur|zum|zeige|mir|haben|unternehmensanalyse|firmenanalyse|analyse\s+(?:von|zu|über)|bitte|analysiere|fassung)\b", re.IGNORECASE)
+_ASKED_IN = re.compile(r",?\s*\b(?:in|auf)\s+(?P<name>english|englisch|german|deutsch)(?=\s*(?:[.,;:!?\[]|$))", re.IGNORECASE)
 _HEADINGS = {
     "German": ("Kernaussage", "Themen", "Auffällige Abstimmungen", "Entwicklung"),
     "English": ("Bottom line", "Themes", "Notable votes", "Trend"),
 }
 
 
+def without_language(question: str) -> str:
+    """The question without "in English" or "auf Deutsch"."""
+    return _ASKED_IN.sub("", question)
+
+
 def language(question: str) -> str:
+    """The language that the question asks for, else the one that it is written in."""
     plain = _FORMAT_SUFFIX.sub("", question)
+    if asked := _ASKED_IN.search(plain):
+        return "English" if asked["name"].casefold().startswith("engl") else "German"
     return "German" if re.search("[äöüß]", plain, re.IGNORECASE) or _GERMAN_WORDS.search(plain) else "English"
 
 

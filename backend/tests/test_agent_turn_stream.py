@@ -32,6 +32,8 @@ def _parse_sse(raw: str) -> list[tuple[str, dict]]:
 
 
 class _FakeTurnStore:
+    dsn = ""  # no database: the answer comes without a stored audit trail
+
     def __init__(self) -> None:
         self.added: list[dict] = []
 

@@ -22,7 +22,7 @@ class UnifiedTrigger(BaseModel):
     status: Literal["open", "acknowledged", "resolved"] = "open"
     first_seen_month: str = ""
     is_new: bool = False
-    rule: str = ""  # the monitoring rule that raised it; open-engagement needs (issuer_id, rule)
+    rule: str = ""  # the monitoring rule that raised it
     demo: bool = False  # raised by demo votes alone, as the last monthly run that listed it said
 
 

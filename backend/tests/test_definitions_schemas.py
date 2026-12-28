@@ -10,6 +10,7 @@ from arp.presets.registry import PRESETS, install_preset
 from arp.research.taxonomy_schema import build_taxonomy_schema, bump_changed_fields
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from tests.test_theme_graph_pg import QUOTED, _approve, _base, _edge, _node, client, elec  # noqa: F401  (fixtures)
+from tests.theme_graph_setup import start_graph
 
 
 def _field(field_id="f1", **kw) -> FieldDefinition:
@@ -58,9 +59,9 @@ def test_a_stored_body_without_graph_keywords_reads_as_empty(pg):  # AC-51
 
 def _graph(client, elec):  # noqa: F811
     """ELEC with an approved `PRODUCES` edge from activity `act_ev` to the approved node `PEM stack` (one synonym)."""
-    assert client.post(f"{_base(elec)}/init").status_code == 201
+    assert start_graph(elec).status_code == 201
     nodes = {n["name"]: n["node_id"] for n in client.get(_base(elec)).json()["nodes"]}
-    stack = _node(client, elec, name="PEM stack", synonyms=["proton exchange membrane stack"], **QUOTED).json()["node_id"]
+    stack = _node(elec, name="PEM stack", synonyms=["proton exchange membrane stack"], **QUOTED).json()["node_id"]
     _approve(client, elec, stack)
     edge = _edge(client, elec, relation="PRODUCES", from_node_id=nodes["EV manufacturing"], to_node_id=stack, **QUOTED).json()["edge_id"]
     _approve(client, elec, edge)

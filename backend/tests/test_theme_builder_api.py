@@ -292,9 +292,10 @@ def test_the_graph_routes_do_not_change_a_theme_that_waits_for_approval(env):
     env.call("POST", f"{at(state)}/submit")
     env.user = BEN
     graph = f"/api/theme-graph/{state['taxonomy_id']}/1"
-    node = {"kind": "InputMaterial", "name": "Nickel", "definition": "A metal.", "sources": [{"title": "T", "quote": "Q"}]}
-    review = {"item": "node", "id": env.boxes(state)["Iridium"]["node_id"], "decision": "reject", "comment": "No"}
-    answers = [env.http.post(f"{graph}/{route}", json=body) for route, body in (("nodes", node), ("review", review))]
+    boxes = env.boxes(state)
+    edge = {"relation": "INPUT_TO", "from_node_id": boxes["Iridium"]["node_id"], "to_node_id": boxes["PEM electrolyser"]["node_id"], "sources": [{"title": "T", "quote": "Q"}]}
+    review = {"item": "node", "id": boxes["Iridium"]["node_id"], "decision": "reject", "comment": "No"}
+    answers = [env.http.post(f"{graph}/{route}", json=body) for route, body in (("edges", edge), ("review", review))]
     assert [(a.status_code, a.json()["detail"]) for a in answers] == [(409, "This theme waits for approval. Take it back before you change it.")] * 2
 
 
@@ -651,11 +652,9 @@ def test_submitted_ratings_do_not_change_until_they_are_taken_back(env):
     assert env.judge(state, "ratings-approve")["ratings"]["rated"] == 1
 
 
-def test_ratings_are_submitted_only_through_their_step_and_after_the_run(env):
+def test_ratings_are_submitted_only_after_the_run(env):
     state = env.approved_theme()
     env.finished_run(state, {"NEL": ("pure_play", False)})
-    key = f"{state['taxonomy_id']}:v1"
-    assert env.http.post(f"/api/rd-lab/workspaces/{key}/submit", json={"expected_version": 0, "company_count": 1}).status_code == 409
     env.call("PUT", f"{at(state)}/companies", {"source_id": "index:H2"})
     env.call("POST", f"{at(state)}/run", {"company_ids": ["GHS"]}, 201)
     assert env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "The run is not finished, so the list is not complete."

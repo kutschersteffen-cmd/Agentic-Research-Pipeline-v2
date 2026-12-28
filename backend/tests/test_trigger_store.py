@@ -98,11 +98,6 @@ def test_trigger_routes(tmp_path, monkeypatch, pg):
         tid = TriggerStore(pg).record_run("2026-09", [_t()])[0].trigger_id
         c = TestClient(app)
         assert [t["trigger_id"] for t in c.get("/api/stewardship/triggers?status=open").json()["triggers"]] == [tid]
-        r = c.post(f"/api/stewardship/triggers/{tid}/transition", json={"status": "resolved", "decided_by": "a"})
-        assert r.status_code == 200 and r.json()["status"] == "resolved"
-        assert (
-            c.post("/api/stewardship/triggers/nope/transition", json={"status": "resolved", "decided_by": "a"}).status_code == 404
-        )
     finally:
         app.dependency_overrides.pop(get_stream_store, None)
 

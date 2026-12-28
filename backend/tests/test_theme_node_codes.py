@@ -24,6 +24,7 @@ from arp.schemas.common import Citation, DocType
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
+from tests.theme_graph_setup import open_items, propose_node, start_graph
 
 QUOTE = "EV manufacturing is the assembly of battery electric vehicles."
 BODY = {"methodology_version": "sag-v1", "proposer": {"kind": "user", "id": "u1"}, "sources": [{"title": "t", "quote": "q"}]}
@@ -56,8 +57,8 @@ def world(pg, tmp_path, monkeypatch):
     monkeypatch.setattr("arp.cli.theme_graph._taxonomy_store", lambda: store)
     client = TestClient(app)
     base = f"/api/theme-graph/{taxonomy.taxonomy_id}/1"
-    assert client.post(f"{base}/init").status_code == 201
-    p1 = client.post(f"{base}/nodes", json={"kind": "ProductTechnology", "name": "Inverter", **BODY}).json()
+    assert start_graph(taxonomy.taxonomy_id).status_code == 201
+    p1 = propose_node(taxonomy.taxonomy_id, kind="ProductTechnology", name="Inverter", **BODY).json()
     ids = {n["name"]: n["node_id"] for n in client.get(base).json()["nodes"]}
     with transaction() as session:
         session.add_all([
@@ -253,14 +254,13 @@ def test_codes_work_on_a_ratified_version_but_nodes_do_not(world):
     code_id = world.client.get(f"{world.base}/codes").json()[0]["code_id"]
     _as(U2)
     assert _review(world, code_id).json()["status"] == "approved"
-    node = world.client.post(f"{world.base}/nodes", json={"kind": "ProductTechnology", "name": "Cable", **BODY})
+    node = propose_node(world.tid, kind="ProductTechnology", name="Cable", **BODY)
     assert node.status_code == 409
 
 
-def test_the_review_queue_does_not_list_codes(world):
+def test_the_open_items_of_the_graph_do_not_list_codes(world):
     _propose(world)
-    items = world.client.get(f"{world.base}/queue").json()
-    assert [i["item_type"] for i in items] == ["node"]
+    assert [item["node_id"] for item in open_items(world.client.get(world.base).json())] == [world.p1]
 
 
 def _next_version(world, activities) -> int:
@@ -274,7 +274,7 @@ def test_init_copies_approved_codes_of_kept_nodes_only(world):
     _as(U2)
     approved = _review(world, kept).json()
     v2 = _next_version(world, world.store.get(world.tid, 1).theme.activities)
-    assert world.client.post(f"/api/theme-graph/{world.tid}/{v2}/init").status_code == 201
+    assert start_graph(world.tid, v2).status_code == 201
     [copied] = world.client.get(f"/api/theme-graph/{world.tid}/{v2}/codes").json()
     assert (copied["node_id"], copied["scheme"], copied["code"], copied["status"], copied["reviewed_by"]) == (
         world.p1, "HS2022", "8501.10", "approved", "U2")
@@ -288,7 +288,7 @@ def test_init_does_not_copy_codes_of_nodes_the_taxonomy_dropped(world):
     _as(U2)
     _review(world, code_id)
     v2 = _next_version(world, [])
-    res = world.client.post(f"/api/theme-graph/{world.tid}/{v2}/init")
+    res = start_graph(world.tid, v2)
     assert res.status_code == 201 and ev in res.json()["removed_nodes"]
     assert world.client.get(f"/api/theme-graph/{world.tid}/{v2}/codes").json() == []
 

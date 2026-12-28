@@ -756,6 +756,48 @@
     }
    }
   },
+  "/api/semantic/query/valuation-figures": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Figures To Value A Company",
+    "description": "The `figures` of value_company for one company and fiscal year, worked out from its stored figures. What is not stored or misleads is\nin `missing` with the reason, never estimated.",
+    "operationId": "valuation_figures",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ValuationFiguresRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValuationFiguresResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/semantic/query/value-company": {
    "post": {
     "tags": [
@@ -3473,6 +3515,47 @@
     ],
     "title": "IndustryCode"
    },
+   "KeyFigureInput": {
+    "properties": {
+     "company": {
+      "type": "string",
+      "title": "Company"
+     },
+     "figure": {
+      "type": "string",
+      "title": "Figure"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "period_end": {
+      "type": "string",
+      "title": "Period End"
+     }
+    },
+    "type": "object",
+    "required": [
+     "company",
+     "figure",
+     "value",
+     "unit",
+     "period_end"
+    ],
+    "title": "KeyFigureInput",
+    "description": "A stored figure that went into a key figure."
+   },
    "LinkedCompany": {
     "properties": {
      "company_id": {
@@ -3600,7 +3683,8 @@
        "builtin",
        "extracted",
        "provider",
-       "preset"
+       "preset",
+       "formula"
       ],
       "title": "Source Kind"
      },
@@ -3627,6 +3711,17 @@
       "type": "boolean",
       "title": "Retired",
       "default": false
+     },
+     "formula": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Formula"
      }
     },
     "type": "object",
@@ -3663,6 +3758,33 @@
      "target"
     ],
     "title": "MetricRelation"
+   },
+   "NoValue": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "enum": [
+       "missing",
+       "other_source",
+       "not_positive",
+       "too_small",
+       "out_of_range",
+       "different_units"
+      ],
+      "title": "Reason"
+     },
+     "figure": {
+      "type": "string",
+      "title": "Figure",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "NoValue",
+    "description": "Why a key figure has no value: which figure is missing, stored only from another source than the rest, zero or less, tiny beside\ntotal assets, or outside the range the formula is made for; or the inputs are stored in different units."
    },
    "NodeCompany": {
     "properties": {
@@ -4650,6 +4772,14 @@
       "title": "Also That Year",
       "default": []
      },
+     "as_reported": {
+      "items": {
+       "$ref": "#/components/schemas/ReportedValue"
+      },
+      "type": "array",
+      "title": "As Reported",
+      "default": []
+     },
      "portfolio_names": {
       "items": {
        "type": "string"
@@ -4662,6 +4792,30 @@
       "type": "string",
       "title": "Sorted By",
       "default": ""
+     },
+     "formulas": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Formulas",
+      "default": []
+     },
+     "inputs": {
+      "items": {
+       "$ref": "#/components/schemas/KeyFigureInput"
+      },
+      "type": "array",
+      "title": "Inputs",
+      "default": []
+     },
+     "why_no_value": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/NoValue"
+      },
+      "type": "object",
+      "title": "Why No Value",
+      "default": {}
      },
      "grouped_by": {
       "anyOf": [
@@ -5805,6 +5959,24 @@
       ],
       "title": "Category"
      },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "independence",
+         "overboarding",
+         "attendance",
+         "gender_diversity",
+         "voting_rights"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
      "against_management_only": {
       "type": "boolean",
       "title": "Against Management Only",
@@ -6080,6 +6252,52 @@
      "available"
     ],
     "title": "RelationSpec"
+   },
+   "ReportedValue": {
+    "properties": {
+     "company_id": {
+      "type": "string",
+      "title": "Company Id"
+     },
+     "company": {
+      "type": "string",
+      "title": "Company"
+     },
+     "column": {
+      "type": "string",
+      "title": "Column"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     }
+    },
+    "type": "object",
+    "required": [
+     "company_id",
+     "company",
+     "column",
+     "value",
+     "unit",
+     "period_end"
+    ],
+    "title": "ReportedValue",
+    "description": "A value in the currency of the company's own report, where the column shows it converted."
    },
    "ResolveEntitiesRequest": {
     "properties": {
@@ -6421,6 +6639,41 @@
      "rank"
     ],
     "title": "SectionHit"
+   },
+   "StoredFigure": {
+    "properties": {
+     "figure": {
+      "type": "string",
+      "title": "Figure"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "period_end": {
+      "type": "string",
+      "title": "Period End"
+     }
+    },
+    "type": "object",
+    "required": [
+     "figure",
+     "value",
+     "unit",
+     "period_end"
+    ],
+    "title": "StoredFigure"
    },
    "TaxonomySummary": {
     "properties": {
@@ -7054,6 +7307,94 @@
     ],
     "title": "ValidationError"
    },
+   "ValuationFiguresRequest": {
+    "properties": {
+     "company_id": {
+      "type": "string",
+      "title": "Company Id"
+     },
+     "fiscal_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fiscal Year",
+      "description": "The year the fiscal year ends in; left out, the newest one."
+     }
+    },
+    "type": "object",
+    "required": [
+     "company_id"
+    ],
+    "title": "ValuationFiguresRequest"
+   },
+   "ValuationFiguresResponse": {
+    "properties": {
+     "company": {
+      "type": "string",
+      "title": "Company"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "figures": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Figures",
+      "default": {}
+     },
+     "missing": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Missing",
+      "default": []
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Notes",
+      "default": []
+     },
+     "stored": {
+      "items": {
+       "$ref": "#/components/schemas/StoredFigure"
+      },
+      "type": "array",
+      "title": "Stored",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "company"
+    ],
+    "title": "ValuationFiguresResponse"
+   },
    "ValueCompanyRequest": {
     "properties": {
      "figures": {
@@ -7246,6 +7587,242 @@
      "warnings"
     ],
     "title": "ValueCompanyResponse"
+   },
+   "VoteReasonCompany": {
+    "properties": {
+     "votes": {
+      "type": "integer",
+      "title": "Votes"
+     },
+     "against_management": {
+      "type": "integer",
+      "title": "Against Management"
+     },
+     "with_published_reason": {
+      "type": "integer",
+      "title": "With Published Reason"
+     },
+     "items": {
+      "type": "integer",
+      "title": "Items"
+     },
+     "company": {
+      "type": "string",
+      "title": "Company"
+     },
+     "parts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Parts"
+     },
+     "candidates": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "type": "object",
+      "title": "Candidates"
+     }
+    },
+    "type": "object",
+    "required": [
+     "votes",
+     "against_management",
+     "with_published_reason",
+     "items",
+     "company",
+     "parts",
+     "candidates"
+    ],
+    "title": "VoteReasonCompany"
+   },
+   "VoteReasonCount": {
+    "properties": {
+     "votes": {
+      "type": "integer",
+      "title": "Votes"
+     },
+     "against_management": {
+      "type": "integer",
+      "title": "Against Management"
+     },
+     "with_published_reason": {
+      "type": "integer",
+      "title": "With Published Reason"
+     },
+     "items": {
+      "type": "integer",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "votes",
+     "against_management",
+     "with_published_reason",
+     "items"
+    ],
+    "title": "VoteReasonCount",
+    "description": "Votes on the same kind of item: all, against management, of these with a published reason, and of these with the asked one."
+   },
+   "VoteReasonNamed": {
+    "properties": {
+     "section": {
+      "type": "string",
+      "title": "Section"
+     },
+     "expects": {
+      "type": "string",
+      "title": "Expects"
+     },
+     "votes": {
+      "type": "integer",
+      "title": "Votes"
+     },
+     "alone": {
+      "type": "integer",
+      "title": "Alone"
+     },
+     "companies": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Companies"
+     }
+    },
+    "type": "object",
+    "required": [
+     "section",
+     "expects",
+     "votes",
+     "alone",
+     "companies"
+    ],
+    "title": "VoteReasonNamed",
+    "description": "One of our rules, as the published reasons name it."
+   },
+   "VoteReasonSummary": {
+    "properties": {
+     "votes": {
+      "type": "integer",
+      "title": "Votes"
+     },
+     "against_management": {
+      "type": "integer",
+      "title": "Against Management"
+     },
+     "with_published_reason": {
+      "type": "integer",
+      "title": "With Published Reason"
+     },
+     "items": {
+      "type": "integer",
+      "title": "Items"
+     },
+     "reason": {
+      "type": "string",
+      "enum": [
+       "independence",
+       "overboarding",
+       "attendance",
+       "gender_diversity",
+       "voting_rights"
+      ],
+      "title": "Reason"
+     },
+     "subjects": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Subjects"
+     },
+     "without_published_reason": {
+      "type": "integer",
+      "title": "Without Published Reason"
+     },
+     "by_year": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/VoteReasonCount"
+      },
+      "type": "object",
+      "title": "By Year",
+      "default": {}
+     },
+     "guidelines": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Guidelines",
+      "default": []
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/VoteReasonCompany"
+      },
+      "type": "array",
+      "title": "Companies",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "votes",
+     "against_management",
+     "with_published_reason",
+     "items",
+     "reason",
+     "subjects",
+     "without_published_reason"
+    ],
+    "title": "VoteReasonSummary",
+    "description": "How often the asked reason was given, among the votes on the same kind of item."
+   },
+   "VoteReasonsNamed": {
+    "properties": {
+     "against_management": {
+      "type": "integer",
+      "title": "Against Management"
+     },
+     "without_published_reason": {
+      "type": "integer",
+      "title": "Without Published Reason"
+     },
+     "without_section": {
+      "type": "integer",
+      "title": "Without Section"
+     },
+     "companies": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Companies"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/VoteReasonNamed"
+      },
+      "type": "array",
+      "title": "Rows"
+     }
+    },
+    "type": "object",
+    "required": [
+     "against_management",
+     "without_published_reason",
+     "without_section",
+     "companies",
+     "rows"
+    ],
+    "title": "VoteReasonsNamed",
+    "description": "How often each of our rules led to a vote against management. One vote may name several."
    },
    "VoteRow": {
     "properties": {
@@ -7674,6 +8251,26 @@
        }
       ],
       "title": "Last Meeting"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VoteReasonSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reasons": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VoteReasonsNamed"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "not_governance_count": {
       "type": "integer",

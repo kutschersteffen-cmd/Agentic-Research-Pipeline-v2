@@ -4,6 +4,8 @@ import { api } from "../../api/client";
 import { ACTIVE, canReplan, resultHref, reviewHref, stepRows, type CallStatus, type Plan } from "../../lib/plans";
 import { planStepDetail, planStepText, type Step } from "./answer";
 import { Question } from "./ChatView";
+import { ExportMenu } from "./ExportMenu";
+import type { TurnFile } from "../../lib/turnExport";
 import { Icon } from "../../components/Icon";
 
 const CALL_TEXT: Record<CallStatus, string> = {
@@ -51,6 +53,17 @@ function useStepNames(): Record<string, string> {
   ]);
 }
 
+const stateOf = (plan: Plan, status: CallStatus) => (plan.status === "draft" || plan.status === "approved" ? "Planned" : CALL_TEXT[status]);
+
+/** The plan as a file: its question, what it is at, who approved it, and its steps with their settings. */
+export function planFile(plan: Plan, names: Record<string, string> = {}): TurnFile {
+  const approved = plan.approved_by ? `Approved by ${plan.approved_by}.` : "Nobody has approved this plan yet.";
+  const rows = stepRows(plan).map(({ step, status, call }) => ({
+    step: step.seq, task: planStepText(step.kind), settings: planStepDetail(step, names), state: stateOf(plan, status), ...((plan.calls?.length ?? 0) > 0 && { run: call?.run_id ?? null }),
+  }));
+  return { turn_id: plan.id.replace("plan_", ""), question: plan.brief, route: "plan", narrative: [planLine(plan), approved, plan.error].filter(Boolean).join("\n\n"), checked: false, result: { steps: rows } } as unknown as TurnFile;
+}
+
 /** How a person changes the steps of a draft: in words in the chat box, or the stored steps by hand. */
 export type PlanChange = "words" | "hand";
 
@@ -83,7 +96,7 @@ export function PlanView({ plan, canAsk, busy, act, changing, onChanging, onDeck
               <li key={step.seq}>
                 <span className="mono">{step.seq}</span>
                 <b>{planStepText(step.kind)}</b>
-                <span className={`ag-plan-state ag-plan-${status}`}>{plan.status === "draft" || plan.status === "approved" ? "Planned" : CALL_TEXT[status]}</span>
+                <span className={`ag-plan-state ag-plan-${status}`}>{stateOf(plan, status)}</span>
                 <small>{planStepDetail(step, names)}{href && <> <a href={href}>{status === "done" ? "Open the result" : "Review it"}</a></>}</small>
               </li>
             );
@@ -99,6 +112,7 @@ export function PlanView({ plan, canAsk, busy, act, changing, onChanging, onDeck
           </div>
         </form>
       )}
+      {!byHand && <div className="ag-next"><ExportMenu turn={planFile(plan, names)} /></div>}
       {plan.status === "failed" && plan.error && <p className="error-text" role="alert">{plan.error}</p>}
       {canAsk && !byHand && (
         plan.status === "draft" && changing ? (

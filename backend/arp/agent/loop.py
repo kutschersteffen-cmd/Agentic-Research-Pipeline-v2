@@ -11,13 +11,14 @@ import re
 import time
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from arp.agent import answer_check, company_answer, sandbox, vote_answer, vote_summary
+from arp.agent import answer_check, company_answer, counted, sandbox, vote_answer, vote_summary
 from arp.agent.explorations import ExplorationStore
 from arp.agent.quant_loop import (
     _DISCLOSURE_REWRITE_SYSTEM,
@@ -40,6 +41,7 @@ from arp.compliance.disclosure_guard import scan_disclosure_text
 from arp.config import Settings
 from arp.core.auth import Principal
 from arp.platform.llm.base import LLMClient
+from arp.platform.semantic import working
 
 MAX_STEPS = 4
 MAX_READS_AT_ONCE = 5
@@ -65,6 +67,7 @@ class Ask:
     base_prompt: str
     has_document: bool = False
     on_read: Callable[[dict[str, Any]], None] | None = None  # told of each read the model still writes about
+    log: list[dict[str, Any]] = field(default_factory=list)  # what was done, in order, for the audit trail (`audit_trail.build`)
 
 
 def _plain(result: Any) -> Any:
@@ -102,7 +105,7 @@ def _step_prompt(ask: Ask, reads: list[dict[str, Any]], error: str | None) -> st
     if reads and reads[-1]["capability"] == "query_themes":  # else the model reads all holdings first and runs out of steps
         parts.append("To read holdings of these companies, pass their ids in filters.company_id at once.")
     if reads and _found_nothing(reads):  # else the model looks for the same metric under other names, one step each
-        parts.append("query_companies has looked for this figure in every stored source. Read search_sections for the company once; "
+        parts.append("query_companies has looked for this figure in every stored source. Read search_sections or read_annual_report for the company once; "
                      "when that does not state it, answer that ARP holds no value.")
     if error:
         parts.append(f"The last read failed: {error}\nCorrect the call, or answer from the reads above.")
@@ -160,6 +163,10 @@ def _stopped(reads: list[dict[str, Any]], error: str | None, narrative: str | No
     return _done(reads, narrative) if reads else failed(error or NO_DATA)
 
 
+def _told(wrong: answer_check.Unsupported) -> dict[str, Any]:
+    return {"sentence": wrong.sentence, "numbers": list(wrong.numbers), "reason": wrong.reason}
+
+
 async def _answered(ask: Ask, reads: list[dict[str, Any]], text: str | None, may_repair: bool) -> dict[str, Any]:
     """The turn with its written answer. A sentence the reads do not bear out is written again once (`may_repair`: a model
     call is left), then left out."""
@@ -168,27 +175,39 @@ async def _answered(ask: Ask, reads: list[dict[str, Any]], text: str | None, may
         return _done(reads, _nothing_held(ask, reads))
     results = [r["result"] for r in reads]
     wrong = await run_in_threadpool(answer_check.unsupported, text, results, ask.question)
+    ask.log.append({"kind": "write", "by": "model", "at": datetime.now(UTC).isoformat(timespec="seconds")})
+    check = {"kind": "check", "wrong": [_told(w) for w in wrong], "rewritten": False}
+    ask.log.append(check)
     if wrong and may_repair:
         again = await _next(ask, reads, None, "\n" + answer_check.repair_request(text, wrong))
         if again is not None and again.route == "answer" and (again.text or "").strip():
             text = again.text.strip()
+            check["rewritten"] = True
             wrong = await run_in_threadpool(answer_check.unsupported, text, results, ask.question)
+    check["left_out"] = [_told(w) for w in wrong]
     checked = answer_check.without(text, wrong)
     text = await _guarded(checked, ask)
     if text != checked:  # the rewrite is the model's too
         wrong += (late := await run_in_threadpool(answer_check.unsupported, text, results, ask.question))
         text = answer_check.without(text, late)
+        check["left_out"] += [_told(w) for w in late]
     return _done(reads, text or None, [n for w in wrong for n in w.numbers])
 
 
 async def _read(call: ReadCall, routing: TurnRouting, ask: Ask) -> tuple[dict[str, Any], dict[str, Any]]:
     """One read of a step: its outcome and the record the turn keeps of it."""
-    started = time.monotonic()
+    started, at = time.monotonic(), datetime.now(UTC)
     refusal = ask.skill.refusal("read", call.capability) if ask.skill else None
-    outcome = failed(refusal) if refusal else await run_in_threadpool(
-        run_read, routing.model_copy(update={"capability": call.capability, "args": call.args}), ask.context, ask.trust_floor, ask.who)
-    return outcome, {"capability": call.capability, "args": call.args or {}, "result": _plain(outcome.get("result")),
-                     "seconds": round(time.monotonic() - started, 1)}
+    with working.recorded() as workings:
+        outcome = failed(refusal) if refusal else await run_in_threadpool(
+            run_read, routing.model_copy(update={"capability": call.capability, "args": call.args}), ask.context, ask.trust_floor, ask.who)
+    result = _plain(outcome.get("result"))
+    if call.capability == "query_votes" and outcome["status"] == "done" and (report := vote_answer.report(ask.question, result)):
+        result = result | {"report": report}
+    seconds = round(time.monotonic() - started, 1)
+    ask.log.append({"kind": "read", "at": at.isoformat(timespec="seconds"), "capability": call.capability, "asked": call.args or {}, "used": outcome.get("args") or {}, "result": result,
+                    "error": outcome.get("error"), "seconds": seconds, "reason": routing.reason, "workings": [asdict(w) for w in workings]})
+    return outcome, {"capability": call.capability, "args": call.args or {}, "result": result, "seconds": seconds}
 
 
 def _calls_of(routing: TurnRouting) -> list[ReadCall]:
@@ -200,8 +219,13 @@ def _calls_of(routing: TurnRouting) -> list[ReadCall]:
 def _own_words(ask: Ask, read: dict[str, Any]) -> str | None:
     """The sentence ARP writes itself above a table, without a model call."""
     if read["capability"] == "query_votes":
-        return vote_answer.sentence(ask.question, read["result"])
-    return company_answer.sentence(ask.question, read["args"], read["result"]) if read["capability"] == "query_companies" else None
+        text = vote_answer.with_figures(ask.question, read["result"])
+    elif read["capability"] == "query_companies":
+        text = company_answer.with_figures(ask.question, read["args"], read["result"])
+    else:
+        return None
+    ask.log.append({"kind": "words", "text": text, "every_number_marked": read["capability"] == "query_votes"})
+    return text and counted.plain(text)
 
 
 def _found_nothing(reads: list[dict[str, Any]]) -> bool:

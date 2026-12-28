@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import re
 from collections import Counter, defaultdict
-from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, Literal
@@ -41,7 +40,15 @@ from arp.db.session import transaction
 from arp.domains.data_hub.public import stw_company_uuid
 from arp.domains.stewardiq.reporting.layer_a import VIEWS, _cell, complete_from_rule, is_held
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
-from arp.domains.stewardiq.vote_labels import is_governance_proposal, vote_subject
+from arp.domains.stewardiq.vote_labels import (
+    SECTIONS,
+    expected,
+    is_governance_proposal,
+    named_sections,
+    reason_parts,
+    vote_subject,
+)
+from arp.platform.semantic import working
 from arp.stewardship.npx_load import SOURCE as FILING_SOURCE
 
 OPEN_ENGAGEMENT = ("open", "stalled")
@@ -227,6 +234,7 @@ class PostgresStewardshipSource:
         self, company_uuids: list[str] | None, *, date_from: str | None = None, date_to: str | None = None,
         category: str | None = None, against_management_only: bool = False, overrides_only: bool = False,
         summary_only: bool = False, limit: int = 200, name_scopes: list[tuple[str, list[str]]] | None = None,
+        reason: str | None = None,
     ) -> dict[str, Any]:
         """Historical proxy votes with rationales, policy overrides, engagement links, and summary-first stats.
         House votes win over the public fund filing: when a matched meeting has house votes, the filing's meetings are left out.
@@ -238,18 +246,21 @@ class PostgresStewardshipSource:
             wanted_uuids = set(company_uuids) if company_uuids is not None else None
             wanted_keys = {k for k, v in keys.items() if wanted_uuids is not None and v in wanted_uuids}
 
-            mq = select(VoteMeetingModel)
+            # table rows, not ORM objects: every stored meeting is read (over 20,000)
+            mq = select(VoteMeetingModel.__table__)
             if dt_from is not None:
                 mq = mq.where(VoteMeetingModel.meeting_date >= dt_from)
             if dt_to is not None:
                 mq = mq.where(VoteMeetingModel.meeting_date <= dt_to)
             by_name: dict[str, list[VoteMeetingModel]] = {q: [] for q, _ in name_scopes or []}
             meetings: dict[str, VoteMeetingModel] = {}
-            stored = s.scalars(mq.order_by(VoteMeetingModel.meeting_date.desc())).all()
+            stored = s.execute(mq.order_by(VoteMeetingModel.meeting_date.desc())).all()
             registered = {str(i): n for i, n in s.execute(select(Company.id, Company.name).where(Company.id.in_({i for _, ids in name_scopes or [] for i in ids})))}
-            issuers = {q: _named_issuers(stored, q, [registered[i] for i in ids if i in registered]) for q, ids in name_scopes or []}
+            held = {m.issuer_name for m in stored if m.issuer_name}
+            issuers = {q: _named_issuers(held, q, [registered[i] for i in ids if i in registered]) for q, ids in name_scopes or []}
             for m in stored:
-                named = [q for q, ids in name_scopes or [] if str(m.company_uuid) in ids or m.issuer_name in issuers[q]]
+                uuid = str(m.company_uuid) if name_scopes and m.company_uuid is not None else None
+                named = [q for q, ids in name_scopes or [] if uuid in ids or m.issuer_name in issuers[q]]
                 for q in named:
                     by_name[q].append(m)
                 if named or (wanted_uuids is None and name_scopes is None) or (
@@ -300,7 +311,14 @@ class PostgresStewardshipSource:
             if _is_governance(category):
                 about = [r for r in matched if not _other_matter(r, meetings[r["meeting_id"]].source)]
                 matched, left_out = about, len(matched) - len(about)
-        summary = {**_summarize_votes(matched), "not_governance_count": left_out}
+            given, looked_at = None, matched
+            published = {i: decs[-1].rationale for i, decs in decisions.items()}
+            reasons = _reasons_named(matched, published)
+            if reason:
+                matched, given = _with_reason(matched, published, reason)
+        if working.recording():
+            _note_workings(looked_at, published, matched, given, reasons)
+        summary = {**_summarize_votes(matched), "not_governance_count": left_out, "reason": given, "reasons": reasons}
         return {
             "summary": summary,
             "total_matching": len(matched),
@@ -491,12 +509,12 @@ def _empty_votes_result() -> dict[str, Any]:
     }
 
 
-def _named_issuers(meetings: Sequence[VoteMeetingModel], name: str, registered: list[str]) -> set[str]:
-    """The issuer names that hold the typed name as whole words and fit it best. When it is the name of a `registered`
+def _named_issuers(issuers: set[str], name: str, registered: list[str]) -> set[str]:
+    """The `issuers` that hold the typed name as whole words and fit it best. When it is the name of a `registered`
     company, only the bare name counts: "Apple Hospitality REIT" is another company. "Toyota" is the start of several
     registered names, so every issuer that starts with it counts, linked to the registry or not."""
     word = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
-    held = {m.issuer_name: m.issuer_name for m in meetings if m.issuer_name and word.search(m.issuer_name)}
+    held = {i: i for i in issuers if word.search(i)}
     group = len(registered) > 1 and all(fit(name, r) == NameFit.LEADING_WORDS for r in registered)
     loosest = NameFit.LETTERS if not registered else NameFit.LEADING_WORDS if group else NameFit.REGISTERED_SHARE
     return {i for i in best_fits(name, held) if fit(name, i) <= loosest}
@@ -578,6 +596,144 @@ def _assemble_vote_rows(
     return matched
 
 
+def _with_reason(rows: list[dict[str, Any]], published: dict[str, str | None], reason: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """The votes against management whose published reason names `reason`, and how they compare with the others on such items."""
+    parts = {r["item_id"]: reason_parts(reason, published.get(r["item_id"])) for r in rows if r["against_management"]}
+    found = [r | {"rationale": re.sub(r"\s*\n\s*", "\n", published[r["item_id"]] or "").strip()} for r in rows if parts.get(r["item_id"])]  # in full
+    subjects = {_subject(r) for r in found} or {"elections"}
+    alike = [r for r in rows if _subject(r) in subjects]
+
+    def count(some: list[dict[str, Any]]) -> dict[str, int]:
+        against = [r for r in some if r["against_management"]]
+        return {"votes": len(some), "against_management": len(against), "with_published_reason": sum(bool(published.get(r["item_id"])) for r in against),
+                "items": sum(bool(parts[r["item_id"]]) for r in against)}
+
+    companies, years = defaultdict(list), defaultdict(list)
+    for r in sorted(alike, key=lambda r: (r["meeting_date"] or "", r["description"] or "")):
+        companies[_company_name(r)].append(r)
+        years[(r["meeting_date"] or "")[:4]].append(r)
+    total = count(alike)
+    return found, {
+        "reason": reason, "subjects": sorted(subjects), **total, "without_published_reason": total["against_management"] - total["with_published_reason"],
+        "by_year": {y: count(some) for y, some in sorted(years.items())},
+        "guidelines": expected(reason, [published.get(r["item_id"]) for r in found]),
+        "companies": [{"company": c, **count(some), **_named(some, parts)} for c, some in sorted(companies.items())]
+        if len(companies) <= SUBJECT_COMPANIES else [],
+    }
+
+
+def _reasons_named(rows: list[dict[str, Any]], published: dict[str, str | None]) -> dict[str, Any] | None:
+    """How often each thing our guidelines ask for was a published reason for a vote against management, how often it was the only one, and
+    both per company; the most frequent first. A vote can name several. None when the read covers too many companies."""
+    against = [r for r in rows if r["against_management"]]
+    if not against or len({_company_name(r) for r in rows}) > SUBJECT_COMPANIES:
+        return None
+    found: dict[str, dict[str, Any]] = {}
+    unnamed = 0
+    for r in against:
+        named = named_sections(published.get(r["item_id"]))
+        unnamed += bool(published.get(r["item_id"])) and not named
+        for section in named:
+            entry = found.setdefault(section, {"section": section, "expects": SECTIONS[section]["expects"], "votes": 0, "alone": 0, "companies": Counter()})
+            entry["votes"] += 1
+            entry["alone"] += len(named) == 1
+            entry["companies"][_company_name(r)] += 1
+    return {"against_management": len(against), "without_published_reason": sum(not published.get(r["item_id"]) for r in against), "without_section": unnamed,
+            "companies": sorted({_company_name(r) for r in rows}), "rows": sorted(found.values(), key=lambda e: (-e["votes"], -e["alone"], e["section"]))}
+
+
+def _named(rows: list[dict[str, Any]], parts: dict[str, list[str]]) -> dict[str, Any]:
+    """Who the reason was given for, by meeting, and which parts of it."""
+    who: defaultdict[str, list[str]] = defaultdict(list)
+    for r in rows:
+        if parts.get(r["item_id"]):
+            name = re.sub(r"^(?:Re-?)?elect (?:Director )?(.*?)(?: as .*)?$", r"\1", r["description"] or "", flags=re.IGNORECASE)
+            who[(r["meeting_date"] or "")[:10]].append(name)
+    return {"parts": Counter(p for r in rows for p in parts.get(r["item_id"], [])), "candidates": who}
+
+
+def _company_name(row: dict[str, Any]) -> str:
+    return row.get("issuer_name") or row.get("company_id") or "unknown"
+
+
+def _subject(row: dict[str, Any]) -> str:
+    return vote_subject(row.get("description"), row.get("categories") or [], row.get("proponent"))
+
+
+def _votes_working(rows: list[dict[str, Any]], published: dict[str, str | None], found: list[dict[str, Any]], given: dict[str, Any] | None) -> working.Working:
+    """Every vote that was counted, for the audit trail: with a named reason those on the same subjects, else all that matched."""
+    names = {r["item_id"] for r in found}
+    if given:
+        rows = [r for r in rows if _subject(r) in given["subjects"]]
+    said = sorted({p for c in given["companies"] for p in c["parts"]}) if given else []
+    columns = ["group", "year", "meeting_date", "meeting_type", "item", "proposal", "subject", "management", "vote", "against_management",
+               *(["with_reason", "without_reason", "names_reason", *(f"part_{p}" for p in said)] if given else ["first_of_meeting", "group_subject"]), "rationale", "item_id"]
+    body, meetings = [], set()
+    for r in rows:
+        against, why = bool(r["against_management"]), (published.get(r["item_id"]) or "").strip()
+        parts = reason_parts(given["reason"], why) if given and against else []
+        body.append([_company_name(r), (r["meeting_date"] or "")[:4], (r["meeting_date"] or "")[:10], r["meeting_type"], r["item_number"], r["description"],
+                     _subject(r), r["management_recommendation"], r["vote"], int(against),
+                     *([int(against and bool(why)), int(against and not why), int(r["item_id"] in names), *(int(p in parts) for p in said)] if given else
+                       [int(r["meeting_id"] not in meetings), f"{_company_name(r)}: {_subject(r)}"]), why if len(why) <= 2000 else why[:2000] + "…", r["item_id"]])
+        meetings.add(r["meeting_id"])
+    counted = given or {"votes": len(rows), "against_management": sum(bool(r["against_management"]) for r in rows)}
+    keys = [("votes", None), ("against_management", "against_management"), *([("with_published_reason", "with_reason"), ("items", "names_reason")] if given else [])]
+
+    def told(key: str) -> str:
+        return given["reason"] if given and key == "items" else key
+
+    figures = [working.Figure(told(key), counted[key], column) for key, column in keys]
+    if given:
+        figures.append(working.Figure("without_published_reason", given["without_published_reason"], "without_reason"))
+        figures += [working.Figure(f"{c['company']}: {told(key)}", c[key], column, where=("group", c["company"])) for c in given["companies"] for key, column in keys]
+        figures += [working.Figure(f"{c['company']}: part_{p}", n, f"part_{p}", where=("group", c["company"])) for c in given["companies"] for p, n in c["parts"].items()]
+        figures += [working.Figure(f"{year}: {told(key)}", c[key], column, where=("year", year)) for year, c in given["by_year"].items() for key, column in keys]
+    else:
+        figures += [working.Figure("against_share", _pct(counted["against_management"], len(rows)), "against_management", len(rows), 100),
+                    working.Figure("meetings", len(meetings), "first_of_meeting"), *_company_figures(rows)]
+    return working.Working("count_votes", columns, body, figures, facts={"reason": (given or {}).get("reason")})
+
+
+def _company_figures(rows: list[dict[str, Any]]) -> list[working.Figure]:
+    """The votes and those against management by company, and by company and subject, as the text of an answer names them."""
+    groups: defaultdict[tuple[str, str], list[bool]] = defaultdict(list)
+    for r in rows:
+        groups["group", _company_name(r)].append(bool(r["against_management"]))
+        groups["group_subject", f"{_company_name(r)}: {_subject(r)}"].append(bool(r["against_management"]))
+    if sum(column == "group" for column, _ in groups) > SUBJECT_COMPANIES:
+        return []
+    return [working.Figure(f"{name}: {key}", counted, numerator, where=(column, name)) for (column, name), against in groups.items()
+            for key, numerator, counted in (("against_management", "against_management", sum(against)), ("votes", None, len(against)))]
+
+
+def _note_workings(rows: list[dict[str, Any]], published: dict[str, str | None], found: list[dict[str, Any]], given: dict[str, Any] | None, reasons: dict[str, Any] | None) -> None:
+    working.note(_votes_working(rows, published, found, given))
+    if reasons:
+        working.note(_reasons_working(rows, published, reasons))
+
+
+def _reasons_working(rows: list[dict[str, Any]], published: dict[str, str | None], reasons: dict[str, Any]) -> working.Working:
+    """One row for each reason of each vote against management, for the audit trail; `counted_vote` is 1 on the first row of a vote only."""
+    columns = ["group", "meeting_date", "item", "proposal", "counted_vote", "section", "guideline", "only_reason", "group_guideline", "item_id"]
+    body = []
+    for r in rows:
+        if not r["against_management"]:
+            continue
+        why, company = published.get(r["item_id"]), _company_name(r)
+        named = sorted(named_sections(why)) or ["no_section" if why else "no_reason"]
+        body += [[company, (r["meeting_date"] or "")[:10], r["item_number"], r["description"], int(i == 0), section if section in SECTIONS else None, section,
+                  int(len(named) == 1 and section in SECTIONS), f"{company}: {section}", r["item_id"]] for i, section in enumerate(named)]
+    figures = [working.Figure("against_management", reasons["against_management"], "counted_vote"),
+               working.Figure("no_reason", reasons["without_published_reason"], where=("guideline", "no_reason")),
+               working.Figure("no_section", reasons["without_section"], where=("guideline", "no_section"))]
+    for r in reasons["rows"]:
+        section = r["section"]
+        figures += [working.Figure(section, r["votes"], where=("guideline", section)), working.Figure(f"{section}: only_reason", r["alone"], "only_reason", where=("guideline", section)),
+                    *(working.Figure(f"{company}: {section}", r["companies"][company], where=("group_guideline", f"{company}: {section}")) for company in reasons["companies"])]
+    return working.Working("count_reasons", columns, body, figures)
+
+
 def _summarize_votes(rows: list[dict[str, Any]]) -> dict[str, Any]:
     vote_counts = Counter((r.get("vote") or "").upper() for r in rows)
     by_company = Counter(r.get("issuer_name") or r.get("company_id") or "unknown" for r in rows)
@@ -625,7 +781,7 @@ SUBJECT_COMPANIES = 10
 def _by_subject(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     tally: defaultdict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
     for r in rows:
-        key = r.get("issuer_name") or r.get("company_id") or "unknown", vote_subject(r.get("description"), r.get("categories") or [], r.get("proponent"))
+        key = _company_name(r), _subject(r)
         tally[key][0] += 1
         tally[key][1] += bool(r.get("against_management"))
     return [{"company": c, "subject": s, "items": n, "against_management": a}

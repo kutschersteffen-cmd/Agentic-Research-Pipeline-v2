@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import arp.domains.data_hub.company_graph as company_graph
+import arp.domains.data_hub.filing_reads as filing_reads
 import arp.domains.data_hub.sec_library as sec_library
 import arp.domains.data_hub.sec_load as sec_load
 import arp.domains.data_hub.sec_run as sec_run
@@ -79,6 +80,7 @@ __all__ = [
     "SecMetric",
     "SecPeriod",
     "sec_figures",
+    "filing_reads",
     "sec_library",
     "sec_load",
     "sec_run",

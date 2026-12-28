@@ -5,32 +5,40 @@ import re
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from arp.agent.counted import counted, plain
 from arp.agent.vote_summary import language
 from arp.core.fiscal_year import fiscal_year_of
 
 _GERMAN = re.compile(r"\b(von|vom|im|zeige?|nach|umsatz|\w*gewinn|vergleiche?|unternehmen|firmen|nenne)\b", re.IGNORECASE)
 NAMED_IN_TEXT = 3
 MISSING_IN_TEXT = 8
+INPUT = "input: "  # marks a number as what went into a key figure (`arp.agent.counted`)
 
 
-def _number(value: float, german: bool) -> str:
+def shown_number(value: float, german: bool) -> str:
     digits = 0 if abs(value) >= 1000 or value == int(value) else 2
     exact = Decimal(repr(value)).quantize(Decimal(1).scaleb(-digits), ROUND_HALF_UP)  # as the chart beside it rounds
     text = f"{exact:,}"
     return text.translate(str.maketrans(",.", ".,")) if german else text
 
 
-def _value(row: dict[str, Any], column: dict[str, Any], german: bool) -> str:
+def shown_value(row: dict[str, Any], column: dict[str, Any], german: bool) -> str:
     unit = column["unit"] or ""
-    number = _number(row[column["key"]], german)
+    number = shown_number(row[column["key"]], german)
     if unit == "%":
         return f"{number} %" if german else f"{number}%"
+    if unit == "x":  # times
+        return f"{number}x"
+    return f"{number} {shown_unit(unit, german)}".strip()
+
+
+def shown_unit(unit: str, german: bool) -> str:
     for word, short in (("million", "Mio."), ("billion", "Mrd.")) if german else ():
         unit = re.sub(rf"^(\w+) {word}$", rf"{short} \1", unit)
-    return f"{number} {unit}".strip()
+    return unit
 
 
-def _date(iso: str, german: bool) -> str:
+def shown_date(iso: str, german: bool) -> str:
     return ".".join(reversed(iso.split("-"))) if german else iso
 
 
@@ -55,6 +63,40 @@ def _missing(names: list[str], args: dict[str, Any], german: bool) -> str:
             else f" {none} is stored for {_and(shown, False)}.")
 
 
+_WHY = {  # why a key figure has no value: German, English
+    "missing": ("{} ist nicht gespeichert", "{} is not stored"),
+    "other_source": ("{} ist nur aus einer anderen Quelle gespeichert als die übrigen Werte", "{} is stored only from another source than the rest"),
+    "not_positive": ("{} ist null oder negativ", "{} is zero or less"),
+    "too_small": ("{} ist fast null", "{} is almost zero"), "out_of_range": ("{} ist in diesem Jahr kein üblicher Wert", "{} is not a usual value in that year"),
+    "different_units": ("die Eingangswerte haben verschiedene Einheiten", "the inputs are stored in different units"),
+}
+
+
+def _no_value(result: dict[str, Any], args: dict[str, Any], german: bool) -> str:
+    """The companies without a value; for a key figure of up to MISSING_IN_TEXT named companies also why."""
+    names, why = result["companies_without_value"], result.get("why_no_value") or {}
+    if not why or not args.get("company_ids") or len(names) > MISSING_IN_TEXT:
+        return _missing(names, args, german)
+    said = [f"{name} ({_WHY[w['reason']][0 if german else 1].format(w['figure'])})" for name in names if (w := why.get(name))]
+    text = f" {'Kein Wert für' if german else 'No value for'} {_and(said, german)}." if said else ""
+    return text + _missing([n for n in names if n not in why], args, german)
+
+
+def _formula(result: dict[str, Any], german: bool) -> str:
+    """How the key figures are worked out, and for one company with which figures."""
+    formulas, inputs = result.get("formulas") or [], result.get("inputs") or []
+    if not formulas:
+        return ""
+    text = f"\n\n{'Formel' if german else 'Formula'}: {'; '.join(formulas)}."
+    if result["companies_in_scope"] != 1 or not inputs:
+        return text
+    used = [f"{i['figure']} {counted(shown_number(i['value'], german), INPUT + i['figure'])}" for i in inputs]
+    units = [shown_unit(i["unit"] or "", german) for i in inputs]
+    if len(set(units)) == 1:
+        return f"{text} {'Eingesetzt, in' if german else 'With, in'} {units[0]}: {'; '.join(used)}."
+    return f"{text} {'Eingesetzt' if german else 'With'}: {'; '.join(f'{u} {unit}' for u, unit in zip(used, units, strict=True))}."
+
+
 def _other_units(units: dict[str, str], german: bool) -> str:
     if not units:
         return ""
@@ -70,10 +112,10 @@ _SHORT = ((10**12, "Bio.", "trillion"), (10**9, "Mrd.", "billion"), (10**6, "Mio
 def _bound(value: float, unit: str | None, german: bool) -> str:
     """A bound counts in ones: 50000000000 on a "USD million" column is "50 billion USD"."""
     if unit == "%":
-        return f"{_number(value, german)} %" if german else f"{_number(value, german)}%"
+        return f"{shown_number(value, german)} %" if german else f"{shown_number(value, german)}%"
     size, word = next(((n, de if german else en) for n, de, en in _SHORT if abs(value) >= n), (1, ""))
     plain = "" if not unit or "/" in unit else re.sub(r"\s*\b(thousand|million|billion)s?\b", "", unit)
-    return " ".join(filter(None, (_number(value / size, german), word, plain)))
+    return " ".join(filter(None, (shown_number(value / size, german), word, plain)))
 
 
 def _condition(args: dict[str, Any], result: dict[str, Any], german: bool) -> str:
@@ -115,7 +157,7 @@ def _other_currency(args: dict[str, Any], result: dict[str, Any], german: bool) 
 
 
 def _also_that_year(result: dict[str, Any], year: int | None, german: bool) -> str:
-    said = [f"{o['company']} {_value({'v': o['value']}, {'key': 'v', 'unit': o['unit']}, german)} ({_date(o['period_end'], german)})"
+    said = [f"{o['company']} {shown_value({'v': o['value']}, {'key': 'v', 'unit': o['unit']}, german)} ({shown_date(o['period_end'], german)})"
             for o in result.get("also_that_year") or []]
     if not said:
         return ""
@@ -124,23 +166,34 @@ def _also_that_year(result: dict[str, Any], year: int | None, german: bool) -> s
 
 
 def sentence(question: str, args: dict[str, Any], result: dict[str, Any]) -> str | None:
-    """What the table shows first, and who is missing from it. None without a row and without a missing name to say."""
+    """What the table shows first, who is missing from it, and the formula of a key figure. None without a row and without a missing name to say."""
+    text = with_figures(question, args, result)
+    return text and plain(text)
+
+
+def with_figures(question: str, args: dict[str, Any], result: dict[str, Any]) -> str | None:
+    """`sentence` with a mark at each input of a key figure, for the audit trail."""
     german = language(question) == "German" or _GERMAN.search(question) is not None
+    text = _first_words(args, result, german)
+    return text and text + _formula(result, german)
+
+
+def _first_words(args: dict[str, Any], result: dict[str, Any], german: bool) -> str | None:
     column = result["columns"][min(args.get("sort_column") or 0, len(result["columns"]) - 1)]
     name = column["key"].rsplit(", ", 1)[0] if column["unit"] else column["key"]
-    rows, missing = result["rows"], _years_differ(result["rows"][:NAMED_IN_TEXT], german) + _missing(result["companies_without_value"], args, german)
+    rows, missing = result["rows"], _years_differ(result["rows"][:NAMED_IN_TEXT], german) + _no_value(result, args, german)
     missing += _other_units(result.get("other_units") or {}, german) + _other_currency(args, result, german)
     missing += _also_that_year(result, args.get("fiscal_year"), german)
     if result.get("groups") is not None:
         return _compared(args, result, german) + missing  # the table of the groups is the answer; this says what it covers
     if not rows:
         return " ".join(filter(None, (_compared(args, result, german) if result["companies_with_value"] else "", missing.strip()))) or None
-    said = [f"{r['company']} ({_value(r, column, german)})" for r in rows]
+    said = [f"{r['company']} ({shown_value(r, column, german)})" for r in rows]
     first = rows[0]
     if result["companies_in_scope"] == 1:
         ends = first.get("period_end")
-        year = (f", Geschäftsjahr bis {_date(ends, True)}" if german else f", fiscal year to {ends}") if ends else ""
-        return f"{first['company']}: {name} {_value(first, column, german)}{year}." + _also_that_year(result, args.get("fiscal_year"), german)
+        year = (f", Geschäftsjahr bis {shown_date(ends, True)}" if german else f", fiscal year to {ends}") if ends else ""
+        return f"{first['company']}: {name} {shown_value(first, column, german)}{year}." + _also_that_year(result, args.get("fiscal_year"), german)
     if result["companies_in_scope"] <= len(rows) + len(result["companies_without_value"]) + len(result.get("other_units") or {}):
         return f"{name}: {_and(said, german)}.{missing}"
     top = ("niedrigste" if german else "lowest") if args.get("order") == "asc" else ("höchste" if german else "highest")

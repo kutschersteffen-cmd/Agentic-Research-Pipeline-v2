@@ -11,6 +11,7 @@ from arp.core.valuation.request import CashFlowEffect, ValueCompanyRequest
 
 DECIMALS = 4
 HIGH_TERMINAL_SHARE_PCT = 75
+CAPEX_FAR_FROM_DEPRECIATION = 1.5
 
 
 class CompanyValue(BaseModel):
@@ -111,10 +112,15 @@ def _warnings(req: ValueCompanyRequest, before: Discounted, after: Discounted | 
     risk_free = req.capital_cost.risk_free_rate_pct if req.capital_cost else None
     rows = [*before.rows, *(after.rows if after else [])]
     assumed = [e.cause for e in req.effects if e.basis == "assumption"]
+    capex, depreciation = req.figures.capex, req.figures.depreciation
     found = [
+        (req.base_wacc_pct < 1, "the wacc is below 1 pct; rates are in percent, 8 and not 0.08"),
+        (capex > CAPEX_FAR_FROM_DEPRECIATION * depreciation or depreciation > CAPEX_FAR_FROM_DEPRECIATION * capex,
+         "capex and depreciation are far apart today; after the forecast capex equals depreciation plus what growth costs"),
         (share > HIGH_TERMINAL_SHARE_PCT, f"{share:.0f} pct of the value lies after the forecast"),
+        (req.terminal_growth_pct < 0, "terminal growth is below zero: the calculation takes capital out at full book value, so the value may be too high"),
         (risk_free is not None and req.terminal_growth_pct > risk_free, "terminal growth is above the risk-free rate"),
-        (any(row.operating_income < 0 for row in rows), "a loss year pays no tax here; later use of the loss is not counted"),
+        (any(round(row.operating_income, DECIMALS) < 0 for row in rows), "a loss year pays no tax here; later use of the loss is not counted"),
         (before.enterprise_value <= 0, "the cash flows give no positive value, so changes in pct are left out"),
         (bool(assumed), "assumed, not measured: " + ", ".join(dict.fromkeys(assumed))),
     ]

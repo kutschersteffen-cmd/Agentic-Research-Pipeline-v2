@@ -3,6 +3,7 @@ stored-marker table of spec agent-semantic-layer-ontology Phase 1.2 (first match
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 from datetime import UTC, date, datetime, time
 from pathlib import PurePath
@@ -12,6 +13,7 @@ from uuid import UUID
 from sqlalchemy import and_, exists, or_, select
 
 from arp.db import models as m
+from arp.db.company_view import is_doubtful
 from arp.db.postgres_models import PublishedFactModel
 from arp.db.session import transaction
 from arp.domains.data_hub.semantic.resolver import legacy_keys
@@ -58,6 +60,12 @@ def _period_filter(column, period_end: str | None, snapshot_date: str | None, as
     if snapshot_date is not None:
         clauses.append(or_(column.is_(None), column <= conv(snapshot_date)) if as_date else column <= snapshot_date)
     return clauses
+
+
+def _reported_currency(rate_ref: str | None) -> str | None:
+    """"EUR" from "ecb:EUR->USD:average:2025-01..2025-12"."""
+    found = re.search(r"\b([A-Z]{3})->", rate_ref or "")
+    return found and found[1]
 
 
 def _document(d: m.Document) -> dict[str, Any]:
@@ -121,8 +129,8 @@ class PostgresFactSource:
         F, Obs = m.CompanyFact, m.FieldObservation
         # columns, not rows of the mapped classes: a question about every company reads tens of thousands
         q = (select(F.company_id, F.field_id, F.period_end, F.basis, F.status, F.value, F.canonical_value, F.canonical_unit,
-                    F.valid_from, Obs.id, Obs.unit, Obs.source_id).join(Obs, Obs.id == F.observation_id)
-             .where(F.field_id.in_(field_ids), *_period_filter(F.period_end, period_end, snapshot_date, as_date=True)))
+                    F.valid_from, Obs.id, Obs.unit, Obs.source_id, Obs.fx_rate, Obs.fx_rate_ref).join(Obs, Obs.id == F.observation_id)
+             .where(F.field_id.in_(field_ids), ~is_doubtful(), *_period_filter(F.period_end, period_end, snapshot_date, as_date=True)))
         if ids is not None:
             q = q.where(F.company_id.in_(ids))
         if as_of is None:
@@ -131,7 +139,7 @@ class PostgresFactSource:
             cut = _cutoff(as_of)
             q = q.where(F.valid_from <= cut, or_(F.valid_to.is_(None), F.valid_to > cut))
         out = []
-        for cid, field_id, ends, basis, status, value, canonical, canonical_unit, valid_from, obs_id, unit, source_id in s.execute(q):
+        for cid, field_id, ends, basis, status, value, canonical, canonical_unit, valid_from, obs_id, unit, source_id, rate, rate_ref in s.execute(q):
             src = sources.get(source_id)
             out.append(StoredFact(
                 company_uuid=str(cid), field_id=field_id, period_end=_iso(ends), basis=basis,
@@ -139,6 +147,7 @@ class PostgresFactSource:
                 canonical_value=_float(canonical), canonical_unit=canonical_unit, valid_from=valid_from,
                 source=src.slug if src else None, source_slug=src.slug if src else None,
                 licence=src.licence.value if src else None, observation_id=obs_id,
+                fx_rate=_float(rate), reported_currency=_reported_currency(rate_ref),
             ))
         return out
 
@@ -170,6 +179,7 @@ class PostgresFactSource:
                 source=src.slug if src else o.source_kind.value,
                 source_slug=src.slug if src else (UNKNOWN_SOURCE if o.source_kind == m.SourceKind.PROVIDER else None),
                 licence=src.licence.value if src else None, observation_id=o.id,
+                fx_rate=_float(o.fx_rate), reported_currency=_reported_currency(o.fx_rate_ref),
             ))
         return out
 

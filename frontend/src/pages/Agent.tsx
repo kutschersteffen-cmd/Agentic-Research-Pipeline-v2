@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { AgentBoard } from "../components/AgentBoard";
@@ -16,6 +17,7 @@ import { PlanRecord, Fold } from "../features/agent/PlanRecord";
 import { PresentRecord, presentSources, PresentView } from "../features/agent/PresentView";
 import { PlanView, planSteps, type PlanChange } from "../features/agent/PlanView";
 import { SourceView } from "../features/agent/SourceView";
+import { AuditTrailView } from "../features/agent/AuditTrailView";
 import { NoSteps, SourceList, StepList } from "../features/agent/StepList";
 import { useConversationScroll } from "../features/agent/useConversationScroll";
 import { ReportBuilder, RfpAnswers, StandardReports } from "../features/stewardiq";
@@ -39,6 +41,7 @@ const POLL_MS = 3000;
 const MAX_LENGTH: Record<Mode, number | undefined> = { Ask: 1000, Plan: undefined, Present: 4000 };
 
 const EXAMPLES: { text: string; result: string; mode: Mode }[] = [
+  { text: "Company analysis of Microsoft", result: "Analysis for approval", mode: "Ask" },
   { text: "What are the ten largest holdings in our DAX portfolio?", result: "Chart", mode: "Ask" },
   { text: "How did RWE's Scope 1 emissions change in 2025?", result: "Chart with report page", mode: "Ask" },
   { text: "Compare the transition plans of RWE, E.ON and BASF.", result: "Comparison", mode: "Ask" },
@@ -93,6 +96,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const [elsewhere, setElsewhere] = useState<string | null>(null); // what failed on a page the person has left; it holds their text
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState<Source | null>(null); // a source in the conversation's place
+  const [audited, setAudited] = useState<string | null>(null); // the turn whose audit trail is in that place
   const [picked, setPicked] = useState<{ turn: string; i: number } | null>(null);
   const [pageSel, setPageSel] = useState<PanelSelection | null>(null); // what a document page shows in the panel
   const suggested = useRef(""); // the text a button put in the chat box: it goes when the person leaves the thread without changing it
@@ -144,6 +148,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     setError(null);
     setElsewhere(null);
     setOpened(null);
+    setAudited(null);
     setPicked(null);
     setSeed(null);
     const left = suggested.current;
@@ -243,6 +248,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     if (!canSend || !text) return;
     if (!phone) input.current?.focus(); // the button is disabled while ARP works and would drop the focus
     setOpened(null);
+    setAudited(null);
     if (changed !== null) {
       chat.setDraft("");
       const done = await act(() => api.revisePlan(changed, text), `The plan was not changed as “${text}”`);
@@ -290,12 +296,12 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const loadError = [plan, exploration, oldAsks].find((q) => q.error && q.data === undefined)?.error ?? null; // a failed refresh keeps what is shown
   const follow = refineId !== null || presentId !== null;
   const turnCount = isChat ? chat.turns.length + (chat.asking !== null || chat.error ? 1 : 0) + (making !== null ? 1 : 0) : oldAsks.data?.length ?? 0;
-  const scroll = useConversationScroll({ threadKey: `${address}:${opened?.key ?? ""}`, turns: turnCount, follow });
+  const scroll = useConversationScroll({ threadKey: `${address}:${opened?.key ?? audited ?? ""}`, turns: turnCount, follow });
   const cite = (turn: string, i: number) => { setPicked({ turn, i }); showPanel("sources"); };
   const actions = { canAsk, onCite: cite, onNext: next, onRetry: (q: string) => void (isChat ? chat.retry(q) : (askNew(q), onSelect(null))) };
 
   const empty = isChat && turnCount === 0 && chatId === null;
-  const title = opened ? opened.title : rfp !== null ? refine.project?.investor ?? "RFP answers" : document === "rfp" ? "RFP answers" : document === "reports" ? "Standard reports" : document === "agents" ? "Background agents" : document ? "Presentations"
+  const title = opened ? opened.title : audited ? "Audit trail" : rfp !== null ? refine.project?.investor ?? "RFP answers" : document === "rfp" ? "RFP answers" : document === "reports" ? "Standard reports" : document === "agents" ? "Background agents" : document ? "Presentations"
     : refineId !== null ? (refine.title ?? "Document")
     : presentId !== null ? present.manifest?.title || "Presentation"
     : shownPlan ? threadTitle(shownPlan.brief) : shownExploration ? threadTitle(shownExploration.question)
@@ -304,6 +310,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     : threadTitle(cleanQuestion(chat.turns[0]?.question ?? chat.asking ?? chat.error?.question ?? making?.brief ?? "").text) || (chatId !== null ? "Chat" : "New chat");
 
   const conversation = opened ? <SourceView key={opened.key} source={opened} onBack={() => setOpened(null)} />
+    : audited ? <AuditTrailView key={audited} turn={audited} onBack={() => { flushSync(() => setAudited(null)); window.document.getElementById(`audit-${audited}`)?.focus({ preventScroll: true }); }} />
     : loadError ? <p className="error-text" role="alert">{askErrorText(loadError)}</p>
     : document === "rfp" ? <RfpAnswers projectId={rfp} refine={refine} onQuestion={setQuestion} focusQuestion={Number(query.get("question")) || null} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
     : document === "reports" ? <StandardReports onSelection={setPageSel} />
@@ -346,7 +353,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     : chatId !== null && threadId !== chatId ? (chat.loadError ? <p className="error-text" role="alert">{chat.loadError}</p> : <p className="ag-lead loading" role="status">Loading the chat…</p>)
     : (
       <>
-        <ChatView chat={chat} {...actions} />
+        <ChatView chat={chat} {...actions} onAudit={setAudited} />
         {chat.loadError && <p className="error-text" role="alert">{chat.loadError}</p>}
       </>
     );
@@ -356,7 +363,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const pickedExploration = useExploration(pickedTurn?.exploration_id ?? null).data ?? null;
   const live: Step[] = chat.streamReads.length > 0 || chat.streamStatus ? [
     ...stepsOf({ turn_id: "", thread_id: "", route: "read", status: "done", question: "", standalone_question: "", reason: "", capability: null, result: null, narrative: null,
-      narrative_unverified: [], error: null, exploration_id: null, plan_id: null, desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, choice: null, proposal: null, steps: [], earlier_reads: chat.streamReads }),
+      narrative_unverified: [], error: null, exploration_id: null, plan_id: null, desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, choice: null, proposal: null, assignment: null, steps: [], earlier_reads: chat.streamReads }),
     { mark: "run", text: chat.streamStatus ?? "Write the answer" },
   ] : [{ mark: "run", text: "Read the question" }];
   const sources = presentId !== null ? presentSources(present) : shownExploration ? sourcesOf([], shownExploration) : pickedTurn && !(isChat && chat.asking !== null) ? sourcesOf(readsOf(pickedTurn), pickedExploration) : isChat ? sourcesOf(chat.streamReads) : [];
@@ -401,7 +408,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     <div className="page agent-page ag-page">
       <ScreenHead title={title} aside={(phone && onList) || !panelShown ? (
         <>
-          {phone && onList && <button type="button" className="secondary" onClick={onList}>Chats</button>}
+          {phone && onList && <button type="button" className="secondary" onClick={onList}>Chats and search</button>}
           {!panelShown && <button type="button" className="secondary" data-opens-panel="" onClick={() => showPanel()}>Steps and sources</button>}
         </>
       ) : undefined} />

@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from arp.schemas.common import Citation, new_id, now_iso
+from arp.schemas.common import new_id, now_iso
 
 
 class MilestoneStage(StrEnum):
@@ -355,23 +355,6 @@ class TriggerEvent(BaseModel):
 # ---- Research Agent output ------------------------------------------------
 
 
-class ResearchDossier(BaseModel):
-    dossier_id: str = Field(default_factory=lambda: new_id("dos"))
-    company_id: str
-    issue_id: str
-    generated_at: str = Field(default_factory=now_iso)
-    summary: str
-    controversy_context: str
-    peer_benchmark_notes: str
-    engagement_history_summary: str
-    recommended_contacts: list[str] = Field(default_factory=list)
-    citations: list[Citation] = Field(default_factory=list)
-    confidence: float = Field(ge=0.0, le=1.0)
-    needs_review: bool = False
-    watch_list: list[WatchListEntry] = Field(default_factory=list)  # filled by code after the model call, never by the model
-
-
-
 # ---- Watch list (spec stewardship-commitment-loop) -----------------------------
 
 
@@ -467,24 +450,6 @@ class WatchListEntry(BaseModel):
 
 
 # ---- Drafting Agent outputs -------------------------------------------------
-
-
-class OutreachLetterDraft(BaseModel):
-    subject: str
-    body: str
-    recommended_recipient: str
-    citations: list[Citation] = Field(default_factory=list)
-
-
-class MeetingTalkingPoints(BaseModel):
-    objectives: list[str]
-    points: list[str]
-
-
-class MeetingSummaryDraft(BaseModel):
-    summary: str
-    commitments_identified: list[str] = Field(default_factory=list, description="Plain-language commitment texts, if any were made in the meeting.")
-    follow_up_actions: list[str] = Field(default_factory=list)
 
 
 EVIDENCE_MSG = "Evidence is required to verify a commitment."

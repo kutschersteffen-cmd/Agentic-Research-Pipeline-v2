@@ -1,11 +1,33 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from pydantic import BaseModel
 
-from arp.domains.stewardiq.agents.orchestrator import is_stalled
 from arp.schemas.common import CompanyRef
-from arp.schemas.engagement import IssueSeverity, IssueStatus, TriggerEvent, TriggerSource
+from arp.schemas.engagement import EngagementIssue, IssueSeverity, IssueStatus, TriggerEvent, TriggerSource
 from arp.storage.postgres_engagement_store import PostgresEngagementStore as EngagementStore
+
+_TERMINAL_STATUSES = (IssueStatus.RESOLVED, IssueStatus.CLOSED)
+
+
+def _last_activity_at(issue: EngagementIssue) -> str:
+    timestamps = [issue.opened_at]
+    timestamps += [t.changed_at for t in issue.milestone_history]
+    timestamps += [t.changed_at for t in issue.escalation_history]
+    timestamps += [c.date for c in issue.correspondence]
+    return max(timestamps)
+
+
+def is_stalled(issue: EngagementIssue, sla_days: int, now: datetime | None = None) -> bool:
+    """True when an open issue has had no recorded activity (milestone
+    change, escalation change, or correspondence) for longer than
+    `sla_days`. Resolved/closed issues are never stalled."""
+    if issue.status in _TERMINAL_STATUSES:
+        return False
+    now = now or datetime.now(UTC)
+    last = datetime.fromisoformat(_last_activity_at(issue))
+    return (now - last).days >= sla_days
 
 
 class ControversySignal(BaseModel):

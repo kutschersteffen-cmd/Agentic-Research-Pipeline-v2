@@ -2,13 +2,13 @@
 name: company-valuation
 description: Value a company from its cash flows with a stated cost of capital.
 routes: read, code, documents
-capabilities: resolve_entities, search_metrics, query_facts, search_sections, value_company
+capabilities: resolve_entities, search_metrics, query_facts, search_sections, valuation_figures, value_company
 triggers: company valuation, discounted cash flow, DCF, enterprise value, WACC, cost of capital, Unternehmensbewertung, Unternehmenswert, Kapitalkosten
 ---
 Value the company with `value_company`. Never compute a cash flow, wacc or value with your own formula.
 
 Order of work:
-1. Figures. Read them from ARP, one fiscal year, one currency, in millions. `value_company` needs revenue, other_cost, depreciation, capex, working_capital and tax_rate_pct. Name each missing figure and stop; do not fill it with a typical value. The person may give an assumption.
+1. Figures. Take them from `valuation_figures` for one fiscal year. `value_company` needs revenue, other_cost, depreciation, capex, working_capital and tax_rate_pct. Name each entry of `missing` with its reason and stop when one of these is among them; do not fill it with a typical value. The person may give an assumption. Repeat every entry of `notes`.
 2. Clean them. Take one-off gains and losses out of operating income. Leases count once: under US GAAP the rent of operating leases is an operating cost, so only finance leases go into net_debt.
 3. other_cost = revenue - operating income - depreciation - material_cost - energy_cost. Check that operating income comes out as reported.
 4. Growth. State where the rate comes from: past years, market size, investment. Growth above the industry for ever is not a forecast.

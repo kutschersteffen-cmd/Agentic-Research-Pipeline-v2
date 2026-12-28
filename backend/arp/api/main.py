@@ -21,6 +21,7 @@ from arp.api.kept_answers import COMPRESS_LEVEL, KeptAnswers
 from arp.api.request_limit import RequestSizeLimit
 from arp.api.routers import (
     agent,
+    agent_audit,
     agent_board,
     agent_export,
     argus,
@@ -33,7 +34,6 @@ from arp.api.routers import (
     ask,
     audit_package,
     authority_taxonomy,
-    backbone,
     benchmarks,
     bom,
     calibration,
@@ -121,7 +121,6 @@ from arp.api.routers import (
     transition_projects,
     universe,
     universe_workbench,
-    value_chain,
     waiting,
     walkthrough,
 )
@@ -239,7 +238,8 @@ app.include_router(semantic.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.query_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(presentations.router, dependencies=[Depends(current_user)])  # own role check, as refine's
 app.include_router(agent.router, dependencies=[Depends(authorize)])
-app.include_router(agent_export.router, dependencies=[Depends(authorize)])
+app.include_router(agent_export.router, dependencies=[Depends(require_role("viewer"))])  # POST builds a file and stores nothing, viewer+
+app.include_router(agent_audit.router, dependencies=[Depends(authorize)])
 app.include_router(tool_router.router)  # signed in by its execution token, not a user (spec agent-panel-code-mode)
 app.include_router(identity.router, dependencies=[Depends(authorize)])
 app.include_router(runs.router, dependencies=[Depends(authorize)])
@@ -260,7 +260,6 @@ app.include_router(argus_saved.router, dependencies=[Depends(authorize)])
 app.include_router(benchmarks.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
 app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
-app.include_router(backbone.router, dependencies=[Depends(authorize)])
 app.include_router(theme_catalog.router, dependencies=[Depends(authorize)])
 app.include_router(theme_tracking.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
@@ -326,7 +325,6 @@ app.include_router(outputs.router, dependencies=[Depends(authorize)])
 app.include_router(security_master.feeds_router, dependencies=[Depends(authorize)])
 app.include_router(security_master.issues_router, dependencies=[Depends(authorize)])
 app.include_router(security_master.search_router, dependencies=[Depends(authorize)])
-app.include_router(value_chain.router, dependencies=[Depends(authorize)])
 app.include_router(ask.router, dependencies=[Depends(authorize)])
 
 

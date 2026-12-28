@@ -82,6 +82,8 @@ class CashFlowEffect(_Strict):
             raise ValueError(f"effect '{self.cause}' is marked as evidence but names no source")
         if self.end_year is not None and self.end_year < self.start_year:
             raise ValueError(f"effect '{self.cause}' ends before it starts")
+        if self.change_range and self.change_range[0] > self.change_range[1]:
+            raise ValueError(f"effect '{self.cause}': change_range takes the lower value first")
         if self.change_range and not self.change_range[0] <= self.change <= self.change_range[1]:
             raise ValueError(f"effect '{self.cause}': change lies outside change_range")
         if self.unit == "pct" and min((self.change, *(self.change_range or ()))) < -100:
@@ -121,6 +123,10 @@ class ValueCompanyRequest(_Strict):
         for effect in self.effects:
             self._check_timing(effect)
             self._check_line(effect)
+        if len(self.revenue_growth_pct) > self.years:
+            raise ValueError(f"revenue_growth_pct has more values than the {self.years} forecast years")
+        if (earned := self.terminal_return_on_new_capital_pct) is not None and earned <= self.terminal_growth_pct:
+            raise ValueError("terminal_return_on_new_capital_pct must stay above terminal_growth_pct: growth would cost more than the company earns")
         self._check_counted_once()
         self._check_rates()
         return self
@@ -135,6 +141,8 @@ class ValueCompanyRequest(_Strict):
     def _check_line(self, effect: CashFlowEffect) -> None:
         if effect.line in ("material_cost", "energy_cost") and getattr(self.figures, effect.line) is None:
             raise ValueError(f"effect '{effect.cause}' needs the company's {effect.line}")
+        if effect.unit == "amount" and min((effect.change, *(effect.change_range or ()))) < -getattr(self.figures, effect.line):
+            raise ValueError(f"effect '{effect.cause}': {effect.line} cannot fall by more than it is")
 
     def _check_counted_once(self) -> None:
         in_risk = {_key(e.cause) for e in self.effects if e.line == "wacc"}

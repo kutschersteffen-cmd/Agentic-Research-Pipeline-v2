@@ -64,6 +64,16 @@ async function ask() {
   await waitFor(() => expect(calls).toContain("POST /api/agent/turns/stream"));
 }
 
+describe("the audit trail of an answer", () => {
+  it("opens in the place of the chat, and going back puts the focus where it was", async () => {
+    stored = [turn()];
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Audit trail" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Back to the answer" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Audit trail" }));
+  });
+});
+
 describe("asking on Agent ARP", () => {
   it("shows the question at once, ARP's work while it reads, then the chart with its steps and sources, and gives the chat its address", async () => {
     render(<AgentScreen />);
@@ -88,6 +98,31 @@ describe("asking on Agent ARP", () => {
     render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
     fireEvent.click(await screen.findByRole("button", { name: "Table" }));
     expect(screen.getAllByRole("row").map((r) => r.textContent)).toEqual(["NamePortfolio weight", "SAP11.77 %", "Siemens11.26 %"]);
+  });
+
+  it("shows the formula of a key figure once, and leaves the reason for no value to the text", async () => {
+    const formula = "Net margin = Net income / Revenue";
+    const compared = (narrative: string | null, rows: object[], over = {}) => turn({
+      capability: "query_companies", narrative, steps: [{ kind: "read", capability: "query_companies", seconds: 1 }] as AgentTurn["steps"],
+      result: { columns: [{ key: "Net margin, %", unit: "%" }, { key: "Revenue, USD million", unit: "USD million" }], rows, formulas: [formula], companies_with_value: rows.length, companies_in_scope: 2, notes: [], ...over },
+    });
+    const row = (rank: number, company: string, margin: number) => ({ rank, company, company_id: company, "Net margin, %": margin, period_end: "2025-12-31" });
+    const shown = async (t: AgentTurn) => {
+      cleanup();
+      stored = [t];
+      render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+      return within(await screen.findByRole("region", { name: "Conversation" }));
+    };
+
+    const two = await shown(compared("Alpha leads.", [{ ...row(1, "Alpha", 9), "Revenue, USD million": 1000 }, { ...row(2, "Beta", 7), "Revenue, USD million": 900 }]));
+    expect(await two.findByText(`Formula: ${formula}.`)).toBeTruthy();
+    expect(two.getByRole("table")).toBeTruthy();
+    const one = await shown(compared(`Alpha: Net margin 9%. Formula: ${formula}.`, [row(1, "Alpha", 9)], { columns: [{ key: "Net margin, %", unit: "%" }] }));
+    expect((await one.findAllByText(/Formula:/)).length).toBe(1); // the text's own
+    expect(one.queryByRole("table")).toBeNull();
+    const none = await shown(compared("No value for Alpha (Revenue is zero or less).", [], { why_no_value: { Alpha: { reason: "not_positive", figure: "Revenue" } } }));
+    expect(await none.findByText(/No value for Alpha/)).toBeTruthy();
+    expect(none.queryByText(/Formula:/)).toBeNull();
   });
 
   it("opens a source in the conversation's place, keeps the chat box, and goes back", async () => {

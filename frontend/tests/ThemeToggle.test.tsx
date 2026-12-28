@@ -14,7 +14,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const rail = () => render(<Rail hash="#/home" inbox={null} onSearch={() => {}} panelShown onPanel={() => {}} />);
+const rail = () => render(<Rail hash="#/home" inbox={null} panelShown onPanel={() => {}} />);
 
 describe("Theme under More on the rail (spec research-workbench, AC-75)", () => {
   it("starts dark with no stored choice and switches to light and back, storing each choice", () => {

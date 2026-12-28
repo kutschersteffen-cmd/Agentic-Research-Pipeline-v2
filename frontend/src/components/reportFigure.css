@@ -1,0 +1,16 @@
+/* The charts and the vote list of a written answer (ReportFigure.tsx). */
+.rf { margin: 6px 0 12px; }
+.rf-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.rf-scroll { max-height: 372px; overflow: auto; border-block: 1px solid var(--arp-line); }
+.rf-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rf-table :is(th, td) { padding: 6px 8px; border-bottom: 1px solid var(--arp-line); text-align: left; vertical-align: top; }
+.rf-table td:first-child { white-space: nowrap; }
+.rf-table tr:last-child td { border-bottom: 0; }
+.rf-table th { position: sticky; top: 0; background: var(--arp-ground); }
+.rf-numbers :is(th, td):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.rf-numbers td:first-child { white-space: normal; }
+@media (max-width: 600px) {
+  .rf-numbers { font-size: 13px; }
+  .rf-numbers :is(th, td) { padding-inline: 4px; }
+  .rf-numbers th { overflow-wrap: anywhere; hyphens: auto; }
+}

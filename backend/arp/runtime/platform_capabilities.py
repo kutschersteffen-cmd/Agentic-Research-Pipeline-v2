@@ -1,4 +1,4 @@
-"""The 27 capabilities registered by `wire()`: 20 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
+"""The 30 capabilities registered by `wire()`: 21 sandbox-lane reads, 6 plan-lane steps and 3 router-lane reads.
 
 Sandbox lane (effect `read`): the zero-LLM semantic primitives (spec agent-semantic-layer-ontology), each the
 `agent-semantic` route of the same `operation_id`; its `handler` runs what that route runs (spec agent-turn-router D1).
@@ -16,7 +16,7 @@ from arp.core.auth import Principal
 from arp.core.valuation.company_value import value_company
 from arp.core.valuation.request import ValueCompanyRequest
 from arp.db.strata_dataset import shown_json
-from arp.domains.data_hub.public import CompanyGraphRequest
+from arp.domains.data_hub.public import CompanyGraphRequest, filing_reads
 from arp.orchestration.step_inputs import (
     DocumentDiscovery,
     Extraction,
@@ -29,6 +29,8 @@ from arp.platform.agent.catalog import Capability
 from arp.platform.semantic import company_query as cq
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
+from arp.platform.semantic.key_figures import KEY_FIGURES
+from arp.platform.semantic.valuation_figures import ValuationFiguresRequest, valuation_figures
 from arp.retrieval.section_search import SearchSectionsRequest, search_sections
 
 
@@ -93,7 +95,8 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
     _read("query_companies",
           "The figure of one or several companies, one value each (revenue, net income, assets, …), and rank, filter, count or compare "
           "companies by such figures, over every stored company or those of portfolios, sectors or "
-          "countries: top n, thresholds, margins (divided_by), growth (growth_years), several figures side by side. Set company_ids for named companies and also "
+          "countries: top n, thresholds, key figures with a fixed formula, named as the metric ("
+          + ", ".join(k.name for k in KEY_FIGURES) + "), any other ratio (divided_by), growth (growth_years), several figures side by side. Set company_ids for named companies and also "
           "for the company of the context: without them every company is compared.",
           cq.QueryCompaniesRequest, "QueryCompaniesResponse", cq.query_companies),
     _read("aggregate_holdings", "A metric over portfolio holdings under its aggregation policy, with coverage.",
@@ -119,7 +122,7 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           lambda req, _who: qe.driver_impact(req, registry.get("ThemeSource"))),
     _read("query_stewardship", "StewardIQ engagements with objectives, commitments, activities, transitions and portfolio coverage.",
           qe.QueryStewardshipRequest, "QueryStewardshipResponse", qe.query_stewardship),
-    _read("query_votes", "Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals. Pass company names the question names in `companies`; a proxy season is a calendar year; `category` matches part of an N-PX vote category such as `SAY-ON-PAY`, `ENVIRONMENT OR CLIMATE`, `DIRECTOR ELECTIONS`; `governance` covers elections, pay, audit, capital and shareholder rights.",
+    _read("query_votes", "Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals. Pass company names the question names in `companies`; a proxy season is a calendar year; `category` matches part of an N-PX vote category such as `SAY-ON-PAY`, `ENVIRONMENT OR CLIMATE`, `DIRECTOR ELECTIONS`; `governance` covers elections, pay, audit, capital and shareholder rights; `reason` keeps the votes against management whose published reason is `independence` (of the board or its committees), `overboarding`, `attendance`, `gender_diversity` or `voting_rights`.",
           qe.QueryVotesRequest, "QueryVotesResponse", qe.query_votes),
     _read("query_voice_ledger", "FIR VOICE Layer A ledger with external/internal_audit reporting gate enforcement and assessments.",
           qe.QueryVoiceLedgerRequest, "QueryVoiceLedgerResponse", qe.query_voice_ledger),
@@ -129,6 +132,9 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           qe.QueryStewardshipBriefRequest, "QueryStewardshipBriefResponse", qe.query_stewardship_brief),
     _read("query_operations", "Data Hub open issues, output catalog or feed freshness.", qe.QueryOperationsRequest,
           "QueryOperationsResponse", lambda req, _who: qe.query_operations(req)),
+    _read("valuation_figures",
+          "The cash flow figures `value_company` starts from, for one company and fiscal year, from its stored figures; what is missing is named.",
+          ValuationFiguresRequest, "ValuationFiguresResponse", valuation_figures),
     _read("value_company",
           "Company value from given cash flow figures, before and after effects on price, volume, costs, investment, tax or wacc. "
           "Its inputs are nested: use route code.",
@@ -147,4 +153,15 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
     Capability("query_transition_plan", "A company's newest transition plan assessment, with its figures.",
                "transition", "read", "router", TransitionPlanQuery, "The plan card's fields and answer_text",
                handler=_transition_plan),
+    Capability("read_annual_report",
+               "What a US-listed company's newest annual report (10-K, 20-F) says, in its own words: passages of its business, risk factors, "
+               "legal proceedings and management discussion for a `query`, or the headings of a `section` (in risk_factors: the risks). "
+               "Use it for why, how and what questions; figures come from query_companies.",
+               "data_hub", "read", "router", filing_reads.ReadAnnualReportRequest, "ReadAnnualReportResponse",
+               handler=lambda req, _who: filing_reads.read_annual_report(req).model_dump(mode="json")),
+    Capability("list_filings",
+               "Which filings a US-listed company made with SEC and when: annual and quarterly reports, 8-K events, proxy statements, "
+               "large shareholders. Says that a filing exists, not what it says.",
+               "data_hub", "read", "router", filing_reads.ListFilingsRequest, "ListFilingsResponse",
+               handler=lambda req, _who: filing_reads.list_filings(req).model_dump(mode="json")),
 )

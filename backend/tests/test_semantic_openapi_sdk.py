@@ -18,7 +18,7 @@ THIRTEEN = ["/api/semantic/query/aggregate-holdings", "/api/semantic/query/compa
         "/api/semantic/query/search-metrics", "/api/semantic/query/search-sections", "/api/semantic/query/stewardship",
         "/api/semantic/query/stewardship-brief", "/api/semantic/query/stewardship-policy", "/api/semantic/query/theme-graph", "/api/semantic/query/themes",
         "/api/semantic/query/traverse-relations",
-        "/api/semantic/query/value-company", "/api/semantic/query/voice-ledger", "/api/semantic/query/votes"]
+        "/api/semantic/query/valuation-figures", "/api/semantic/query/value-company", "/api/semantic/query/voice-ledger", "/api/semantic/query/votes"]
 PAIRS = {"aggregate_holdings": "AggregateHoldings", "describe_ontology": "DescribeOntology", "driver_impact": "DriverImpact", "ontology_context": "OntologyContext", "query_companies": "QueryCompanies",
          "query_facts": "QueryFacts",
          "query_operations": "QueryOperations", "query_stewardship": "QueryStewardship",
@@ -27,7 +27,7 @@ PAIRS = {"aggregate_holdings": "AggregateHoldings", "describe_ontology": "Descri
          "query_themes": "QueryThemes",
          "query_voice_ledger": "QueryVoiceLedger", "query_votes": "QueryVotes",
          "resolve_entities": "ResolveEntities", "search_metrics": "SearchMetrics", "search_sections": "SearchSections",
-         "traverse_relations": "TraverseRelations", "value_company": "ValueCompany", "query_company_graph": "CompanyGraph"}
+         "traverse_relations": "TraverseRelations", "valuation_figures": "ValuationFigures", "value_company": "ValueCompany", "query_company_graph": "CompanyGraph"}
 
 
 class XIn(BaseModel):

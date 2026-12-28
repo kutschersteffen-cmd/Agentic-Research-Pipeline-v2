@@ -39,13 +39,14 @@ LOADED: dict[Metric, str] = {
     "dividends": "Dividends paid", "buybacks": "Share buybacks", "stock_compensation": "Stock-based compensation",
     "total_assets": "Total assets", "current_assets": "Current assets", "cash": "Cash and cash equivalents", "goodwill": "Goodwill",
     "total_liabilities": "Total liabilities", "current_liabilities": "Current liabilities", "long_term_debt": "Long-term debt", "equity": "Equity",
+    "income_before_tax": "Income before tax", "interest_expense": "Interest expense", "total_debt": "Total debt",
+    "short_term_debt": "Short-term debt", "net_debt": "Net debt",
 }  # fmt: skip
 ROUNDING = 0.0501  # the import keeps one decimal of USD million
 SAME_RATE = 0.002  # the import converts all years of a company at one rate
 YEARS = 5  # as many fiscal years as the company page shows
 BEFORE_IMPORT = 2020  # the import starts with 2021
-NET_DEBT = "net_debt"  # only imported; closed where the import dates it to the wrong year
-ORDER = {metric: i for i, metric in enumerate((*LOADED, NET_DEBT))}
+ORDER = {metric: i for i, metric in enumerate(LOADED)}
 CSV_COLUMNS = ("company", "cik", "metric", "fiscal_year", "shown_today", "new_value", "change_pct", "status")
 _ALL = 5000  # `facts()` needs a limit
 
@@ -135,7 +136,7 @@ def plan(session: Session, company_id: UUID, found: list[Loaded]) -> Plan:
     out = Plan()
     if not found:
         return out
-    patterns = [p for metric in (*LOADED, NET_DEBT) for p in figure_like(metric)]
+    patterns = [p for metric in LOADED for p in figure_like(metric)]
     stored = [f for f in facts(session, company_id, field_like=patterns, limit=_ALL) if f.basis == "" and f.period_end]
     by_key = {(x.figure.metric, x.figure.fiscal_year): x for x in found}
     wrong_years = _wrong_years(stored, by_key)

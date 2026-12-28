@@ -11,14 +11,34 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import and_, case, func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement, Select, and_, case, func, or_, select
+from sqlalchemy.orm import Session, aliased
 
 from arp.core.review_state import live_rows
 from arp.db import models as m
 from arp.db.companies import lookup, normalise_identifier
 from arp.db.company_merge import not_merged_away
 from arp.db.strata_dataset import shown_source
+
+SEC_SOURCE = "sec_company_facts"  # arp.domains.data_hub.sec_load writes it
+
+
+def is_doubtful() -> ColumnElement[bool]:
+    """An operating income of the imported dataset for a company with SEC company facts. Where SEC has one, it replaced the imported one;
+    where it has none, the company reports none, and the import put its pre-tax profit there (Nucor, Goldman Sachs). A year before the
+    first loaded SEC year counts as good when the company does report an operating income (Broadcom 2021). The agent, the company page and
+    the report leave the doubtful ones out; `GET /api/companies/{ref}/facts` returns every stored value."""
+    f = m.CompanyFact
+
+    def loaded(what: str, column: Any) -> Select[Any]:
+        sec = aliased(m.CompanyFact)
+        return select(column(sec)).where(sec.company_id == f.company_id, sec.valid_to.is_(None),
+                                         sec.field_id.like(f"prov:{SEC_SOURCE}:".replace("_", "\\_") + what, escape="\\"))
+
+    before_sec = and_(loaded("operating\\_income", lambda sec: sec.id).exists(),
+                      f.period_end < loaded("net\\_income", lambda sec: func.min(sec.period_end)).scalar_subquery())
+    return and_(f.field_id.like("prov:strata\\_%:operating\\_income", escape="\\"), loaded("%", lambda sec: sec.id).exists(),
+                func.coalesce(~before_sec, True))
 
 
 class IdentifierOut(BaseModel):
@@ -285,9 +305,9 @@ def _primary_citations(session: Session, observation_ids: list[int]) -> dict[int
 def facts(
     session: Session, company_id: UUID, *, as_of: datetime | None = None, kind: m.FieldKind | None = None,
     field_id: str | None = None, period_end: date | None = None, limit: int = 100, offset: int = 0,
-    field_like: Sequence[str] = (),
+    field_like: Sequence[str] = (), doubtful: bool = True,
 ) -> list[CompanyFactRow]:
-    """`field_like`: SQL LIKE patterns (`\\` escapes); a fact matching any of them is kept."""
+    """`field_like`: SQL LIKE patterns (`\\` escapes); a fact matching any of them is kept. `doubtful=False` leaves out what `is_doubtful`."""
     f = m.CompanyFact
     where = [f.company_id == company_id]
     if as_of is None:
@@ -300,6 +320,8 @@ def facts(
         where.append(or_(*(f.field_id.like(p, escape="\\") for p in field_like)))
     if period_end:
         where.append(f.period_end == period_end)
+    if not doubtful:
+        where.append(~is_doubtful())
     query = (
         select(f, m.Field.kind, m.FieldObservation, m.DataSource, m.SourceLoad.fetched_at)
         .join(m.Field, m.Field.field_id == f.field_id)
