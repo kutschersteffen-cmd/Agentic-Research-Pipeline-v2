@@ -8,7 +8,7 @@ import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import type { DryRun } from "../src/lib/argusProjects";
 import { ArgusProject } from "../src/pages/ArgusProject";
-import type { ArgusProfileOverrides, ArgusProfileSettings, Calibration, FindingsBook, Project, Proposal } from "../src/types";
+import type { ArgusProfileOverrides, ArgusProfileSettings, Calibration, FinalCheck, FindingsBook, Gain, Project, Proposal, Try } from "../src/types";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
@@ -26,7 +26,10 @@ const doneRun: DryRun = {
   rows: [],
 };
 
-interface World { book?: FindingsBook; reviewed?: number; checked?: number; dry?: DryRun; current: Project; latest: Calibration | null; started?: Calibration; job?: "failed"; me?: string; calls: { method: string; path: string; body?: any }[] }
+const OPENING: FinalCheck["openings"][number] = { opened_at: "2026-12-27T14:00:00Z", opened_by: "u1", run_id: "r1", project_rev: 1, values: 4, companies: 2, result: { found: 3, missed: 1, right: 3, wrong: 1, unchecked: 0, sure_right: 0, sure_wrong: 0, sure_unchecked: 0 } };
+const GAIN: Gain = { verdict: "maybe_chance", values: 40, gained: 3, lost: 1, gained_companies: 2, more_sure_wrong: 0, chance: 0.3125, limit: 0.025, nth: 2 };
+
+interface World { tries?: Try[]; check?: FinalCheck; book?: FindingsBook; reviewed?: number; checked?: number; dry?: DryRun; current: Project; latest: Calibration | null; started?: Calibration; job?: "failed"; me?: string; calls: { method: string; path: string; body?: any }[] }
 function stub(w: World) {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = input instanceof Request ? input : null;
@@ -47,6 +50,11 @@ function stub(w: World) {
       if (w.job === "failed") return json({ calibration_id: "cal_2", status: "failed", proposals: [], runs_read: 0 });
       w.latest = w.started ?? calibration([]);
       return json({ ...w.latest, calibration_id: "cal_2" });
+    }
+    if (path === "/api/argus/projects/esg/tries") return json({ tries: w.tries ?? [] });
+    if (path === "/api/argus/projects/esg/final-check") {
+      if (method === "POST") w.check = { ...w.check!, waits_for: "The newest run was checked already.", openings: [OPENING] };
+      return json(w.check ?? { values: 0, companies: 0, project_rev: 1, openings: [], waits_for: "No checked value is set aside." });
     }
     if (path === "/api/argus/projects/esg/findings") return json(w.book ?? { entries: [], rules: [], updated_at: null });
     if (path === "/api/argus/projects/esg/findings/rules/rule_1") {
@@ -223,17 +231,17 @@ describe("the workbench started from a proposal", () => {
 
 describe("the project's checked values", () => {
   const tally = (over = {}) => ({ found: 0, missed: 0, right: 0, wrong: 0, unchecked: 0, sure_right: 0, sure_wrong: 0, sure_unchecked: 0, ...over });
-  const measured = { run_id: "r1", companies: 2, learning: tally({ found: 9, missed: 1, right: 9, wrong: 0 }), held_out: tally({ found: 3, missed: 1, right: 3, wrong: 1 }), fields: {}, causes: { unit: 1 }, cost_usd: 1, seconds: 60 };
+  const measured = { run_id: "r1", companies: 2, learning: tally({ found: 9, missed: 1, right: 9, wrong: 0 }), fields: {}, causes: { unit: 1 }, cost_usd: 1, seconds: 60 };
   const UNIT: Proposal = { proposal_id: "cal_1.p1", kind: "unit_text", field_id: "esg__f1", sentence: 'Read "m" as million', evidence: ['"m": 1 checked value fits'], change: { rules: { fields: { esg__f1: { check_config: { unit_texts: { m: "million" } } } } } } };
   const WORDS: Proposal = { proposal_id: "cal_1.p2", kind: "instruction", field_id: "esg__f1", sentence: "Rows were left out.", evidence: [], change: { rules: { fields: { esg__f1: { extraction_instructions: "Every row counts." } }, object_types: { use: { search_queries: ["allocation report", "use of proceeds"] } } } } };
   const TOOLS: Proposal = { proposal_id: "cal_1.p3", kind: "tools", field_id: "", sentence: "Use PDF reader hybrid.", evidence: ["Now: found 80.0%"], change: { settings: { parser: "hybrid" } } };
   const latest: Calibration = { ...calibration([UNIT, WORDS, TOOLS]), measured, errors: [{ company: "Acme", field_id: "esg__f1", cause: "unit", expected: "5,000,000 EUR", read: "5 EURm", detail: "EURm", fix: "proposal" }] };
 
-  it("shows both groups apart, and every error with its cause and next step", async () => {
+  it("shows what was learned from, and every error with its cause and next step", async () => {
     mount(world({ latest }));
     const table = await screen.findByRole("region", { name: "Accuracy" });
     const rows = within(table).getAllByRole("row").slice(1).map((r) => r.textContent);
-    expect(rows).toEqual(["Learned from1090.0 %100.0 %0", "Held out475.0 %75.0 %0"]);
+    expect(rows).toEqual(["Learned from1090.0 %100.0 %0"]);
     const errors = within(screen.getByRole("region", { name: "Errors" }));
     expect(errors.getByRole("row", { name: /Acme.*5,000,000 EUR.*5 EURm.*The unit was not understood.*Proposal below/ })).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Proposed rule changes" })).getByText("Tools:")).toBeTruthy();
@@ -262,7 +270,57 @@ describe("the project's checked values", () => {
     sessionStorage.setItem("arp.workbench.esg", JSON.stringify({ wid: "wb_1", chosen: ["c1", "c2", "c3"], change: {}, samplePct: "", always: [], draft: null }));
     mount(world({ dry }), "workbench");
     const table = await screen.findByRole("region", { name: "Cost and counts" });
-    expect(within(table).getAllByRole("row").map((r) => r.textContent).slice(1)).toEqual(["Current$0.5030085.7 %92.3 %", "Candidate$0.7531092.9 %92.9 %"]);
+    expect(within(table).getAllByRole("row").map((r) => r.textContent).slice(1)).toEqual(["Current$0.5030090.0 %100.0 %", "Candidate$0.75310100.0 %100.0 %"]);
+  });
+});
+
+describe("the memory of the calibration", () => {
+  const TRY: Try = { workbench_id: "wb_9", started_at: "2026-12-26T10:00:00Z", started_by: "u1", status: "done", kind: "instruction", field_id: "esg__f1", expected: "Rows were left out.", change: { rules: { fields: { esg__f1: { extraction_instructions: "Every row counts." } } } }, companies: 3, gain: GAIN, review_only: false, adopted_at: null, adopted_by: null };
+
+  it("lists every try with its result and opens what it changed in the panel", async () => {
+    mount(world({ tries: [TRY, { ...TRY, workbench_id: "wb_8", kind: null, field_id: null, expected: null, change: {}, gain: null, status: "failed" }] }));
+    const table = await screen.findByRole("region", { name: "Tries" });
+    expect(await within(table).findByRole("row", { name: /Scope 1: new instruction.*Rows were left out\..*Could be chance.*3 more right, 1 fewer.*No/ })).toBeTruthy();
+    expect(within(table).getByRole("row", { name: /Own change, not recorded.*Failed/ })).toBeTruthy();
+    fireEvent.click(within(table).getByRole("button", { name: "Scope 1: new instruction" }));
+    expect(await screen.findByText("Scope 1, instruction: Every row counts.")).toBeTruthy();
+    expect(screen.getByText(/in 31\.3 % of cases\. The limit is 2\.5 %, because this is try 2/)).toBeTruthy();
+  });
+
+  it("a try that only changed the review rules says so instead of a verdict", async () => {
+    mount(world({ tries: [{ ...TRY, kind: "always_review", change: ALWAYS.change, gain: null, review_only: true }] }));
+    expect(within(await screen.findByRole("region", { name: "Tries" })).getByRole("row", { name: /always reviewed.*Review rules only/ })).toBeTruthy();
+  });
+
+  it.each([[3, 0, "Adopt candidate"], [0, 3, "Adopt anyway"]])("a dry run of review rules alone says what reaches a person (%i to %i wrong values unseen)", async (now, next, button) => {
+    sessionStorage.setItem("arp.workbench.esg", JSON.stringify({ wid: "wb_1", chosen: ["c1", "c2", "c3"], change: {}, samplePct: "", always: [], draft: null }));
+    const measured = (sure_wrong: number) => ({ run_id: "r", companies: 3, learning: { ...OPENING.result, sure_wrong }, fields: {}, causes: {}, cost_usd: 0, seconds: 0, reused_answers: false });
+    const { A, B } = doneRun.variants;
+    mount(world({ dry: { ...doneRun, gain: null, review_only: true, variants: { A: { ...A, measured: measured(now) }, B: { ...B, measured: measured(next) } } } }), "workbench");
+    expect(await screen.findByRole("heading", { name: "What changes in the review?" })).toBeTruthy();
+    expect(screen.getByText(`Values that go to a person: 1, now 0. Wrong values no person would see: ${next}, now ${now}.`)).toBeTruthy();
+    expect(screen.queryByText("Is it really better?")).toBeNull();
+    expect(screen.getByRole("button", { name: button })).toBeTruthy();
+  });
+
+  it("keeps the final check closed until a person confirms", async () => {
+    const w = world({ check: { values: 4, companies: 2, project_rev: 1, openings: [], waits_for: null } });
+    mount(w);
+    fireEvent.click(await screen.findByRole("button", { name: "Open final check" }));
+    expect(w.calls.some((c) => c.method === "POST")).toBe(false);
+    expect(screen.queryByText("75.0 %")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Open" }));
+    const table = await screen.findByRole("region", { name: "Openings of the final check" });
+    expect(within(table).getAllByText("75.0 %")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /final check|Open again/ })).toBeNull();
+  });
+
+  it("a dry run whose lead may be luck says so and offers Adopt anyway", async () => {
+    sessionStorage.setItem("arp.workbench.esg", JSON.stringify({ wid: "wb_1", chosen: ["c1", "c2", "c3"], change: {}, samplePct: "", always: [], draft: null }));
+    mount(world({ dry: { ...doneRun, gain: GAIN } }), "workbench");
+    expect(await screen.findByRole("heading", { name: "Is it really better?" })).toBeTruthy();
+    expect(screen.getByText("Could be chance.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Adopt anyway" })).toBeTruthy();
   });
 });
 

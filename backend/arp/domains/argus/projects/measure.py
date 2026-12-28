@@ -1,7 +1,7 @@
 """How right a project's run is: its rows against the values people checked (`yardstick.py` does the comparing).
 
 Checked values come from two places: a list a person saved for the project, and the final decisions of its review queue.
-A value marked `held_out` is only measured. Its errors are counted and never listed, so nobody tunes on them."""
+A value marked `held_out` is set aside for the final check (`final_check.py`): nothing here counts it."""
 
 from __future__ import annotations
 
@@ -42,13 +42,12 @@ class CheckedValues(BaseModel):
 
 
 class Measured(BaseModel):
-    """What one run got right. `learning` and `held_out` never mix: proposals may only come from the first."""
+    """What one run got right of the checked values learned from. Those set aside for the final check are not in it."""
 
     run_id: str
-    companies: int = Field(description="Companies of the run that have a checked value.")
+    companies: int = Field(description="Companies of the run that have a checked value learned from.")
     learning: Tally
-    held_out: Tally
-    fields: dict[str, Tally] = Field(description="Field id -> its counts, learning and held-out values together.")
+    fields: dict[str, Tally] = Field(description="Field id -> its counts.")
     causes: dict[str, int] = Field(description="Cause -> how many errors of the learning values it explains.")
     cost_usd: float
     seconds: float
@@ -108,7 +107,7 @@ def _decided(row: dict, decision: dict, field: FieldDefinition, company_id: str,
 def reviewed_values(run_id: str, schema: DataPointSchema, run_store: RunStore) -> list[CheckedFact]:
     """The final decisions of the run's review queue as checked values."""
     decisions = effective_decisions(run_store, run_id)
-    ids, by_id = _registry_ids(run_store, run_id), {f.field_id: f for f in schema.fields}
+    ids, by_id = registry_ids(run_store, run_id), {f.field_id: f for f in schema.fields}
     out = {}
     for record in run_store.read_results(run_id) if decisions else []:
         for row in record.get("fields") or []:
@@ -123,7 +122,7 @@ def reviewed_values(run_id: str, schema: DataPointSchema, run_store: RunStore) -
 # --- measuring -------------------------------------------------------------------------------------------------------
 
 
-def _registry_ids(run_store: RunStore, run_id: str) -> dict[str, str]:
+def registry_ids(run_store: RunStore, run_id: str) -> dict[str, str]:
     """A run's own company id -> the registry's, which checked values use."""
     return {c.company_id: str(c.entity_id) for c in run_store.load_companies(run_id) or [] if c.entity_id}
 
@@ -132,7 +131,7 @@ class RunRead:
     """One finished run as the comparison needs it, keyed by registry company id: its rows, and what it was shown."""
 
     def __init__(self, run_id: str, run_store: RunStore, settings: Settings) -> None:
-        ids = _registry_ids(run_store, run_id)
+        ids = registry_ids(run_store, run_id)
         self.run_id = run_id
         self.records = {ids.get(r["company_id"], r["company_id"]): r for r in run_store.read_results(run_id)}
         self.names = {i: r.get("name") or "" for i, r in self.records.items()}
@@ -183,19 +182,24 @@ def _seconds(manifest: Any) -> float:
     return max(0.0, (datetime.fromisoformat(manifest.updated_at) - datetime.fromisoformat(manifest.created_at)).total_seconds())
 
 
-def measure(run_id: str, schema: DataPointSchema, facts: list[CheckedFact], run_store: RunStore, settings: Settings) -> tuple[Measured, list[Finding], RunRead]:
-    """(the counts, the errors of the learning values, the run as read)."""
+def measure(
+    run_id: str, schema: DataPointSchema, facts: list[CheckedFact], run_store: RunStore, settings: Settings,
+    rows_of: Callable[[dict], list[dict]] | None = None,
+) -> tuple[Measured, list[Finding], RunRead]:
+    """(the counts, the errors of the learning values, the run as read). `rows_of`: a record's rows as they are to be judged, in
+    place of the stored ones."""
     read = RunRead(run_id, run_store, settings)
-    parts = {held: compared(read, schema, [f for f in facts if f.held_out == held]) for held in (False, True)}
-    fields = {i: t.add(parts[True].fields[i]) for i, t in parts[False].fields.items()}
+    if rows_of:
+        read.records = {i: {**r, "fields": rows_of(r)} for i, r in read.records.items()}
+    learning = [f for f in facts if not f.held_out]
+    found = compared(read, schema, learning)
     manifest = run_store.load_manifest(run_id)
-    findings = parts[False].findings
     done = Measured(
-        run_id=run_id, companies=len({f.company_id for f in facts} & set(read.records)), learning=parts[False].total, held_out=parts[True].total,
-        fields={i: t for i, t in fields.items() if t != Tally()}, causes=dict(Counter(f.cause for f in findings).most_common()),
+        run_id=run_id, companies=len({f.company_id for f in learning} & set(read.records)), learning=found.total,
+        fields={i: t for i, t in found.fields.items() if t != Tally()}, causes=dict(Counter(f.cause for f in found.findings).most_common()),
         cost_usd=manifest.estimated_cost_usd if manifest else 0.0, seconds=_seconds(manifest) if manifest else 0.0,
         reused_answers=bool(manifest and manifest.params.get("reused_answers")))
-    return done, findings, read
+    return done, found.findings, read
 
 
 def newest_run(run_ids: list[str], run_store: RunStore, facts: Callable[[str], list[CheckedFact]]) -> tuple[str, list[CheckedFact]] | None:
@@ -204,7 +208,7 @@ def newest_run(run_ids: list[str], run_store: RunStore, facts: Callable[[str], l
         manifest = run_store.load_manifest(run_id)
         if manifest is None or manifest.status not in ENDED:
             continue
-        ids = _registry_ids(run_store, run_id)
+        ids = registry_ids(run_store, run_id)
         read = {ids.get(c.company_id, c.company_id) for c in run_store.load_companies(run_id) or []}
         values = facts(run_id)
         if any(f.company_id in read for f in values):
