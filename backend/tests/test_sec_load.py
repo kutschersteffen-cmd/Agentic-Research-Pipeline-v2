@@ -26,7 +26,7 @@ from arp.standins import StandInSec
 URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{:010d}.json"
 TAGS = {"revenue": "Revenues", "contract": "RevenueFromContractWithCustomerExcludingAssessedTax", "nii": "InterestIncomeExpenseNet",
         "capex": "PaymentsToAcquirePropertyPlantAndEquipment", "rnd": "ResearchAndDevelopmentExpense", "op": "OperatingIncomeLoss",
-        "cash": "NetCashProvidedByUsedInOperatingActivities"}  # fmt: skip
+        "net": "NetIncomeLoss", "cash": "NetCashProvidedByUsedInOperatingActivities"}  # fmt: skip
 
 
 def _constituent(number, name, fin, **kw):
@@ -401,3 +401,15 @@ def test_an_imported_operating_income_the_company_does_not_report_is_not_shown(d
     desk.sec(alpha=_sec({**ALPHA, ("op", "2025-12-31"): 350}))
     desk.run("load-sec", "--company", "ISIN:US0000000001")
     assert [v for v, _ in desk.shown("operating_income", 1).values()] == [350]
+
+
+def test_an_imported_operating_income_from_before_the_loaded_sec_years_stays(desk):
+    """SEC has the operating income of 2024, so the company reports one; its 2021 is only not loaded (Broadcom)."""
+    past = {"fy": 2025, "rev_m": 2436, "history": [{"fy": 2021, "rev_m": 1000, "op_m": 210}, {"fy": 2024, "rev_m": 1100, "op_m": 240}]}
+    data = copy.deepcopy(DATASET) | {"generated_at": "2026-12-20T08:00:00Z", "companies": []}
+    data["msci_world"]["constituents"] = [_constituent(1, "Alpha", past), _constituent(2, "Beta", past)]
+    desk.import_(data)
+    earned = {("net", "2023-12-31"): 90, ("net", "2024-12-31"): 95}
+    desk.sec(alpha=_sec({**ALPHA, **earned, ("op", "2024-12-31"): 230}), beta=_sec(earned))
+    desk.run("load-sec")
+    assert [v for v, _ in desk.shown("operating_income", 1).values()] == [210, 230] and desk.shown("operating_income", 2) == {}
