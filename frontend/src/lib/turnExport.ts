@@ -279,6 +279,7 @@ async function saveTurnFile(url: string, name: string, turn: AgentTurn): Promise
     narrative_unverified: turn.narrative_unverified ?? [],
     result: plainResult(turn.result) ?? null,
     earlier_reads: (turn.earlier_reads ?? []).map((r) => ({ ...r, result: plainResult(r.result) })),
+    assignment: turn.assignment ?? null,
   });
   saveBlob(blob, name);
 }

@@ -25,7 +25,7 @@ export function longDate(iso: string): string {
 
 /** The typed reads of a turn, oldest first. */
 export const readsOf = (t: Pick<AgentTurn, "route" | "capability" | "result" | "earlier_reads">): EarlierRead[] =>
-  [...(t.earlier_reads ?? []), ...(t.route === "read" && t.result != null ? [{ capability: t.capability ?? "read", result: t.result }] : [])];
+  [...(t.earlier_reads ?? []), ...((t.route === "read" || t.route === "assignment") && t.result != null ? [{ capability: t.capability ?? "read", result: t.result }] : [])];
 
 // ---- The figure
 
@@ -305,8 +305,9 @@ function readDetail(result: unknown): string | undefined {
 export function stepsOf(t: AgentTurn, exploration?: Exploration | null): Step[] {
   const reads = readsOf(t);
   const timed = (t.steps ?? []).filter((s) => s.kind === "read");
-  const read: Step[] = reads.map((r, i) => ({ mark: "ok", text: readText(r), detail: readDetail(r.result), seconds: timed[i]?.seconds }));
-  if (t.status === "running") return [...read, { mark: "run", text: t.route === "plan" ? "Draft the plan" : "Write and run the calculation" }];
+  const all: Step[] = reads.map((r, i) => ({ mark: "ok", text: readText(r), detail: readDetail(r.result), seconds: timed[i]?.seconds }));
+  const read = t.route === "assignment" ? oncePerStep(all) : all;
+  if (t.status === "running") return [...read, { mark: "run", text: t.route === "plan" ? "Draft the plan" : t.route === "assignment" ? "Write the company analysis" : "Write and run the calculation" }];
   if (t.status === "failed" && t.choice) return [...read, { mark: "wait", text: "Your choice", detail: `“${t.choice.typed}” can mean several` }];
   if (t.status === "failed") {
     return [...read, ...(exploration ? explorationSteps(exploration) : []),
@@ -316,8 +317,23 @@ export function stepsOf(t: AgentTurn, exploration?: Exploration | null): Step[] 
   if (t.route === "act") return [{ mark: "ok", text: "Prepared the change" }, proposalStep(t.proposal)];
   if (t.route === "documents") return [{ mark: "ok", text: "Handed the question to the Research Desk" }];
   if (t.route === "code") return exploration ? explorationSteps(exploration) : [{ mark: "ok", text: "Wrote and ran the calculation" }];
-  return [...read, ...figureCheck(t.narrative, t.narrative_unverified ?? [])];
+  return [...read, ...figureCheck(t.narrative, t.narrative_unverified ?? []), ...(t.assignment ? [ASSIGNMENT_STEP[t.assignment.state]] : [])];
 }
+
+/** A company analysis reads the same source several times: one line for each source, with the time of all its reads. */
+function oncePerStep(steps: Step[]): Step[] {
+  const seen = new Map<string, Step>();
+  for (const s of steps) {
+    const key = `${s.text}|${s.detail ?? ""}`;
+    const first = seen.get(key);
+    seen.set(key, first ? { ...first, seconds: (first.seconds ?? 0) + (s.seconds ?? 0) } : s);
+  }
+  return [...seen.values()];
+}
+
+const ASSIGNMENT_STEP: Record<NonNullable<AgentTurn["assignment"]>["state"], Step> = {
+  to_approve: { mark: "wait", text: "Waits for approval", detail: "In the Inbox" }, approved: { mark: "ok", text: "Approved" }, sent_back: { mark: "flag", text: "Sent back" },
+};
 
 const PROPOSAL_STEP: Record<string, Step> = {
   PENDING_APPROVAL: { mark: "wait", text: "Waits for approval", detail: "In the Inbox" }, REJECTED: { mark: "flag", text: "Rejected" },

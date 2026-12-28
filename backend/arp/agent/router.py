@@ -175,7 +175,7 @@ def system_prompt(has_document: bool, skill: Skill | None = None, *, later: bool
     system prompt of a step after the first, which may only read or answer."""
     limit = skill.limited_capabilities if skill else None
     if skill is None or skill.advisory:
-        routes = "Routes: read, code, documents, plan, act" + (", edit" if has_document else "") + ", assignment"
+        routes = "Routes: read, code, documents, plan, act" + (", edit" if has_document else "") + "\nOne more route: assignment"
     else:
         routes = "Routes: " + ", ".join(r for r in ROUTE_ORDER if r in skill.routes)
     reads = [f"{c.id}: {c.summary} {json.dumps(_compact_schema(c.input_model.model_json_schema()), separators=(',', ':'))}"

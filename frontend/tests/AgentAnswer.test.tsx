@@ -186,3 +186,12 @@ test("a list of filings has readable columns", () => {
   assert.equal(source.title, "SEC filings");
   assert.deepEqual(source.rows, [{ Company: "Intel", Filing: "8-K", Filed: "2026-10-29", "What it reports": "results", Period: "2026-10-29" }]);
 });
+
+test("a company analysis shows one line for each source it read, with the time of all its reads, and who has to decide", () => {
+  const reads = [{ capability: "query_companies", result: {} }, { capability: "query_companies", result: {} }];
+  const turn = { route: "assignment", status: "done", capability: "query_votes", result: { rows: [{ votes: 58 }] }, earlier_reads: reads, narrative: "Text.",
+    steps: [1, 2, 3].map((seconds) => ({ kind: "read", seconds })), assignment: { state: "to_approve" } } as unknown as Parameters<typeof stepsOf>[0];
+  const steps = stepsOf(turn).map((s) => [s.text, s.seconds, s.detail]);
+  assert.deepEqual(steps.filter(([text]) => text !== "Checked the figures against the data"),
+    [["Compared the companies", 3, undefined], ["Read the votes", 3, undefined], ["Waits for approval", undefined, "In the Inbox"]]);
+});

@@ -18,7 +18,9 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from arp import ask
-from arp.agent import assignment, known_questions, loop, proposals, quant_loop, turn_run
+from arp.agent import known_questions, loop, proposals, quant_loop, turn_run
+from arp.agent.assignment import Assignment
+from arp.agent.assignment import resolve as resolve_assignment
 from arp.agent.explorations import ExplorationStore, NotDone, plan_context, write_miniapp
 from arp.agent.read_args import ReadArgError, stored_portfolios, stored_themes
 from arp.agent.router import JOB_ROUTES, STOPPED, TurnRouting, TurnStore, failed, system_prompt, user_prompt
@@ -421,7 +423,7 @@ class AgentTurn(BaseModel):
     steps: list[TurnStep] = []  # empty on turns stored before 2026-12-23
     choice: NameChoice | None = None
     proposal: proposals.ChangeProposal | None = None  # an `act` turn: the change ARP prepared
-    assignment: assignment.Assignment | None = None  # a finished `assignment` turn: what it was about and who decided on it
+    assignment: Assignment | None = None  # a finished `assignment` turn: what it was about and who decided on it
 
 
 class LazyLLM:
@@ -628,7 +630,7 @@ async def _queue_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill 
     work = None
     if routing.route == "assignment":
         try:
-            work = await run_in_threadpool(assignment.resolve, routing.args or {})
+            work = await run_in_threadpool(resolve_assignment, routing.args or {})
         except ReadArgError as exc:  # which company is meant: asked before anything starts
             turn = _new_turn(req, routing, skill, failed(str(exc)) | {"choice": exc.choice})
             await run_in_threadpool(turns.add, turn, principal.user_id, context)
@@ -712,7 +714,8 @@ async def _wait_for_job_turn(turn_id: str, turns: TurnStore, user_id: str, route
         await asyncio.sleep(STREAM_POLL_SECONDS)
         ticks += 1
         if ticks % 2 == 0:
-            yield _sse("status", {"stage": "executing", "route": route, "label": label})
+            read = (current.get("steps") or [{}])[-1].get("capability")  # an assignment stores its steps while it runs
+            yield _sse("status", {"stage": "executing", "route": route, "label": _stage_label("read", read) if read else label})
 
 
 @router.post("/turns/stream")
@@ -876,5 +879,5 @@ class TurnExportRequest(BaseModel):
     narrative_unverified: list[float] = []
     result: Any = None
     earlier_reads: list[EarlierRead] = []
-    assignment: assignment.Assignment | None = None
+    assignment: Assignment | None = None
     allow_blocked: bool = False
