@@ -159,6 +159,117 @@
     "title": "PresentationSource",
     "type": "object"
    },
+   "ChangeProposal": {
+    "description": "A prepared change as the turn stores it. `action_id` and `state` are set once the person sent it for approval.",
+    "properties": {
+     "action_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Action Id"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/ChangeRow"
+      },
+      "title": "Changes",
+      "type": "array"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "request": {
+      "$ref": "#/components/schemas/ActionProposal"
+     },
+     "state": {
+      "anyOf": [
+       {
+        "enum": [
+         "PENDING_APPROVAL",
+         "APPROVED",
+         "REJECTED",
+         "EXECUTED",
+         "FAILED"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "State"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "subject",
+     "changes",
+     "request"
+    ],
+    "title": "ChangeProposal",
+    "type": "object"
+   },
+   "ChangeRow": {
+    "properties": {
+     "after": {
+      "title": "After",
+      "type": "string"
+     },
+     "before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Before"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "after"
+    ],
+    "title": "ChangeRow",
+    "type": "object"
+   },
    "Button": {
     "properties": {
      "label": {
@@ -1110,6 +1221,16 @@
       ],
       "title": "Capability"
      },
+     "choice": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NameChoice"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "desk_chat_id": {
       "anyOf": [
        {
@@ -1192,6 +1313,16 @@
       ],
       "title": "Plan Id"
      },
+     "proposal": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ChangeProposal"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "question": {
       "title": "Question",
       "type": "string"
@@ -1220,7 +1351,8 @@
        "code",
        "documents",
        "plan",
-       "edit"
+       "edit",
+       "act"
       ],
       "title": "Route",
       "type": "string"
@@ -1830,6 +1962,28 @@
      "href"
     ],
     "title": "InboxRow",
+    "type": "object"
+   },
+   "NameChoice": {
+    "description": "A name in the question that stands for several companies, portfolios or themes: the person picks one.",
+    "properties": {
+     "names": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Names",
+      "type": "array"
+     },
+     "typed": {
+      "title": "Typed",
+      "type": "string"
+     }
+    },
+    "required": [
+     "typed",
+     "names"
+    ],
+    "title": "NameChoice",
     "type": "object"
    },
    "SkillOut": {
@@ -5464,6 +5618,31 @@
      "name"
     ],
     "title": "NameIn",
+    "type": "object"
+   },
+   "ReportedTariffs": {
+    "properties": {
+     "cash": {
+      "description": "Tariffs paid and refunds of them, as sentences.",
+      "items": {
+       "$ref": "#/components/schemas/RiskMeasure"
+      },
+      "title": "Cash",
+      "type": "array"
+     },
+     "costs": {
+      "items": {
+       "$ref": "#/components/schemas/TariffCost"
+      },
+      "title": "Costs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "costs",
+     "cash"
+    ],
+    "title": "ReportedTariffs",
     "type": "object"
    },
    "RiskEffect": {
@@ -17110,9 +17289,9 @@
       "anyOf": [
        {
         "enum": [
-         "low",
+         "high",
          "medium",
-         "high"
+         "low"
         ],
         "type": "string"
        },
@@ -26346,9 +26525,9 @@
       "anyOf": [
        {
         "enum": [
-         "low",
+         "high",
          "medium",
-         "high"
+         "low"
         ],
         "type": "string"
        },
@@ -47270,6 +47449,240 @@
     "title": "Similarity",
     "type": "object"
    },
+   "TariffCost": {
+    "description": "The stated cost beside the last reported year; the shares are fractions.",
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "integer"
+     },
+     "income_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of the operating income before the cost; null with a loss or without the figure.",
+      "title": "Income Share"
+     },
+     "operating_income": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "USD m, after the cost.",
+      "title": "Operating Income"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "revenue_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "How much higher prices would have to be to cover it.",
+      "title": "Revenue Share"
+     },
+     "usd_m": {
+      "title": "Usd M",
+      "type": "number"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "company",
+     "usd_m",
+     "quote",
+     "year",
+     "revenue_share",
+     "income_share",
+     "operating_income"
+    ],
+    "title": "TariffCost",
+    "type": "object"
+   },
+   "RiskNamer": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "sector",
+     "url",
+     "quote"
+    ],
+    "title": "RiskNamer",
+    "type": "object"
+   },
+   "RiskNamers": {
+    "properties": {
+     "collected": {
+      "title": "Collected",
+      "type": "integer"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/RiskNamer"
+      },
+      "title": "Companies",
+      "type": "array"
+     }
+    },
+    "required": [
+     "collected",
+     "companies"
+    ],
+    "title": "RiskNamers",
+    "type": "object"
+   },
+   "ThemeCompanyRisk": {
+    "properties": {
+     "heading": {
+      "title": "Heading",
+      "type": "string"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "measure": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the company says it does about it, as far as the rule found it.",
+      "title": "Measure"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "named_by": {
+      "title": "Named By",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "heading",
+     "named_by",
+     "measure"
+    ],
+    "title": "ThemeCompanyRisk",
+    "type": "object"
+   },
+   "ThemeCompanyRisks": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "risks": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeCompanyRisk"
+      },
+      "title": "Risks",
+      "type": "array"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "sector",
+     "url",
+     "risks"
+    ],
+    "title": "ThemeCompanyRisks",
+    "type": "object"
+   },
+   "ThemeRisks": {
+    "properties": {
+     "collected": {
+      "description": "Companies in the whole collection.",
+      "title": "Collected",
+      "type": "integer"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeCompanyRisks"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "without_report": {
+      "description": "Companies of the theme that are not in the collection.",
+      "title": "Without Report",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "collected",
+     "companies",
+     "without_report"
+    ],
+    "title": "ThemeRisks",
+    "type": "object"
+   },
    "CompanyRiskValue": {
     "properties": {
      "after": {
@@ -51193,9 +51606,9 @@
       "anyOf": [
        {
         "enum": [
-         "low",
+         "high",
          "medium",
-         "high"
+         "low"
         ],
         "type": "string"
        },
@@ -51283,9 +51696,9 @@
       "anyOf": [
        {
         "enum": [
-         "low",
+         "high",
          "medium",
-         "high"
+         "low"
         ],
         "type": "string"
        },
@@ -65446,6 +65859,7 @@
     "enum": [
      "propose_fact_correction",
      "propose_engagement_commitment",
+     "propose_engagement_change",
      "propose_taxonomy_edit",
      "propose_review_resolution",
      "propose_alert_acknowledgement"
@@ -65691,6 +66105,490 @@
     ],
     "title": "ActionStatus",
     "type": "string"
+   },
+   "ColumnInfo": {
+    "properties": {
+     "companies_with_value": {
+      "title": "Companies With Value",
+      "type": "integer"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "median": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Median"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "key",
+     "unit",
+     "companies_with_value",
+     "median",
+     "total"
+    ],
+    "title": "ColumnInfo",
+    "type": "object"
+   },
+   "CompanyColumn": {
+    "properties": {
+     "above": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Keep values greater than this, in ones: 50 billion is 50000000000; 20 percent is 20.",
+      "title": "Above"
+     },
+     "below": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Keep values less than this, in ones.",
+      "title": "Below"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The currency the question names for the bound, as an ISO code, else leave out.",
+      "title": "Currency"
+     },
+     "divided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Divided By"
+     },
+     "growth_years": {
+      "anyOf": [
+       {
+        "maximum": 10.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Growth Years"
+     },
+     "max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Keep values of at most this, in ones.",
+      "title": "Max"
+     },
+     "metric": {
+      "minLength": 1,
+      "title": "Metric",
+      "type": "string"
+     },
+     "min": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Keep values of at least this, in ones.",
+      "title": "Min"
+     }
+    },
+    "required": [
+     "metric"
+    ],
+    "title": "CompanyColumn",
+    "type": "object"
+   },
+   "CompanyGroup": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "median": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Median"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     }
+    },
+    "required": [
+     "key",
+     "companies",
+     "median",
+     "total"
+    ],
+    "title": "CompanyGroup",
+    "type": "object"
+   },
+   "OtherYear": {
+    "description": "A year that ends in January to May has two names: Home Depot calls the one to February 2025 its fiscal 2024.",
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company",
+     "value",
+     "unit",
+     "period_end"
+    ],
+    "title": "OtherYear",
+    "type": "object"
+   },
+   "QueryCompaniesRequest": {
+    "properties": {
+     "columns": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyColumn"
+      },
+      "maxItems": 6,
+      "minItems": 1,
+      "title": "Columns",
+      "type": "array"
+     },
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "countries": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Countries"
+     },
+     "fiscal_year": {
+      "anyOf": [
+       {
+        "maximum": 2100.0,
+        "minimum": 1990.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fiscal Year"
+     },
+     "group_by": {
+      "anyOf": [
+       {
+        "enum": [
+         "sector",
+         "country"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group By"
+     },
+     "limit": {
+      "default": 10,
+      "maximum": 200.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "order": {
+      "default": "desc",
+      "enum": [
+       "desc",
+       "asc"
+      ],
+      "title": "Order",
+      "type": "string"
+     },
+     "portfolio_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolio Ids"
+     },
+     "sectors": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sectors"
+     },
+     "sort_column": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Sort Column",
+      "type": "integer"
+     },
+     "trust_floor": {
+      "default": "accepted",
+      "enum": [
+       "published",
+       "accepted",
+       "include_unreviewed",
+       "include_proxies",
+       "include_simulated"
+      ],
+      "title": "Trust Floor",
+      "type": "string"
+     }
+    },
+    "required": [
+     "columns"
+    ],
+    "title": "QueryCompaniesRequest",
+    "type": "object"
+   },
+   "QueryCompaniesResponse": {
+    "properties": {
+     "also_that_year": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/OtherYear"
+      },
+      "title": "Also That Year",
+      "type": "array"
+     },
+     "columns": {
+      "items": {
+       "$ref": "#/components/schemas/ColumnInfo"
+      },
+      "title": "Columns",
+      "type": "array"
+     },
+     "companies_in_scope": {
+      "title": "Companies In Scope",
+      "type": "integer"
+     },
+     "companies_matching": {
+      "title": "Companies Matching",
+      "type": "integer"
+     },
+     "companies_with_value": {
+      "title": "Companies With Value",
+      "type": "integer"
+     },
+     "companies_without_value": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Companies Without Value",
+      "type": "array"
+     },
+     "grouped_by": {
+      "anyOf": [
+       {
+        "enum": [
+         "sector",
+         "country"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grouped By"
+     },
+     "groups": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/CompanyGroup"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Groups"
+     },
+     "notes": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "other_units": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "default": {},
+      "title": "Other Units",
+      "type": "object"
+     },
+     "portfolio_names": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Portfolio Names",
+      "type": "array"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "rows": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "sorted_by": {
+      "default": "",
+      "title": "Sorted By",
+      "type": "string"
+     }
+    },
+    "required": [
+     "columns",
+     "rows",
+     "companies_in_scope",
+     "companies_matching",
+     "companies_with_value",
+     "provenance"
+    ],
+    "title": "QueryCompaniesResponse",
+    "type": "object"
    },
    "AggregationPolicy": {
     "enum": [
@@ -70043,6 +70941,35 @@
     "title": "VoteScopeCompany",
     "type": "object"
    },
+   "VoteSubject": {
+    "description": "The items of one subject at one company.",
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "integer"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company",
+     "subject",
+     "items",
+     "against_management"
+    ],
+    "title": "VoteSubject",
+    "type": "object"
+   },
    "VoteSummary": {
     "properties": {
      "abstain_count": {
@@ -70097,6 +71024,14 @@
       "title": "By Company",
       "type": "object"
      },
+     "by_subject": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/VoteSubject"
+      },
+      "title": "By Subject",
+      "type": "array"
+     },
      "by_year": {
       "additionalProperties": {
        "additionalProperties": true,
@@ -70106,10 +71041,32 @@
       "title": "By Year",
       "type": "object"
      },
+     "first_meeting": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Meeting"
+     },
      "for_count": {
       "default": 0,
       "title": "For Count",
       "type": "integer"
+     },
+     "last_meeting": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Meeting"
      },
      "linked_to_engagement_count": {
       "default": 0,
@@ -70119,6 +71076,11 @@
      "meetings_count": {
       "default": 0,
       "title": "Meetings Count",
+      "type": "integer"
+     },
+     "not_governance_count": {
+      "default": 0,
+      "title": "Not Governance Count",
       "type": "integer"
      },
      "notable": {
@@ -90469,6 +91431,49 @@
     ]
    }
   },
+  "/api/agent/turns/{turn_id}/propose": {
+   "post": {
+    "description": "The asker sends the change an `act` turn prepared for approval, exactly as the turn shows it; once per turn.",
+    "operationId": "propose_turn_change_api_agent_turns__turn_id__propose_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "turn_id",
+      "required": true,
+      "schema": {
+       "title": "Turn Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentTurn"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Turn Change",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
   "/api/agent/turns/{turn_id}/stop": {
    "post": {
     "description": "The asker stops a turn that runs as a job: it ends `failed` with the error `stopped`, and its job's outcome is dropped.",
@@ -98994,6 +99999,56 @@
     ]
    }
   },
+  "/api/company-risks/namers": {
+   "get": {
+    "description": "The companies whose risk section holds one of the words, each with the sentence.",
+    "operationId": "get_namers_api_company_risks_namers_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "word",
+      "required": true,
+      "schema": {
+       "items": {
+        "maxLength": 200,
+        "minLength": 2,
+        "type": "string"
+       },
+       "maxItems": 40,
+       "minItems": 1,
+       "title": "Word",
+       "type": "array"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiskNamers"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Namers",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
   "/api/company-risks/names/{key}": {
    "put": {
     "operationId": "rename_api_company_risks_names__key__put",
@@ -99415,6 +100470,70 @@
      }
     },
     "summary": "Decide Thesis",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/tariffs/reported": {
+   "get": {
+    "description": "What the companies state themselves, beside their last reported year.",
+    "operationId": "get_reported_tariffs_api_company_risks_tariffs_reported_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReportedTariffs"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Reported Tariffs",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/themes/{taxonomy_id}": {
+   "get": {
+    "operationId": "get_theme_risks_api_company_risks_themes__taxonomy_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeRisks"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Theme Risks",
     "tags": [
      "company-risks"
     ]
@@ -115065,6 +116184,26 @@
     ]
    }
   },
+  "/api/mcp": {
+   "post": {
+    "description": "One JSON-RPC message: `tools/list` and `tools/call` over ARP's read capabilities, as the signed-in person.",
+    "operationId": "mcp_api_mcp_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Mcp",
+    "tags": [
+     "mcp"
+    ]
+   }
+  },
   "/api/me": {
    "get": {
     "operationId": "me_api_me_get",
@@ -124023,6 +125162,48 @@
      }
     },
     "summary": "Aggregate Holdings",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/companies": {
+   "post": {
+    "description": "Rank, filter, count and compare companies by their figures; every company in scope is compared before the cut to `limit`.",
+    "operationId": "query_companies",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryCompaniesRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryCompaniesResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Companies",
     "tags": [
      "agent-semantic"
     ]

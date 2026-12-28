@@ -15,6 +15,7 @@ import { useMe } from "../lib/reviewer";
 import { errorDetail } from "../lib/themeLayers";
 import { graphUrl } from "../lib/themeGraphView";
 import { needsOther, type Me } from "../lib/reviewKeys";
+import { NamedAsRisk } from "../features/rd_lab/risks/ThemeRisks";
 import type { S } from "../types";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
@@ -58,6 +59,7 @@ export function DriverPage({ driverId }: { driverId: string }) {
           <Figures driverId={driverId} links={d.links} />
           <LinksSection driverId={driverId} links={d.links} me={me} />
           <ImpactSection driverId={driverId} />
+          <section className="drv-section"><NamedAsRisk words={d.keywords.length ? d.keywords : [d.title]} level="h2" /></section>
         </>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { LoadError } from "../../../components/LoadError";
 import { ScreenHead } from "../../../components/ScreenHead";
 import { Select } from "../../../components/ui/Select";
@@ -15,7 +16,8 @@ export function Collection() {
   const { data: work, error, isError } = useWork();
   const overview = useOverview(Boolean(work?.collection)).data;
   const { canEdit } = useRights();
-  const [again, setAgain] = useState(false);
+  const wanted = new URLSearchParams(useLocation().search).get("theme") ?? ""; // a theme page asks for the risks of its companies
+  const [again, setAgain] = useState(wanted !== "");
   if (!work) return <div className="tb-page"><ScreenHead title="Collection" />{isError ? <LoadError what="The collection" error={error} /> : <Loading />}</div>;
   const running = work.run?.state === "running";
   const open = Object.entries(work.open_theses);
@@ -29,7 +31,7 @@ export function Collection() {
           <strong>Collected and sorted. Now it is your turn.</strong><br />Look at the risks first, then open the one that matters to you.
         </Note>
       )}
-      {!running && canEdit && (!work.collection || again) && <Start work={work} onStarted={() => setAgain(false)} />}
+      {!running && canEdit && (!work.collection || again) && <Start work={work} wanted={wanted} onStarted={() => setAgain(false)} />}
       <section className="tb-section">
         <div className="tb-section-head">
           <h2>{work.collection || running ? "Steps" : "What happens then"}</h2>
@@ -45,11 +47,11 @@ export function Collection() {
 const scopeName = (scope: Scope, work: Work) =>
   scope.kind === "all" ? "All companies" : scope.kind === "sector" ? scope.value : `Theme: ${work.themes.find((t) => t.value === scope.value)?.name ?? scope.value}`;
 
-function Start({ work, onStarted }: { work: Work; onStarted: () => void }) {
+function Start({ work, wanted, onStarted }: { work: Work; wanted: string; onStarted: () => void }) {
   const themes = work.themes.filter((t) => t.companies > 0);
-  const [kind, setKind] = useState<Scope["kind"]>("all");
+  const [kind, setKind] = useState<Scope["kind"]>(themes.some((t) => t.value === wanted) ? "theme" : "all");
   const [sector, setSector] = useState(work.sectors[0]?.value ?? "");
-  const [theme, setTheme] = useState(themes[0]?.value ?? "");
+  const [theme, setTheme] = useState((themes.find((t) => t.value === wanted) ?? themes[0])?.value ?? "");
   const start = useRiskAction(collect, [], onStarted);
   const kinds: [Scope["kind"], string, string, boolean][] = [
     ["all", "All companies", `${number(work.companies)} with a US annual report in the Data Hub`, true],
@@ -71,6 +73,7 @@ function Start({ work, onStarted }: { work: Work; onStarted: () => void }) {
         {kind === "theme" && <Select name="Theme" value={theme} onChange={setTheme} options={themes.map((t) => ({ value: t.value, label: `${t.name} (${t.companies})` }))} />}
         <button type="button" disabled={start.isPending} aria-busy={start.isPending} onClick={() => start.mutate({ kind, value })}>Start collection</button>
       </div>
+      {work.collection && <p className="muted">The new collection replaces the one you see now: {scopeName(work.scope, work)}.</p>}
       <Failure of={start.error} />
     </section>
   );

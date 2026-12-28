@@ -4,6 +4,7 @@ import { ListWindow, Loading } from "../../../pages/theme-builder/parts";
 import { useEffectOf, type Effect, type Shock } from "./api";
 import { median, number, type Risks } from "./model";
 import { Seg, companyHref, tip } from "./parts";
+import { ReportedTariffs, TARIFFS } from "./ReportedTariffs";
 import type { RiskProps } from "./RiskPage";
 
 type On = "operating_income_share" | "value_share";
@@ -15,8 +16,20 @@ const RESTS_ON = [["Figures of the last fiscal year", "SEC"], ["Costs that move 
 const change = (share: number | null) => (share === null ? "–" : share < -1 ? "over −100%" : `${number(share * 100, 1)}%`);
 const NONE: Shock = { volume: 0, price: 0, costs: 0, capex: 0, interest: 0, wacc: 0 };
 
+/** What the risk does to the figures. For tariffs also what the companies state themselves. */
+export function RiskModel(props: RiskProps) {
+  const [show, setShow] = useState<"same" | "reported">("same");
+  if (props.risks.categories[props.at].key !== TARIFFS) return <SameChange {...props} />;
+  return (
+    <>
+      <div className="cr-controls"><Seg label="Show" options={[["same", "Same change for all"], ["reported", "What companies report"]]} value={show} onChange={setShow} /></div>
+      {show === "same" ? <SameChange {...props} /> : <ReportedTariffs risks={props.risks} />}
+    </>
+  );
+}
+
 /** The same change for every company that names the risk. */
-export function RiskModel({ risks, at }: RiskProps) {
+function SameChange({ risks, at }: RiskProps) {
   const { key, line } = risks.categories[at];
   const [shock, setShock] = useState<Shock | null>(null);
   const { data, isError, error } = useEffectOf(key, shock);

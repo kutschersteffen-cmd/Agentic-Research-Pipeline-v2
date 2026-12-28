@@ -21,6 +21,7 @@ SINGLE_READ = (1, 4.0, 0.002)
 BUDGETS: dict[str, tuple[int, float, float] | None] = {
     "single_read": SINGLE_READ, "stewardship": SINGLE_READ, "documents": SINGLE_READ, "plan": SINGLE_READ,
     "edit": SINGLE_READ, "name": SINGLE_READ, "vote_summary": (2, 20.0, 0.02), "multi_read": (4, 45.0, 0.05), "code": None,
+    "known": (0, 1.0, 0.0),  # answered without a model (spec agent-layer-parity)
 }
 
 

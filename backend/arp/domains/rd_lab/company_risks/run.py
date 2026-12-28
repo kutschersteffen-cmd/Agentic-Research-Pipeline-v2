@@ -15,7 +15,7 @@ from arp.core.errors import ClientInputError
 from arp.db.postgres_models import CompanyThemeExposureModel
 from arp.db.session import transaction
 from arp.domains.data_hub import public as data_hub
-from arp.domains.rd_lab.company_risks import build, theses
+from arp.domains.rd_lab.company_risks import build, tariffs, theses
 from arp.domains.rd_lab.company_risks.categories import BY_KEY, LOSSES
 from arp.domains.rd_lab.company_risks.contents import RiskRun, RiskScope, RisksWork, RiskTheses, RiskYears
 from arp.domains.rd_lab.company_risks.mapping import Mapping
@@ -127,7 +127,8 @@ def _collect(dsn: str, scope: RiskScope) -> None:
     store.reached("run", "sort")
     mapped = Mapping(said.texts).apply(said.texts)
     store.reached("run", "compare")
-    found = build.collect(reports, said, mapped, _in_scope(dsn, scope, reports), with_losses=store.decisions().losses == "added")
+    found = build.collect(reports, said, mapped, _in_scope(dsn, scope, reports), with_losses=store.decisions().losses == "added",
+                          on_tariffs=data_hub.sections_saying(dsn, tariffs.WORD))
     store.finish(scope, found)
 
 
@@ -201,11 +202,15 @@ def _reports(dsn: str, *, texts: bool = True) -> list[data_hub.ReportSection]:
 
 def _in_scope(dsn: str, scope: RiskScope, reports: list[data_hub.ReportSection]) -> set[str]:
     if scope.kind == "theme":
-        with transaction(dsn) as session:
-            chosen = {str(c) for c in session.scalars(
-                select(_EXPOSURE.company_id).where(_EXPOSURE.taxonomy_id == scope.value, _EXPOSURE.verdict == "include"))}
-        return {r.company_id for r in reports} & chosen
+        return {r.company_id for r in reports} & theme_companies(dsn, scope.value)
     return {r.company_id for r in reports if scope.kind == "all" or r.sector == scope.value}
+
+
+def theme_companies(dsn: str, theme: str) -> set[str]:
+    """The companies that belong to a theme."""
+    with transaction(dsn) as session:
+        return {str(c) for c in session.scalars(
+            select(_EXPOSURE.company_id).where(_EXPOSURE.taxonomy_id == theme, _EXPOSURE.verdict == "include"))}
 
 
 # When the job is lost

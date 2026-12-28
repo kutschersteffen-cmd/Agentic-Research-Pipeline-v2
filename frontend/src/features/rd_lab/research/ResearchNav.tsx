@@ -1,37 +1,36 @@
 import { useLocation } from "react-router-dom";
-import { PaneIcon } from "../../../components/Icon";
+import { PaneGroup, PaneRow } from "../../../components/workbench/PaneRows";
 import { useFolder, useFolders } from "./api";
-import { STEPS, currentStep, folderHref, isStep, needYou, stepDot, watchDot } from "./words";
+import { STEPS, currentStep, folderHref, folderState, isStep, needYou, stepDot, watchDot } from "./words";
 
-/** The Research part of Theme Lab's left pane: the link with how many questions wait for a person, and the steps of the open question. */
-export function ResearchNav() {
+function useOpenFolder() {
   const [, tab, id, step] = useLocation().pathname.split("/").map(decodeURIComponent);
-  const open = tab === "research" && id && id !== "new" ? id : null;
-  const folders = useFolders();
+  return { here: tab === "research", open: tab === "research" && id && id !== "new" ? id : null, step };
+}
+
+/** Research in Theme Lab's left pane, with how many questions wait for a person. */
+export function ResearchNav() {
+  const { here, open } = useOpenFolder();
+  const { data } = useFolders();
+  const folders = Array.isArray(data) ? data : [];
+  const waiting = needYou(folders);
+  const running = folders.filter((f) => folderState(f).tone === "run").length;
+  return <PaneRow name="Research" to="#/research" current={here && (open ? "true" : "page")} count={waiting || null} state={{ waiting, running }} />;
+}
+
+/** The steps of the open question, as the level under Research. A step the work has not reached has no link. */
+export function ResearchSteps() {
+  const { open, step } = useOpenFolder();
   const folder = useFolder(open).data;
-  const waiting = needYou(Array.isArray(folders.data) ? folders.data : []);
-  const shown = folder && (isStep(step) || step === "watch" ? step : currentStep(folder));
+  if (!folder) return null;
+  const shown = isStep(step) || step === "watch" ? step : currentStep(folder);
   return (
-    <>
-      <a href="#/research" aria-current={tab !== "research" ? undefined : open ? true : "page"}>
-        <PaneIcon page="Research" />Research
-        {waiting > 0 && <><span className="tb-waiting" aria-hidden="true">{waiting}</span><span className="visually-hidden">, {waiting} need you</span></>}
-      </a>
-      {folder && (
-        <>
-          <h3 className="rs-nav-title" title={folder.title}>{folder.title}</h3>
-          {[...STEPS, ["watch", "Watch"] as const].map(([id_, name], i) => {
-            const [dot, says] = id_ === "watch" ? watchDot(folder) : stepDot(folder, id_);
-            return (
-              <a key={id_} href={folderHref(folder.folder_id, id_)} aria-current={id_ === shown ? "page" : undefined}>
-                <span className="tb-dot" data-state={dot} aria-hidden="true" />{name}
-                <span className="visually-hidden">, {says}</span>
-                <span className="rs-nav-number" aria-hidden="true">{i + 1}</span>
-              </a>
-            );
-          })}
-        </>
-      )}
-    </>
+    <PaneGroup title={folder.title} sub>
+      {[...STEPS, ["watch", "Watch"] as const].map(([id, name]) => {
+        const [dot, says] = id === "watch" ? watchDot(folder) : stepDot(folder, id);
+        const reached = says !== "not started" || id === shown || id === folder.next_step;
+        return <PaneRow key={id} name={name} to={reached ? folderHref(folder.folder_id, id) : null} icon={false} count={dot === "warn" || dot === "fail" ? 1 : null} current={id === shown && "page"} />;
+      })}
+    </PaneGroup>
   );
 }

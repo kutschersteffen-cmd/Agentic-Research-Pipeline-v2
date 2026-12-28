@@ -9,7 +9,7 @@ from typing import NamedTuple
 import numpy as np
 
 from arp.domains.data_hub.public import ReportSection
-from arp.domains.rd_lab.company_risks import similarity, trend, wordings
+from arp.domains.rd_lab.company_risks import similarity, tariffs, trend, wordings
 from arp.domains.rd_lab.company_risks.categories import AREAS, CATEGORIES, KEYS, LOSSES, LOSSES_WORDS
 from arp.domains.rd_lab.company_risks.contents import (
     RiskCategory,
@@ -22,6 +22,7 @@ from arp.domains.rd_lab.company_risks.contents import (
     RiskTrend,
     RiskWording,
     RiskYears,
+    TariffReports,
 )
 from arp.domains.rd_lab.company_risks.mapping import Mapped, Mapping, Text
 from arp.domains.rd_lab.company_risks.measures import measures
@@ -42,6 +43,7 @@ class Read(NamedTuple):
 class Collection(NamedTuple):
     overview: RisksOverview
     risks: dict[str, RiskDetail]
+    tariffs: TariffReports
 
 
 def read(reports: Sequence[ReportSection]) -> Read:
@@ -49,8 +51,10 @@ def read(reports: Sequence[ReportSection]) -> Read:
     return Read([i for i, _ in found], [t for _, t in found])
 
 
-def collect(reports: Sequence[ReportSection], said: Read, mapped: Mapped, keep: set[str], *, with_losses: bool) -> Collection:
-    """`keep` are the ids of the companies in scope. How similar two risks are is measured on all reports, which makes it steadier."""
+def collect(
+    reports: Sequence[ReportSection], said: Read, mapped: Mapped, keep: set[str], *, with_losses: bool, on_tariffs: Sequence[ReportSection] = (),
+) -> Collection:
+    """`keep` are the ids of the companies in scope, `on_tariffs` all sections that speak of tariffs. How similar two risks are is measured on all reports, which makes it steadier."""
     categories = _of_each(said, mapped, with_losses=with_losses)
     names = np.zeros((len(reports), len(KEYS) + 1))
     for i, found in enumerate(categories):
@@ -77,7 +81,8 @@ def collect(reports: Sequence[ReportSection], said: Read, mapped: Mapped, keep: 
     for i in rows:
         for category in categories[i]:
             per_risk[category].append(i)
-    return Collection(overview, {v.key: _detail(c, per_risk[c], said, mapped, place) for c, v in enumerate(views)})
+    return Collection(overview, {v.key: _detail(c, per_risk[c], said, mapped, place) for c, v in enumerate(views)},
+                      tariffs.reported(on_tariffs, {c.company_id: i for i, c in enumerate(companies)}))
 
 
 def _of_each(said: Read, mapped: Mapped, *, with_losses: bool) -> list[list[int]]:

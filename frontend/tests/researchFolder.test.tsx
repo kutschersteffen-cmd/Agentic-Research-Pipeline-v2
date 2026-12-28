@@ -6,7 +6,7 @@ import { HashRouter, useLocation } from "react-router-dom";
 import type { components } from "../src/api/schema.gen";
 import { edited, typedOf } from "../src/features/rd_lab/research/assumptionDraft";
 import type { CompanyCase, Contents, FolderView, Shown, Step, WatchView } from "../src/features/rd_lab/research/contents";
-import { ResearchNav } from "../src/features/rd_lab/research/ResearchNav";
+import { ResearchNav, ResearchSteps } from "../src/features/rd_lab/research/ResearchNav";
 import { ResearchPage } from "../src/features/rd_lab/research/ResearchPage";
 import { STEPS, around, folderState, num, numbers } from "../src/features/rd_lab/research/words";
 import { setMe } from "../src/lib/auth";
@@ -97,7 +97,7 @@ afterEach(() => { cleanup(); setMe(null); setLeaveGuard(null); vi.unstubAllGloba
 
 function Screens() {
   const params = useLocation().pathname.split("/").slice(2).filter(Boolean);
-  return <><nav aria-label="Theme Lab"><ResearchNav /></nav><ResearchPage params={params} /></>;
+  return <><nav aria-label="Theme Lab"><ResearchNav /><ResearchSteps /></nav><ResearchPage params={params} /></>;
 }
 function open(hash: string) {
   window.location.hash = hash;
@@ -116,7 +116,7 @@ describe("the list", () => {
     expect((await row("Third")).getByText("Stopped")).toBeTruthy();
     expect((await row("Fourth")).getByText("Complete")).toBeTruthy();
     expect(screen.getByText("4 questions, 2 need you")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Research.*2 need you/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Research 2" })).toBeTruthy();
   });
   it("offers no new question to a viewer", async () => {
     setMe({ user_id: "v", name: "V", role: "viewer", approves_own: false } as never);
@@ -303,8 +303,9 @@ describe("a folder", () => {
   });
   it("marks the steps in the left pane and an unknown folder says so", async () => {
     show(folder("sources", "to_approve"));
-    expect(await screen.findByRole("link", { name: "Sources, waits for approval" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Question, done" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Sources 1" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Question" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Findings" })).toBeNull(); // not reached
     cleanup();
     answers = { [`GET ${F}`]: [] };
     open("#/research/gone-1");
@@ -394,7 +395,7 @@ describe("the watch", () => {
     const says = (["decide", "unread", "running", "holds"] as const).map((phase) => folderState(watched(phase)));
     expect(says.map((s) => [s.text, s.needsYou])).toEqual([["Decide on the thesis", true], ["New report", true], ["Reads new reports", false], ["Watched", false]]);
     show(watched("decide"));
-    expect(await screen.findByRole("link", { name: "Watch, needs a look" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Watch 1" })).toBeTruthy();
   });
   it("takes new figures of a company and lets the agent propose the assumptions again", async () => { // after a purchase, say
     answers[`PUT ${ONE}/figures`] = folder("assumptions");

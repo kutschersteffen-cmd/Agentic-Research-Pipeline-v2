@@ -1,5 +1,5 @@
 import { useLocation } from "react-router-dom";
-import { PaneIcon } from "../../../components/Icon";
+import { PaneGroup, PaneRow } from "../../../components/workbench/PaneRows";
 import { candidateOpen, useWork, works, type Work } from "./api";
 import { HOME } from "./parts";
 
@@ -17,15 +17,14 @@ export function RisksNav() {
   const open = root === "risks" ? PAGE_OF[screen] ?? screen : null;
   const waiting = waitingIn(work);
   return (
-    <>
-      <h3>Company risks</h3>
+    <PaneGroup title="Company risks">
       {PAGES.map(([page, name]) => (
-        <a key={page} href={page ? `${HOME}/${page}` : HOME} aria-current={open === page ? (screen === page ? "page" : true) : undefined}>
-          <PaneIcon page={name} />{name}
-          {page === "" && works(work) && <span className="visually-hidden">, working</span>}
-          {page === "all" && waiting > 0 && <><span className="tb-waiting" aria-hidden="true">{waiting}</span><span className="visually-hidden">, {waiting} need you</span></>}
-        </a>
+        <PaneRow
+          key={page} name={name} to={page ? `${HOME}/${page}` : HOME} current={open === page && (screen === page ? "page" : "true")}
+          count={page === "all" ? waiting || null : null}
+          state={{ waiting: page === "all" ? waiting : 0, running: page === "" && works(work) ? 1 : 0 }}
+        />
       ))}
-    </>
+    </PaneGroup>
   );
 }

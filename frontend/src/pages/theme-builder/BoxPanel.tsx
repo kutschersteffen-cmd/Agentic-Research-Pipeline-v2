@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { typedApi, unwrap } from "../../api/typedClient";
 import { codeLines, type GraphEdge, type GraphNode } from "../../lib/themeGraphView";
+import { NamedAsRisk } from "../../features/rd_lab/risks/ThemeRisks";
 import type { S } from "../../types";
 import type { ThemeRef } from "./address";
 import { KIND_NAME, linksOf, type Link } from "./graphLayout";
@@ -52,6 +53,7 @@ export function BoxPanel({ of, node, nodes, edges, actions, error, onPick, onClo
         <p>{node.synonyms.join(", ")}</p>
         <p className="muted">ARP does not read an English report that has none of these words and no name of another box.</p>
       </>}
+      {node.kind !== "Theme" && <NamedAsRisk key={node.node_id} words={[...new Set([node.name, ...node.abbreviations, ...node.synonyms])]} />}
       {node.sources.length > 0 && <h3>{node.sources.length === 1 ? "Source" : `${node.sources.length} sources`}</h3>}
       {node.sources.map((s, i) => <SourceQuote key={`${node.node_id} ${i}`} source={s} />)}
       <p className="muted">

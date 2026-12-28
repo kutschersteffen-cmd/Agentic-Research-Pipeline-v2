@@ -20,6 +20,7 @@ const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.str
 
 let stored: AgentTurn[];
 let calls: string[];
+let sent: AgentTurn;
 /** The stream of the next question: its events so far, closed by the test. */
 let stream: { push: (chunk: string) => void; end: () => void };
 
@@ -43,6 +44,7 @@ beforeEach(() => {
       });
       return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
     }
+    if (key === "POST /api/agent/turns/u1/propose") return json(sent);
     if (key === "GET /api/agent/turn-threads/t1") return json(stored);
     if (key === "GET /api/agent/turn-threads") return json(stored.length ? [{ thread_id: "t1", title: Q, workspace: "home", updated_at: "2026-12-22T10:00:00Z", turns: stored.length, status: "done", exploration_ids: [], plan_ids: [] }] : []);
     return json([]);
@@ -152,5 +154,26 @@ describe("asking on Agent ARP", () => {
     await screen.findByText("Portfolio weight, DAX, %");
     expect((within(box()).getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Make a presentation" })).toBeNull();
+  });
+
+  it("asks again with the name the person picks when a name can mean several", async () => {
+    stored = [turn({ status: "failed", question: "What is Siemens' revenue?", error: 'Which company do you mean by "Siemens"? SIEMENS N AG, SIEMENS ENERGY', result: null, narrative: null,
+      choice: { typed: "Siemens", names: ["SIEMENS N AG", "SIEMENS ENERGY"] } })];
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "SIEMENS ENERGY" }));
+    expect(await screen.findByText("What is SIEMENS ENERGY's revenue?")).toBeTruthy();
+    expect(calls).toContain("POST /api/agent/turns/stream");
+  });
+
+  it("shows a prepared change before and after, and sends it for approval only on a click", async () => {
+    const proposal = { title: "Set the next step", subject: "RWE AG: Coal phase-out", changes: [{ label: "Next step", before: "Write a letter", after: "Call the chair" }], request: {}, action_id: null, state: null, decided_by: null, note: null };
+    stored = [turn({ route: "act", capability: null, result: null, narrative: null, proposal } as unknown as Partial<AgentTurn>)];
+    sent = turn({ route: "act", proposal: { ...proposal, action_id: "act_1", state: "PENDING_APPROVAL" } } as unknown as Partial<AgentTurn>);
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    expect((await screen.findByRole("cell", { name: "Write a letter" })).nextSibling!.textContent).toBe("Call the chair");
+    expect(calls).not.toContain("POST /api/agent/turns/u1/propose");
+    fireEvent.click(screen.getByRole("button", { name: "Send for approval" }));
+    expect((await screen.findByRole("link", { name: "Open in the Inbox" })).getAttribute("href")).toBe("#/inbox?task=action%3Aact_1");
+    expect(screen.queryByRole("button", { name: "Send for approval" })).toBeNull();
   });
 });

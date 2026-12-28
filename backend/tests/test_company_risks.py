@@ -17,9 +17,10 @@ from arp.api.auth import Principal, authorize, current_user
 from arp.api.main import app
 from arp.db.companies import resolve
 from arp.db.session import transaction
+from arp.domains.data_hub.across_companies import ReportSection
 from arp.domains.data_hub.public import last_reported_year, sec_library
 from arp.domains.data_hub.sec_sections import Section
-from arp.domains.rd_lab.company_risks import effect, run, theses, trend
+from arp.domains.rd_lab.company_risks import effect, run, tariffs, themes, theses, trend
 from arp.domains.rd_lab.company_risks.categories import CATEGORIES, KEYS
 from arp.domains.rd_lab.company_risks.contents import Figures
 from arp.domains.rd_lab.company_risks.mapping import NOWHERE, Mapped, Text, hinted
@@ -130,6 +131,64 @@ def test_a_figure_the_company_does_not_report_is_not_guessed():
     assert effect.effect(without_debt, effect.RiskShock(costs=1)).free_cash_flow == pytest.approx(-6.75)
     burning = effect.effect(ACME.model_copy(update={"free_cash_flow": -5}), effect.RiskShock(costs=1))
     assert burning.value_share is None and burning.free_cash_flow == pytest.approx(-6.75)
+
+
+# What companies report about tariffs
+
+
+def told(sentence: str, sector: str = "Industrials") -> tuple[list[float], int]:
+    found = tariffs.reported([ReportSection("a", "Alpha", sector, "1", "", f"Before it. {sentence} After it.")], {"a": 0})
+    return [c.usd_m for c in found.costs], len(found.cash)
+
+
+@pytest.mark.parametrize(("sentence", "cost"), [
+    ("In 2025, tariffs increased our cost of revenue by approximately $63.0 million.", 63),
+    ("The impact on operating income from tariffs was $3.1 billion.", 3100),
+    ("Cost of sales includes $44.9 million of tariff costs.", 44.9),
+    ("Cost of sales rose due to a $237.7 million or 228.3% increase in tariff expenses.", 237.7),
+    ("Tariffs lowered operating income by US$245 million and cash flows by US$285 million.", 245),
+])  # fmt: skip
+def test_a_stated_cost_of_tariffs_is_found(sentence, cost):
+    assert told(sentence) == ([cost], 0)
+
+
+@pytest.mark.parametrize("sentence", [
+    "We expect the impact from tariffs to be around $800 million in 2026.",  # a forecast
+    "Tariffs could cost us up to $90 million.",
+    "Tariffs increased our costs by R$90 million.",  # another currency
+    "We offset the impact of tariffs through savings and approximately $200 million of higher prices.",
+    "Margins fell due to costs related to tariffs and a $23 million impairment.",
+    "Interest charges increased by $22 million due to the tariff bonds.",
+    "Tariffs increased our costs.",
+])
+def test_an_amount_that_is_no_cost_of_tariffs_is_left_out(sentence):
+    assert told(sentence) == ([], 0)
+
+
+def test_payments_and_refunds_are_kept_apart_and_a_price_called_tariff_is_none():
+    assert told("We received tariff refunds of $91 million.") == ([], 1) == told("We paid approximately $117 million in tariffs.")
+    assert told("Tariffs had an impact of $485 million on our cash flows.") == ([], 1)
+    assert told("Tariffs increased our costs by $90 million.", "Utilities") == ([], 0)
+
+
+def test_a_cost_stands_beside_the_year_of_the_company():
+    costs = [tariffs.TariffAmount(company=i, usd_m=25, quote="q") for i in range(4)]
+    figures = {0: ACME, 1: ACME.model_copy(update={"operating_income": -5}), 2: ACME.model_copy(update={"operating_income": None})}
+    found = {c.company: c for c in tariffs.beside_figures(costs, figures)}
+    assert (found[0].revenue_share, found[0].income_share, found[0].year) == (0.025, 0.2, 2025)  # 25 of 125
+    assert [(found[i].income_share, found[i].operating_income) for i in (1, 2, 3)] == [(None, -5), (None, None), (None, None)]
+    assert found[3].revenue_share is None and found[3].year is None
+
+
+# On the pages of a theme
+
+
+def test_a_word_is_found_whole_with_its_sentence():
+    company = themes.RiskCompany(company_id="a", name="Alpha", sector="Industrials", url="", names=[], at=(0, 0))
+    sections = [ReportSection(i, i, "Industrials", "1", "", said) for i, said in (
+        ("a", "First one. We buy nickel  ore from one mine.\nLast one."), ("b", "We buy nickel ore."))]
+    assert [(c.name, c.quote) for c in themes.namers(sections, [company], ["Nickel ore"]).companies] == [("a", "We buy nickel ore from one mine.")]
+    assert themes.namers(sections, [company], ["nick", "ore from two"]).companies == []
 
 
 # Theses
@@ -266,6 +325,35 @@ def test_a_scope_keeps_only_its_companies(risks, run_store):
     assert risks.post("/collect", {"kind": "sector", "value": "Nowhere"}).status_code == 422
     assert risks.post("/collect", {"kind": "sector"}).status_code == 422
     assert len(risks.get("/overview").json()["companies"]) == 1  # the finished collection stays
+
+
+@needs_postgres
+def test_the_pages_of_a_theme_show_its_companies_and_who_names_a_word(risks, run_store):
+    assert risks.get("/themes/T").status_code == 404 == risks.get("/namers?word=tariffs").status_code  # nothing is collected yet
+    exposures.add_graph()
+    exposures.make_run(run_store)
+    outside = add_company(risks.dsn, 4, "", section((CYBER, "")))  # without a sector it is not in the collection
+    with transaction(risks.dsn) as session:
+        session.add_all(exposures.Exposure(run_id="R", taxonomy_id="T", taxonomy_version=1, node_id="n_a1_v1", activity_id="a1", verdict=verdict,
+                                           exposure_estimate="minor", company_id=i) for i, verdict in ((risks.ids[1], "include"), (risks.ids[2], "exclude"), (outside, "include")))
+    collect(risks)
+    found = risks.get("/themes/T").json()
+    assert found["collected"] == 3 and found["without_report"] == 1 and [c["name"] for c in found["companies"]] == ["Company 1"]
+    assert [(r["key"], r["named_by"], r["measure"]) for r in found["companies"][0]["risks"]] == [("fx", 1, HEDGES.strip()), ("tariffs", 2, None)]
+    namers = risks.get("/namers?word=cyberattack&word=forward%20contracts").json()
+    assert {c["name"] for c in namers["companies"]} == {"Company 1", "Company 2", "Company 3"} and namers["collected"] == 3
+    assert next(c["quote"] for c in namers["companies"] if c["name"] == "Company 1") == HEDGES.strip()
+    assert risks.get("/namers?word=attack").json()["companies"] == [] and risks.get("/namers").status_code == 422
+
+
+@needs_postgres
+def test_reported_tariffs_come_from_the_whole_report(risks, monkeypatch):
+    sec_library.store_report(risks.dsn, "3", filing(3, 2026), [
+        Section("risk_factors", "found", section((CYBER, ""))), Section("management_discussion", "found", "Tariffs increased our costs by $20 million in 2025.")])
+    monkeypatch.setattr("arp.api.routers.company_risks.data_hub.last_reported_year", lambda dsn, wanted: {risks.ids[1]: ACME.model_dump()})
+    collect(risks)
+    found = risks.get("/tariffs/reported").json()
+    assert [(c["company"], c["usd_m"], c["year"]) for c in found["costs"]] == [(0, 90, 2025), (2, 20, None)] and found["cash"] == []
 
 
 @needs_postgres

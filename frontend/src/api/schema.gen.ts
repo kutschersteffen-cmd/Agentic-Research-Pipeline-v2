@@ -462,6 +462,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/turns/{turn_id}/propose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose Turn Change
+         * @description The asker sends the change an `act` turn prepared for approval, exactly as the turn shows it; once per turn.
+         */
+        post: operations["propose_turn_change_api_agent_turns__turn_id__propose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/turns/{turn_id}/stop": {
         parameters: {
             query?: never;
@@ -3440,6 +3460,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/company-risks/namers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Namers
+         * @description The companies whose risk section holds one of the words, each with the sentence.
+         */
+        get: operations["get_namers_api_company_risks_namers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/company-risks/names/{key}": {
         parameters: {
             query?: never;
@@ -3562,6 +3602,43 @@ export interface paths {
          * @description `research` opens a research folder for the thesis; `watch` only keeps it.
          */
         put: operations["decide_thesis_api_company_risks_risks__key__theses__thesis_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/tariffs/reported": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Reported Tariffs
+         * @description What the companies state themselves, beside their last reported year.
+         */
+        get: operations["get_reported_tariffs_api_company_risks_tariffs_reported_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/themes/{taxonomy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Theme Risks */
+        get: operations["get_theme_risks_api_company_risks_themes__taxonomy_id__get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -9133,6 +9210,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mcp
+         * @description One JSON-RPC message: `tools/list` and `tools/call` over ARP's read capabilities, as the signed-in person.
+         */
+        post: operations["mcp_api_mcp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -12350,6 +12447,26 @@ export interface paths {
          * @description A metric over portfolio holdings under its aggregation policy, with coverage and weight accounting.
          */
         post: operations["aggregate_holdings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/semantic/query/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query Companies
+         * @description Rank, filter, count and compare companies by their figures; every company in scope is compared before the cut to `limit`.
+         */
+        post: operations["query_companies"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17771,6 +17888,36 @@ export interface components {
              */
             kind: "ask" | "exploration" | "plan";
         };
+        /**
+         * ChangeProposal
+         * @description A prepared change as the turn stores it. `action_id` and `state` are set once the person sent it for approval.
+         */
+        ChangeProposal: {
+            /** Action Id */
+            action_id?: string | null;
+            /** Changes */
+            changes: components["schemas"]["ChangeRow"][];
+            /** Decided By */
+            decided_by?: string | null;
+            /** Note */
+            note?: string | null;
+            request: components["schemas"]["ActionProposal"];
+            /** State */
+            state?: ("PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "EXECUTED" | "FAILED") | null;
+            /** Subject */
+            subject: string;
+            /** Title */
+            title: string;
+        };
+        /** ChangeRow */
+        ChangeRow: {
+            /** After */
+            after: string;
+            /** Before */
+            before?: string | null;
+            /** Label */
+            label: string;
+        };
         /** Button */
         Button: {
             /** Label */
@@ -18134,6 +18281,7 @@ export interface components {
         AgentTurn: {
             /** Capability */
             capability: string | null;
+            choice?: components["schemas"]["NameChoice"] | null;
             /** Desk Chat Id */
             desk_chat_id?: number | null;
             /** Desk Turn Id */
@@ -18156,6 +18304,7 @@ export interface components {
             narrative_unverified: number[];
             /** Plan Id */
             plan_id?: string | null;
+            proposal?: components["schemas"]["ChangeProposal"] | null;
             /** Question */
             question: string;
             /** Reason */
@@ -18168,7 +18317,7 @@ export interface components {
              * Route
              * @enum {string}
              */
-            route: "read" | "code" | "documents" | "plan" | "edit";
+            route: "read" | "code" | "documents" | "plan" | "edit" | "act";
             /** Skill */
             skill?: string | null;
             /** Standalone Question */
@@ -18367,6 +18516,16 @@ export interface components {
             seq: number | null;
             /** Title */
             title: string;
+        };
+        /**
+         * NameChoice
+         * @description A name in the question that stands for several companies, portfolios or themes: the person picks one.
+         */
+        NameChoice: {
+            /** Names */
+            names: string[];
+            /** Typed */
+            typed: string;
         };
         /** SkillOut */
         SkillOut: {
@@ -19599,6 +19758,16 @@ export interface components {
              * @description Empty brings the original name back.
              */
             name: string;
+        };
+        /** ReportedTariffs */
+        ReportedTariffs: {
+            /**
+             * Cash
+             * @description Tariffs paid and refunds of them, as sentences.
+             */
+            cash: components["schemas"]["RiskMeasure"][];
+            /** Costs */
+            costs: components["schemas"]["TariffCost"][];
         };
         /** RiskEffect */
         RiskEffect: {
@@ -23529,7 +23698,7 @@ export interface components {
             /** Against */
             against: components["schemas"]["TraceEntry"][];
             /** Confidence */
-            confidence: ("low" | "medium" | "high") | null;
+            confidence: ("high" | "medium" | "low") | null;
             /** Deadline */
             deadline: string | null;
             decision: components["schemas"]["DossierDecision"] | null;
@@ -26253,7 +26422,7 @@ export interface components {
         /** CellProposal */
         CellProposal: {
             /** Confidence */
-            confidence?: ("low" | "medium" | "high") | null;
+            confidence?: ("high" | "medium" | "low") | null;
             /** Evidence */
             evidence?: string | null;
             /**
@@ -33579,6 +33748,99 @@ export interface components {
                 number
             ][];
         };
+        /**
+         * TariffCost
+         * @description The stated cost beside the last reported year; the shares are fractions.
+         */
+        TariffCost: {
+            /** Company */
+            company: number;
+            /**
+             * Income Share
+             * @description Of the operating income before the cost; null with a loss or without the figure.
+             */
+            income_share: number | null;
+            /**
+             * Operating Income
+             * @description USD m, after the cost.
+             */
+            operating_income: number | null;
+            /** Quote */
+            quote: string;
+            /**
+             * Revenue Share
+             * @description How much higher prices would have to be to cover it.
+             */
+            revenue_share: number | null;
+            /** Usd M */
+            usd_m: number;
+            /** Year */
+            year: number | null;
+        };
+        /** RiskNamer */
+        RiskNamer: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Quote */
+            quote: string;
+            /** Sector */
+            sector: string;
+            /** Url */
+            url: string;
+        };
+        /** RiskNamers */
+        RiskNamers: {
+            /** Collected */
+            collected: number;
+            /** Companies */
+            companies: components["schemas"]["RiskNamer"][];
+        };
+        /** ThemeCompanyRisk */
+        ThemeCompanyRisk: {
+            /** Heading */
+            heading: string;
+            /** Key */
+            key: string;
+            /**
+             * Measure
+             * @description What the company says it does about it, as far as the rule found it.
+             */
+            measure: string | null;
+            /** Name */
+            name: string;
+            /** Named By */
+            named_by: number;
+        };
+        /** ThemeCompanyRisks */
+        ThemeCompanyRisks: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Risks */
+            risks: components["schemas"]["ThemeCompanyRisk"][];
+            /** Sector */
+            sector: string;
+            /** Url */
+            url: string;
+        };
+        /** ThemeRisks */
+        ThemeRisks: {
+            /**
+             * Collected
+             * @description Companies in the whole collection.
+             */
+            collected: number;
+            /** Companies */
+            companies: components["schemas"]["ThemeCompanyRisks"][];
+            /**
+             * Without Report
+             * @description Companies of the theme that are not in the collection.
+             */
+            without_report: number;
+        };
         /** CompanyRiskValue */
         CompanyRiskValue: {
             /** After */
@@ -35066,7 +35328,7 @@ export interface components {
         /** EdgeIn */
         EdgeIn: {
             /** Dependency */
-            dependency?: ("low" | "medium" | "high") | null;
+            dependency?: ("high" | "medium" | "low") | null;
             /** Effective From */
             effective_from?: string | null;
             /** Effective To */
@@ -35091,7 +35353,7 @@ export interface components {
             /** Specificity */
             specificity?: ("dedicated" | "specialised" | "multi_use" | "generic") | null;
             /** Substitutability */
-            substitutability?: ("low" | "medium" | "high") | null;
+            substitutability?: ("high" | "medium" | "low") | null;
             /** To Node Id */
             to_node_id: string;
         };
@@ -39786,7 +40048,7 @@ export interface components {
          * ActionKind
          * @enum {string}
          */
-        ActionKind: "propose_fact_correction" | "propose_engagement_commitment" | "propose_taxonomy_edit" | "propose_review_resolution" | "propose_alert_acknowledgement";
+        ActionKind: "propose_fact_correction" | "propose_engagement_commitment" | "propose_engagement_change" | "propose_taxonomy_edit" | "propose_review_resolution" | "propose_alert_acknowledgement";
         /** ActionProposal */
         ActionProposal: {
             action_kind: components["schemas"]["ActionKind"];
@@ -39856,6 +40118,169 @@ export interface components {
          * @enum {string}
          */
         ActionStatus: "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "EXECUTED" | "FAILED";
+        /** ColumnInfo */
+        ColumnInfo: {
+            /** Companies With Value */
+            companies_with_value: number;
+            /** Key */
+            key: string;
+            /** Median */
+            median: number | null;
+            /** Total */
+            total: number | null;
+            /** Unit */
+            unit: string | null;
+        };
+        /** CompanyColumn */
+        CompanyColumn: {
+            /**
+             * Above
+             * @description Keep values greater than this, in ones: 50 billion is 50000000000; 20 percent is 20.
+             */
+            above?: number | null;
+            /**
+             * Below
+             * @description Keep values less than this, in ones.
+             */
+            below?: number | null;
+            /**
+             * Currency
+             * @description The currency the question names for the bound, as an ISO code, else leave out.
+             */
+            currency?: string | null;
+            /** Divided By */
+            divided_by?: string | null;
+            /** Growth Years */
+            growth_years?: number | null;
+            /**
+             * Max
+             * @description Keep values of at most this, in ones.
+             */
+            max?: number | null;
+            /** Metric */
+            metric: string;
+            /**
+             * Min
+             * @description Keep values of at least this, in ones.
+             */
+            min?: number | null;
+        };
+        /** CompanyGroup */
+        CompanyGroup: {
+            /** Companies */
+            companies: number;
+            /** Key */
+            key: string;
+            /** Median */
+            median: number | null;
+            /** Total */
+            total: number | null;
+        };
+        /**
+         * OtherYear
+         * @description A year that ends in January to May has two names: Home Depot calls the one to February 2025 its fiscal 2024.
+         */
+        OtherYear: {
+            /** Company */
+            company: string;
+            /** Period End */
+            period_end: string;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number;
+        };
+        /** QueryCompaniesRequest */
+        QueryCompaniesRequest: {
+            /** Columns */
+            columns: components["schemas"]["CompanyColumn"][];
+            /** Company Ids */
+            company_ids?: string[] | null;
+            /** Countries */
+            countries?: string[] | null;
+            /** Fiscal Year */
+            fiscal_year?: number | null;
+            /** Group By */
+            group_by?: ("sector" | "country") | null;
+            /**
+             * Limit
+             * @default 10
+             */
+            limit: number;
+            /**
+             * Order
+             * @default desc
+             * @enum {string}
+             */
+            order: "desc" | "asc";
+            /** Portfolio Ids */
+            portfolio_ids?: string[] | null;
+            /** Sectors */
+            sectors?: string[] | null;
+            /**
+             * Sort Column
+             * @default 0
+             */
+            sort_column: number;
+            /**
+             * Trust Floor
+             * @default accepted
+             * @enum {string}
+             */
+            trust_floor: "published" | "accepted" | "include_unreviewed" | "include_proxies" | "include_simulated";
+        };
+        /** QueryCompaniesResponse */
+        QueryCompaniesResponse: {
+            /**
+             * Also That Year
+             * @default []
+             */
+            also_that_year: components["schemas"]["OtherYear"][];
+            /** Columns */
+            columns: components["schemas"]["ColumnInfo"][];
+            /** Companies In Scope */
+            companies_in_scope: number;
+            /** Companies Matching */
+            companies_matching: number;
+            /** Companies With Value */
+            companies_with_value: number;
+            /**
+             * Companies Without Value
+             * @default []
+             */
+            companies_without_value: string[];
+            /** Grouped By */
+            grouped_by?: ("sector" | "country") | null;
+            /** Groups */
+            groups?: components["schemas"]["CompanyGroup"][] | null;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /**
+             * Other Units
+             * @default {}
+             */
+            other_units: {
+                [key: string]: string;
+            };
+            /**
+             * Portfolio Names
+             * @default []
+             */
+            portfolio_names: string[];
+            provenance: components["schemas"]["ProvenanceEnvelope"];
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Sorted By
+             * @default
+             */
+            sorted_by: string;
+        };
         /**
          * AggregationPolicy
          * @enum {string}
@@ -41412,6 +41837,20 @@ export interface components {
             /** Query */
             query: string;
         };
+        /**
+         * VoteSubject
+         * @description The items of one subject at one company.
+         */
+        VoteSubject: {
+            /** Against Management */
+            against_management: number;
+            /** Company */
+            company: string;
+            /** Items */
+            items: number;
+            /** Subject */
+            subject: string;
+        };
         /** VoteSummary */
         VoteSummary: {
             /**
@@ -41463,6 +41902,11 @@ export interface components {
                 [key: string]: number;
             };
             /**
+             * By Subject
+             * @default []
+             */
+            by_subject: components["schemas"]["VoteSubject"][];
+            /**
              * By Year
              * @default {}
              */
@@ -41471,11 +41915,15 @@ export interface components {
                     [key: string]: unknown;
                 };
             };
+            /** First Meeting */
+            first_meeting?: string | null;
             /**
              * For Count
              * @default 0
              */
             for_count: number;
+            /** Last Meeting */
+            last_meeting?: string | null;
             /**
              * Linked To Engagement Count
              * @default 0
@@ -41486,6 +41934,11 @@ export interface components {
              * @default 0
              */
             meetings_count: number;
+            /**
+             * Not Governance Count
+             * @default 0
+             */
+            not_governance_count: number;
             /**
              * Notable
              * @default []
@@ -49714,6 +50167,37 @@ export interface operations {
             };
         };
     };
+    propose_turn_change_api_agent_turns__turn_id__propose_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTurn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     stop_agent_turn_api_agent_turns__turn_id__stop_post: {
         parameters: {
             query?: never;
@@ -55221,6 +55705,37 @@ export interface operations {
             };
         };
     };
+    get_namers_api_company_risks_namers_get: {
+        parameters: {
+            query: {
+                word: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskNamers"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rename_api_company_risks_names__key__put: {
         parameters: {
             query?: never;
@@ -55462,6 +55977,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskTheses"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reported_tariffs_api_company_risks_tariffs_reported_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportedTariffs"];
+                };
+            };
+        };
+    };
+    get_theme_risks_api_company_risks_themes__taxonomy_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeRisks"];
                 };
             };
             /** @description Validation Error */
@@ -65942,6 +66508,26 @@ export interface operations {
             };
         };
     };
+    mcp_api_mcp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     me_api_me_get: {
         parameters: {
             query?: never;
@@ -71956,6 +72542,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AggregateHoldingsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_companies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueryCompaniesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryCompaniesResponse"];
                 };
             };
             /** @description Validation Error */

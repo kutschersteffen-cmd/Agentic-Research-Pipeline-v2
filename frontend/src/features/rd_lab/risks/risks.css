@@ -10,6 +10,8 @@
 .tb-page button.link-button { min-height: 0; height: auto; padding: 0; border: 0; background: none; color: var(--arp-teal); font: inherit; text-align: left; white-space: normal; }
 .tb-page button.link-button:hover:not(:disabled) { background: none; filter: none; text-decoration: underline; }
 .cr-w-who { width: 90px; }
+.cr-w-lost { width: 170px; }
+.tb-table tr.cr-top > td { vertical-align: top; }
 .cr-w-group, .cr-w-company { width: 240px; }
 .cr-group th { padding-top: 16px; color: var(--arp-ink2); font-weight: 500; }
 .tb-table .cr-group th { position: static; }
@@ -104,6 +106,9 @@
 .cr-halves > section { min-width: 0; }
 .cr-halves h2:not(:first-child) { margin-top: 24px; }
 .cr-quotes { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.cr-low { max-height: 300px; }
+.cr-plain { margin: 0; padding: 0; list-style: none; }
+.cr-plain li + li { margin-top: 8px; }
 .cr-quotes li { padding: 10px 0; border-bottom: 1px solid var(--arp-line); }
 .cr-quotes p { margin: 2px 0 0; }
 .cr-quotes blockquote { max-width: 76ch; margin: 6px 0; padding: 8px 12px; border-radius: var(--r-sm); background: var(--arp-paper, var(--arp-card)); color: var(--arp-paper-ink, var(--arp-ink)); font: 400 15px/1.5 var(--font-serif, Georgia, serif); }
@@ -170,6 +175,6 @@
   .cr-heat th:first-child { min-width: 120px; max-width: 120px; }
   .cr-heat td a { line-height: 36px; }
   .cr-facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .cr-w-group, .cr-w-company { width: auto; }
+  .cr-w-group, .cr-w-company, .cr-w-lost { width: auto; }
   .cr-w-who { width: 48px; }
 }

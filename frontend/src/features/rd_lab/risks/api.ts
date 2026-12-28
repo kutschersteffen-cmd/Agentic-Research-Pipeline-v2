@@ -15,6 +15,7 @@ export type Shock = Required<Schemas["RiskShock"]>;
 export type Effect = Schemas["RiskEffect"];
 export type Theses = Schemas["RiskTheses"];
 export type Thesis = Schemas["RiskThesis"];
+export type ReportedTariffs = Schemas["ReportedTariffs"];
 export type CompanyValue = Schemas["CompanyRiskValue"];
 
 const POLL_MS = 3000;
@@ -61,6 +62,15 @@ export const useEffectOf = (key: string, shock: Shock | null) =>
     placeholderData: (before) => before,
     queryFn: async () => unwrap(await typedApi.GET("/api/company-risks/risks/{key}/effect", { params: { path: { key }, query: shock ?? {} } })),
   });
+
+export const useReportedTariffs = () =>
+  useQuery({ queryKey: [...ALL, "tariffs"], staleTime: 300_000, queryFn: async () => unwrap(await typedApi.GET("/api/company-risks/tariffs/reported")) });
+
+export const useThemeRisks = (taxonomyId: string) =>
+  useQuery({ queryKey: [...ALL, "theme", taxonomyId], staleTime: 300_000, queryFn: async () => unwrap(await typedApi.GET("/api/company-risks/themes/{taxonomy_id}", { params: { path: { taxonomy_id: taxonomyId } } })) });
+
+export const useNamers = (word: string[]) =>
+  useQuery({ queryKey: [...ALL, "namers", word], staleTime: 300_000, queryFn: async () => unwrap(await typedApi.GET("/api/company-risks/namers", { params: { query: { word } } })) });
 
 export const useTheses = (key: string) =>
   useQuery({

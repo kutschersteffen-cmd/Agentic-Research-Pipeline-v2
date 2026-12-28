@@ -44,6 +44,22 @@ def report_sections(dsn: str, section: SectionName | None) -> list[ReportSection
             for company, name, sector, number, url, found in rows]
 
 
+def sections_saying(dsn: str, words: str, section: SectionName | None = None) -> list[ReportSection]:
+    """Every stored section, or every one called `section`, in which the pattern `words` stands, whatever the case; per company the
+    management's discussion first. The database searches, so only what is found is read."""
+    query = text("""
+        SELECT c.id::text, c.name, coalesce(nullif(c.sector, 'Unknown'), ''), d.doc_key, d.payload #>> '{filing,url}', s ->> 'text'
+        FROM app_documents d
+        JOIN company_identifiers i ON i.scheme = 'CIK' AND ltrim(i.value, '0') = d.doc_key AND i.valid_to IS NULL
+        JOIN companies c ON c.id = i.company_id
+        CROSS JOIN LATERAL jsonb_array_elements(d.payload -> 'sections') s
+        WHERE d.namespace = 'sec_annual_report' AND (:section = '' OR s ->> 'name' = :section) AND s ->> 'text' ~* :words
+        ORDER BY c.name, c.id, s ->> 'name' <> 'management_discussion'""")
+    with transaction(dsn) as session:
+        rows = session.execute(query, {"section": section or "", "words": words}).all()
+    return [ReportSection(company, name, _SAME_SECTOR.get(sector, sector), number, url or "", found) for company, name, sector, number, url, found in rows]
+
+
 def last_reported_year(dsn: str, metrics: Collection[SecMetric]) -> dict[str, dict[str, float]]:
     """Per company the `metrics` of its newest year with a revenue, in USD m as SEC has them, plus `year`. A metric the company does not
     report for that year is left out."""

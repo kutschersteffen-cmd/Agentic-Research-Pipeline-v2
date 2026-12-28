@@ -28,6 +28,7 @@ from arp.db.strata_dataset import shown_ids, shown_json, stored_args
 from arp.platform.agent.catalog import Capability, catalog
 from arp.platform.semantic import openapi_sdk, registry
 from arp.platform.semantic import query_engine as qe
+from arp.platform.semantic.company_query import query_companies
 from arp.platform.semantic.metrics import InvalidAggregationError
 from arp.retrieval.section_search import search_sections
 
@@ -171,6 +172,7 @@ PRIMITIVES = {
     "search_metrics": lambda args, _p: qe.search_metrics(args),
     "resolve_entities": lambda args, _p: qe.resolve_entities(args),
     "query_facts": qe.query_facts,
+    "query_companies": query_companies,
     "aggregate_holdings": qe.aggregate_holdings,
     "query_stewardship": qe.query_stewardship,
     "query_votes": qe.query_votes,

@@ -1,4 +1,4 @@
-"""The 26 capabilities registered by `wire()`: 19 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
+"""The 27 capabilities registered by `wire()`: 20 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
 
 Sandbox lane (effect `read`): the zero-LLM semantic primitives (spec agent-semantic-layer-ontology), each the
 `agent-semantic` route of the same `operation_id`; its `handler` runs what that route runs (spec agent-turn-router D1).
@@ -26,6 +26,7 @@ from arp.orchestration.step_inputs import (
     XbrlFacts,
 )
 from arp.platform.agent.catalog import Capability
+from arp.platform.semantic import company_query as cq
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
 from arp.retrieval.section_search import SearchSectionsRequest, search_sections
@@ -86,8 +87,15 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           qe.SearchMetricsRequest, "SearchMetricsResponse", lambda req, _who: qe.search_metrics(req)),
     _read("resolve_entities", "Free text or an identifier to canonical ids (exact, ambiguous or not_found).",
           qe.ResolveEntitiesRequest, "ResolveEntitiesResponse", lambda req, _who: qe.resolve_entities(req)),
-    _read("query_facts", "Company facts at a trust floor, filtered to the caller's entitled sources.",
+    _read("query_facts", "Every stored row of company facts at a trust floor, filtered to the caller's entitled sources: all years, segments and "
+          "sources, so one figure can come back with several values (`basis` names a segment).",
           qe.QueryFactsRequest, "QueryFactsResponse", qe.query_facts),
+    _read("query_companies",
+          "The figure of one or several companies, one value each (revenue, net income, assets, …), and rank, filter, count or compare "
+          "companies by such figures, over every stored company or those of portfolios, sectors or "
+          "countries: top n, thresholds, margins (divided_by), growth (growth_years), several figures side by side. Set company_ids for named companies and also "
+          "for the company of the context: without them every company is compared.",
+          cq.QueryCompaniesRequest, "QueryCompaniesResponse", cq.query_companies),
     _read("aggregate_holdings", "A metric over portfolio holdings under its aggregation policy, with coverage.",
           qe.AggregateHoldingsRequest, "AggregateHoldingsResponse", qe.aggregate_holdings),
     _read("traverse_relations",

@@ -1,5 +1,5 @@
 // What an answer of Agent ARP shows besides its text: the figure, the steps and the sources, read from the stored turn.
-import { cleanQuestion, plainRows } from "../../lib/turnExport";
+import { companyTable, cleanQuestion, plainRows } from "../../lib/turnExport";
 import { resultTable } from "../../lib/agent";
 import { factCitation } from "../../lib/transitionWorkbench";
 import type { DryRunStep } from "../../lib/plans";
@@ -32,7 +32,7 @@ export const readsOf = (t: Pick<AgentTurn, "route" | "capability" | "result" | "
 /** One series of named values: what the bars and the two-column table draw. */
 export type Figure = { title: string; unit: string; columns: [string, string]; rows: { name: string; value: number }[]; missing?: string[];
   /** The read took only values of this standing, so a missing one may exist and wait for review. */
-  only?: "reviewed" | "published" };
+  only?: "reviewed" | "published" | "comparable" };
 
 /** Who was asked for and has no value, in words: a bar that is not there says nothing. */
 export function missingText(names: string[] = [], only?: Figure["only"]): string | null {
@@ -101,6 +101,36 @@ function factsFigure(found: Row): Figure | null {
     missing, only: ONLY[String(isRow(found.provenance) ? found.provenance.trust_floor : "")] };
 }
 
+/** Companies compared by one figure; several figures side by side stay a table. */
+function companiesFigure(found: Row): Figure | null {
+  const columns = rowsOf(found.columns);
+  const key = String(columns[0]?.key);
+  const rows = rowsOf(found.rows).flatMap((r) => (typeof r[key] === "number" ? [{ name: text(r.company) ?? "Company", value: r[key] }] : []));
+  if (columns.length !== 1 || rows.length < 2 || rowsOf(found.groups).length > 0) return null;
+  const unit = text(columns[0].unit) ?? "";
+  return { title: key, unit, columns: ["Company", unit ? key.replace(`, ${unit}`, "") : key], rows,
+    missing: Array.isArray(found.companies_without_value) ? found.companies_without_value.map(String) : [], only: "comparable" };
+}
+
+/** What a comparison does not cover: the companies without a value, unless the text says it, and what the read left out, in its own words. */
+export function leftOut(result: unknown, narrative = ""): string[] {
+  if (!isRow(result)) return [];
+  const [withValue, all] = [Number(result.companies_with_value), Number(result.companies_in_scope)];
+  const covered = withValue < all && !new RegExp(`\\b${withValue} (of|von) ${all}\\b`).test(narrative) ? [`${withValue} of ${all} companies have a value and were compared.`] : [];
+  return [...covered, ...(Array.isArray(result.notes) ? result.notes.map(String) : []).filter((n) => /left out/.test(n))];
+}
+
+/** Whether a text states a value, in English or German notation. */
+export function states(narrative: string, value: unknown): boolean {
+  if (typeof value !== "number") return false;
+  const size = Math.abs(value);
+  return (narrative.match(/\d+(?:[.,]\d+)*/g) ?? []).some((said) => {
+    if (size < 1000) return Number(said.replace(",", ".")) === Number(size.toFixed(2));
+    const whole = Number(said.replace(/[.,]\d{1,2}$/, "").replace(/[.,]/g, ""));
+    return whole === Math.round(size) || whole === Math.trunc(size);
+  });
+}
+
 /** The result of a calculation: a list with one text column and one number column. */
 function listFigure(result: unknown): Figure | null {
   const table = resultTable(result);
@@ -119,6 +149,7 @@ function listFigure(result: unknown): Figure | null {
 export function figureOf(capability: string | null, result: unknown): Figure | null {
   if (capability === null) return listFigure(result);
   const found = isRow(result) ? result : {};
+  if (capability === "query_companies") return companiesFigure(found);
   return Array.isArray(found.groups) ? holdingsFigure(found) : capability === "query_facts" ? factsFigure(found) : null;
 }
 
@@ -176,12 +207,13 @@ export type Source = { key: string; title: string; detail: string; quote?: strin
 const DATA_SOURCE: Record<string, string> = {
   query_votes: "Votes", query_stewardship: "Engagements", query_stewardship_policy: "Stewardship policy", query_stewardship_brief: "Stewardship record",
   query_voice_ledger: "Engagement results", query_themes: "Themes", query_theme_graph: "Theme graph", query_operations: "Runs and reviews",
-  query_transition_plan: "Transition plan assessments", aggregate_holdings: "Holdings", query_facts: "Company data", driver_impact: "Theme drivers",
+  query_transition_plan: "Transition plan assessments", aggregate_holdings: "Holdings", query_facts: "Company data", query_companies: "Company data", driver_impact: "Theme drivers",
   search_sections: "Reports and filings", value_company: "Valuation model", query_company_graph: "Company graph",
 };
 export const dataSourceName = (capability: string): string => DATA_SOURCE[capability] ?? sentence(words(capability));
 
-const dataRows = (found: Row): Row[] => {
+export const dataRows = (result: Row): Row[] => {
+  const found = companyTable(result);
   const key = Object.keys(found).find((k) => rowsOf(found[k]).length > 0);
   return key ? plainRows(rowsOf(found[key])) : [];
 };
@@ -241,7 +273,7 @@ export type StepMark = "ok" | "wait" | "run" | "idle" | "flag";
 export type Step = { mark: StepMark; text: string; detail?: string; seconds?: number | null };
 
 const STEP_TEXT: Record<string, string> = {
-  aggregate_holdings: "Read the holdings", query_facts: "Read the company values", query_votes: "Read the votes", query_stewardship: "Read the engagements",
+  aggregate_holdings: "Read the holdings", query_facts: "Read the company values", query_companies: "Compared the companies", query_votes: "Read the votes", query_stewardship: "Read the engagements",
   query_stewardship_policy: "Read the stewardship policy", query_stewardship_brief: "Read the stewardship record", query_voice_ledger: "Read the engagement results",
   query_themes: "Read the themes", query_theme_graph: "Read the theme graph", query_operations: "Read the runs and reviews",
   query_transition_plan: "Read the transition plan assessment", search_sections: "Searched the reports", resolve_entities: "Found the companies",
@@ -258,7 +290,7 @@ const readText = (r: EarlierRead): string => {
 /** What a read covered, for the line under its step: the companies or portfolios it names, else its date. */
 function readDetail(result: unknown): string | undefined {
   const found = isRow(result) ? result : {};
-  const names = Array.isArray(found.portfolio_names) ? found.portfolio_names.map((n) => portfolioName(String(n))) : [...new Set(rowsOf(found.rows).flatMap((r) => text(r.company_name) ?? []))];
+  const names = Array.isArray(found.portfolio_names) ? found.portfolio_names.map((n) => portfolioName(String(n))) : [...new Set(rowsOf(found.rows).flatMap((r) => text(r.company_name) ?? text(r.company) ?? []))];
   const asOf = text(isRow(found.provenance) ? found.provenance.as_of : null) ?? planOf(result).date;
   const shown = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
   return [shown, asOf && longDate(asOf)].filter(Boolean).join(", ") || undefined;
@@ -270,20 +302,41 @@ export function stepsOf(t: AgentTurn, exploration?: Exploration | null): Step[] 
   const timed = (t.steps ?? []).filter((s) => s.kind === "read");
   const read: Step[] = reads.map((r, i) => ({ mark: "ok", text: readText(r), detail: readDetail(r.result), seconds: timed[i]?.seconds }));
   if (t.status === "running") return [...read, { mark: "run", text: t.route === "plan" ? "Draft the plan" : "Write and run the calculation" }];
+  if (t.status === "failed" && t.choice) return [...read, { mark: "wait", text: "Your choice", detail: `“${t.choice.typed}” can mean several` }];
   if (t.status === "failed") {
     return [...read, ...(exploration ? explorationSteps(exploration) : []),
       t.error === "stopped" ? { mark: "idle", text: "Stopped by you" } : { mark: "flag", text: "No answer", detail: "The question is kept" }];
   }
   if (t.route === "plan") return [{ mark: "ok", text: "Drafted a research plan" }, { mark: "wait", text: "Your approval", detail: "Nothing has run yet" }];
+  if (t.route === "act") return [{ mark: "ok", text: "Prepared the change" }, proposalStep(t.proposal)];
   if (t.route === "documents") return [{ mark: "ok", text: "Handed the question to the Research Desk" }];
   if (t.route === "code") return exploration ? explorationSteps(exploration) : [{ mark: "ok", text: "Wrote and ran the calculation" }];
   return [...read, ...figureCheck(t.narrative, t.narrative_unverified ?? [])];
 }
 
+const PROPOSAL_STEP: Record<string, Step> = {
+  PENDING_APPROVAL: { mark: "wait", text: "Waits for approval", detail: "In the Inbox" }, REJECTED: { mark: "flag", text: "Rejected" },
+  FAILED: { mark: "flag", text: "Approved, but not carried out" }, EXECUTED: { mark: "ok", text: "Approved and written" }, APPROVED: { mark: "ok", text: "Approved" },
+};
+const proposalStep = (p: AgentTurn["proposal"]): Step =>
+  p?.state ? PROPOSAL_STEP[p.state] : { mark: "wait", text: "Your confirmation", detail: "Nothing is changed yet" };
+
 function figureCheck(narrative: string | null | undefined, unverified: number[]): Step[] {
-  if (!narrative?.trim()) return [];
+  if (!narrative?.trim() && unverified.length === 0) return [];
   return unverified.length === 0 ? [{ mark: "ok", text: "Checked the figures against the data" }]
     : [{ mark: "flag", text: "Some figures were not found in the data", detail: unverified.join(", ") }];
+}
+
+/** The question with the name the person picked in place of the one that can mean several. */
+export function withName(question: string, typed: string, name: string): string {
+  const word = typed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const places = [...question.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, "giu"))].map((m) => m.index);
+  const alone = (i: number) => !/^ [\p{Lu}\d]/u.test(question.slice(i + typed.length)); // not the start of "SIEMENS ENERGY N AG"
+  const asTyped = (i: number) => question.startsWith(typed, i);
+  const at = places.find((i) => alone(i) && asTyped(i)) ?? places.find(alone) ?? places.find(asTyped) ?? places[0] ?? -1;
+  if (at < 0) return `${question} (${name})`;
+  const rest = question.slice(at + typed.length);
+  return question.slice(0, at) + name + (/^['’](?=\s)/.test(rest) ? `'s${rest.slice(1)}` : rest); // "Siemens' revenue"
 }
 
 /** A person threw the result away. A calculation that hit the turn, cost or call limit is `stopped` too, with the limit as its error. */

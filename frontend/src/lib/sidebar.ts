@@ -45,10 +45,10 @@ export const ARGUS_GROUPS: SidebarGroup[] = [
 
 /** Theme Lab: the overview and the five steps from a theme graph to approved ratings (Steffen 2026-12-22). */
 export const RD_LAB_GROUPS: SidebarGroup[] = [
-  { title: "Workflow", links: [["#/rdLab", "Themes & Radar"], ["#/research", "Research"]] },
+  { title: "All themes", links: [["#/rdLab", "Themes & Radar"], ["#/research", "Research"]] },
   { title: "Company risks", links: [["#/risks", "Collection"], ["#/risks/all", "All risks"], ["#/risks/similar", "Similar risks"], ["#/risks/sectors", "By sector"], ["#/risks/companies", "By company"]] },
   {
-    title: "Theme Builder",
+    title: "Theme",
     links: [
       ["#/rdLab/overview", "Overview"],
       ["#/rdLab/graph", "Theme Graph"],

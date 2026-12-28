@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import settings_dep
@@ -62,6 +62,14 @@ class RiskEffect(BaseModel):
     effects: list[CompanyEffect] = Field(description="Companies that name the risk and report their operating income.")
     without_figures: int
     other_model: int = Field(description="Financials and real estate: their cash flows need another calculation.")
+
+
+class ReportedTariffs(BaseModel):
+    costs: list[risks.TariffCost]
+    cash: list[risks.RiskMeasure] = Field(description="Tariffs paid and refunds of them, as sentences.")
+
+
+Word = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=200)]
 
 
 class FolderRef(BaseModel):
@@ -144,6 +152,28 @@ def get_effect(key: str, shock: Annotated[risks.RiskShock, Query()], kept: Store
     effects = {i: risks.effect(risks.Figures.model_validate(year), shock) for i in counted if (year := reported.get(companies[i].company_id))}
     known = [CompanyEffect(company=i, **e.model_dump()) for i, e in effects.items() if e]
     return RiskEffect(shock=shock, effects=known, without_figures=len(counted) - len(known), other_model=len(named) - len(counted))
+
+
+@router.get("/tariffs/reported")
+def get_reported_tariffs(kept: Store, settings: App) -> ReportedTariffs:
+    """What the companies state themselves, beside their last reported year."""
+    said = kept.tariffs()
+    companies = kept.overview().companies
+    reported = data_hub.last_reported_year(require_dsn(settings), risks.FIGURES)
+    figures = {c.company: risks.Figures.model_validate(year) for c in said.costs if (year := reported.get(companies[c.company].company_id))}
+    return ReportedTariffs(costs=risks.beside_figures(said.costs, figures), cash=said.cash)
+
+
+@router.get("/themes/{taxonomy_id}")
+def get_theme_risks(taxonomy_id: str, kept: Store, settings: App) -> risks.ThemeRisks:
+    return risks.risks_of_theme(kept, risks.theme_companies(require_dsn(settings), taxonomy_id))
+
+
+@router.get("/namers")
+def get_namers(word: Annotated[list[Word], Query(min_length=1, max_length=40)], kept: Store, settings: App) -> risks.RiskNamers:
+    """The companies whose risk section holds one of the words, each with the sentence."""
+    companies = kept.overview().companies
+    return risks.namers(data_hub.sections_saying(require_dsn(settings), risks.whole_words(word), "risk_factors"), companies, word)
 
 
 @router.get("/risks/{key}/theses")

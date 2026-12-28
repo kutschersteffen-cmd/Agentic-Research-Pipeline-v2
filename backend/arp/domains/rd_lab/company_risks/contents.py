@@ -124,6 +124,19 @@ class RiskDetail(BaseModel):
     measures: dict[str, list[RiskMeasure]]
 
 
+class TariffAmount(BaseModel):
+    company: int
+    usd_m: float
+    quote: str
+
+
+class TariffReports(BaseModel):
+    """What companies state about tariffs in US dollars, in their own words."""
+
+    costs: list[TariffAmount]
+    cash: list[RiskMeasure]  # tariffs paid, and refunds of them
+
+
 class RiskMoved(BaseModel):
     company_id: str
     name: str

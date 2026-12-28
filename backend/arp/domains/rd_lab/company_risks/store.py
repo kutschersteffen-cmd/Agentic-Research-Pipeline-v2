@@ -24,6 +24,7 @@ from arp.domains.rd_lab.company_risks.contents import (
     RiskTheses,
     RiskThesis,
     RiskYears,
+    TariffReports,
 )
 
 NAMESPACE = "company_risks"
@@ -62,6 +63,9 @@ class CompanyRiskStore:
     def risk(self, key: str) -> RiskDetail:
         return self._of_collection(f"risk:{key}", RiskDetail)
 
+    def tariffs(self) -> TariffReports:
+        return self._of_collection("tariffs", TariffReports)
+
     def years(self) -> RiskYears | None:
         stored = self._repo.get("years")
         return RiskYears.model_validate(stored) if stored else None
@@ -96,6 +100,7 @@ class CompanyRiskStore:
         name = uuid4().hex[:12]
         for key, detail in found.risks.items():
             self._repo.put(f"{name}/risk:{key}", detail.model_dump(mode="json"))
+        self._repo.put(f"{name}/tariffs", found.tariffs.model_dump(mode="json"))
         self._repo.put(f"{name}/overview", found.overview.model_dump(mode="json"))
 
         def edit(state: RisksWork) -> None:

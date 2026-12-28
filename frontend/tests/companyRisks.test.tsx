@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter, useLocation } from "react-router-dom";
-import type { CompanyValue, Effect, Overview, RiskDetail, Theses, Thesis, Work, Years } from "../src/features/rd_lab/risks/api";
+import type { CompanyValue, Effect, ReportedTariffs, Overview, RiskDetail, Theses, Thesis, Work, Years } from "../src/features/rd_lab/risks/api";
 import { closest, groupsOf, median, missing, risksOf } from "../src/features/rd_lab/risks/model";
 import { RisksNav } from "../src/features/rd_lab/risks/RisksNav";
 import { RisksPage } from "../src/features/rd_lab/risks/RisksPage";
+import { NamedAsRisk, ThemeRisks } from "../src/features/rd_lab/risks/ThemeRisks";
 import { boxes, network } from "../src/features/rd_lab/risks/similarLayout";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
@@ -109,13 +110,13 @@ describe("the left pane", () => {
   it("counts the candidate and the open theses", async () => {
     answers[`GET ${API}`] = { ...WORK, open_theses: { tariffs: 2 } };
     open("/risk/tariffs/companies");
-    expect((await screen.findByRole("link", { name: /All risks.*3 need you/ })).getAttribute("aria-current")).toBe("true");
+    expect((await screen.findByRole("link", { name: "All risks 3" })).getAttribute("aria-current")).toBe("true");
   });
   it("counts no candidate that no company stands behind", async () => {
     answers[`GET ${API}`] = { ...WORK, losses_companies: 0 };
     open();
     await rows("Steps");
-    expect(screen.queryByText(/need you/)).toBeNull();
+    expect(screen.getByRole("link", { name: "All risks" })).toBeTruthy();
   });
 });
 
@@ -179,6 +180,86 @@ describe("one risk", () => {
     expect(screen.getByText(/3 companies are calculated; 1 financial and real estate companies need another model, 2 do not report/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Costs, %"), { target: { value: "2.5" } });
     await waitFor(() => expect(calls.some((c) => c.what.endsWith("/effect") && new URLSearchParams(c.body as string).get("costs") === "2.5")).toBe(true));
+  });
+});
+
+describe("what companies report about tariffs", () => {
+  const cost = (n: number, over: Partial<ReportedTariffs["costs"][number]>) => ({ company: n, usd_m: 25, quote: `Tariffs cost ${n}.`, year: 2025, revenue_share: 0.025, income_share: 0.2, operating_income: 100, ...over });
+  const show = async (reported?: ReportedTariffs) => {
+    answers[`GET ${API}/risks/tariffs/effect`] = { shock: {}, effects: [], without_figures: 0, other_model: 0 } satisfies Effect;
+    if (reported) answers[`GET ${API}/tariffs/reported`] = reported;
+    open("/risk/tariffs/model");
+    await press("What companies report");
+  };
+  it("sets each cost beside the company's own year, with the sentence", async () => { // AC-27
+    await show({ costs: [cost(0, {}), cost(1, { income_share: null, operating_income: -5 }), cost(3, { year: null, revenue_share: null, income_share: null, operating_income: null })], cash: [{ company: 2, quote: "We received a refund." }] });
+    const [alpha, beta, delta] = (await rows("Reported tariff cost")).map((r) => r.textContent);
+    expect(alpha).toMatch(/^Alpha“Tariffs cost 0.” Report252.5%20.0%100 left in 2025$/);
+    expect(beta).toContain("Loss−5 left in 2025");
+    expect(delta).toMatch(/––not reported$/);
+    expect(within(screen.getByRole("region", { name: "Paid and refunded" })).getByText("We received a refund.")).toBeTruthy();
+  });
+  it("asks for a new collection when this one is older than the page", async () => {
+    await show();
+    expect((await screen.findByRole("link", { name: "Open Collection" })).getAttribute("href")).toBe("#/risks");
+  });
+  it("is offered for tariffs only", async () => {
+    answers[`GET ${API}/risks/fx`] = DETAIL;
+    answers[`GET ${API}/risks/fx/effect`] = { shock: {}, effects: [], without_figures: 0, other_model: 0 };
+    open("/risk/fx/model");
+    expect(await screen.findByText(/Every company gets the same change/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "What companies report" })).toBeNull();
+  });
+});
+
+describe("on the pages of a theme", () => {
+  const show = (page: React.ReactElement) => render(<QueryClientProvider client={createQueryClient()}><HashRouter>{page}</HashRouter></QueryClientProvider>);
+  const THEMED: Work = { ...WORK, themes: [{ value: "t0", name: "Cables", companies: 1 }, { value: "t1", name: "Pumps", companies: 2 }] };
+  it("shows what sets the companies apart and who is missing", async () => { // AC-28
+    answers[`GET ${API}/themes/t1`] = { collected: 4, without_report: 1, companies: [{ company_id: "c1", name: "Alpha", sector: "Industrials", url: "https://example.org/1", risks: [{ key: "china", name: "Business in China", heading: "China matters.", named_by: 2, measure: "We moved a plant." }] }] };
+    show(<ThemeRisks taxonomyId="t1" />);
+    const [alpha] = await rows("Risks of these companies");
+    expect(alpha.textContent).toContain("Business in China 2 of 4China matters.What it does: We moved a plant.");
+    expect(screen.getByText("1 company of the theme is missing here: no US annual report is stored.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Collect their risks" })).toBeNull();
+  });
+  it("leads to Collection with the theme chosen", async () => { // AC-29
+    answers[`GET ${API}`] = THEMED;
+    show(<ThemeRisks taxonomyId="t1" />);
+    expect((await screen.findByRole("link", { name: "Collect their risks" })).getAttribute("href")).toBe("#/risks?theme=t1");
+    cleanup();
+    answers[`POST ${API}/collect`] = THEMED;
+    open("?theme=t1");
+    expect((await screen.findByRole("button", { name: /^Companies of a theme/ })).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("The new collection replaces the one you see now: All companies.")).toBeTruthy();
+    await press("Start collection");
+    expect(await sent(`POST ${API}/collect`)).toEqual({ kind: "theme", value: "t1" });
+  });
+  it("offers a viewer no collection and says when no company has a report", async () => {
+    role("viewer");
+    answers[`GET ${API}`] = THEMED;
+    show(<ThemeRisks taxonomyId="t1" />);
+    expect(await screen.findByText(/2 companies have a stored annual report/)).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
+    cleanup();
+    show(<ThemeRisks taxonomyId="t9" />);
+    expect(await screen.findByText(/None of the companies has a US annual report/)).toBeTruthy();
+  });
+  it("names the companies that write about a word, each with its sentence", async () => { // AC-30
+    answers[`GET ${API}/namers`] = { collected: 4, companies: [{ company_id: "c1", name: "Alpha", sector: "Industrials", url: "https://example.org/1", quote: "Nickel is scarce." }] };
+    show(<NamedAsRisk words={["Nickel", "nickel ore"]} />);
+    expect(await screen.findByText("1 of 4 annual reports names it in the section on risks.")).toBeTruthy();
+    expect(screen.getByText(/Nickel is scarce/)).toBeTruthy();
+    expect(calls.find((c) => c.what === `GET ${API}/namers`)!.body).toBe("?word=Nickel&word=nickel%20ore");
+  });
+  it("says that nobody names it, and that nothing is collected", async () => {
+    answers[`GET ${API}/namers`] = { collected: 4, companies: [] };
+    show(<NamedAsRisk words={["Yttrium"]} />);
+    expect(await screen.findByText(/None of the 4 annual reports names it/)).toBeTruthy();
+    cleanup();
+    delete answers[`GET ${API}/namers`];
+    show(<NamedAsRisk words={["Yttrium"]} />);
+    expect(await screen.findByText(/No risks are collected yet/)).toBeTruthy();
   });
 });
 

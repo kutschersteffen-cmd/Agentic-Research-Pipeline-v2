@@ -82,6 +82,43 @@ describe("the list pane", () => {
     expect(screen.getByRole("link", { name: "Overview" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Run history" })).toBeTruthy();
   });
+
+  const more = (n: number) => [...SUMMARIES, ...Array.from({ length: n }, (_, i) => ({ ...SUMMARIES[0], project_id: `p${i}`, name: `Project ${i}`, open_review: 10 }))];
+  const names = async (hash: string, projects: ProjectSummary[]) => {
+    stub(world({ projects }));
+    render(<QueryClientProvider client={createQueryClient()}><ArgusMeridianLeftPane hash={hash} flowId={null} inboxCount={0} extraction="" onPick={() => {}} /></QueryClientProvider>);
+    await screen.findByRole("link", { name: "ESG 3" });
+    return within(screen.getByRole("group", { name: "Projects" })).getAllByRole("listitem").map((li) => li.textContent);
+  };
+  it("five projects are all listed", async () => {
+    expect(await names("#/argus", more(1))).toEqual(["Proxy USA", "ESG 3", "Green Bonds", "Themes", "Project 0 10"]);
+  });
+  it("of more, the first four, the open one, and a link to all that counts what waits in the others", async () => {
+    expect(await names("#/argus/projects/p7/runs", more(23))).toEqual(["Proxy USA", "ESG 3", "Green Bonds", "Themes", "Project 7 10", "All 27 projects 220"]);
+    expect(screen.getByRole("link", { current: "page" }).textContent).toBe("Project 7 10");
+  });
+  it("marks All projects on the page of all projects, and nothing else", async () => {
+    await names("#/argus/projects", more(23));
+    expect(screen.getByRole("link", { current: "page" }).getAttribute("href")).toBe("#/argus/projects");
+  });
+});
+
+describe("the page of all projects", () => {
+  const open = (w: World) => { stub(w); render(<QueryClientProvider client={createQueryClient()}><ArgusProject params={[]} search="" /></QueryClientProvider>); };
+  it("lists every project and finds one by its name", async () => {
+    open(world({ projects: [...SUMMARIES, ...Array.from({ length: 9 }, (_, i) => ({ ...SUMMARIES[0], project_id: `p${i}`, name: `Project ${i}` }))] }));
+    expect((await screen.findByRole("link", { name: "ESG" })).closest("tr")!.textContent).toBe("ESG213");
+    expect(screen.getAllByRole("row")).toHaveLength(14);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search projects" }), { target: { value: "project 4" } });
+    expect(screen.getAllByRole("row")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Project 4" }).getAttribute("href")).toBe("#/argus/projects/p4");
+  });
+  it("says so when the projects cannot be read", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ detail: "no" }, 404)));
+    render(<QueryClientProvider client={createQueryClient()}><ArgusProject params={[]} search="" /></QueryClientProvider>);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
 });
 
 describe("the links between a project's pages", () => {

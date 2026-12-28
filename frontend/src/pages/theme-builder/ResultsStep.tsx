@@ -6,6 +6,7 @@ import { Failure, Field, ListWindow, Loading, Note, ReasonPanel, SidePanel, Step
 import { RatingEvidence } from "./RatingEvidence";
 import { EXPOSURE, RatingCells, RatingHeads, ReviewTag, TIERS, notRead, ratingCounts } from "./RatingCells";
 import { act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useRunView, useThemeAction, type CompanyRating, type PlainAction, type ThemeState } from "./themeApi";
+import { ThemeRisks } from "../../features/rd_lab/risks/ThemeRisks";
 import { Icon } from "../../components/Icon";
 import { SendPanel, type SendUniverse } from "../../components/SendPanel";
 
@@ -130,6 +131,7 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
           </tbody>
         </table>
       )}</ListWindow>
+      <ThemeRisks taxonomyId={ref.taxonomyId} />
       {row && picked?.kind === "source" && <SourcePanel row={row} onCorrect={editable && inList(row) ? () => pick({ kind: "correct", id: row.company_id }) : undefined} onClose={close} />}
       {row && picked?.kind === "correct" && <CorrectPanel key={row.company_id} row={row} busy={correct.isPending} error={correct.error} onSave={(c) => correct.mutate({ id: row.company_id, ...c })} onClose={close} />}
       {picked?.kind === "sendBack" && <ReasonPanel title="Send back" label="What has to change?" confirm="Send back" busy={back.isPending} error={back.error} onConfirm={(text) => back.mutate(text)} onClose={close} />}

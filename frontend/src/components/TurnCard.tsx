@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { scanTurnDisclosure } from "../lib/disclosureGuard";
-import { copyTurnToClipboard, downloadTurnFile, plainRows, tableColumns } from "../lib/turnExport";
+import { companyTable, copyTurnToClipboard, downloadTurnFile, plainRows, tableColumns } from "../lib/turnExport";
 import type { TurnFileFormat } from "../lib/turnExport";
 import type { AgentTurn, EarlierRead } from "../types";
 import { Icon } from "./Icon";
@@ -141,7 +141,8 @@ function VoteScope({ found }: { found: Row }) {
 }
 
 function Warnings({ found }: { found: Row }) {
-  const warnings = isRow(found.provenance) && Array.isArray(found.provenance.warnings) ? found.provenance.warnings : [];
+  const listed = (v: unknown) => (Array.isArray(v) ? v : []);
+  const warnings = [...listed(isRow(found.provenance) ? found.provenance.warnings : null), ...listed(found.notes)];
   return <>{warnings.map((w, i) => <p key={i} className="ask-warning muted">{String(w)}</p>)}</>;
 }
 
@@ -206,7 +207,8 @@ export function ReadResult({ result, csvName, turn, capability, quiet, written }
   /** The caller shows the written answer itself, so the read's own `answer_text` is left out. */
   written?: boolean;
 }) {
-  const found = isRow(result) ? result : {};
+  const whole = isRow(result) ? result : {};
+  const found = companyTable(whole);
   const votes = (capability ?? turn?.capability) === "query_votes";
   const head = (
     <>
@@ -221,7 +223,7 @@ export function ReadResult({ result, csvName, turn, capability, quiet, written }
       <>
         {head}
         {tiles}
-        <Warnings found={found} />
+        <Warnings found={whole} />
         {!hasNarrative && <RichText text={found.answer_text} />}
         <ComplianceFootnote found={found} />
       </>
@@ -233,7 +235,7 @@ export function ReadResult({ result, csvName, turn, capability, quiet, written }
       <>
         {head}
         {tiles}
-        <Warnings found={found} />
+        <Warnings found={whole} />
         <dl className="ask-facts">
           {Object.entries(found).filter(([, v]) => isScalar(v)).map(([k, v]) => (
             <div key={k}><dt>{k}</dt><dd className="mono">{cell(v)}</dd></div>
@@ -248,7 +250,7 @@ export function ReadResult({ result, csvName, turn, capability, quiet, written }
     <>
       {head}
       {tiles}
-      <Warnings found={found} />
+      <Warnings found={whole} />
       {!(votes && rows.length === 0) && <RowTable rows={rows} csvName={csvName} />}
       <ComplianceFootnote found={found} />
     </>
@@ -329,6 +331,7 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
   }
   if (t.route === "code") return <CodeResult turn={t} exploration={exploration} />;
   if (t.route === "plan") return <><p>A plan was drafted for your approval.</p><a href={`#/agent/${t.plan_id}`}>Review plan</a></>;
+  if (t.route === "act") return <><p>{`${t.proposal?.title} for ${t.proposal?.subject}. ${t.proposal?.state ? "It was sent for approval." : "Nothing is changed yet."}`}</p><a href={`#/agent/chat/${encodeURIComponent(t.thread_id)}`}>Review the change</a></>;
   if (t.route === "documents") return <><p>Reading the documents in the Research Desk.</p><a href={`#/argus/desk/${t.desk_chat_id}`}>Open in Research Desk</a></>;
   return null;
 }
