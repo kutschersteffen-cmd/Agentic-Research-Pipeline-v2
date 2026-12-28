@@ -9,9 +9,8 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, Query
 
 from arp.api.auth import Principal, current_user, require_role
-from arp.api.deps import get_run_store, get_taxonomy_store, settings_dep
+from arp.api.deps import get_taxonomy_store, settings_dep
 from arp.config import Settings
-from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.public import (
@@ -24,15 +23,9 @@ from arp.domains.rd_lab.public import (
     GraphEdge,
     GraphEntry,
     GraphNode,
-    InitResult,
     NodeCode,
-    NodeIn,
-    QueueItem,
     ReviewIn,
-    SchemaPreview,
     Status,
-    SynthesizeRequest,
-    SynthesizeResult,
     TaxonomyStore,
     TraceResponse,
 )
@@ -53,19 +46,6 @@ def open_version(taxonomy: Taxonomy = Depends(taxonomy_version), settings: Setti
     return taxonomy
 
 
-@router.post("/init", status_code=201, response_model=InitResult)
-def init(taxonomy: Taxonomy = Depends(open_version), user: Principal = Depends(current_user),
-         run_store: RunStore = Depends(get_run_store)) -> InitResult:
-    result = rd_lab.init_graph(taxonomy, user.user_id)
-    rd_lab.sync_after_graph_init(run_store, taxonomy.taxonomy_id, taxonomy.version)  # runs that finished before the graph existed
-    return result
-
-
-@router.post("/synthesize", status_code=201, response_model=SynthesizeResult)
-def synthesize(body: SynthesizeRequest, taxonomy: Taxonomy = Depends(open_version)) -> SynthesizeResult:
-    return rd_lab.synthesize_graph(taxonomy, body)
-
-
 @router.get("", response_model=Graph)
 def read(taxonomy: Taxonomy = Depends(taxonomy_version)) -> Graph:
     """The graph of a version; one that never had a graph answers 200 with empty lists (the other routes answer 404 `no graph`)."""
@@ -83,16 +63,6 @@ def trace(
     return rd_lab.trace_graph(rd_lab.read_graph(taxonomy), node, direction, depth, include_proposed, datetime.now(UTC).date())
 
 
-@router.get("/schema-preview", response_model=SchemaPreview)
-def schema_preview(taxonomy: Taxonomy = Depends(taxonomy_version)) -> SchemaPreview:
-    return rd_lab.preview_schema(rd_lab.read_graph(taxonomy), taxonomy.taxonomy_id, taxonomy.version, datetime.now(UTC).date())
-
-
-@router.post("/nodes", status_code=201, response_model=GraphNode)
-def propose_node(body: NodeIn, taxonomy: Taxonomy = Depends(open_version)) -> GraphNode:
-    return rd_lab.add_node(taxonomy, body)
-
-
 @router.post("/edges", status_code=201, response_model=GraphEdge)
 def propose_edge(body: EdgeIn, taxonomy: Taxonomy = Depends(open_version)) -> GraphEdge:
     return rd_lab.add_edge(taxonomy, body)
@@ -101,11 +71,6 @@ def propose_edge(body: EdgeIn, taxonomy: Taxonomy = Depends(open_version)) -> Gr
 @router.post("/entries", status_code=201, response_model=GraphEntry)
 def propose_entry(body: EntryIn, taxonomy: Taxonomy = Depends(open_version)) -> GraphEntry:
     return rd_lab.add_entry(taxonomy, body)
-
-
-@router.get("/queue", response_model=list[QueueItem])
-def queue(taxonomy: Taxonomy = Depends(taxonomy_version)) -> list[QueueItem]:
-    return rd_lab.review_queue(taxonomy)
 
 
 @router.post("/review", response_model=GraphNode | GraphEdge | GraphEntry)

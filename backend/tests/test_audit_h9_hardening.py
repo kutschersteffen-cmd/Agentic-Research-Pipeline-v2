@@ -12,10 +12,8 @@ from fastapi.responses import PlainTextResponse
 from fastapi.testclient import TestClient
 
 from arp.api import security_headers
-from arp.api.deps import settings_dep
 from arp.api.inline_file import inline_headers
-from arp.api.main import app, mount_frontend
-from arp.config import Settings
+from arp.api.main import mount_frontend
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -58,34 +56,6 @@ def test_inline_files_are_not_sniffed_and_only_pdfs_are_unsandboxed():
         "X-Content-Type-Options": "nosniff", "Content-Disposition": 'inline; filename="a.pdf"'}
     assert inline_headers("text/html")["Content-Security-Policy"] == "sandbox"
     assert inline_headers("image/svg+xml")["X-Content-Type-Options"] == "nosniff"
-
-
-# --- B3-06: fetch a source ---------------------------------------------------------------------------------------------
-
-
-@pytest.fixture
-def signed_in(tmp_path):
-    users = tmp_path / "users.json"
-    rows = [{"token": "tv" * 12, "user_id": "u_v", "name": "V", "role": "viewer"},
-            {"token": "ta" * 12, "user_id": "u_a", "name": "A", "role": "analyst"}]
-    users.write_text(json.dumps({"users": rows}))
-    app.dependency_overrides.clear()  # an autouse fixture signs everyone in
-    app.dependency_overrides[settings_dep] = lambda: Settings(
-        auth_mode="local", users_file=users, sandbox_shared_secret="s", cache_dir=tmp_path / "cache")
-    yield TestClient(app)
-    app.dependency_overrides.clear()
-
-
-def test_inspecting_a_source_needs_an_analyst_and_comes_back_sandboxed(signed_in, monkeypatch):
-    async def fetched(url, user_agent, cache_dir):
-        return b"<script>alert(1)</script>", "text/html"
-
-    monkeypatch.setattr("arp.api.routers.taxonomies.fetch_source_original", fetched)
-    url = "/api/taxonomies/sources/inspect?url=https://example.org/a"
-    assert signed_in.get(url, headers={"Authorization": "Bearer " + "tv" * 12}).status_code == 403
-    r = signed_in.get(url, headers={"Authorization": "Bearer " + "ta" * 12})
-    assert r.status_code == 200
-    assert (r.headers["content-security-policy"], r.headers["x-content-type-options"]) == ("sandbox", "nosniff")
 
 
 # --- B3-08: the example tokens ------------------------------------------------------------------------------------

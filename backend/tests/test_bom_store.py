@@ -28,6 +28,7 @@ from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ThemeDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.conftest import PRINCIPAL
+from tests.theme_graph_setup import open_items, propose_node
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "docs/superpowers/specs/assets/strata-pilot"
@@ -144,7 +145,7 @@ def test_a_bad_file_is_refused_and_nothing_is_written(graph, edited_bom, change,
 
 def test_two_products_of_one_name_are_ambiguous(client, graph, exported):
     body = {"kind": "ProductTechnology", "name": PEM, "methodology_version": "m", "proposer": {"kind": "user", "id": "u"}}
-    assert client.post(f"/api/theme-graph/{graph}/1/nodes", json=body).status_code == 201
+    assert propose_node(graph, **body).status_code == 201
     result = bom("import", graph, 1, exported / "bom.json")
     assert result.stderr.strip() == f"ambiguous product {PEM}"
 
@@ -237,10 +238,10 @@ def test_review_answers_for_unknown_ids_roles_and_ratified_versions(client, grap
     assert (ratified.status_code, ratified.json()["detail"]) == (409, f"taxonomy {graph} v1 is ratified; its graph is read-only")
 
 
-def test_the_theme_graph_queue_does_not_know_boms(client, graph, exported):
-    before = client.get(f"/api/theme-graph/{graph}/1/queue").json()
+def test_the_open_items_of_the_graph_do_not_include_boms(client, graph, exported):
+    before = open_items(client.get(f"/api/theme-graph/{graph}/1").json())
     bom("import", graph, 1, exported / "bom.json")
-    assert client.get(f"/api/theme-graph/{graph}/1/queue").json() == before and len(before) == 20
+    assert open_items(client.get(f"/api/theme-graph/{graph}/1").json()) == before and len(before) == 20
 
 
 def test_the_tables_refuse_what_the_store_forbids(client, graph, exported):

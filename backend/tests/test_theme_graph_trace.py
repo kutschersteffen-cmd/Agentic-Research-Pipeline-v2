@@ -15,6 +15,7 @@ from arp.domains.rd_lab.theme_graph import OPEN_PAIRS, NotFound
 from arp.domains.rd_lab.theme_graph_models import Graph, GraphEdge, GraphNode
 from arp.domains.rd_lab.theme_graph_trace import FLOW, NOT_TRACED, trace_graph
 from tests.test_theme_graph_pg import BODY, _base, elec  # noqa: F401  (fixture)
+from tests.theme_graph_setup import start_graph
 
 TODAY = date(2026, 12, 6)
 NOW = datetime(2026, 12, 6)
@@ -163,7 +164,7 @@ def client(elec):  # noqa: F811
 
 
 def test_route_defaults_and_errors(client, elec):  # noqa: F811  # AC-7, AC-8, AC-10, AC-14
-    assert client.post(f"{_base(elec)}/init").status_code == 201
+    assert start_graph(elec).status_code == 201
     graph_ = client.get(_base(elec)).json()
     theme = next(n for n in graph_["nodes"] if n["kind"] == "Theme")["node_id"]
     ok = client.get(f"{_base(elec)}/trace", params={"node": theme})

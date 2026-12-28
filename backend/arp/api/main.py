@@ -34,7 +34,6 @@ from arp.api.routers import (
     ask,
     audit_package,
     authority_taxonomy,
-    backbone,
     benchmarks,
     bom,
     calibration,
@@ -259,7 +258,6 @@ app.include_router(argus_saved.router, dependencies=[Depends(authorize)])
 app.include_router(benchmarks.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
 app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
-app.include_router(backbone.router, dependencies=[Depends(authorize)])
 app.include_router(theme_catalog.router, dependencies=[Depends(authorize)])
 app.include_router(theme_tracking.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])

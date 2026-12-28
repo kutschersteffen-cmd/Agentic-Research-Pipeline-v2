@@ -746,8 +746,7 @@ versioned artifact** (`Taxonomy`, wrapping a `ThemeDefinition`) with:
 Two of the methods below (`authority_source`, `etf_index_holdings`) need a
 real, named external reference before they can run -- an actual IEA
 publication, an actual ETF ticker -- and the tool doesn't expect the user
-to already know which one. `POST /api/taxonomies/discover-sources` /
-`arp taxonomy discover-sources <name>` web-searches for candidates (varied
+to already know which one. `arp taxonomy discover-sources <name>` web-searches for candidates (varied
 query phrasings per type: "{theme} official taxonomy classification",
 "{theme} IEA definition taxonomy", "{theme} ETF", "{theme} thematic index
 fund", ...) and returns a `SourceCandidate` list -- name, URL, snippet --
@@ -769,15 +768,6 @@ call is made per-theme and shown to the user rather than baked into a
 fixed list. Ranking degrades gracefully -- if no LLM is configured, the
 unranked search results are still returned rather than failing discovery
 outright.
-
-Before selecting a source, the user can inspect it in its original form:
-`GET /api/taxonomies/sources/inspect?url=` streams the cached/fetched
-original bytes (PDF or HTML, whatever the source actually is) with the
-right content-type, and the frontend renders it in an in-app viewer --
-so "authoritative" is judged by reading the actual document, not a
-search-result snippet. Fetched originals are cached to disk by
-`sha256(url)` (`fetch.py::fetch_source_original`) so re-inspecting a
-source doesn't refetch it.
 
 The default search backend is the same no-API-key DuckDuckGo client the
 document-discovery crawler uses (`arp/discovery/site_finder.py`) --
@@ -896,8 +886,7 @@ builder and the ETF overlap have no screen any more; they remain in the API.
 ### Cross-referencing to NACE, NAICS, SIC and GICS
 
 Once a taxonomy's activities carry `core_sectors` (from `industry_anchored`
-derivation, or `arp theme classify-sectors`), `arp taxonomy map-standards` /
-`POST /api/taxonomies/{id}/map-standards` cross-references each activity into
+derivation, or `arp theme classify-sectors`), `arp taxonomy map-standards` cross-references each activity into
 four widely-used external classification standards and saves the result as a
 new taxonomy version -- so "which NACE/GICS code does this activity belong
 to" is answered per taxonomy, not re-derived by hand for every downstream
@@ -943,8 +932,7 @@ The four standards are **not** all handled the same way, deliberately:
 Each of the four standards resolves independently -- a deployment with a
 real NACE table but no GICS license is normal; that standard just comes
 back empty for every activity rather than blocking the other three.
-`arp taxonomy export-standards` / `GET /api/taxonomies/{id}/standards.csv`
-flattens the result into one CSV row per activity
+`arp taxonomy export-standards` flattens the result into one CSV row per activity
 (`activity_id, activity_name, core_sectors, nace_codes, naics_codes,
 sic_codes, gics_codes, gics_labels, gics_rationale, unmapped_sectors`)
 for use outside the tool.

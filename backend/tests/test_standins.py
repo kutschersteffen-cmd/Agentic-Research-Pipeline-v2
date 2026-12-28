@@ -15,7 +15,7 @@ from arp.config import Settings
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.llm.gemini_client import GeminiClient
 from arp.llm.langchain_client import LangChainAnthropicClient
-from arp.research.taxonomy_sources.fetch import fetch_source_original, fetch_source_text
+from arp.research.taxonomy_sources.fetch import fetch_source_text
 from arp.runtime import schedulers
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -144,14 +144,6 @@ async def test_fetch_text(on, monkeypatch):  # AC-15
     got = [await fetch_source_text(u, "ua") for u in ("https://u.example", "https://v.example", "https://w.example", "https://x.example")]
     assert got == [None, None, long[:60_000], None]
     assert [c["url"] for c in _calls(on)] == ["https://u.example", "https://v.example", "https://w.example", "https://x.example"]
-
-
-async def test_fetch_original_skips_ssrf_guard_and_cache(on):
-    _write(on, "fetch.json", {"http://127.0.0.1:9/x": {"text": "local"}})
-    cache = on / "originals"
-    assert await fetch_source_original("http://127.0.0.1:9/x", "ua", cache) == (b"local", "text/plain")
-    assert await fetch_source_original("http://127.0.0.1:9/y", "ua", cache) is None
-    assert not cache.exists() or not any(cache.iterdir())
 
 
 async def test_search(on):  # AC-16

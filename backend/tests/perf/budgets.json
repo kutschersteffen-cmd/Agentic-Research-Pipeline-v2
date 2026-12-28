@@ -871,9 +871,6 @@
     "flat": true,
     "max_sql": 1
   },
-  "GET /api/taxonomies/sources/inspect": {
-    "skip": "needs network"
-  },
   "GET /api/taxonomy-researcher/schedule": {
     "flat": true,
     "max_sql": 1

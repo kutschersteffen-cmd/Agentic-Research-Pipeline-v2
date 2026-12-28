@@ -3,92 +3,34 @@ from __future__ import annotations
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from arp.api.auth import Principal, current_user, require_role
+from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, get_registry, get_taxonomy_store, settings_dep
-from arp.api.inline_file import inline_headers
 from arp.api.saved_universe import load_saved_universe
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
-from arp.discovery.site_finder import SearchReport, build_web_search_client
+from arp.discovery.site_finder import build_web_search_client
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.theme_builder.store import BuilderStore
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.activity_generator import build_theme, build_theme_industry_anchored
 from arp.research.indirect_exposure.factory import NO_MODEL, resolve_indirect_exposure_model
-from arp.research.standards_mapping.mapper import format_standards_csv, map_theme_to_standards
 from arp.research.stock_inference import RETIRED, retired_message
 from arp.research.taxonomy_schema import build_taxonomy_schema, bump_changed_fields, schema_id_for
 from arp.research.taxonomy_sources.authority import build_theme_from_authority_sources
 from arp.research.taxonomy_sources.compare import compare_taxonomies, merge_taxonomies
-from arp.research.taxonomy_sources.discovery import discover_authority_sources, discover_thematic_funds, rank_authority_sources
-from arp.research.taxonomy_sources.fetch import fetch_source_original
 from arp.research.taxonomy_sources.news_mining import build_theme_from_news_and_transcripts
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.taxonomy import DerivationMethod, Taxonomy, TaxonomyComparison, TaxonomyRef, TaxonomyStatus
-from arp.schemas.taxonomy_sources import SourceCandidate
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE, ThemeDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/taxonomies", tags=["taxonomies"])
-
-
-class DiscoverSourcesRequest(BaseModel):
-    name: str
-
-
-class DiscoverSourcesResponse(BaseModel):
-    authority_sources: list[SourceCandidate]
-    thematic_funds: list[SourceCandidate]
-    search_unreachable: bool = False  # every fund query failed: the web search could not be reached
-
-
-@router.post("/discover-sources", response_model=DiscoverSourcesResponse)
-async def discover_sources(req: DiscoverSourcesRequest, settings: Settings = Depends(settings_dep)) -> DiscoverSourcesResponse:
-    """The research step: web-searches for candidate authority sources
-    (official taxonomies, standards bodies) and existing thematic ETFs/
-    indices, ranks the authority candidates with an explanation of why
-    each looks (or doesn't look) credible, and returns both for the user
-    to review and select from. Nothing here is fetched in full or used
-    automatically -- discovery only proposes.
-
-    Ranking needs an LLM; if no API key is configured, the search results
-    are still returned, just unranked, rather than failing the whole step.
-    """
-    search_client = build_web_search_client(settings.discovery_user_agent)
-    authority = await discover_authority_sources(req.name, search_client)
-    report = SearchReport()
-    funds = await discover_thematic_funds(req.name, search_client, report=report)
-
-    try:
-        llm = get_llm_client()
-        authority, _usage = await rank_authority_sources(req.name, authority, llm)
-    except RuntimeError:
-        logger.info("Skipping authority-source ranking: no LLM configured.")
-
-    return DiscoverSourcesResponse(authority_sources=authority, thematic_funds=funds,
-                                   search_unreachable=report.unreachable)
-
-
-@router.get("/sources/inspect", dependencies=[Depends(require_role("analyst"))])  # it makes the server fetch any public URL
-async def inspect_source(url: str, settings: Settings = Depends(settings_dep)) -> Response:
-    """Streams a user-selected source's original bytes (PDF or HTML) for
-    in-app inspection -- the document as published, not the plain-text
-    extraction used for grounding. Only fetches URLs the tool itself
-    surfaced via discovery or that the user explicitly supplies; same
-    trust model as the rest of this system's unauthenticated fetch code.
-    """
-    result = await fetch_source_original(url, settings.discovery_user_agent, settings.cache_dir / "source_originals")
-    if result is None:
-        raise HTTPException(502, f"Could not fetch source: {url}")
-    content, content_type = result
-    return Response(content=content, media_type=content_type, headers=inline_headers(content_type))
 
 
 class CreateTaxonomyRequest(BaseModel):
@@ -353,54 +295,3 @@ async def merge_taxonomies_endpoint(req: MergeRequest, store: TaxonomyStore = De
     llm = get_llm_client()
     theme, notes, _usage = await merge_taxonomies(taxonomies, req.name, req.description, llm)
     return MergeResponse(theme=theme, source_notes=notes)
-
-
-class MapStandardsRequest(BaseModel):
-    version: int | None = None
-    use_sample_io: bool = False
-    use_sample_standards: bool = False
-
-
-@router.post("/{taxonomy_id}/map-standards", response_model=Taxonomy)
-async def map_standards(
-    taxonomy_id: str,
-    req: MapStandardsRequest,
-    settings: Settings = Depends(settings_dep),
-    store: TaxonomyStore = Depends(get_taxonomy_store),
-) -> Taxonomy:
-    """Cross-references every activity's core_sectors into NACE, NAICS,
-    SIC (deterministic crosswalk) and GICS (closed-list LLM classification)
-    and saves the result as a new taxonomy version. See
-    docs/METHODOLOGY.md for why GICS alone needs an LLM call.
-    """
-    taxonomy = store.get(taxonomy_id, req.version)
-    if taxonomy is None:
-        raise HTTPException(404, "Taxonomy not found")
-    llm = get_llm_client()
-    try:
-        updated_theme, _usage = await map_theme_to_standards(
-            taxonomy.theme, settings, llm,
-            use_sample_io=req.use_sample_io,
-            use_sample_standards=req.use_sample_standards,
-        )
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
-    return store.new_version(
-        taxonomy_id, updated_theme, DerivationMethod.MANUAL,
-        "Standards mapping added: NACE, NAICS, SIC (ISIC crosswalk), GICS (LLM-classified).",
-    )
-
-
-@router.get("/{taxonomy_id}/standards.csv")
-def export_standards_csv(
-    taxonomy_id: str, version: int | None = None, store: TaxonomyStore = Depends(get_taxonomy_store)
-) -> StreamingResponse:
-    taxonomy = store.get(taxonomy_id, version)
-    if taxonomy is None:
-        raise HTTPException(404, "Taxonomy not found")
-    csv_text = format_standards_csv(taxonomy.theme)
-    return StreamingResponse(
-        iter([csv_text]),
-        media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename={taxonomy_id}_v{taxonomy.version}_standards.csv"},
-    )

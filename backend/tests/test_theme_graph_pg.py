@@ -34,6 +34,7 @@ from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.conftest import PRINCIPAL
+from tests.theme_graph_setup import open_items, propose_node, start_graph
 
 QUOTE = "EV manufacturing is the assembly of battery electric vehicles."
 SCOPE = ("Assembly of battery electric passenger cars and vans, including the drivetrain integration, final assembly "
@@ -70,8 +71,8 @@ def _base(elec: str, version: int = 1) -> str:
     return f"/api/theme-graph/{elec}/{version}"
 
 
-def _node(client, elec, **fields):
-    return client.post(f"{_base(elec)}/nodes", json={"kind": "ProductTechnology", "name": "Inverter", **BODY, **fields})
+def _node(elec, **fields):
+    return propose_node(elec, **{"kind": "ProductTechnology", "name": "Inverter", **BODY, **fields})
 
 
 def _edge(client, elec, **fields):
@@ -82,14 +83,14 @@ def _edge(client, elec, **fields):
 @pytest.fixture
 def graph(client, elec):
     """After `init`: the nodes by name and the products `Inverter` (proposed)."""
-    assert client.post(f"{_base(elec)}/init").status_code == 201
+    assert start_graph(elec).status_code == 201
     nodes = {n["name"]: n for n in client.get(_base(elec)).json()["nodes"]}
-    nodes["Inverter"] = _node(client, elec).json()
+    nodes["Inverter"] = _node(elec).json()
     return nodes
 
 
 def test_init_creates_the_theme_and_one_node_per_activity(client, elec):
-    res = client.post(f"{_base(elec)}/init")
+    res = start_graph(elec)
     assert res.status_code == 201
     body = res.json()
     assert len(body["created_nodes"]) == 3 and body["removed_nodes"] == [] and body["copied_from_version"] is None
@@ -110,39 +111,39 @@ def test_init_creates_the_theme_and_one_node_per_activity(client, elec):
 
 
 def test_init_twice_and_for_an_unknown_version_are_refused(client, elec):
-    client.post(f"{_base(elec)}/init")
-    again = client.post(f"{_base(elec)}/init")
+    start_graph(elec)
+    again = start_graph(elec)
     assert (again.status_code, again.json()["detail"]) == (409, "graph exists")
-    unknown = client.post(f"{_base(elec, 9)}/init")
+    unknown = start_graph(elec, 9)
     assert (unknown.status_code, unknown.json()["detail"]) == (404, "unknown taxonomy version")
 
 
 def test_a_proposed_node_is_stored_as_proposed(client, elec):
-    client.post(f"{_base(elec)}/init")
-    res = _node(client, elec)
+    start_graph(elec)
+    res = _node(elec)
     assert res.status_code == 201
     assert res.json()["node_id"].startswith("tgn_") and res.json()["status"] == "proposed"
 
 
 def test_a_caller_cannot_set_status_or_relevance(client, elec):
-    client.post(f"{_base(elec)}/init")
-    assert _node(client, elec, status="approved").status_code == 422
+    start_graph(elec)
+    assert _node(elec, status="approved").status_code == 422
     assert len(client.get(_base(elec)).json()["nodes"]) == 3
 
 
 def test_an_activity_node_needs_a_real_free_activity_id(client, elec):
-    client.post(f"{_base(elec)}/init")
-    unknown = _node(client, elec, kind="BusinessActivity", activity_id="act_nope")
+    start_graph(elec)
+    unknown = _node(elec, kind="BusinessActivity", activity_id="act_nope")
     assert unknown.status_code == 422
-    taken = _node(client, elec, kind="BusinessActivity", activity_id="act_ev")
+    taken = _node(elec, kind="BusinessActivity", activity_id="act_ev")
     assert (taken.status_code, taken.json()["detail"]) == (422, "activity node exists")
-    on_a_product = _node(client, elec, activity_id="act_ev")
+    on_a_product = _node(elec, activity_id="act_ev")
     assert on_a_product.status_code == 422
 
 
 def test_a_second_theme_node_is_refused(client, elec):
-    client.post(f"{_base(elec)}/init")
-    res = _node(client, elec, kind="Theme", name="Again")
+    start_graph(elec)
+    res = _node(elec, kind="Theme", name="Again")
     assert (res.status_code, res.json()["detail"]) == (422, "graph has a theme node")
 
 
@@ -191,7 +192,7 @@ def test_a_proposed_edge_is_stored_once(client, graph, elec):
 
 
 def test_every_call_but_init_and_read_needs_a_graph(client, elec):
-    for res in (_node(client, elec), _edge(client, elec, from_node_id="tgn_a", to_node_id="tgn_b")):
+    for res in (_node(elec), _edge(client, elec, from_node_id="tgn_a", to_node_id="tgn_b")):
         assert (res.status_code, res.json()["detail"]) == (404, "no graph")
 
 
@@ -208,13 +209,13 @@ def test_init_accepts_taxonomy_and_activity_names_longer_than_a_proposal_may_hav
     act = ActivityDefinition(activity_id="act_long", name="A" * 300, in_scope_description=SCOPE, out_of_scope_description="y")
     tax = store.create("T" * 300, ThemeDefinition(name="T" * 300, description="d", activities=[act]), DerivationMethod.MANUAL)
     app.dependency_overrides[deps.get_taxonomy_store] = lambda: store
-    assert client.post(_base(tax.taxonomy_id) + "/init").status_code == 201
+    assert start_graph(tax.taxonomy_id).status_code == 201
 
 
 def test_the_database_refuses_two_live_nodes_for_one_activity(client, elec):
     from sqlalchemy.exc import IntegrityError
 
-    client.post(f"{_base(elec)}/init")
+    start_graph(elec)
     [ev] = [n for n in client.get(_base(elec)).json()["nodes"] if n["activity_id"] == "act_ev"]
     with pytest.raises(IntegrityError), transaction() as session:
         session.add(ThemeGraphNodeModel(
@@ -224,8 +225,8 @@ def test_the_database_refuses_two_live_nodes_for_one_activity(client, elec):
 
 
 def test_a_node_keeps_its_external_ids_and_cpa_code(client, elec):
-    client.post(f"{_base(elec)}/init")
-    res = _node(client, elec, external_ids=[{"scheme": "wikidata", "id": "Q12345"}, {"scheme": "eurovoc", "id": "4146"}],
+    start_graph(elec)
+    res = _node(elec, external_ids=[{"scheme": "wikidata", "id": "Q12345"}, {"scheme": "eurovoc", "id": "4146"}],
                 industry_codes=[{"scheme": "CPA", "code": "27.11"}])
     assert res.status_code == 201
     [node] = [n for n in client.get(_base(elec)).json()["nodes"] if n["name"] == "Inverter"]
@@ -234,8 +235,8 @@ def test_a_node_keeps_its_external_ids_and_cpa_code(client, elec):
 
 
 def test_a_node_keeps_its_hs_code(client, elec):
-    client.post(f"{_base(elec)}/init")
-    assert _node(client, elec, industry_codes=[{"scheme": "HS", "code": "7110.41"}]).status_code == 201
+    start_graph(elec)
+    assert _node(elec, industry_codes=[{"scheme": "HS", "code": "7110.41"}]).status_code == 201
     [node] = [n for n in client.get(_base(elec)).json()["nodes"] if n["name"] == "Inverter"]
     assert node["industry_codes"] == [{"scheme": "HS", "code": "7110.41"}]
 
@@ -244,16 +245,16 @@ def test_a_node_keeps_its_hs_code(client, elec):
     {"scheme": "wikidata", "id": "lithium"}, {"scheme": "wikidata", "id": "Q0"}, {"scheme": "wikidata", "id": "Q12\n"},
     {"scheme": "eurovoc", "id": "  "}, {"scheme": "dbpedia", "id": "x"}])
 def test_a_bad_external_id_is_refused(client, elec, external_id):
-    client.post(f"{_base(elec)}/init")
-    assert _node(client, elec, external_ids=[external_id]).status_code == 422
+    start_graph(elec)
+    assert _node(elec, external_ids=[external_id]).status_code == 422
     assert len(client.get(_base(elec)).json()["nodes"]) == 3
 
 
 def test_the_same_external_id_twice_is_refused_but_two_of_one_scheme_are_fine(client, elec):
-    client.post(f"{_base(elec)}/init")
-    twice = _node(client, elec, external_ids=[{"scheme": "wikidata", "id": "Q1"}, {"scheme": "wikidata", "id": "Q1"}])
+    start_graph(elec)
+    twice = _node(elec, external_ids=[{"scheme": "wikidata", "id": "Q1"}, {"scheme": "wikidata", "id": "Q1"}])
     assert (twice.status_code, twice.json()["detail"]) == (422, "duplicate external id")
-    two = _node(client, elec, external_ids=[{"scheme": "wikidata", "id": "Q1"}, {"scheme": "wikidata", "id": "Q2"}])
+    two = _node(elec, external_ids=[{"scheme": "wikidata", "id": "Q1"}, {"scheme": "wikidata", "id": "Q2"}])
     assert two.status_code == 201
     assert len(client.get(_base(elec)).json()["nodes"]) == 4
 
@@ -268,7 +269,7 @@ def _review(client, elec, item_id, decision="approve", reason="ok"):
 
 
 def _approved_node(client, elec, name, kind="ProductTechnology"):
-    node = _node(client, elec, name=name, kind=kind, **QUOTED).json()
+    node = _node(elec, name=name, kind=kind, **QUOTED).json()
     assert _review(client, elec, node["node_id"]).status_code == 200
     return node["node_id"]
 
@@ -285,12 +286,12 @@ def test_an_edge_needs_both_its_nodes_approved(client, graph, elec):
 
 
 def test_an_approval_needs_a_source_quote_and_a_rejection_a_reason(client, graph, elec):
-    inverter = _node(client, elec, name="Bare", sources=[]).json()["node_id"]
+    inverter = _node(elec, name="Bare", sources=[]).json()["node_id"]
     approve = _review(client, elec, inverter)
     assert (approve.status_code, approve.json()["detail"]) == (422, "approve needs a source quote")
     reject = _review(client, elec, inverter, "reject", "  ")
     assert (reject.status_code, reject.json()["detail"]) == (422, "reject needs a reason")
-    blank_quote = _node(client, elec, name="Blank", sources=[{"title": "t", "quote": " "}]).json()
+    blank_quote = _node(elec, name="Blank", sources=[{"title": "t", "quote": " "}]).json()
     assert _review(client, elec, blank_quote["node_id"]).json()["detail"] == "approve needs a source quote"
 
 
@@ -302,21 +303,14 @@ def test_only_an_approver_reviews(client, graph, elec):
 
 
 def test_a_review_records_the_caller_not_the_proposer(client, graph, elec):
-    approved = _node(client, elec, name="Inverter 2", proposer={"kind": "user", "id": "somebody-else"}, **QUOTED).json()
+    approved = _node(elec, name="Inverter 2", proposer={"kind": "user", "id": "somebody-else"}, **QUOTED).json()
     res = _review(client, elec, approved["node_id"], reason="matches IEA")
     body = res.json()
     assert res.status_code == 200 and body["status"] == "approved"
     assert (body["reviewed_by"], body["review_reason"]) == ("u_test", "matches IEA")
     assert body["reviewed_at"] is not None
-    queued = [q["item"]["node_id"] for q in client.get(f"{_base(elec)}/queue").json() if q["item_type"] == "node"]
+    queued = [item["node_id"] for item in open_items(client.get(_base(elec)).json()) if "node_id" in item]
     assert approved["node_id"] not in queued and graph["Inverter"]["node_id"] in queued
-
-
-def test_the_queue_lists_proposed_items_oldest_first(client, graph, elec):
-    queue = client.get(f"{_base(elec)}/queue").json()
-    assert sorted(q["item_type"] for q in queue) == ["edge", "node", "node"]
-    assert queue[-1]["item"]["node_id"] == graph["Inverter"]["node_id"]
-    assert {q["item"].get("name") for q in queue[:2]} - {None} == {"Battery cell manufacturing"}
 
 
 def test_a_reviewed_item_can_still_be_rejected_but_never_decided_twice(client, graph, elec):
@@ -330,7 +324,7 @@ def test_a_reviewed_item_can_still_be_rejected_but_never_decided_twice(client, g
 
 
 def test_a_node_with_approved_edges_cannot_be_rejected(client, elec):
-    client.post(f"{_base(elec)}/init")
+    start_graph(elec)
     ev = next(n for n in client.get(_base(elec)).json()["nodes"] if n["name"] == "EV manufacturing")["node_id"]
     product = _approved_node(client, elec, "Battery electric vehicle")
     edge = _edge(client, elec, relation="PRODUCES", from_node_id=ev, to_node_id=product, **QUOTED).json()["edge_id"]
@@ -347,12 +341,12 @@ def test_an_unknown_item_is_404(client, graph, elec):
 
 def test_a_ratified_graph_is_read_only(client, graph, elec):
     _ratify(elec)
-    for res in (_node(client, elec), _review(client, elec, graph["Inverter"]["node_id"], "reject", "x"),
-                client.post(f"{_base(elec)}/init"),
+    for res in (_node(elec), _review(client, elec, graph["Inverter"]["node_id"], "reject", "x"),
+                start_graph(elec),
                 _edge(client, elec, from_node_id="tgn_nope", to_node_id="tgn_nope"),
                 client.post(f"{_base(elec)}/entries", json={"kind": "boundary_case", **BODY, "body": BOUNDARY})):
         assert (res.status_code, res.json()["detail"]) == (409, f"taxonomy {elec} v1 is ratified; its graph is read-only")
-    assert client.get(_base(elec)).status_code == 200 and client.get(f"{_base(elec)}/queue").status_code == 200
+    assert client.get(_base(elec)).status_code == 200
 
 
 BOUNDARY = {"statement": "Pack assembly only", "verdict": "out", "reason": "no cells made"}
@@ -410,7 +404,7 @@ def test_init_copies_the_earlier_graph_and_drops_removed_activities(client, grap
     ev = store.get(elec, 1).theme.activities[0]
     h2 = ActivityDefinition(activity_id="act_h2", name="Hydrogen trucks", in_scope_description=SCOPE, out_of_scope_description="y")
     version = _next_version(elec, [ev, h2])
-    res = client.post(_base(elec, version) + "/init")
+    res = start_graph(elec, version)
     assert res.status_code == 201
     body = res.json()
     assert body["copied_from_version"] == 1 and body["removed_nodes"] == [cell] and len(body["created_nodes"]) == 1
@@ -457,13 +451,13 @@ def _approve(client, elec, item_id):
 def _build_elec_g(client, elec, *, m2_window=None, p4_edge=False, p4_entry=False, reject=(), extra_edges=(), m4=False):
     """The spec's ELEC-G: returns node ids by short name (T, S, A, B, P1..P4, M1..M3) and edge ids by label.
     `extra_edges` are approved (relation, from, to) edges; `m4` adds an approved InputMaterial with no edges."""
-    assert client.post(f"{_base(elec)}/init").status_code == 201
+    assert start_graph(elec).status_code == 201
     ids = {"T": None}
     for n in client.get(_base(elec)).json()["nodes"]:
         ids[{"Electrification": "T", "EV manufacturing": "A", "Battery cell manufacturing": "B"}[n["name"]]] = n["node_id"]
 
     def node(short, name, kind, approve=True):
-        ids[short] = _node(client, elec, name=name, kind=kind, **QUOTED).json()["node_id"]
+        ids[short] = _node(elec, name=name, kind=kind, **QUOTED).json()["node_id"]
         return _approve(client, elec, ids[short]) if approve else ids[short]
 
     node("S", "Electric mobility", "SubTheme")
@@ -549,7 +543,7 @@ def test_an_edge_outside_its_window_leaves_the_graph_on_that_date(client, elec):
 def test_no_ratified_graph_and_no_graph_are_404(client, elec):  # AC-28
     res = _query(client, elec, version=1)  # before init
     assert (res.status_code, res.json()["detail"]) == (404, "no graph")
-    assert client.post(f"{_base(elec)}/init").status_code == 201
+    assert start_graph(elec).status_code == 201
     res = _query(client, elec)
     assert (res.status_code, res.json()["detail"]) == (404, f"no ratified graph for {elec}")
     _ratify(elec)  # version 1 is ratified and has a graph: an unknown id still has none
@@ -558,7 +552,7 @@ def test_no_ratified_graph_and_no_graph_are_404(client, elec):  # AC-28
 
 
 def test_a_draft_version_is_served_with_a_warning(client, elec):  # AC-48
-    assert client.post(f"{_base(elec)}/init").status_code == 201
+    assert start_graph(elec).status_code == 201
     res = _query(client, elec, version=1)
     body = res.json()
     assert (res.status_code, body["taxonomy_status"]) == (200, "draft")
@@ -654,7 +648,7 @@ def test_a_version_without_a_graph_has_no_pathways(client, elec, themes):  # AC-
 def test_an_included_activity_without_an_approved_node_is_skipped_with_a_warning(client, elec, themes):  # AC-54
     _build_elec_g(client, elec)
     version = _next_version(elec, app.dependency_overrides[deps.get_taxonomy_store]().get(elec, 1).theme.activities)
-    assert client.post(_base(elec, version) + "/init").status_code == 201
+    assert start_graph(elec, version).status_code == 201
     _, [c], warnings = themes(version, [("act_cell", "include", "minor")])
     assert c["pathways"] == [] and "activity act_cell has no approved node; no pathway" in warnings
 
@@ -713,7 +707,7 @@ def test_import_adds_everything_as_proposed_with_new_ids(client, elec, cli, tmp_
     _v2(elec)
     res = cli("import", elec, 2, path)
     assert (res.exit_code, res.output.strip()) == (0, "imported 11 nodes, 10 edges, 0 entries")
-    assert len(client.get(f"{_base(elec, 2)}/queue").json()) == 21
+    assert len(open_items(client.get(_base(elec, 2)).json())) == 21
     v2 = client.get(_base(elec, 2)).json()
     assert not {n["node_id"] for n in v2["nodes"]} & set(ids.values())
     assert not {e["edge_id"] for e in v2["edges"]} & set(edges.values())
@@ -755,7 +749,7 @@ def test_import_into_a_started_graph_maps_the_theme_node_and_refuses_taken_activ
     _build_elec_g(client, elec)
     path = _export(cli, elec, tmp_path / "g.json")
     _v2(elec)
-    assert client.post(f"{_base(elec, 2)}/init").status_code == 201
+    assert start_graph(elec, 2).status_code == 201
     before = client.get(_base(elec, 2)).json()
     res = cli("import", elec, 2, path)
     assert res.exit_code == 1 and "activity node exists" in res.output
@@ -811,8 +805,8 @@ def test_turtle_holds_the_approved_graph_only(client, elec, cli, tmp_path):  # A
 def test_turtle_carries_labels_codes_and_external_ids(client, elec, cli, tmp_path):  # AC-60
     from rdflib import SKOS, Literal, URIRef
 
-    client.post(f"{_base(elec)}/init")
-    node = _node(client, elec, name="Electric vehicle", synonyms=["EV"], abbreviations=["BEV"],
+    start_graph(elec)
+    node = _node(elec, name="Electric vehicle", synonyms=["EV"], abbreviations=["BEV"],
                  translations={"de": "Elektrofahrzeug"}, definition="A car with a battery.",
                  external_ids=[{"scheme": "wikidata", "id": "Q12345"}, {"scheme": "eurovoc", "id": "4146"}],
                  industry_codes=[{"scheme": "CPA", "code": "29.10"}], **QUOTED).json()["node_id"]
@@ -956,9 +950,9 @@ def test_ratify_is_refused_while_graph_proposals_are_open(client, graph, elec): 
 
 
 def test_ratify_goes_through_once_every_proposal_is_decided(client, graph, elec):  # AC-31, AC-33
-    queue = sorted(client.get(f"{_base(elec)}/queue").json(), key=lambda item: item["item_type"] != "edge")  # edges first
+    queue = sorted(open_items(client.get(_base(elec)).json()), key=lambda item: "edge_id" not in item)  # edges first
     for position, item in enumerate(queue):
-        item_id = item["item"].get("node_id") or item["item"].get("edge_id")
+        item_id = item.get("edge_id") or item["node_id"]
         assert _review(client, elec, item_id, "reject").status_code == 200
         assert _ratify_call(client, elec).status_code == (200 if position == len(queue) - 1 else 409)
     assert client.get(f"/api/taxonomies/{elec}/versions").json()["versions"][0]["status"] == "ratified"
