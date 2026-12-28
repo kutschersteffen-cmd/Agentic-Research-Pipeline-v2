@@ -35,11 +35,15 @@ _IFRS_ALL = "Borrowings"
 _IFRS_LONG = ("LongtermBorrowings", "NoncurrentPortionOfNoncurrentBorrowings")
 _IFRS_SHORT_TOTAL = "CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
 _IFRS_SHORT = ("ShorttermBorrowings", "CurrentPortionOfLongtermBorrowings")
+_IFRS_BONDS = (  # part of the borrowings at some, a line of their own at others
+    ("BondsIssued",), ("NoncurrentPortionOfNoncurrentBondsIssued", "CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued"), ("NotesAndDebenturesIssued",),
+    ("NoncurrentPortionOfNoncurrentNotesAndDebenturesIssued", "CurrentNotesAndDebenturesIssuedAndCurrentPortionOfNoncurrentNotesAndDebenturesIssued"),
+)  # fmt: skip
 _IFRS_SHORT_INVESTMENTS = ("ShorttermDepositsNotClassifiedAsCashEquivalents", "CurrentInvestments")
 
 BALANCE_TAGS: dict[str, tuple[str, ...]] = {
     "us-gaap": (*_LONG, *_LONG_WITH_CURRENT, *_DUE, *_BORROWED_SHORT, _SHORT_TOTAL, *_MATURITIES, _CARRIED, *_NOTES, _ALL, *_SHORT_INVESTMENTS, _SECURITIES_OF_ANY_TERM),
-    "ifrs-full": (_IFRS_ALL, *_IFRS_LONG, _IFRS_SHORT_TOTAL, *_IFRS_SHORT, *_IFRS_SHORT_INVESTMENTS),
+    "ifrs-full": (_IFRS_ALL, *_IFRS_LONG, _IFRS_SHORT_TOTAL, *_IFRS_SHORT, *(t for tags in _IFRS_BONDS for t in tags), *_IFRS_SHORT_INVESTMENTS),
 }
 
 
@@ -85,7 +89,11 @@ def _due(value: Value) -> tuple[str, float] | None:
 def _borrowed(value: Value) -> tuple[str, float] | None:
     """Short-term borrowings, unless they are the part due within a year tagged a second time (Intercontinental Exchange)."""
     due, borrowed = _due(value), _first(value, _BORROWED_SHORT)
-    return None if due and borrowed and borrowed[1] and abs(due[1] - borrowed[1]) <= _ONE_LINE * borrowed[1] else borrowed
+    return None if _one_line(due, borrowed) else borrowed
+
+
+def _one_line(due: tuple[str, float] | None, borrowed: tuple[str, float] | None) -> bool:
+    return bool(due and borrowed and borrowed[1]) and abs(due[1] - borrowed[1]) <= _ONE_LINE * borrowed[1]
 
 
 def _long_and_short(value: Value, long: tuple[str, float], whole: tuple[str, float] | None) -> Amount:
@@ -144,14 +152,25 @@ def _too_low(value: Value, debt: Amount) -> str | None:
 
 
 def _ifrs_debt(value: Value) -> Amount:
-    if (borrowings := value(_IFRS_ALL)) is not None:
-        return Amount(borrowings, (_IFRS_ALL,))
+    parts = _ifrs_parts(value)
+    debt = parts if (borrowings := value(_IFRS_ALL)) is None else Amount(borrowings, (_IFRS_ALL,))
+    if debt.value is None:
+        return debt
+    if (parts.value or 0) > debt.value * (1 + _SAME):
+        return Amount(None, note="Long-term and short-term borrowings add up to more")  # GSK, Diageo
+    if any(sum(value(t) or 0 for t in tags) > debt.value for tags in _IFRS_BONDS):
+        return Amount(None, note="Bonds are stated beside the borrowings")  # TSMC, Telefonica
+    return debt
+
+
+def _ifrs_parts(value: Value) -> Amount:
     long, short = _first(value, _IFRS_LONG), value(_IFRS_SHORT_TOTAL)
     if not long:
         return Amount(None)
     if short is not None:
         return _sum(long, (_IFRS_SHORT_TOTAL, short))
-    return _sum(long, *((t, v) for t in _IFRS_SHORT if (v := value(t)) is not None))
+    borrowed, due = ((t, v) if (v := value(t)) is not None else None for t in _IFRS_SHORT)
+    return _sum(long, borrowed, None if _one_line(due, borrowed) else due)
 
 
 def short_term_investments(taxonomy: str, value: Value, current_assets: float | None) -> Amount:

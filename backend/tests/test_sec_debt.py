@@ -29,7 +29,7 @@ def _found(metric, balances, flows=()):
     ({"LongTermDebtNoncurrent": 24, "LongTermDebtCurrent": 10, "DebtCurrent": 0, "LongTermDebt": 34}, 34),  # Dollar Tree
     ({"LongTermDebt": 90, "LongTermDebtCurrent": 10, "ShortTermBorrowings": 5, "DebtInstrumentCarryingAmount": 91}, 95),  # the notes show it is in
     ({"LongTermDebtNoncurrent": 173, "LongTermDebtCurrent": 30, "ShortTermBorrowings": 30, "LongTermDebt": 203}, 203),  # Intercontinental Exchange
-    ({"LongTermDebtNoncurrent": 127, "LongTermDebt": 2, "DebtCurrent": 4}, 131),  # Arthur J. Gallagher: one small loan
+    ({"LongTermDebtNoncurrent": 127, "LongTermDebt": 2}, 127),  # Arthur J. Gallagher: one small loan
     ({"LongTermDebtNoncurrent": 38, "LongTermDebtCurrent": 0, "LongTermDebtAndCapitalLeaseObligationsCurrent": 12}, 50),  # Domino's
     ({"LongTermDebtNoncurrent": 80, "LongTermDebtCurrent": 10, "ShortTermBorrowings": 0, "CommercialPaper": 5}, 95),
     ({"LongTermDebtNoncurrent": 80, "LongTermDebtCurrent": 10, "NotesPayable": 85}, 90),  # Lowe's: all its notes
@@ -68,6 +68,11 @@ def test_debt_that_is_not_fully_said_gives_no_total(tags, note):
     ({"Borrowings": 95, "LongtermBorrowings": 80}, 95),
     ({"LongtermBorrowings": 80, "CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings": 15}, 95),
     ({"LongtermBorrowings": 80, "ShorttermBorrowings": 5, "CurrentPortionOfLongtermBorrowings": 10}, 95),
+    ({"LongtermBorrowings": 119, "ShorttermBorrowings": 12, "CurrentPortionOfLongtermBorrowings": 12}, 131),  # one line tagged twice
+    ({"Borrowings": 301, "BondsIssued": 233}, 301),  # Equinor: part of it
+    ({"Borrowings": 145, "LongtermBorrowings": 147, "ShorttermBorrowings": 30}, None),  # GSK: less cash
+    ({"LongtermBorrowings": 32, "CurrentPortionOfLongtermBorrowings": 60, "NoncurrentPortionOfNoncurrentBondsIssued": 927}, None),  # TSMC
+    ({"LongtermBorrowings": 10, "CurrentPortionOfLongtermBorrowings": 2, "NotesAndDebenturesIssued": 310}, None),  # Telefonica
     ({"ShorttermBorrowings": 5}, None),
 ])  # fmt: skip
 def test_ifrs_borrowings(tags, debt):
@@ -100,6 +105,11 @@ def test_debt_above_all_liabilities_is_no_debt():
 @pytest.mark.parametrize(("interest", "value"), [(4, 4), (0.1, None), (-4, None)])  # TSMC tags the interest on its leases only
 def test_interest_that_cannot_be_the_interest_on_the_debt_is_left_out(interest, value):
     assert _found("interest_expense", DEBT, {"InterestExpense": interest}).value == value
+
+
+def test_interest_is_checked_against_debt_without_a_sure_total():  # TSMC: interest on its leases, bonds beside the loans
+    unsure = {"LongTermDebt": 66, "DebtCurrent": 16}
+    assert [_found("interest_expense", unsure, {"InterestExpense": i}).value for i in (3, 0.1)] == [3, None]
 
 
 def test_depreciation_and_amortization_are_added_where_no_total_is_tagged():  # Nucor

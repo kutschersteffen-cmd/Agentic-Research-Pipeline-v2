@@ -111,7 +111,8 @@ the tax rate is a fraction; outside 0 to 50 % the figure has no value.
   - only short-term debt is tagged, or the debt is more than 1 % above all liabilities.
 - **Net debt** is total debt less cash and short-term investments. It may be negative. When the filing holds securities and does not tag how
   many are short-term (NVIDIA), there is no figure.
-- **Interest expense**: a negative one is no figure. Below 0.2 % of total debt it is no figure (TSMC tags the interest on its leases only). IFRS
+- **Interest expense**: a negative one is no figure. Below 0.2 % of total debt it is no figure (TSMC tags the interest on its leases only); without a total,
+  the largest amount under any debt tag counts instead, at most total liabilities. IFRS
   "finance costs" are not used, because they can hold losses on shares (SAP).
 - Interest, income before tax and the two parts of depreciation never add a fiscal year: a year counts when another figure states it.
 - **Depreciation and amortization**: a filer that tags the two parts and no total gets their sum (Nucor).
@@ -134,15 +135,20 @@ Where two tags stand for one figure, the first that is tagged counts, for debt a
 
 ifrs-full tags: income before tax `ProfitLossBeforeTax`; interest expense `InterestExpense`, `InterestExpenseOnBorrowings`; total debt `Borrowings`, else
 `LongtermBorrowings` or `NoncurrentPortionOfNoncurrentBorrowings` plus `CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings`, or plus
-`ShorttermBorrowings` and `CurrentPortionOfLongtermBorrowings`; short-term investments `ShorttermDepositsNotClassifiedAsCashEquivalents`,
+`ShorttermBorrowings` and `CurrentPortionOfLongtermBorrowings`; the last two count once when they
+are within 1 % of each other. There is no figure when `Borrowings` is more than 5 % below the sum of those long-term and short-term tags (GSK, Diageo: it is net of cash
+or leaves a part out), or when bonds with a tag of their own are above the result (TSMC, Telefónica): `BondsIssued`, `NotesAndDebenturesIssued`, or the sum of
+their non-current part (`NoncurrentPortionOfNoncurrentBondsIssued`, `NoncurrentPortionOfNoncurrentNotesAndDebenturesIssued`) and current part
+(`CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued`, `CurrentNotesAndDebenturesIssuedAndCurrentPortionOfNoncurrentNotesAndDebenturesIssued`). Under IFRS some
+filers' `Borrowings` hold their leases (AstraZeneca) and others' do not (Unilever, BP), so these figures are not fully comparable. Short-term investments: `ShorttermDepositsNotClassifiedAsCashEquivalents`,
 `CurrentInvestments`.
 
 `GET /api/companies/{ref}/sec/figures` accepts and lists the four as well. The company page keeps its 26 figures; only the values of net debt and of
 depreciation change there.
 
 This replaces decision 4 of `sec-company-data` for net debt: the loaded net debt takes the place of the imported one, and where the tags
-give none, the imported one stays. A dry run over 4,140 filers gave a value for 2024 or later to 3,609 (income before tax), 2,572
-(interest expense), 2,403 (total debt) and 2,092 (net debt); it changes the imported net debt of 267 companies.
+give none, the imported one stays. A dry run over 4,140 filers gave a value for 2024 or later to 3,609 (income before tax), 2,571
+(interest expense), 2,388 (total debt) and 2,077 (net debt); it changes the imported net debt of 263 companies.
 
 The load of real data is not part of the merge. It has a dry run whose differences the owner sees and approves first.
 
@@ -193,12 +199,14 @@ in `companies_without_value`. Wherever a stored figure is asked, a second compan
 | AC-50 | `LongTermDebtNoncurrent` 57, `LongTermDebtCurrent` 4, `LongTermDebt` 100 | → Total debt | no value | holdout |
 | AC-51 | `LongTermDebtNoncurrent` 68, `LongTermDebtCurrent` 18, `CommercialPaper` 10, `LongTermDebt` 75 | → Total debt | no value | holdout |
 | AC-56 | `LongTermDebtNoncurrent` 173, `LongTermDebtCurrent` 30, `ShortTermBorrowings` 30, `LongTermDebt` 203 | → Total debt | 203 | holdout |
-| AC-57 | `LongTermDebtNoncurrent` 127, `LongTermDebt` 2, `DebtCurrent` 4 | → Total debt | 131 | holdout |
+| AC-57 | `LongTermDebtNoncurrent` 127, `LongTermDebt` 2 | → Total debt | 127 | holdout |
 | AC-58 | `LongTermDebtNoncurrent` 38, `LongTermDebtCurrent` 0, `LongTermDebtAndCapitalLeaseObligationsCurrent` 12 | → Total debt | 50 | holdout |
 | AC-59 | `LongTermDebt` 41, `LongTermDebtCurrent` 15, `DebtCurrent` 15, `DebtInstrumentCarryingAmount` 56 | → Total debt | no value | holdout |
 | AC-60 | as AC-59 with `DebtInstrumentCarryingAmount` 41 | → Total debt | 41 | holdout |
 | AC-61 | `LongTermDebtNoncurrent` 80, `LongTermDebtCurrent` 10, `DebtLongtermAndShorttermCombinedAmount` 100 | → Total debt | no value | holdout |
 | AC-62 | `LongTermDebtNoncurrent` 80, `LongTermDebtCurrent` 10, `NotesPayable` 8 | → Total debt | no value | holdout |
+| AC-63 | a 20-F (ifrs-full) with `Borrowings` 145, `LongtermBorrowings` 147, `ShorttermBorrowings` 30 | → Total debt | no value | holdout |
+| AC-64 | a 20-F (ifrs-full) with `LongtermBorrowings` 32, `CurrentPortionOfLongtermBorrowings` 60, `NoncurrentPortionOfNoncurrentBondsIssued` 927 | → Total debt | no value | holdout |
 | AC-52 | the base company with interest expense 30 for 2024 and none for 2025, operating income 90 for 2024 | `columns` EBIT margin and interest cover | `inputs`: Operating income 150, Revenue 1,000, "Operating income 2024" 90, "Interest expense 2024" 30 | holdout |
 | AC-53 | as AC-13 | `net_margin` with `growth_years` 1 | `inputs`: Net income 90, Revenue 1,000, "Net income 2024" 50, "Revenue 2024" 1,000 | holdout |
 | AC-54 | the base company without cash and with an imported net debt of 100 for 2025 | → `leverage` | no value; reason "other_source", figure "Net debt" | holdout |

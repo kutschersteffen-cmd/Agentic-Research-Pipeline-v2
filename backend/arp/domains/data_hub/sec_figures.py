@@ -267,12 +267,14 @@ def _debts(rows: dict[str, list[dict]], basis: _Basis, span: _Span, cik: int, fo
                                         "form": row["form"], "filed_at": row["filed"], "period_end": row["end"], "url": _url(row, cik)})
 
     debt = figure("total_debt", total_debt(basis.taxonomy, value), [])
+    largest = max((float(row["val"]) for row in used.values()), default=0)  # of all debt tags: stands in where no total is sure (TSMC)
     liabilities = found["total_liabilities"].value
     if debt.value is not None and (debt.value < 0 or liabilities and debt.value > liabilities * 1.01):
         debt = debt.model_copy(update={"value": None, "status": "implausible", "note": "More than total liabilities" if debt.value > 0 else "Negative"})
     interest = found["interest_expense"]
-    if debt.value and interest.value is not None and interest.value < LOWEST_INTEREST * debt.value:
-        interest = interest.model_copy(update={"value": None, "status": "implausible", "note": f"Less than {LOWEST_INTEREST:.1%} of total debt"})
+    owed = debt.value if debt.value is not None else min(largest, liabilities or largest)
+    if owed and interest.value is not None and interest.value < LOWEST_INTEREST * owed:
+        interest = interest.model_copy(update={"value": None, "status": "implausible", "note": f"Less than {LOWEST_INTEREST:.1%} of the debt"})
     cash, held = found["cash"].value, short_term_investments(basis.taxonomy, value, found["current_assets"].value)
     if debt.value is None or cash is None or held.value is None:
         return {"interest_expense": interest, "total_debt": debt, "net_debt": figure("net_debt", Amount(None, note=held.note), [])}
