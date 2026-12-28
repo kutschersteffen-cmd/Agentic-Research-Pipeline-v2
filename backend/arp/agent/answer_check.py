@@ -29,10 +29,12 @@ _NO_LOSS = re.compile(r"\b(?:no|not a|without an?|without|kein\w*|ohne)\s+(?:\w+
 # right before a number: the number itself is the loss, so it must be stored with a minus. "fell by" is not here: a
 # reduction may be stored without one ("target reduction 38.2 %")
 _IS_THE_MINUS = re.compile(
-    r"\b(?:(?:net|operating|a) loss of|(?:net|operating) loss(?: \w+){0,3} (?:was|were|came to|amounted to|stood at)"
+    r"\b(?:(?:net|operating|a) loss (?:of|amounting to|totall?ing)|(?:net|operating) loss(?: \w+){0,3} (?:was|were|came to|amounted to|stood at)"
     r"|\w*verlust (?:von|betrug|lag bei|(?:\w+ ){1,3}(?:betrug|lag bei)))\s+(?:(?:about|around|some|rund|etwa)\s+)?(?:USD |EUR |[$€£])?$", re.IGNORECASE)
 _KEPT_AS_LOSS = re.compile(r"loss|verlust", re.IGNORECASE)  # a field that holds losses without a minus
 _PLUS_SAID = re.compile(r"\b(?:earn\w*|profits?|gain\w*|rose|grew|increas\w*|verdien\w*|\w*gewinn\w*|stieg\w*|gestiegen|wuchs\w*|gewachsen)\b", re.IGNORECASE)
+# what a record without a name may hold for a sentence about a company: "Ford is above the median of 5,879"
+_OF_ALL = re.compile(r"\b(?:median\w*|averages?|mean|totals?|sum|together|combined|overall|all|\w*durchschnitt\w*|mittel\w*|summe|insgesamt|zusammen|gesamt\w*|alle[nr]?)\b", re.IGNORECASE)
 _CLAUSE = re.compile(r"[,;:]\s|\b(?:while|whereas|but|and|während|aber|und)\b", re.IGNORECASE)
 _POSSESSIVE = re.compile(r"['’]s\b|(?<=s)['’](?!\w)", re.IGNORECASE)
 
@@ -126,10 +128,11 @@ class _Names:
         return out
 
 
-def _belongs(number_text: str, names: list[str], records: list[tuple[str | None, Figures]]) -> bool:
-    """Some record of one of `names`, or a record without a name (a total), holds the number."""
+def _belongs(number_text: str, names: list[str], records: list[tuple[str | None, Figures]], of_all: bool) -> bool:
+    """A record of one of `names` holds the number, or no other company's does. A record without a name (a median, a total)
+    settles it only in a sentence that speaks of all: the median is also the figure of the company in the middle."""
     holders = [name for name, figures in records if not figures.missing(number_text)]
-    return not holders or any(h is None or h in names for h in holders)
+    return all(h is None for h in holders) or any(h in names or (h is None and of_all) for h in holders)
 
 
 def _alternate(names_at: list[int], sentence: str, numbers: list[tuple[str, float]]) -> bool:
@@ -173,7 +176,8 @@ def _misplaced(sentence: str, numbers: list[tuple[str, float]], meant: list[str]
     if not said or not numbers:
         return []
     paired = len(said) == len(numbers) and (_IN_TURN.search(sentence) or _alternate([at for at, _ in mentions], sentence, numbers))
-    return [value for i, (_, value) in enumerate(numbers) if not _belongs(meant[i], [said[i]] if paired else said, records)]
+    of_all = _OF_ALL.search(sentence) is not None
+    return [value for i, (_, value) in enumerate(numbers) if not _belongs(meant[i], [said[i]] if paired else said, records, of_all)]
 
 
 def unsupported(text: str, results: list[Any], question: str) -> list[Unsupported]:

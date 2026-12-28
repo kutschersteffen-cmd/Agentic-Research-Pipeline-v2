@@ -122,6 +122,7 @@ stand-ins every question goes to the router).
 | AC-30 | the page of one company | the model asks `query_facts` without a company | that company's facts, as before | unit |
 | AC-43 | a read with an argument it does not have (`companies` for `query_companies`) | the model asks for it | the read is not run; the model gets the names of the arguments and one more try | unit |
 | AC-44 | the data holds a net income of +5,879 for Ford | the answer says "Ford made a net loss of 5,879 USD million." | the sentence is written again once, else left out | unit |
+| AC-45 | net income 2024: General Motors 6,008, Ford 5,879 (also the median), SAP 3,380, with ranks 1 to 3 | "SAP earned 3,120 USD million." and "General Motors earned 5,879 USD million." | both sentences are found wrong (3,120 is not the rank 3; the median stands for no company); "above the median of 5,879" passes | unit |
 
 Must not change: the hand-offs to documents, plan and code (AC-29) and `query_facts` (AC-30).
 

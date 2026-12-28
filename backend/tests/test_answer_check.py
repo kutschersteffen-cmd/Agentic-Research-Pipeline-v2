@@ -78,6 +78,7 @@ LOSSES = [{"rows": [{"company": "INTEL CORP", "Net income, USD million": -18756.
     ("Boeing made a net loss of 18,756 USD million.", (18756,)),  # Intel's
     ("Ford lost 2,000 USD million, while Intel earned 18,756 USD million.", (2000, 18756)),
     ("Ford made a net loss of 5,879 USD million.", (5879,)),  # a profit
+    ("Ford had a net loss amounting to 5,879 USD million.", (5879,)),
     ("Ford machte einen Nettoverlust von 5.879 USD.", (5.879,)),
     ("Intel's net income was 18,756 USD million, no loss.", (18756,)),
     ("Intel's net income was 18,756 USD million, lower than Ford's.", (18756,)),
@@ -120,3 +121,24 @@ def test_a_number_of_a_passage_is_data_of_its_company():
     assert unsupported("General Motors names tariff costs of 3.1 billion USD, 2.4 % of revenue.", FILINGS, "q") == []
     assert [w.numbers for w in unsupported("Ford names tariff costs of 3.1 billion USD.", FILINGS, "q")] == [(3.1e9,)]
     assert [w.numbers for w in unsupported("General Motors paid 7 billion USD.", FILINGS, "q")] == [(7e9,)]
+
+
+EARNED = [{"rows": [{"rank": 1, "company": "General Motors Co", "Net income, USD million": 6008.0}, {"rank": 2, "company": "Ford Motor Co", "Net income, USD million": 5879.0},
+                    {"rank": 3, "company": "SAP SE", "Net income, USD million": 3380.0}], "companies": 3, "median": 5879.0}]
+
+
+@pytest.mark.parametrize("text, numbers", [
+    ("SAP earned 3,120 USD million.", (3120,)),  # 3.12 is not the rank 3
+    ("SAP verdiente 3.120 Mio. USD.", (3_120_000,)),
+    ("General Motors earned 5,879 USD million.", (5879,)),  # Ford's, and so the median
+])
+def test_an_invented_or_borrowed_amount_is_found(text, numbers):
+    assert [w.numbers for w in unsupported(text, EARNED, "q")] == [numbers]
+
+
+@pytest.mark.parametrize("text", [
+    "SAP earned 3,380 USD million.", "SAP verdiente 3.380 Mio. USD.", "Ford earned 5,879 USD million.",
+    "General Motors is above the median of 5,879 USD million.", "The median is 5,879 USD million.",
+])
+def test_the_stored_amount_and_a_median_named_as_one_pass(text):
+    assert unsupported(text, EARNED, "q") == []
