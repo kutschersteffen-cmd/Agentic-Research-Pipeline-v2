@@ -8,10 +8,11 @@ from collections import Counter
 from dataclasses import dataclass
 
 from arp.agent.audit_model import AuditStep, AuditTable
-from arp.agent.audit_words import LABELS, REASONS, Words
+from arp.agent.audit_words import ASKED_REASONS, LABELS, REASONS, SUBJECTS, Words
 from arp.core.company_names import core_words, words
 
 _MEASURES = ("votes", "against_management", "against_share", "meetings", "with_published_reason", "all", "total", "median")  # a text need not name these
+_COUNTS = ("votes", "against_management", "with_published_reason", "meetings")  # never a percentage
 _NAME_COLUMNS = ("group", "company", "security", "portfolio", "company_name", "issuer_name", "portfolio_name", "metric_name", "name", "sector", "country")
 _NOT = frozenset(["no", "none", "not", "kein", "keine", "keinen", "ohne"])
 _FILLERS = _NOT | frozenset(["a", "the", "of", "our", "das", "der", "die", "den", "ein", "eine", "einer", "unser", "unsere", "unserer", "davon"])
@@ -37,7 +38,9 @@ class Places:
         self.say = say
         self.part = say.label("against_management")
         self.measures = {say.label(m) for m in _MEASURES}
+        self.counts = {say.label(m) for m in _COUNTS}
         self.fixed = {say.pair(p) for p in (*LABELS.values(), *REASONS.values())} - self.measures
+        self.topics = self.fixed | {say.figure(f"{s}: votes").removesuffix(f": {say.label('votes')}") for s in SUBJECTS} | {say.label(r) for r in ASKED_REASONS}
         self.name_columns = {say.label(c) for c in _NAME_COLUMNS}
         figures, cells = [], []
         for n, step in enumerate(steps, 1):
@@ -76,6 +79,16 @@ class Places:
         whole = re.search(r"\b(?:of|von)\s+$", line.text[:position]) is not None
         part = re.match(r"\S+\s+(?:of|von)\s+\d", line.text[position:]) is not None
 
+        said = re.search(r"([^\W\d_]+):\s*$", line.text[:position])  # "meetings: 2"
+        told = next((m for m in self.measures if said and words(m) == words(said[1])), None)
+
+        def ruled_out(p: _Place) -> bool:
+            return (percent and p.measure in self.counts) or (told is not None and p.measure in self.measures and p.measure != told)
+
+        def total(p: _Place) -> bool:
+            """A figure of everything asked for: its sentence may name the subject or reason of the question, but no company or year."""
+            return not p.names and (needed is None or needed in self.topics) and line.says(p.measure)
+
         def fits(p: _Place) -> bool:
             if whole and p.measure in after - before:  # "3 of 5 name a reason": the 5 are all, not those with the reason
                 return False
@@ -87,7 +100,8 @@ class Places:
 
         for group in self.groups:
             low, high = bisect_left(group, value - slack, key=lambda p: p.size), bisect_right(group, value + slack, key=lambda p: p.size)
-            found = [p for p in group[low:high] if fits(p)] or [p for p in group[low:high] if not p.names and line.says(p.measure)]
+            held = [p for p in group[low:high] if not ruled_out(p)]
+            found = [p for p in held if fits(p)] or [p for p in held if total(p)]
             if found:
                 best = min(found, key=order)
                 return f"{self.say('Step', 'Schritt')} {best.step}, " + (f"{self.say('row', 'Zeile')} {best.row}, " if best.row else "") + best.label

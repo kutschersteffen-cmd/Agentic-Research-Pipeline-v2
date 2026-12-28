@@ -58,6 +58,17 @@ def test_a_digit_inside_another_number_is_not_the_number():
     assert _places("2024, A lack of independence: 0", figures=figures) == [("0", "2024: A lack of independence")]
 
 
+def test_a_measure_named_before_the_number_wins():
+    figures = [Figure("votes", 2), Figure("meetings", 2), Figure("against_share", 0.0), Figure("against_management", 0)]
+    assert _places("2 votes (meetings: 2)", figures=figures) == [("2", "Votes"), ("2", "Meetings")]
+    assert _places("2 votes (meetings: 2)", figures=figures[:1]) == [("2", "Votes"), ("2", None)]
+    assert _places("0.0% of the votes", figures=[figures[0], figures[3]]) == [("0.0%", None)]
+
+
+def test_a_company_without_this_value_is_not_given_the_total():
+    assert _places("Nucor: 28 votes against management.") == [("28", None)]
+
+
 def test_a_percentage_is_the_share_and_not_the_count():
     assert _places("0 of 10 against management (0.0%)", figures=[Figure("votes", 10), Figure("against_management", 0), Figure("against_share", 0.0)]) == [
         ("0", "Against management"), ("10", "Votes"), ("0.0%", "Share against management, %")]

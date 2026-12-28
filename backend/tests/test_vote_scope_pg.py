@@ -235,12 +235,13 @@ Gezählt sind alle 4 Stimmen gegen das Management in dieser Auswahl. Eine Stimme
 
 
 def test_directors_are_named_by_the_years_they_share_and_the_years_are_compared():
+    from arp.agent.counted import plain
     from arp.agent.vote_answer import _reason
 
     count = {"votes": 4, "against_management": 3, "with_published_reason": 3, "items": 2}
     company = {"company": "Acme", **count, "parts": {"chair_and_ceo": 2}, "candidates": {"2025-05-01": ["B Bee", "A Ant"], "2026-05-01": ["A Ant"]}}
-    text = "\n".join(_reason({"reason": {"reason": "independence", "subjects": ["elections"], **count, "without_published_reason": 0, "guidelines": [],
-                                         "by_year": {"2024": {**count, "with_published_reason": 0}, "2025": count, "2026": count}, "companies": [company]}}, german=False))
+    text = plain("\n".join(_reason({"reason": {"reason": "independence", "subjects": ["elections"], **count, "without_published_reason": 0, "guidelines": [],
+                                         "by_year": {"2024": {**count, "with_published_reason": 0}, "2025": count, "2026": count}, "companies": [company]}}, german=False)))
     assert "- **Acme** (combined chair and CEO 2): 2025 and 2026: A Ant; 2025: B Bee" in text
     assert text.endswith("| 2025 | 3 of 4 | 3 | 2 |\n| 2026 | 3 of 4 | 3 | 2 |") and "| 2024 |" not in text  # 2024 has no reasons to count
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any
 
+from arp.agent.counted import counted, plain
 from arp.agent.vote_reason_names import name as reason_name
 from arp.agent.vote_summary import language
 
@@ -72,14 +73,16 @@ def _reason(summary: dict[str, Any], german: bool) -> list[str]:
     reason, of = REASONS[given["reason"]][side], "von" if german else "of"
     about = ", ".join(SUBJECTS[s][side] for s in SUBJECTS if s in given["subjects"])
     unsaid = given["without_published_reason"]
+    items, explained = counted(given["items"], given["reason"]), counted(given["with_published_reason"], "with_published_reason")
+    more = counted(unsaid, "without_published_reason")
     if german:
-        said = f"**{given['items']} von {given['with_published_reason']} begründeten Stimmen gegen das Management nennen {reason} als Grund** (Thema: {about})."
-        gap = f" Für {unsaid} weitere {'ist' if unsaid == 1 else 'Stimmen ist'} kein Grund gespeichert." if unsaid else ""
+        said = f"**{items} von {explained} begründeten Stimmen gegen das Management nennen {reason} als Grund** (Thema: {about})."
+        gap = f" Für {more} weitere {'ist' if unsaid == 1 else 'Stimmen ist'} kein Grund gespeichert." if unsaid else ""
     else:
-        said = f"**{given['items']} of {given['with_published_reason']} votes against management with a stored reason name {reason}** (subject: {about})."
-        gap = f" No reason is stored for {unsaid} more." if unsaid else ""
+        said = f"**{items} of {explained} votes against management with a stored reason name {reason}** (subject: {about})."
+        gap = f" No reason is stored for {more} more." if unsaid else ""
     text = [said + gap]
-    tables = {t["heading"]: _markdown(t, of) for t in _tables(given, german)}
+    tables = {t["heading"]: _markdown(t, of, given["reason"]) for t in _tables(given, german)}
     comparison, trend = ("Vergleich", "Entwicklung") if german else ("Comparison", "Trend")
     if comparison in tables:
         text += [f"## {comparison}", tables[comparison], "## Wen es betrifft" if german else "## Who it concerns",
@@ -111,10 +114,12 @@ def _tables(given: dict[str, Any], german: bool) -> list[dict[str, Any]]:
             if len(found) >= least]
 
 
-def _markdown(table: dict[str, Any], of: str) -> str:
+def _markdown(table: dict[str, Any], of: str, reason: str) -> str:
     """The table with "23 of 35" in one column."""
     head = [c for i, c in enumerate(table["columns"]) if i != 2]
-    rows = [[label, f"{against} {of} {votes}", *rest] for label, against, votes, *rest in table["rows"]]
+    rows = []
+    for label, against, votes, explained, items in table["rows"]:
+        rows.append([label, _pair(label, against, votes, of), counted(explained, f"{label}: with_published_reason"), counted(items, f"{label}: {reason}")])
     return "\n".join(f"| {' | '.join(map(str, row))} |" for row in (head, ["---"] * len(head), *rows))
 
 
@@ -149,30 +154,37 @@ def _reasons_section(summary: dict[str, Any], german: bool) -> list[str]:
         return []
     named = summary["reasons"]
     more, unsaid, unclear = len(named["rows"]) - REASONS_SHOWN, named["without_published_reason"], named["without_section"]
+    against, unsaid_said, unclear_said = counted(named["against_management"], "against_management"), counted(unsaid, "no_reason"), counted(unclear, "no_section")
     if german:
-        note = [f"Gezählt sind alle {named['against_management']} Stimmen gegen das Management in dieser Auswahl. Eine Stimme kann mehrere Gründe nennen."]
-        note += [f"Ohne gespeicherten Grund: {unsaid}."] if unsaid else []
-        note += [f"Mit einem Grund, der keine unserer Regeln nennt: {unclear}."] if unclear else []
+        note = [f"Gezählt sind alle {against} Stimmen gegen das Management in dieser Auswahl. Eine Stimme kann mehrere Gründe nennen."]
+        note += [f"Ohne gespeicherten Grund: {unsaid_said}."] if unsaid else []
+        note += [f"Mit einem Grund, der keine unserer Regeln nennt: {unclear_said}."] if unclear else []
         note += [f"{more} seltenere Gründe sind nicht gezeigt."] if more > 0 else []
     else:
-        note = [f"All {named['against_management']} votes against management in this selection are counted. A vote can name several reasons."]
-        note += [f"No stored reason: {unsaid}."] if unsaid else []
-        note += [f"A reason that names none of our rules: {unclear}."] if unclear else []
+        note = [f"All {against} votes against management in this selection are counted. A vote can name several reasons."]
+        note += [f"No stored reason: {unsaid_said}."] if unsaid else []
+        note += [f"A reason that names none of our rules: {unclear_said}."] if unclear else []
         note += [f"{more} rarer reasons are not shown."] if more > 0 else []
-    lines = [table["columns"], ["---"] * len(table["columns"]), *table["rows"]]
+    companies = table["columns"][3:]
+    rows = [[row[0], counted(row[1], r["section"]), counted(row[2], f"{r['section']}: only_reason"),
+             *(counted(n, f"{company}: {r['section']}") for company, n in zip(companies, row[3:], strict=True))]
+            for r, row in zip(named["rows"], table["rows"], strict=False)]
+    lines = [table["columns"], ["---"] * len(table["columns"]), *rows]
     return [f"## {table['heading']}", "\n".join(f"| {' | '.join(map(str, row))} |" for row in lines), " ".join(note)]
 
 
 def _concerned(company: dict[str, Any], german: bool) -> str:
-    parts = ", ".join(f"{_PARTS[p][0 if german else 1]} {n}" for p, n in company["parts"].items() if p in _PARTS)
-    return f"- **{company['company']}**{f' ({parts})' if parts else ''}: {_who(company['candidates'], german)}"
+    name = company["company"]
+    parts = ", ".join(f"{_PARTS[p][0 if german else 1]} {counted(n, f'{name}: part_{p}')}" for p, n in company["parts"].items() if p in _PARTS)
+    return f"- **{name}**{f' ({parts})' if parts else ''}: {_who(company['candidates'], german)}"
 
 
 def _headline(result: dict[str, Any], german: bool) -> str:
     summary, category = result["summary"], (result.get("scope") or {}).get("category")
     category = _CATEGORIES.get((category or "").strip().casefold(), (category, category))[0 if german else 1]
-    items, against, meetings = summary["total_items"], summary["against_management_count"], summary["meetings_count"]
-    pct, first, last = _pct(summary["against_management_pct"], german), summary.get("first_meeting"), summary.get("last_meeting")
+    items, against = counted(summary["total_items"], "votes"), counted(summary["against_management_count"], "against_management")
+    meetings, pct = counted(summary["meetings_count"], "meetings"), counted(_pct(summary["against_management_pct"], german), "against_share")
+    first, last = summary.get("first_meeting"), summary.get("last_meeting")
     voted_by = result.get("voted_by") or []
     days = first if first == last else f"{first} {'bis' if german else 'to'} {last}"
     if german:
@@ -186,6 +198,11 @@ def _headline(result: dict[str, Any], german: bool) -> str:
     return f"**{against} of {items} votes{about} went against management's recommendation ({pct})**{when}.{whose}"
 
 
+def _pair(about: str, against: int, votes: int, of: str) -> str:
+    """"3 of 24": the votes against management and all votes on what `about` names."""
+    return f"{counted(against, f'{about}: against_management')} {of} {counted(votes, f'{about}: votes')}"
+
+
 def _companies(summary: dict[str, Any], german: bool) -> list[str]:
     """One line per company: its total, then each subject. Nothing when the read covers too many companies."""
     of = "von" if german else "of"
@@ -195,9 +212,9 @@ def _companies(summary: dict[str, Any], german: bool) -> list[str]:
     lines = []
     for company, found in subjects.items():
         against, items = (sum(r[key] for r in found.values()) for key in ("against_management", "items"))
-        parts = [f"{names[0 if german else 1]} {found[s]['against_management']} {of} {found[s]['items']}"
+        parts = [f"{names[0 if german else 1]} {_pair(f'{company}: {s}', found[s]['against_management'], found[s]['items'], of)}"
                  for s, names in SUBJECTS.items() if s in found]
-        lines.append(f"- **{company}**: {against} {of} {items} {'gegen das Management' if german else 'against management'} ({', '.join(parts)})")
+        lines.append(f"- **{company}**: {_pair(company, against, items, of)} {'gegen das Management' if german else 'against management'} ({', '.join(parts)})")
     return lines
 
 
@@ -217,6 +234,12 @@ def _supported(summary: dict[str, Any], german: bool) -> str | None:
 
 def sentence(question: str, result: dict[str, Any]) -> str | None:
     """How often the votes went against management, per company and subject; None when no vote was found."""
+    text = with_figures(question, result)
+    return text and plain(text)
+
+
+def with_figures(question: str, result: dict[str, Any]) -> str | None:
+    """`sentence` with the figure behind each number (`counted`), for the audit trail."""
     summary = result["summary"]
     german = language(question) == "German"
     if summary.get("reason") and summary["reason"]["against_management"]:

@@ -29,8 +29,9 @@ Plans, Research Desk answers, calculations and proposed changes show the steps t
 ## Limits
 
 - The trail shows that a number of the text also stands in the data, and where. It does not prove that the sentence around it is right.
-- A number gets a place only when the text around it names the company, subject, reason or measure of that place. One value can stand in
-  several places of the same name; the trail then names the first.
+- In an answer about votes that ARP writes itself, each number keeps the figure it was written from, so its place is not searched for.
+- In every other text, such as one a language model wrote, a number gets a place only when the text around it names the company, subject,
+  reason or measure of that place. One value can stand in several places of the same name; the trail then names the first.
 - A number that matches no value is listed as "not matched, please look". Numbers a sentence derives itself (such as "5 rarer reasons are not
   shown") are among them.
 - At most 5,000 rows of a table are kept. A longer table says so and its figures are marked as not checked.
@@ -81,5 +82,6 @@ management, three of these with a stored reason, two of them naming a lack of in
 | AC-18 | the stored trail is deleted | `GET …/audit` and the file `txt` | `missing` is true; the file says "Der Audit Trail dieser Antwort fehlt."; the app does not say that the answer is from before trails were stored | unit |
 | AC-19 | a stored trail is changed and given a fitting new checksum | `GET …/audit` | `unchanged` is false | unit |
 | AC-20 | a trail was stored by a version of ARP without one of today's optional fields | `GET …/audit` | `unchanged` is true | unit |
+| AC-21 | votes at which many figures are equal; a question on all votes, one year, governance, say on pay, director elections or a named reason, on one or two companies, in German and in English | `GET …/audit` | each number stands at the figure that its sentence, row and column name; a limit quoted from our rules and "4 rarer reasons" are "not matched" | unit |
 
 Must not change: the answer, its time budget in the known-questions check, and what an API read outside an agent answer returns (AC-15, `unit`: existing tests).

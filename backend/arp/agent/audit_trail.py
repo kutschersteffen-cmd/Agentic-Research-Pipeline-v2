@@ -20,6 +20,8 @@ from arp.agent.answer_export import answer_tables, company_names, format_value
 from arp.agent.audit_model import AuditFigure, AuditFormula, AuditNumber, AuditStep, AuditTable, AuditTrail, Entry, ReadAgain
 from arp.agent.audit_places import Line, Places
 from arp.agent.audit_words import LIST_ONLY, READS, SEARCHED, TRUST, Words
+from arp.agent.counted import plain as without_figures
+from arp.agent.counted import split
 from arp.agent.known_questions import KNOWN_REASON
 from arp.agent.narrative_check import checked_numbers
 from arp.agent.vote_summary import language
@@ -219,15 +221,37 @@ def _pieces(answer: str) -> Iterator[str]:
             yield from (f"{cells[0]}, {column}: {cell}" for column, cell in zip(head[1:], cells[1:], strict=False))
 
 
+def _placed(text: str, steps: list[AuditStep], say: Words) -> list[AuditNumber]:
+    """The numbers of a text that ARP wrote itself, each at the figure it was written from; a number that is no figure of a step has no place."""
+    where = [(f"{say('Step', 'Schritt')} {n}, {f.label}", f) for n, step in enumerate(steps, 1) for table in step.tables for f in table.figures]
+    out = []
+    for piece in _pieces(text):
+        plain, figures = split(piece)
+        for number, value, start in _numbers_in(plain):
+            ends = start + len(number.strip())
+            label = next((say.figure(f) for at, f in figures.items() if ends <= at <= ends + 2 and not plain[ends:at].strip(" %")), None)
+            found = next((place for place, f in where if f.label == label and f.shown is not None and abs(f.shown - value) <= 0.05 + 1e-9), None)
+            out.append(AuditNumber(number=number.strip(), sentence=plain[:300], found=found))
+    return out
+
+
+def _numbers_in(plain: str) -> Iterator[tuple[str, float, int]]:
+    """Each number of a line with its value and where it stands."""
+    end = 0
+    for text, value in checked_numbers(plain):
+        here = re.compile(rf"(?<![\d.,]){re.escape(text.strip(' %'))}(?!\d)").search(plain, end)  # the 0 of "2024: 0" is not the one in 2024
+        start, end = here.span() if here else (end, end)
+        yield text, value, start
+
+
 def _numbers(answer: str | None, steps: list[AuditStep], question: str, say: Words) -> list[AuditNumber]:
+    """The numbers of a text whose writer did not say where they come from, such as a language model."""
     places = Places(steps, say)
     asked = {value for _, value in checked_numbers(question)}
     out = []
     for plain in _pieces(answer or ""):
-        line, end = Line(plain, places), 0
-        for text, value in checked_numbers(plain):
-            here = re.compile(rf"(?<![\d.,]){re.escape(text.strip(' %'))}(?!\d)").search(plain, end)  # the 0 of "2024: 0" is not the one in 2024
-            start, end = here.span() if here else (end, end)
+        line = Line(plain, places)
+        for text, value, start in _numbers_in(plain):
             found = places.find(text, value, line, start) or (say("The question", "Die Frage") if value in asked else None)
             out.append(AuditNumber(number=text.strip(), sentence=plain[:300], found=found))
     return out
@@ -316,7 +340,8 @@ def build(turn: dict[str, Any], log: list[dict[str, Any]], *, user_id: str, cont
     say = Words(language(turn["question"]) == "German")
     steps = [_question_step(turn, context, trust_floor, asked_at, say), _choice_step(turn, log, model, say),
              *(read_step(e, say) for e in log if e["kind"] == "read"), *_code_steps(code_turns or [], say), *(records or [])]
-    numbers = _numbers(turn.get("narrative"), steps, turn["question"], say)
+    own = next((e["text"] for e in log if e["kind"] == "words" and e["text"] and without_figures(e["text"]) == turn.get("narrative")), None)
+    numbers = _placed(own, steps, say) if own else _numbers(turn.get("narrative"), steps, turn["question"], say)
     steps += _writing_steps(turn, log, numbers, say)
     if turn.get("error"):
         steps.append(AuditStep(title=say("No answer", "Keine Antwort"), status="failed", text=str(turn["error"])))
