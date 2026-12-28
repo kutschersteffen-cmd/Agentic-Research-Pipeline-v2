@@ -33,10 +33,18 @@ def routed_rows(schema: DataPointSchema, record: dict, qualities: dict, review: 
 
 
 def judged_rows(schema: DataPointSchema, record: dict, review: dict | None, seed: str) -> list[dict]:
-    """The company's rows as the comparison with the checked values takes them: `to_person` says why a person would look at
-    the value, empty when nobody would. A row of a field the schema no longer has is left out."""
-    known = {f.field_id for f in schema.fields}
+    """The company's stored rows as the comparison with the checked values takes them: `to_person` says why a person would look
+    at the value, empty when nobody would. A row of a field the schema no longer has is left out."""
+    stored: dict[str, list[dict]] = {f.field_id: [] for f in schema.fields}
+    for row in record.get("fields") or []:
+        if row.get("field_id") in stored:
+            stored[row["field_id"]].append(row)
     audited = {(f.field_id, f.version): FieldQuality(field_id=f.field_id, version=f.version, first_audit_passed=True) for f in schema.fields}
-    mine = {**record, "fields": [r for r in record.get("fields") or [] if r.get("field_id") in known]}
-    return [{**r.model_dump(mode="json"), "to_person": [] if r.route == RouteKind.AUTO_ACCEPT else r.route_reasons or ["review"]}
-            for r in routed_rows(schema, mine, audited, review, seed)]
+    # Routing never looks at the citations, and those of an older run may lack what a citation needs today.
+    bare = {**record, "fields": [{**row, "citations": []} for rows in stored.values() for row in rows]}
+    out = []
+    for r in routed_rows(schema, bare, audited, review, seed):  # keeps the order within a field
+        if stored[r.field_id]:  # else worked out just now: the run never had it
+            out.append({**stored[r.field_id].pop(0), "review_reasons": [str(x) for x in r.review_reasons],
+                        "to_person": [] if r.route == RouteKind.AUTO_ACCEPT else r.route_reasons or ["review"]})
+    return out
