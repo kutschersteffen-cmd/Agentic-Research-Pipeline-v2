@@ -10,8 +10,8 @@ the trigger. A later revision that creates a table calls `SELECT arp_count_chang
 without it are not kept. Idempotent. Imports nothing from `arp`. The downgrade drops the triggers, the functions, the table and
 the index `ix_company_facts_counted`, which this revision adds for the fact lists of the Engagement Desk and the ratings.
 
-Revision ID: 0050_table_changes
-Revises: 0049_voice_fir_grid
+Revision ID: 0052_table_changes
+Revises: 0051_green_bond_sign_off
 Create Date: 2026-12-27
 """
 
@@ -22,8 +22,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0050_table_changes"
-down_revision: str | Sequence[str] | None = "0049_voice_fir_grid"
+revision: str = "0052_table_changes"
+down_revision: str | Sequence[str] | None = "0051_green_bond_sign_off"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

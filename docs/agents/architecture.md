@@ -46,7 +46,7 @@ worker, jobs, the database or frontend state.
 
 Finished values and answers stay in memory until the data they were made of changes.
 
-- The trigger `trg_table_changed` (revision 0050) counts the committed changes of every table in `table_changes`;
+- The trigger `trg_table_changed` (revision 0052) counts the committed changes of every table in `table_changes`;
   `app_documents` has a counter per namespace. A revision that creates a table calls
   `SELECT arp_count_changes('<table>')`. Without it nothing that reads the table is kept.
 - `@kept` (`arp/db/table_versions.py`) keeps the value of a function of `dsn`. It notes the tables the function reads and

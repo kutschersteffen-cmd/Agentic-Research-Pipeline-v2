@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from arp.argus.profiles import ProfileOverrides
 from arp.db.fields import SchemaRegistry
-from arp.domains.argus.projects import calibration, store
+from arp.domains.argus.projects import analysis, calibration, store
 from arp.domains.argus.projects.model import ReviewRules
 from arp.domains.argus.projects.store import ProjectError
 from arp.job_runtime.job_manager import JobManager
@@ -56,8 +56,8 @@ def _store_run(env, values: list[dict], **params) -> str:
     return run_id
 
 
-def _analyse(env) -> dict:
-    r = env.client.post(URL)
+def _analyse(env, **body) -> dict:
+    r = env.client.post(URL, json=body or None)
     assert r.status_code == 202, r.text
     assert r.json()["status"] == "running"
     done = [j["status"] for j in run_queued(env.dsn)]
@@ -186,7 +186,7 @@ def test_latest_is_404_before_a_finished_analysis_and_an_unknown_id_is_404(env):
 
 def test_a_failing_job_leaves_a_failed_analysis(env, monkeypatch):  # AC-42
     env.project("c1", "c2", "c3")
-    monkeypatch.setattr(calibration, "analyse", lambda *a: (_ for _ in ()).throw(RuntimeError("boom")))
+    monkeypatch.setattr(analysis, "analyse", lambda *a: (_ for _ in ()).throw(RuntimeError("boom")))
     cid = env.client.post(URL).json()["calibration_id"]
     run_queued(env.dsn)
     got = env.client.get(f"{URL}/{cid}").json()

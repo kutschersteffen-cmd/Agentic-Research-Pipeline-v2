@@ -38,6 +38,46 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/argus/green-bonds/calculations": {
+    "flat": true,
+    "max_sql": 1,
+    "query": {
+      "portfolio_id": "perf-p1"
+    }
+  },
+  "GET /api/argus/green-bonds/changes": {
+    "skip": "needs a dated list of bonds; the perf seed has none"
+  },
+  "GET /api/argus/green-bonds/figures": {
+    "skip": "needs a dated list of bonds; the perf seed has none"
+  },
+  "GET /api/argus/green-bonds/impact": {
+    "skip": "needs a dated list of bonds; the perf seed has none"
+  },
+  "GET /api/argus/green-bonds/impact/checks": {
+    "skip": "needs a dated list of bonds; the perf seed has none"
+  },
+  "GET /api/argus/green-bonds/impact/goals": {
+    "skip": "needs a dated list of bonds; the perf seed has none"
+  },
+  "GET /api/argus/green-bonds/impact/sums": {
+    "skip": "needs a dated list of bonds; the perf seed has none"
+  },
+  "GET /api/argus/green-bonds/impact/workbook": {
+    "skip": "needs a dated list of bonds; the perf seed has none"
+  },
+  "GET /api/argus/green-bonds/portfolios": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/argus/green-bonds/report-finds": {
+    "flat": true,
+    "max_sql": 2
+  },
+  "GET /api/argus/green-bonds/report-finds/schedule": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/argus/held-companies": {
     "flat": true,
     "max_sql": 1

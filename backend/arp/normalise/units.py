@@ -34,8 +34,34 @@ class Conversion:
 _DIGITS = str.maketrans("₂²³", "223")
 
 
+_THOUSANDS = re.compile(r"^([$€£]|[A-Z]{3}) ?['’]?000s?$")  # "€000", "EUR '000"
+# The many spellings of "CO2 equivalent" read as the table's one: "CO2 eq.", "CO2-eq", "CO2 equivalents", "CO2 e".
+_CO2E = re.compile(r"\bCO2[ -]?e(?:q\b\.?|quivalents?\b|quivalente?s?\b)?(?![a-z])|(?<=[a-z]CO2)[ -]?e(?:q\b\.?|quivalents?\b)?(?![a-z])", re.IGNORECASE)
+
+
+# One gas and one ton, however a report spells them: "CO 2", "tonnes of CO2", "Tonnen CO2", "kgCO2", "t-CO2". Plain "tons" stays as
+# it is: a report from the United States can mean short tons.
+_MASS = {"tonne": "t", "tonnes": "t", "tonnen": "t", "toneladas": "t", "tonnellate": "t", "metric ton": "t", "metric tons": "t", "metric tonne": "t",
+         "metric tonnes": "t", "kilogram": "kg", "kilograms": "kg", "kilogramm": "kg", "kilotonne": "kt", "kilotonnes": "kt", "kilotonnen": "kt",
+         "ktonne": "kt", "ktonnes": "kt", "megatonne": "Mt", "megatonnes": "Mt"}
+_SPACED_CO2 = re.compile(r"\bCO 2(?!\d)")
+_JOIN = r"(?: (?:of|de|di|d['’]) ?|-|\.)"
+_MASS_OF_CO2 = re.compile(
+    rf"\b(?:({'|'.join(sorted(_MASS, key=len, reverse=True))}|(?-i:k?g))(?:{_JOIN}| )?|((?-i:[Mk]?t)){_JOIN})(?=CO2)", re.IGNORECASE)
+_TONS_AGAIN = re.compile(r"(?<=tCO2)(e?) (?:metric )?ton(?:ne)?s\b")  # "9,396 tCO2 tons" names its unit twice
+_EDGE = re.compile(r"^[-–(\s]+|[-–(,;:\s]+$")
+
+
+def _mass_of_co2(m: re.Match) -> str:
+    mass = m[1] or m[2]
+    return f"{_MASS.get(mass.casefold(), mass)} "
+
+
 def _clean(text: str) -> str:
-    return re.sub(r"\s+", " ", text.translate(_DIGITS)).strip()
+    text = _EDGE.sub("", re.sub(r"\s+", " ", text.translate(_DIGITS)))
+    text = _MASS_OF_CO2.sub(_mass_of_co2, _SPACED_CO2.sub("CO2", text))
+    text = _THOUSANDS.sub(r"thousand \1", text)
+    return _CO2E.sub(lambda m: "CO2e" if m[0][:3].upper() == "CO2" else "e", _TONS_AGAIN.sub(r"\1", text))
 
 
 def _norm(text: str) -> str:
@@ -62,8 +88,8 @@ def _scales() -> dict[str, tuple[float, bool]]:
 
 # Megatonnes are told from metric tons by the case of "M": "Mt" is megatonnes, "MT" and "mt" (the US "metric ton")
 # are not. A spelling that differs from the table's in case is ambiguous, never a million times too big.
-# "ML" is megalitres, "ml" millilitres.
-_CASE_GUARDED = {"mt", "mtco2e", "ml", "mt co2", "mtco2", "mt co2e"}
+# "ML" is megalitres, "ml" millilitres; "Mm3" is a million cubic metres, "mm3" a cubic millimetre.
+_CASE_GUARDED = {"mt", "mtco2e", "ml", "mm3", "mt co2", "mtco2", "mt co2e"}
 
 
 def lookup_unit(text: str) -> UnitInfo | None:
@@ -72,6 +98,43 @@ def lookup_unit(text: str) -> UnitInfo | None:
     if info is not None and key in _CASE_GUARDED and _clean(text) not in _guarded_spellings():
         return replace(info, ambiguous=True)
     return info
+
+
+_NO_PHYSICAL_UNIT = {"currency", "percent", "count", "dimension", "duration"}
+_CO2 = re.compile(r"CO ?2", re.IGNORECASE)
+_INTENSITY = re.compile(r"\S+ ?(?:/|\bper\b) ?(?!(?:year|yr|annum|a|an|año|jahr)\b)[^\W\d_]+\d?", re.IGNORECASE)  # "gCO2/kWh", not "t CO2/year"
+
+
+@cache
+def _unit_words() -> re.Pattern:
+    """Every physical unit of the table as a whole word, the longest first."""
+    aliases = sorted((a for a, u in _units().items() if u.dimension not in _NO_PHYSICAL_UNIT and not u.ambiguous), key=len, reverse=True)
+    return re.compile(rf"(?<![^\W\d_])(?:{'|'.join(map(re.escape, aliases))})(?![\w])", re.IGNORECASE)
+
+
+def dimensions_in(text: str) -> set[str]:
+    """The physical dimensions a text names a unit of, "emissions" also for the bare gas: "GHG avoided (kt of CO2)". A unit per
+    another one ("gCO2/kWh") is neither."""
+    text = _INTENSITY.sub(" ", _clean(text))
+    found = {_units()[m.casefold()].dimension for m in _unit_words().findall(text)}
+    return found - {"mass"} | {"emissions"} if _CO2.search(text) else found
+
+
+def names_money(text: str) -> bool:
+    """Whether a text names a currency, as in "EUR m" or "€"."""
+    return _money_words().search(_clean(text)) is not None
+
+
+@cache
+def _money_words() -> re.Pattern:
+    names = [a for a, u in _units().items() if u.dimension == "currency"]
+    signs, codes = "".join(n for n in names if len(n) == 1), "|".join(n for n in names if n.isalpha())  # "US$" has the sign "$"
+    return re.compile(rf"[{re.escape(signs)}]|(?<![^\W\d_])(?:{codes})(?:k|m|mn|bn)?(?![^\W\d_])", re.IGNORECASE)  # "EURm" too
+
+
+@cache
+def currency_codes() -> tuple[str, ...]:
+    return tuple(sorted({u.canonical for u in _units().values() if u.dimension == "currency"}))
 
 
 @cache

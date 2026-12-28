@@ -118,6 +118,10 @@ class CheckConfig(BaseModel):
     ratio_of: list[str] = Field(default_factory=list, description="Share fields only: [numerator, denominator] field_ids; the share must be within 1 point of their ratio.")
     prior_change_max: float | None = Field(default=0.5, description="Relative jump vs. prior value that warns.")
     cross_source_tolerance: float = Field(default=0.01, description="Relative difference vs. another source that warns.")
+    unit_texts: dict[str, str] = Field(
+        default_factory=dict, description="What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount."
+    )
+    stop_words: list[str] = Field(default_factory=list, description="A value printed beside one of these words waits for a person; the calibration agent learns them.")
 
     @model_serializer(mode="wrap")
     def _omit_empty_ratio(self, handler):
@@ -127,6 +131,10 @@ class CheckConfig(BaseModel):
             out.pop("ratio_of", None)
         if not self.sum_partial:
             out.pop("sum_partial", None)
+        if not self.unit_texts:
+            out.pop("unit_texts", None)
+        if not self.stop_words:
+            out.pop("stop_words", None)
         return out
 
 
@@ -534,6 +542,14 @@ class SecondReading(BaseModel):
     rules: list[str] = Field(description="The keys of the broken rules; `<field id>/<key>` for a rule another field holds.")
 
 
+class SpecialCase(BaseModel):
+    """One way in which a value is not simply a number in its own cell (`arp.extraction.special_cases.KINDS`)."""
+
+    kind: str
+    needs_person: bool = Field(description="False: a fixed rule settled it.")
+    detail: str = Field(description="What was seen on the page.")
+
+
 class ExtractedField(BaseModel):
     field_id: str
     field_name: str
@@ -578,12 +594,15 @@ class ExtractedField(BaseModel):
     object_type: str | None = Field(default=None, description="A fact about an object: the `type_id` of its object type.")
     object_name: str | None = Field(default=None, description="The object's name as printed.")
     second_reading: SecondReading | None = Field(default=None, description="Only on a row that broke a rule applying during extraction.")
+    special_cases: list[SpecialCase] = Field(default_factory=list, description="Only on a value of an object that is one.")
 
     @model_serializer(mode="wrap")
     def _omit_unset(self, handler):
         out = handler(self)
         if self.second_reading is None:
             out.pop("second_reading", None)
+        if not self.special_cases:
+            out.pop("special_cases", None)
         return out
 
     @model_validator(mode="before")

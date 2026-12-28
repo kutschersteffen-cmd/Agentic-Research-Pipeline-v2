@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from arp.core.atomic_io import atomic_write_text, read_text_utf8
+from arp.core.pdf_text import pymupdf_page_text
 from arp.schemas.common import TableSpan
 
 logger = logging.getLogger(__name__)
@@ -295,7 +296,7 @@ def extract_fast_pages(pdf_path: Path | str, page_indices: list[int]) -> dict[in
             out[page_no] = _clean_fast_text(chunk.get("text", ""))
         for p in ordered:
             if p not in out and 1 <= p <= len(doc):
-                out[p] = doc[p - 1].get_text("text") or ""
+                out[p] = pymupdf_page_text(doc[p - 1])
         return out
     finally:
         doc.close()

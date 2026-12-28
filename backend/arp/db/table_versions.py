@@ -1,7 +1,7 @@
 """Values made from the database and kept in memory until one of the tables they were made of changes.
 
 The version of a table is the sum of its counters in `table_changes`, which a trigger moves inside each writing transaction
-(revision 0050). Reading all versions takes under a millisecond, so every use of a kept value asks the database first: a
+(revision 0052). Reading all versions takes under a millisecond, so every use of a kept value asks the database first: a
 value is never older than the request, in this process or with several API workers."""
 
 from __future__ import annotations

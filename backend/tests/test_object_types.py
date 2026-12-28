@@ -6,8 +6,18 @@ import pytest
 from pydantic import ValidationError
 
 from arp.config import Settings
-from arp.extraction.object_reading import Answers, FactDraft, ObjectDraft, ObjectReading, ObjectSecondReading
+from arp.extraction.object_reading import (
+    MAX_BLOCKS,
+    Answers,
+    FactDraft,
+    ObjectDraft,
+    ObjectQuestion,
+    ObjectReading,
+    ObjectSecondReading,
+    read_objects,
+)
 from arp.extraction.object_rows import slug_of
+from arp.extraction.page_evidence import _page as _page_chunk
 from arp.extraction.pipeline import _extract_company
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
@@ -212,6 +222,60 @@ async def test_another_answer_for_the_same_value_is_a_conflict(fake_llm):  # AC-
     assert [(a.value, a.source) for a in net.alternatives] == [(61.3, "verifier")]
 
 
+async def test_a_number_printed_once_is_one_row_under_two_spellings_of_a_name(fake_llm):
+    open_, long = _fact(55.0, NET), "the efficiency of its network infrastructure in Brazil"  # open_: nothing about level, net or gas
+    first = [_object(open_, name=f"Plant's grid and {long}"), _object(_net(), name=f"Plant’s grid and {long}")]
+    rows = await _run(fake_llm(_script(first, first)), _schema(SCOPE1))
+    assert [(r.value, r.object_name, _reasons(r)) for r in rows] == [(55.0, f"Plant’s grid and {long}", [])]  # the row that says what it stands for
+
+
+async def test_a_name_with_one_more_word_is_another_object_with_the_same_printed_number(fake_llm):
+    objects = [_object(_net(), name="Wind"), _object(_net(), name="Wind (subsidiary)")]
+    rows = await _run(fake_llm(_script(objects, objects)), _schema(SCOPE1))
+    assert [r.object_name for r in rows] == ["Wind", "Wind (subsidiary)"]
+
+
+async def test_a_number_given_as_text_is_found_on_its_page_like_a_number(fake_llm):
+    report = _document([_page("Contents"), _page("Scope 1 emissions of the sites", "2024 : 0.7 Mt", "2025: 0.8 Mt")])
+    (row,) = await _run(fake_llm(_script([_object(_gross("0.8", "2025: 0.8 Mt", level="site"), name="Lengfurt")])), _schema(SCOPE1), report)
+    assert (row.value, row.citations[0].page, "not_grounded" in _reasons(row)) == (0.8, 2, False)
+
+
+def _two_tables(first_names, second_names, quotes):
+    """The same line in two tables: 0.7 on page 2, 0.8 on page 3."""
+    pages = [(0.7, 2, quotes[0]), (0.8, 3, quotes[1])]
+    return [[_object(_gross(value, quote, page=page, level="site"), name=name) for name, (value, page, quote) in zip(names, pages, strict=True)]
+            for names in (first_names, second_names)]
+
+
+async def test_the_same_line_of_two_tables_takes_the_name_that_tells_them_apart(fake_llm):
+    report = _document([_page("Contents"), _page("Scope 1 emissions of the sites 0.7 Mt"), _page("Scope 1 emissions of the sites 0.8 Mt")])
+    first, second = _two_tables(["Sites", "Sites"], ["Sites bond A", "Sites bond B"], ["emissions of the sites 0.7 Mt", "emissions of the sites 0.8 Mt"])
+    rows = await _run(fake_llm(_script(first, second)), _schema(SCOPE1), report)
+    assert sorted((r.value, r.object_name, bool(r.alternatives)) for r in rows) == [(0.7, "Sites", False), (0.8, "Sites bond B", False)]
+
+
+async def test_a_value_of_both_readings_points_at_the_quote_that_is_on_the_page(fake_llm):
+    first, second = _object(_gross(quote="61.3 in words of no page", gas=None)), _object(_gross())
+    (row,) = await _run(fake_llm(_script([first], [second])), _schema(SCOPE1))
+    assert (row.value, row.citations[0].page, "not_grounded" in _reasons(row)) == (61.3, 2, False)
+
+
+async def test_the_two_tables_stay_apart_when_a_reading_left_a_distinction_open_in_one(fake_llm):
+    report = _document([_page("Contents"), _page("Scope 1 emissions of the sites 0.7 Mt"), _page("Scope 1 emissions of the sites 0.8 Mt")])
+    first, second = _two_tables(["Sites", "Sites"], ["Sites", "Sites bond B"], ["emissions of the sites 0.7 Mt", "emissions of the sites 0.8 Mt"])
+    first[0].facts[0].answers.gas = None
+    rows = await _run(fake_llm(_script(first, second)), _schema(SCOPE1), report)
+    assert sorted((r.value, r.object_name) for r in rows) == [(0.7, "Sites"), (0.8, "Sites bond B")]
+
+
+async def test_a_number_its_page_prints_twice_is_kept_apart_by_the_page_both_readings_name(fake_llm):
+    report = _document([_page("Contents"), _page("Scope 1 emissions of the sites 0.7 Mt"), _page("Scope 1 emissions 0.8 Mt", "In the chart 0.8 Mt")])
+    first, second = _two_tables(["Sites", "Sites"], ["Sites", "Sites"], ["emissions of the sites 0.7 Mt", "0.8"])
+    rows = await _run(fake_llm(_script(first, second)), _schema(SCOPE1), report)
+    assert sorted((r.value, r.object_name, "not_grounded" in _reasons(r)) for r in rows) == [(0.7, "Sites", False), (0.8, "Sites (page 3)", True)]
+
+
 @pytest.mark.parametrize("paged", [True, False])
 async def test_a_yes_of_another_object_confirms_nothing(fake_llm, paged):  # AC-37a, AC-37c
     report = _document([_page("Contents"), _page("The bonus plan has a performance measure", QUANTIFIED_A),
@@ -409,6 +473,23 @@ async def test_pages_with_images_whatever_the_reading_setting(fake_llm, tmp_path
     assert "[page=2 | doc_type=sustainability_report | image=1]" in llm.prompts[0]
     assert pages[1] in llm.prompts[0] and "web page" in llm.prompts[0]
     assert [len(i) for i in llm.images] == [1, 1] and llm.prompts[0] == llm.prompts[1]
+
+
+async def test_a_page_the_search_misses_is_read_for_its_unit_and_word(fake_llm):
+    table = "Rejets, Scope emissions 61.3 Mt CO2e, 60 en 2024, 59 en 2023"
+    pages = [_page("Scope 1 emissions"), *[_page("Contents")] * 3, _page(table)]
+    llm = fake_llm(_script([_object(_gross(quote=table, page=5))]))
+    worded = EMISSIONS.model_copy(update={"max_pages": 1, "page_units": ["CO2"], "page_words": ["rejet"]})
+    (row,) = await _run(llm, _schema(SCOPE1, types=(worded,)), _document(pages))
+    assert table in llm.prompts[0] and row.citations[0].page == 5 and _reasons(row) == []
+
+
+async def test_a_long_document_is_read_in_parts():
+    llm = _Models(lambda name, prompt: [])
+    question = ObjectQuestion("Acme", EMISSIONS, [SCOPE1], [])
+    doc = _document([_page(f"Page {n}") for n in range(1, MAX_BLOCKS + 3)])
+    reading = await read_objects(question, [_page_chunk(doc, n) for n in range(1, MAX_BLOCKS + 3)], llm)
+    assert [_blocks(p) for p in llm.prompts] == [MAX_BLOCKS, 2] and len(reading.usages) == 2
 
 
 async def test_no_page_no_call(fake_llm):  # AC-46
