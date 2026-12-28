@@ -6,6 +6,10 @@ companies over ESG/governance issues) and **proxy voting** (AGM ballot
 analysis and casting) on a shared record, with a human sign-off gate at
 every point that touches an external party or casts a vote.
 
+**Outdated in v2.** The orchestrator, the Research, Drafting and Tracking Agents, their routes and the
+`arp engagement` and `arp voting` commands described below were removed. Letters, meetings and commitments
+are handled in StewardIQ (`backend/arp/domains/stewardiq/desk/`).
+
 **Status: implemented (v1), backend only.** This started as a design-only
 spec; the state machine, agents, storage, API, and CLI described below now
 exist under `backend/arp/engagement/` and `backend/arp/voting/` (see the

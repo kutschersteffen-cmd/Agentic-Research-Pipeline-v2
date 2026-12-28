@@ -37,8 +37,6 @@ LISTED = {
     INSTANTIATE: UNIVERSES + " or a saved universe's file name",
     ("POST /api/authority-taxonomy/runs/{run_id}/sources", "files"): "documents_dir",
     ("POST /api/rfp/library/import", "files"): "not a server path: the uploaded file parts",
-    ("POST /api/engagement/records/{company_id}/issues/{issue_id}/log-outreach-sent", "doc_ref"):
-        "not a server path: a label stored with the log entry, never opened",
     ("POST /api/agent/presentations", "run_refs"): "not a server path: run and decision ids",
     ("POST /api/reports", "run_refs"): "not a server path: run and decision ids",
     ("PUT /api/reports/{report_id}/storyline", "source_refs"): "not a server path: dataset ids and note topics",

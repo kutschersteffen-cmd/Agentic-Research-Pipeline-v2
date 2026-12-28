@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from typing import Annotated
 from uuid import UUID
@@ -9,34 +8,22 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, StringConstraints
 
 from arp.api.auth import Principal, current_user
-from arp.api.deps import get_engagement_store, get_llm_client, get_registry, settings_dep
+from arp.api.deps import get_engagement_store, settings_dep
 from arp.config import Settings
 from arp.db import company_view as view
 from arp.db.models import Company
 from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq import war_room
-from arp.domains.stewardiq.agents.drafting_agent import draft_meeting_summary, draft_outreach_letter, draft_talking_points
-from arp.domains.stewardiq.agents.orchestrator import decide_next_action
 from arp.domains.stewardiq.agents.reporting_agent import compile_report
-from arp.domains.stewardiq.agents.research_agent import NoDocuments, research_company_issue
-from arp.domains.stewardiq.agents.tracking_agent import (
-    MissingEvidence,
-    log_commitment_verified,
-    log_meeting_summary_validated,
-    log_outreach_sent,
-)
 from arp.domains.stewardiq.agents.triggers import (
     ControversySignal,
     StaticControversySource,
     run_trigger_screen,
     scan_for_stalled_issues,
 )
-from arp.domains.stewardiq.desk import legal_gate
 from arp.domains.stewardiq.desk.engagements import open_on_named_theme
-from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import CompanyRef
 from arp.schemas.engagement import Contact, EscalationStage, IssueSeverity, IssueStatus, TriggerSource
-from arp.stewardship.drafting import LEGAL_FIRST
 from arp.storage.postgres_engagement_store import PostgresEngagementStore as EngagementStore
 
 router = APIRouter(prefix="/api/engagement", tags=["engagement"])
@@ -156,13 +143,6 @@ def start_engagement(
         return StartedEngagement(engagement_id=open_engagement(store, company, req))
 
 
-@router.get("/records/{company_id}/issues/{issue_id}/next-action")
-def next_action(company_id: str, issue_id: str, settings: Settings = Depends(settings_dep), store: EngagementStore = Depends(get_engagement_store)) -> dict:
-    record = _get_record_or_404(store, company_id)
-    issue = _get_issue_or_404(record, issue_id)
-    return decide_next_action(issue, settings.engagement_sla_days).model_dump(mode="json")
-
-
 class EscalateRequest(BaseModel):
     stage: EscalationStage
     reason: str = ""
@@ -205,159 +185,6 @@ async def trigger_scan(req: TriggerScanRequest, store: EngagementStore = Depends
         "events": [e.model_dump(mode="json") for e in events],
         "unlisted_signals": {"count": len(unlisted), "company_ids": sorted(set(unlisted))},
     }
-
-
-@router.post("/records/{company_id}/issues/{issue_id}/dossier")
-async def draft_dossier_endpoint(
-    company_id: str,
-    issue_id: str,
-    company: CompanyRef,
-    settings: Settings = Depends(settings_dep),
-    store: EngagementStore = Depends(get_engagement_store),
-    registry: DocumentSourceRegistry = Depends(get_registry),
-) -> dict:
-    record = _get_record_or_404(store, company_id)
-    issue = _get_issue_or_404(record, issue_id)
-    documents = await registry.fetch_all(company)
-    if not documents:  # before the model client: no documents means no model call (spec B, AC-112)
-        raise HTTPException(422, str(NoDocuments(company)))
-    llm = get_llm_client()
-    dossier, needs_review, _usage = await research_company_issue(
-        company, issue, record, registry=registry, llm=llm,
-        fuzzy_threshold=settings.grounding_fuzzy_threshold, confidence_review_threshold=settings.confidence_review_threshold,
-        documents=documents, settings=settings,
-    )
-    return {"dossier": dossier.model_dump(mode="json"), "needs_review": needs_review}
-
-
-class OutreachLetterRequest(BaseModel):
-    company_name: str
-    recipient: str
-    dossier: dict
-    house_style_notes: str = ""
-
-
-_PLACEHOLDER = re.compile(r"\[[^\[\]\n]{1,40}\]")
-
-
-def letter_placeholders(subject: str, body: str, cited_doc_ids: set[str]) -> list[str]:
-    """Every distinct `[...]` token in the subject, then the body, in order of first appearance; a token that is
-    a cited document's `[<doc id>]` is a citation, not a placeholder (spec B15)."""
-    tokens = _PLACEHOLDER.findall(subject) + _PLACEHOLDER.findall(body)
-    return list(dict.fromkeys(t for t in tokens if t[1:-1] not in cited_doc_ids))
-
-
-@router.post("/records/{company_id}/issues/{issue_id}/outreach-letter")
-async def outreach_letter_endpoint(
-    company_id: str,
-    issue_id: str,
-    req: OutreachLetterRequest,
-    store: EngagementStore = Depends(get_engagement_store),
-    settings: Settings = Depends(settings_dep),
-) -> dict:
-    from arp.schemas.engagement import ResearchDossier
-
-    record = _get_record_or_404(store, company_id)
-    issue = _get_issue_or_404(record, issue_id)
-    llm = get_llm_client()
-    dossier = ResearchDossier.model_validate(req.dossier)
-    draft, _usage = await draft_outreach_letter(req.company_name, issue, dossier, req.recipient, llm, req.house_style_notes)
-    if settings.fund_name:
-        draft = draft.model_copy(
-            update={k: getattr(draft, k).replace("[Fund name]", settings.fund_name) for k in ("subject", "body")}
-        )
-    placeholders = letter_placeholders(draft.subject, draft.body, {c.doc_id for c in dossier.citations})
-    return {**draft.model_dump(mode="json"), "placeholders": placeholders}
-
-
-class TalkingPointsRequest(BaseModel):
-    company_name: str
-    dossier: dict
-
-
-@router.post("/records/{company_id}/issues/{issue_id}/talking-points")
-async def talking_points_endpoint(company_id: str, issue_id: str, req: TalkingPointsRequest, store: EngagementStore = Depends(get_engagement_store)) -> dict:
-    from arp.schemas.engagement import ResearchDossier
-
-    record = _get_record_or_404(store, company_id)
-    issue = _get_issue_or_404(record, issue_id)
-    llm = get_llm_client()
-    draft, _usage = await draft_talking_points(req.company_name, issue, ResearchDossier.model_validate(req.dossier), llm)
-    return draft.model_dump(mode="json")
-
-
-class MeetingSummaryRequest(BaseModel):
-    company_name: str
-    notes_or_transcript: str
-
-
-@router.post("/records/{company_id}/issues/{issue_id}/meeting-summary")
-async def meeting_summary_endpoint(company_id: str, issue_id: str, req: MeetingSummaryRequest, store: EngagementStore = Depends(get_engagement_store)) -> dict:
-    record = _get_record_or_404(store, company_id)
-    issue = _get_issue_or_404(record, issue_id)
-    llm = get_llm_client()
-    draft, _usage = await draft_meeting_summary(req.company_name, issue, req.notes_or_transcript, llm)
-    return draft.model_dump(mode="json")
-
-
-class LogOutreachSentRequest(BaseModel):
-    summary: str
-    doc_ref: str | None = None
-
-
-@router.post("/records/{company_id}/issues/{issue_id}/log-outreach-sent")
-def log_outreach_sent_endpoint(
-    company_id: str,
-    issue_id: str,
-    req: LogOutreachSentRequest,
-    store: EngagementStore = Depends(get_engagement_store),
-    principal: Principal = Depends(current_user),
-) -> dict:
-    _get_issue_or_404(_get_record_or_404(store, company_id), issue_id)
-    if legal_gate.is_needed(store.dsn, issue_id):
-        raise HTTPException(409, LEGAL_FIRST)
-    return log_outreach_sent(store, company_id, issue_id, req.summary, principal.name, req.doc_ref).model_dump(mode="json")
-
-
-class ValidateMeetingSummaryRequest(BaseModel):
-    summary: str
-    commitments: list[str] = []
-
-
-@router.post("/records/{company_id}/issues/{issue_id}/log-meeting-summary-validated")
-def log_meeting_summary_validated_endpoint(
-    company_id: str,
-    issue_id: str,
-    req: ValidateMeetingSummaryRequest,
-    store: EngagementStore = Depends(get_engagement_store),
-    principal: Principal = Depends(current_user),
-) -> dict:
-    """The non-negotiable meeting-notes-validation checkpoint: only after a
-    human confirms the drafted summary is accurate does it get logged as
-    correspondence and any stated commitments recorded."""
-    _get_issue_or_404(_get_record_or_404(store, company_id), issue_id)
-    return log_meeting_summary_validated(store, company_id, issue_id, req.summary, req.commitments, principal.name).model_dump(mode="json")
-
-
-class VerifyCommitmentRequest(BaseModel):
-    commitment_id: str
-    evidence: str | None = None
-
-
-@router.post("/records/{company_id}/issues/{issue_id}/verify-commitment")
-def verify_commitment_endpoint(
-    company_id: str,
-    issue_id: str,
-    req: VerifyCommitmentRequest,
-    store: EngagementStore = Depends(get_engagement_store),
-    principal: Principal = Depends(current_user),
-) -> dict:
-    _get_issue_or_404(_get_record_or_404(store, company_id), issue_id)
-    try:
-        record = log_commitment_verified(store, company_id, issue_id, req.commitment_id, principal.name, req.evidence)
-    except MissingEvidence as exc:
-        raise HTTPException(422, str(exc)) from exc
-    return record.model_dump(mode="json")
 
 
 @router.get("/report")

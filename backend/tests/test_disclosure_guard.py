@@ -19,20 +19,9 @@ from arp.compliance.disclosure_guard import (
     scan_texts,
 )
 from arp.core.auth import Principal
-from arp.domains.stewardiq.agents.drafting_agent import (
-    _LETTER_SYSTEM,
-    _SUMMARY_SYSTEM,
-    _TALKING_POINTS_SYSTEM,
-    check_draft_disclosure,
-)
 from arp.reporting.lint import lint_deck
 from arp.rfp.draft import flags_for
 from arp.rfp.text import DISCLOSURE_WORDING
-from arp.schemas.engagement import (
-    MeetingSummaryDraft,
-    MeetingTalkingPoints,
-    OutreachLetterDraft,
-)
 from arp.schemas.reporting import Deck, ReportRequest, SlideContent
 
 
@@ -181,7 +170,7 @@ class TestAgentExportSurface:
         assert ok.media_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
-class TestPresentationAndDraftingSurfaces:
+class TestPresentationSurface:
     def test_reporting_lint_flags_disclosure_wording_on_slides(self) -> None:
         deck = Deck(
             title="Stewardship Review",
@@ -210,31 +199,6 @@ class TestPresentationAndDraftingSurfaces:
         assert len(findings) == 2
         assert any("BLOCK" in f.message for f in findings)
         assert any("WARN" in f.message for f in findings)
-
-    def test_stewardiq_drafting_prompts_and_checker(self) -> None:
-        assert PROMPT_GUARD_RULES in _LETTER_SYSTEM
-        assert PROMPT_GUARD_RULES in _TALKING_POINTS_SYSTEM
-        assert PROMPT_GUARD_RULES in _SUMMARY_SYSTEM
-
-        letter = OutreachLetterDraft(
-            subject="Board independence",
-            body="We instructed management to split the Chair and CEO roles.",
-            recommended_recipient="Chair of the Board",
-        )
-        assert check_draft_disclosure(letter).has_warn is True
-
-        tp = MeetingTalkingPoints(
-            objectives=["Discuss board refreshment"],
-            points=["Following our engagement, please confirm your timeline."],
-        )
-        assert check_draft_disclosure(tp).has_block is True
-
-        summary = MeetingSummaryDraft(
-            summary="Management shared off-the-record board feedback on divestments.",
-            commitments_identified=["Publish report by Q4"],
-            follow_up_actions=["Review public filing"],
-        )
-        assert check_draft_disclosure(summary).has_block is True
 
 
 class _FakeRewriteLLM:

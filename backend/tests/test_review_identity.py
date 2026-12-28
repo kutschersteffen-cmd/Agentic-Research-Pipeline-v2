@@ -68,27 +68,6 @@ def test_stewardship_approved_by_comes_from_principal(tmp_path, pg):
         assert r.json()["approved_by"] == "u_test"
 
 
-def test_engagement_sent_by_comes_from_principal(pg):
-    from arp.api.auth import current_user
-    from arp.api.deps import get_engagement_store
-    from arp.api.routers import engagement as engagement_router
-    from arp.storage.postgres_engagement_store import PostgresEngagementStore
-
-    store = PostgresEngagementStore(pg)
-    _, issue = store.open_issue("ACME", "Acme", theme="climate_transition")
-    app = FastAPI()
-    app.include_router(engagement_router.router)
-    app.dependency_overrides[get_engagement_store] = lambda: store
-    app.dependency_overrides[current_user] = lambda: PRINCIPAL
-    with TestClient(app) as c:
-        r = c.post(
-            f"/api/engagement/records/ACME/issues/{issue.issue_id}/log-outreach-sent",
-            json={"summary": "letter", "sent_by": "Mallory"},
-        )
-    assert r.status_code == 200, r.text
-    assert "Mallory" not in r.text and "Test" in r.text
-
-
 def test_draft_sent_by_comes_from_principal(tmp_path, pg):
     from arp.api.routers.stewardship_outreach import SentRequest, _blocklist, _drafts, mark_draft_sent
     from arp.schemas.engagement import CorrespondenceType
