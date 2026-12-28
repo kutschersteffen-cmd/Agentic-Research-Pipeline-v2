@@ -135,7 +135,7 @@ def test_a_note_on_depreciation_or_interest_adds_no_fiscal_year():  # reAlpha 20
     ({"LongTermDebtAndCapitalLeaseObligations": 80, "DebtCurrent": 15}, 15),
     ({"LongTermDebt": 90, "LongTermDebtNoncurrent": 80}, 10),
     ({"LongTermDebtNoncurrent": 80}, 0),
-    ({"LongTermDebt": 90, "LongTermDebtCurrent": 10, "ShortTermBorrowings": 5}, 15),
+    ({"LongTermDebt": 90, "LongTermDebtCurrent": 10, "ShortTermBorrowings": 5, "DebtInstrumentCarryingAmount": 91}, 15),
     ({"LongTermDebt": 90}, None),  # how much of it is due within a year is not said
     ({}, None),
 ])  # fmt: skip
@@ -146,5 +146,7 @@ def test_short_term_debt_is_the_part_due_within_a_year(tags, short):
 def test_ifrs_short_term_debt():
     tags = {"Borrowings": 95, "LongtermBorrowings": 80}
     assert short_term_debt("ifrs-full", tags.get, total_debt("ifrs-full", tags.get)).value == 15
+    twice = {"Borrowings": 95, "ShorttermBorrowings": 12, "CurrentPortionOfLongtermBorrowings": 12}  # one line tagged twice
+    assert short_term_debt("ifrs-full", twice.get, total_debt("ifrs-full", twice.get)).value == 12
     figure = _found("short_term_debt", DEBT)
     assert (figure.value, figure.tag) == (10, "us-gaap:LongTermDebtNoncurrent + LongTermDebtCurrent")

@@ -11,7 +11,8 @@ Stage 1 of the target picture "ARP as an evidence-based research platform": http
 1. An agent puts an effect on one cash flow line and gets the change in company value from code, not from the language model.
 2. A risk is counted once, a temporary effect stays out of the terminal value, and an assumption is named as one.
 3. The agent has written methods for valuation, for effects on cash flows and for reading capital market studies.
-4. An exam with known answers says whether the agent may value companies at all.
+4. An exam with known answers measures how reliably the agent values companies. It does not block the calculator; until it is passed, every
+   answer names its assumptions.
 5. The starting figures come in code from the company figures ARP stores, and what is not stored or misleads is named, never estimated.
 
 ## Non-goals (later stages or open decisions)
@@ -45,11 +46,16 @@ Rules of the calculation:
 | `terminal_growth_pct` | 0 | -10 to 10 | not below the wacc |
 | `wacc_pct` or `capital_cost` | none | above 0 to 50 | both or neither given |
 | `other_cost_variable_pct` | 0 | 0 to 100 | |
-| `pass_through_pct` | [0]; the last one stays | 0 to 200 | on a line that is no cost, or longer than the forecast |
+| `pass_through_pct` | [0]; the last one stays | 0 to 200 | on a line that is no cost, or when its last value falls after the last forecast year (`start_year` + number of values - 1 > `years`) |
+| `start_year` | 1 | 1 to 30 | after the last forecast year |
 | `end_year` | none: permanent | 1 to 30 | before `start_year`, or not before the last forecast year |
 | `change_range` | none | | `change` lies outside it |
 
-A `warnings` entry names each assumption, a loss year, terminal growth above the risk-free rate, and a terminal value of more than 75 % of the whole.
+Units of an effect: `price`, `volume` and `working_capital` take `pct`; the three cost lines and `capex` take `pct` or `amount`; `tax_rate` and `wacc`
+take `points`. Another unit, a `pct` below -100 or a tax rate that leaves 0 to 100 is refused.
+
+A `warnings` entry names each assumption, a loss year, terminal growth above the risk-free rate, and a terminal value of more than 75 % of the
+enterprise value before effects. When that enterprise value is zero or less, a warning says so and `value_change_pct` is null.
 Two effects with the same `cause` text (case and spaces ignored), one on the wacc and one on another line, are refused as counted twice; the
 same risk in other words is not recognised. An effect on material or energy cost is refused when the figures lack that cost: filings do not state it, so
 the person gives it, or the agent finds it in the report, and it comes off `other_cost`. Unknown fields are refused, so a share price cannot be passed in.
@@ -58,9 +64,10 @@ the person gives it, or the agent finds it in the report, and it comes off `othe
 
 `POST /api/semantic/query/valuation-figures` with `company_id` and, if wanted, `fiscal_year` answers with `company`, `period_end`, `figures` (what
 `value_company` takes as `figures`, as far as they are safe), `missing` (a list of "<input>: <reason>"), `notes` and `stored` (the stored figures
-behind them, each with `figure`, `value`, `unit`, `period_end`). The agent reaches it as the capability `valuation_figures`. A company
+read for that year and source, used or not, each with `figure`, `value`, `unit`, `period_end`). The agent reaches it as the capability `valuation_figures`. A company
 reference that is not known answers 422. The code is `arp/platform/semantic/valuation_figures.py`.
 
+- `fiscal_year` is the calendar year the fiscal year ends in; an end in the first seven days of January counts to the year before.
 - Everything comes from one fiscal year and one source: the asked year, else the newest with a revenue. Of several sources, the one with the
   fewest missing inputs, then the first by name. Only values at trust floor `accepted` from sources the person may read count; others
   are treated as not stored.
@@ -80,7 +87,7 @@ not in `figures`.
 debt due after one year where that is tagged (0 when nothing else is); `DebtCurrent`; the part due within one year, plus borrowings when tagged. No figure when
 total debt has none, when the debt due after one year is above it, or when only `LongTermDebt`, with or without borrowings, is tagged. IFRS: total debt
 less `LongtermBorrowings` or `NoncurrentPortionOfNoncurrentBorrowings`; `CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings`;
-`CurrentPortionOfLongtermBorrowings` plus `ShorttermBorrowings`.
+`CurrentPortionOfLongtermBorrowings` plus `ShorttermBorrowings`. Two of these within 1 % of each other count once.
 `GET /api/companies/{ref}/sec/figures` lists it as `short_term_debt`. The company page does not show it.
 
 Tried on 2026-12-28 on the 400 companies with the largest revenue: 184 have every input a valuation needs. The others lack one that is not

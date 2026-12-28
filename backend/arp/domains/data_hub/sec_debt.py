@@ -185,8 +185,8 @@ def short_term_debt(taxonomy: str, value: Value, debt: Amount) -> Amount:
         return Amount(short, tuple(dict.fromkeys((*debt.tags, long[0])))) if short >= 0 else Amount(None, note="Long-term debt is more than total debt")
     if (short := value(total := _IFRS_SHORT_TOTAL if ifrs else _SHORT_TOTAL)) is not None:
         return Amount(short, (total,))
-    due = _first(value, _IFRS_SHORT[1:] if ifrs else _DUE)
-    return _sum(due, _first(value, _IFRS_SHORT[:1] if ifrs else _BORROWED_SHORT)) if due else Amount(None)
+    due, borrowed = _first(value, _IFRS_SHORT[1:] if ifrs else _DUE), _first(value, _IFRS_SHORT[:1] if ifrs else _BORROWED_SHORT)
+    return _sum(due, None if _one_line(due, borrowed) else borrowed) if due else Amount(None)
 
 
 def short_term_investments(taxonomy: str, value: Value, current_assets: float | None) -> Amount:
