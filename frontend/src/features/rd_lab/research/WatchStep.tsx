@@ -43,7 +43,7 @@ export function WatchStep({ folder }: { folder: FolderView }) {
           {folder.watch_phase !== "decide" && watch.reports.length > 0 && <button type="button" className="secondary" onClick={() => setAsked("decide")}>Decide</button>}
         </div>}
       </div>
-      <p className="tb-intro">ARP holds the assumptions of this research against each new quarterly and annual report. The model finds the passages, code compares the numbers with the limits.</p>
+      <p className="tb-intro">ARP holds the assumptions of this research against each new quarterly and annual report. The model finds the passages and says which column is the newer one; code checks that each number and its scale stand in the report and compares it with the limits.</p>
       {companies.length > 1 && <StepTabs label="Companies" tabs={companies.map((c, i) => ({ id: String(i), label: c }))} active={String(open)} onSelect={(id) => { close(); setOpen(Number(id)); }} />}
       {reports.length > 0 && <WatchTable items={items} reports={reports} picked={picked} onPick={pick} />}
       {watch && reports.length === 0 && folder.watch_phase !== "running" && <p className="muted">No report of {companies[open]} has been read yet.</p>}

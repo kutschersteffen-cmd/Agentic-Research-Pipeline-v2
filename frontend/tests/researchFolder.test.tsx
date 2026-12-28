@@ -264,6 +264,15 @@ describe("a folder", () => {
     expect(screen.getByRole("link", { name: "Open assumptions" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Check again" })).toBeTruthy();
   });
+  it("says on the check and on the report that a person entered the check", async () => { // AC-39
+    const now = folder("report", "to_approve");
+    now.steps.find((s) => s.step === "check")!.record!.saved_by = "ana";
+    show(now, "check");
+    expect(await screen.findByText(/^ana entered this check by hand and named "second-model"/)).toBeTruthy();
+    cleanup();
+    show(now, "report");
+    expect(await screen.findByText(/^ana entered the check of this report by hand/)).toBeTruthy();
+  });
   it("lets an approver overrule an objection with a reason, and never a result that differs", async () => { // AC-34, AC-35
     const objection = "Objection: The range is too narrow.", differs = "Cable Co: change in value -157.0 here, -100.0 in the check";
     answers[`POST ${ONE}/check/overrule`] = folder("report", "empty");

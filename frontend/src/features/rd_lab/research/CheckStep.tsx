@@ -4,18 +4,20 @@ import { Failure, Field, Pill, useRights } from "../../../pages/theme-builder/pa
 import { dateText } from "../../../lib/runs";
 import { overrule, useFolderAction } from "./api";
 import { contentOf, stepOf, type FolderView } from "./contents";
-import { folderHref, num, OBJECTION } from "./words";
+import { byHand, folderHref, num, OBJECTION } from "./words";
 
 export function CheckStep({ folder }: { folder: FolderView }) {
   const check = contentOf(folder, "check")!;
-  const { problems = [], overruled = [] } = stepOf(folder, "check").record!;
+  const { problems = [], overruled = [], saved_by } = stepOf(folder, "check").record!;
   const { mayApprove } = useRights();
   const [asked, setAsked] = useState<string | null>(null);
   const results = contentOf(folder, "calculation")?.results ?? [];
   const listed = (title: string, texts: string[]) => texts.length > 0 && <section className="tb-section"><h3>{title}</h3><ul className="rs-list">{texts.map((t, i) => <li key={i}>{t}</li>)}</ul></section>;
   return (
     <>
-      <p className="tb-intro">A second reader ({check.checked_with}) got the question, the findings and the assumptions, but not the result, and calculated the values with its own program.</p>
+      {byHand(saved_by)
+        ? <p className="tb-intro">{saved_by} entered this check by hand and named "{check.checked_with}" as the reader. ARP does not know whether the reader had seen the result.</p>
+        : <p className="tb-intro">A second reader ({check.checked_with}) got the question, the findings and the assumptions, but not the result, and calculated the values with its own program.</p>}
       <div className="tb-table-wrap">
         <table className="tb-table" aria-label="Both calculations">
           <thead><tr><th>Company</th><th className="tb-w-number">Value, ARP</th><th className="tb-w-number">Value, check</th><th className="tb-w-number">Change, ARP</th><th className="tb-w-number">Change, check</th><th className="tb-w-type">Same result</th></tr></thead>

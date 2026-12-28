@@ -40,7 +40,8 @@ What is watched, per company, taken from the approved assumptions by code:
 | Not stated | the report says nothing usable |
 
 - Reports: 10-Q and annual reports filed after the annual report that was the newest one when the assumptions were saved.
-- Each reading rests on a quote that stands word for word in the report. Each number is copied with the table row or sentence it stands
+- Each reading rests on a quote that stands in the report; a missing word is forgiven, a different number is not. The scale of a number (thousands,
+  millions) must be the one its row or the report states. Which of two columns is the newer one is the model's reading; the screen says so. Each number is copied with the table row or sentence it stands
   in. A number in the model's own words must stand in the passages it got. A reading that breaks this goes back with the fault, three
   attempts in all; then it is left out and named.
 - The model gets the lines of the report with a fixed list of words and the plan's `filing_words`, at most 60,000 characters.
@@ -74,3 +75,4 @@ Rows marked `holdout` work through the API alone. The others need a model or the
 | AC-16 | The screen: a decision without choice or reason; an analyst | `Save decision` | refused with a message; no button, "An approver decides" | unit |
 | AC-17 | The list and the left pane | a watch waits for a decision or has unread reports | "Decide on the thesis" / "New report"; it counts as needing a person | unit |
 | RF5 | A watched folder | any order of actions | a decision is taken only while the watch is open and is never lost; changed assumptions wait for an approval | unit |
+| AC-18 | A report "in thousands"; the model copies a number as millions | read | it goes back: the report gives it in thousands; a row that names its own scale goes before the tables | unit |
