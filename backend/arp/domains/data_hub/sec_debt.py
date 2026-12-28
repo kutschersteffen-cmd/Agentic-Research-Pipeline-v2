@@ -124,7 +124,9 @@ def _with_current_part(value: Value, whole: tuple[str, float]) -> Amount:
     part = max(due[1] if due else 0, value(_MATURITIES[0]) or 0, rest)
     if part > _SAME * whole[1] and not _holds(value, whole[1], part):
         return Amount(None, note="Whether long-term debt holds the part due within a year is not said")
-    return _sum(whole, borrowed)
+    long = _first(value, _LONG)
+    held = long and not due and _one_line((long[0], whole[1] - long[1]), borrowed)  # T-Mobile US: the borrowings are what is due within a year
+    return _sum(whole, None if held else borrowed)
 
 
 def _table(value: Value) -> float | None:

@@ -23,6 +23,8 @@ def _found(metric, balances, flows=()):
     ({"LongTermDebtNoncurrent": 80, "DebtCurrent": 15}, 95),
     ({"LongTermDebtNoncurrent": 80, "DebtCurrent": 15, "LongTermDebtCurrent": 10, "ShortTermBorrowings": 5}, 95),
     ({"LongTermDebt": 90, "ShortTermBorrowings": 5}, 95),
+    ({"LongTermDebt": 783, "LongTermDebtNoncurrent": 742, "ShortTermBorrowings": 41}, 783),  # T-Mobile US: they are the part due within a year
+    ({"LongTermDebt": 800, "LongTermDebtNoncurrent": 740, "ShortTermBorrowings": 65}, 865),  # RTX: two amounts
     ({"LongTermDebt": 90, "LongTermDebtNoncurrent": 80, "LongTermDebtCurrent": 10}, 90),
     ({"LongTermDebt": 90, "LongTermDebtNoncurrent": 80}, 90),  # the total holds the part due within a year
     ({"DebtLongtermAndShorttermCombinedAmount": 95}, 95),

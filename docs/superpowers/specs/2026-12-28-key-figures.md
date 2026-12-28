@@ -94,7 +94,8 @@ the tax rate is a fraction; outside 0 to 50 % the figure has no value.
   with its current part. In this order:
   1. Long-term debt due after one year is tagged, and `DebtCurrent` or the part due, or no whole is: that debt plus `DebtCurrent`, else plus the part due and
      borrowings, whichever are tagged. The whole is ignored when it is more than 5 % below the debt due after one year (Arthur J. Gallagher).
-  2. The whole, plus borrowings.
+  2. The whole, plus borrowings. Where no part due is tagged and the whole less the debt due after one year is within 1 % of the borrowings, they are that
+     part and are not added (T-Mobile US).
   3. `DebtLongtermAndShorttermCombinedAmount`.
   Borrowings within 1 % of the part due are the same line tagged twice and count once (Intercontinental Exchange). A `DebtCurrent` more than 5 % below
   the part due is ignored when no borrowings are tagged (Dollar Tree). There is **no figure** when
@@ -205,6 +206,8 @@ in `companies_without_value`. Wherever a stored figure is asked, a second compan
 | AC-60 | as AC-59 with `DebtInstrumentCarryingAmount` 41 | → Total debt | 41 | holdout |
 | AC-61 | `LongTermDebtNoncurrent` 80, `LongTermDebtCurrent` 10, `DebtLongtermAndShorttermCombinedAmount` 100 | → Total debt | no value | holdout |
 | AC-62 | `LongTermDebtNoncurrent` 80, `LongTermDebtCurrent` 10, `NotesPayable` 8 | → Total debt | no value | holdout |
+| AC-65 | `LongTermDebt` 783, `LongTermDebtNoncurrent` 742, `ShortTermBorrowings` 41 | → Total debt | 783 | holdout |
+| AC-66 | `LongTermDebt` 800, `LongTermDebtNoncurrent` 740, `ShortTermBorrowings` 65 | → Total debt | 865 | holdout |
 | AC-63 | a 20-F (ifrs-full) with `Borrowings` 145, `LongtermBorrowings` 147, `ShorttermBorrowings` 30 | → Total debt | no value | holdout |
 | AC-64 | a 20-F (ifrs-full) with `LongtermBorrowings` 32, `CurrentPortionOfLongtermBorrowings` 60, `NoncurrentPortionOfNoncurrentBondsIssued` 927 | → Total debt | no value | holdout |
 | AC-52 | the base company with interest expense 30 for 2024 and none for 2025, operating income 90 for 2024 | `columns` EBIT margin and interest cover | `inputs`: Operating income 150, Revenue 1,000, "Operating income 2024" 90, "Interest expense 2024" 30 | holdout |
