@@ -30146,7 +30146,7 @@ export interface components {
             kind: string | null;
             /**
              * Review Only
-             * @description It changes nothing but the review rules, so it cannot read more or fewer values right.
+             * @description It changes nothing but the review rules or the limits of a check, so it cannot read more or fewer values right.
              */
             review_only: boolean;
             /** Started At */
@@ -30212,7 +30212,7 @@ export interface components {
             gain?: components["schemas"]["Gain"] | null;
             /**
              * Review Only
-             * @description The candidate changes nothing but the review rules, so it cannot read more or fewer values right.
+             * @description The candidate changes nothing but the review rules or the limits of a check, so it cannot read more or fewer values right.
              * @default false
              */
             review_only: boolean;

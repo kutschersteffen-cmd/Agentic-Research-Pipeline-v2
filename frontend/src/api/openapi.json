@@ -38637,7 +38637,7 @@
       "title": "Kind"
      },
      "review_only": {
-      "description": "It changes nothing but the review rules, so it cannot read more or fewer values right.",
+      "description": "It changes nothing but the review rules or the limits of a check, so it cannot read more or fewer values right.",
       "title": "Review Only",
       "type": "boolean"
      },
@@ -38833,7 +38833,7 @@
      },
      "review_only": {
       "default": false,
-      "description": "The candidate changes nothing but the review rules, so it cannot read more or fewer values right.",
+      "description": "The candidate changes nothing but the review rules or the limits of a check, so it cannot read more or fewer values right.",
       "title": "Review Only",
       "type": "boolean"
      },

@@ -18,6 +18,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.domains.argus.projects import store
+from arp.domains.argus.projects.judged import judged_rows
 from arp.domains.argus.projects.store import Conflict, Invalid
 from arp.domains.argus.projects.yardstick import CheckedFact, Comparison, Finding, Tally, answers_of, compare
 from arp.job_runtime.review_queue import effective_decisions
@@ -139,6 +140,13 @@ class RunRead:
         self._content = content_store_for(settings)
         self._documents: dict[str, Any] = {}
 
+    def judge(self, schema: DataPointSchema, rules: tuple[dict | None, str] | None = None) -> None:
+        """Puts `judged_rows` in place of the stored ones. `rules`: (review rules, seed of the sample), by default the run's own."""
+        if rules is None:
+            manifest = self._run_store.load_manifest(self.run_id)
+            rules = (manifest.params.get("project_review") if manifest else None, self.run_id)
+        self.records = {i: {**r, "fields": judged_rows(schema, r, *rules)} for i, r in self.records.items()}
+
     def traces(self, company_ids: Iterable[str]) -> dict[str, dict]:
         return {i: self._run_store.read_trace(self.run_id, self.records[i]["company_id"]) or {} for i in company_ids}
 
@@ -184,13 +192,11 @@ def _seconds(manifest: Any) -> float:
 
 def measure(
     run_id: str, schema: DataPointSchema, facts: list[CheckedFact], run_store: RunStore, settings: Settings,
-    rows_of: Callable[[dict], list[dict]] | None = None,
+    rules: tuple[dict | None, str] | None = None,
 ) -> tuple[Measured, list[Finding], RunRead]:
-    """(the counts, the errors of the learning values, the run as read). `rows_of`: a record's rows as they are to be judged, in
-    place of the stored ones."""
+    """(the counts, the errors of the learning values, the run as read). `rules`: see `RunRead.judge`."""
     read = RunRead(run_id, run_store, settings)
-    if rows_of:
-        read.records = {i: {**r, "fields": rows_of(r)} for i, r in read.records.items()}
+    read.judge(schema, rules)
     learning = [f for f in facts if not f.held_out]
     found = compared(read, schema, learning)
     manifest = run_store.load_manifest(run_id)

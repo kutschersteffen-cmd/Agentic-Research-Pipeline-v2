@@ -89,6 +89,7 @@ def open_check(project_id: str, by: str, settings: Settings, run_store: RunStore
     if read is None:
         raise Conflict(NO_RUN)
     schema = SchemaRegistry(require_dsn(settings)).get(project.schema_ref.schema_id, project.schema_ref.version)
+    read.judge(schema)
     mine = [f for f in facts if f.company_id in read.records]
     opening = Opening(opened_at=datetime.now(UTC).isoformat(), opened_by=by, run_id=read.run_id, project_rev=project.rev, values=len(mine),
                       companies=len({f.company_id for f in mine}), result=compared(read, schema, mine).total)

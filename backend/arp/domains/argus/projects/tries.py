@@ -35,7 +35,7 @@ class Try(BaseModel):
     change: dict[str, Any] = Field(description="The workbench variant; empty for a dry run older than the log.")
     companies: int
     gain: Gain | None
-    review_only: bool = Field(description="It changes nothing but the review rules, so it cannot read more or fewer values right.")
+    review_only: bool = Field(description="It changes nothing but the review rules or the limits of a check, so it cannot read more or fewer values right.")
     adopted_at: str | None
     adopted_by: str | None
 

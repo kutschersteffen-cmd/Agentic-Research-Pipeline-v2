@@ -19,11 +19,13 @@ percentage point on 20 values as a gain. With 20 values a single lucky one is fi
 3. **Test against luck** (`gain.py`). Only values on which the two setups differ count: a one-sided sign test. The limit is
    5 % divided by the number of measured tries since a change was last adopted. The gains must come from two companies or more,
    and no additional wrong value may pass without a person: each setup's rows are routed with its own review rules before they
-   are counted. A company the candidate could not read is a loss. A candidate that changes only the review rules reads the same, so
+   are counted. A company the candidate could not read is a loss, and its refused values are no gain. A candidate that changes only the review rules or the limits (`min_value`, `max_value`) of a check reads the same (unless the limit applies during extraction), so
    it gets no verdict and counts as no try; the workbench says instead how many values go to a person. A person may still adopt; the button then says `Adopt anyway`.
 4. **Final check.** Values marked `held_out` are left out of the analysis, the tool comparison, the workbench and the review
    decisions the agent learns from. An analyst opens the check for the newest finished run of the present setup; each opening is
-   kept with person, time and setup version. A run is checked once. The workbench shows no reference value for them either.
+   kept with person, time and setup version. A run is checked once. A wrong value counts as "without review" only when neither a
+   check nor the review rules of that run (always review, sample) sent it to a person. This is judged as if the version were released
+   and the first audits done (`judged.py`), since until then every value goes to a person; the workbench counts the same way. The workbench shows no reference value for them either.
 
 Limits: values of one report are not fully independent, so the test is a filter and no proof. Rows of a set-aside company still
 show in runs and results, without a verdict.
@@ -49,3 +51,6 @@ show in runs and results, without a verdict.
 | AC-15 | a company with a value set aside also has a reference value | its rows in the dry run have `reference` null | api |
 | AC-16 | the candidate failed to read a company the present setup reads | its right values count as lost | api |
 | AC-17 | three dry runs started together finish in another order | `nth` 1, 2 and 3, each once | api |
+| AC-18 | the run's review rules send a field always to a person, and it holds a wrong value | `sure_wrong` 0 in the final check and on the Calibration page, 1 without such a rule, also while the first audit is open or the value is computed | api |
+| AC-19 | the candidate failed to read a company that has refused values | they do not count as gained | api |
+| AC-20 | a dry run that changes only `min_value` or `max_value` of a check | as AC-13: `gain` null, `review_only` true; with a verdict when the limit applies during extraction | api |

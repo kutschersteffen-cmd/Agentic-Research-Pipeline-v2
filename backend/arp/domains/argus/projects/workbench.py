@@ -25,6 +25,7 @@ from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.projects import calibration, store
 from arp.domains.argus.projects.gain import Gain, gain_of
+from arp.domains.argus.projects.judged import routed_rows
 from arp.domains.argus.projects.measure import CheckedFact, Measured, RunRead, compared, measure, saved_values
 from arp.domains.argus.projects.model import Project, ProjectPatch, ProjectSettings, ReviewRules
 from arp.domains.argus.projects.readiness import with_not_ready
@@ -33,15 +34,12 @@ from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
 from arp.domains.argus.projects.tools import Tried
 from arp.domains.argus.projects.yardstick import Finding, comparable, shown
 from arp.extraction.check_report import compare_reference
-from arp.extraction.computed import reroute_computed
-from arp.extraction.pipeline import _route_and_derive
-from arp.extraction.project_review import apply_project_review_rows
 from arp.extraction.reference_cases import reference_cases
 from arp.extraction.schema_trials import company_refs
 from arp.job_runtime.job_manager import JobManager
 from arp.retrieval.sections import CHUNKER_VERSION
 from arp.schemas.common import JobStatus, new_id
-from arp.schemas.datapoints import DataPointSchema, ExtractedField, FieldStatus, RouteKind, SchemaRef, is_failing
+from arp.schemas.datapoints import DataPointSchema, ExtractedField, SchemaRef, is_failing
 
 NAMESPACE = "argus_workbench"
 MIN_COMPANIES, MAX_COMPANIES = 3, 5
@@ -141,7 +139,7 @@ class DryRun(BaseModel):
     variants: dict[str, VariantRun]
     rows: list[DryRow] = Field(description="Empty until status is done.")
     gain: Gain | None = Field(default=None, description="Whether the candidate is better or only lucky; null until done, without a checked value and when `review_only`.")
-    review_only: bool = Field(default=False, description="The candidate changes nothing but the review rules, so it cannot read more or fewer values right.")
+    review_only: bool = Field(default=False, description="The candidate changes nothing but the review rules or the limits of a check, so it cannot read more or fewer values right.")
 
 
 def _repo(settings: Settings) -> JsonDocumentRepo:
@@ -253,6 +251,7 @@ async def start_dry_run(project_id: str, req: DryRunRequest, by: str, settings: 
         "variants": {n: {"run_id": runs[n], "schema_ref": plan[n][0].model_dump(), "review": reviews[n]} for n in VARIANTS},
         "candidate": candidate.model_dump(mode="json"),
         "change": proposal.change if proposal else variant.model_dump(mode="json", exclude_none=True, exclude_unset=True),
+        "review_only": _only_who_looks(variant.model_dump(exclude_none=True, exclude_unset=True), registry.get(**project.schema_ref.model_dump())),
         "proposal": proposal.model_dump(mode="json", include={"kind", "field_id", "sentence"}) if proposal else None})
     return Started(workbench_id=wid, status="running")
 
@@ -278,32 +277,10 @@ def _status(doc: dict, run_store: RunStore) -> Literal["running", "done", "faile
     return "failed" if any(not run_store.read_results(r) and run_store.read_errors(r) for r in run_ids) else "done"
 
 
-def _routed_rows(schema: DataPointSchema, record: dict, qualities: dict, review: dict, seed: str) -> list[ExtractedField]:
-    """The company's rows, routed as a released run would route them, then the review rules.
-    A derived row is worked out again from the routed inputs, except one a rule skipped. `seed` takes the place of the run
-    id in the review sample, so both variants sample the same values."""
-    released = schema.model_copy(update={"fields": [f.model_copy(update={"status": FieldStatus.RELEASED}) for f in schema.fields]})
-    derived = {f.field_id for f in schema.fields if f.derived_rule}
-    computed = {f.field_id for f in schema.fields if f.computed_from}
-    rows, computed_rows = [], []
-    for raw in record.get("fields", []):
-        row = ExtractedField.model_validate(raw)
-        if row.field_id in computed and NOT_APPLICABLE not in row.route_reasons and row.route != "hold":
-            computed_rows.append(row)  # routed again below, from the routed inputs
-        elif row.field_id not in derived or NOT_APPLICABLE in row.route_reasons:
-            rows.append(row)
-    all_held = bool(record.get("held_documents")) and not record.get("documents")
-    rows = _route_and_derive(released, rows, qualities=qualities, all_held=all_held, trial=False, traces=None)
-    rows = apply_project_review_rows(rows, review, run_id=seed, company_id=record["company_id"])
-    if computed_rows:
-        rows = reroute_computed(released, [*rows, *computed_rows], project_review=review, run_id=seed, company_id=record["company_id"])
-    return rows
-
-
 def _routed(schema: DataPointSchema, record: dict, qualities: dict, review: dict, seed: str) -> dict[str, ExtractedField]:
-    """field_id -> the company's latest-period row of `_routed_rows`."""
+    """field_id -> the company's latest-period row of `routed_rows`."""
     latest: dict[str, ExtractedField] = {}
-    for r in _routed_rows(schema, record, qualities, review, seed):
+    for r in routed_rows(schema, record, qualities, review, seed):
         if r.field_id not in latest or (r.period_end or "") > (latest[r.field_id].period_end or ""):
             latest[r.field_id] = r
     return latest
@@ -384,9 +361,22 @@ def _learned_from(project_id: str, settings: Settings) -> list[CheckedFact]:
     return [f for f in saved_values(project_id, settings).values if not f.held_out]
 
 
+def _only_who_looks(change: dict, schema: DataPointSchema) -> bool:
+    """The change is one of the review rules or of the limits of a check: ARP reads the same, only who looks at the values
+    differs. A limit that applies during extraction is part of the question to the model, so it changes what is read."""
+    parts = {part: c for part, c in change.items() if c}
+    rules = parts.pop("rules", {})
+    if not rules:
+        return set(parts) == {"review"}
+    asked = {f.field_id for f in schema.fields if "range" in f.during_extraction}
+    return set(parts) <= {"review"} and set(rules) == {"fields"} and all(
+        field_id not in asked and set(c) == {"check_config"} and set(c["check_config"]) <= set(calibration.BOUNDS)
+        for field_id, c in rules["fields"].items())
+
+
 def review_only(doc: dict) -> bool:
-    """The candidate changes nothing but the review rules: it reads the same, only who looks at the values differs."""
-    return {part for part, change in (doc.get("change") or {}).items() if change} == {"review"}
+    """See `_only_who_looks`. A dry run older than that answer has it for the review rules alone."""
+    return doc.get("review_only", {part for part, c in (doc.get("change") or {}).items() if c} == {"review"})
 
 
 def _compared(
@@ -397,23 +387,17 @@ def _compared(
     mine = [f for f in facts if f.company_id in doc["companies"] and not f.held_out]
     if not mine:
         return None
-    registry = SchemaRegistry(settings.postgres_dsn)
 
     def measured(n: str) -> tuple[Measured, list[Finding], RunRead]:
-        """A row is sure when it would not go to a person: routed as in the table, with this variant's review rules."""
-        qualities = registry.qualities({(f.field_id, f.version) for f in schemas[n].fields})
-
-        def rows_of(record: dict) -> list[dict]:
-            rows = _routed_rows(schemas[n], record, qualities, doc["variants"][n]["review"], doc["workbench_id"])
-            return [{**r.model_dump(mode="json"), "review_reasons": [] if r.route == RouteKind.AUTO_ACCEPT else r.route_reasons or ["review"]} for r in rows]
-
-        return measure(doc["variants"][n]["run_id"], schemas[n], mine, run_store, settings, rows_of)
+        """Judged with this variant's review rules; both variants sample the same values."""
+        return measure(doc["variants"][n]["run_id"], schemas[n], mine, run_store, settings, (doc["variants"][n]["review"], doc["workbench_id"]))
 
     (now, now_wrong, a), (new, new_wrong, b) = measured("A"), measured("B")
     judged = {f.field_id for f in schemas["A"].fields if comparable(f)}
-    facts_a = [f for f in mine if f.field_id in judged and f.company_id in a.records]
+    facts_a = [f for f in mine if f.field_id in judged and f.company_id in a.records and (f.right or f.company_id in b.records)]
     both = [f for f in facts_a if f.company_id in b.records]
-    # A company only the candidate failed to read is a loss, not a company to leave out.
+    # A company only the candidate failed to read is a loss, not a company to leave out. Its refused values are left out: not
+    # reading them is no gain.
     unread = [Finding(cause="value_missed", company_id=f.company_id, field_id=f.field_id, fact_id=f.fact_id, expected=shown(f.value, f.unit))
               for f in facts_a if f.right and f.company_id not in b.records]
     more_wrong = compared(b, schemas["B"], both).total.sure_wrong - compared(a, schemas["A"], both).total.sure_wrong
