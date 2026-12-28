@@ -222,9 +222,7 @@ async def test_changed_model_setting_reextracts(tmp_path, fake_llm):
     assert llm2.calls and row2["reused_from_run"] is None
 
 
-async def test_restart_from_extract_reextracts(tmp_path, fake_llm):
-    from arp.extraction.steps import restart_overrides
-
+async def test_a_cache_refresh_reextracts(tmp_path, fake_llm):
     await _run(tmp_path, _field(), _doc(), fake_llm, _script())
-    _, row2, llm2 = await _run_docs(tmp_path, [_doc()], fake_llm, _script(), **restart_overrides("extract"))
+    _, row2, llm2 = await _run_docs(tmp_path, [_doc()], fake_llm, _script(), llm_cache_refresh=True)
     assert llm2.calls and row2["reused_from_run"] is None

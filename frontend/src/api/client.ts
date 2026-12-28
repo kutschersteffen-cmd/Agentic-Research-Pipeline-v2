@@ -1,6 +1,6 @@
 import { plainDetail } from "../lib/setupErrors";
 import { clearToken, getToken } from "../lib/auth";
-import type { Attempt, CallDetail, CallSummary, ModelRole, RunProgress } from "../lib/runTrace";
+import type { Attempt, CallDetail, CallSummary, RunProgress } from "../lib/runTrace";
 import { typedApi, unwrap } from "./typedClient";
 import type { Plan } from "../lib/plans";
 import type { Board, BoardBlock } from "../lib/board";
@@ -18,7 +18,6 @@ import type {
   ArgusProfileSettings,
   ArgusProfileTemplate,
   FlowAssist,
-  ItemAssist,
   ItemPassages,
   RunWalkthrough,
   RunReviewSuggestions,
@@ -59,7 +58,6 @@ import type {
   OutputItem,
   OutputKind,
   AlertRule,
-  CompanyRef,
   DataPointSchema,
   RuleSuggestions,
   EmergingThemeCandidate,
@@ -85,7 +83,7 @@ import type {
   
 } from "../types";
 import type { AgentAsk, AskThread, ExtractionRecord, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
-import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
+import type { CheckReport, DocType, DocumentPassages, PreviewHits, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
 import type {
@@ -439,7 +437,6 @@ export const api = {
     request<{ items: ReviewItem[] }>(`/api/review/items${runId ? `?run_id=${encodeURIComponent(runId)}` : ""}`),
   /** The open review items counted by kind, and the runs with an open value: what the Inbox badge needs, no payloads. */
   getReviewItemsSummary: () => request<{ total: number; by_kind: Record<string, number>; by_run?: Record<string, number>; value_runs: string[]; values_waiting?: number }>("/api/review/items/summary"),
-  listModelRoles: () => request<ModelRole[]>("/api/argus/model-roles"),
   getRunProgress: (runId: string) => request<RunProgress>(`/api/runs/${encodeURIComponent(runId)}/progress`),
   getRunAttempts: (runId: string) => request<Attempt[]>(`/api/runs/${encodeURIComponent(runId)}/attempts`),
   getRunCalls: (runId: string, q: { company_id?: string; field_id?: string; stage?: string } = {}) =>
@@ -531,8 +528,6 @@ export const api = {
       `/api/extraction/runs/${encodeURIComponent(runId)}/results/summary`,
     ),
   getExtractionReviewDecisions: (runId: string) => request(`/api/extraction/runs/${runId}/review-decisions`),
-  getExtractionResultsForCompany: (companyId: string) =>
-    request(`/api/extraction/companies/${encodeURIComponent(companyId)}/results`),
 
   // Company Financials (business segments + CapEx + R&D, one combined pass)
   /** One entry point for every extraction profile; returns which run type it started. */
@@ -545,12 +540,6 @@ export const api = {
   getRunSteps: (runId: string, companyId?: string | null) =>
     request<RunSteps>(`/api/extraction/runs/${runId}/steps${companyId ? `?company_id=${encodeURIComponent(companyId)}` : ""}`),
   getRunCompanies: (runId: string) => request<{ companies: RunCompany[] }>(`/api/extraction/runs/${runId}/companies`),
-  /** A new run from `from_step` on (the same run, rescored, from the rules step). */
-  restartRun: (runId: string, body: { from_step: string; company_ids?: string[] }) =>
-    request<{ run_id: string; run_type: RunScoringKind; rescored?: boolean }>(`/api/extraction/runs/${runId}/restart`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
 
   // Transition Plan Assessment (64-indicator walk/talk RAG disclosure assessment)
   getTransitionPlanIndicators: () => request<TransitionPlanIndicatorDef[]>("/api/transition-plan/indicators"),
@@ -614,11 +603,6 @@ export const api = {
     request<{ boxes: PageBox[] }>(
       `${rawUrl.split("#")[0].replace(/\/raw$/, "").slice(API_BASE.length)}/pages/${page}/boxes?q=${encodeURIComponent(q)}`,
     ),
-  documentReadiness: (body: { universe_path?: string; companies?: unknown[] }) =>
-    request<{ ready: (CompanyRef & { readiness: Readiness })[]; onboard: CompanyRef[]; readiness: Record<string, Readiness> }>(
-      "/api/documents/readiness",
-      { method: "POST", body: JSON.stringify(body) },
-    ),
   listCachedDocuments: (offset = 0, limit = 25) => request(`/api/documents/cache?offset=${offset}&limit=${limit}`),
   getCachedDocumentText: (rowId: number) => request(`/api/documents/cache/${rowId}`),
   getCachedDocumentPassages: (rowId: number) => request<DocumentPassages>(`/api/documents/cache/${rowId}/passages`),
@@ -626,8 +610,6 @@ export const api = {
   // Discovery
   startDiscoveryRun: (body: unknown) =>
     request<{ run_id: string; company_count: number }>("/api/discovery/runs", { method: "POST", body: JSON.stringify(body) }),
-  getDiscoveryResults: (runId: string, offset = 0, limit = 500) =>
-    request(`/api/discovery/runs/${runId}/results?offset=${offset}&limit=${limit}`),
 
   // Taxonomy Researcher (standing agent)
   startTaxonomyResearcherRun: (body: unknown) =>
@@ -682,10 +664,6 @@ export const api = {
   // Identity resolution (agentic name -> website/CIK, ahead of discovery)
   startIdentityRun: (body: unknown) =>
     request<{ run_id: string; company_count: number }>("/api/identity/runs", { method: "POST", body: JSON.stringify(body) }),
-  getIdentityResults: (runId: string, offset = 0, limit = 500) =>
-    request(`/api/identity/runs/${runId}/results?offset=${offset}&limit=${limit}`),
-  getEnrichedUniverse: (runId: string) =>
-    request<{ companies: Record<string, unknown>[] }>(`/api/identity/runs/${runId}/enriched-universe`),
 
   // Runs (generic)
   listRuns: (runType?: string) => request(`/api/runs${runType ? `?run_type=${runType}` : ""}`),
@@ -699,7 +677,6 @@ export const api = {
   auditPackageRunUrl: (runId: string) => `${API_BASE}/api/runs/${encodeURIComponent(runId)}/audit-package.zip`,
   cancelRun: (runId: string) => request(`/api/runs/${runId}/cancel`, { method: "POST" }),
   resumeRun: (runId: string) => request(`/api/runs/${runId}/resume`, { method: "POST" }),
-  listKnownCompanies: (runType: string) => request(`/api/runs/known-companies?run_type=${runType}`),
 
   // Argus flows (#/argus/<flow_id>/<step>)
   createArgusFlow: () => request<ArgusFlow>("/api/argus/flows", { method: "POST" }),
@@ -744,8 +721,6 @@ export const api = {
   flowAssist: (flowId: string, step: 1 | 2 | 3 | 5, message?: string) =>
     request<FlowAssist>(`/api/argus/flows/${encodeURIComponent(flowId)}/assist`, { method: "POST", body: JSON.stringify(message ? { step, message } : { step }) }),
   runAssist: (runId: string) => request<FlowAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/assist`, { method: "POST" }),
-  itemAssist: (runId: string, itemKey: string) =>
-    request<ItemAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/assist`, { method: "POST" }),
   getRunWalkthrough: (runId: string, q: { company?: string; field?: string; status?: string; min_cost?: string } = {}) =>
     request<RunWalkthrough>(`/api/argus/runs/${encodeURIComponent(runId)}/walkthrough${buildQuery(q)}`),
   getItemPassages: (runId: string, itemKey: string) =>
@@ -823,7 +798,6 @@ export const api = {
   /** The extraction runs of any version of a schema, newest first. */
   schemaRuns: (schemaId: string) => request<SchemaRun[]>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/runs`),
   getPreset: (presetId: string) => request<DataPointSchema>(`/api/extraction/presets/${encodeURIComponent(presetId)}`),
-  listPresets: () => request<{ preset_id: string; name: string; field_count: number }[]>("/api/extraction/presets"),
   installPreset: (presetId: string) =>
     request<{ schema_id: string; version: number }>(`/api/extraction/presets/${encodeURIComponent(presetId)}/install`, { method: "POST" }),
   /** Releases the version if the server still holds what the page shows. */

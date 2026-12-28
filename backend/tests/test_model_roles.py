@@ -3,10 +3,7 @@
 import asyncio
 
 import pytest
-from fastapi.testclient import TestClient
 
-from arp.api.deps import settings_dep
-from arp.api.main import app
 from arp.config import Settings
 from arp.extraction.adjudicator import AdjudicatorOutput
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
@@ -104,17 +101,6 @@ def test_a_new_run_records_the_model_of_every_role(run_store, pg):
     models = run_store.load_manifest(run_id).models
     assert set(models) == {"extractor", "verifier", "adjudicator", "vision", "gate", "summary"}
     assert models["adjudicator"] == "claude-opus-5-5" and models["vision"] == settings.llm_verifier_model
-
-
-def test_model_roles_endpoint():
-    app.dependency_overrides[settings_dep] = lambda: Settings()
-    try:
-        roles = TestClient(app).get("/api/argus/model-roles").json()
-    finally:
-        app.dependency_overrides.pop(settings_dep, None)
-    assert [r["role"] for r in roles] == ["extractor", "verifier", "adjudicator", "vision", "gate", "summary"]
-    assert {r["role"]: r["independent_of"] for r in roles}["verifier"] == ["extractor"]
-    assert {"role", "stage", "setting", "default", "inputs", "independent_of", "note"} == set(roles[0])
 
 
 # An end-to-end run on the trace store: the adjudicator call is stored with the model the run named for it.

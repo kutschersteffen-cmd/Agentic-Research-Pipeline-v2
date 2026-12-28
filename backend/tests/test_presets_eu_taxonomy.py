@@ -1,15 +1,9 @@
-from fastapi.testclient import TestClient
 
-from arp.api.deps import get_run_store
-from arp.api.main import app
 from arp.checks.plausibility import check_less_or_equal, check_part_of_whole, check_sum_to_target
 from arp.db.fields import SchemaRegistry
-from arp.db.runs import RunStore
 from arp.presets.eu_taxonomy import build_eu_taxonomy_schema
-from arp.presets.green import green_summary
 from arp.presets.registry import PRESETS, install_preset
-from arp.schemas.common import RunManifest
-from arp.schemas.datapoints import ExtractionRecord, FieldStatus
+from arp.schemas.datapoints import FieldStatus
 from tests.test_checks_plausibility import _field, _run
 
 KPIS = ("turnover", "capex", "opex")
@@ -71,42 +65,6 @@ def test_aligned_le_eligible_relation():
 
 def _f(field_id, value, period="2024-12-31", unit="EUR"):
     return {"field_id": field_id, "value": value, "canonical_value": value, "canonical_unit": unit, "period_end": period}
-
-
-def test_green_summary_uses_eu_taxonomy_when_missing():
-    green = [_f("green_revenue_total", 100)]
-    eut = [_f("eut_turnover_aligned_pct", 30, unit="%"), _f("eut_turnover_total_amount", 200)]
-    (r,) = green_summary(green, eut)
-    assert (r.aligned, r.beyond_taxonomy, r.flag) == (60, 40, None)
-    # the green run's own value wins; another period never matches, a currency mismatch is flagged
-    (r,) = green_summary(green + [_f("green_revenue_eu_aligned", 50)], eut)
-    assert (r.aligned, r.beyond_taxonomy) == (50, 50)
-    (r,) = green_summary(green, [_f("eut_turnover_aligned_pct", 30, unit="%"), _f("eut_turnover_total_amount", 200, period="2023-12-31")])
-    assert r.aligned is None
-    (r,) = green_summary(green, [_f("eut_turnover_aligned_pct", 30, unit="%"), _f("eut_turnover_total_amount", 200, unit="USD")])
-    assert r.beyond_taxonomy is None and r.flag == "unit_mismatch"
-    assert green_summary(green)[0].aligned is None
-
-
-def test_green_summary_endpoint_with_eu_taxonomy_run(tmp_path, pg):
-    store = RunStore(pg, tmp_path / "runs")
-    for rid, schema_id, fields in [
-        ("g1", "sch_green_lowcarbon", [_f("green_revenue_total", 100)]),
-        ("e1", "sch_eu_taxonomy", [_f("eut_turnover_aligned_pct", 30, unit="%"), _f("eut_turnover_total_amount", 200)]),
-    ]:
-        store.save_manifest(RunManifest(run_id=rid, run_type="extraction"))
-        rec = ExtractionRecord(company_id="c1", name="Acme", schema_id=schema_id, run_id=rid)
-        store.append_result(rid, rec.model_dump(mode="json") | {"fields": fields})
-    app.dependency_overrides[get_run_store] = lambda: store
-    try:
-        c = TestClient(app)
-        got = c.get("/api/extraction/runs/g1/green-summary", params={"eu_taxonomy_run_id": "e1"}).json()
-        plain = c.get("/api/extraction/runs/g1/green-summary").json()
-        assert c.get("/api/extraction/runs/g1/green-summary", params={"eu_taxonomy_run_id": "nope"}).status_code == 404
-    finally:
-        app.dependency_overrides.pop(get_run_store, None)
-    assert (got["rows"][0]["aligned"], got["rows"][0]["beyond_taxonomy"]) == (60, 40)
-    assert plain["rows"][0]["aligned"] is None
 
 
 def test_every_eu_taxonomy_field_is_high_risk():

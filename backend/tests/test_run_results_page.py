@@ -112,14 +112,6 @@ def test_the_summary_of_an_unknown_run_is_404_and_of_a_run_without_results_is_em
     assert _get("results/summary").json() == {"companies": 0, "fields": [], "field_names": {}}
 
 
-def test_the_other_run_types_page_in_sql_too(run_store):
-    run_store.save_manifest(RunManifest(run_id="idn1", run_type="identity"))
-    for i in range(3):
-        run_store.append_result("idn1", {"_key": f"k{i}", "name": f"n{i}"})
-    body = TestClient(app).get("/api/identity/runs/idn1/results", params={"offset": 1, "limit": 1}).json()
-    assert body["total"] == 3 and [r["name"] for r in body["results"]] == ["n1"]
-
-
 # --- the scans are kept per process and follow new rows (B5-01b) ---
 
 

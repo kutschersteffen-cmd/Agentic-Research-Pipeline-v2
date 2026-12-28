@@ -195,23 +195,6 @@ def _save_run(run_store, run_id, run_type, created_at, rows):
         run_store.append_result(run_id, {**r, "_key": r["company_id"]})
 
 
-def test_existing_extraction_company_results_shape_unchanged(client, run_store):
-    _save_run(run_store, "old", "extraction", "2025-01-01T00:00:00+00:00",
-              [{"company_id": "acme", "name": "Acme", "fields": [{"field_name": "x", "value": 1}]},
-               {"company_id": "beta", "name": "Beta", "ticker": "B", "fields": []}])
-    _save_run(run_store, "new", "extraction", "2025-06-01T00:00:00+00:00",
-              [{"company_id": "acme", "name": "Acme Renamed", "ticker": "ACM", "fields": [{"field_name": "x", "value": 2}]}])
-    _save_run(run_store, "fin", "financials", "2025-06-01T00:00:00+00:00", [{"company_id": "acme", "name": "Acme"}])
-    body = client.get("/api/extraction/companies/acme/results").json()
-    assert list(body) == ["results"]
-    assert [r["fields"][0]["value"] for r in body["results"]] == [2, 1]  # newest run first
-    assert set(body["results"][0]) == {"company_id", "name", "ticker", "fields", "_key"}
-    assert client.get("/api/extraction/companies/nonexistent/results").json() == {"results": []}
-    known = client.get("/api/runs/known-companies", params={"run_type": "extraction"}).json()
-    assert known == {"companies": [{"company_id": "acme", "name": "Acme Renamed", "ticker": "ACM"},
-                                   {"company_id": "beta", "name": "Beta", "ticker": "B"}]}
-
-
 def test_trail_citation_carries_document_route_in_original_case(client, pg, cid):
     """The UNIVERSE identifier is stored upper-cased; the raw-file route needs the registry's own case."""
     DocumentRegistry(pg).register_document(doc_id="doc_a", company_id="acme", doc_type="annual_report", content_key="ck1",

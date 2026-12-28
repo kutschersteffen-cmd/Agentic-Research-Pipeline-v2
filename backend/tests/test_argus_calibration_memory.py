@@ -12,10 +12,10 @@ from arp.domains.argus.projects import store, workbench
 from arp.domains.argus.projects.gain import chance_of, gain_of
 from arp.domains.argus.projects.model import ReviewRules
 from arp.domains.argus.projects.yardstick import CheckedFact, Finding
-from arp.extraction.reference_cases import add_case
 from arp.runtime import job_handlers
 from arp.schemas.datapoints import CheckConfig
 from tests import test_argus_calibration_checked as checked
+from tests.reference_case_setup import add_case
 from tests.test_argus_workbench import ROLE, _fail, _field
 from tests.test_argus_yardstick import _advice, _Model
 
@@ -172,7 +172,7 @@ def test_a_reference_value_of_a_company_set_aside_is_not_shown(env):
     ids = env.project("c1", "c2", "c3", fields=MONEY)
     _save(env, [_value(ids[0], 1e6), _value(ids[2], 1e6, held_out=True)])
     for i in (ids[0], ids[2]):
-        add_case(Settings(postgres_dsn=env.dsn), "esg__sch", company_id=i, field_id="f1", value=1.0, period_end=None, note=None)
+        add_case(env.dsn, "esg__sch", i, "f1", 1.0)
     rows = env.get(_dry_run(env, ids, {"settings": {"parser": "hybrid"}}, ROWS[1:2], ROWS[:1]))["rows"]
     assert {r["company_id"] for r in rows if r["reference"]} == {ids[0]}
 

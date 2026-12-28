@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from arp.api.auth import Principal, current_user
-from arp.api.deps import Limit, Offset, settings_dep
+from arp.api.deps import Limit, settings_dep
 from arp.api.saved_universe import check_schedule_universe, load_saved_universe
 from arp.config import Settings
 from arp.db.runs import RunStore
@@ -49,14 +49,6 @@ def start_discovery_run(
     JobManager(run_store).set_started_by(run_id, principal.user_id, principal.name)
     enqueue_new_run(run_store, run_id, settings)
     return {"run_id": run_id, "company_count": len(companies)}
-
-
-@router.get("/runs/{run_id}/results")
-def get_discovery_results(
-    run_id: str, offset: Offset = 0, limit: Limit = 200, run_store: RunStore = Depends(_run_store)
-) -> dict:
-    total, rows = run_store.read_results_page(run_id, offset, limit)
-    return {"total": total, "results": rows}
 
 
 @router.get("/events")

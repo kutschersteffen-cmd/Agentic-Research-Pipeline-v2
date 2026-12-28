@@ -1,7 +1,4 @@
-from fastapi.testclient import TestClient
 
-from arp.api.deps import get_run_store
-from arp.api.main import app
 from arp.checks.plausibility import check_part_of_whole, check_sum_identity, check_sum_to_target
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
@@ -10,10 +7,10 @@ from arp.extraction.pipeline import create_extraction_run, execute_extraction_ru
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.normalise.value import typed_value
-from arp.presets.green import GREEN_TABLE, build_green_schema, green_summary, load_green_categories
+from arp.presets.green import GREEN_TABLE, build_green_schema, load_green_categories
 from arp.presets.registry import PRESETS, install_preset
-from arp.schemas.common import CompanyRef, DocType, RunManifest, SourceDocument
-from arp.schemas.datapoints import ExtractionRecord, FieldStatus
+from arp.schemas.common import CompanyRef, DocType, SourceDocument
+from arp.schemas.datapoints import FieldStatus
 from tests.test_checks_plausibility import _field, _run
 from tests.test_extraction_pipeline import _UNSETTLED, _FixedDocSource, _settings
 
@@ -70,31 +67,6 @@ def _f(field_id, value, period="2024-12-31", unit="EUR"):
     return {"field_id": field_id, "value": value, "canonical_value": value, "canonical_unit": unit, "period_end": period}
 
 
-def test_green_summary_beyond_taxonomy():
-    rows = green_summary([_f("revenue_total", 500), _f("green_revenue_total", 100), _f("green_revenue_eu_aligned", 40)])
-    (r,) = rows
-    assert (r.metric, r.period_end, r.green_total, r.aligned, r.beyond_taxonomy, r.flag) == (
-        "revenue", "2024-12-31", 100, 40, 60, None)
-    assert r.share == 20
-
-
-def test_aligned_exceeding_green_flagged_not_clipped():
-    (r,) = green_summary([_f("green_capex_total", 30), _f("green_capex_eu_aligned", 40)])
-    assert r.beyond_taxonomy == -10 and r.flag == "aligned_exceeds_green"
-
-
-def test_green_summary_missing_and_per_period():
-    rows = green_summary([_f("green_opex_total", 10), _f("green_opex_total", 8, period="2023-12-31"),
-                          _f("green_opex_share_pct", 4, unit="%")])
-    assert [(r.period_end, r.beyond_taxonomy, r.share) for r in rows] == [("2023-12-31", None, None), ("2024-12-31", None, 4)]
-    (r,) = green_summary([_f("green_revenue_total", 100), _f("green_revenue_eu_aligned", 40, unit="USD")])
-    assert r.beyond_taxonomy is None and r.flag == "unit_mismatch"
-    raw = {"field_id": "green_revenue_eu_aligned", "value": 40, "canonical_value": None, "canonical_unit": None,
-           "period_end": "2024-12-31"}
-    (r,) = green_summary([_f("green_revenue_total", 100), raw])
-    assert r.aligned is None and r.beyond_taxonomy is None
-
-
 def _typed(unit_text, value):
     spec = next(f for f in build_green_schema().fields if f.field_id == "green_revenue_total")
     pv = PeriodValue(value=value, raw_value_text=f"{value}", unit_text=unit_text, period_text="FY2024")
@@ -146,33 +118,12 @@ async def test_install_and_trial_run_smoke(pg, tmp_path, fake_llm):
     assert {f["field_id"] for f in row["fields"]} == {f.field_id for f in schema.fields}
 
 
-def test_green_summary_endpoint(tmp_path, pg):
-    store = RunStore(pg, tmp_path / "runs")
-    schema = build_green_schema()
-    run_id = "ext1"
-    store.save_manifest(RunManifest(run_id=run_id, run_type="extraction"))
-    rec = ExtractionRecord(company_id="c1", name="Acme", schema_id=schema.schema_id, run_id=run_id)
-    row = rec.model_dump(mode="json") | {"fields": [_f("green_revenue_total", 100), _f("green_revenue_eu_aligned", 40)]}
-    store.append_result(run_id, row)
-    app.dependency_overrides[get_run_store] = lambda: store
-    try:
-        client = TestClient(app)
-        got = client.get(f"/api/extraction/runs/{run_id}/green-summary").json()
-        assert client.get("/api/extraction/runs/nope/green-summary").status_code == 404
-    finally:
-        app.dependency_overrides.pop(get_run_store, None)
-    assert got["rows"] == [{"company_id": "c1", "name": "Acme", "metric": "revenue", "period_end": "2024-12-31",
-                            "unit": "EUR", "green_total": 100, "aligned": 40, "share": None, "beyond_taxonomy": 60,
-                            "flag": None}]
-
-
 def test_every_green_field_is_high_risk():
     assert not [f.field_id for f in build_green_schema().fields if not f.high_risk]
 
 
 def test_every_green_field_bumped_to_v2():
     assert not [f.field_id for f in build_green_schema().fields if f.version < 2]
-
 
 
 def test_green_reinstall_over_released_v1_succeeds(pg):

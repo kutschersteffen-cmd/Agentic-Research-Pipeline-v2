@@ -18,7 +18,6 @@ LISTED = {
     ("POST /api/argus/flows/{flow_id}/companies", "universe_path"): UNIVERSES,
     ("POST /api/argus/schedules", "universe_path"): UNIVERSES,
     ("POST /api/discovery/runs", "universe_path"): UNIVERSES,
-    ("POST /api/documents/readiness", "universe_path"): UNIVERSES,
     ("POST /api/emerging-themes/runs", "universe_path"): UNIVERSES,
     ("POST /api/extraction/batches", "universe_path"): UNIVERSES,
     ("POST /api/extraction/runs", "universe_path"): UNIVERSES,

@@ -88,7 +88,6 @@ export type ArgusProfileOverrides = ArgusFlow["settings"]["overrides"]; // every
 export type FlowRow = Served<S["FlowRow"]>;
 export type FlowFile = Served<S["FlowFile"]>;
 export type FlowAssist = Served<S["AssistOut"]>;
-export type ItemAssist = Served<S["ItemAssistOut"]>;
 export type ItemPassages = Served<S["ItemPassagesOut"]>;
 export type RunWalkthrough = Served<S["RunWalkthroughOut"]>;
 export type RepeatRow = Served<S["RepeatRow"]>;
@@ -154,15 +153,6 @@ export interface CompanyRef {
   isin?: string | null;
   country?: string | null;
   sector?: string | null;
-}
-
-export interface Readiness {
-  on_disk: number;
-  registered: number;
-  parsed: number;
-  doc_types: string[];
-  last_seen_at: string | null;
-  ready: boolean;
 }
 
 export interface RunManifest {
@@ -1467,8 +1457,6 @@ export interface RunSteps {
   settings: StepSettings | null;
   /** Set when this run is a restart of another from one of its steps. */
   restarted_from: { run_id: string; step: string; company_count: number } | null;
-  /** Started from the Extraction screen, so it can be restarted from a step. */
-  restartable: boolean;
 }
 
 export interface RunCompany {

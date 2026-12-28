@@ -38,7 +38,6 @@ ROUTES = [  # (route, body) as in the spec's table
     ("/api/extraction/start", {"profile": "custom", "datapoint_schema": {"name": "x"}}),
     ("/api/identity/runs", {}),
     ("/api/taxonomies", {"name": "x"}),
-    ("/api/documents/readiness", {}),
 ]
 
 

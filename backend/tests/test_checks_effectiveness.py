@@ -1,11 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from fastapi.testclient import TestClient
 
-from arp.api.auth import Principal, current_user
-from arp.api.deps import get_run_store
-from arp.api.main import app
 from arp.checks.effectiveness import CheckStat, effectiveness
 from arp.db.runs import RunStore
 from arp.job_runtime.review_queue import append_decision
@@ -74,33 +70,3 @@ def test_report_matches_hand_count(rs):
 def test_run_ids_limits_runs_and_trial_stays_excluded(rs):
     assert effectiveness(rs, run_ids=["nope"]) == []
     assert effectiveness(rs, run_ids=["trial"]) == []
-
-
-def _client(rs, who):
-    app.dependency_overrides[get_run_store] = lambda: rs
-    app.dependency_overrides[current_user] = lambda: who
-    return TestClient(app)
-
-
-@pytest.fixture(autouse=True)
-def _drop_overrides():
-    yield
-    app.dependency_overrides.pop(get_run_store, None)
-    app.dependency_overrides.pop(current_user, None)
-
-
-def test_endpoint_requires_approver(rs):
-    analyst = Principal(user_id="u_a", name="A", role="analyst")
-    assert _client(rs, analyst).get("/api/review/check-effectiveness").status_code == 403
-    approver = Principal(user_id="u_b", name="B", role="approver")
-    r = _client(rs, approver).get("/api/review/check-effectiveness")
-    assert r.status_code == 200
-    assert r.json()["checks"][3]["hits"] == 2
-
-
-def test_endpoint_has_no_user_ids(rs):
-    approver = Principal(user_id="u_b", name="B", role="approver")
-    r = _client(rs, approver).get("/api/review/check-effectiveness")
-    assert r.status_code == 200
-    body = r.text
-    assert "u_secret" not in body and "Secret Name" not in body and "user_id" not in body

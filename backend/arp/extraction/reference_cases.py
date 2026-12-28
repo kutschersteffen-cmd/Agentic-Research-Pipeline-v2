@@ -68,14 +68,6 @@ def reference_cases(settings: Settings, run_store: RunStore, schema_id: str) -> 
     return reviewed + (_repo(settings).get(schema_id) or {}).get("cases", [])
 
 
-def add_case(settings: Settings, schema_id: str, *, company_id: str, field_id: str, value, period_end: str | None, note: str | None) -> dict:
-    case = {"company_id": company_id, "field_id": field_id, "period_end": period_end, "value": value, "source": "analyst",
-            "run_id": None, "schema_version": None, "note": note}
-    repo = _repo(settings)
-    repo.put(schema_id, {"cases": [*(repo.get(schema_id) or {}).get("cases", []), case]})
-    return case
-
-
 def run_list(run_store: RunStore, schema_id: str) -> list[dict]:
     return [{"run_id": m.run_id, "version": int(str(m.params["schema_version"]).rsplit(":v", 1)[1]), "trial": bool(m.params.get("trial")),
              "status": str(m.status), "created_at": m.created_at} for m in schema_runs(run_store, schema_id)[:MAX_RUNS]]

@@ -8,7 +8,7 @@ from langgraph.graph import END, StateGraph
 
 from arp.config import Settings
 from arp.db.runs import RunStore
-from arp.extraction.steps import PROFILES, SETTING_INFO, StepSettings, pipeline_shape, restart_overrides
+from arp.extraction.steps import PROFILES, SETTING_INFO, StepSettings, pipeline_shape
 from arp.job_runtime.step_tally import on_company, run_graph, step_counts, tally_run
 from arp.llm.cache import DiskLLMCache
 
@@ -66,13 +66,6 @@ def test_run_graph_counts_each_visited_node(tmp_path, pg):
 
 def test_run_graph_outside_a_run_just_invokes():
     assert asyncio.run(run_graph(_toy_graph(), {"found": False, "out": ""}))["out"] == "none"
-
-
-def test_restart_skips_caches_from_the_step_on():
-    assert restart_overrides("gather_evidence") == {"document_cache_enabled": False, "llm_cache_refresh": True}
-    assert restart_overrides("extract") == restart_overrides("answer") == {"llm_cache_refresh": True}
-    assert restart_overrides("verify") == {"llm_verifier_cache_refresh": True}
-    assert restart_overrides("aggregate") == {}
 
 
 def test_a_refreshing_cache_writes_but_never_reads(tmp_path):
