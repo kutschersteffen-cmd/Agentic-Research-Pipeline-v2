@@ -17,16 +17,19 @@ _SENTENCES = re.compile(r"(?<=[.!?])\s+(?=[A-ZÄÖÜ*•-])|(?<=[)%]\.)\s+(?=\d)
 _NOT_AN_END = re.compile(r"\b(?:Mrd|Mio|Tsd|Inc|Corp|Co|Ltd|Nr|No|St|Dr|bzw|ca|vs|approx|z\.\s?B|U\.S)\.$")  # "99,5 Mrd. EUR", "Apple Inc. had"
 _IN_TURN = re.compile(r"\b(?:respectively|jeweils|beziehungsweise|bzw)\b", re.IGNORECASE)
 _HEADING = re.compile(r"^\s*#")
+# "lower" counts only after a percentage: "18,756, lower than Ford's" is no minus.
 # "a net loss of 18,756" and "revenue fell by 5 %" say in words the minus the data holds
 _MINUS_SAID = re.compile(
     r"\b(?:loss|losses|lost|loses|losing|negative|deficit|minus|down|fell|falls?|fallen|declin\w*|decreas\w*|drop(?:s|ped)?|shrank|shrunk"
     r"|\w*verlust\w*|verlor\w*|verlier\w*|negativ\w*|\w*fehlbetrag\w*|\w*rückgang\w*|sank|sanken|gesunken|fiel|fielen|gefallen|schrumpf\w*"
-    r"|geschrumpft|zurückgegangen|in the red|rote[nr]? Zahlen|contract(?:s|ed|ing)|lower|less|niedriger|weniger)\b", re.IGNORECASE)
+    r"|geschrumpft|zurückgegangen|in the red|rote[nr]? Zahlen|contract(?:s|ed|ing)"
+    r"|(?<=% )(?:lower|less|niedriger|weniger))\b", re.IGNORECASE)
 _NO_LOSS = re.compile(r"\b(?:no|not a|without an?|without|kein\w*|ohne)\s+(?:\w+\s+)?(?:loss|losses|decline|\w*verlust\w*|\w*rückgang\w*)\b", re.IGNORECASE)
 # right before a number: the number itself is the loss, so it must be stored with a minus. "fell by" is not here: a
 # reduction may be stored without one ("target reduction 38.2 %")
 _IS_THE_MINUS = re.compile(
-    r"\b(?:(?:net|operating|a) loss of|\w*verlust von)\s+(?:(?:about|around|some|rund|etwa)\s+)?(?:USD |EUR |[$€£])?$", re.IGNORECASE)
+    r"\b(?:(?:net|operating|a) loss of|(?:net|operating) loss(?: \w+){0,3} (?:was|were|came to|amounted to|stood at)"
+    r"|\w*verlust (?:von|betrug|lag bei|(?:\w+ ){1,3}(?:betrug|lag bei)))\s+(?:(?:about|around|some|rund|etwa)\s+)?(?:USD |EUR |[$€£])?$", re.IGNORECASE)
 _KEPT_AS_LOSS = re.compile(r"loss|verlust", re.IGNORECASE)  # a field that holds losses without a minus
 _PLUS_SAID = re.compile(r"\b(?:earn\w*|profits?|gain\w*|rose|grew|increas\w*|verdien\w*|\w*gewinn\w*|stieg\w*|gestiegen|wuchs\w*|gewachsen)\b", re.IGNORECASE)
 _CLAUSE = re.compile(r"[,;:]\s|\b(?:while|whereas|but|and|während|aber|und)\b", re.IGNORECASE)
