@@ -156,7 +156,10 @@ def _files(folder: Path | str) -> Iterator[tuple[str, int, int]]:
     for entry in entries:
         if entry.is_dir():
             yield from _files(entry.path)
-        stat = entry.stat()
+        try:
+            stat = entry.stat()
+        except FileNotFoundError:  # removed since the folder was listed
+            continue
         yield entry.path, stat.st_mtime_ns, stat.st_size
 
 
@@ -180,10 +183,15 @@ def _answer(messages: list[Message], versions: table_versions.Versions) -> Answe
 
 
 async def _send(answer: Answer, scope: Scope, send: Send) -> None:
-    headers, body = [*answer.headers], answer.body
+    headers, body, asked = [*answer.headers], answer.body, Headers(scope=scope)
+    etag = dict(headers).get(b"etag", b"").decode()
+    if etag and etag in asked.get("if-none-match", ""):  # the reader has it already
+        await send({"type": "http.response.start", "status": 304, "headers": [h for h in headers if h[0] != b"content-type"]})
+        await send({"type": "http.response.body", "body": b""})
+        return
     if answer.compressed:
         headers.append((b"vary", b"Accept-Encoding"))
-        if "gzip" in Headers(scope=scope).get("accept-encoding", ""):
+        if "gzip" in asked.get("accept-encoding", ""):
             headers.append((b"content-encoding", b"gzip"))
         else:
             body = await run_in_threadpool(gzip.decompress, body)

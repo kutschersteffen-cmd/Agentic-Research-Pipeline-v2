@@ -7,6 +7,9 @@ import cycles into the schema migration layer.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
@@ -27,12 +30,26 @@ class PostgresExtraNotInstalled(NotConfigured):
 
 
 _CONNECT_TIMEOUT_SECONDS = 10
+_POOL_OF_ITS_OWN = {"pool_size": 1, "max_overflow": 3}
+_level: ContextVar[int] = ContextVar("level", default=0)  # how many `connections_of_its_own` are open inside each other
+
+
+@contextmanager
+def connections_of_its_own() -> Iterator[None]:
+    """Connections opened inside come from another pool. For work that others wait for while they hold a connection: from the
+    same pool, a crowd of waiting requests would leave none for the work they wait for."""
+    token = _level.set(_level.get() + 1)
+    try:
+        yield
+    finally:
+        _level.reset(token)
 
 
 def get_engine(dsn: str | Connection) -> Engine | Connection:
-    """One pooled Engine per DSN for the process lifetime. A store built on an open Connection instead of a DSN works
-    inside that connection's transaction: its own commits reach the database only when the owner commits."""
-    return _pooled_engine(dsn) if isinstance(dsn, str) else dsn
+    """One pooled Engine per DSN for the process lifetime, and one more per level of `connections_of_its_own`. A store built on
+    an open Connection instead of a DSN works inside that connection's transaction: its own commits reach the database only
+    when the owner commits."""
+    return _pooled_engine(dsn, _level.get()) if isinstance(dsn, str) else dsn
 
 
 def dsn_of(session: Session) -> str:
@@ -42,7 +59,7 @@ def dsn_of(session: Session) -> str:
 
 
 @lru_cache
-def _pooled_engine(dsn: str) -> Engine:
+def _pooled_engine(dsn: str, level: int = 0) -> Engine:
     try:
         from sqlalchemy import create_engine, event
     except ImportError as exc:  # pragma: no cover - exercised only without the optional extra
@@ -51,12 +68,12 @@ def _pooled_engine(dsn: str) -> Engine:
 
     settings = get_settings()
     connect_args = {} if "connect_timeout" in dsn else {"connect_timeout": _CONNECT_TIMEOUT_SECONDS}
+    pool = _POOL_OF_ITS_OWN if level else {"pool_size": settings.postgres_pool_size, "max_overflow": settings.postgres_max_overflow}
     engine = create_engine(
         dsn,
         pool_pre_ping=True,
         connect_args=connect_args,
-        pool_size=settings.postgres_pool_size,
-        max_overflow=settings.postgres_max_overflow,
+        **pool,
         execution_options={"dsn": dsn},
     )
     event.listen(engine, "connect", _without_jit)

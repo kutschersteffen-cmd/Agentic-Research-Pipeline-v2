@@ -15,7 +15,7 @@ from typing import Any, Concatenate, NamedTuple, ParamSpec, TypeVar
 from sqlalchemy import text
 
 from arp.db import reads
-from arp.db.engine import get_engine
+from arp.db.engine import connections_of_its_own, get_engine
 
 T = TypeVar("T")
 P = ParamSpec("P")
@@ -106,7 +106,7 @@ def kept(make: Callable[Concatenate[str, P], T]) -> Callable[Concatenate[str, P]
         if not isinstance(dsn, str):  # an open connection sees what it has not committed yet
             return make(dsn, *args, **kwargs)
         slot = _slot((make, dsn, _hashable(args), _hashable(sorted(kwargs.items()))))
-        with slot.lock:
+        with slot.lock, connections_of_its_own():
             versions = read_versions(dsn)  # before `make`: a write during it makes the value old, never wrongly new
             if slot.tables is not None and same(slot.tables, slot.versions, versions):
                 reads.note(slot.tables)

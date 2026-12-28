@@ -1,6 +1,6 @@
-import { Suspense, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
 import { QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
-import { HashRouter, useLocation, useNavigate, useNavigationType } from "react-router-dom";
+import { HashRouter, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
 import { HomePage } from "./pages/Home";
 import { Inbox } from "./pages/Inbox";
@@ -128,6 +128,9 @@ function buildPath(tab: TabId, ...params: string[]) {
 
 const noPanel = () => undefined;
 
+/** How long a click may leave the open screen as it is while the code of the next one loads. */
+const SHOW_LOADING_AFTER_MS = 150;
+
 /** The place of the open page in the browser's history, for any entry: the Navigation API knows it, where a link of the app (`href="#/..."`) makes
  * entries the router has not numbered. Without the API (an older browser) it is not known. */
 const historyIndex = (): number | undefined => (window as { navigation?: { currentEntry?: { index: number } } }).navigation?.currentEntry?.index;
@@ -148,6 +151,7 @@ function App() {
   // The address last shown, so a navigation the open screen refuses can be put back. ProxyDesk has its views in the
   // query and keeps unsaved work: like everything drawn below it gets `shown`, not the router's address, and stays mounted until the person has agreed to leave.
   const [shown, setShown] = useState({ pathname: initialPath, search: initialQuery ? `?${initialQuery}` : "" });
+  const [moving, startMove] = useTransition();
   const agreed = useRef(shown); // `shown`, or what it becomes once the code of the next screen is there
   useLayoutEffect(() => {
     if (redirectHash(`#${location.pathname}${location.search}`)) return; // moved by the effect below
@@ -171,11 +175,20 @@ function App() {
     agreed.current = next;
     // As a transition the open screen stays until the code of the next one is there. Otherwise React shows "Loading…" and
     // keeps it for at least 300 ms, also when the code came after 40 ms.
-    startTransition(() => {
+    startMove(() => {
       setShown(next);
       if (moved) setRoute(parsePath(location.pathname));
     });
-  }, [location.pathname, location.search, navigationType, active, routerNavigate]);
+  }, [location.pathname, location.search, navigationType, active, routerNavigate, startMove]);
+  // On a slow line the same move is made without the transition, which shows "Loading…" in the new screen's place.
+  useEffect(() => {
+    if (!moving) return;
+    const timer = setTimeout(() => {
+      setShown(agreed.current);
+      if (agreed.current.pathname !== shown.pathname) setRoute(parsePath(agreed.current.pathname));
+    }, SHOW_LOADING_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [moving, shown.pathname]);
   const scrolledFor = useRef(route);
   useLayoutEffect(() => {
     if (scrolledFor.current === route) return;
@@ -339,7 +352,9 @@ function App() {
   );
 
   const pageKeys = active === "inbox" ? INBOX_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : [];
-  return (
+  const arrived = location.pathname === shown.pathname && location.search === shown.search; // the router's own location also has the state of the move
+  return ( // `Routes` hands `shown` to every page below that asks the router for its address
+    <Routes location={arrived ? location : shown}><Route path="*" element={
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
     <PanelSelectionContext.Provider value={panel.setSelection}>
     <PanelShowContext.Provider value={panel.showForPage}>
@@ -366,7 +381,7 @@ function App() {
       <div id="announcer" className="visually-hidden" role="status" aria-live="polite" />
       <div className="wb-rail-wrap">
         <Rail
-          hash={`#${shown.pathname}`}
+          hash={`#${location.pathname}`}
           inbox={inboxCount || null}
           stateOf={stateOf}
           onSearch={() => setPaletteOpen(true)}
@@ -453,6 +468,7 @@ function App() {
     </PanelShowContext.Provider>
     </PanelSelectionContext.Provider>
     </AskPanelContext.Provider>
+    } /></Routes>
   );
 }
 

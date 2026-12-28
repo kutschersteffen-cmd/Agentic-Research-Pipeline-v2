@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import json
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from arp.db import reads, table_versions
+from arp.db.engine import get_engine
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import transaction
 from arp.db.table_versions import kept, read_versions, tables_among
@@ -130,6 +133,25 @@ def test_an_error_is_not_kept_and_arguments_are_told_apart(pg):
         value(pg, "y")
 
 
+def test_a_value_is_made_while_waiting_readers_hold_every_connection(pg):
+    outer, made = _counting("SELECT portfolio_id FROM portfolios")
+    inner, _ = _counting("SELECT name FROM companies")
+    both = kept(lambda dsn: (outer(dsn), inner(dsn)))
+    pool = get_engine(pg).pool
+    crowd = pool.size() + pool._max_overflow
+    everyone_holds_one = Barrier(crowd, timeout=20)
+
+    def read(_):
+        with transaction(pg) as session:
+            session.execute(text("SELECT 1"))
+            everyone_holds_one.wait()
+            return both(pg)
+
+    with ThreadPoolExecutor(crowd) as threads:
+        assert list(threads.map(read, range(crowd))) == [([], [])] * crowd
+    assert len(made) == 1
+
+
 def test_documents_count_per_namespace(pg):
     holders, made = _counting("SELECT doc_key FROM app_documents WHERE namespace = 'holders' ORDER BY 1")
     everything, made_all = _counting("SELECT namespace FROM app_documents")
@@ -237,6 +259,60 @@ def test_an_answer_is_compressed_only_for_a_reader_who_can_open_it(client, pg):
     zipped = client.get("/api/portfolio/portfolios", headers={"Accept-Encoding": "gzip"})
     assert "content-encoding" not in plain.headers and zipped.headers["content-encoding"] == "gzip"
     assert plain.json() == zipped.json() and len(plain.json()) == 40
+
+
+def test_a_reader_who_has_the_answer_gets_304(client, pg):
+    first = client.get("/api/stewardship/voting/votes/cube")
+    assert first.status_code == 200 and client.get("/api/stewardship/voting/votes/cube").content == first.content
+    etag = first.headers["etag"]
+    for known in (etag, f"W/{etag}"):  # a proxy may make a weak one of it
+        again = client.get("/api/stewardship/voting/votes/cube", headers={"If-None-Match": known})
+        assert (again.status_code, again.content, again.headers["etag"]) == (304, b"", etag)
+    assert client.get("/api/stewardship/voting/votes/cube", headers={"If-None-Match": '"older"'}).status_code == 200
+
+
+@pytest.fixture
+def stores(pg, tmp_path, monkeypatch):
+    """The app's own stores of runs and of cached texts, with their files below `tmp_path`."""
+    from arp.config import get_settings
+    from arp.retrieval.registry_factory import get_document_content_store
+    from arp.storage.factories import get_run_store
+
+    once_per_process = (get_settings, get_document_content_store, get_run_store)
+    monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
+    monkeypatch.setenv("ARP_DOCUMENT_STORE_DIR", str(tmp_path / "store"))
+    for made in once_per_process:
+        made.cache_clear()
+    yield get_run_store(), get_document_content_store()
+    for made in once_per_process:
+        made.cache_clear()
+
+
+def test_a_new_document_shows_at_once_although_its_text_is_no_row(client, stores):
+    _, store = stores
+    for n in range(2):
+        assert client.get("/api/documents/cache").json()["total"] == n
+        store.store(f"k{n}", key_kind="file", parser_version="p", source_suffix=".txt", byte_size=1, text="x", page_breaks=[])
+
+
+def test_the_steps_of_a_run_show_at_once_although_they_are_a_file(client, stores):
+    from arp.schemas.common import RunManifest
+
+    runs, _ = stores
+    runs.save_manifest(RunManifest(run_id="r1", run_type="extraction", created_at="2026-12-01T10:00:00+00:00"))
+    runs.append_result("r1", {"company_id": "c1", "name": "Alpha", "fields": []})
+    assert client.get("/api/argus/runs/r1/walkthrough").json()["reads"] == {"c1": None}
+    steps = {"companies": {"c1": {"counts": {"parse_index": 1}, "seconds": {"parse_index": 2.5}}}}
+    (runs.run_dir("r1") / "step_counts.json").write_text(json.dumps(steps))
+    assert client.get("/api/argus/runs/r1/walkthrough").json()["reads"] == {"c1": 2.5}
+
+
+def test_a_file_that_goes_while_its_folder_is_read_is_left_out(tmp_path):
+    from arp.api.kept_answers import _files
+
+    (tmp_path / "report.pdf").write_text("x")
+    (tmp_path / "gone.pdf").symlink_to(tmp_path / "removed.pdf")
+    assert [path for path, *_ in _files(tmp_path)] == [str(tmp_path / "report.pdf")]
 
 
 def test_an_error_answer_is_not_kept(client, pg):

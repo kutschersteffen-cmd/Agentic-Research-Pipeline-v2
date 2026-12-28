@@ -21,7 +21,6 @@ _FROM_THE_DATABASE = """
 /api/argus/projects/{project_id}/matrix
 /api/argus/projects/{project_id}/results
 /api/argus/projects/{project_id}/themes
-/api/argus/runs/{run_id}/walkthrough
 /api/benchmarks
 /api/boms/{taxonomy_id}/{version}
 /api/calibration/runs/{run_id}/results
@@ -49,7 +48,6 @@ _FROM_THE_DATABASE = """
 /api/data-hub/states
 /api/design-studio/analytics-views
 /api/discovery/runs/{run_id}/results
-/api/documents/cache
 /api/drivers
 /api/drivers/{driver_id}
 /api/drivers/{driver_id}/impact

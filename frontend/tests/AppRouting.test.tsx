@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import Root, { AppEntry } from "../src/App";
@@ -7,6 +7,12 @@ import { api } from "../src/api/client";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { setLeaveGuard } from "../src/lib/leaveGuard";
 import { createQueryClient } from "../src/lib/queryClient";
+
+const slowPage = vi.hoisted(() => ({ code: Promise.resolve() })); // what the code of the Drivers screen waits for
+vi.mock("../src/pages/Drivers", async () => {
+  await slowPage.code;
+  return { Drivers: () => <p>The slow page</p> };
+});
 
 function requestUrl(input: RequestInfo | URL): string {
   return typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
@@ -217,6 +223,29 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     fireEvent.click(screen.getByText("Draft", { selector: "button.nav" }));
     await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/transition/workbench/new?draft=d1"));
     expect(guard).not.toHaveBeenCalled();
+  });
+
+  it("keeps the open screen on its address until the next one is there, and says so when that takes long", async () => {
+    let arrive!: () => void;
+    slowPage.code = new Promise<void>((done) => { arrive = done; });
+    const answer = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => (requestUrl(input).includes("/api/data-hub") ? new Response("{}", { status: 404 }) : answer(input)));
+    renderEntry(["/library?q=steel"], <NavButton to="/drivers" label="Go drivers" />);
+    const box = await screen.findByRole<HTMLInputElement>("searchbox", undefined, { timeout: 5_000 });
+    expect(box.value).toBe("steel");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      fireEvent.click(screen.getByText("Go drivers"));
+      await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+      expect(box.isConnected).toBe(true);
+      expect(box.value).toBe("steel");
+      await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+      expect(screen.getByText("Loading…")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+    arrive();
+    expect(await screen.findByText("The slow page")).toBeTruthy();
   });
 
   it("puts a refused address back with its query", async () => {
