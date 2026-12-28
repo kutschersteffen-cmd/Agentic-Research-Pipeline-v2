@@ -210,7 +210,7 @@ describe("asking (AC-45 to AC-47, AC-53, AC-54)", () => {
     const lineMark = () => panel()!.querySelector(".ask-tab-line > svg.agent-mark")!;
     expect(size(lineMark())).toEqual(["24", "24"]);
     expect(lineMark().classList.contains("work")).toBe(false);
-    expect(panel()!.querySelector(".ask-tab-line")!.textContent).toBe(" Ask ARP");
+    expect(panel()!.querySelector(".ask-tab-line")!.textContent).toBe(" Agent ARP");
     fireEvent.change(composer(), { target: { value: "zzqx which runs failed" } });
     press("Enter");
     await waitFor(() => expect(posts).toHaveLength(1));

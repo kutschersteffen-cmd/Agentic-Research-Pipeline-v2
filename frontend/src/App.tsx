@@ -352,7 +352,7 @@ function App() {
       {!list.workspace && (list.root === "#/companies"
         ? <CompaniesListPane hash={`#${shown.pathname}`} onPick={() => setPicked(true)} />
         : list.name
-          ? <AgentList hash={`#${shown.pathname}`} search={shown.search} chat={chat} onPick={() => { setPicked(true); setPhoneList(false); }} />
+          ? <AgentList hash={`#${shown.pathname}`} search={shown.search} chat={chat} onSearch={() => setPaletteOpen(true)} onPick={() => { setPicked(true); setPhoneList(false); }} />
           : <PortfolioListPane hash={`#${shown.pathname}`} onPick={() => setPicked(true)} />)}
       {list.workspace === "rdLab" && <ThemeLabNav onRadar={active === "emergingThemes"} onPick={() => setPicked(true)} />}
       {list.workspace === "dataHub" && <DataHubPane hash={`#${shown.pathname}`} onPick={() => setPicked(true)} />}
@@ -394,9 +394,6 @@ function App() {
           hash={`#${location.pathname}`}
           inbox={inboxCount || null}
           stateOf={stateOf}
-          onSearch={() => setPaletteOpen(true)}
-          onAsk={chat.show}
-          askShown={panel.shown && panel.chosen === "ask"}
           panelShown={panel.shown}
           onPanel={() => (panel.shown ? panel.hide() : panel.show())}
           leftShown={phone ? listOnPhone : listShown}
