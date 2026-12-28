@@ -48,7 +48,20 @@ function renderInline(text: string): ReactNode[] {
   });
 }
 
-/** Renders plain text or lightweight Markdown (headings, bullets, numbered lists, paragraphs); `end` follows the last word. */
+const cellsOf = (line: string) => line.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+
+function MarkdownTable({ rows: [head, ...body] }: { rows: string[][] }) {
+  return (
+    <div className="table-wrap">
+      <table className="data-table stack-on-phone">
+        <thead><tr>{head.map((c) => <th key={c} scope="col">{renderInline(c)}</th>)}</tr></thead>
+        <tbody>{body.map((r, i) => <tr key={i}>{head.map((h, j) => <td key={h} data-label={h}>{renderInline(r[j] ?? "")}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Renders plain text or lightweight Markdown (headings, bullets, numbered lists, tables, paragraphs); `end` follows the last word. */
 export function RichText({ text, end }: { text: string; end?: ReactNode }) {
   const trimmed = text.trim();
   if (!trimmed.includes("\n") && !/^(#{1,3}\s|[-*]\s|\d+\.\s)/.test(trimmed)) {
@@ -56,6 +69,7 @@ export function RichText({ text, end }: { text: string; end?: ReactNode }) {
   }
   const blocks: ReactNode[] = [];
   let bullets: ReactNode[] = [];
+  let table: string[][] = [];
   const lines = trimmed.split("\n");
   const inline = (part: string, idx: number) => (idx === lines.length - 1 ? <>{renderInline(part)}{end}</> : renderInline(part));
   const flushBullets = (key: string) => {
@@ -67,8 +81,18 @@ export function RichText({ text, end }: { text: string; end?: ReactNode }) {
     );
     bullets = [];
   };
+  const flushTable = (key: string) => {
+    if (table.length) blocks.push(<MarkdownTable key={key} rows={table} />);
+    table = [];
+  };
   lines.forEach((raw, idx) => {
     const line = raw.trim();
+    if (line.startsWith("|")) {
+      flushBullets(`b-${idx}`);
+      if (!/^\|[\s|:-]+$/.test(line)) table.push(cellsOf(line));
+      return;
+    }
+    flushTable(`t-${idx}`);
     if (!line) {
       flushBullets(`b-${idx}`);
       return;
@@ -88,6 +112,8 @@ export function RichText({ text, end }: { text: string; end?: ReactNode }) {
     blocks.push(<p key={`p-${idx}`} className="ask-answer">{inline(line, idx)}</p>);
   });
   flushBullets("b-end");
+  flushTable("t-end");
+  if (end && lines[lines.length - 1].trim().startsWith("|")) blocks.push(<p key="end" className="ask-answer">{end}</p>);
   return <div className="ask-md">{blocks}</div>;
 }
 

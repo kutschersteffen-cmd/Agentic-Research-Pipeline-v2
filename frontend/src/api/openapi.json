@@ -67003,6 +67003,10 @@
    },
    "VoteReasonCompany": {
     "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "integer"
+     },
      "candidates": {
       "additionalProperties": {
        "items": {
@@ -67027,23 +67031,71 @@
       },
       "title": "Parts",
       "type": "object"
+     },
+     "votes": {
+      "title": "Votes",
+      "type": "integer"
+     },
+     "with_published_reason": {
+      "title": "With Published Reason",
+      "type": "integer"
      }
     },
     "required": [
-     "company",
+     "votes",
+     "against_management",
+     "with_published_reason",
      "items",
+     "company",
      "parts",
      "candidates"
     ],
     "title": "VoteReasonCompany",
     "type": "object"
    },
-   "VoteReasonSummary": {
-    "description": "How often the asked reason was given, among the votes against management on the same kind of item.",
+   "VoteReasonCount": {
+    "description": "Votes on the same kind of item: all, against management, of these with a published reason, and of these with the asked one.",
     "properties": {
      "against_management": {
       "title": "Against Management",
       "type": "integer"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "votes": {
+      "title": "Votes",
+      "type": "integer"
+     },
+     "with_published_reason": {
+      "title": "With Published Reason",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "votes",
+     "against_management",
+     "with_published_reason",
+     "items"
+    ],
+    "title": "VoteReasonCount",
+    "type": "object"
+   },
+   "VoteReasonSummary": {
+    "description": "How often the asked reason was given, among the votes on the same kind of item.",
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "integer"
+     },
+     "by_year": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/VoteReasonCount"
+      },
+      "default": {},
+      "title": "By Year",
+      "type": "object"
      },
      "companies": {
       "default": [],
@@ -67051,6 +67103,14 @@
        "$ref": "#/components/schemas/VoteReasonCompany"
       },
       "title": "Companies",
+      "type": "array"
+     },
+     "guidelines": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Guidelines",
       "type": "array"
      },
      "items": {
@@ -67075,16 +67135,26 @@
       "title": "Subjects",
       "type": "array"
      },
+     "votes": {
+      "title": "Votes",
+      "type": "integer"
+     },
+     "with_published_reason": {
+      "title": "With Published Reason",
+      "type": "integer"
+     },
      "without_published_reason": {
       "title": "Without Published Reason",
       "type": "integer"
      }
     },
     "required": [
+     "votes",
+     "against_management",
+     "with_published_reason",
+     "items",
      "reason",
      "subjects",
-     "items",
-     "against_management",
      "without_published_reason"
     ],
     "title": "VoteReasonSummary",

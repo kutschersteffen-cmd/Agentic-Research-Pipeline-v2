@@ -39745,6 +39745,8 @@ export interface components {
         };
         /** VoteReasonCompany */
         VoteReasonCompany: {
+            /** Against Management */
+            against_management: number;
             /** Candidates */
             candidates: {
                 [key: string]: string[];
@@ -39757,19 +39759,49 @@ export interface components {
             parts: {
                 [key: string]: number;
             };
+            /** Votes */
+            votes: number;
+            /** With Published Reason */
+            with_published_reason: number;
+        };
+        /**
+         * VoteReasonCount
+         * @description Votes on the same kind of item: all, against management, of these with a published reason, and of these with the asked one.
+         */
+        VoteReasonCount: {
+            /** Against Management */
+            against_management: number;
+            /** Items */
+            items: number;
+            /** Votes */
+            votes: number;
+            /** With Published Reason */
+            with_published_reason: number;
         };
         /**
          * VoteReasonSummary
-         * @description How often the asked reason was given, among the votes against management on the same kind of item.
+         * @description How often the asked reason was given, among the votes on the same kind of item.
          */
         VoteReasonSummary: {
             /** Against Management */
             against_management: number;
             /**
+             * By Year
+             * @default {}
+             */
+            by_year: {
+                [key: string]: components["schemas"]["VoteReasonCount"];
+            };
+            /**
              * Companies
              * @default []
              */
             companies: components["schemas"]["VoteReasonCompany"][];
+            /**
+             * Guidelines
+             * @default []
+             */
+            guidelines: string[];
             /** Items */
             items: number;
             /**
@@ -39779,6 +39811,10 @@ export interface components {
             reason: "independence" | "overboarding" | "attendance" | "gender_diversity" | "voting_rights";
             /** Subjects */
             subjects: string[];
+            /** Votes */
+            votes: number;
+            /** With Published Reason */
+            with_published_reason: number;
             /** Without Published Reason */
             without_published_reason: number;
         };

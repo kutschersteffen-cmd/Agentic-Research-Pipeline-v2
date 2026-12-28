@@ -60,6 +60,7 @@ _VOTES = (
     r"wie (?:haben wir|wir) (?:abgestimmt haben|abgestimmt|gestimmt) bei {the}{names}{year}{subject}{year}",
     r"wie (?:haben wir|wir|stimmten wir) bei {the}{names}{year}{subject}{year}(?: ab| abgestimmt| gestimmt)(?: haben)?",
     r"wie oft haben wir bei {the}{names}{year}{subject}{year} gegen (?:das |die )?management (?:ab)?gestimmt",
+    r"(?:erstelle |schreibe? |write )?(?:mir |me )?(?:eine |an )?(?P<summary_0>executive summary) (?:unserer |of our |on our |zu unseren )(?:stimmen|abstimmungen|votes|proxy votes) (?:bei|at) {the}{names}{year}{subject}{year}",
     r"(?:was sind |zeige? (?:mir )?)?unsere (?:stimmen|abstimmungen) bei {the}{names}{year}{subject}{year}",
 )
 _SUBJECTS = {  # the subjects a vote question names, and the category `query_votes` reads for each
@@ -186,6 +187,8 @@ def _as_typed(name: str, question: str) -> str:
 
 def _votes_read(question: str, found: dict[str, str]) -> TurnRouting | None:
     """The votes at the named companies. The read takes the names as typed, so its answer can say where no vote was found."""
+    if "summary" in found and not any(re.fullmatch(form, found.get("subject", "")) for form in _REASONS.values()):
+        return None  # the answer to a reason is laid out as a summary; any other summary is the model's to write
     for names in ([found["names"]], _AND.split(found["names"])):  # "Procter & Gamble" is one name
         if len(names) <= MAX_VOTE_COMPANIES and all(_company(n, question, sure=NameFit.LEADING_WORDS) for n in names):
             # after "vote at" stands a company, so "meta" means one as much as "Meta" does

@@ -186,6 +186,12 @@ def reason_parts(reason: str, published: str | None) -> list[str]:
     return [part for part, named in _REASONS[reason].items() if not sections.isdisjoint(named)]
 
 
+def expected(reason: str, published: list[str | None]) -> list[str]:
+    """What we expect, for every section of `reason` that the published reasons name, each text once."""
+    named = {section for text in published for section, _ in _SECTION_RE.findall(text or "")}
+    return list(dict.fromkeys(SECTIONS[s]["expects"] for sections in _REASONS[reason].values() for s in sections if s in named and s in SECTIONS))
+
+
 def recorded_guidelines(reason: str | None) -> tuple[Guideline, ...]:
     """The guidelines a published reason names, in its order, each once; `section` is the number as published."""
     found: dict[str, Guideline] = {}

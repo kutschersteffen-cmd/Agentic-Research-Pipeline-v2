@@ -303,21 +303,29 @@ class VoteSubject(BaseModel):
     against_management: int
 
 
-class VoteReasonCompany(BaseModel):
-    company: str
+class VoteReasonCount(BaseModel):
+    """Votes on the same kind of item: all, against management, of these with a published reason, and of these with the asked one."""
+
+    votes: int
+    against_management: int
+    with_published_reason: int
     items: int
+
+
+class VoteReasonCompany(VoteReasonCount):
+    company: str
     parts: dict[str, int]  # independence: board | committees | chair_and_ceo; one vote may name several
     candidates: dict[str, list[str]]  # meeting day -> who
 
 
-class VoteReasonSummary(BaseModel):
-    """How often the asked reason was given, among the votes against management on the same kind of item."""
+class VoteReasonSummary(VoteReasonCount):
+    """How often the asked reason was given, among the votes on the same kind of item."""
 
     reason: VoteReason
     subjects: list[str]  # the kinds of item, as `VoteSubject.subject`
-    items: int
-    against_management: int
     without_published_reason: int
+    by_year: dict[str, VoteReasonCount] = {}
+    guidelines: list[str] = []  # what we expect, in the words of the guideline sections the reasons name
     companies: list[VoteReasonCompany] = []  # when at most 10 companies are in scope
 
 

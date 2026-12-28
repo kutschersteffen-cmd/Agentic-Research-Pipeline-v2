@@ -24,6 +24,8 @@ _INLINE_RE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`)")
 _HEADING_RE = re.compile(r"^#{1,6}\s+")
 _BULLET_RE = re.compile(r"^[-*]\s+")
 _TABLE_RULE_RE = re.compile(r"^\|[\s|:-]+\|?$")  # the `|---|---|` line under a Markdown table header
+_MIDNIGHT_RE = re.compile(r"^(\d{4}-\d\d-\d\d)T00:00:00(?:\.0+)?(?:Z|[+-]00:00)?$")  # a stored date, not a time of day
+_ASKED_FOR_RE = re.compile(r"^(?:please\s+|bitte\s+)?(?:write|create|draft|erstelle|schreibe)\s+(?:me\s+|mir\s+)?(?:an|eine)\s+(?=executive summary)", re.I)
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")  # not allowed in Word or PowerPoint XML
 
 
@@ -63,7 +65,7 @@ def format_value(key: str, value: Any) -> str:
     if isinstance(value, bool):
         return "Yes" if value else "No"
     if isinstance(value, str):
-        return xml_safe(value)
+        return xml_safe(_MIDNIGHT_RE.sub(r"\1", value))
     if isinstance(value, int):
         text = str(value) if abs(value) < 10000 else f"{value:,}"
     elif isinstance(value, float):
@@ -89,7 +91,7 @@ def clean_question(payload: dict[str, Any]) -> tuple[str, str | None]:
     """The question without its `[Output format: …]` tail, and that format label."""
     raw = xml_safe(str(payload.get("question") or "ARP Research Brief")).strip()
     match = _FORMAT_RE.search(raw)
-    return (_FORMAT_RE.sub("", raw).strip() or raw), (match.group(1).strip() if match else None)
+    return (_ASKED_FOR_RE.sub("", _FORMAT_RE.sub("", raw).strip()) or raw), (match.group(1).strip() if match else None)
 
 
 def today() -> str:
@@ -104,10 +106,20 @@ def _own_scalars(result: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in _scalars(result).items() if k != "answer_text" and not k.endswith("_id")}
 
 
+def vote_reason(result: Any) -> dict[str, Any] | None:
+    """The counts of a votes answer that was asked for one reason (`query_votes` with `reason`)."""
+    summary = result.get("summary") if isinstance(result, dict) else None
+    reason = summary.get("reason") if isinstance(summary, dict) else None
+    return reason if isinstance(reason, dict) else None
+
+
 def answer_figures(result: Any) -> list[tuple[str, str, Any]]:
     """`(key, label, raw value)`: the scalars of `summary` (else `portfolio_coverage`), those of `figures`, then the result's own."""
     if not isinstance(result, dict):
         return []
+    if reason := vote_reason(result):  # the summary counts only the votes that name the reason
+        shown = {"votes": "votes", "against_management": "against_management", "with_published_reason": "with_a_reason", "items": "naming_this_reason"}
+        return [(new, pretty(new), reason[key]) for key, new in shown.items() if key in reason]
     summary = result.get("summary") if isinstance(result.get("summary"), dict) else result.get("portfolio_coverage")
     scalars = {**_scalars(summary), **_scalars(result.get("figures"))}
     return [(k, pretty(k), v) for k, v in {**scalars, **_own_scalars(result)}.items() if v is not None][:MAX_FIGURES]
@@ -126,7 +138,8 @@ def _list_tables(result: Any) -> list[tuple[str, list[dict]]]:
         return [("Companies", [{"company": r.get("company"), **{k: r.get(k) for k in keys}, "fiscal_year_to": r.get("period_end")}
                                for r in result["rows"]])]
     if isinstance(result, dict):
-        return [(pretty(k), v) for k, v in result.items() if rows_of(v)]
+        titles = {"rows": "Votes naming this reason"} if vote_reason(result) else {}
+        return [(titles.get(k) or pretty(k), v) for k, v in result.items() if rows_of(v)]
     return []
 
 
@@ -174,6 +187,16 @@ def answer_tables(result: Any, names: dict[str, str]) -> list[tuple[str, list[di
         out.append((title, [{new: _company_name(names, source[new], row.get(source[new])) for new in _ordered(list(source))}
                             for row in rows]))
     return out
+
+
+def paper_tables(result: Any, names: dict[str, str]) -> list[tuple[str, list[dict]]]:
+    """`answer_tables` for Word and PDF. The votes that name a reason are all against management, so who, when and how is
+    enough there, company by company; Excel has every column."""
+    tables = answer_tables(result, names)
+    if not vote_reason(result):
+        return tables
+    short = [(title, [{c: row.get(c) for c in ("meeting_date", "issuer_name", "description", "vote")} for row in rows]) for title, rows in tables]
+    return [(title, sorted(rows, key=lambda row: (str(row["issuer_name"]), str(row["meeting_date"])))) for title, rows in short]
 
 
 def _company_name(names: dict[str, str], col: str, value: Any) -> Any:
@@ -238,6 +261,21 @@ def narrative_text(payload: dict[str, Any]) -> str:
     result = payload.get("result")
     text = result.get("answer_text") if isinstance(result, dict) else None
     return xml_safe(text) if isinstance(text, str) and text.strip() else ""
+
+
+def markdown_tables(text: str) -> list[str | list[list[str]]]:
+    """The non-empty lines of a text; the lines of one Markdown table together, as rows of cells, the header first."""
+    out: list[str | list[list[str]]] = []
+    for line in filter(None, (raw.strip() for raw in text.splitlines())):
+        if not line.startswith("|"):
+            out.append(line)
+        elif not _TABLE_RULE_RE.match(line):
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if out and isinstance(out[-1], list):
+                out[-1].append((cells + [""] * len(out[-1][0]))[:len(out[-1][0])])
+            else:
+                out.append([cells])
+    return out
 
 
 def plain_lines(text: str) -> list[str]:
@@ -322,11 +360,17 @@ def _inline_html(text: str) -> str:
     return "".join(parts)
 
 
+def _cells_html(rows: list[list[str]]) -> str:
+    head, *body = ["".join(f"<{tag}>{_inline_html(c)}</{tag}>" for c in row) for tag, row in zip(["th"] + ["td"] * len(rows), rows, strict=False)]
+    return f'<table class="data"><tr>{head}</tr>{"".join(f"<tr>{row}</tr>" for row in body)}</table>'
+
+
 def _markdown_html(text: str) -> str:
     out, in_list = [], False
-    for raw in text.strip().splitlines():
-        line = raw.strip()
-        if not line:
+    for line in markdown_tables(text):
+        if isinstance(line, list):
+            out.append(("</ul>" if in_list else "") + _cells_html(line))
+            in_list = False
             continue
         heading = re.match(r"^#{1,3}\s+(.+)$", line)
         bullet = re.match(r"^(?:[-*]|\d+\.)\s+(.+)$", line)
@@ -379,6 +423,6 @@ def answer_html(payload: dict[str, Any], names: dict[str, str], scan: Disclosure
     if figures:
         parts.append(_figures_html(figures))
     parts.append(_markdown_html(narrative_text(payload)))
-    parts += [_table_html(title, rows) for title, rows in answer_tables(result, names)[:MAX_TABLES]]
+    parts += [_table_html(title, rows) for title, rows in paper_tables(result, names)[:MAX_TABLES]]
     parts.append("<hr>" + "".join(f'<p class="foot">{html.escape(line)}</p>' for line in footer_lines(payload, scan)))
     return f"<!doctype html><html><head><meta charset=\"utf-8\"><style>{_CSS}</style></head><body>{''.join(parts)}</body></html>"

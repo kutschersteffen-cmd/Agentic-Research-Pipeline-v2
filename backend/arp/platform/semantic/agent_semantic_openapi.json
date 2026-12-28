@@ -6284,13 +6284,25 @@
    },
    "VoteReasonCompany": {
     "properties": {
-     "company": {
-      "type": "string",
-      "title": "Company"
+     "votes": {
+      "type": "integer",
+      "title": "Votes"
+     },
+     "against_management": {
+      "type": "integer",
+      "title": "Against Management"
+     },
+     "with_published_reason": {
+      "type": "integer",
+      "title": "With Published Reason"
      },
      "items": {
       "type": "integer",
       "title": "Items"
+     },
+     "company": {
+      "type": "string",
+      "title": "Company"
      },
      "parts": {
       "additionalProperties": {
@@ -6312,15 +6324,63 @@
     },
     "type": "object",
     "required": [
-     "company",
+     "votes",
+     "against_management",
+     "with_published_reason",
      "items",
+     "company",
      "parts",
      "candidates"
     ],
     "title": "VoteReasonCompany"
    },
+   "VoteReasonCount": {
+    "properties": {
+     "votes": {
+      "type": "integer",
+      "title": "Votes"
+     },
+     "against_management": {
+      "type": "integer",
+      "title": "Against Management"
+     },
+     "with_published_reason": {
+      "type": "integer",
+      "title": "With Published Reason"
+     },
+     "items": {
+      "type": "integer",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "votes",
+     "against_management",
+     "with_published_reason",
+     "items"
+    ],
+    "title": "VoteReasonCount",
+    "description": "Votes on the same kind of item: all, against management, of these with a published reason, and of these with the asked one."
+   },
    "VoteReasonSummary": {
     "properties": {
+     "votes": {
+      "type": "integer",
+      "title": "Votes"
+     },
+     "against_management": {
+      "type": "integer",
+      "title": "Against Management"
+     },
+     "with_published_reason": {
+      "type": "integer",
+      "title": "With Published Reason"
+     },
+     "items": {
+      "type": "integer",
+      "title": "Items"
+     },
      "reason": {
       "type": "string",
       "enum": [
@@ -6339,17 +6399,25 @@
       "type": "array",
       "title": "Subjects"
      },
-     "items": {
-      "type": "integer",
-      "title": "Items"
-     },
-     "against_management": {
-      "type": "integer",
-      "title": "Against Management"
-     },
      "without_published_reason": {
       "type": "integer",
       "title": "Without Published Reason"
+     },
+     "by_year": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/VoteReasonCount"
+      },
+      "type": "object",
+      "title": "By Year",
+      "default": {}
+     },
+     "guidelines": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Guidelines",
+      "default": []
      },
      "companies": {
       "items": {
@@ -6362,14 +6430,16 @@
     },
     "type": "object",
     "required": [
+     "votes",
+     "against_management",
+     "with_published_reason",
+     "items",
      "reason",
      "subjects",
-     "items",
-     "against_management",
      "without_published_reason"
     ],
     "title": "VoteReasonSummary",
-    "description": "How often the asked reason was given, among the votes against management on the same kind of item."
+    "description": "How often the asked reason was given, among the votes on the same kind of item."
    },
    "VoteRow": {
     "properties": {

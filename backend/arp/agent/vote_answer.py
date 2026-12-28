@@ -26,32 +26,76 @@ _REASONS = {
     "voting_rights": ("ungleiche Stimmrechte", "unequal voting rights"),
 }  # fmt: skip
 _PARTS = {"board": ("Board", "board"), "committees": ("Ausschüsse", "committees"), "chair_and_ceo": ("Chair und CEO in einer Person", "combined chair and CEO")}
-NAMES_IN_TEXT = 8  # per meeting; the table below holds all
+_EXPECTED = {  # our short wording of the guidelines (stewardship/data/guideline_sections.json); a text not listed stays English
+    "More than half of the board is independent; at controlled companies and in emerging markets at least a third.":
+        "Mehr als die Hälfte des Boards ist unabhängig, bei kontrollierten Unternehmen und in Schwellenländern mindestens ein Drittel.",
+    "Independent members make up at least half of the audit, remuneration and nomination committees.":
+        "Unabhängige Mitglieder stellen mindestens die Hälfte des Prüfungs-, Vergütungs- und Nominierungsausschusses.",
+    "The chairs of the board, the audit and the remuneration committee are independent.":
+        "Die Vorsitzenden des Boards, des Prüfungs- und des Vergütungsausschusses sind unabhängig.",
+    "Executives do not sit on the audit, remuneration or nomination committee.":
+        "Mitglieder der Geschäftsleitung sitzen nicht im Prüfungs-, Vergütungs- oder Nominierungsausschuss.",
+    "One person is chair and CEO only with a lead independent director and an independent board.":
+        "Eine Person ist nur dann Chair und CEO zugleich, wenn es einen führenden unabhängigen Direktor und ein unabhängiges Board gibt.",
+    "The board and its committees are independent enough.": "Das Board und seine Ausschüsse sind ausreichend unabhängig.",
+    "A non-executive holds at most five seats, an executive at most three with the own board. A seat as CEO, chair or audit committee chair counts twice.":
+        "Ein nicht geschäftsführendes Mitglied hat höchstens fünf Mandate, ein geschäftsführendes höchstens drei einschließlich des eigenen Boards. "
+        "Ein Mandat als CEO, Chair oder Vorsitz des Prüfungsausschusses zählt doppelt.",
+    "Directors attend at least 75% of the meetings, and attendance is disclosed per person.":
+        "Direktoren nehmen an mindestens 75% der Sitzungen teil, und die Teilnahme wird je Person veröffentlicht.",
+    "Attendance at board meetings is disclosed per person.": "Die Teilnahme an Sitzungen wird je Person veröffentlicht.",
+    "At least 30% women on boards in developed markets, 33% in the United Kingdom, one woman elsewhere, or the national best practice.":
+        "Mindestens 30% Frauen im Board in entwickelten Märkten, 33% in Großbritannien, sonst eine Frau oder die nationale Best Practice.",
+    "One share carries one vote. The board answers for unequal voting rights.": "Eine Aktie, eine Stimme. Das Board verantwortet ungleiche Stimmrechte.",
+}  # fmt: skip
 
 
-def _names(names: list[str], german: bool) -> str:
-    more = f" {'und' if german else 'and'} {len(names) - NAMES_IN_TEXT} {'weitere' if german else 'more'}" if len(names) > NAMES_IN_TEXT else ""
-    return ", ".join(names[:NAMES_IN_TEXT]) + more
+def _who(candidates: dict[str, list[str]], german: bool) -> str:
+    """The names by the years they share: "2025 and 2026: A, B; 2026: C"."""
+    years: defaultdict[str, list[str]] = defaultdict(list)
+    for day, names in candidates.items():
+        for name in names:
+            if day[:4] not in years[name]:
+                years[name].append(day[:4])
+    same: defaultdict[tuple[str, ...], list[str]] = defaultdict(list)
+    for name, when in sorted(years.items()):
+        same[tuple(when)].append(name)
+    joined = " und " if german else " and "
+    return "; ".join(f"{joined.join(when)}: {', '.join(names)}" for when, names in sorted(same.items(), key=lambda e: (-len(e[0]), e[0])))
 
 
 def _reason(summary: dict[str, Any], german: bool) -> list[str]:
-    """How often the asked reason was given, and for whom."""
+    """An executive summary of one reason: how often it was given, by company, for whom, our rule and the years."""
     given, side = summary["reason"], 0 if german else 1
-    reason, items, unsaid = _REASONS[given["reason"]][side], given["items"], given["without_published_reason"]
-    known = given["against_management"] - unsaid
+    reason, of = _REASONS[given["reason"]][side], "von" if german else "of"
     about = ", ".join(_SUBJECTS[s][side] for s in _SUBJECTS if s in given["subjects"])
+    unsaid = given["without_published_reason"]
     if german:
-        said = f"**{items} von {known} begründeten Stimmen gegen das Management nennen {reason} als Grund** (Thema: {about})."
-        gap = f"Ohne gespeicherten Grund: {unsaid} weitere." if unsaid else ""
+        said = f"**{given['items']} von {given['with_published_reason']} begründeten Stimmen gegen das Management nennen {reason} als Grund** (Thema: {about})."
+        gap = f" Für {unsaid} weitere {'ist' if unsaid == 1 else 'Stimmen ist'} kein Grund gespeichert." if unsaid else ""
     else:
-        said = f"**{items} of {known} votes against management with a stored reason name {reason}** (subject: {about})."
-        gap = f"Without a stored reason: {unsaid} more." if unsaid else ""
-    lines = []
-    for c in given["companies"]:
-        parts = ", ".join(f"{_PARTS[p][side]} {n}" for p, n in c["parts"].items() if p in _PARTS)
-        who = "; ".join(f"{day}: {_names(names, german)}" for day, names in c["candidates"].items())
-        lines.append(f"- **{c['company']}**: {c['items']}{f' ({parts})' if parts else ''}. {who}")
-    return [f"{said} {gap}".strip(), "\n".join(lines)]
+        said = f"**{given['items']} of {given['with_published_reason']} votes against management with a stored reason name {reason}** (subject: {about})."
+        gap = f" No reason is stored for {unsaid} more." if unsaid else ""
+    text = [said + gap]
+    ranked = sorted(given["companies"], key=lambda c: (-c["items"], c["company"]))
+    if ranked and given["items"]:
+        head = ("Unternehmen", "Gegen das Management", "Davon begründet", reason[0].upper() + reason[1:]) if german else (
+            "Company", "Against management", "With a reason", reason[0].upper() + reason[1:])
+        rows = [(c["company"], f"{c['against_management']} {of} {c['votes']}", c["with_published_reason"], c["items"]) for c in ranked]
+        text += ["## Vergleich" if german else "## Comparison",
+                 "\n".join(f"| {' | '.join(map(str, row))} |" for row in (head, ("---",) * len(head), *rows))]
+        text += ["## Wen es betrifft" if german else "## Who it concerns", "\n".join(_concerned(c, german) for c in ranked if c["items"])]
+    if rules := given["guidelines"]:
+        text += ["## Unsere Regel" if german else "## Our rule", "\n".join(f"- {_EXPECTED.get(r, r) if german else r}" for r in rules)]
+    if len(years := [(y, c) for y, c in given["by_year"].items() if c["with_published_reason"]]) > 1:
+        text += ["## Entwicklung" if german else "## Trend",
+                 "; ".join(f"{y}: {c['items']} {of} {c['with_published_reason']}" for y, c in years) + (" begründete Gegenstimmen." if german else " votes against with a stored reason.")]
+    return text
+
+
+def _concerned(company: dict[str, Any], german: bool) -> str:
+    parts = ", ".join(f"{_PARTS[p][0 if german else 1]} {n}" for p, n in company["parts"].items() if p in _PARTS)
+    return f"- **{company['company']}**{f' ({parts})' if parts else ''}: {_who(company['candidates'], german)}"
 
 
 def _headline(result: dict[str, Any], german: bool) -> str:

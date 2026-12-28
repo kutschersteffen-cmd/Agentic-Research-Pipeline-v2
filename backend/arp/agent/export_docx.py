@@ -20,14 +20,15 @@ from arp.agent.answer_export import (
     MAX_TABLES,
     DisclosureBlockedError,
     answer_figures,
-    answer_tables,
     badges,
     checked_scan,
     clean_question,
     company_names,
     footer_lines,
     format_value,
+    markdown_tables,
     narrative_text,
+    paper_tables,
     pretty,
     today,
 )
@@ -75,16 +76,34 @@ def _add_inline_runs(paragraph, text: str, *, base_size: int = 10, color: RGBCol
         run.font.color.rgb = color
 
 
+def _add_cells(doc: Document, rows: list[list[str]]) -> None:
+    """A table with a dark header row."""
+    table = doc.add_table(rows=len(rows), cols=len(rows[0]))
+    _set_table_borders(table)
+    for i, row in enumerate(rows):
+        table.rows[i]._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+        for cell, text in zip(table.rows[i].cells, row, strict=True):
+            if i == 0 or i % 2 == 0:
+                _shade_cell(cell, "F8FAFC" if i else "0F2B46")
+            cell.paragraphs[0].paragraph_format.space_after = Pt(2)
+            cell.paragraphs[0].paragraph_format.keep_with_next = i == 0  # no header alone at the foot of a page
+            run = cell.paragraphs[0].add_run(text)
+            run.bold = i == 0
+            run.font.size = Pt(8.5)
+            run.font.color.rgb = _INK if i else RGBColor(0xFF, 0xFF, 0xFF)
+
+
 def _add_markdown_body(doc: Document, text: str) -> None:
-    for raw in text.strip().splitlines():
-        line = raw.strip()
-        if not line:
+    for line in markdown_tables(text):
+        if isinstance(line, list):
+            _add_cells(doc, line)
             continue
         heading = re.match(r"^#{1,3}\s+(.+)$", line)
         if heading:
             p = doc.add_paragraph()
             p.paragraph_format.space_before = Pt(10)
             p.paragraph_format.space_after = Pt(3)
+            p.paragraph_format.keep_with_next = True
             run = p.add_run(heading.group(1))
             run.bold = True
             run.font.size = Pt(12)
@@ -130,25 +149,7 @@ def _add_data_table(doc: Document, title: str, rows: list[dict[str, Any]]) -> No
     rh.font.size = Pt(10.5)
     rh.font.color.rgb = _NAVY
     cols = list(rows[0].keys())[:MAX_COLS]
-    shown = rows[:MAX_ROWS]
-    table = doc.add_table(rows=len(shown) + 1, cols=len(cols))
-    _set_table_borders(table)
-    for j, col in enumerate(cols):
-        cell = table.rows[0].cells[j]
-        _shade_cell(cell, "0F2B46")
-        run = cell.paragraphs[0].add_run(pretty(col))
-        run.bold = True
-        run.font.size = Pt(8.5)
-        run.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
-    for i, row in enumerate(shown):
-        tr = table.rows[i + 1]
-        for j, col in enumerate(cols):
-            cell = tr.cells[j]
-            if i % 2 == 1:
-                _shade_cell(cell, "F8FAFC")
-            run = cell.paragraphs[0].add_run(format_value(col, row.get(col)))
-            run.font.size = Pt(8.5)
-            run.font.color.rgb = _INK
+    _add_cells(doc, [[pretty(c) for c in cols], *([format_value(c, row.get(c)) for c in cols] for row in rows[:MAX_ROWS])])
     if len(rows) > MAX_ROWS:
         p = doc.add_paragraph()
         r = p.add_run(f"Showing first {MAX_ROWS} of {len(rows)} rows.")
@@ -187,7 +188,7 @@ def render_turn_docx(payload: dict[str, Any], *, allow_blocked: bool = False) ->
     scan = checked_scan(payload, allow_blocked=allow_blocked)
     result = payload.get("result")
     figures = [(label, format_value(key, value)) for key, label, value in answer_figures(result)]
-    tables = answer_tables(result, company_names(result))[:MAX_TABLES]
+    tables = paper_tables(result, company_names(result))[:MAX_TABLES]
 
     doc = Document()
     for sec in doc.sections:

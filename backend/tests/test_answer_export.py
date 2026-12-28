@@ -53,7 +53,7 @@ def _export(client, fmt, body):
     ("weight_pct", 11.765069175883152, "11.77 %"), ("value", 53242042.0, "53,242,042"),
     ("share", 0.0894479562067889, "0.08945"), ("year", 2024, "2024"), ("count", 141008450, "141,008,450"),
     ("x", None, "—"), ("x", True, "Yes"), ("x", False, "No"), ("x", 0.0, "0"), ("share", 0.5, "0.5"),
-    ("weight_pct", None, "—"), ("x", {"a": 1}, "…"), ("x", "text", "text"), ("x", -1234.5, "-1,234"),
+    ("weight_pct", None, "—"), ("x", {"a": 1}, "…"), ("x", "text", "text"), ("d", "2026-05-27T00:00:00+00:00", "2026-05-27"), ("d", "2026-05-27T09:30:00Z", "2026-05-27T09:30:00Z"), ("x", -1234.5, "-1,234"),
 ])
 def test_format_value(key, value, text):
     assert format_value(key, value) == text
@@ -347,3 +347,34 @@ def test_the_disclosure_guard_reads_the_earlier_reads_too(client):  # AC-40
     for fmt in ("docx", "xlsx", "pptx", "pdf"):
         res = _export(client, fmt, body)
         assert res.status_code == 422 and "Following our engagement" in str(res.json()["detail"]["scan"])
+
+
+def test_a_markdown_table_in_the_answer_is_a_table_in_word_and_pdf_html(client):
+    from arp.agent.answer_export import _markdown_html
+
+    text = "**2 of 3 votes** name it.\n\n## Comparison\n\n| Company | With <reason> |\n| --- | --- |\n| Acme | 3 | 9 |\n| Bee |\n\n- done"
+    got = _export(client, "docx", {"question": "Q", "route": "read", "narrative": text, "result": {}})
+    assert got.status_code == 200
+    doc = Document(io.BytesIO(got.content))
+    cells = [[[c.text for c in row.cells] for row in table.rows] for table in doc.tables]
+    assert [["Company", "With <reason>"], ["Acme", "3"], ["Bee", ""]] in cells
+    assert not any("|" in p.text for p in doc.paragraphs)
+    html = _markdown_html(text)
+    assert '<table class="data"><tr><th>Company</th><th>With &lt;reason&gt;</th></tr><tr><td>Acme</td><td>3</td></tr><tr><td>Bee</td><td></td></tr></table><ul>' in html
+
+
+def test_an_answer_about_one_vote_reason_exports_its_own_counts_and_titles():
+    from arp.agent.answer_export import clean_question
+    from arp.agent.export_docx import render_turn_docx
+
+    count = {"votes": 161, "against_management": 92, "with_published_reason": 65, "items": 47}
+    result = {"summary": {"total_items": 47, "for_count": 0, "reason": {"reason": "independence", **count}},
+              "rows": [{"meeting_date": "2026-05-27T00:00:00+00:00", "issuer_name": "Acme Inc.", "company_id": HSBC, "vote": "against"}]}
+    assert [(label, value) for _, label, value in answer_figures(result)] == [
+        ("Votes", 161), ("Against Management", 92), ("With A Reason", 65), ("Naming This Reason", 47)]
+    [(title, [row])] = answer_tables(result, {HSBC: "Acme"})
+    assert title == "Votes naming this reason" and row["vote"] == "against"
+    doc = Document(io.BytesIO(render_turn_docx({"question": "Q", "result": {**result, "rows": [{**result["rows"][0], "company_id": "x"}]}})))
+    assert [[c.text for c in r.cells] for r in doc.tables[-1].rows] == [
+        ["Meeting Date", "Issuer Name", "Description", "Vote"], ["2026-05-27", "Acme Inc.", "—", "against"]]
+    assert clean_question({"question": "Erstelle eine Executive Summary unserer Stimmen bei Acme"})[0] == "Executive Summary unserer Stimmen bei Acme"

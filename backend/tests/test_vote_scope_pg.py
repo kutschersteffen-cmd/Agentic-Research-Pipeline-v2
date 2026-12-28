@@ -195,16 +195,52 @@ def test_the_reason_of_our_votes_is_counted_and_told(client, pg):
             _reason(s, item, reason)
     found = _votes(client, companies=["Apple"], reason="independence")
     assert [r["description"] for r in found["rows"]] == ["Elect Director Art Levinson", "Elect Director Alex Gorsky as Director"]
+    counts = {"votes": 5, "against_management": 4, "with_published_reason": 3, "items": 2}
     assert found["summary"]["reason"] == {
-        "reason": "independence", "subjects": ["elections"], "items": 2, "against_management": 4, "without_published_reason": 1,
-        "companies": [{"company": "Apple Inc.", "items": 2, "parts": {"board": 1, "committees": 1},
+        "reason": "independence", "subjects": ["elections"], **counts, "without_published_reason": 1, "by_year": {"2025": counts},
+        "guidelines": ["More than half of the board is independent; at controlled companies and in emerging markets at least a third.",
+                       "Independent members make up at least half of the audit, remuneration and nomination committees."],
+        "companies": [{"company": "Apple Inc.", **counts, "parts": {"board": 1, "committees": 1},
                        "candidates": {"2025-02-25": ["Alex Gorsky", "Art Levinson"]}}]}
-    assert sentence("Wie haben wir bei Apple zur Unabhängigkeit der Boards abgestimmt?", found) == (
-        "**2 von 3 begründeten Stimmen gegen das Management nennen mangelnde Unabhängigkeit als Grund** (Thema: Wahl der Direktoren)."
-        " Ohne gespeicherten Grund: 1 weitere.\n\n- **Apple Inc.**: 2 (Board 1, Ausschüsse 1). 2025-02-25: Alex Gorsky, Art Levinson")
+    assert sentence("Wie haben wir bei Apple zur Unabhängigkeit der Boards abgestimmt?", found) == """\
+**2 von 3 begründeten Stimmen gegen das Management nennen mangelnde Unabhängigkeit als Grund** (Thema: Wahl der Direktoren). Für 1 weitere ist kein Grund gespeichert.
+
+## Vergleich
+
+| Unternehmen | Gegen das Management | Davon begründet | Mangelnde Unabhängigkeit |
+| --- | --- | --- | --- |
+| Apple Inc. | 4 von 5 | 3 | 2 |
+
+## Wen es betrifft
+
+- **Apple Inc.** (Board 1, Ausschüsse 1): 2025: Alex Gorsky, Art Levinson
+
+## Unsere Regel
+
+- Mehr als die Hälfte des Boards ist unabhängig, bei kontrollierten Unternehmen und in Schwellenländern mindestens ein Drittel.
+- Unabhängige Mitglieder stellen mindestens die Hälfte des Prüfungs-, Vergütungs- und Nominierungsausschusses."""
     none = _votes(client, companies=["Apple"], reason="attendance")
     assert sentence("How did we vote at Apple on attendance?", none).startswith("**0 of 3 votes against management with a stored reason name meeting attendance**")
     assert _votes(client, companies=["Apple"])["summary"]["reason"] is None
+
+
+def test_directors_are_named_by_the_years_they_share_and_the_years_are_compared():
+    from arp.agent.vote_answer import _reason
+
+    count = {"votes": 4, "against_management": 3, "with_published_reason": 3, "items": 2}
+    company = {"company": "Acme", **count, "parts": {"chair_and_ceo": 2}, "candidates": {"2025-05-01": ["B Bee", "A Ant"], "2026-05-01": ["A Ant"]}}
+    text = "\n".join(_reason({"reason": {"reason": "independence", "subjects": ["elections"], **count, "without_published_reason": 0, "guidelines": [],
+                                         "by_year": {"2024": {**count, "with_published_reason": 0}, "2025": count, "2026": count}, "companies": [company]}}, german=False))
+    assert "- **Acme** (combined chair and CEO 2): 2025 and 2026: A Ant; 2025: B Bee" in text
+    assert text.endswith("## Trend\n2025: 2 of 3; 2026: 2 of 3 votes against with a stored reason.")  # 2024 has no reasons to count
+
+
+def test_every_rule_the_answer_may_quote_has_a_german_text():
+    from arp.agent.vote_answer import _EXPECTED
+    from arp.domains.stewardiq import vote_labels
+
+    quoted = {vote_labels.SECTIONS[s]["expects"] for parts in vote_labels._REASONS.values() for named in parts.values() for s in named}
+    assert quoted == set(_EXPECTED)
 
 
 def test_governance_covers_every_governance_category(client, pg):

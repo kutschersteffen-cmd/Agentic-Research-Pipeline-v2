@@ -173,6 +173,15 @@ describe("Wave 3 — inline rich code narratives, KPIs, compliance footnotes, an
 });
 
 
+it("shows a Markdown table of the answer as a table, with its heading and the list after it", () => {
+  const { container } = show({ narrative: "## Comparison\n\n| Company | With a reason |\n| --- | --- |\n| **Acme** | 3 |\n\n- done", result: {} as never });
+  const table = container.querySelector("table")!;
+  expect([...table.querySelectorAll("th")].map((c) => c.textContent)).toEqual(["Company", "With a reason"]);
+  expect([...table.querySelectorAll("td")].map((c) => c.textContent)).toEqual(["Acme", "3"]);
+  expect(table.compareDocumentPosition(screen.getByText("done")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(container.textContent).not.toContain("|");
+});
+
 describe("proxy-vote answers (spec ask-voting-answers)", () => {
   const votes = (over: Record<string, unknown> = {}, scope: Record<string, unknown> = {}) => ({
     summary: { total_items: 65, meetings_count: 3, for_count: 44, against_count: 21, abstain_count: 0, against_management_count: 21, override_count: 0 },

@@ -90,6 +90,8 @@ def votes(*companies, **more):
     ("How did we vote on corporate governance at Apple in 2025?", votes("Apple", category="governance", date_from="2025-01-01", date_to="2025-12-31")),
     ("Unsere Stimmen bei Apple zur Wahl der Direktoren", votes("Apple", category="DIRECTOR ELECTIONS")),
     ("Wie haben wir bei Apple und Meta zur Unabhängigkeit der Boards abgestimmt?", votes("Apple", "Meta", reason="independence")),
+    ("Erstelle eine Executive Summary unserer Stimmen bei Apple zur Unabhängigkeit der Boards", votes("Apple", reason="independence")),
+    ("Write an executive summary of our votes at Apple on board independence", votes("Apple", reason="independence")),
     ("How did we vote at Apple on board independence?", votes("Apple", reason="independence")),
     ("How did we vote at Siemens?", votes("Siemens")),  # the read covers every Siemens company and names each
 ])
@@ -98,6 +100,7 @@ def test_a_question_about_our_votes_becomes_its_read(question, want):
 
 
 @pytest.mark.parametrize("question", [
+    "Write an executive summary of our votes at Apple",  # without a reason the model writes it
     "How did we vote at Apple on climate?", "Why did we vote against Apple's directors?", "How will we vote at Apple?",
     "How did we vote?", "How did we vote in 2025?", "How did we vote at German companies?", "How did we vote at banks?",
     "How did we vote at Apple and its peers?", "How did we vote for Apple's directors?", "How did others vote at Apple?",

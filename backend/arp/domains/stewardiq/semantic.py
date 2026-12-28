@@ -41,7 +41,7 @@ from arp.db.session import transaction
 from arp.domains.data_hub.public import stw_company_uuid
 from arp.domains.stewardiq.reporting.layer_a import VIEWS, _cell, complete_from_rule, is_held
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
-from arp.domains.stewardiq.vote_labels import is_governance_proposal, reason_parts, vote_subject
+from arp.domains.stewardiq.vote_labels import expected, is_governance_proposal, reason_parts, vote_subject
 from arp.stewardship.npx_load import SOURCE as FILING_SOURCE
 
 OPEN_ENGAGEMENT = ("open", "stalled")
@@ -585,24 +585,38 @@ def _assemble_vote_rows(
 
 def _with_reason(rows: list[dict[str, Any]], published: dict[str, str | None], reason: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """The votes against management whose published reason names `reason`, and how they compare with the others on such items."""
-    against = [r for r in rows if r["against_management"]]
-    parts = {r["item_id"]: reason_parts(reason, published.get(r["item_id"])) for r in against}
-    found = [r for r in against if parts[r["item_id"]]]
+    parts = {r["item_id"]: reason_parts(reason, published.get(r["item_id"])) for r in rows if r["against_management"]}
+    found = [r for r in rows if parts.get(r["item_id"])]
     subjects = {_subject(r) for r in found} or {"elections"}
-    alike = [r for r in against if _subject(r) in subjects]
-    companies: dict[str, dict[str, Any]] = {}
-    for r in sorted(found, key=lambda r: (r["issuer_name"] or "", r["meeting_date"] or "", r["description"] or "")):
-        name = _company_name(r)
-        c = companies.setdefault(name, {"company": name, "items": 0, "parts": Counter(), "candidates": defaultdict(list)})
-        c["items"] += 1
-        c["parts"].update(parts[r["item_id"]])
-        who = re.sub(r"^(?:Re-?)?elect (?:Director )?(.*?)(?: as .*)?$", r"\1", r["description"] or "", flags=re.IGNORECASE)
-        c["candidates"][(r["meeting_date"] or "")[:10]].append(who)
+    alike = [r for r in rows if _subject(r) in subjects]
+
+    def count(some: list[dict[str, Any]]) -> dict[str, int]:
+        against = [r for r in some if r["against_management"]]
+        return {"votes": len(some), "against_management": len(against), "with_published_reason": sum(bool(published.get(r["item_id"])) for r in against),
+                "items": sum(bool(parts[r["item_id"]]) for r in against)}
+
+    companies, years = defaultdict(list), defaultdict(list)
+    for r in sorted(alike, key=lambda r: (r["meeting_date"] or "", r["description"] or "")):
+        companies[_company_name(r)].append(r)
+        years[(r["meeting_date"] or "")[:4]].append(r)
+    total = count(alike)
     return found, {
-        "reason": reason, "subjects": sorted(subjects), "items": len(found), "against_management": len(alike),
-        "without_published_reason": sum(not published.get(r["item_id"]) for r in alike),
-        "companies": list(companies.values()) if len(companies) <= SUBJECT_COMPANIES else [],
+        "reason": reason, "subjects": sorted(subjects), **total, "without_published_reason": total["against_management"] - total["with_published_reason"],
+        "by_year": {y: count(some) for y, some in sorted(years.items())},
+        "guidelines": expected(reason, [published.get(r["item_id"]) for r in found]),
+        "companies": [{"company": c, **count(some), **_named(some, parts)} for c, some in sorted(companies.items())]
+        if len(companies) <= SUBJECT_COMPANIES else [],
     }
+
+
+def _named(rows: list[dict[str, Any]], parts: dict[str, list[str]]) -> dict[str, Any]:
+    """Who the reason was given for, by meeting, and which parts of it."""
+    who: defaultdict[str, list[str]] = defaultdict(list)
+    for r in rows:
+        if parts.get(r["item_id"]):
+            name = re.sub(r"^(?:Re-?)?elect (?:Director )?(.*?)(?: as .*)?$", r"\1", r["description"] or "", flags=re.IGNORECASE)
+            who[(r["meeting_date"] or "")[:10]].append(name)
+    return {"parts": Counter(p for r in rows for p in parts.get(r["item_id"], [])), "candidates": who}
 
 
 def _company_name(row: dict[str, Any]) -> str:
