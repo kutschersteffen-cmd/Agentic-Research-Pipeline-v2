@@ -109,6 +109,7 @@ def test_build_schedulers_returns_all_seven(monkeypatch):
         "get_portfolio_monitoring_scheduler",
         "get_publishing_scheduler",
         "get_review_analytics_scheduler",
+        "get_green_bond_search_scheduler",
     ]
     for name in names:
         monkeypatch.setattr(worker_main, name, lambda n=name: n)

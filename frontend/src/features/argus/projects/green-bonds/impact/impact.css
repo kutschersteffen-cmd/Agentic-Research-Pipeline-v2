@@ -1,0 +1,69 @@
+/* Green Bonds: what a portfolio's bonds achieve. */
+.gbi-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px; }
+.gbi-picker + .scr-actions { margin-left: auto; }
+
+.gbi-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 28px 40px; }
+.gbi-stack { display: grid; gap: 28px; min-width: 0; }
+.gbi-two table { width: 100%; }
+
+.gbi-line summary { padding: 8px 0; cursor: pointer; }
+.gbi-since { margin: 0; }
+#main .aprj .aprj-figure dd.gbi-key { margin: 6px 0 2px; color: var(--arp-ink); font: 600 24px/1.2 var(--font-sans); font-variant-numeric: tabular-nums; }
+#main .aprj .aprj-figure:first-child dd.gbi-key { font-size: 32px; line-height: 1.1; }
+.gbi-add form { display: grid; gap: 12px; }
+#main .aprj .gbi-add .inline-fields { align-items: start; }
+.gbi-add .row-actions button { margin: 0; }
+
+#main .aprj .gbi-bars > div { grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); }
+#main .aprj .gbi-bars dd { grid-template-columns: minmax(0, 1fr) 52px 88px; }
+.gbi-bars dd .mono { text-align: right; white-space: nowrap; }
+.gbi-stack .btn-ghost { margin-top: 10px; }
+
+.gbi-fact { display: contents; }
+.gbi-missing { margin: 0; padding-left: 18px; color: var(--arp-amber); font-size: 13px; }
+.gbi-figures td { vertical-align: top; }
+.gbi-stages { width: 100%; }
+#main .aprj .gbi-environment td.mono { white-space: nowrap; }
+.gbi-stages td { vertical-align: top; overflow-wrap: anywhere; }
+.gbi-criteria { width: 100%; table-layout: fixed; }
+.gbi-criteria td { vertical-align: top; overflow-wrap: break-word; }
+.gbi-figures small { overflow-wrap: anywhere; }
+#main .aprj :is(a, span)[data-need] { color: var(--arp-amber); }
+
+@media (max-width: 900px) {
+  .gbi-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  #main .aprj :is(.gbi-line, .gbi-environment, .gbi-stages) :is(th, td) { padding-inline: 6px; white-space: normal; }
+  #main .aprj .gbi-bars > div { grid-template-columns: minmax(0, 1fr) auto; }
+  #main .aprj .gbi-bars dd { grid-template-columns: 52px 88px; }
+  .gbi-bars .aprj-bar { display: none; }
+}
+
+/* Check figures: the report pages, the figures of one page, the page itself. */
+.gbc { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.gbc ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.gbc small { display: block; font-weight: 400; overflow-wrap: anywhere; }
+.gbc-list { max-height: 76vh; overflow-y: auto; }
+#main .aprj .gbc-list a { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: var(--r-sm); color: inherit; text-decoration: none; }
+#main .aprj .gbc-list a:hover { background: var(--arp-hover); }
+#main .aprj .gbc-list a[aria-current] { background: var(--arp-sel); }
+.gbc-list strong, .gbc-pick strong { font-weight: 500; }
+.gbc-list .mono { white-space: nowrap; }
+.gbc-figures { display: grid; gap: 8px; margin: 2px 0 12px 10px; padding-left: 4px; border-left: 1px solid var(--arp-line); }
+.gbc-figure { display: grid; gap: 8px; padding: 10px; border-radius: var(--r-sm); }
+.gbc-figure[data-picked] { background: var(--arp-sel); }
+.gbc-figure p { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+#main .aprj .gbc-pick { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font-weight: 400; text-align: left; white-space: normal; }
+.gbc-value { text-align: right; }
+.gbc-value small { display: inline; }
+.gbc-actions, .gbc-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.gbc-form label { flex: 1 1 100%; }
+.gbc kbd { font: inherit; opacity: 0.7; }
+#main .aprj p[data-need] { color: var(--arp-amber); }
+
+@media (max-width: 900px) {
+  .gbc { grid-template-columns: minmax(0, 1fr); }
+  .gbc-list { max-height: 55vh; }
+  .gbc kbd { display: none; }
+}

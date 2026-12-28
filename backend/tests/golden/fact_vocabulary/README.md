@@ -21,3 +21,7 @@ arp golden-set facts --schema sch_facts_pay --cases tests/golden/fact_vocabulary
 ```
 
 Both call real models and cost money.
+
+The green bond vocabulary (`sch_facts_green_bonds`) has no case file here: its checked values come from reports that
+must not sit in a public repo. A project keeps its checked values in the database instead
+(`PUT /api/argus/projects/{id}/checked-values`), and its Calibration page measures every run against them.

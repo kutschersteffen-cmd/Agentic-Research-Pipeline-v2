@@ -6,6 +6,7 @@ import { cellText } from "../lib/argusLedger";
 import { effectiveSettings } from "../lib/argusProfiles";
 import { useAppSettings } from "../lib/appSettings";
 import { CHECK_KEYS, SETTING_ROWS, latestCalibrationQuery, projectApi, projectHref, projectKeys, projectResultsQuery, rulesChange, settingText, type DryCell, type DryRow, type DryRun, type DryRunStart, type DryRunVariantBody, type ProposalChange } from "../lib/argusProjects";
+import { allValues, foundShare, rightShare } from "../lib/accuracy";
 import { lacking, Missing } from "../features/argus/projects/Missing";
 import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { useListSearch } from "../lib/useListSearch";
@@ -86,13 +87,14 @@ function DryRunRows({ rows, onlyDiffs }: { rows: DryRow[]; onlyDiffs: boolean })
   );
 }
 
-/** Cost and counts of the two variants. */
+/** Cost and counts of the two variants, and what they got right where people checked values. */
 function VariantFigures({ variants }: { variants: DryRun["variants"] }) {
+  const measured = !!variants.A.measured && !!variants.B.measured;
   return (
     <div className="wb-scroll" role="region" aria-label="Cost and counts" tabIndex={0}>
       <table className="plain-table aprj-variants">
         <thead>
-          <tr><th scope="col">Variant</th><th scope="col">Cost</th><th scope="col">Values</th><th scope="col">To review</th><th scope="col">Failed</th></tr>
+          <tr><th scope="col">Variant</th><th scope="col">Cost</th><th scope="col">Values</th><th scope="col">To review</th><th scope="col">Failed</th>{measured && <><th scope="col">Checked values found</th><th scope="col">Right</th></>}</tr>
         </thead>
         <tbody>
           {(["A", "B"] as const).map((n) => (
@@ -102,6 +104,7 @@ function VariantFigures({ variants }: { variants: DryRun["variants"] }) {
               <td className="mono">{variants[n].counts?.values ?? 0}</td>
               <td className="mono">{variants[n].counts?.review ?? 0}</td>
               <td className="mono">{variants[n].counts?.failed ?? 0}</td>
+              {measured && <><td className="mono">{foundShare(allValues(variants[n].measured!))}</td><td className="mono">{rightShare(allValues(variants[n].measured!))}</td></>}
             </tr>
           ))}
         </tbody>
@@ -113,8 +116,18 @@ function VariantFigures({ variants }: { variants: DryRun["variants"] }) {
 /** What a proposal would change, one line per changed key or review rule. */
 function changeLines(p: Proposal, nameOf: (fieldId: string) => string): string[] {
   const change = p.change as ProposalChange;
-  const rules = Object.entries(change.rules?.fields ?? {}).flatMap(([fid, c]) =>
-    Object.entries(c.check_config ?? {}).map(([key, v]) => `${nameOf(fid)}: ${CHECK_KEYS.find((k) => k.key === key)?.label ?? key} ${v === null ? "empty" : String(v)}`));
+  const fields = Object.entries(change.rules?.fields ?? {}).flatMap(([fid, c]) => [
+    ...Object.entries(c.check_config ?? {}).filter(([key]) => key !== "unit_texts").map(([key, v]) => `${nameOf(fid)}: ${CHECK_KEYS.find((k) => k.key === key)?.label ?? key} ${v === null ? "empty" : String(v)}`),
+    ...(c.description ? [`${nameOf(fid)}, definition: ${c.description}`] : []),
+    ...(c.extraction_instructions ? [`${nameOf(fid)}, instruction: ${c.extraction_instructions}`] : []),
+  ]);
+  const units: Record<string, string[]> = {}; // what a unit means -> the fields it means it in
+  for (const [fid, c] of Object.entries(change.rules?.fields ?? {})) {
+    for (const [text, meant] of Object.entries((c.check_config?.unit_texts ?? {}) as Record<string, string>)) (units[`"${text}" means ${meant || "the amount of one year"}`] ??= []).push(nameOf(fid));
+  }
+  const searches = Object.values(change.rules?.object_types ?? {}).flatMap((t) => (t.search_queries ? [`Search for: ${t.search_queries.join("; ")}`] : []));
+  const settings = SETTING_ROWS.flatMap((row) => (change.settings?.[row.key] == null ? [] : [`${row.label}: ${settingText(row, change.settings[row.key])}`]));
+  const rules = [...Object.entries(units).map(([what, names]) => `${what}: ${names.join(", ")}`), ...fields, ...searches, ...settings];
   const review = change.review;
   return review ? [...rules, `Sample of automatically accepted values ${review.sample_pct} %`, `Always reviewed: ${review.always_review_fields.map(nameOf).join(", ") || "no field"}`] : rules;
 }
@@ -124,7 +137,7 @@ function ProposalCandidate({ proposal, nameOf, projectId }: { proposal: Proposal
   return (
     <section aria-labelledby="aprj-wb-candidate">
       <h2 id="aprj-wb-candidate" className="aprj-sub">Candidate</h2>
-      <p>From the analysis: <strong>{nameOf(proposal.field_id)}: {proposal.sentence}</strong></p>
+      <p>From the analysis: <strong>{proposal.field_id ? nameOf(proposal.field_id) : "Tools"}: {proposal.sentence}</strong></p>
       <ul className="aprj-prop-change">
         {proposal.evidence.map((line, n) => <li key={n} className="muted">{line}</li>)}
         {changeLines(proposal, nameOf).map((line) => <li key={line}>{line}</li>)}

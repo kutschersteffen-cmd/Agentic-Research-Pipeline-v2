@@ -19,7 +19,7 @@ _DOLLARS = set(_COUNTRY.values())
 _DOLLAR = (r"(?<![\w.])(?:(?P<land>U\.?\s?S\.?|United\s+States|Canadian|CDN\.?|Cdn\.?|Australian|New\s+Zealand|Hong\s+Kong|Singapore)\s*(?:[Dd]ollars?\b|\$)"
            r"|(?P<short>CA?|AU?|NZ|HK|S)\$|(?P<code>(?:US|CA|AU|NZ|HK|SG)D)\b)")
 _NAMED_DOLLAR = re.compile(_DOLLAR)
-_ANY = rf"(?:the\s+)?(?:{_DOLLAR}|(?P<other>euros?\b|pounds?\s+sterling\b|Swiss\s+francs?\b|(?:EUR|GBP|CHF|SEK|NOK|DKK|JPY)\b|[€£]))"
+_ANY = rf"(?:the\s+)?(?:{_DOLLAR}|(?P<other>euros?\b|pounds?\s+sterling\b|Swiss\s+francs?\b|(?:EUR|GBP|CHF|SEK|NOK|DKK|JPY|CNY|PLN|CZK|HUF)\b|[€£]))"
 _OTHER = {"pound": "GBP", "pounds": "GBP", "£": "GBP", "swiss": "CHF", "euro": "EUR", "euros": "EUR", "€": "EUR"}
 _SCALED = r"(?:thousand|million|billion)s?"
 # Wordings that name the currency of the whole report.
@@ -27,6 +27,7 @@ _STATEMENTS = [re.compile(p, re.IGNORECASE) for p in (
     rf"\b(?:statements?|amounts?|figures?)\b[^.;]{{0,60}}?\b(?:presented|reported|expressed|stated)\s+in\s+(?:{_SCALED}\s+of\s+)?{_ANY}",
     rf"\b(?:reporting|presentation)\s+currency\b[^.;]{{0,40}}?{_ANY}",
     rf"{_ANY}\s+is\s+[^.;]{{0,40}}?\b(?:reporting|presentation)\s+currency\b",
+    rf"(?:\$|\bdollars?\b)[^.;]{{0,60}}?\b(?:refers?\s+to|means?|denotes?|stands?\s+for)\s+{_ANY}",
     rf"\bcurrenc(?:y|ies)\s+other\s+than\s+{_ANY}",
 )]
 # Wordings that may stand over one table only: they count when the report names no other dollar.
