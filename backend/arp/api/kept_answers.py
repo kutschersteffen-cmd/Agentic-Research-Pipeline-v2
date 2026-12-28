@@ -2,14 +2,13 @@
 
 Every request still signs in and asks the database for the current table versions (`arp.db.table_versions`) before a kept
 answer goes out, so an answer is never older than the request: in this process, with several API workers, and after a write
-by the worker, the CLI or psql. Only the routes in `KEPT_ROUTES` and `KEPT_QUESTIONS` take part. A route belongs there when its answer depends on
+by the worker, the CLI or psql. Only the routes in `KEPT_ROUTES` take part. A route belongs there when its answer depends on
 the database, the signed-in user, the day, the settings and the folders named beside it, and on nothing else: no running job, no lease, no
 clock, no other file."""
 
 from __future__ import annotations
 
 import gzip
-import hashlib
 import os
 import re
 import time
@@ -22,12 +21,12 @@ from pathlib import Path
 from fastapi import HTTPException
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
-from starlette.requests import ClientDisconnect, Request
+from starlette.requests import Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from arp.api.auth import current_user
 from arp.api.deps import settings_dep
-from arp.api.kept_routes import KEPT_QUESTIONS, KEPT_ROUTES
+from arp.api.kept_routes import KEPT_ROUTES
 from arp.config import Settings
 from arp.core.errors import NotConfigured
 from arp.db import reads, table_versions
@@ -101,21 +100,14 @@ class KeptAnswers:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        folders = _folders(scope)
-        settings, user = await _signed_in(scope) if folders is not None else (None, None)
-        if folders is None or settings is None or user is None:
+        route = _ROUTES.fullmatch(scope["path"]) if scope["type"] == "http" and scope["method"] == "GET" else None
+        settings, user = await _signed_in(scope) if route else (None, None)
+        if route is None or settings is None or user is None:
             await self.app(scope, receive, send)
             return
-        asked = b""
-        if scope["method"] == "POST":
-            try:
-                body = await Request(scope, receive).body()
-            except ClientDisconnect:
-                return
-            asked, receive = hashlib.sha256(body).digest(), _again(body, receive)  # a body may be 20 MB, too large for a key
-        versions, files = await run_in_threadpool(_state, settings, folders)
+        versions, files = await run_in_threadpool(_state, settings, _FOLDERS[route.lastindex - 1])
         today = date.today(), datetime.now(UTC).date()
-        key = (scope["path"], scope["query_string"], asked, user, hash(settings.model_dump_json()), today, files)
+        key = (scope["path"], scope["query_string"], user, hash(settings.model_dump_json()), today, files)
         answer = _kept.fresh(key, versions)
         if answer is None:
             with reads.noted() as words:
@@ -125,26 +117,6 @@ class KeptAnswers:
             if messages[0]["status"] == 200 and tables is not None:
                 _kept.keep(key, replace(answer, tables=tables))
         await _send(answer, scope, send)
-
-
-def _folders(scope: Scope) -> tuple[str, ...] | None:
-    """The folders the asked route reads; None when its answer is not kept."""
-    if scope["type"] != "http":
-        return None
-    if scope["method"] == "POST":
-        return () if scope["path"] in KEPT_QUESTIONS else None
-    route = _ROUTES.fullmatch(scope["path"]) if scope["method"] == "GET" else None
-    return _FOLDERS[route.lastindex - 1] if route else None
-
-
-def _again(body: bytes, receive: Receive) -> Receive:
-    """Hands the route the body that was already read, then whatever else comes in."""
-    read = [{"type": "http.request", "body": body}]
-
-    async def replay() -> Message:
-        return read.pop() if read else await receive()
-
-    return replay
 
 
 async def _signed_in(scope: Scope) -> tuple[Settings | None, str | None]:

@@ -230,11 +230,3 @@ KEPT_ROUTES: dict[str, tuple[str, ...]] = dict.fromkeys(_FROM_THE_DATABASE.split
     "/api/outputs": ("reports_dir", "runs_dir/_universes"),
     "/api/review/quality": ("review_quality_dir",),
 }
-
-# Questions that only read, asked with a body: the answer is kept for the same body.
-KEPT_QUESTIONS = (
-    "/api/design-studio/analytics",
-    "/api/design-studio/analytics/series",
-    "/api/semantic/query/aggregate-holdings",
-    "/api/semantic/query/facts",
-)

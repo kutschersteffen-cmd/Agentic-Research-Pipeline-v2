@@ -56,7 +56,6 @@ Finished values and answers stay in memory until the data they were made of chan
 - `arp/api/kept_answers.py` keeps the answers of the routes listed in `arp/api/kept_routes.py`, per user, day and settings.
   Add a read route there only when its answer depends on the database, those three and the folders named beside it: no
   clock, no running job, no outside service, no other file (`content.db` and a run's `step_counts.json` are files).
-  A POST that only reads goes into `KEPT_QUESTIONS` there, on the same terms and per body.
 - `arp/api/warm_up.py` prepares the slow ones in the background after a start (`ARP_WARM_UP=false` turns it off).
 
 ## Extras
