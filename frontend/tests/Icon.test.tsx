@@ -22,7 +22,7 @@ describe("Icon", () => {
 
   it("has a colour for every page with an icon in a workspace pane, never the one of the page above", () => {
     for (const w of WORKSPACES) {
-      const pages = sidebarGroupsFor(w).flatMap((g) => g.links.map(([, label]) => label)).filter((label) => PAGE_ICONS[label] && !(w.id === "rdLab" && label === "Companies"));
+      const pages = sidebarGroupsFor(w).flatMap((g) => g.links.map(([, label]) => label)).filter((label) => PAGE_ICONS[label]);
       const colors = pages.map(pageColor);
       expect(colors.every(Boolean), `${w.name}: ${pages.filter((page) => !pageColor(page))}`).toBe(true);
       colors.slice(1).forEach((color, i) => expect(color, `${w.name}, ${pages[i + 1]}`).not.toBe(colors[i]));

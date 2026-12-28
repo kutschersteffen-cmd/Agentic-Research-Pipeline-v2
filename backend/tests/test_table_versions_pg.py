@@ -319,6 +319,69 @@ def test_an_error_answer_is_not_kept(client, pg):
     assert client.get("/api/data-hub/library?limit=0").status_code == client.get("/api/data-hub/library?limit=0").status_code
 
 
+def _holding(pg, security: str, value: float) -> None:
+    from arp.schemas.portfolio import Holding, SecurityRef
+    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+
+    store = PostgresPortfolioStore(pg)
+    store.save_security(SecurityRef(security_id=security, name=security, asset_class="equity", currency="EUR"))
+    store.save_snapshot("a", "2026-06-30", [Holding(
+        holder_id="a", kind="portfolio", security_id=security, as_of_date="2026-06-30", market_value_eur=value)])
+
+
+def test_a_question_with_a_body_is_kept_per_body_until_its_data_changes(client, pg, monkeypatch):
+    from arp.platform.semantic import query_engine
+
+    asked, aggregate = [], query_engine.aggregate_holdings
+    monkeypatch.setattr(query_engine, "aggregate_holdings", lambda *a: asked.append(1) or aggregate(*a))
+
+    def value(**body) -> float:
+        answer = client.post("/api/semantic/query/aggregate-holdings", json={"metric_id": "market_value_eur", **body})
+        assert answer.status_code == 200, answer.text
+        return answer.json()["value"]
+
+    _sql(pg, PORTFOLIO, id="a")
+    _holding(pg, "s1", 100)
+    assert [value(), value()] == [100, 100] and len(asked) == 1
+    assert value(portfolio_ids=["a", "unknown"]) == 100 and len(asked) == 2
+    _holding(pg, "s1", 250)
+    assert value() == 250 and value(portfolio_ids=["a"]) == 250
+
+
+def test_a_question_that_is_wrong_says_so_every_time(client, pg):
+    for _ in range(2):
+        assert client.post("/api/semantic/query/aggregate-holdings", json={}).status_code == 422
+
+
+def test_a_large_question_is_answered_without_keeping_its_text(client, pg):
+    from arp.api import kept_answers
+
+    body = b'{"metric_id": "market_value_eur"}' + b" " * 1_000_000
+    for _ in range(2):
+        assert client.post("/api/semantic/query/aggregate-holdings", content=body, headers={"Content-Type": "application/json"}).status_code == 200
+    assert max(len(repr(key)) for key in kept_answers._kept._answers) < 100_000
+
+
+def test_a_reader_who_leaves_while_sending_the_question_is_no_error(client, pg):
+    import asyncio
+
+    from arp.api.kept_answers import KeptAnswers
+
+    async def gone():
+        return {"type": "http.disconnect"}
+
+    scope = {"type": "http", "method": "POST", "path": "/api/semantic/query/aggregate-holdings", "query_string": b"",
+             "headers": [(b"host", b"localhost")], "client": ("127.0.0.1", 50000), "app": client.app}
+    asyncio.run(KeptAnswers(None)(scope, gone, None))  # neither the route nor an answer is reached
+
+
+def test_every_kept_question_exists():
+    from arp.api.kept_routes import KEPT_QUESTIONS
+    from arp.api.main import app
+
+    assert set(KEPT_QUESTIONS) <= {path for path, methods in app.openapi()["paths"].items() if "post" in methods}
+
+
 def test_every_kept_route_exists_and_no_other_route_shares_its_path():
 
     from arp.api.kept_routes import KEPT_ROUTES

@@ -40,6 +40,7 @@ def warm_up(settings: Settings) -> None:
         lambda: picture_now(dsn),
         lambda: data_hub.held_companies(dsn, [datetime.now(UTC).date().isoformat()]),
         lambda: vote_cube.screen_data(dsn),
+        lambda: data_hub.PortfolioHoldingsSource(dsn, build_portfolio_store(settings)).holdings([], None),
         lambda: _desk_facts(dsn),
         transition.ratings.fields,
         lambda: build_portfolio_store(settings).held_by_identifier(date.today().isoformat()),

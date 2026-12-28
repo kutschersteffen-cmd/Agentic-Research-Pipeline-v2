@@ -99,7 +99,7 @@ describe("ArgusMeridianLeftPane", () => {
     const mine = { state: "first_done", decision: { mine: true } };
     vi.spyOn(api, "listReviewItems").mockResolvedValue({ items: [{ state: "pending" }, mine] } as never);
     pane({ hash: "#/argus/desk", flowId: "F1" });
-    await waitFor(() => expect(document.querySelector(".ag-nav-count")?.textContent).toBe("1")); // looking up the role over and over is slow under load
+    await waitFor(() => expect(document.querySelector(".wb-waits")?.textContent).toBe("1")); // looking up the role over and over is slow under load
     expect(screen.getByRole("link", { name: "Review 1" })).toBeTruthy();
   });
 
@@ -124,7 +124,7 @@ describe("ArgusMeridianLeftPane", () => {
     const list = vi.spyOn(api, "listReviewItems").mockResolvedValue({ items: [] } as never);
     pane();
     await waitFor(() => expect(list).toHaveBeenCalledWith("ext-run-1"));
-    expect(document.querySelectorAll(".ag-nav-count")).toHaveLength(0);
+    expect(document.querySelectorAll(".wb-waits")).toHaveLength(0);
   });
 
   it("a run that is not the extraction marks Run history, not Overview", () => {

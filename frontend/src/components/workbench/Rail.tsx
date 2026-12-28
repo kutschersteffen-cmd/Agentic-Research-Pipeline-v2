@@ -4,12 +4,12 @@ import { useTheme } from "../../lib/theme";
 import { useAway } from "../../lib/useAway";
 import { RAIL_OBJECTS, RAIL_WORKSPACES, areaOf } from "../../lib/workbench";
 import { LineIcon } from "../LineIcon";
-import { OrbMark } from "../OrbMark";
+import { ArpLockup } from "../ArpLockup";
 import { PhoneBar } from "./PhoneBar";
 import { AccountPopover, ObjectLink, WorkspaceLink, type RailProps } from "./railParts";
 
 /** The main navigation: a narrow rail with the five workspaces, each with its name under its icon, and More for everything else
- * (Steffen 2026-12-27). A phone gets a bar at the bottom instead. */
+ * (Steffen 2026-12-27). Agent ARP is the one entry for questions and search: the search stands in its left pane. A phone gets a bar at the bottom instead. */
 export function Rail({ phone = false, ...props }: RailProps & { phone?: boolean }) {
   const me = useMe();
   const [reviewer, setReviewer] = useReviewer();
@@ -22,7 +22,7 @@ export function Rail({ phone = false, ...props }: RailProps & { phone?: boolean 
   return (
     <nav className="wb-rail" aria-label="Main">
       <a className="wb-logo" href="#/home" aria-label="ARP home" title="ARP home">
-        <OrbMark size={16} className="arp-mark" />
+        <ArpLockup size={16} />
       </a>
       {RAIL_WORKSPACES.map((id) => <WorkspaceLink key={id} id={id} hash={props.hash} stateOf={props.stateOf} className="wb-spot" />)}
       <More {...props} />
@@ -31,7 +31,7 @@ export function Rail({ phone = false, ...props }: RailProps & { phone?: boolean 
 }
 
 /** Everything that is not a workspace. The button carries the Inbox count, so what waits shows without opening it. */
-function More({ hash, inbox, onSearch, onAsk, askShown, panelShown, onPanel, leftShown, onToggleLeft }: RailProps) {
+function More({ hash, inbox, panelShown, onPanel, leftShown, onToggleLeft }: RailProps) {
   const [, toggleTheme] = useTheme();
   const [open, setOpen] = useState<"more" | "account" | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -65,14 +65,6 @@ function More({ hash, inbox, onSearch, onAsk, askShown, panelShown, onPanel, lef
         <div className="wb-menu-pop" role="group" aria-label="More">
           <div onClick={choose(() => {})}>{RAIL_OBJECTS.map((o) => <ObjectLink key={o.id} id={o.id} hash={hash} inbox={inbox} />)}</div>
           <hr />
-          <button type="button" title="Search or ask (Ctrl K)" aria-keyshortcuts="Control+K Meta+K" onClick={choose(onSearch)}>
-            <span className="wb-icon"><LineIcon name="Search" size={16} /></span>Search
-          </button>
-          {onAsk && (
-            <button type="button" title="Ask ARP (/)" aria-pressed={askShown} aria-keyshortcuts="/" onClick={choose(onAsk)}>
-              <span className="wb-icon"><OrbMark size={16} className="arp-mark" /></span>Ask ARP
-            </button>
-          )}
           <button type="button" title="Switch light and dark theme" onClick={choose(toggleTheme)}>
             <span className="wb-icon"><LineIcon name="Theme" size={16} /></span>Theme
           </button>

@@ -128,6 +128,17 @@ class OtherYear(BaseModel):
     period_end: str
 
 
+class ReportedValue(BaseModel):
+    """A value in the currency of the company's own report, where the column shows it converted."""
+
+    company_id: str
+    company: str
+    column: str
+    value: float
+    unit: str
+    period_end: str | None
+
+
 class QueryCompaniesResponse(BaseModel):
     columns: list[ColumnInfo]
     rows: list[dict[str, Any]]  # rank, company, company_id, country, sector, weight_pct, then one entry per column, and period_end
@@ -137,6 +148,7 @@ class QueryCompaniesResponse(BaseModel):
     companies_without_value: list[str] = []  # by name, when they are few: a large company may be missing from a ranking
     other_units: dict[str, str] = {}  # company -> the unit of its value, which cannot be compared with the rest
     also_that_year: list[OtherYear] = []  # for named companies: the sort column's value of the year `fiscal_year` can also mean
+    as_reported: list[ReportedValue] = []  # for named companies that report in another currency than the column
     portfolio_names: list[str] = []
     sorted_by: str = ""  # the key of the column the ranking and the groups are about
     grouped_by: Literal["sector", "country"] | None = None
@@ -151,6 +163,7 @@ class _Cell:
     unit: str | None
     period_end: str | None
     facts: tuple[StoredFact, ...] = ()  # what it was calculated from: the value, then the divisor or the earlier value
+    reported: tuple[float, str] | None = None  # the value and its unit before it was converted
 
 
 # one company's annual values of one metric, from one source: period end (None: undated) -> fact
@@ -167,6 +180,22 @@ def _sources(name: str, catalog: list[MetricDef]) -> list[str]:
 
 def _amount(sf: StoredFact) -> float | None:
     return sf.canonical_value if sf.canonical_value is not None else _number(sf.value)
+
+
+def _reported(sf: StoredFact) -> tuple[float, str] | None:
+    """36,800 "EUR million" of a value stored as 41,560 "USD million"."""
+    unit = sf.canonical_unit or sf.unit or ""
+    if not sf.fx_rate or not sf.reported_currency or not _CURRENCY.match(unit):
+        return None
+    return _amount(sf) / sf.fx_rate, sf.reported_currency + unit[3:]
+
+
+def _compared(now: StoredFact, base: StoredFact) -> list[tuple[float | None, str | None]]:
+    """The two values a growth compares: as the company reported them when both are in one currency, for the growth of the business and not of the rate."""
+    own = [_reported(now), _reported(base)]
+    if own[0] and own[1] and own[0][1] == own[1][1]:
+        return [own[0], own[1]]
+    return [(_amount(sf), sf.canonical_unit or sf.unit) for sf in (now, base)]
 
 
 def _series(picked: _Picked, today: str) -> dict[tuple[str, str], _Series]:
@@ -239,11 +268,12 @@ class _Columns:
         now = self._current(series, cid)
         if now is None:
             return None
-        value = _amount(now)
         if growth_years is None:
-            return _Cell(value, now.canonical_unit or now.unit, now.period_end, (now,))
+            return _Cell(_amount(now), now.canonical_unit or now.unit, now.period_end, (now,), _reported(now))
         base = _of_year(series, fiscal_year_of(now.period_end) - growth_years) if now.period_end else None
-        start = _amount(base) if base else None
+        if base is None:
+            return None
+        (value, _), (start, _) = _compared(now, base)
         if not start or start < 0:  # growth from nothing or from a loss has no meaning
             return None
         return _Cell((value / start - 1) * 100, "%", now.period_end, (now, base))
@@ -386,6 +416,7 @@ def query_companies(req: QueryCompaniesRequest, who: Principal) -> QueryCompanie
         other_units=dict(sorted(other_units.items())[:NAMED_MISSING]),
         companies_without_value=missing if len(missing) <= NAMED_MISSING else [],
         also_that_year=_also_that_year(req, catalog, today, companies, values),
+        as_reported=_as_reported(req, companies, matching[:req.limit], cells, [k for k, _ in infos]),
         portfolio_names=[_portfolio_name(p) for p in req.portfolio_ids or []],
         sorted_by=infos[req.sort_column][0], grouped_by=req.group_by,
         groups=_groups(req, companies, matching, cells, infos[req.sort_column][1]) if req.group_by else None,
@@ -412,9 +443,10 @@ def _working(req: QueryCompaniesRequest, cols: _Columns, companies: dict[str, Co
         name = getattr(companies[cid], req.group_by) if req.group_by else None
         out: list[Any] = [rank, companies[cid].name, canonical(name) if name else NO_GROUP if req.group_by else None]
         for col, cell in zip(req.columns, cells[cid], strict=True):
+            facts = cell.facts if cell else ()
+            used = _compared(*facts) if col.growth_years and facts else [(_amount(sf), sf.canonical_unit or sf.unit) for sf in facts]
             for n in range(1 + bool(col.divided_by or col.growth_years)):
-                sf = cell.facts[n] if cell and len(cell.facts) > n else None
-                out += [_amount(sf), sf.canonical_unit or sf.unit, sf.period_end, sf.source, str(sf.tier)] if sf else [None] * 5
+                out += [*used[n], facts[n].period_end, facts[n].source, str(facts[n].tier)] if n < len(facts) else [None] * 5
             out.append(cell.value if cell else None)
         return out
 
@@ -442,6 +474,14 @@ def _also_that_year(req: QueryCompaniesRequest, catalog: list[MetricDef], today:
     found = [(c.name, following.cell(req.columns[req.sort_column], cid, values)) for cid, c in companies.items()]
     return [OtherYear(company=name, value=cell.value, unit=cell.unit, period_end=cell.period_end) for name, cell in found
             if cell and cell.period_end and int(cell.period_end[5:7]) <= EARLY_YEAR_END]
+
+
+def _as_reported(req: QueryCompaniesRequest, companies: dict[str, CompanyInfo], shown: list[str], cells: dict[str, list[_Cell | None]],
+                 keys: list[str]) -> list[ReportedValue]:
+    if req.company_ids is None:
+        return []
+    return [ReportedValue(company_id=cid, company=companies[cid].name, column=key, value=round(cell.reported[0], 4), unit=cell.reported[1], period_end=cell.period_end)
+            for cid in shown for key, cell in zip(keys, cells[cid], strict=True) if cell and cell.reported]
 
 
 def _with_value(cells: dict[str, list[_Cell | None]], i: int) -> int:
