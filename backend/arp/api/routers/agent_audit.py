@@ -52,6 +52,9 @@ def _view(turn_id: str, turns: TurnStore, principal: Principal) -> AuditView:
     say = Words(language(turn["question"]) == "German")
     exploration = ExplorationStore(turns.dsn).get(turn["exploration_id"]) if turn.get("exploration_id") else None
     later = [Entry(label=say("Accepted by", "Angenommen von"), value=f"{exploration['accepted_by']}, {exploration['accepted_at']}")] if exploration and exploration["accepted_at"] else []
+    if (work := turn.get("assignment")) and work["decided_at"]:
+        label = say("Approved by", "Freigegeben von") if work["state"] == "approved" else say("Sent back by", "Zurückgegeben von")
+        later.append(Entry(label=label, value=", ".join(filter(None, (work["decided_by"], work["decided_at"], work["decision_note"])))))
     if (kept := audit_chain.stored(turns.dsn, turn_id)) is not None:
         return AuditView(trail=kept[0], unchanged=kept[1], later=later)
     runs = audit_trail.code_turns(exploration, turns.dsn) if exploration else None

@@ -73,6 +73,10 @@ _REASONS = {  # the same place in the question, but it asks why
     "independence": r"(?:board |director )?independence(?: of (?:the )?(?:boards?|directors))?|unabhaengigkeit(?: (?:der|des|von) (?:boards?|direktoren|aufsichtsraete?))?",
     "overboarding": r"overboarding|too many mandates|(?:zu )?viele mandate", "gender_diversity": r"gender diversity|women on (?:the )?boards?|frauen im (?:board|aufsichtsrat)",
 }
+_ANALYSIS = re.compile(
+    r"(?:write (?:me )?|make (?:me )?|do |create |prepare |erstelle? (?:mir )?|schreibe? (?:mir )?)?(?:an? |eine )?(?:full |complete |vollstaendige )?"
+    r"(?:company analysis (?:of |for |on )|(?:unternehmens|firmen)analyse (?:von |zu |fuer |ueber )?|analyse (?:von |zu |ueber )|analy[sz]e |analysiere )" + _THE +
+    r"(?P<company>.+?)(?: (?:against|versus|vs|gegen) (?P<peers>.+?))?(?: bitte| please)?")
 _BY = {"sector": "sector", "country": "country", "sektor": "sector", "laender": "country"}
 _NO_NAME = {  # words in a company's place that point at something said before, or belong to the figure
     "it", "its", "their", "they", "them", "this", "that", "these", "those", "our", "my", "your", "his", "her", "company", "companies", "firm",
@@ -169,6 +173,8 @@ def route(question: str, portfolios: Sequence[tuple[str, str]]) -> TurnRouting |
     text = _plain(without_language(question))
     if len(text) > 200:
         return None
+    if found := _ANALYSIS.fullmatch(text):
+        return _assignment(found, question)
     source = registry.get("MetricSource")
     forms = _Forms(merge_catalog(source.list_metrics(), source.overlays()), portfolios)
     if found := next(forms.matches((*_RANK, *_HOLDINGS, *_SPLIT), text), None):
@@ -201,6 +207,14 @@ def _votes_read(question: str, found: dict[str, str]) -> TurnRouting | None:
                 args |= {"date_from": f"{year}-01-01", "date_to": f"{year}-12-31"}
             return _read(question, "query_votes", args)
     return None
+
+
+def _assignment(found: re.Match[str], question: str) -> TurnRouting | None:
+    company, *peers = [_company(n, question) for n in (found["company"], *(_AND.split(found["peers"]) if found["peers"] else []))]
+    if company is None or None in peers:  # "analyse the votes at Apple" is no company
+        return None
+    return TurnRouting(route="assignment", args={"company": company, "peers": peers}, standalone_question=question,
+                       reason="A company analysis was asked for.")
 
 
 def _figures(found: dict[str, str], forms: _Forms) -> dict[str, Any]:

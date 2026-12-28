@@ -41,6 +41,7 @@ const POLL_MS = 3000;
 const MAX_LENGTH: Record<Mode, number | undefined> = { Ask: 1000, Plan: undefined, Present: 4000 };
 
 const EXAMPLES: { text: string; result: string; mode: Mode }[] = [
+  { text: "Company analysis of Microsoft", result: "Analysis for approval", mode: "Ask" },
   { text: "What are the ten largest holdings in our DAX portfolio?", result: "Chart", mode: "Ask" },
   { text: "How did RWE's Scope 1 emissions change in 2025?", result: "Chart with report page", mode: "Ask" },
   { text: "Compare the transition plans of RWE, E.ON and BASF.", result: "Comparison", mode: "Ask" },
@@ -362,7 +363,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const pickedExploration = useExploration(pickedTurn?.exploration_id ?? null).data ?? null;
   const live: Step[] = chat.streamReads.length > 0 || chat.streamStatus ? [
     ...stepsOf({ turn_id: "", thread_id: "", route: "read", status: "done", question: "", standalone_question: "", reason: "", capability: null, result: null, narrative: null,
-      narrative_unverified: [], error: null, exploration_id: null, plan_id: null, desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, choice: null, proposal: null, steps: [], earlier_reads: chat.streamReads }),
+      narrative_unverified: [], error: null, exploration_id: null, plan_id: null, desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, choice: null, proposal: null, assignment: null, steps: [], earlier_reads: chat.streamReads }),
     { mark: "run", text: chat.streamStatus ?? "Write the answer" },
   ] : [{ mark: "run", text: "Read the question" }];
   const sources = presentId !== null ? presentSources(present) : shownExploration ? sourcesOf([], shownExploration) : pickedTurn && !(isChat && chat.asking !== null) ? sourcesOf(readsOf(pickedTurn), pickedExploration) : isChat ? sourcesOf(chat.streamReads) : [];

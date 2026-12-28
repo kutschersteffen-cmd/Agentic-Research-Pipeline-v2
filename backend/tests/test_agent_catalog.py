@@ -24,7 +24,7 @@ SANDBOX = ["aggregate_holdings", "describe_ontology", "driver_impact", "ontology
            "query_stewardship", "query_stewardship_brief", "query_stewardship_policy", "query_theme_graph", "query_themes",
            "query_voice_ledger", "query_votes", "resolve_entities", "search_metrics", "search_sections", "traverse_relations", "valuation_figures", "value_company"]
 PLAN = ["document_discovery", "extraction", "identity_resolution", "report_render", "universe_build", "xbrl_facts"]
-ROUTER = ["query_transition_plan"]
+ROUTER = ["list_filings", "query_transition_plan", "read_annual_report"]
 
 
 def _python(code: str) -> subprocess.CompletedProcess:
@@ -36,7 +36,7 @@ def test_the_route_lists_20_capabilities_sandbox_then_plan_then_router_lane():  
     assert [c["id"] for c in body] == SANDBOX + PLAN + ROUTER
     assert {(c["lane"], c["effect"], c["domain"]) for c in body[:20]} == {("sandbox", "read", "platform")}
     assert {(c["lane"], c["effect"], c["domain"]) for c in body[20:26]} == {("plan", "run", "platform")}
-    assert (body[26]["lane"], body[26]["effect"], body[26]["domain"]) == ("router", "read", "transition")
+    assert (body[27]["lane"], body[27]["effect"], body[27]["domain"]) == ("router", "read", "transition")
 
 
 def test_the_old_catalog_module_is_gone():  # AC-4
@@ -47,7 +47,7 @@ def test_the_old_catalog_module_is_gone():  # AC-4
 def test_wire_registers_the_20_once():  # AC-5
     result = _python("from arp.runtime.container import wire; from arp.platform.agent import catalog\n"
                      "wire(); wire(); print(len(catalog.catalog()))")
-    assert result.stdout.strip() == "27", result.stderr
+    assert result.stdout.strip() == "29", result.stderr
 
 
 def test_the_catalog_is_empty_before_wire():  # AC-12c
@@ -60,7 +60,7 @@ def test_registering_a_known_id_raises_naming_it():  # AC-6
     facts = next(c for c in cat.catalog() if c.id == "query_facts")
     with pytest.raises(ValueError, match="query_facts"):
         cat.register(replace(facts))
-    assert len(cat.catalog()) == 27
+    assert len(cat.catalog()) == 29
 
 
 def test_the_openapi_schema_has_domain_and_the_propose_effect():  # AC-7

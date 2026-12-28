@@ -14,7 +14,7 @@ from typing import Any
 
 from arp.agent.answer_charts import charts_of, legend, picture
 from arp.agent.answer_records import as_html
-from arp.agent.answer_words import Say, vote_word, words_of
+from arp.agent.answer_words import Say, is_german, vote_word, words_of
 from arp.agent.file_style import font_file, mark_png, number_columns
 from arp.compliance.disclosure_guard import DisclosureScanResult, extract_turn_texts, scan_texts
 from arp.db.strata_dataset import shown_ids
@@ -60,6 +60,9 @@ def xml_safe(text: str) -> str:
 
 
 def pretty(key: str) -> str:
+    """A field name as a heading; "Revenue, USD million" is one already."""
+    if " " in key and "_" not in key and key != key.lower():
+        return xml_safe(key)
     return xml_safe(key.replace("_", " ").title())
 
 
@@ -267,11 +270,21 @@ def _uuid_or_none(text: str) -> uuid.UUID | None:
         return None
 
 
+def approval_line(payload: dict[str, Any]) -> str | None:
+    """What stands above a company analysis: nobody may take a draft for an approved one."""
+    work = payload.get("assignment")
+    if not work:
+        return None
+    if is_german(payload):
+        return f"Freigegeben von {work['decided_by']} am {work['decided_at'][:10]}." if work["state"] == "approved" else "Entwurf, nicht freigegeben."
+    return f"Approved by {work['decided_by']} on {work['decided_at'][:10]}." if work["state"] == "approved" else "Draft, not approved."
+
+
 def narrative_text(payload: dict[str, Any]) -> str:
     """The model's narrative, else the result's `answer_text`, else nothing."""
     narrative = payload.get("narrative")
     if isinstance(narrative, str) and narrative.strip():
-        return xml_safe(narrative)
+        return xml_safe("\n\n".join(filter(None, [approval_line(payload), narrative])))
     result = payload.get("result")
     text = result.get("answer_text") if isinstance(result, dict) else None
     return xml_safe(text) if isinstance(text, str) and text.strip() else ""
@@ -307,11 +320,17 @@ def plain_lines(text: str) -> list[str]:
     return out
 
 
+def _figures(values: list[float], german: bool) -> str:
+    """Single figures in a row, without a separator for thousands: "7, 17540" can only be read as two."""
+    return "; ".join(f"{v:.12g}".replace(".", ",") for v in values) if german else ", ".join(f"{v:.12g}" for v in values)
+
+
 def badges(payload: dict[str, Any]) -> list[str]:
     out, say = [], words_of(payload)
     if payload.get("narrative") and payload.get("checked", True):
         unverified = payload.get("narrative_unverified") or []
-        out.append(say("Numbers Verified") if not unverified else f"{say('Check Figures')}: {', '.join(str(x) for x in unverified)}")
+        look = "Figures left out" if payload.get("assignment") else "Check Figures"  # an analysis never holds the sentences with them
+        out.append(say("Numbers Verified") if not unverified else f"{say(look)}: {_figures(unverified, is_german(payload))}")
     result = payload.get("result")
     if isinstance(result, dict) and result.get("audience") == "external":
         out.append("External-Safe (audience=external)")

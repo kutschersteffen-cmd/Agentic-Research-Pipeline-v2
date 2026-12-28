@@ -57,13 +57,16 @@ Companies ranked, filtered or counted by a company figure (largest revenue, high
 make a loss), also within a portfolio, sector or country: query_companies, not query_facts and not code.
 In args, a company, portfolio, theme or metric may be given by its name; ARP resolves names to ids.
 code: new analysis that no capability answers; Python code is written and run for it.
-documents: what a company's reports or filings say (needs a company in the context).
+documents: what a company's reports or filings say (needs a company in the context). For US-listed companies read_annual_report
+answers this from any page, also for several companies at once.
 plan: new data must be produced first (extraction, documents, a universe); a plan is drafted for a person to approve.
 edit: change the open document (only when the context has one).
 act: the person tells ARP to record something about an engagement. capability is commitment (a promise the company made)
 or next_step (what we do next); args: company, engagement (its topic, when named), text (the promise or step in the
 person's own words) and due (a date as YYYY-MM-DD, null when none is named; "by June 2027" is 2027-06-30). ARP shows the
 change and writes nothing. A question about engagements is a read, not act.
+assignment: the person wants a whole company analysis or company report written, not one question answered. args: company
+(its name as typed) and peers (a list of names, only when the person names them).
 
 then_continue: set it on a read when the question needs another read after it, or asks for a summary, comparison,
 overview, explanation, Zusammenfassung, briefing or a number of sentences; without it no text is written. Leave it out
@@ -89,7 +92,7 @@ class TurnRouting(BaseModel):
     """The model's whole output of one deciding step: which route, for `read` which capability and its arguments, for `answer`
     the text (spec one-ask-loop)."""
 
-    route: Literal["read", "code", "documents", "plan", "edit", "act", "answer"]
+    route: Literal["read", "code", "documents", "plan", "edit", "act", "assignment", "answer"]
     capability: str | None = None
     args: dict[str, Any] | None = None
     standalone_question: str
@@ -172,7 +175,7 @@ def system_prompt(has_document: bool, skill: Skill | None = None, *, later: bool
     system prompt of a step after the first, which may only read or answer."""
     limit = skill.limited_capabilities if skill else None
     if skill is None or skill.advisory:
-        routes = "Routes: read, code, documents, plan, act" + (", edit" if has_document else "")
+        routes = "Routes: read, code, documents, plan, act" + (", edit" if has_document else "") + "\nOne more route: assignment"
     else:
         routes = "Routes: " + ", ".join(r for r in ROUTE_ORDER if r in skill.routes)
     reads = [f"{c.id}: {c.summary} {json.dumps(_compact_schema(c.input_model.model_json_schema()), separators=(',', ':'))}"
@@ -350,6 +353,11 @@ class TurnStore:
             if row is not None:
                 row.body = body
 
+    def assignments_to_approve(self) -> list[dict]:
+        """Every person's finished assignments that wait for a decision, newest first."""
+        with Session(get_engine(self.dsn)) as s:
+            return [dict(b) for b in s.scalars(select(Turn.body).where(Turn.body["assignment"]["state"].astext == "to_approve").order_by(Turn.created_at.desc()))]
+
     def thread_turns(self, thread_id: str, user_id: str) -> list[dict] | None:
         """The thread's turns, oldest first; None when the user has no such thread."""
         with Session(get_engine(self.dsn)) as s:
@@ -362,9 +370,10 @@ class TurnStore:
         first = aliased(Turn)
         in_thread = Turn.thread_id == Thread.thread_id
         count = select(func.count()).where(in_thread).scalar_subquery()
-        # a question that waits for a choice, or a change nobody sent yet, waits for its asker
+        # a question that waits for a choice, or a change nobody sent yet, waits for its asker; an analysis for its approver
         waits = or_(Turn.body["choice"]["typed"].astext.is_not(None),
-                    and_(Turn.body["proposal"]["title"].astext.is_not(None), Turn.body["proposal"]["action_id"].astext.is_(None)))
+                    and_(Turn.body["proposal"]["title"].astext.is_not(None), Turn.body["proposal"]["action_id"].astext.is_(None)),
+                    Turn.body["assignment"]["state"].astext == "to_approve")
         status = select(case((waits, "waiting"), else_=Turn.body["status"].astext)).where(in_thread).order_by(Turn.seq.desc()).limit(1).scalar_subquery()
 
         def made(key: str):
@@ -390,7 +399,7 @@ class TurnStore:
 
 INTERRUPTED = "interrupted"
 STOPPED = "stopped"  # the error of a turn its asker stopped
-JOB_ROUTES = ("code", "plan")  # the routes that run as an `agent_turn` job; documents and edit turns are settled from their own rows
+JOB_ROUTES = ("code", "plan", "assignment")  # the routes that run as an `agent_turn` job; documents and edit turns are settled from their own rows
 
 
 def fail_running(dsn: str, turn_id: str) -> None:
@@ -399,7 +408,7 @@ def fail_running(dsn: str, turn_id: str) -> None:
 
 
 def sweep(dsn: str) -> int:
-    """`running` code and plan turns older than `ORPHAN_AFTER_MINUTES` that no `agent_turn` job names: failed."""
+    """`running` turns of these routes older than `ORPHAN_AFTER_MINUTES` that no `agent_turn` job names: failed."""
     routes = ", ".join(f"'{r}'" for r in JOB_ROUTES)
     with get_engine(dsn).begin() as conn:
         return conn.execute(text(

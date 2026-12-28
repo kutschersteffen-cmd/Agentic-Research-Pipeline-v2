@@ -170,10 +170,10 @@ def _as_meant(sentence: str, numbers: list[tuple[str, float]], known: Figures, l
     return out
 
 
-def _misplaced(sentence: str, numbers: list[tuple[str, float]], meant: list[str], names: _Names, records: list[tuple[str | None, Figures]]) -> list[float]:
-    """The sentence's numbers that the reads hold only for companies it does not say them of."""
+def _misplaced(sentence: str, numbers: list[tuple[str, float]], meant: list[str], names: _Names, records: list[tuple[str | None, Figures]], about: str) -> list[float]:
+    """The sentence's numbers that the reads hold only for companies it does not say them of. One that names no company speaks of `about`."""
     mentions = names.in_order(sentence)
-    said = [name for _, name in mentions]
+    said = [name for _, name in mentions] or [name for _, name in names.in_order(about)]
     if not said or not numbers:
         return []
     paired = len(said) == len(numbers) and (_IN_TURN.search(sentence) or _alternate([at for at, _ in mentions], sentence, numbers))
@@ -181,9 +181,9 @@ def _misplaced(sentence: str, numbers: list[tuple[str, float]], meant: list[str]
     return [value for i, (_, value) in enumerate(numbers) if not _belongs(meant[i], [said[i]] if paired else said, records, of_all)]
 
 
-def unsupported(text: str, results: list[Any], question: str) -> list[Unsupported]:
+def unsupported(text: str, results: list[Any], question: str, *, about: str = "") -> list[Unsupported]:
     """The sentences of `text` that the reads do not bear out. A number from the question ("top 10") and the length of a
-    list in a read ("the 7 companies") are known too."""
+    list in a read ("the 7 companies") are known too. `about` is the company of a text that is about one."""
     records = [(name, Figures([_flat(row), _quoted(_flat(row))])) for r in results for name, row in _rows(r)]
     names = _Names({name for name, _ in records if name})
     known = Figures([results, _quoted(results), _list_lengths(results), [value for _, value in checked_numbers(question)]])
@@ -195,7 +195,7 @@ def unsupported(text: str, results: list[Any], question: str) -> list[Unsupporte
         absent = [value for (_, value), text in zip(numbers, meant, strict=True) if known.missing(text)]
         if absent:
             out.append(Unsupported(sentence, tuple(absent), "not in the data"))
-        elif wrong := _misplaced(sentence, numbers, meant, names, records):
+        elif wrong := _misplaced(sentence, numbers, meant, names, records, about):
             out.append(Unsupported(sentence, tuple(wrong), "the data holds it for another company"))
     return out
 

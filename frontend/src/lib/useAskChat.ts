@@ -65,7 +65,7 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
 
   // A code or plan turn runs as a job: one the stream did not wait for (the API restarted, the chat was reloaded) is read
   // from the stored turn every 2 s until the job has written its outcome.
-  const pending = (threadId ?? at) !== at ? undefined : turns.find((t) => t.status === "running" && (t.route === "code" || t.route === "plan"));
+  const pending = (threadId ?? at) !== at ? undefined : turns.find((t) => t.status === "running" && (t.route === "code" || t.route === "plan" || t.route === "assignment"));
   const pendingId = pending?.turn_id;
   usePoll(async () => {
     if (!pendingId) return;

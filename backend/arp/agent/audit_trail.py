@@ -19,6 +19,7 @@ from typing import Any
 from arp import __version__
 from arp.agent import sandbox
 from arp.agent.answer_export import answer_tables, company_names, format_value
+from arp.agent.assignment_check import SOURCE_HEADINGS, without_marks
 from arp.agent.audit_model import AuditFigure, AuditFormula, AuditNumber, AuditStep, AuditTable, AuditTrail, Entry, ReadAgain
 from arp.agent.audit_places import Line, Places
 from arp.agent.audit_words import LIST_ONLY, READS, SEARCHED, TRUST, Words
@@ -235,8 +236,14 @@ def read_step(entry: dict[str, Any], say: Words) -> AuditStep:
         if capability == "query_facts":  # only the key figures among its values were worked out
             tables = [*result_tables(result, say), *tables]
     else:
-        text, tables = say.pair(SEARCHED if capability == "search_sections" else LIST_ONLY), result_tables(result, say)
+        text, tables = say.pair(SEARCHED if capability in ("search_sections", "read_annual_report") and used.get("query") else LIST_ONLY), result_tables(result, say)
     return AuditStep(title=title, text=text, inputs=inputs, tables=tables, notes=_notes(result, say), call=ReadAgain(capability=capability, args=used), **ran)
+
+
+def _changes_step(entry: dict[str, Any], say: Words) -> AuditStep:
+    """What ARP worked out itself from the values of the reads before."""
+    return AuditStep(title=say("Work out the changes", "Veränderungen berechnen"), text=" ".join(say.method(w["method"], w["facts"]) for w in entry["workings"]),
+                     tables=[_table_of(w, say) for w in entry["workings"]])
 
 
 # --- the numbers of the answer --------------------------------------------------------------------------------
@@ -266,7 +273,7 @@ def _marked(figure: str, value: float, steps: list[AuditStep], say: Words) -> st
             if figure.startswith(INPUT) and (name := say.label("input")) in table.columns:
                 at, year, amount = (table.columns.index(c) for c in (name, say.label("input_year"), say.label("input_value")))
                 asked = figure.removeprefix(INPUT)
-                sizes = (abs(value), abs(value) * 1000)  # "132.175" in a German text is 132,175
+                sizes = [abs(value) * scale for scale in (1, 1e3, 1e-3, 1e-6, 1e-9)]  # "132.175" in a German text is 132,175, "30.734 Mio." counts in ones
                 row = next((r for r, row in enumerate(table.rows, 1) if asked in (row[at], f"{row[at]} {row[year]}")
                             and any(abs(abs(row[amount]) - size) <= _ROUNDED for size in sizes)), None)
                 if row:
@@ -285,20 +292,24 @@ def _numbers_in(plain: str) -> Iterator[tuple[str, float, int]]:
         yield text, value, start
 
 
-def _numbers(answer: str | None, steps: list[AuditStep], question: str, say: Words, every_number_marked: bool = False) -> list[AuditNumber]:
+def _numbers(answer: str | None, steps: list[AuditStep], question: str, say: Words, every_number_marked: bool = False, sourced: list[dict[str, str]] | None = None) -> list[AuditNumber]:
     """The numbers of a text with their places. Where ARP wrote the text itself, the numbers carry the figure they were written from
-    (`counted`); with `every_number_marked` one without a mark has no place. All others are searched by what the text around them names."""
+    (`counted`); with `every_number_marked` one without a mark has no place. A sentence of `sourced` names
+    its source, and its numbers were checked against it. All others are searched by what the text around them names."""
     places = Places(steps, say)
     asked = {value for _, value in checked_numbers(question)}
     out = []
     for piece in _pieces(answer or ""):
         plain, figures = split(piece)
         line = Line(plain, places)
+        spans = [(at, at + len(s["sentence"]), s["marks"]) for s in sourced or [] if (at := plain.find(s["sentence"])) >= 0]
         for text, value, start in _numbers_in(plain):
             end = start + len(text.strip())
-            mark = next((figure for at, figure in figures.items() if end <= at <= end + 2 and not plain[end:at].strip(" %")), None)
+            mark = next((figure for at, figure in figures.items() if start < at <= end + 2 and not plain[end:at].strip(" %")), None)
             if mark or every_number_marked:
                 found = _marked(mark, value, steps, say) if mark else None
+            elif named := next((marks for first, last, marks in spans if first <= start < last), None):
+                found = f"{say('Source named beside the sentence', 'Quelle neben dem Satz')}: {named}"
             else:
                 found = places.find(text, value, line, start) or (say("The question", "Die Frage") if value in asked else None)
             out.append(AuditNumber(number=text.strip(), sentence=plain[:300], found=found))
@@ -320,8 +331,9 @@ def _question_step(turn: dict[str, Any], context: dict[str, Any], trust_floor: s
 
 
 def _choice_step(turn: dict[str, Any], log: list[dict[str, Any]], model: str | None, say: Words) -> AuditStep:
-    by_rule = turn["reason"] == KNOWN_REASON
-    text = (say("ARP knows this kind of question. A fixed rule chose the reads, without a language model.",
+    by_rule = turn["reason"] == KNOWN_REASON or turn["route"] == "assignment"
+    text = (say("Every company analysis makes the same reads, in the same order. A fixed rule chose them, without a language model.",
+                "Jede Unternehmensanalyse macht dieselben Abfragen in derselben Reihenfolge. Eine feste Regel hat sie gewählt, ohne Sprachmodell.") if turn["route"] == "assignment" else say("ARP knows this kind of question. A fixed rule chose the reads, without a language model.",
                 "ARP kennt diese Art von Frage. Eine feste Regel hat die Abfragen gewählt, ohne Sprachmodell.") if by_rule else
             say("A language model chose what to read. It only chooses the function and its inputs; the figures come from the database.",
                 "Ein Sprachmodell hat gewählt, was gelesen wird. Es wählt nur Funktion und Eingaben, die Zahlen kommen aus der Datenbank."))
@@ -331,17 +343,26 @@ def _choice_step(turn: dict[str, Any], log: list[dict[str, Any]], model: str | N
     return AuditStep(title=say("Choose what to read", "Abfrage wählen"), text=text, inputs=inputs, by="rule" if by_rule else "model")
 
 
+_LEFT_OUT = {
+    "figure": ("Left out, because the data does not bear it out", "Weggelassen, weil die Daten es nicht belegen"),
+    "source": ("Left out, because it names no source", "Weggelassen, weil keine Quelle genannt ist"),
+    "recommendation": ("Left out, because an analysis gives no advice to buy or sell", "Weggelassen, weil eine Analyse keine Empfehlung zum Kauf oder Verkauf gibt"),
+}
+
+
 def _writing_steps(turn: dict[str, Any], log: list[dict[str, Any]], numbers: list[AuditNumber], say: Words) -> list[AuditStep]:
     if not turn.get("narrative"):
         return []
     check = next((e for e in log if e["kind"] == "check"), None)
     written = next((e for e in log if e["kind"] == "write"), None)
     steps = [AuditStep(title=say("Write the answer", "Antwort schreiben"), text=say(
+        "ARP wrote the figures and the tables by fixed rules. A language model wrote the sentences from the data of the steps above.",
+        "ARP hat die Zahlen und Tabellen nach festen Regeln geschrieben. Ein Sprachmodell hat die Sätze aus den Daten der Schritte oben geschrieben.") if turn["route"] == "assignment" else say(
         "A language model wrote the text from the data of the steps above.", "Ein Sprachmodell hat den Text aus den Daten der Schritte oben geschrieben.") if written else say(
         "ARP filled fixed sentences with the figures of the steps above, without a language model.", "ARP hat feste Sätze mit den Zahlen der Schritte oben gefüllt, ohne Sprachmodell."),
         by="model" if written else "rule", at=(written or {}).get("at"))]
     missing = [n.number for n in numbers if n.found is None]
-    notes = [f"{say('Left out, because the data does not bear it out', 'Weggelassen, weil die Daten es nicht belegen')}: {w['sentence']}" for w in (check or {}).get("left_out", [])]
+    notes = [f"{say.pair(_LEFT_OUT.get(w.get('why'), _LEFT_OUT['figure']))}: {w['sentence']}" for w in (check or {}).get("left_out", [])]
     if (check or {}).get("rewritten"):
         notes.insert(0, say("The text was written a second time after the first check.", "Der Text wurde nach der ersten Prüfung ein zweites Mal geschrieben."))
     if missing:
@@ -387,9 +408,14 @@ def build(turn: dict[str, Any], log: list[dict[str, Any]], *, user_id: str, cont
     asked_at = asked_at or datetime.now(UTC).isoformat(timespec="seconds")
     say = Words(language(turn["question"]) == "German")
     steps = [_question_step(turn, context, trust_floor, asked_at, say), _choice_step(turn, log, model, say),
-             *(read_step(e, say) for e in log if e["kind"] == "read"), *_code_steps(code_turns or [], say), *(records or [])]
+             *(read_step(e, say) if e["kind"] == "read" else _changes_step(e, say) for e in log if e["kind"] in ("read", "calculated")), *_code_steps(code_turns or [], say), *(records or [])]
     own = next((e for e in log if e["kind"] == "words" and e["text"] and without_figures(e["text"]) == turn.get("narrative")), None)
-    numbers = _numbers(own["text"] if own else turn.get("narrative"), steps, turn["question"], say, every_number_marked=own is not None and own["every_number_marked"])
+    text = own["text"] if own else turn.get("narrative")
+    if turn["route"] == "assignment" and text:  # the last section quotes the report
+        text = without_marks(re.split(rf"^## (?:{'|'.join(SOURCE_HEADINGS)})$", text, flags=re.MULTILINE)[0])
+        text = re.sub(r"\b\d{1,2}-[A-Z]\b(?:/A)?", "", text)  # the 8 of a form 8-K is no figure
+    sourced = next((e.get("sentences") for e in log if e["kind"] == "write"), None)
+    numbers = _numbers(text, steps, turn["question"], say, every_number_marked=own is not None and own["every_number_marked"], sourced=sourced)
     steps += _writing_steps(turn, log, numbers, say)
     if turn.get("error"):
         steps.append(AuditStep(title=say("No answer", "Keine Antwort"), status="failed", text=str(turn["error"])))

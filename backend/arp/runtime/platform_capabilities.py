@@ -1,4 +1,4 @@
-"""The 23 capabilities registered by `wire()`: 16 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
+"""The 29 capabilities registered by `wire()`: 20 sandbox-lane reads, 6 plan-lane steps and 3 router-lane reads.
 
 Sandbox lane (effect `read`): the zero-LLM semantic primitives (spec agent-semantic-layer-ontology), each the
 `agent-semantic` route of the same `operation_id`; its `handler` runs what that route runs (spec agent-turn-router D1).
@@ -16,6 +16,7 @@ from arp.core.auth import Principal
 from arp.core.valuation.company_value import value_company
 from arp.core.valuation.request import ValueCompanyRequest
 from arp.db.strata_dataset import shown_json
+from arp.domains.data_hub.public import filing_reads
 from arp.orchestration.step_inputs import (
     DocumentDiscovery,
     Extraction,
@@ -147,4 +148,15 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
     Capability("query_transition_plan", "A company's newest transition plan assessment, with its figures.",
                "transition", "read", "router", TransitionPlanQuery, "The plan card's fields and answer_text",
                handler=_transition_plan),
+    Capability("read_annual_report",
+               "What a US-listed company's newest annual report (10-K, 20-F) says, in its own words: passages of its business, risk factors, "
+               "legal proceedings and management discussion for a `query`, or the headings of a `section` (in risk_factors: the risks). "
+               "Use it for why, how and what questions; figures come from query_companies.",
+               "data_hub", "read", "router", filing_reads.ReadAnnualReportRequest, "ReadAnnualReportResponse",
+               handler=lambda req, _who: filing_reads.read_annual_report(req).model_dump(mode="json")),
+    Capability("list_filings",
+               "Which filings a US-listed company made with SEC and when: annual and quarterly reports, 8-K events, proxy statements, "
+               "large shareholders. Says that a filing exists, not what it says.",
+               "data_hub", "read", "router", filing_reads.ListFilingsRequest, "ListFilingsResponse",
+               handler=lambda req, _who: filing_reads.list_filings(req).model_dump(mode="json")),
 )

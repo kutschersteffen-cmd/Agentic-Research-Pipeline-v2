@@ -193,7 +193,7 @@ export function useTaskPanel({ id, waiting, row, next, asList, onList, onOpen, o
       actions: (
         <div data-box="decision" className="ibx-foot" data-resting={resting || undefined}>
           {part && foot(part)}
-          <a className="ibx-open" href={part?.href || detail.href}>Open in {detail.workspace}</a>
+          {(part?.href || detail.href) !== "#/inbox" && <a className="ibx-open" href={part?.href || detail.href}>Open in {detail.workspace}</a>}
         </div>
       ),
     };

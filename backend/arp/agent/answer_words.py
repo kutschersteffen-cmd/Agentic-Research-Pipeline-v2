@@ -10,7 +10,9 @@ from arp.agent.vote_summary import language
 Say = Callable[[str], str]
 
 _GERMAN = {
-    "ARP v2 Research & Stewardship Brief": "ARP v2 Research- und Stewardship-Bericht", "Numbers Verified": "Zahlen geprüft", "Check Figures": "Zahlen prüfen",
+    "ARP v2 Research & Stewardship Brief": "ARP v2 Research- und Stewardship-Bericht", "Numbers Verified": "Zahlen geprüft", "Check Figures": "Zahlen prüfen", "Figures left out": "Weggelassene Zahlen",
+    "Figure": "Kennzahl", "Fiscal Year To": "Geschäftsjahr bis", "Filed": "Eingereicht am", "Form": "Formular", "Reports": "Inhalt", "Section": "Abschnitt", "Passage": "Textstelle", "Url": "Link",
+    "Theme": "Thema", "Status": "Stand",
     "ARP answer": "ARP-Antwort", "Answer": "Antwort", "Exported": "Exportiert am", "Key figures": "Kennzahlen", "Result": "Ergebnis", "Rows": "Zeilen",
     "Showing first {n} of {all} rows.": "Die ersten {n} von {all} Zeilen.",
     "Route": "Weg", "Capability": "Funktion", "Reason": "Grund", "Skill": "Skill",
@@ -58,7 +60,8 @@ def _german(text: str) -> str:
 
 
 def is_german(payload: dict[str, Any]) -> bool:
-    return language(str(payload.get("question") or "")) == "German"
+    work = payload.get("assignment") or {}  # a second version of an analysis keeps the language of the first question
+    return (work.get("language") or language(str(payload.get("question") or ""))) == "German"
 
 
 def words_of(payload: dict[str, Any]) -> Say:

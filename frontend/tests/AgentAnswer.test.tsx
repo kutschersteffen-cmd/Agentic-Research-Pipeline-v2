@@ -181,3 +181,25 @@ test("the name the person picks replaces the one that can mean several", () => {
   assert.equal(withName(both, "Siemens", "SIEMENS N AG"), "Compare the revenue of SIEMENS ENERGY N AG and SIEMENS N AG");
   assert.equal(withName("Its revenue?", "Tata", "TATA STEEL"), "Its revenue? (TATA STEEL)");
 });
+
+test("a passage of an annual report is a source with the filing's words and its page at SEC", () => {
+  const row = { company_id: "c", company_name: "Microsoft Corp.", section: "risk_factors", text: "We face competition.", form: "10-K", filed_at: "2026-07-29", url: "https://www.sec.gov/a.htm" };
+  const [source] = sourcesOf([{ capability: "read_annual_report", result: { rows: [row], notes: [] } }]);
+  assert.deepEqual([source.title, source.detail, source.quote, source.rawUrl], ["Microsoft Corp., risk factors", "10-K of 29 July 2026", "We face competition.", "https://www.sec.gov/a.htm"]);
+});
+
+test("a list of filings has readable columns", () => {
+  const row = { company_id: "c", company_name: "Intel", kind: "event", form: "8-K", filed_at: "2026-10-29", period: "2026-10-29", about: "results", url: "https://www.sec.gov/b.htm" };
+  const [source] = sourcesOf([{ capability: "list_filings", result: { rows: [row], notes: [] } }]);
+  assert.equal(source.title, "SEC filings");
+  assert.deepEqual(source.rows, [{ Company: "Intel", Filing: "8-K", Filed: "2026-10-29", "What it reports": "results", Period: "2026-10-29" }]);
+});
+
+test("a company analysis shows one line for each source it read, with the time of all its reads, and who has to decide", () => {
+  const reads = [{ capability: "query_companies", result: {} }, { capability: "query_companies", result: {} }];
+  const turn = { route: "assignment", status: "done", capability: "query_votes", result: { rows: [{ votes: 58 }] }, earlier_reads: reads, narrative: "Text.",
+    steps: [1, 2, 3].map((seconds) => ({ kind: "read", seconds })), assignment: { state: "to_approve" } } as unknown as Parameters<typeof stepsOf>[0];
+  const steps = stepsOf(turn).map((s) => [s.text, s.seconds, s.detail]);
+  assert.deepEqual(steps.filter(([text]) => text !== "Checked the figures against the data"),
+    [["Compared the companies", 3, undefined], ["Read the votes", 3, undefined], ["Waits for approval", undefined, "In the Inbox"]]);
+});

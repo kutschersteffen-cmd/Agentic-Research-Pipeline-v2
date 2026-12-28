@@ -107,6 +107,102 @@
     "title": "RecordSheet",
     "type": "object"
    },
+   "Assignment": {
+    "description": "What a finished turn keeps of its assignment. A decision is final.",
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "decision_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Note"
+     },
+     "kind": {
+      "const": "company_analysis",
+      "default": "company_analysis",
+      "title": "Kind",
+      "type": "string"
+     },
+     "language": {
+      "default": "English",
+      "enum": [
+       "English",
+       "German"
+      ],
+      "title": "Language",
+      "type": "string"
+     },
+     "peer_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Peer Ids",
+      "type": "array"
+     },
+     "remark": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remark"
+     },
+     "state": {
+      "default": "to_approve",
+      "enum": [
+       "to_approve",
+       "approved",
+       "sent_back"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "company"
+    ],
+    "title": "Assignment",
+    "type": "object"
+   },
    "AuditFigure": {
     "description": "A figure of a step with how it is calculated again: over the rows where column `where_column` holds `where_value`, the\nsum (or `median`, or without a `numerator` the count) of a column, divided by `denominator`, times `factor`.",
     "properties": {
@@ -1925,6 +2021,16 @@
    },
    "AgentTurn": {
     "properties": {
+     "assignment": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Assignment"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "capability": {
       "anyOf": [
        {
@@ -2067,7 +2173,8 @@
        "documents",
        "plan",
        "edit",
-       "act"
+       "act",
+       "assignment"
       ],
       "title": "Route",
       "type": "string"
@@ -2958,6 +3065,16 @@
       "default": false,
       "title": "Allow Blocked",
       "type": "boolean"
+     },
+     "assignment": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Assignment"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "capability": {
       "anyOf": [

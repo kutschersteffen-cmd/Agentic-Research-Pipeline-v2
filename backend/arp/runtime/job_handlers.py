@@ -13,7 +13,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import PurePath
 
-from arp.agent import audit_chain, audit_trail, turn_run
+from arp.agent import assignment, audit_chain, audit_trail, turn_run
 from arp.agent import router as agent_turns
 from arp.agent.explorations import ExplorationStore
 from arp.agent.presentation.gather import PresentationIn, gather
@@ -446,7 +446,7 @@ def _drop_stopped(outcome: dict, dsn: str, user_id: str) -> None:
 
 
 async def agent_turn(params: dict) -> None:
-    """Kind `agent_turn`: runs a `code` or `plan` turn and writes its outcome into the stored turn.
+    """Kind `agent_turn`: runs a `code`, `plan` or `assignment` turn and writes its outcome into the stored turn.
     A handler that raises ends its own turn: `on_fail` runs only on a timeout or a give-up."""
     try:
         settings = restore_settings(params["settings"])
@@ -455,27 +455,36 @@ async def agent_turn(params: dict) -> None:
         if skill is not None and params.get("skill_advisory"):
             skill = replace(skill, advisory=True)
         dsn = require_dsn(settings)
+        store = agent_turns.TurnStore(dsn)
+        log: list[dict] = []  # what a company analysis did, for its audit trail
         try:
             if params["route"] == "code":
                 outcome = await turn_run.run_code(params["question"], ExplorationStore(dsn), settings, principal,
                                                   max_turns=params["max_turns"], skill=skill)
+            elif params["route"] == "assignment":
+                outcome = await assignment.write(assignment.AssignmentRequest.model_validate(params["assignment"]), build_llm_client(settings), principal,
+                                                 trust_floor=params["trust_floor"], on_step=lambda steps: store.finish(params["turn_id"], {"steps": steps}), log=log)
             else:
                 outcome = await _draft_plan_turn(params["question"], build_llm_client(settings), PlanStore(dsn), skill)
         except NotConfigured as exc:
             outcome = agent_turns.failed(str(exc))
-        kept = agent_turns.TurnStore(dsn).finish(params["turn_id"], outcome)
+        kept = store.finish(params["turn_id"], outcome)
         if not kept:
             _drop_stopped(outcome, dsn, principal.user_id)
-        elif outcome.get("exploration_id"):
-            _keep_audit_trail(params, dsn, settings, principal)
+        elif outcome.get("exploration_id") or log:
+            _keep_audit_trail(params, dsn, settings, principal, log)
     except Exception as exc:
         agent_turns.TurnStore(require_dsn(get_settings())).finish(params["turn_id"], agent_turns.failed(f"the turn failed: {exc}"))
         raise
 
 
-def _keep_audit_trail(params: dict, dsn: str, settings: Settings, principal: Principal) -> None:
-    """The trail of a calculation: its code, the data it read and its result."""
+def _keep_audit_trail(params: dict, dsn: str, settings: Settings, principal: Principal, log: list[dict]) -> None:
+    """The trail of a calculation (its code, the data it read and its result) or of a company analysis (`log`)."""
     turn = agent_turns.TurnStore(dsn).get(params["turn_id"], principal.user_id)
+    if turn and log:
+        audit_chain.keep(dsn, turn, log, user_id=principal.user_id, context=turn["context"], trust_floor=params["trust_floor"],
+                         model=settings.llm_model, asked_at=turn["created_at"])
+        return
     exploration = ExplorationStore(dsn).get(turn["exploration_id"]) if turn else None
     if exploration:
         audit_chain.keep(dsn, turn, [], user_id=principal.user_id, context=turn["context"], trust_floor="accepted", model=exploration["model"] or settings.agent_router_model,

@@ -32,10 +32,10 @@ async def run_code(question: str, store: ExplorationStore, settings: Settings, p
 
 
 def job_params(route: str, turn_id: str, question: str, principal: Principal, settings: Settings, *, max_turns: int,
-               skill: Skill | None) -> dict:
+               skill: Skill | None, assignment: dict | None = None, trust_floor: str = "accepted") -> dict:
     """Everything `run_turn` needs; the settings are the patch `restore_settings` takes."""
     from arp.job_runtime.jobs import settings_patch
 
     return {"route": route, "turn_id": turn_id, "question": question, "principal": principal.model_dump(mode="json"),
             "settings": settings_patch(settings), "max_turns": max_turns, "skill": skill.id if skill else None,
-            "skill_advisory": bool(skill and skill.advisory)}
+            "skill_advisory": bool(skill and skill.advisory), "assignment": assignment, "trust_floor": trust_floor}

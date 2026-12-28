@@ -20,8 +20,10 @@ from starlette.concurrency import run_in_threadpool
 from arp import ask
 from arp.agent import audit_chain, known_questions, loop, proposals, quant_loop, turn_run
 from arp.agent.answer_records import MOST_COMPANIES, CompanyRecord
+from arp.agent.assignment import Assignment
+from arp.agent.assignment import resolve as resolve_assignment
 from arp.agent.explorations import ExplorationStore, NotDone, plan_context, write_miniapp
-from arp.agent.read_args import stored_portfolios, stored_themes
+from arp.agent.read_args import ReadArgError, stored_portfolios, stored_themes
 from arp.agent.router import JOB_ROUTES, STOPPED, TurnRouting, TurnStore, failed, system_prompt, user_prompt
 from arp.agent.skills import Skill, match_skill, skills
 from arp.api.auth import Principal, current_user
@@ -402,7 +404,7 @@ class NameChoice(BaseModel):
 class AgentTurn(BaseModel):
     turn_id: str
     thread_id: str
-    route: Literal["read", "code", "documents", "plan", "edit", "act"]
+    route: Literal["read", "code", "documents", "plan", "edit", "act", "assignment"]
     capability: str | None
     question: str
     standalone_question: str
@@ -422,6 +424,7 @@ class AgentTurn(BaseModel):
     steps: list[TurnStep] = []  # empty on turns stored before 2026-12-23
     choice: NameChoice | None = None
     proposal: proposals.ChangeProposal | None = None  # an `act` turn: the change ARP prepared
+    assignment: Assignment | None = None  # a finished `assignment` turn: what it was about and who decided on it
 
 
 class LazyLLM:
@@ -638,12 +641,20 @@ def _new_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill | None, 
 
 async def _queue_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill | None, settings: Settings,
                       principal: Principal, turns: TurnStore, context: dict[str, Any]) -> dict:
-    """A `code` or `plan` turn: stored `running`, queued as an `agent_turn` job (`arp worker run` runs it) and answered
+    """A `code`, `plan` or `assignment` turn: stored `running`, queued as an `agent_turn` job (`arp worker run` runs it) and answered
     at once; the client reads the outcome from `GET /api/agent/turns/{id}`."""
+    work = None
+    if routing.route == "assignment":
+        try:
+            work = await run_in_threadpool(resolve_assignment, routing.args or {}, req.question)
+        except ReadArgError as exc:  # which company is meant: asked before anything starts
+            turn = _new_turn(req, routing, skill, failed(str(exc)) | {"choice": exc.choice})
+            await run_in_threadpool(turns.add, turn, principal.user_id, context)
+            return turn
     turn = _new_turn(req, routing, skill, {"status": "running"})
-    await run_in_threadpool(turns.add, turn, principal.user_id, context)
     params = turn_run.job_params(routing.route, turn["turn_id"], routing.standalone_question, principal, settings,
-                                 max_turns=req.max_turns or 1, skill=skill)
+                                 max_turns=req.max_turns or 1, skill=skill, assignment=work and work.model_dump(), trust_floor=req.trust_floor)
+    await run_in_threadpool(turns.add, {**turn, "job": params} if work else turn, principal.user_id, context)
     try:
         await run_in_threadpool(enqueue, turns.dsn, "agent_turn", params)
     except Exception as exc:  # noqa: BLE001 - nothing would ever end the turn, so it ends here
@@ -660,11 +671,11 @@ def _sse(event: str, payload: dict[str, Any]) -> str:
 # what a person reads while a data read runs, where the capability's name does not say it
 _READING = {
     "aggregate_holdings": "holdings", "query_facts": "company values", "query_companies": "company values", "query_operations": "runs and reviews",
-    "query_stewardship": "engagements", "query_voice_ledger": "engagement results", "search_sections": "reports",
+    "query_stewardship": "engagements", "query_voice_ledger": "engagement results", "search_sections": "reports", "read_annual_report": "annual reports", "list_filings": "SEC filings",
     "describe_ontology": "list of stored data", "ontology_context": "list of stored data", "resolve_entities": "company names",
     "valuation_figures": "company values", "value_company": "company value",
 }
-_STAGES = {"act": "Preparing the change…", "code": "Calculating…", "documents": "Searching the reports…", "plan": "Drafting the plan…"}
+_STAGES = {"act": "Preparing the change…", "assignment": "Writing the company analysis…", "code": "Calculating…", "documents": "Searching the reports…", "plan": "Drafting the plan…"}
 
 
 def _stage_label(route: str, capability: str | None) -> str:
@@ -722,7 +733,8 @@ async def _wait_for_job_turn(turn_id: str, turns: TurnStore, user_id: str, route
         await asyncio.sleep(STREAM_POLL_SECONDS)
         ticks += 1
         if ticks % 2 == 0:
-            yield _sse("status", {"stage": "executing", "route": route, "label": label})
+            read = (current.get("steps") or [{}])[-1].get("capability")  # an assignment stores its steps while it runs
+            yield _sse("status", {"stage": "executing", "route": route, "label": _stage_label("read", read) if read else label})
 
 
 @router.post("/turns/stream")
@@ -889,4 +901,5 @@ class TurnExportRequest(BaseModel):
     result: Any = None
     earlier_reads: list[EarlierRead] = []
     records: Annotated[list[CompanyRecord], Field(max_length=MOST_COMPANIES)] = []  # what the Proxy Desk shows about each company
+    assignment: Assignment | None = None
     allow_blocked: bool = False
