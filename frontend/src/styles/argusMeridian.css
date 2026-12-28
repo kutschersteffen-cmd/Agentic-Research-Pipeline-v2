@@ -156,6 +156,7 @@
   text-align: left;
   white-space: nowrap;
 }
+.ag-pd-main table.plain-table th.r { text-align: right; }
 
 .ag-pd-main :is(table.plain-table, table.data-table) td {
   padding: 8px 12px;

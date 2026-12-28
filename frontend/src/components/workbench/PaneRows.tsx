@@ -15,6 +15,9 @@ export function PaneGroup({ title, add, sub = false, children }: { title: string
   );
 }
 
+/** A name shorter than this fits beside a count of four digits. */
+const CUT_FROM = 18;
+
 interface RowProps {
   name: string;
   /** Null while the work has not reached the page: it is shown without a link. */
@@ -33,7 +36,7 @@ export function PaneRow({ name, to, current, count, state, icon = true }: RowPro
   return (
     <li>
       <a href={to} {...(state && stateProps(state))} {...(count != null && { title: undefined })} aria-description={count ? "Waiting for you" : undefined} aria-current={current || undefined}>
-        {icon && <PaneIcon page={name} />}<span className="wb-row-name" title={icon ? undefined : name}>{name}</span>
+        {icon && <PaneIcon page={name} />}<span className="wb-row-name" title={icon || name.length < CUT_FROM ? undefined : name}>{name}</span>
         {count ? <>{" "}<span className="wb-waits">{count.toLocaleString("en-US")}</span></> : null}
       </a>
     </li>

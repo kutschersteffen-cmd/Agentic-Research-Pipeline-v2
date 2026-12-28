@@ -79,3 +79,13 @@ def test_drawing_clears_head_tablet(page, width):  # noqa: F811
     bar, h1 = _box(page.locator(HEAD_BAR)), _box(page.locator(TITLE))
     assert bar and h1 and bar["width"] > 0 and h1["width"] > 0
     assert h1["x"] >= bar["x"]
+
+
+def test_last_row_of_the_left_pane_stays_clear_of_the_phone_bar(page):  # noqa: F811
+    _open(page, "/#/argus/runs", 390, 844)
+    page.locator(".wb-back").first.click()
+    last = page.locator('[role="group"][aria-label="Projects"] li').last
+    last.wait_for()
+    page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
+    row, bar = _box(last), _box(page.locator(".wb-rail"))
+    assert row["y"] + row["height"] <= bar["y"], (row, bar)

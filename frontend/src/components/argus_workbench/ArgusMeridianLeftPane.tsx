@@ -27,6 +27,9 @@ const ALL_EXTRACTIONS: [string, string][] = [
   ["#/argus/desk", "Research Desk"],
 ];
 
+/** With more projects than this, the last row leads to all of them. */
+const PROJECTS_SHOWN = 5;
+
 /** The extraction page a run address stands for. */
 const RUN_PAGES: Record<string, string> = { glasbox: "Progress", review: "Review", run: "Results", "run-review": "Results", inspector: "Inspector" };
 
@@ -46,14 +49,18 @@ export function ArgusMeridianLeftPane({ hash, flowId, inboxCount, extraction, on
   const parts = hash.replace(/^#\/?/, "").split("/");
   const runId = extraction.startsWith("run:") ? extraction.slice(4) : null;
   const here = extractionPage(parts, extraction);
-  const onProject = parts[0] === "argus" && parts[1] === "projects" ? parts[2] ?? PROJECT_IDS[0] : null;
+  const onProject = parts[0] === "argus" && parts[1] === "projects" ? parts[2] ?? "" : null; // "": the list of all projects
   // A run that is not that extraction (a theme run) has no page above: it belongs to Run history, as the Inspector's list of runs does.
   const onRun = parts[0] === "argus" && (parts[1] === "run" || parts[1] === "run-review" || parts[1] === "inspector");
-  const shared = here || onProject ? null : onRun ? "#/argus/runs" : currentHref(hash, ["#/argus", ...ALL_EXTRACTIONS.map(([href]) => href)]);
+  const shared = here || onProject !== null ? null : onRun ? "#/argus/runs" : currentHref(hash, ["#/argus", ...ALL_EXTRACTIONS.map(([href]) => href)]);
 
   const projects = useQuery(projectsQuery).data;
   // The first four show at once; the ones people added come with the list.
   const projectRows = projects ?? PROJECT_IDS.map((id) => ({ project_id: id, name: PROJECT_NAMES[id], open_review: 0 }));
+  // A longer list is cut: the first ones and the open one stay, the rest is one click away on the page of all projects.
+  const cut = projectRows.length > PROJECTS_SHOWN;
+  const inPane = projectRows.filter((p, i) => !cut || i < PROJECTS_SHOWN - 1 || p.project_id === onProject);
+  const waitsElsewhere = projectRows.reduce((n, p) => n + (inPane.includes(p) ? 0 : p.open_review), 0);
   // The same list the extraction's Review page shows, so both say the same number: what waits for a second person is not counted.
   const open = useOpenValues(runId);
   const stateOf = useWorkspaceStates();
@@ -72,7 +79,8 @@ export function ArgusMeridianLeftPane({ hash, flowId, inboxCount, extraction, on
           {ALL_EXTRACTIONS.map(([to, name]) => <PaneRow key={to} name={name} to={to} count={to === "#/argus/review" ? inboxCount : null} current={shared === to && "page"} state={stateOf("argus", to)} />)}
         </PaneGroup>
         <PaneGroup title="Projects" add={{ href: "#/argus/projects/new", label: "New project", current: onProject === "new" }} sub>
-          {projectRows.map((p) => <PaneRow key={p.project_id} name={p.name} to={projectHref(p.project_id)} count={p.open_review} current={onProject === p.project_id && "page"} icon={false} />)}
+          {inPane.map((p) => <PaneRow key={p.project_id} name={p.name} to={projectHref(p.project_id)} count={p.open_review} current={onProject === p.project_id && "page"} icon={false} />)}
+          {cut && <PaneRow name={`All ${projectRows.length} projects`} to="#/argus/projects" count={waitsElsewhere} current={onProject === "" && "page"} icon={false} />}
         </PaneGroup>
       </nav>
     </aside>
