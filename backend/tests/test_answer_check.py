@@ -139,6 +139,14 @@ def test_an_invented_or_borrowed_amount_is_found(text, numbers):
 @pytest.mark.parametrize("text", [
     "SAP earned 3,380 USD million.", "SAP verdiente 3.380 Mio. USD.", "Ford earned 5,879 USD million.",
     "General Motors is above the median of 5,879 USD million.", "The median is 5,879 USD million.",
+    "General Motors is the largest of the 3 companies.", "Ford is second of 3 companies with 5,879 USD million.",
+    "General Motors leads the 3 companies with 6,008 USD million.",
 ])
 def test_the_stored_amount_and_a_median_named_as_one_pass(text):
     assert unsupported(text, EARNED, "q") == []
+
+
+def test_the_number_asked_for_is_not_the_company_on_that_rank():
+    top = [{"rows": [{"rank": i, "company": name, "Net income, USD million": 1000.0 * (20 - i)}
+                     for i, name in enumerate(["Microsoft Corp", "Broadcom Inc", "Nvidia Corp"], 8)]}]
+    assert unsupported("Microsoft leads the top 10 with 12,000 USD million.", top, "Show the top 10") == []

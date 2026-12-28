@@ -75,7 +75,8 @@ def _rows(value: Any, name: str | None = None) -> Iterator[tuple[str | None, dic
 
 
 def _flat(row: dict[str, Any]) -> dict[str, Any]:
-    return {k: v for k, v in row.items() if not isinstance(v, dict | list)}
+    """The record's own figures. Its rank is none: "the largest of the 3 companies" is not about the company on rank 3."""
+    return {k: v for k, v in row.items() if k != "rank" and not isinstance(v, dict | list)}
 
 
 def _quoted(value: Any) -> list[float]:
