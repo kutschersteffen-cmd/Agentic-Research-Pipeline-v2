@@ -190,7 +190,8 @@ def _votes_read(question: str, found: dict[str, str]) -> TurnRouting | None:
     """The votes at the named companies. The read takes the names as typed, so its answer can say where no vote was found."""
     if "summary" in found and not any(re.fullmatch(form, found.get("subject", "")) for form in _REASONS.values()):
         return None  # the answer to a reason is laid out as a summary; any other summary is the model's to write
-    for names in ([found["names"]], _AND.split(found["names"])):  # "Procter & Gamble" is one name
+    each = _AND.split(found["names"])
+    for names in ([found["names"]], each) if len(each) == 2 else (each,):  # "Procter & Gamble" is one name
         if len(names) <= MAX_VOTE_COMPANIES and all(_company(n, question, sure=NameFit.LEADING_WORDS) for n in names):
             # after "vote at" stands a company, so "meta" means one as much as "Meta" does
             args: dict[str, Any] = {"companies": [_as_typed(n, question) for n in names]}
