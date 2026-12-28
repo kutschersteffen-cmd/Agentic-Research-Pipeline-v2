@@ -14,13 +14,15 @@ from arp.core.regions import country_name
 from arp.db import models as m
 from arp.db.postgres_models import SecurityModel
 from arp.db.session import transaction
+from arp.db.table_versions import kept
 from arp.domains.data_hub.semantic.facts import DATAPOINT_TIER
 from arp.domains.data_hub.semantic.resolver import describe_companies
 from arp.platform.semantic.ports import HoldingRow
 from arp.portfolio import aggregation
 from arp.portfolio.climate.metrics import compute_financed_emissions, load_issuer_values
 from arp.schemas.portfolio import NOT_A_COMPANY, Holding, SecurityRef
-from arp.storage.postgres_portfolio_store import portfolio_directories
+from arp.storage.issuer_sectors import IssuerSectorStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, portfolio_directories
 
 
 class _TierFilteredStore:
@@ -37,6 +39,17 @@ class _TierFilteredStore:
 
     def __getattr__(self, name):
         return getattr(self._store, name)
+
+
+@kept
+def _latest_rows(dsn: str) -> dict[str, list[HoldingRow]]:
+    """The latest snapshot of every portfolio. All at once, so that one kept value answers for any choice of portfolios."""
+    source = PortfolioHoldingsSource(dsn, PostgresPortfolioStore(dsn, IssuerSectorStore(dsn)))
+    ids = source.portfolio_ids()
+    rows: dict[str, list[HoldingRow]] = {pid: [] for pid in ids}
+    for row in source.read_holdings(ids, None):
+        rows[row.portfolio_id].append(row)
+    return rows
 
 
 class PortfolioHoldingsSource:
@@ -87,6 +100,12 @@ class PortfolioHoldingsSource:
 
     def holdings(self, portfolio_ids: list[str], as_of: str | None) -> list[HoldingRow]:
         """Each portfolio's latest snapshot on or before `as_of` (latest overall when None)."""
+        if as_of is not None:
+            return self.read_holdings(portfolio_ids, as_of)
+        latest = _latest_rows(self.store.dsn)
+        return [row for pid in portfolio_ids for row in (latest[pid] if pid in latest else self.read_holdings([pid], None))]
+
+    def read_holdings(self, portfolio_ids: list[str], as_of: str | None) -> list[HoldingRow]:
         holdings = self._snapshots(portfolio_ids, as_of)
         securities, companies = portfolio_directories(self.store)
         universe = {s.company_id for s in securities.values() if s.company_id}
