@@ -260,3 +260,36 @@ def test_nothing_is_learned_from_a_company_set_aside(env):
     run_id = _run(env, {ids[2]: [{**_money(8, canonical=8e6), "period_end": "2023-12-31"}]})
     env.store.append_decision_row(run_id, {"item_key": "own0:f1:2023-12-31", "decision": "reject", "decided_at": "2026-12-01T00:00:00+00:00", "user_id": "x"})
     assert _analyse(env)["measured"] is None  # the only finished run read the company set aside, and its review teaches nothing
+
+
+# --- who would have looked at a wrong value --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("params", "reasons", "without_review"), [
+    ({}, [], 1), ({}, ["first_audit_pending"], 1), ({}, ["project_sample"], 0), ({}, ["check:range.max"], 0),
+    ({"project_review": {"sample_pct": 0, "always_review_fields": ["f1"]}}, ["first_audit_pending"], 0)])  # the audit hides the rule
+def test_a_wrong_value_the_review_rules_sent_to_a_person_is_not_without_review(env, params, reasons, without_review):
+    a, b, c = env.project("c1", "c2", "c3", fields=MONEY)
+    _save(env, [_not_in_the_report(a), {**_not_in_the_report(c), "held_out": True}])
+    row = {**WRONG, "route": "review" if reasons else "auto_accept", "route_reasons": reasons}
+    _run(env, {a: [row], c: [row]}, project_rev=store.get_project(PROJECT).rev, **params)
+    result = env.client.post(f"{BASE}/final-check").json()["openings"][0]["result"]
+    assert (result["wrong"], result["sure_wrong"]) == (1, without_review)
+    assert _analyse(env)["measured"]["learning"]["sure_wrong"] == without_review
+
+
+def test_a_refused_value_of_a_company_the_candidate_could_not_read_is_no_gain(env):
+    ids = env.project("c1", "c2", "c3", fields=MONEY)
+    _save(env, [*(_value(i, v) for i in ids for v in AMOUNTS[:2]), *map(_not_in_the_report, ids[1:])])
+    wid = env.start(ids, settings={"parser": "hybrid"})["workbench_id"]
+    _finish(env, wid, {ids[0]: ROWS[:2], ids[1]: [*ROWS[:2], WRONG], ids[2]: [*ROWS[:2], WRONG]}, {ids[0]: ROWS[:2]})
+    gain = env.get(wid)["gain"]
+    assert (gain["verdict"], gain["gained"], gain["lost"]) == ("worse", 0, 4)
+
+
+@pytest.mark.parametrize(("config", "review_only"), [({"max_value": 9e6}, True), ({"max_value": 9e6, "unit_texts": {"m": "million"}}, False)])
+def test_a_wider_check_alone_gets_no_verdict(env, config, review_only):
+    ids = env.project("c1", "c2", "c3", fields=MONEY)
+    _save(env, [_value(i, v) for i in ids for v in AMOUNTS])
+    got = env.get(_dry_run(env, ids, {"rules": {"fields": {"f1": {"check_config": config}}}}, ROWS, ROWS))
+    assert (got["review_only"], got["gain"] is None) == (review_only, review_only)

@@ -141,7 +141,7 @@ class DryRun(BaseModel):
     variants: dict[str, VariantRun]
     rows: list[DryRow] = Field(description="Empty until status is done.")
     gain: Gain | None = Field(default=None, description="Whether the candidate is better or only lucky; null until done, without a checked value and when `review_only`.")
-    review_only: bool = Field(default=False, description="The candidate changes nothing but the review rules, so it cannot read more or fewer values right.")
+    review_only: bool = Field(default=False, description="The candidate changes nothing but the review rules or the limits of a check, so it cannot read more or fewer values right.")
 
 
 def _repo(settings: Settings) -> JsonDocumentRepo:
@@ -385,8 +385,15 @@ def _learned_from(project_id: str, settings: Settings) -> list[CheckedFact]:
 
 
 def review_only(doc: dict) -> bool:
-    """The candidate changes nothing but the review rules: it reads the same, only who looks at the values differs."""
-    return {part for part, change in (doc.get("change") or {}).items() if change} == {"review"}
+    """The candidate changes nothing but the review rules or the limits of a check: it reads the same, only who looks at the
+    values differs."""
+    changes = {part: change for part, change in (doc.get("change") or {}).items() if change}
+    rules = changes.pop("rules", {})
+    if not rules:
+        return set(changes) == {"review"}
+    limits_only = set(rules) == {"fields"} and all(
+        set(field) == {"check_config"} and set(field["check_config"]) <= set(calibration.BOUNDS) for field in rules["fields"].values())
+    return limits_only and set(changes) <= {"review"}
 
 
 def _compared(
@@ -411,9 +418,10 @@ def _compared(
 
     (now, now_wrong, a), (new, new_wrong, b) = measured("A"), measured("B")
     judged = {f.field_id for f in schemas["A"].fields if comparable(f)}
-    facts_a = [f for f in mine if f.field_id in judged and f.company_id in a.records]
+    facts_a = [f for f in mine if f.field_id in judged and f.company_id in a.records and (f.right or f.company_id in b.records)]
     both = [f for f in facts_a if f.company_id in b.records]
-    # A company only the candidate failed to read is a loss, not a company to leave out.
+    # A company only the candidate failed to read is a loss, not a company to leave out. Its refused values are left out: not
+    # reading them is no gain.
     unread = [Finding(cause="value_missed", company_id=f.company_id, field_id=f.field_id, fact_id=f.fact_id, expected=shown(f.value, f.unit))
               for f in facts_a if f.right and f.company_id not in b.records]
     more_wrong = compared(b, schemas["B"], both).total.sure_wrong - compared(a, schemas["A"], both).total.sure_wrong

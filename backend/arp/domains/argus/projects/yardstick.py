@@ -13,6 +13,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from arp.extraction.project_review import NOT_APPLICABLE
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
 
 REL_TOL = 0.005  # a value printed once rounded and once in full is the same value
@@ -114,9 +115,13 @@ def answers_of(row: dict) -> dict[str, str]:
     return dict(q.split("=", 1) for q in row.get("qualifiers") or [] if "=" in q)
 
 
+# Reasons of a stored route that say nothing about the value: a new version sends every row to a person.
+SAYS_NOTHING = {"unreleased_version", "first_audit_pending", NOT_APPLICABLE}
+
+
 def is_sure(row: dict) -> bool:
-    """Both readings agree, the quote holds the value and no check failed: the row needs no person."""
-    return not row.get("review_reasons")
+    """Both readings agree, the quote holds the value, no check failed and no review rule picked it: the row needs no person."""
+    return not row.get("review_reasons") and set(row.get("route_reasons") or []) <= SAYS_NOTHING
 
 
 def shown(value: object, unit: str | None) -> str:

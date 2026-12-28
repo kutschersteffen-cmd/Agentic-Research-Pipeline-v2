@@ -131,7 +131,7 @@ function ReviewResult({ variants: { A, B } }: Pick<DryRun, "variants">) {
     <section aria-labelledby="aprj-wb-gain">
       <h3 id="aprj-wb-gain" className="aprj-sub">What changes in the review?</h3>
       <p>{`Values that go to a person: ${B.counts?.review ?? 0}, now ${A.counts?.review ?? 0}.`}{A.measured && B.measured && ` Wrong values no person would see: ${B.measured.learning.sure_wrong}, now ${A.measured.learning.sure_wrong}.`}</p>
-      <p className="muted">Only the review rules change. They do not make ARP read more values right, so there is no verdict on that.</p>
+      <p className="muted">Only the rules for what goes to a person change. They do not make ARP read more values right, so there is no verdict on that.</p>
     </section>
   );
 }
