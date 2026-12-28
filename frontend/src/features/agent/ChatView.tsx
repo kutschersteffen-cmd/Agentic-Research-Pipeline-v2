@@ -135,7 +135,7 @@ export function Calculation({ exploration: e, turn, canAsk, onCite, onNext, onRe
   if (e.status !== "done") return <Unanswered text={e.status === "timeout" ? "The calculation took too long. Your question is saved." : `${sentence(e.error ?? "The calculation failed")} Your question is saved.`} stopped={false} onRetry={retry} />;
   const figure = figureOf(null, e.result);
   const open = canAccept(e);
-  const file = <ExportMenu turn={calculationFile({ ...turn, narrative: e.narrative, narrative_unverified: e.narrative_unverified, result: e.result as AgentTurn["result"] }, !open)} />;
+  const file = <ExportMenu turn={calculationFile({ ...turn, narrative: e.narrative, narrative_unverified: e.narrative_unverified, result: e.result as AgentTurn["result"] }, e)} />;
   return (
     <>
       <Written text={e.narrative} sources={sourcesOf([], e).length} onCite={(i) => onCite(turn.turn_id, i)} />

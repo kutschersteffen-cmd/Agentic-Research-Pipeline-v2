@@ -28,6 +28,7 @@ _VOTES = {"for": ("For", "Dafür"), "against": ("Against", "Dagegen"), "abstain"
 # What the app itself writes about a plan or a calculation nobody has checked: the page writes it in English.
 _SENTENCES = [(re.compile(f"^{english}$"), german) for english, german in (
     (r"\*\*Not accepted\.\*\* ARP wrote its own code for this result, and nobody has reviewed it\.", "**Nicht angenommen.** ARP hat für dieses Ergebnis eigenen Code geschrieben, und niemand hat es geprüft."),
+    (r"\*\*Not accepted\.\*\* A person discarded this result\.", "**Nicht angenommen.** Eine Person hat dieses Ergebnis verworfen."),
     (r"Nobody has approved this plan yet\.", "Diesen Plan hat noch niemand freigegeben."),
     (r"Approved by (.+)\.", r"Freigegeben von \1."),
     (r"One step\.", "Ein Schritt."),

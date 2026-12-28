@@ -3,22 +3,22 @@
  * - Word, PowerPoint, Excel and PDF downloads via POST /api/agent/turns/export/{fmt}
  * - CSV export for tabular results */
 import { api, API_BASE, fetchFile, saveBlob } from "../api/client";
-import type { AgentTurn } from "../types";
-import { canAccept } from "./agent";
+import type { AgentTurn, Exploration } from "../types";
 import { scanTurnDisclosure } from "./disclosureGuard";
 
 type Row = Record<string, unknown>;
 /** `checked`: false where nobody checked the figures of the text against data, so that a file or a copy does not say so. */
 export type TurnFile = AgentTurn & { checked?: boolean };
 
-/** The result of a calculation as it may leave ARP: until a person accepted it, its first line says so and nothing calls it checked. */
-export const calculationFile = (turn: AgentTurn, accepted: boolean): TurnFile => (accepted ? turn : {
-  ...turn, checked: false,
-  narrative: ["**Not accepted.** ARP wrote its own code for this result, and nobody has reviewed it.", turn.narrative].filter(Boolean).join("\n\n"),
-});
+/** The result of a calculation as it may leave ARP: until a person accepted it, its first line says so and nothing calls it checked.
+ * `calculation` is null when ARP could not read it; then it counts as not accepted. */
+export function calculationFile(turn: AgentTurn, calculation: Exploration | null): TurnFile {
+  if (calculation?.accepted_at) return turn;
+  const why = calculation?.status === "stopped" ? "A person discarded this result." : "ARP wrote its own code for this result, and nobody has reviewed it.";
+  return { ...turn, checked: false, narrative: [`**Not accepted.** ${why}`, turn.narrative].filter(Boolean).join("\n\n") };
+}
 
-/** Whether a person accepted a calculation. When that cannot be read, it counts as not accepted. */
-export const isAccepted = (explorationId: string): Promise<boolean> => api.getExploration(explorationId).then((e) => !canAccept(e), () => false);
+export const readCalculation = (id: string): Promise<Exploration | null> => api.getExploration(id).catch(() => null);
 
 const FORMAT_RE = /\s*\[Output format:\s*([^\]]+)\]\s*$/;
 const MAX_EXPORT_COLS = 8;

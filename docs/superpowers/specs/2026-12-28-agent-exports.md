@@ -48,7 +48,7 @@ No change to the project report, the audit trail or the Theme Lab export. No sch
 | AC-11 | Run History, an `emerging_themes` run is selected | the panel's Run tab is read | it has no file link | unit |
 | AC-12 | an answer whose figures were checked (must not change) | Export, Word | the file still says "Numbers Verified" | unit |
 | AC-13 | a user with the role viewer is signed in | `POST /api/agent/turns/export/docx` on the running API | 200 with the file; without a token 401 | unit |
-| AC-14 | an unaccepted calculation in the side chat | Word, "Copy brief" and "Export CSV" | file and copy start with "Not accepted." and do not say "Numbers Verified"; the CSV is named `not-accepted-…` and has the column `accepted` with "no" | unit |
+| AC-14 | an unaccepted or a discarded calculation in the side chat | Word, "Copy brief" and "Export CSV" | file and copy start with "Not accepted." and do not say "Numbers Verified"; the CSV is named `not-accepted-…` and has the column `accepted` with "no" | unit |
 | AC-15 | the question of an unaccepted calculation, or of a draft plan, is German | Export, Word | "Nicht angenommen." or "Diesen Plan hat noch niemand freigegeben.", with the plan's steps and states in German | unit |
 | AC-16 | a transition plan run whose answer starts with "-" | Excel, Word | the indicator number is a number in Excel; no file has a `'` in front of the answer | unit |
 | AC-17 | an extraction run with an automatically accepted value | Excel, Word | both say "Nobody has looked at a value whose status is empty or auto_accept."; the first sheet of the workbook is "Run" | unit |
