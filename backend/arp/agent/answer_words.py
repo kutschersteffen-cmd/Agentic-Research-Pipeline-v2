@@ -30,7 +30,8 @@ def _german(text: str) -> str:
 
 
 def is_german(payload: dict[str, Any]) -> bool:
-    return language(str(payload.get("question") or "")) == "German"
+    work = payload.get("assignment") or {}  # a second version of an analysis keeps the language of the first question
+    return (work.get("language") or language(str(payload.get("question") or ""))) == "German"
 
 
 def words_of(payload: dict[str, Any]) -> Say:

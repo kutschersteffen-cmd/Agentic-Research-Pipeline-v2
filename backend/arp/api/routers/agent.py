@@ -646,7 +646,7 @@ async def _queue_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill 
     work = None
     if routing.route == "assignment":
         try:
-            work = await run_in_threadpool(resolve_assignment, routing.args or {})
+            work = await run_in_threadpool(resolve_assignment, routing.args or {}, req.question)
         except ReadArgError as exc:  # which company is meant: asked before anything starts
             turn = _new_turn(req, routing, skill, failed(str(exc)) | {"choice": exc.choice})
             await run_in_threadpool(turns.add, turn, principal.user_id, context)

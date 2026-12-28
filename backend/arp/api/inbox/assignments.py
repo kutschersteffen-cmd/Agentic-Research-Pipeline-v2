@@ -86,7 +86,7 @@ def _write_again(ctx: Context, store: TurnStore, turn: dict, remark: str) -> Non
     turn_id = str(uuid.uuid4())
     job = {**turn["job"], "turn_id": turn_id, "assignment": {**turn["job"]["assignment"], "remark": remark}}
     kept = {k: turn[k] for k in ("thread_id", "route", "capability", "standalone_question", "skill")}
-    store.add({**kept, "turn_id": turn_id, "question": f"New version. Remark: {remark}", "reason": "The analysis was sent back.", "status": "running", "job": job},
+    store.add({**kept, "turn_id": turn_id, "question": f"Neue Fassung. Anmerkung: {remark}" if turn["assignment"].get("language") == "German" else f"New version. Remark: {remark}", "reason": "The analysis was sent back.", "status": "running", "job": job},
               turn["asked_by"], turn["context"])  # fmt: skip
     try:
         enqueue(ctx.dsn, "agent_turn", job)

@@ -157,6 +157,15 @@
       "title": "Kind",
       "type": "string"
      },
+     "language": {
+      "default": "English",
+      "enum": [
+       "English",
+       "German"
+      ],
+      "title": "Language",
+      "type": "string"
+     },
      "peer_ids": {
       "default": [],
       "items": {

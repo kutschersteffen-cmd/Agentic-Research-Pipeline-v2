@@ -14,8 +14,10 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from arp.agent import answer_check, vote_answer
+from arp.agent.company_answer import shown_date, shown_number, shown_value
 from arp.agent.read_args import ReadArgError, company_id
 from arp.agent.router import TurnRouting, run_read
+from arp.agent.vote_summary import language
 from arp.compliance.disclosure_guard import scan_disclosure_text
 from arp.core.auth import Principal
 from arp.core.fiscal_year import fiscal_year_of
@@ -30,9 +32,24 @@ MAX_SENTENCES = 5
 FILINGS_SHOWN = 20
 MODEL_TIMEOUT_S = 120
 NOT_WRITTEN = "ARP could not write this section."
+_GERMAN = {
+    "Summary": "Zusammenfassung", "Key figures": "Kennzahlen", "Compared with peers": "Vergleich mit Wettbewerbern", "Why the figures moved": "Warum sich die Zahlen bewegt haben",
+    "Risks the company names": "Risiken, die das Unternehmen nennt", "Since the annual report": "Seit dem Geschäftsbericht", "Our votes and engagements": "Unsere Abstimmungen und Engagements",
+    NOT_WRITTEN: "ARP konnte diesen Abschnitt nicht schreiben.",
+    "Revenue": "Umsatz", "Operating income": "Operatives Ergebnis", "Net income": "Nettoergebnis", "Operating cash flow": "Operativer Cashflow", "Capex": "Investitionen",
+    "Revenue growth": "Umsatzwachstum", "operating margin": "operative Marge", "net margin": "Nettomarge",
+    "ARP holds no figures for this company.": "ARP hat keine Zahlen zu diesem Unternehmen.",
+    "ARP holds no figures for these companies.": "ARP hat keine Zahlen zu diesen Unternehmen.",
+    "ARP holds no value for the newest fiscal year.": "ARP hat keinen Wert für das neueste Geschäftsjahr.",
+    "ARP holds no sector or no revenue for this company, so it has no peers to compare.": "ARP hat keinen Sektor oder keinen Umsatz zu diesem Unternehmen und kann es daher nicht vergleichen.",
+    "ARP holds no list of filings for this company.": "ARP hat keine Liste der Meldungen dieses Unternehmens.",
+    "ARP holds no votes and no engagements for this company.": "ARP hat keine Abstimmungen und keine Engagements zu diesem Unternehmen.",
+    "ARP holds no management discussion for this company.": "ARP hat keinen Lagebericht zu diesem Unternehmen.",
+    "ARP holds no annual report text for this company.": "ARP hat keinen Text des Geschäftsberichts zu diesem Unternehmen.",
+}  # fmt: skip
 SYSTEM = f"""\
 You write one section of a company analysis for an investment analyst. Use only the numbered sources shown; never your memory.
-Return at most {MAX_SENTENCES} short, plain sentences in English. sources: the numbers of the sources each sentence rests on, at least one.
+Return at most {MAX_SENTENCES} short, plain sentences. sources: the numbers of the sources each sentence rests on, at least one.
 Copy every figure exactly as it stands there, with its unit, and compute none. Name the cause the source names. Say what the company
 states as its statement. No recommendation to buy, sell or hold, no price, no forecast of your own."""
 
@@ -44,6 +61,7 @@ class AssignmentRequest(BaseModel):
     company_id: str
     company: str
     peer_ids: list[str] = []  # empty: ARP picks them
+    language: Literal["English", "German"] = "English"
     remark: str | None = None  # why the version before was sent back
 
 
@@ -65,15 +83,16 @@ class AssignmentText(BaseModel):
     sentences: list[SourcedSentence]
 
 
-def resolve(args: dict[str, Any]) -> AssignmentRequest:
-    """The request for the names a person typed; raises ReadArgError when a name is unknown or can mean several."""
+def resolve(args: dict[str, Any], question: str = "") -> AssignmentRequest:
+    """The request for the names a person typed, in the language of the question; raises ReadArgError when a name is unknown or can mean several."""
     typed = str(args.get("company") or "").strip()
     if not typed:
         raise ReadArgError("Name the company to analyse.")
     cid = company_id(typed)
     peers = args.get("peers") or []
     peer_ids = dict.fromkeys(company_id(str(p)) for p in ([peers] if isinstance(peers, str) else peers))
-    return AssignmentRequest(company_id=cid, company=_name(cid), peer_ids=[p for p in peer_ids if p != cid][:MAX_PEERS])
+    return AssignmentRequest(company_id=cid, company=_name(cid), peer_ids=[p for p in peer_ids if p != cid][:MAX_PEERS],
+                             language=language(question))
 
 
 def _name(cid: str) -> str:
@@ -94,6 +113,13 @@ class _Work:
     unverified: list[float] = field(default_factory=list)
     log: list[dict[str, Any]] = field(default_factory=list)  # every read and what was left out, for the audit trail
     left_out: list[dict[str, Any]] = field(default_factory=list)
+
+    @property
+    def german(self) -> bool:
+        return self.request.language == "German"
+
+    def say(self, text: str) -> str:
+        return _GERMAN[text] if self.german else text
 
     async def read(self, capability: str, *, keep: bool = True, **args: Any) -> dict[str, Any] | None:
         """The read's result, None when it failed; `keep` puts it among the turn's sources."""
@@ -130,7 +156,7 @@ async def write(request: AssignmentRequest, llm: LLMClient, who: Principal, *, t
                       ("Since the annual report", await _filings(work, since)), ("Our votes and engagements", await _stewardship(work))]
     summary = await _text(work, "Summary: the points an analyst must know first, the most important one first", [f"{t}\n{b}" for t, b in work.sections],
                           [*(r["result"] for r in work.reads), *({"company": request.company, "text": b} for t, b in work.sections if t != "Compared with peers")])
-    narrative = "\n\n".join(f"## {title}\n{body}" for title, body in [("Summary", summary), *work.sections])
+    narrative = "\n\n".join(f"## {work.say(title)}\n{body}" for title, body in [("Summary", summary), *work.sections])
     work.log += [{"kind": "write", "by": "model"}, {"kind": "check", "left_out": work.left_out}]
     last = work.reads[-1] if work.reads else {"capability": None, "result": None}
     return {"status": "done", "narrative": narrative, "narrative_unverified": work.unverified, "steps": work.steps(),
@@ -140,10 +166,6 @@ async def write(request: AssignmentRequest, llm: LLMClient, who: Principal, *, t
 
 
 # --- figures, written by code --------------------------------------------------------------------------------------
-
-
-def _number(value: float) -> str:
-    return f"{value:,.0f}" if abs(value) >= 1000 or value == int(value) else f"{value:,.2f}"
 
 
 def _row_of(found: dict[str, Any] | None, cid: str) -> dict[str, Any] | None:
@@ -162,26 +184,31 @@ async def _newest(work: _Work) -> tuple[int | None, dict[str, Any] | None]:
 
 async def _key_figures(work: _Work, year: int | None) -> str:
     if year is None:
-        return "ARP holds no figures for this company."
+        return work.say("ARP holds no figures for this company.")
     cid = work.request.company_id
     lines = []
     for metric in KEY_FIGURES:
         found = {y: await work.read("query_companies", keep=y == year, columns=[{"metric": metric}], company_ids=[cid], fiscal_year=y) for y in (year, year - 1, year - 4)}
-        lines.append(_figure_line(metric, cid, [found[y] for y in (year, year - 1, year - 4)]))
+        lines.append(_figure_line(work, metric, [found[y] for y in (year, year - 1, year - 4)]))
     return "\n".join(lines)
 
 
-def _figure_line(metric: str, cid: str, found: list[dict[str, Any] | None]) -> str:
-    now, before, earlier = (_row_of(f, cid) for f in found)
+def _figure_line(work: _Work, metric: str, found: list[dict[str, Any] | None]) -> str:
+    now, before, earlier = (_row_of(f, work.request.company_id) for f in found)
     if now is None:
-        return f"- {metric}: ARP holds no value for the newest fiscal year."
-    key, unit = found[0]["columns"][0]["key"], found[0]["columns"][0]["unit"] or ""
-    line = f"- {metric}: {_number(now[key])} {unit} in the fiscal year to {now['period_end']}"
+        return f"- {work.say(metric)}: {work.say('ARP holds no value for the newest fiscal year.')}"
+    column, german = found[0]["columns"][0], work.german
+    key = column["key"]
+    line = f"- {work.say(metric)}: {shown_value(now, column, german)} {'im Geschäftsjahr bis' if german else 'in the fiscal year to'} {shown_date(now['period_end'], german)}"
     if before and before.get(key) is not None:  # the same key, so the same unit
-        change = f"{(now[key] / before[key] - 1) * 100:+.1f}% on the year before" if before[key] > 0 and now[key] > 0 else "the year before"
-        line += f", {change} ({_number(before[key])})" if change.startswith(("+", "-")) else f", after {_number(before[key])} {change}"
+        was = shown_number(before[key], german)
+        if before[key] > 0 and now[key] > 0:
+            change = f"{(now[key] / before[key] - 1) * 100:+.1f}"
+            line += f", {change.replace('.', ',')} % zum Vorjahr ({was})" if german else f", {change}% on the year before ({was})"
+        else:
+            line += f", nach {was} im Vorjahr" if german else f", after {was} the year before"
     if earlier and earlier.get(key) is not None:
-        line += f"; {_number(earlier[key])} four years before"
+        line += f"; {shown_number(earlier[key], german)} {'vier Jahre zuvor' if german else 'four years before'}"
     return line + "."
 
 
@@ -190,21 +217,28 @@ async def _peers(work: _Work, newest: dict[str, Any] | None) -> str:
     if not ids:
         ids = await _nearest(work, newest)
     if not ids:
-        return "ARP holds no sector or no revenue for this company, so it has no peers to compare."
+        return work.say("ARP holds no sector or no revenue for this company, so it has no peers to compare.")
     found = await work.read("query_companies", columns=list(COMPARED), company_ids=[cid, *ids])
     if found is None or not found["rows"]:
-        return "ARP holds no figures for these companies."
+        return work.say("ARP holds no figures for these companies.")
     lines = []
     for row in found["rows"]:
-        values = [f"{_label(c['key'])} {_number(row[c['key']])}{'%' if c['unit'] == '%' else ' ' + (c['unit'] or '')}".rstrip() for c in found["columns"] if row.get(c["key"]) is not None]
+        values = [f"{_label(work, c['key'])} {shown_value(row, c, work.german)}" for c in found["columns"] if row.get(c["key"]) is not None]
         lines.append(f"- {'**' + row['company'] + '**' if row['company_id'] == cid else row['company']}: {', '.join(values)}")
     missing = found.get("companies_without_value") or []
-    chosen = "" if work.request.peer_ids else f"\nPeers: the companies of the sector {newest['sector']} with the nearest revenue."
-    return "\n".join(lines) + chosen + (f"\nNo value is stored for {', '.join(missing)}." if missing else "")
+    chosen, none = (("Verglichen mit den Unternehmen des Sektors {} mit dem nächsten Umsatz.", "Kein Wert ist gespeichert für {}.") if work.german else
+                    ("Peers: the companies of the sector {} with the nearest revenue.", "No value is stored for {}."))
+    if not work.request.peer_ids:
+        lines.append(chosen.format(newest["sector"]))
+    if missing:
+        lines.append(none.format(", ".join(missing)))
+    return "\n".join(lines)
 
 
-def _label(key: str) -> str:
-    return key.rsplit(",", 1)[0].replace("Operating income / Revenue", "operating margin").replace("Net income / Revenue", "net margin")
+def _label(work: _Work, key: str) -> str:
+    name = key.split(",", 1)[0] if work.german else key.rsplit(",", 1)[0]
+    name = {"Operating income / Revenue": "operating margin", "Net income / Revenue": "net margin"}.get(name, name)
+    return _GERMAN.get(name, name) if work.german else name
 
 
 async def _nearest(work: _Work, newest: dict[str, Any] | None) -> list[str]:
@@ -228,20 +262,24 @@ async def _filings(work: _Work, since: str | None) -> str:
     found = await work.read("list_filings", company_ids=[work.request.company_id], filed_from=start.isoformat(), limit=FILINGS_SHOWN)
     if not found or not found["rows"]:
         held = found and not any("holds no list" in n for n in found["notes"])
-        return f"No filing is listed since {start}." if held else "ARP holds no list of filings for this company."
+        if not held:
+            return work.say("ARP holds no list of filings for this company.")
+        return f"Seit dem {shown_date(str(start), True)} ist keine Meldung gelistet." if work.german else f"No filing is listed since {start}."
     # insiders' trades and other routine forms say nothing about the business
     told = [r for r in found["rows"] if r["kind"] != "other"]
-    lines = [f"- {r['filed_at'][:10]}, {r['form']}{': ' + r['about'] if r['about'] else ''}" for r in told]
-    return "\n".join(lines) or f"No report, event or proxy statement is listed since {start}."
+    lines = [f"- {shown_date(r['filed_at'][:10], work.german)}, {r['form']}{': ' + r['about'] if r['about'] else ''}" for r in told]
+    none = (f"Seit dem {shown_date(str(start), True)} ist kein Bericht, kein Ereignis und keine Einladung zur Hauptversammlung gelistet." if work.german
+            else f"No report, event or proxy statement is listed since {start}.")
+    return "\n".join(lines) or none
 
 
 async def _stewardship(work: _Work) -> str:
     cid = work.request.company_id
     votes = await work.read("query_votes", company_ids=[cid])
     talks = await work.read("query_stewardship", company_ids=[cid])
-    parts = [vote_answer.sentence("How did we vote?", votes)] if votes else []
-    parts += [f"- Engagement on {r['theme']}: {r['status']}" for r in (talks or {"rows": []})["rows"]]
-    return "\n".join(p for p in parts if p) or "ARP holds no votes and no engagements for this company."
+    parts = [vote_answer.sentence("Wie haben wir abgestimmt?" if work.german else "How did we vote?", votes)] if votes else []
+    parts += [f"- Engagement {'zu' if work.german else 'on'} {r['theme']}: {r['status']}" for r in (talks or {"rows": []})["rows"]]
+    return "\n".join(p for p in parts if p) or work.say("ARP holds no votes and no engagements for this company.")
 
 
 # --- texts, written by the model ----------------------------------------------------------------------------------
@@ -258,13 +296,13 @@ async def _moved(work: _Work, has_report: bool) -> str:
     found = await work.read("read_annual_report", company_ids=[work.request.company_id], section="management_discussion",
                             query="revenue operating income increased decreased driven by", limit=10)
     if not found or not found["rows"]:
-        return "ARP holds no management discussion for this company." if has_report else NO_REPORT
+        return work.say("ARP holds no management discussion for this company." if has_report else NO_REPORT)
     return await _text(work, "Why the figures moved: what drove revenue and profit in the year reported", [r["text"] for r in found["rows"]], [found])
 
 
 async def _risks(work: _Work, report: list[dict[str, Any]]) -> str:
     if not report:
-        return NO_REPORT
+        return work.say(NO_REPORT)
     headings = [line for r in report for line in r["text"].split("\n")]
     return await _text(work, "Risks the company names: the ones that weigh most on its business, each in one sentence", headings, [{"rows": report}])
 
@@ -273,7 +311,7 @@ async def _text(work: _Work, task: str, sources: list[str], results: list[Any]) 
     """The section's sentences that hold. The model gets one more try with what was wrong."""
     shown = "\n\n".join(f"[{i}] {text}" for i, text in enumerate(sources, 1))
     remark = f"\n\nThe reviewer sent the last version back with this remark: {work.request.remark}" if work.request.remark else ""
-    prompt = f"Company: {work.request.company}\nSection: {task}{remark}\n\nSources:\n{shown}"
+    prompt = f"Company: {work.request.company}\nSection: {task}\nWrite in {work.request.language}.{remark}\n\nSources:\n{shown}"
     kept: list[str] = []
     wrong: list[tuple[SourcedSentence, list[float]]] = []
     for repair in ("", "\n\nWrite the whole section again. These sentences did not hold, because they name no source shown or a figure no source holds:\n"):
@@ -285,7 +323,7 @@ async def _text(work: _Work, task: str, sources: list[str], results: list[Any]) 
             break
     work.unverified += [n for _, numbers in wrong for n in numbers]
     work.left_out += [{"sentence": s.text, "numbers": numbers} for s, numbers in wrong]
-    return " ".join(kept) or NOT_WRITTEN
+    return " ".join(kept) or work.say(NOT_WRITTEN)
 
 
 async def _asked(llm: LLMClient, prompt: str) -> list[SourcedSentence] | None:

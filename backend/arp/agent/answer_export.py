@@ -14,7 +14,7 @@ from typing import Any
 
 from arp.agent.answer_charts import charts_of, legend, picture
 from arp.agent.answer_records import as_html
-from arp.agent.answer_words import Say, vote_word, words_of
+from arp.agent.answer_words import Say, is_german, vote_word, words_of
 from arp.agent.file_style import font_file, mark_png, number_columns
 from arp.compliance.disclosure_guard import DisclosureScanResult, extract_turn_texts, scan_texts
 from arp.db.strata_dataset import shown_ids
@@ -272,6 +272,8 @@ def approval_line(payload: dict[str, Any]) -> str | None:
     work = payload.get("assignment")
     if not work:
         return None
+    if is_german(payload):
+        return f"Freigegeben von {work['decided_by']} am {work['decided_at'][:10]}." if work["state"] == "approved" else "Entwurf, nicht freigegeben."
     return f"Approved by {work['decided_by']} on {work['decided_at'][:10]}." if work["state"] == "approved" else "Draft, not approved."
 
 

@@ -146,3 +146,29 @@ def test_the_words_that_start_it(monkeypatch, question, company, peers):
     found = known_questions._ANALYSIS.fullmatch(known_questions._plain(question))
     routing = known_questions._assignment(found, question)
     assert (routing.route, routing.args) == ("assignment", {"company": company, "peers": peers})
+
+
+def test_a_german_question_gets_a_german_analysis(monkeypatch):
+    model = Model([("Der Umsatz stieg um 20 Mio.", [1])], [("Die Kupferpreise können fallen.", [1])], [("Der Umsatz stieg auf 100 Mio. USD.", [1])])
+    out, said = write(monkeypatch, Data(), model, language="German")
+    assert list(said) == ["Zusammenfassung", "Kennzahlen", "Vergleich mit Wettbewerbern", "Warum sich die Zahlen bewegt haben", "Risiken, die das Unternehmen nennt",
+                          "Seit dem Geschäftsbericht", "Unsere Abstimmungen und Engagements"]
+    assert said["Kennzahlen"].split("\n")[:2] == ["- Umsatz: 100 Mio. USD im Geschäftsjahr bis 31.12.2025, +25,0 % zum Vorjahr (80).",
+                                                  "- Operatives Ergebnis: ARP hat keinen Wert für das neueste Geschäftsjahr."]
+    assert said["Vergleich mit Wettbewerbern"].endswith("Verglichen mit den Unternehmen des Sektors Materials mit dem nächsten Umsatz.")
+    assert said["Seit dem Geschäftsbericht"] == "- 01.05.2026, 8-K: results"
+    assert said["Zusammenfassung"] == "Der Umsatz stieg auf 100 Mio. USD." and out["narrative_unverified"] == []
+    assert all("Write in German." in p for p in model.prompts)
+
+
+@pytest.mark.parametrize("report, figures", [(False, True), (True, False), (False, False)])
+def test_every_fixed_sentence_has_a_german_one(monkeypatch, report, figures):
+    _, said = write(monkeypatch, Data(report=report, figures=figures), Model(*[RuntimeError("402")] * 3), language="German")
+    assert not any(word in body for body in said.values() for word in ("ARP holds", "ARP could", "Peers", "No "))
+
+
+@pytest.mark.parametrize("question, language", [("Unternehmensanalyse Nucor", "German"), ("Company analysis of Nucor", "English"), ("Company analysis of Nucor in German", "German")])
+def test_the_language_is_that_of_the_question(monkeypatch, question, language):
+    monkeypatch.setattr(assignment, "company_id", lambda name: name)
+    monkeypatch.setattr(assignment, "_name", lambda cid: cid)
+    assert assignment.resolve({"company": "nucor"}, question).language == language

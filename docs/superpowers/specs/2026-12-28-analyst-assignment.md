@@ -17,7 +17,7 @@ or sends it back. The first assignment is the company analysis. Later ones add t
    export, reload and follow-up questions are the ones every answer has; there is no new page and no new store. The words "company analysis of
    <company>", "analyse <company>" and "Unternehmensanalyse <company>", each with an optional "against <peers>" / "gegen <peers>", start it
    without a model call; other wordings go through the router model, which gets the route with `args` `{company, peers}`. An ambiguous or unknown
-   company or peer asks back with the known choice buttons, and nothing is started. The analysis is written in English.
+   company or peer asks back with the known choice buttons, and nothing is started. The analysis, its files and its audit trail are in the language of the question, German or English (owner, 2026-12-28).
 2. **The steps are fixed in code** (`arp/agent/assignment.py`). Code writes the figures; the model writes three short texts.
 
    | # | Section | Reads | Written by |

@@ -17400,6 +17400,12 @@ export interface components {
              */
             kind: "company_analysis";
             /**
+             * Language
+             * @default English
+             * @enum {string}
+             */
+            language: "English" | "German";
+            /**
              * Peer Ids
              * @default []
              */
