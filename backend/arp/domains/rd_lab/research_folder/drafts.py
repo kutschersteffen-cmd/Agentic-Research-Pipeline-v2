@@ -139,7 +139,7 @@ tax_rate effects)/100. free cash flow = operating income - tax + depreciation - 
 9. wacc(t) = wacc_pct + points of working wacc effects. Without wacc_pct it is E + D * (debt - E) with E = risk free + beta * equity \
 premium, debt = (risk free + credit spread) * (1 - tax rate), D = debt share. The discount factor is the running product of 1/(1 + wacc(t)/100), at the end of each year.
 10. Terminal value = (income after tax of the terminal year - reinvestment) / ((terminal wacc - terminal_growth_pct)/100) * discount factor \
-of the last forecast year. reinvestment = income after tax of the terminal year * terminal_growth_pct / return on new capital, which is \
+of the last forecast year. reinvestment = max(income after tax of the terminal year, 0) * terminal_growth_pct / return on new capital, which is \
 terminal_return_on_new_capital_pct or, when null, the terminal wacc. Only when there are effects on capex, add their extras in the terminal year.
 11. enterprise_value = sum of discounted free cash flows of the forecast years + terminal value, without any effect. value_change = the \
 same with all effects at once, minus enterprise_value."""

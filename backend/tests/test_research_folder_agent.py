@@ -9,7 +9,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import httpx
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import settings as examples
 from hypothesis import strategies as st
 from pydantic import ValidationError
@@ -347,6 +347,7 @@ effects = st.lists(
 
 
 @given(effects, st.lists(st.floats(-5, 12), min_size=1, max_size=5), st.floats(-2, 2), st.booleans(), st.none() | st.floats(6, 20))
+@example([_effect("other_cost", "amount", 200.0, 1, None, [0.0])], [0.0], 1.0, False, None)  # a loss after the forecast: its growth sets no cash free
 @examples(max_examples=300, deadline=None)
 def test_a_program_written_from_the_method_text_gives_the_value_of_the_calculator(effects, growth, terminal, built_wacc, new_capital):  # AC-20
     rates = {"capital_cost": {"risk_free_rate_pct": 3, "beta": 1.1, "equity_risk_premium_pct": 5, "credit_spread_pct": 1.5, "debt_share_pct": 30}}
