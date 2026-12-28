@@ -41,8 +41,9 @@ The code is in `arp/domains/rd_lab/research_folder/`: `contents.py` (what a step
   a missing company or an objection stops the folder until the cause is fixed. An approver may overrule an objection with a reason, never a
   result that differs (`POST /{id}/check/overrule`). The decision stays in the folder, goes to a later check and into the report.
 - The API returns the calculation to every reader. The agent passes on the brief and nothing else to the checker.
-- The number check accepts any number that the folder holds, also one written in a note, a quote or a remark. A number from the annual report counts
-  only when a quote holds it. The check does not prove that the sentence around the number is right.
+- The number check covers the report and its limits. It accepts numbers of the question, of a finding's size and quote, of the approved assumptions
+  with their notes, of the calculation and its second result, and of an overruled objection. Numbers of the plan, of `left_out`, of a finding's method,
+  of remarks and of counter-evidence are words of a model that nobody checked. A number from the annual report counts only when a quote holds it. The check does not prove that the sentence around the number is right.
 
 ### The agent
 
@@ -131,4 +132,6 @@ a stand-in for the model, the study search and the SEC. `RF1` to `RF4` stand in 
 | RF2 | A research folder | any order of actions | an old version is never saved over or approved | unit |
 | RF3 | A research folder | any order of actions | the agent runs once at a time and only with something to do; a run that has ended does not change | unit |
 | RF4 | A research folder | a person gives figures | sources and findings keep their state, every later step is empty or outdated | unit |
+| AC-38 | Numbers that stand only in the plan, in what was left out, in a finding's method, in a remark or in counter-evidence | the report, or one of its limits, states them | 422 that names each | unit |
+| AC-39 | A check a person entered through the API | the check and the report are opened | both say who entered it by hand | unit |
 | AC-37 | A folder written through the API up to its sources, which wait for an approval | an approver opens Theme Lab, `Research` in the left pane, then the folder, and approves the sources | the list says "Approve sources"; on the folder page the step Sources is done; both also after a reload | holdout |

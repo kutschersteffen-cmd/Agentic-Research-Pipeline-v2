@@ -2,7 +2,10 @@
 
 An input the filing does not state safely is named in `missing` and never estimated; without all required ones there are no figures.
 Everything that is a judgement (a fallback, a rate from one year, two statements that differ) is said in `notes`.
-Banks and insurers state no current assets, so they come back without figures, which is right: this method does not fit them."""
+Banks and insurers state no current assets, so they come back without figures, which is right: this method does not fit them.
+
+For a research folder these figures count, not the stored ones of `valuation_figures`: the stored ones lack debt and pre-tax income, which
+a company value needs. When they hold both, this module goes."""
 
 from __future__ import annotations
 

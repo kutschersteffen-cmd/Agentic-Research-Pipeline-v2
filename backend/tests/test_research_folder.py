@@ -24,6 +24,7 @@ from arp.domains.data_hub.filing_figures import FilingFigures
 from arp.domains.rd_lab.research_folder import folder as order
 from arp.domains.rd_lab.research_folder.contents import Question
 from arp.domains.rd_lab.research_folder.folder import STEPS, NotNow, ResearchFolder
+from arp.domains.rd_lab.research_folder.rules import numbers_in
 from arp.domains.rd_lab.research_folder.store import ResearchFolderStore
 
 DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
@@ -141,13 +142,37 @@ def test_a_report_may_cite_a_number_from_a_note_but_not_from_an_unquoted_page(ap
     assert refused.status_code == 422 and refused.json()["detail"] == "the report states 71.3, which is not in the folder"
 
 
+@pytest.mark.parametrize(("text", "numbers"), [
+    ("In 2015 and 2019 it rose by .35 (0,4 before)", {2015, 2019, 0.35, 0.4}), ("1,234.5 of 2,412,486 | (380) | 12.5%.", {1234.5, 2412486, 380, 12.5}), ("CO2, Q3 and 1.2.3", set()),
+])
+def test_the_numbers_a_text_states(text, numbers):  # AC-5
+    assert numbers_in(text) == numbers
+
+
+@needs_postgres
+def test_a_report_cites_no_number_that_nobody_checked(api, path):  # AC-38
+    whole = contents()
+    whole["question"]["plan"] = "Read 61.1 studies."
+    whole["findings"]["left_out"] = ["s1-2: the quote does not state 44.4"]
+    whole["findings"]["findings"][0]["method"] = "panel of 71.3 firms"
+    whole["check"] |= {"remarks": ["Perhaps 82.2 %."], "counter_evidence": [{"claim": "Only 93.3 %.", "url": "https://example.org/b"}]}
+    fill(api, path, "check", **whole)
+    text = "61.1, 44.4, 71.3, 82.2 and 93.3, but 90 and 16.75 %."
+    refused = api.put(f"{path}/steps/report", json={"version": 0, "content": {"text": text, "limits": ["Thin."]}})
+    assert refused.status_code == 422 and refused.json()["detail"].count("which is not in the folder") == 5
+    assert not any(f"states {n}," in refused.json()["detail"] for n in ("90", "16.75"))
+
+
 @needs_postgres
 @pytest.mark.parametrize(("step", "change", "message"), [
     ("findings", {"quote": "Cable makers pass on every higher copper price at once."}, "does not stand in study"),
     ("findings", {"size": 80}, "does not state 80"),
+    ("findings", {"size": 9}, "does not state 9"),  # a part of 90 is another number
+    ("findings", {"quote": "Cable makers pass on 90 percent of a higher copper price after a year."}, "does not stand in study"),
     ("findings", {"source_id": "other"}, "no approved source other"),
     ("assumptions", {"source": "a-study"}, "names no finding"),
     ("report", {"text": "The value falls by 21 %."}, "states 21"),
+    ("report", {"limits": ["It could also fall by 55.5 %."]}, "states 55.5"),
 ])  # fmt: skip
 def test_what_the_folder_does_not_prove_is_refused(api, path, step, change, message):  # AC-5, AC-6, AC-8
     wrong = contents()[step]

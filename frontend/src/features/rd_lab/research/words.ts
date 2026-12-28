@@ -85,3 +85,5 @@ export function around(text: string, quote: string, reach = 700): [string, strin
   const end = at + wanted.length;
   return [`${at > reach ? "…" : ""}${flat.slice(Math.max(0, at - reach), at)}`, flat.slice(at, end), `${flat.slice(end, end + reach)}${flat.length > end + reach ? "…" : ""}`];
 }
+/** The agent signs a step as "agent (model)"; anything else is a person. */
+export const byHand = (savedBy: string) => !savedBy.startsWith("agent (");

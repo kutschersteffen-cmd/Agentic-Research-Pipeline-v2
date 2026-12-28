@@ -165,7 +165,9 @@ class ReportDraft(BaseModel):
 REPORT = """You write the report on a research question from a finished folder. Plain English, short sentences, the answer first.
 Then: what the studies measured, which assumptions the numbers rest on, the change in cash flow and value per company with its range, and \
 what the check said, counter-evidence included. Name each objection a person overruled, with the reason. Say for each effect whether it is measured or assumed.
-Every number must stand in the folder; do not calculate new ones and do not round further than one decimal place less than the folder. \
+Every number, also in `limits`, must stand in the question, in a finding's quote or size, in the assumptions and their notes, in the \
+calculation or in an overruled objection. Numbers of the plan, of `left_out`, of a finding's method and of the checker's words are not checked: tell \
+those without the number. Do not calculate new ones and do not round further than one decimal place less than the folder. \
 Never compare with a share price and give no advice to buy or sell."""
 
 

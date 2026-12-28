@@ -20,7 +20,7 @@ from arp.domains.rd_lab.research_folder import watch_run
 from arp.domains.rd_lab.research_folder.export import as_zip
 from arp.domains.rd_lab.research_folder.folder import NotNow, state_of, watch_phase
 from arp.domains.rd_lab.research_folder.watch import Reading, WatchItem, WatchReport, WatchRun, state_of_reading
-from arp.domains.rd_lab.research_folder.watch_agent import WatchTools
+from arp.domains.rd_lab.research_folder.watch_agent import _TABLE_SCALE, NumberDraft, WatchTools, _number_fault, _scales
 from arp.ingestion.edgar import FilingSearch, SecFiling
 from tests.test_research_folder_agent import (  # noqa: F401 - store is a fixture
     ANSWERS,
@@ -300,3 +300,19 @@ async def test_the_export_holds_the_watch(store):  # AC-14  # noqa: F811
     with zipfile.ZipFile(io.BytesIO(as_zip(folder))) as archive:
         watch = json.loads(archive.read(f"{folder.folder_id}/8-watch/watch.json"))
     assert watch["reports"][0]["readings"]["c1-growth"]["quote"] == SALES
+
+
+@pytest.mark.parametrize(("heading", "scale", "fault"), [
+    ("(in thousands, except per share data)", "millions", "the report gives it in thousands"), ("(in thousands, except per share data)", "thousands", None),
+    ("(Dollars in millions)", "thousands", "the report gives it in millions"), ("Tens of millions of people use it.", "thousands", None),
+])
+def test_the_scale_of_a_number_is_the_one_the_report_states(heading, scale, fault):  # AC-18
+    draft = NumberDraft(role="now", label="Revenue", value=2412486, scale=scale, row=SALES)
+    found = _number_fault(draft, TEXT, _scales(_TABLE_SCALE, f"{heading}\n{TEXT}"))
+    assert found is None if fault is None else fault in found
+
+
+def test_a_row_that_names_its_scale_goes_before_the_tables():  # AC-18
+    row = "Total debt was $1.2 billion."
+    draft = NumberDraft(role="debt", label="Debt", value=1.2, scale="billions", row=row)
+    assert _number_fault(draft, row, {"thousands"}) is None

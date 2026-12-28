@@ -30,6 +30,9 @@ CONTENTS: dict[Step, type[BaseModel]] = {
     "question": Question, "sources": Sources, "findings": Findings, "assumptions": Assumptions, "check": Check, "report": Report,
 }  # fmt: skip
 TOLERANCE = 0.005  # of the company value
+WORD_FOR_WORD = 1.01  # above any likeness: only spaces, dashes and quotation marks may differ
+_NUMBER = re.compile(r"(?<![\w.,])(?:\d+(?:[.,]\d+)*|\.\d+)")  # not the 2 of CO2
+_THOUSANDS = re.compile(r"[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?")
 T = TypeVar("T", bound=BaseModel)
 
 
@@ -94,19 +97,21 @@ def unproven(findings: list[Finding], sources: Sources) -> list[str]:
     for finding in findings:
         if finding.source_id not in texts:
             faults.append(f"{finding.id}: there is no approved source {finding.source_id}")
-        elif not is_grounded(finding.quote, texts[finding.source_id]):
+        elif not is_grounded(finding.quote, texts[finding.source_id], WORD_FOR_WORD):
             faults.append(f"{finding.id}: the quote does not stand in {finding.source_id}")
-        elif not _size_is_quoted(finding):
+        elif finding.size is not None and abs(finding.size) not in numbers_in(finding.quote):
             faults.append(f"{finding.id}: the quote does not state {finding.size:g}")
     return faults
 
 
-def _size_is_quoted(finding: Finding) -> bool:
-    if finding.size is None:
-        return True
-    written = f"{abs(finding.size):g}"
-    quote = finding.quote.replace(",", ".")
-    return written in quote or (written.startswith("0.") and written[1:] in quote)  # studies often write .35
+def numbers_in(text: str) -> set[float]:
+    """The numbers a text states, without their sign: "1,234.5" is 1234.5, "0,35" and ".35" are 0.35."""
+    found = set()
+    for written in _NUMBER.findall(text):
+        plain = written.replace(",", "") if _THOUSANDS.fullmatch(written) else written.replace(",", ".")
+        if plain.count(".") <= 1:  # 1.2.3 is no number
+            found.add(float(plain))
+    return found
 
 
 def _wrong_cases(content: Assumptions, question: Question, findings: Findings) -> list[str]:
@@ -143,18 +148,29 @@ def _differences(check: Check, calculation: Calculation) -> list[str]:
 
 
 def held_by(folder: ResearchFolder) -> dict[str, Any]:
-    """What the report may rest on: every step but the texts of the studies, with the objections a person overruled."""
+    """What the writer of the report reads: every step but the texts of the studies, with the objections a person overruled."""
     held: dict[str, Any] = {step: record.content for step, record in folder.steps.items() if step not in ("report", "sources")}
     return held | {"overruled_objections": [o.model_dump(mode="json", include={"objection", "reason"}) for o in folder.steps["check"].overruled]}
 
 
+def _citable(folder: ResearchFolder) -> dict[str, Any]:
+    """Where a number of the report may come from: what code calculated or compared with a source, and what a person approved. The
+    plan, a finding's method, what was left out and the checker's words are a model's text that nobody checked."""
+    question, findings = read(folder, "question", Question), read(folder, "findings", Findings).findings
+    return {"question": question.model_dump(mode="json", include={"question", "companies", "figures"}),
+            "findings": [{"size": f.size, "quote": f.quote} for f in findings],
+            "assumptions": folder.steps["assumptions"].content, "calculation": folder.steps["calculation"].content,
+            "check": folder.steps["check"].content["companies"],
+            "overruled": [o.model_dump(mode="json", include={"objection", "reason"}) for o in folder.steps["check"].overruled]}
+
+
 def _unknown_numbers(report: Report, folder: ResearchFolder) -> list[str]:
-    held = held_by(folder)
+    held = _citable(folder)
     texts = "\n".join(_texts(held))
     texts += re.sub(r" (million|billion)\b", "", texts)  # a report may write "$36.7m" for "$36.7 million"
     written = unverified_numbers(texts, None)  # against nothing: every number the texts state
     return [f"the report states {n:g}, which is not in the folder"
-            for n in unverified_numbers(report.text, [held, _unsigned(held), _unsigned(written)])]
+            for n in unverified_numbers("\n".join([report.text, *report.limits]), [held, _unsigned(held), _unsigned(written)])]
 
 
 def _texts(value: Any, key: str = "") -> list[str]:

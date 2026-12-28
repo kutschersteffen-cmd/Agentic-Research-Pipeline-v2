@@ -11,7 +11,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from arp.agent.narrative_check import unverified_numbers
-from arp.domains.rd_lab.research_folder import drafts
+from arp.domains.rd_lab.research_folder import drafts, rules
 from arp.domains.rd_lab.research_folder.filing import passages
 from arp.domains.rd_lab.research_folder.watch import (
     NUMBERS_OF,
@@ -32,7 +32,8 @@ _MOST_CHARS = 60_000
 _WORDS = ["revenue", "net sales", "effective tax", "total debt", "long-term debt", "borrowings", "cash and cash equivalents", "acqui", "divest",
           "volume", "pricing", "guidance", "subsequent event"]  # fmt: skip
 _TO_MILLIONS = {"ones": 1e-6, "thousands": 1e-3, "millions": 1, "billions": 1e3}
-_NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?|\.\d+")
+_ROW_SCALE = re.compile(r"\b(thousand|million|billion)s?\b", re.I)
+_TABLE_SCALE = re.compile(r"(?:\bin|\()\s*(?:U\.\s?S\.\s*)?(?:dollars\s*)?(thousand|million|billion)s\b", re.I)  # "(in thousands, except per share data)"
 
 
 class NumberDraft(BaseModel):
@@ -85,9 +86,10 @@ class WatchTools:
 
 
 async def read_report(report: WatchReport, items: list[WatchItem], words: list[str], tools: WatchTools) -> ReadReport:
-    read = passages(await tools.text(report.url), [*_WORDS, *words], _MOST_CHARS)
+    whole = await tools.text(report.url)
+    read, scales = passages(whole, [*_WORDS, *words], _MOST_CHARS), _scales(_TABLE_SCALE, whole)
     mine = {i.id: i for i in items if i.company == report.company}
-    prompt = f"{report.company}, {report.form} for the period to {report.period_end}\n\nAssumptions:\n{_listed(mine)}\n\n{drafts.filing_block(report.form, read)}"
+    prompt = f"{report.company}, {report.form} for the period to {report.period_end}\nScale of its tables: {', '.join(sorted(scales)) or 'not stated'}\n\nAssumptions:\n{_listed(mine)}\n\n{drafts.filing_block(report.form, read)}"
     kept: dict[str, Reading] = {}
     faults: dict[str, str] = {}
     for _ in range(ATTEMPTS):
@@ -95,7 +97,7 @@ async def read_report(report: WatchReport, items: list[WatchItem], words: list[s
             system=READ, prompt=drafts.with_faults(prompt, _told(faults)), output_model=ReadingsDraft, max_tokens=8192)
         given = {r.item: r for r in answer.readings}
         for key in [k for k in mine if k not in kept]:
-            fault = _fault(mine[key], given[key], read) if key in given else "no reading was given"
+            fault = _fault(mine[key], given[key], read, scales) if key in given else "no reading was given"
             if fault:
                 faults[key] = fault
             else:
@@ -115,17 +117,30 @@ def _told(faults: dict[str, str]) -> str:
     return "; ".join(f"{key}: {fault}" for key, fault in faults.items())
 
 
-def _fault(item: WatchItem, draft: ReadingDraft, text: str) -> str | None:
+def _scales(pattern: re.Pattern[str], text: str) -> set[str]:
+    return {f"{word.lower()}s" for word in pattern.findall(text)}
+
+
+def _number_fault(number: NumberDraft, text: str, scales: set[str]) -> str | None:
+    if not is_grounded(number.row, text):
+        return f"this row does not stand in the report: '{number.row[:80]}'"
+    if abs(number.value) not in rules.numbers_in(number.row):
+        return f"the row of '{number.label}' does not state {number.value:g}"
+    if (number.scale == "percent") != (number.role == "rate"):
+        return f"'{number.label}' has the wrong scale"
+    stated = _scales(_ROW_SCALE, number.row) or scales
+    if number.role != "rate" and stated and number.scale not in stated:
+        return f"'{number.label}' has the wrong scale: the report gives it in {' or '.join(sorted(stated))}"
+    return None
+
+
+def _fault(item: WatchItem, draft: ReadingDraft, text: str, scales: set[str]) -> str | None:
     says_something = bool(draft.numbers) or draft.announced or (item.kind == "judged" and draft.verdict != "silent")
     if says_something and not is_grounded(draft.quote, text):
         return "the quote does not stand in the report"
     for number in draft.numbers:
-        if not is_grounded(number.row, text):
-            return f"this row does not stand in the report: '{number.row[:80]}'"
-        if abs(number.value) not in {float(n.replace(",", "")) for n in _NUMBER.findall(number.row)}:
-            return f"the row of '{number.label}' does not state {number.value:g}"
-        if (number.scale == "percent") != (number.role == "rate"):
-            return f"'{number.label}' has the wrong scale"
+        if fault := _number_fault(number, text, scales):
+            return fault
     if draft.numbers and set(NUMBERS_OF[item.kind]) != {n.role for n in draft.numbers}:
         return f"it takes these numbers: {', '.join(NUMBERS_OF[item.kind]) or 'none'}"
     stated = f"{text}\n{item.assumed}"
