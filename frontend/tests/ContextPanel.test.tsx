@@ -118,6 +118,20 @@ describe("the keys in the palette's footer (AC-40, spec research-workbench slice
   });
 });
 
+describe("the search of the whole app stands in the left pane of Agent ARP", () => {
+  it("opens on a phone through Chats and search", async () => {
+    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: query === "(max-width: 759px)", media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    Element.prototype.scrollTo = vi.fn();
+    vi.spyOn(api, "listTurnThreads").mockResolvedValue([]);
+    vi.stubGlobal("fetch", vi.fn(async () => json([]))); // no chats, plans or documents yet
+    mount("/agent");
+    fireEvent.click(await screen.findByRole("button", { name: "Chats and search" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Search/ }));
+    expect(await waitFor(() => document.querySelector(".palette-keys"))).not.toBeNull();
+  });
+});
+
 describe("the panel over the page, below 1280 px (AC-13)", () => {
   it("offers the chat on every page once the person opens the panel with its switch, so no keyboard is needed", async () => {
     mount("/inbox");
