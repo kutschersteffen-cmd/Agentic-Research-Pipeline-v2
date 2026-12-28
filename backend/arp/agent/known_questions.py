@@ -11,6 +11,7 @@ from typing import Any
 
 from arp.agent.read_args import ReadArgError, company_id
 from arp.agent.router import TurnRouting
+from arp.agent.vote_summary import without_language
 from arp.core.company_names import NameFit, alias_isin, fit, is_ordinary, words
 from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import MetricDef, merge_catalog, provider_figures
@@ -165,7 +166,7 @@ def _read(question: str, capability: str, args: dict[str, Any]) -> TurnRouting:
 
 def route(question: str, portfolios: Sequence[tuple[str, str]]) -> TurnRouting | None:
     """The read that answers `question`, None when it is not one of the known forms."""
-    text = _plain(question)
+    text = _plain(without_language(question))
     if len(text) > 200:
         return None
     source = registry.get("MetricSource")

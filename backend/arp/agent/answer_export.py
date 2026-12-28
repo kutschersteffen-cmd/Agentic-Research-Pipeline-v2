@@ -4,12 +4,15 @@ Pure functions turn a turn's payload into figures, tables and display strings; `
 that reads the database. The file builders (`export_docx`, `answer_files`, the PDF page below) only lay these out."""
 from __future__ import annotations
 
+import base64
 import html
 import re
 import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+from arp.agent.answer_charts import charts_of, legend, picture
+from arp.agent.answer_words import Say, vote_word, words_of
 from arp.compliance.disclosure_guard import DisclosureScanResult, extract_turn_texts, scan_texts
 from arp.db.strata_dataset import shown_ids
 
@@ -27,6 +30,9 @@ _TABLE_RULE_RE = re.compile(r"^\|[\s|:-]+\|?$")  # the `|---|---|` line under a 
 _MIDNIGHT_RE = re.compile(r"^(\d{4}-\d\d-\d\d)T00:00:00(?:\.0+)?(?:Z|[+-]00:00)?$")  # a stored date, not a time of day
 _ASKED_FOR_RE = re.compile(r"^(?:please\s+|bitte\s+)?(?:write|create|draft|erstelle|schreibe)\s+(?:me\s+|mir\s+)?(?:an|eine)\s+(?=executive summary)", re.I)
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")  # not allowed in Word or PowerPoint XML
+
+
+VOTES_TITLE = "Votes naming this reason"
 
 
 class DisclosureBlockedError(ValueError):
@@ -91,7 +97,8 @@ def clean_question(payload: dict[str, Any]) -> tuple[str, str | None]:
     """The question without its `[Output format: …]` tail, and that format label."""
     raw = xml_safe(str(payload.get("question") or "ARP Research Brief")).strip()
     match = _FORMAT_RE.search(raw)
-    return (_ASKED_FOR_RE.sub("", _FORMAT_RE.sub("", raw).strip()) or raw), (match.group(1).strip() if match else None)
+    asked = _ASKED_FOR_RE.sub("", _FORMAT_RE.sub("", raw).strip()) or raw
+    return asked.replace("executive summary", "Executive summary", 1) if asked.startswith("executive summary") else asked, (match.group(1).strip() if match else None)
 
 
 def today() -> str:
@@ -138,8 +145,7 @@ def _list_tables(result: Any) -> list[tuple[str, list[dict]]]:
         return [("Companies", [{"company": r.get("company"), **{k: r.get(k) for k in keys}, "fiscal_year_to": r.get("period_end")}
                                for r in result["rows"]])]
     if isinstance(result, dict):
-        titles = {"rows": "Votes naming this reason"} if vote_reason(result) else {}
-        return [(titles.get(k) or pretty(k), v) for k, v in result.items() if rows_of(v)]
+        return [(VOTES_TITLE if k == "rows" and vote_reason(result) else pretty(k), v) for k, v in result.items() if rows_of(v)]
     return []
 
 
@@ -189,14 +195,19 @@ def answer_tables(result: Any, names: dict[str, str]) -> list[tuple[str, list[di
     return out
 
 
-def paper_tables(result: Any, names: dict[str, str]) -> list[tuple[str, list[dict]]]:
+def paper_tables(result: Any, names: dict[str, str], say: Say = str) -> list[tuple[str, list[dict]]]:
     """`answer_tables` for Word and PDF. The votes that name a reason are all against management, so who, when and how is
     enough there, company by company; Excel has every column."""
-    tables = answer_tables(result, names)
-    if not vote_reason(result):
-        return tables
-    short = [(title, [{c: row.get(c) for c in ("meeting_date", "issuer_name", "description", "vote")} for row in rows]) for title, rows in tables]
-    return [(title, sorted(rows, key=lambda row: (str(row["issuer_name"]), str(row["meeting_date"])))) for title, rows in short]
+    if vote_reason(result):
+        return [(say(VOTES_TITLE), vote_rows(result, ("meeting_date", "issuer_name", "description", "vote"), say))]
+    return [(say(title), rows) for title, rows in answer_tables(result, names)]
+
+
+def vote_rows(result: dict[str, Any], columns: tuple[str, ...], say: Say) -> list[dict]:
+    """The votes that name a reason, company by company, with their votes in words."""
+    german = say("Vote") != "Vote"
+    rows = sorted(result.get("rows") or [], key=lambda row: (str(row.get("issuer_name")), str(row.get("meeting_date"))))
+    return [{c: vote_word(row.get(c), german) if c in ("vote", "management_recommendation") else row.get(c) for c in columns} for row in rows]
 
 
 def _company_name(names: dict[str, str], col: str, value: Any) -> Any:
@@ -294,10 +305,10 @@ def plain_lines(text: str) -> list[str]:
 
 
 def badges(payload: dict[str, Any]) -> list[str]:
-    out = []
+    out, say = [], words_of(payload)
     if payload.get("narrative"):
         unverified = payload.get("narrative_unverified") or []
-        out.append("Numbers Verified" if not unverified else f"Check Figures: {', '.join(str(x) for x in unverified)}")
+        out.append(say("Numbers Verified") if not unverified else f"{say('Check Figures')}: {', '.join(str(x) for x in unverified)}")
     result = payload.get("result")
     if isinstance(result, dict) and result.get("audience") == "external":
         out.append("External-Safe (audience=external)")
@@ -305,11 +316,12 @@ def badges(payload: dict[str, Any]) -> list[str]:
 
 
 def footer_lines(payload: dict[str, Any], scan: DisclosureScanResult | None = None) -> list[str]:
-    meta = [f"Route: {payload.get('route') or 'read'}"]
+    say = words_of(payload)
+    meta = [f"{say('Route')}: {payload.get('route') or 'read'}"]
     if payload.get("capability"):
-        meta.append(f"Capability: {payload['capability']}")
+        meta.append(f"{say('Capability')}: {payload['capability']}")
     if payload.get("reason"):
-        meta.append(f"Reason: {payload['reason']}")
+        meta.append(f"{say('Reason')}: {say(payload['reason'])}")
     lines = [" · ".join(meta)]
     result = payload.get("result")
     if isinstance(result, dict):
@@ -342,6 +354,7 @@ table.data { border-collapse: collapse; width: 100%; font-size: 8.5pt; margin: 4
 table.data th { background: #0f2b46; color: #fff; text-align: left; padding: 3pt 5pt; }
 table.data td { padding: 3pt 5pt; border-bottom: 1px solid #e2e8f0; }
 table.data tr:nth-child(even) td { background: #f8fafc; }
+img.chart { width: 100%; }
 .note, .foot { color: #475569; font-size: 8pt; margin: 2pt 0; }
 .note { font-style: italic; font-size: 8.5pt; }
 code { font-family: Consolas, monospace; }
@@ -365,7 +378,14 @@ def _cells_html(rows: list[list[str]]) -> str:
     return f'<table class="data"><tr>{head}</tr>{"".join(f"<tr>{row}</tr>" for row in body)}</table>'
 
 
-def _markdown_html(text: str) -> str:
+def _chart_html(chart: dict[str, Any]) -> str:
+    if (png := picture(chart)) is None:
+        return ""
+    names = " &nbsp; ".join(f'<span style="color:{color}">■</span> {html.escape(name)}' for name, color in legend(chart))
+    return f'<img class="chart" src="data:image/png;base64,{base64.b64encode(png).decode()}"><p class="note">{names}</p>'
+
+
+def _markdown_html(text: str, charts: dict[str, dict[str, Any]] | None = None) -> str:
     out, in_list = [], False
     for line in markdown_tables(text):
         if isinstance(line, list):
@@ -379,6 +399,8 @@ def _markdown_html(text: str) -> str:
             in_list = False
         if heading:
             out.append(f"<h2>{_inline_html(heading.group(1))}</h2>")
+            if chart := (charts or {}).get(heading.group(1)):
+                out.append(_chart_html(chart))
         elif bullet:
             out.append("" if in_list else "<ul>")
             out.append(f"<li>{_inline_html(bullet.group(1))}</li>")
@@ -388,28 +410,32 @@ def _markdown_html(text: str) -> str:
     return "".join(out) + ("</ul>" if in_list else "")
 
 
-def _figures_html(figures: list[tuple[str, str, Any]]) -> str:
-    cells = "".join(f'<td><div class="label">{html.escape(label)}</div></td>' for _, label, _ in figures)
+def _figures_html(figures: list[tuple[str, str, Any]], say: Say) -> str:
+    cells = "".join(f'<td><div class="label">{html.escape(say(label))}</div></td>' for _, label, _ in figures)
     values = "".join(f'<td class="value">{html.escape(format_value(key, v))}</td>' for key, _, v in figures)
     return f'<table class="figures"><tr>{cells}</tr><tr>{values}</tr></table>'
 
 
-def _table_html(title: str, rows: list[dict]) -> str:
+def shown_of(n: int, total: int, say: Say) -> str:
+    return say("Showing first {n} of {all} rows.").format(n=n, all=total)
+
+
+def _table_html(title: str, rows: list[dict], say: Say) -> str:
     cols = list(rows[0])[:MAX_COLS]
-    head = "".join(f"<th>{html.escape(pretty(c))}</th>" for c in cols)
+    head = "".join(f"<th>{html.escape(say(pretty(c)))}</th>" for c in cols)
     body = "".join(
         "<tr>" + "".join(f"<td>{html.escape(format_value(c, row.get(c)))}</td>" for c in cols) + "</tr>"
         for row in rows[:MAX_ROWS]
     )
-    note = f'<p class="note">Showing first {MAX_ROWS} of {len(rows)} rows.</p>' if len(rows) > MAX_ROWS else ""
+    note = f'<p class="note">{shown_of(MAX_ROWS, len(rows), say)}</p>' if len(rows) > MAX_ROWS else ""
     return f'<h2>{html.escape(title)}</h2><table class="data"><tr>{head}</tr>{body}</table>{note}'
 
 
 def answer_html(payload: dict[str, Any], names: dict[str, str], scan: DisclosureScanResult | None = None) -> str:
     """The PDF page: what the Word file holds (title, date, figures, narrative, tables, footer), as one HTML document."""
     question, fmt_label = clean_question(payload)
-    result = payload.get("result")
-    eyebrow = ["ARP v2 Research & Stewardship Brief", today()] + ([fmt_label] if fmt_label else [])
+    result, say = payload.get("result"), words_of(payload)
+    eyebrow = [say("ARP v2 Research & Stewardship Brief"), today()] + ([fmt_label] if fmt_label else [])
     if payload.get("skill"):
         eyebrow.append(f"Skill: {payload['skill']}")
     figures = answer_figures(result)
@@ -421,8 +447,8 @@ def answer_html(payload: dict[str, Any], names: dict[str, str], scan: Disclosure
         parts.append(f'<p class="badges">{html.escape("  |  ".join(badges(payload)))}</p>')
     parts.append("<hr>")
     if figures:
-        parts.append(_figures_html(figures))
-    parts.append(_markdown_html(narrative_text(payload)))
-    parts += [_table_html(title, rows) for title, rows in paper_tables(result, names)[:MAX_TABLES]]
+        parts.append(_figures_html(figures, say))
+    parts.append(_markdown_html(narrative_text(payload), charts_of(result)))
+    parts += [_table_html(title, rows, say) for title, rows in paper_tables(result, names, say)[:MAX_TABLES]]
     parts.append("<hr>" + "".join(f'<p class="foot">{html.escape(line)}</p>' for line in footer_lines(payload, scan)))
     return f"<!doctype html><html><head><meta charset=\"utf-8\"><style>{_CSS}</style></head><body>{''.join(parts)}</body></html>"

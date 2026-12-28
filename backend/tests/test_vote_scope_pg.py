@@ -232,7 +232,29 @@ def test_directors_are_named_by_the_years_they_share_and_the_years_are_compared(
     text = "\n".join(_reason({"reason": {"reason": "independence", "subjects": ["elections"], **count, "without_published_reason": 0, "guidelines": [],
                                          "by_year": {"2024": {**count, "with_published_reason": 0}, "2025": count, "2026": count}, "companies": [company]}}, german=False))
     assert "- **Acme** (combined chair and CEO 2): 2025 and 2026: A Ant; 2025: B Bee" in text
-    assert text.endswith("## Trend\n2025: 2 of 3; 2026: 2 of 3 votes against with a stored reason.")  # 2024 has no reasons to count
+    assert text.endswith("| 2025 | 3 of 4 | 3 | 2 |\n| 2026 | 3 of 4 | 3 | 2 |") and "| 2024 |" not in text  # 2024 has no reasons to count
+
+
+def test_the_report_has_the_charts_in_the_language_of_the_question():
+    from arp.agent.vote_answer import report
+
+    count = {"votes": 4, "against_management": 3, "with_published_reason": 3, "items": 2}
+    companies = [{"company": c, **count, "parts": {}, "candidates": {}} for c in ("Acme", "Bee")]
+    result = {"summary": {"reason": {"reason": "independence", "subjects": ["elections"], **count, "by_year": {"2025": count}, "companies": companies}}}
+    assert report("Wie haben wir bei Acme und Bee zur Unabhängigkeit abgestimmt?", result) == {"language": "de", "charts": [
+        {"heading": "Vergleich", "kind": "bar", "columns": ["Unternehmen", "Gegen das Management", "Stimmen", "Davon begründet", "Mangelnde Unabhängigkeit"],
+         "rows": [["Acme", 3, 4, 3, 2], ["Bee", 3, 4, 3, 2]], "plotted": [3, 4]}]}  # one year is no trend
+    assert report("How did we vote at Acme and Bee on independence?", result)["charts"][0]["heading"] == "Comparison"
+    assert report("How did we vote at Acme?", {"summary": {"reason": None}}) is None
+
+
+@pytest.mark.parametrize(("question", "language"), [
+    ("Executive Summary zur Unabhängigkeit der Boards in English", "English"), ("How did we vote at Apple on independence, auf Deutsch?", "German"),
+    ("Largest holdings in German companies", "English"), ("Zeige Stimmen bei Apple", "German"), ("Our votes at Apple", "English")])
+def test_the_answer_has_the_language_asked_for_or_of_the_question(question, language):
+    from arp.agent import vote_summary
+
+    assert vote_summary.language(question) == language
 
 
 def test_every_rule_the_answer_may_quote_has_a_german_text():

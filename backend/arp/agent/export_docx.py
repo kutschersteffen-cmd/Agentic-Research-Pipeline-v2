@@ -14,6 +14,7 @@ from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
 from docx.shared import Inches, Pt, RGBColor
 
+from arp.agent.answer_charts import charts_of, legend, picture
 from arp.agent.answer_export import (
     MAX_COLS,
     MAX_ROWS,
@@ -30,8 +31,10 @@ from arp.agent.answer_export import (
     narrative_text,
     paper_tables,
     pretty,
+    shown_of,
     today,
 )
+from arp.agent.answer_words import Say, words_of
 from arp.compliance.disclosure_guard import DisclosureScanResult
 
 __all__ = ["DisclosureBlockedError", "render_turn_docx"]
@@ -93,7 +96,24 @@ def _add_cells(doc: Document, rows: list[list[str]]) -> None:
             run.font.color.rgb = _INK if i else RGBColor(0xFF, 0xFF, 0xFF)
 
 
-def _add_markdown_body(doc: Document, text: str) -> None:
+def _add_chart(doc: Document, chart: dict[str, Any]) -> None:
+    if (png := picture(chart)) is None:
+        return
+    place = doc.add_paragraph()
+    place.paragraph_format.space_after = Pt(2)
+    place.paragraph_format.keep_with_next = True
+    place.add_run().add_picture(io.BytesIO(png), width=Inches(6.9))
+    names = doc.add_paragraph()
+    names.paragraph_format.space_after = Pt(6)
+    names.paragraph_format.keep_with_next = True
+    for name, color in legend(chart):
+        for text, rgb in (("■ ", RGBColor.from_string(color.lstrip("#").upper())), (f"{name}    ", _SLATE)):
+            run = names.add_run(text)
+            run.font.size = Pt(8.5)
+            run.font.color.rgb = rgb
+
+
+def _add_markdown_body(doc: Document, text: str, charts: dict[str, dict[str, Any]]) -> None:
     for line in markdown_tables(text):
         if isinstance(line, list):
             _add_cells(doc, line)
@@ -108,6 +128,8 @@ def _add_markdown_body(doc: Document, text: str) -> None:
             run.bold = True
             run.font.size = Pt(12)
             run.font.color.rgb = _NAVY
+            if chart := charts.get(heading.group(1)):
+                _add_chart(doc, chart)
             continue
         bullet = re.match(r"^(?:[-*]|\d+\.)\s+(.+)$", line)
         if bullet:
@@ -139,7 +161,7 @@ def _add_kpi_strip(doc: Document, kpis: list[tuple[str, str]]) -> None:
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 
-def _add_data_table(doc: Document, title: str, rows: list[dict[str, Any]]) -> None:
+def _add_data_table(doc: Document, title: str, rows: list[dict[str, Any]], say: Say) -> None:
     heading = doc.add_paragraph()
     heading.paragraph_format.space_before = Pt(8)
     heading.paragraph_format.space_after = Pt(3)
@@ -149,10 +171,10 @@ def _add_data_table(doc: Document, title: str, rows: list[dict[str, Any]]) -> No
     rh.font.size = Pt(10.5)
     rh.font.color.rgb = _NAVY
     cols = list(rows[0].keys())[:MAX_COLS]
-    _add_cells(doc, [[pretty(c) for c in cols], *([format_value(c, row.get(c)) for c in cols] for row in rows[:MAX_ROWS])])
+    _add_cells(doc, [[say(pretty(c)) for c in cols], *([format_value(c, row.get(c)) for c in cols] for row in rows[:MAX_ROWS])])
     if len(rows) > MAX_ROWS:
         p = doc.add_paragraph()
-        r = p.add_run(f"Showing first {MAX_ROWS} of {len(rows)} rows.")
+        r = p.add_run(shown_of(MAX_ROWS, len(rows), say))
         r.italic = True
         r.font.size = Pt(8.5)
         r.font.color.rgb = _SLATE
@@ -186,9 +208,9 @@ def _add_footer(doc: Document, payload: dict[str, Any], scan: DisclosureScanResu
 def render_turn_docx(payload: dict[str, Any], *, allow_blocked: bool = False) -> bytes:
     """Build a cleanly formatted executive Word (.docx) document from an AgentTurn payload."""
     scan = checked_scan(payload, allow_blocked=allow_blocked)
-    result = payload.get("result")
-    figures = [(label, format_value(key, value)) for key, label, value in answer_figures(result)]
-    tables = paper_tables(result, company_names(result))[:MAX_TABLES]
+    result, say = payload.get("result"), words_of(payload)
+    figures = [(say(label), format_value(key, value)) for key, label, value in answer_figures(result)]
+    tables = paper_tables(result, company_names(result), say)[:MAX_TABLES]
 
     doc = Document()
     for sec in doc.sections:
@@ -202,7 +224,7 @@ def render_turn_docx(payload: dict[str, Any], *, allow_blocked: bool = False) ->
 
     eyebrow = doc.add_paragraph()
     eyebrow.paragraph_format.space_after = Pt(2)
-    tags = ["ARP v2 Research & Stewardship Brief", today()]
+    tags = [say("ARP v2 Research & Stewardship Brief"), today()]
     if fmt_label:
         tags.append(fmt_label)
     if payload.get("skill"):
@@ -229,9 +251,9 @@ def render_turn_docx(payload: dict[str, Any], *, allow_blocked: bool = False) ->
     _add_divider(doc)
     _add_kpi_strip(doc, figures)
     if narrative_text(payload):
-        _add_markdown_body(doc, narrative_text(payload))
+        _add_markdown_body(doc, narrative_text(payload), charts_of(result))
     for title, rows in tables:
-        _add_data_table(doc, title, rows)
+        _add_data_table(doc, title, rows, say)
     _add_footer(doc, payload, scan)
 
     buf = io.BytesIO()

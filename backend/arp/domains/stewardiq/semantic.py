@@ -586,7 +586,7 @@ def _assemble_vote_rows(
 def _with_reason(rows: list[dict[str, Any]], published: dict[str, str | None], reason: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """The votes against management whose published reason names `reason`, and how they compare with the others on such items."""
     parts = {r["item_id"]: reason_parts(reason, published.get(r["item_id"])) for r in rows if r["against_management"]}
-    found = [r for r in rows if parts.get(r["item_id"])]
+    found = [r | {"rationale": re.sub(r"\s*\n\s*", "\n", published[r["item_id"]] or "").strip()} for r in rows if parts.get(r["item_id"])]  # in full
     subjects = {_subject(r) for r in found} or {"elections"}
     alike = [r for r in rows if _subject(r) in subjects]
 

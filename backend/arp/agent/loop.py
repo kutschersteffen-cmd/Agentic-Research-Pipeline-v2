@@ -187,7 +187,10 @@ async def _read(call: ReadCall, routing: TurnRouting, ask: Ask) -> tuple[dict[st
     refusal = ask.skill.refusal("read", call.capability) if ask.skill else None
     outcome = failed(refusal) if refusal else await run_in_threadpool(
         run_read, routing.model_copy(update={"capability": call.capability, "args": call.args}), ask.context, ask.trust_floor, ask.who)
-    return outcome, {"capability": call.capability, "args": call.args or {}, "result": _plain(outcome.get("result")),
+    result = _plain(outcome.get("result"))
+    if call.capability == "query_votes" and outcome["status"] == "done" and (report := vote_answer.report(ask.question, result)):
+        result = result | {"report": report}
+    return outcome, {"capability": call.capability, "args": call.args or {}, "result": result,
                      "seconds": round(time.monotonic() - started, 1)}
 
 

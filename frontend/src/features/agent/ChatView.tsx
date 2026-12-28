@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
 import { ReadResult, ReadSection, RichText } from "../../components/TurnCard";
+import { reportOf, type Report } from "../../lib/report";
 import { askErrorText } from "../../lib/askError";
 import { canAccept } from "../../lib/agent";
 import { queryKeys } from "../../lib/queryClient";
@@ -51,9 +52,9 @@ function Cites({ count, onCite }: { count: number; onCite: (i: number) => void }
 }
 
 /** The written answer with the numbers of its sources. */
-function Written({ text, sources, onCite }: { text: string | null | undefined; sources: number; onCite: (i: number) => void }) {
+function Written({ text, sources, onCite, report }: { text: string | null | undefined; report?: Report | null; sources: number; onCite: (i: number) => void }) {
   const cites = <Cites count={sources} onCite={onCite} />;
-  if (text?.trim()) return <RichText text={text} end={cites} />;
+  if (text?.trim()) return <RichText text={text} end={cites} report={report} />;
   return sources > 0 ? <p>{sources === 1 ? "Source" : "Sources"} {cites}</p> : null;
 }
 
@@ -179,7 +180,7 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
   const left = !unverified.some((n) => narrative?.replace(/,/g, "").includes(String(n))); // answers stored before 28 December 2026 still hold them
   return (
     <>
-      <Written text={narrative} sources={sourcesOf(reads).length} onCite={(i) => onCite(t.turn_id, i)} />
+      <Written text={narrative} report={reads.map((r) => reportOf(r.result)).findLast(Boolean)} sources={sourcesOf(reads).length} onCite={(i) => onCite(t.turn_id, i)} />
       <CheckFigures numbers={unverified} left={left} />
       <DisclosureNote turn={t} />
       {reads.map((r, i) => {

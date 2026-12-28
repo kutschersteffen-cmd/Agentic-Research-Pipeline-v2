@@ -77,20 +77,52 @@ def _reason(summary: dict[str, Any], german: bool) -> list[str]:
         said = f"**{given['items']} of {given['with_published_reason']} votes against management with a stored reason name {reason}** (subject: {about})."
         gap = f" No reason is stored for {unsaid} more." if unsaid else ""
     text = [said + gap]
-    ranked = sorted(given["companies"], key=lambda c: (-c["items"], c["company"]))
-    if ranked and given["items"]:
-        head = ("Unternehmen", "Gegen das Management", "Davon begründet", reason[0].upper() + reason[1:]) if german else (
-            "Company", "Against management", "With a reason", reason[0].upper() + reason[1:])
-        rows = [(c["company"], f"{c['against_management']} {of} {c['votes']}", c["with_published_reason"], c["items"]) for c in ranked]
-        text += ["## Vergleich" if german else "## Comparison",
-                 "\n".join(f"| {' | '.join(map(str, row))} |" for row in (head, ("---",) * len(head), *rows))]
-        text += ["## Wen es betrifft" if german else "## Who it concerns", "\n".join(_concerned(c, german) for c in ranked if c["items"])]
+    tables = {t["heading"]: _markdown(t, of) for t in _tables(given, german)}
+    comparison, trend = ("Vergleich", "Entwicklung") if german else ("Comparison", "Trend")
+    if comparison in tables:
+        text += [f"## {comparison}", tables[comparison], "## Wen es betrifft" if german else "## Who it concerns",
+                 "\n".join(_concerned(c, german) for c in _ranked(given) if c["items"])]
     if rules := given["guidelines"]:
         text += ["## Unsere Regel" if german else "## Our rule", "\n".join(f"- {_EXPECTED.get(r, r) if german else r}" for r in rules)]
-    if len(years := [(y, c) for y, c in given["by_year"].items() if c["with_published_reason"]]) > 1:
-        text += ["## Entwicklung" if german else "## Trend",
-                 "; ".join(f"{y}: {c['items']} {of} {c['with_published_reason']}" for y, c in years) + (" begründete Gegenstimmen." if german else " votes against with a stored reason.")]
-    return text
+    return text + ([f"## {trend}", tables[trend]] if trend in tables else [])
+
+
+def _ranked(given: dict[str, Any]) -> list[dict[str, Any]]:
+    return sorted(given["companies"], key=lambda c: (-c["items"], c["company"]))
+
+
+def _tables(given: dict[str, Any], german: bool) -> list[dict[str, Any]]:
+    """The reason by company and by year, as `answer_charts` draws them: with a reason, and naming this one."""
+    named = _REASONS[given["reason"]][0 if german else 1]
+    counted = ("Gegen das Management", "Stimmen", "Davon begründet") if german else ("Against management", "Votes", "With a reason")
+    columns = [*counted, named[0].upper() + named[1:]]
+
+    def rows(some: list[tuple[str, dict[str, Any]]]) -> list[list[Any]]:
+        return [[label, *(c[key] for key in ("against_management", "votes", "with_published_reason", "items"))] for label, c in some]
+
+    companies = rows([(c["company"], c) for c in _ranked(given)]) if given["items"] else []
+    years = rows([(y, c) for y, c in given["by_year"].items() if c["with_published_reason"]])
+    return [{"heading": heading, "kind": kind, "columns": [label, *columns], "rows": found, "plotted": [3, 4]}
+            for heading, kind, label, found, least in (
+                ("Vergleich" if german else "Comparison", "bar", "Unternehmen" if german else "Company", companies, 1),
+                ("Entwicklung" if german else "Trend", "column", "Jahr" if german else "Year", years, 2))
+            if len(found) >= least]
+
+
+def _markdown(table: dict[str, Any], of: str) -> str:
+    """The table with "23 of 35" in one column."""
+    head = [c for i, c in enumerate(table["columns"]) if i != 2]
+    rows = [[label, f"{against} {of} {votes}", *rest] for label, against, votes, *rest in table["rows"]]
+    return "\n".join(f"| {' | '.join(map(str, row))} |" for row in (head, ["---"] * len(head), *rows))
+
+
+def report(question: str, result: dict[str, Any]) -> dict[str, Any] | None:
+    """The language and the charts of an answer about one reason, for the chat and the files."""
+    given = result["summary"].get("reason")
+    if not given or not given["against_management"]:
+        return None
+    german = language(question) == "German"
+    return {"language": "de" if german else "en", "charts": [t for t in _tables(given, german) if len(t["rows"]) > 1]}
 
 
 def _concerned(company: dict[str, Any], german: bool) -> str:

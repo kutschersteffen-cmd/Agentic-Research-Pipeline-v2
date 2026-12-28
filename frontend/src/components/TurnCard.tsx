@@ -4,6 +4,8 @@ import { companyTable, copyTurnToClipboard, downloadTurnFile, plainRows, tableCo
 import type { TurnFileFormat } from "../lib/turnExport";
 import type { AgentTurn, EarlierRead } from "../types";
 import { Icon } from "./Icon";
+import { reportOf, type Report } from "../lib/report";
+import { ReportFigure, ReportVotes } from "./ReportFigure";
 import { apiMessage } from "../lib/apiError";
 
 type Row = Record<string, unknown>;
@@ -61,8 +63,9 @@ function MarkdownTable({ rows: [head, ...body] }: { rows: string[][] }) {
   );
 }
 
-/** Renders plain text or lightweight Markdown (headings, bullets, numbered lists, tables, paragraphs); `end` follows the last word. */
-export function RichText({ text, end }: { text: string; end?: ReactNode }) {
+/** Renders plain text or lightweight Markdown (headings, bullets, numbered lists, tables, paragraphs); `end` follows the last word.
+ * A section that has a chart in `report` is drawn; its Markdown table is the same figures. */
+export function RichText({ text, end, report }: { text: string; end?: ReactNode; report?: Report | null }) {
   const trimmed = text.trim();
   if (!trimmed.includes("\n") && !/^(#{1,3}\s|[-*]\s|\d+\.\s)/.test(trimmed)) {
     return <p className="ask-answer">{renderInline(trimmed)}{end}</p>;
@@ -70,6 +73,7 @@ export function RichText({ text, end }: { text: string; end?: ReactNode }) {
   const blocks: ReactNode[] = [];
   let bullets: ReactNode[] = [];
   let table: string[][] = [];
+  let drawn = false; // inside a section shown as a chart
   const lines = trimmed.split("\n");
   const inline = (part: string, idx: number) => (idx === lines.length - 1 ? <>{renderInline(part)}{end}</> : renderInline(part));
   const flushBullets = (key: string) => {
@@ -89,7 +93,7 @@ export function RichText({ text, end }: { text: string; end?: ReactNode }) {
     const line = raw.trim();
     if (line.startsWith("|")) {
       flushBullets(`b-${idx}`);
-      if (!/^\|[\s|:-]+$/.test(line)) table.push(cellsOf(line));
+      if (!drawn && !/^\|[\s|:-]+$/.test(line)) table.push(cellsOf(line));
       return;
     }
     flushTable(`t-${idx}`);
@@ -100,6 +104,12 @@ export function RichText({ text, end }: { text: string; end?: ReactNode }) {
     const heading = /^#{1,3}\s+(.+)$/.exec(line);
     if (heading) {
       flushBullets(`b-${idx}`);
+      const chart = report?.charts.find((c) => c.heading === heading[1]);
+      drawn = !!chart;
+      if (report && chart) {
+        blocks.push(<ReportFigure key={`f-${idx}`} chart={chart} language={report.language} />);
+        return;
+      }
       blocks.push(<h4 key={`h-${idx}`} className="ask-md-h">{inline(heading[1], idx)}</h4>);
       return;
     }
@@ -181,7 +191,7 @@ function Narrative({ turn: t }: { turn: AgentTurn }) {
       <div className="ask-verify-row">
         {unverified.length === 0 ? <span className="ask-pill-ok">Numbers verified</span> : <span className="ask-pill-warn">{`Check figures: ${unverified.join(", ")}`}</span>}
       </div>
-      <RichText text={text} />
+      <RichText text={text} report={reportOf(t.result)} />
     </>
   );
 }
@@ -272,12 +282,13 @@ export function ReadResult({ result, csvName, turn, capability, quiet, written }
     );
   }
   const rows = found[key] as Row[];
+  const report = hasNarrative ? reportOf(whole) : null; // its charts stand in the written answer
   return (
     <>
       {head}
-      {tiles}
+      {!report && tiles}
       <Warnings found={whole} />
-      {!(votes && rows.length === 0) && <RowTable rows={rows} csvName={csvName} />}
+      {!(votes && rows.length === 0) && (report ? <ReportVotes report={report} rows={rows} total={Number(found.total_matching)} /> : <RowTable rows={rows} csvName={csvName} />)}
       <ComplianceFootnote found={found} />
     </>
   );

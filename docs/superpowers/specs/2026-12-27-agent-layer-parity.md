@@ -72,6 +72,11 @@ No new table and no migration. No new dependency.
 
 A screen on which people build agents; writes over MCP; other actions than the two; free text over documents without a model.
 
+**A question about one reason is answered as an executive summary** ("Write an executive summary of our votes at Apple and Nvidia
+on board independence"), in the language of the question or the one it asks for ("auf Deutsch"). The sections by company and by year
+are charts of the shared widget set in the chat, with a table one click away. Word and PDF show the chart above its table, Excel
+and PowerPoint get a native chart, and Excel also the reason of every vote in full. Proposals and reasons stay in their own words.
+
 ## Acceptance
 
 Data: the demo pack, unless "Given" says otherwise. `ARP_AGENT_KNOWN_QUESTIONS` is on and `ARP_STANDINS_DIR` unset (with
