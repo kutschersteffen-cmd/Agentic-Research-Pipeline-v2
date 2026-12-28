@@ -1,4 +1,4 @@
-import { Suspense, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
@@ -11,7 +11,7 @@ import { useFocusAfter } from "../../lib/useFocusAfter";
 import type { AskChatState } from "../../lib/useAskChat";
 import type { AgentTurn, Exploration } from "../../types";
 import { AnswerFigure, CompaniesTable } from "./AnswerFigure";
-import { cleanQuestion, dataRows, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, leftOut, longDate, readsOf, singleValue, sourcesOf, states, withName } from "./answer";
+import { cleanQuestion, dataRows, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, leftOut, longDate, readsOf, singleValue, sourcesOf, states, unsaidFormulas, withName } from "./answer";
 import { DisclosureNote, ExportMenu } from "./ExportMenu";
 import { Icon } from "../../components/Icon";
 import { AnswerVotes } from "../stewardiq";
@@ -191,11 +191,13 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
       <DisclosureNote turn={t} />
       {reads.map((r, i) => {
         const figure = figures[i];
-        if (figure) return <AnswerFigure key={i} figure={{ ...figure, missing: unsaid(figure.missing) }} actions={i === exportAt && <ExportMenu turn={files} />} />;
+        const formulas = unsaidFormulas(r.result, narrative ?? "").map((f) => <p key={f} className="ag-fig-note">{f}</p>);
+        if (figure) return <Fragment key={i}><AnswerFigure figure={{ ...figure, missing: unsaid(figure.missing) }} actions={i === exportAt && <ExportMenu turn={files} />} />{formulas}</Fragment>;
         if (r.capability === "query_companies") {
           const compared = dataRows(r.result as Record<string, unknown>);
-          if (narrative && compared.length === 1 && Object.keys(compared[0]).length === 3 && states(narrative, Object.values(compared[0])[1])) return null; // one company's one figure: the sentence says it
-          if (compared.length > 0) return <CompaniesTable key={i} rows={compared} notes={leftOut(r.result, narrative ?? "")} />;
+          if (narrative && compared.length === 1 && Object.keys(compared[0]).length === 3 && states(narrative, Object.values(compared[0])[1])) return <Fragment key={i}>{formulas}</Fragment>; // one company's one figure: the sentence says it
+          if (narrative && compared.length === 0 && Object.keys((r.result as { why_no_value?: object }).why_no_value ?? {}).length > 0) return null; // the text says why
+          if (compared.length > 0) return <Fragment key={i}><CompaniesTable rows={compared} notes={leftOut(r.result, narrative ?? "")} />{formulas}</Fragment>;
         }
         if (narrative && chart >= 0) return null; // a lookup on the way to the figure: its data is under Sources
         const single = singleValue(r.result);

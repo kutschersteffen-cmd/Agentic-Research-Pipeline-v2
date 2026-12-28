@@ -20,6 +20,9 @@ from arp.agent.answer_export import answer_tables, company_names, format_value
 from arp.agent.audit_model import AuditFigure, AuditFormula, AuditNumber, AuditStep, AuditTable, AuditTrail, Entry, ReadAgain
 from arp.agent.audit_places import Line, Places
 from arp.agent.audit_words import LIST_ONLY, READS, SEARCHED, TRUST, Words
+from arp.agent.company_answer import INPUT
+from arp.agent.counted import plain as without_figures
+from arp.agent.counted import split
 from arp.agent.known_questions import KNOWN_REASON
 from arp.agent.narrative_check import checked_numbers
 from arp.agent.vote_summary import language
@@ -28,6 +31,7 @@ from arp.platform.semantic import working
 
 _NOT_SHOWN = {"include_citations", "include_names", "summary_only", "trust_floor"}
 _MAX_CELL = 2000
+_ROUNDED = 0.5 + 1e-9  # the text of ARP shows an amount without decimals
 
 
 def checksum(trail: AuditTrail) -> str:
@@ -194,6 +198,8 @@ def read_step(entry: dict[str, Any], say: Words) -> AuditStep:
     if entry["workings"]:
         text = " ".join(say.method(w["method"], w["facts"]) for w in entry["workings"])
         tables = [_table_of(w, say) for w in entry["workings"]]
+        if capability == "query_facts":  # only the key figures among its values were worked out
+            tables = [*result_tables(result, say), *tables]
     else:
         text, tables = say.pair(SEARCHED if capability == "search_sections" else LIST_ONLY), result_tables(result, say)
     return AuditStep(title=title, text=text, inputs=inputs, tables=tables, notes=_notes(result, say), call=ReadAgain(capability=capability, args=used), **ran)
@@ -219,16 +225,48 @@ def _pieces(answer: str) -> Iterator[str]:
             yield from (f"{cells[0]}, {column}: {cell}" for column, cell in zip(head[1:], cells[1:], strict=False))
 
 
-def _numbers(answer: str | None, steps: list[AuditStep], question: str, say: Words) -> list[AuditNumber]:
+def _marked(figure: str, value: float, steps: list[AuditStep], say: Words) -> str | None:
+    """The place of a number whose writer marked it with its figure, or with the input of a key figure it is."""
+    for n, step in enumerate(steps, 1):
+        for table in step.tables:
+            if figure.startswith(INPUT) and (name := say.label("input")) in table.columns:
+                at, year, amount = (table.columns.index(c) for c in (name, say.label("input_year"), say.label("input_value")))
+                asked = figure.removeprefix(INPUT)
+                sizes = (abs(value), abs(value) * 1000)  # "132.175" in a German text is 132,175
+                row = next((r for r, row in enumerate(table.rows, 1) if asked in (row[at], f"{row[at]} {row[year]}")
+                            and any(abs(abs(row[amount]) - size) <= _ROUNDED for size in sizes)), None)
+                if row:
+                    return f"{say('Step', 'Schritt')} {n}, {say('row', 'Zeile')} {row}, {table.columns[amount]}: {table.rows[row - 1][at]}"
+            if any(f.label == say.figure(figure) and f.shown is not None and abs(f.shown - value) <= 0.05 + 1e-9 for f in table.figures):
+                return f"{say('Step', 'Schritt')} {n}, {say.figure(figure)}"
+    return None
+
+
+def _numbers_in(plain: str) -> Iterator[tuple[str, float, int]]:
+    """Each number of a line with its value and where it stands."""
+    end = 0
+    for text, value in checked_numbers(plain):
+        here = re.compile(rf"(?<![\d.,]){re.escape(text.strip(' %'))}(?!\d)").search(plain, end)  # the 0 of "2024: 0" is not the one in 2024
+        start, end = here.span() if here else (end, end)
+        yield text, value, start
+
+
+def _numbers(answer: str | None, steps: list[AuditStep], question: str, say: Words, every_number_marked: bool = False) -> list[AuditNumber]:
+    """The numbers of a text with their places. Where ARP wrote the text itself, the numbers carry the figure they were written from
+    (`counted`); with `every_number_marked` one without a mark has no place. All others are searched by what the text around them names."""
     places = Places(steps, say)
     asked = {value for _, value in checked_numbers(question)}
     out = []
-    for plain in _pieces(answer or ""):
-        line, end = Line(plain, places), 0
-        for text, value in checked_numbers(plain):
-            here = re.compile(rf"(?<![\d.,]){re.escape(text.strip(' %'))}(?!\d)").search(plain, end)  # the 0 of "2024: 0" is not the one in 2024
-            start, end = here.span() if here else (end, end)
-            found = places.find(text, value, line, start) or (say("The question", "Die Frage") if value in asked else None)
+    for piece in _pieces(answer or ""):
+        plain, figures = split(piece)
+        line = Line(plain, places)
+        for text, value, start in _numbers_in(plain):
+            end = start + len(text.strip())
+            mark = next((figure for at, figure in figures.items() if end <= at <= end + 2 and not plain[end:at].strip(" %")), None)
+            if mark or every_number_marked:
+                found = _marked(mark, value, steps, say) if mark else None
+            else:
+                found = places.find(text, value, line, start) or (say("The question", "Die Frage") if value in asked else None)
             out.append(AuditNumber(number=text.strip(), sentence=plain[:300], found=found))
     return out
 
@@ -316,7 +354,8 @@ def build(turn: dict[str, Any], log: list[dict[str, Any]], *, user_id: str, cont
     say = Words(language(turn["question"]) == "German")
     steps = [_question_step(turn, context, trust_floor, asked_at, say), _choice_step(turn, log, model, say),
              *(read_step(e, say) for e in log if e["kind"] == "read"), *_code_steps(code_turns or [], say), *(records or [])]
-    numbers = _numbers(turn.get("narrative"), steps, turn["question"], say)
+    own = next((e for e in log if e["kind"] == "words" and e["text"] and without_figures(e["text"]) == turn.get("narrative")), None)
+    numbers = _numbers(own["text"] if own else turn.get("narrative"), steps, turn["question"], say, every_number_marked=own is not None and own["every_number_marked"])
     steps += _writing_steps(turn, log, numbers, say)
     if turn.get("error"):
         steps.append(AuditStep(title=say("No answer", "Keine Antwort"), status="failed", text=str(turn["error"])))

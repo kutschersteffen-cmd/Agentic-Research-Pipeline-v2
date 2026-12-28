@@ -31702,7 +31702,7 @@ export interface components {
              * Metric
              * @enum {string}
              */
-            metric: "revenue" | "gross_profit" | "sga" | "rnd" | "depreciation" | "operating_income" | "income_tax" | "net_income" | "eps_diluted" | "diluted_shares" | "operating_cash_flow" | "capex" | "free_cash_flow" | "investing_cash_flow" | "financing_cash_flow" | "dividends" | "buybacks" | "stock_compensation" | "total_assets" | "current_assets" | "cash" | "goodwill" | "total_liabilities" | "current_liabilities" | "long_term_debt" | "equity";
+            metric: "revenue" | "gross_profit" | "sga" | "rnd" | "depreciation" | "operating_income" | "income_tax" | "net_income" | "eps_diluted" | "diluted_shares" | "operating_cash_flow" | "capex" | "free_cash_flow" | "investing_cash_flow" | "financing_cash_flow" | "dividends" | "buybacks" | "stock_compensation" | "total_assets" | "current_assets" | "cash" | "goodwill" | "total_liabilities" | "current_liabilities" | "long_term_debt" | "equity" | "income_before_tax" | "interest_expense" | "total_debt" | "net_debt";
             /** Note */
             note?: string | null;
             /** Period End */
@@ -38536,6 +38536,22 @@ export interface components {
             total: number | null;
         };
         /**
+         * KeyFigureInput
+         * @description A stored figure that went into a key figure.
+         */
+        KeyFigureInput: {
+            /** Company */
+            company: string;
+            /** Figure */
+            figure: string;
+            /** Period End */
+            period_end: string;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number;
+        };
+        /**
          * OtherYear
          * @description A year that ends in January to May has two names: Home Depot calls the one to February 2025 its fiscal 2024.
          */
@@ -38613,10 +38629,20 @@ export interface components {
              * @default []
              */
             companies_without_value: string[];
+            /**
+             * Formulas
+             * @default []
+             */
+            formulas: string[];
             /** Grouped By */
             grouped_by?: ("sector" | "country") | null;
             /** Groups */
             groups?: components["schemas"]["CompanyGroup"][] | null;
+            /**
+             * Inputs
+             * @default []
+             */
+            inputs: components["schemas"]["KeyFigureInput"][];
             /**
              * Notes
              * @default []
@@ -38644,6 +38670,13 @@ export interface components {
              * @default
              */
             sorted_by: string;
+            /**
+             * Why No Value
+             * @default {}
+             */
+            why_no_value: {
+                [key: string]: components["schemas"]["NoValue"];
+            };
         };
         /**
          * ReportedValue
@@ -38662,6 +38695,23 @@ export interface components {
             unit: string;
             /** Value */
             value: number;
+        };
+        /**
+         * NoValue
+         * @description Why a key figure has no value: which figure is missing, stored only from another source than the rest, zero or less, tiny beside
+         *     total assets, or outside the range the formula is made for; or the inputs are stored in different units.
+         */
+        NoValue: {
+            /**
+             * Figure
+             * @default
+             */
+            figure: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "missing" | "other_source" | "not_positive" | "too_small" | "out_of_range" | "different_units";
         };
         /**
          * AggregationPolicy
@@ -38684,6 +38734,8 @@ export interface components {
             domain?: string | null;
             /** Field Id */
             field_id: string;
+            /** Formula */
+            formula?: string | null;
             /** Name */
             name: string;
             /** Numerator Field Id */
@@ -38709,7 +38761,7 @@ export interface components {
              * Source Kind
              * @enum {string}
              */
-            source_kind: "builtin" | "extracted" | "provider" | "preset";
+            source_kind: "builtin" | "extracted" | "provider" | "preset" | "formula";
             /**
              * Synonyms
              * @default []
@@ -53977,7 +54029,7 @@ export interface operations {
     get_sec_figures_api_companies__ref__sec_figures_get: {
         parameters: {
             query?: {
-                metric?: ("revenue" | "gross_profit" | "sga" | "rnd" | "depreciation" | "operating_income" | "income_tax" | "net_income" | "eps_diluted" | "diluted_shares" | "operating_cash_flow" | "capex" | "free_cash_flow" | "investing_cash_flow" | "financing_cash_flow" | "dividends" | "buybacks" | "stock_compensation" | "total_assets" | "current_assets" | "cash" | "goodwill" | "total_liabilities" | "current_liabilities" | "long_term_debt" | "equity")[];
+                metric?: ("revenue" | "gross_profit" | "sga" | "rnd" | "depreciation" | "operating_income" | "income_tax" | "net_income" | "eps_diluted" | "diluted_shares" | "operating_cash_flow" | "capex" | "free_cash_flow" | "investing_cash_flow" | "financing_cash_flow" | "dividends" | "buybacks" | "stock_compensation" | "total_assets" | "current_assets" | "cash" | "goodwill" | "total_liabilities" | "current_liabilities" | "long_term_debt" | "equity" | "income_before_tax" | "interest_expense" | "total_debt" | "net_debt")[];
                 year?: number[];
                 period?: "annual" | "quarter";
             };

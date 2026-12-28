@@ -26,6 +26,7 @@ from arp.platform.agent.catalog import Capability
 from arp.platform.semantic import company_query as cq
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
+from arp.platform.semantic.key_figures import KEY_FIGURES
 from arp.retrieval.section_search import SearchSectionsRequest, search_sections
 
 
@@ -90,7 +91,8 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
     _read("query_companies",
           "The figure of one or several companies, one value each (revenue, net income, assets, …), and rank, filter, count or compare "
           "companies by such figures, over every stored company or those of portfolios, sectors or "
-          "countries: top n, thresholds, margins (divided_by), growth (growth_years), several figures side by side. Set company_ids for named companies and also "
+          "countries: top n, thresholds, key figures with a fixed formula, named as the metric ("
+          + ", ".join(k.name for k in KEY_FIGURES) + "), any other ratio (divided_by), growth (growth_years), several figures side by side. Set company_ids for named companies and also "
           "for the company of the context: without them every company is compared.",
           cq.QueryCompaniesRequest, "QueryCompaniesResponse", cq.query_companies),
     _read("aggregate_holdings", "A metric over portfolio holdings under its aggregation policy, with coverage.",
