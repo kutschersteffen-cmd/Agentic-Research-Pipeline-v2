@@ -119,6 +119,15 @@ describe("the keys in the palette's footer (AC-40, spec research-workbench slice
 });
 
 describe("the panel over the page, below 1280 px (AC-13)", () => {
+  it("offers the chat on every page once the person opens the panel with its switch, so no keyboard is needed", async () => {
+    mount("/inbox");
+    await screen.findByRole("heading", { level: 1 });
+    fireEvent.click(screen.getByRole("button", { name: /^More/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Panel" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Ask" }));
+    await waitFor(() => expect(composer().disabled).toBe(false));
+  });
+
   it("is not in the page until / opens it, with the composer focused and the page as context; Esc closes it and gives the focus back", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
