@@ -2,14 +2,19 @@
 from __future__ import annotations
 
 import asyncio
+import io
+import re
 
 import pytest
+from openpyxl import load_workbook
 
 from arp.agent import loop
-from arp.agent.audit_trail import build
+from arp.agent.audit_files import as_xlsx
+from arp.agent.audit_trail import build, work_out
 from arp.agent.known_questions import route
 from arp.agent.router import TurnRouting
 from arp.config import get_settings
+from arp.platform.semantic.key_figures import BY_ID
 from tests.test_key_figures import ALPHA, BEFORE, OPENING, WHO, A, _facts, store  # noqa: F401  (store is a fixture)
 from tests.test_vote_scope_pg import client  # noqa: F401  (client is a fixture)
 
@@ -47,3 +52,26 @@ def test_a_list_of_values_shows_what_went_into_the_key_figures_among_them(nucor)
                                                           standalone_question="ROE and revenue of Nucor", reason="test"))
     listed, inputs = trail.steps[2].tables
     assert listed.total_rows == 2 and {row[2] for row in inputs.rows} == {"Net income", "Equity"}
+
+
+def test_every_key_figure_is_calculated_again_and_in_excel(nucor):
+    from tests.test_key_figures import WANT
+
+    for figure, want in WANT.items():
+        name = BY_ID[figure].name
+        trail = _trail(f"{name} of Nucor", TurnRouting(route="read", capability="query_companies", args={"columns": [{"metric": name}], "company_ids": [A]},
+                                                       standalone_question=name, reason="test"))
+        inputs = trail.steps[2].tables[1]
+        checked = inputs.figures[0]
+        assert (checked.label, checked.agrees) == (f"Nucor: {name}, 2025", True) and checked.again == pytest.approx(want), name
+        book = load_workbook(io.BytesIO(as_xlsx(trail)))
+        formula = next(c.value for row in book["Figures"].iter_rows() for c in row if isinstance(c.value, str) and c.value.startswith("=") and "'!$" in c.value and "IF" not in c.value)
+        values = re.sub(r"'([^']+)'!(\$\w+\$\d+)", lambda m, book=book: repr(book[m[1]][m[2].replace("$", "")].value), formula)
+        assert eval(values[1:]) == pytest.approx(want), formula  # noqa: S307  (numbers and signs only)
+        inputs.rows[0][inputs.columns.index("Value of the input")] = 7  # a changed input shows
+        assert work_out(trail).steps[2].tables[1].figures[0].agrees is False, name
+
+
+def test_the_calculation_is_written_out_in_words(nucor):
+    question = "Wie hoch ist die Eigenkapitalrendite von Nucor?"
+    assert _trail(question, route(question, [])).steps[2].tables[1].figures[0].how == "(Net income 2025 ÷ ((Equity 2025 + Equity 2024) ÷ 2)) × 100"

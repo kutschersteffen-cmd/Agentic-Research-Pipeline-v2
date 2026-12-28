@@ -3,8 +3,10 @@ each figure from which stored values, and where every number of the text comes f
 language of the question, and stored write-once beside the turn, because the data behind an answer changes later."""
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
+import operator
 import re
 import statistics
 import subprocess
@@ -52,9 +54,33 @@ def _as_text(value: Any) -> str:
     return "" if value is None else str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
 
 
+_PLACE = re.compile(r"\{(\d+)\}")
+_OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
+
+
+def _calculated(expression: str, values: list[float | None]) -> float | None:
+    """"{0} / {1} * 100" with these values."""
+    def result(node: ast.expr) -> float:
+        match node:
+            case ast.Constant(value=int() | float() as number):
+                return number
+            case ast.Subscript(slice=ast.Constant(value=int() as place)):
+                return float(values[place])
+            case ast.BinOp(left=left, op=op, right=right):
+                return _OPERATORS[type(op)](result(left), result(right))
+        raise ValueError(expression)
+
+    try:
+        return result(ast.parse(_PLACE.sub(r"v[\1]", expression), mode="eval").body)
+    except (ZeroDivisionError, TypeError, IndexError):  # a value is missing or was changed
+        return None
+
+
 def _from_rows(figure: AuditFigure, rows: list[list[Any]]) -> float | None:
     if figure.numerator is None:
         return float(len(rows))
+    if figure.expression:
+        return _calculated(figure.expression, [r[figure.numerator] for r in rows])
     values = [r[figure.numerator] for r in rows if r[figure.numerator] is not None]
     below = figure.divisor if figure.denominator is None else sum(r[figure.denominator] or 0 for r in rows)
     if not values or below == 0:
@@ -127,6 +153,12 @@ def _how(figure: AuditFigure, columns: list[str], say: Words) -> str:
     return text
 
 
+def _in_words(expression: str, inputs: list[str]) -> str:
+    """"Net income 2025 ÷ ((Equity 2025 + Equity 2024) ÷ 2) × 100"."""
+    text = expression.replace("/", "÷").replace("*", "×")
+    return _PLACE.sub(lambda m: inputs[int(m[1])] if int(m[1]) < len(inputs) else "…", text)
+
+
 def _table_of(working: dict[str, Any], say: Words) -> AuditTable:
     at = {c: i for i, c in enumerate(working["columns"])}
     figures = []
@@ -135,11 +167,13 @@ def _table_of(working: dict[str, Any], say: Words) -> AuditTable:
         figures.append(AuditFigure(
             label=say.figure(f["label"]), shown=f["shown"],
             numerator=None if f["numerator"] is None else at[f["numerator"]], denominator=at[below] if isinstance(below, str) else None,
-            divisor=below if isinstance(below, int | float) else None, factor=f["factor"], median=f["median"],
+            divisor=below if isinstance(below, int | float) else None, factor=f["factor"], median=f["median"], expression=f.get("expression"),
             where_column=at[where[0]] if where else None, where_value=_as_text(say.value(*where)) if where else None))
     columns = [say.label(c) for c in working["columns"]]
     for figure in figures:
         figure.how = _how(figure, columns, say)
+        if figure.expression:
+            figure.how = _in_words(figure.expression, [f"{r[at['input']]} {r[at['input_year']]}" for r in working["rows"]])
     rows = [[say.value(c, v) for c, v in zip(working["columns"], row, strict=True)] for row in working["rows"]]
     # a column that is empty everywhere (no group was asked for) says nothing; the last ones hold ids
     return AuditTable(title=say("Values used", "Verwendete Werte"), columns=columns, rows=rows, total_rows=working["total_rows"],

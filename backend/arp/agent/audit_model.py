@@ -26,6 +26,7 @@ class AuditFigure(BaseModel):
     where_column: int | None = None
     where_value: str | None = None
     median: bool = False
+    expression: str | None = None  # "{0} / {1} * 100": the numerator of the rows with these places, from 0
     how: str = ""  # the same in words, for doing it by hand
 
 

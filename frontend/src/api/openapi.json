@@ -154,6 +154,17 @@
       ],
       "title": "Divisor"
      },
+     "expression": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expression"
+     },
      "factor": {
       "default": 1,
       "title": "Factor",
