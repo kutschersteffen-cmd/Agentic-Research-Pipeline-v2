@@ -4,14 +4,11 @@ from __future__ import annotations
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import update
-from sqlalchemy.orm import Session
 from typer.testing import CliRunner
 
 from arp.api.auth import Principal, current_user
 from arp.api.routers import plans
 from arp.cli import plan as plan_cli
-from arp.db.plan_models import ResearchPlanTemplate
 from arp.orchestration import plan_worker
 from arp.orchestration.plan_executor import run_plan
 from arp.orchestration.plan_spec import RETIRED
@@ -51,7 +48,6 @@ def store(pg):
 def client(store):
     app = FastAPI()
     app.include_router(plans.router)
-    app.include_router(plans.templates_router)
     app.dependency_overrides[plans.plan_store] = lambda: store
     app.dependency_overrides[current_user] = lambda: Principal(user_id="alice", name="alice", role="approver")
     with TestClient(app) as c:
@@ -151,16 +147,6 @@ def test_the_worker_fails_a_retired_plan_without_waiting_for_review(store, monke
     for plan_id in (running, waiting):
         assert (store.get(plan_id)["status"], store.get(plan_id)["error"]) == ("failed", RETIRED)
     assert store.calls(running) == []
-
-
-def test_a_retired_template_cannot_be_instantiated(client, store, pg):  # AC-14e
-    plan_id = store.create("b", plan(universe()))
-    store.approve(plan_id, "alice")
-    store.save_template(plan_id, "old", "alice")
-    with Session(store.engine) as s, s.begin():
-        s.execute(update(ResearchPlanTemplate).values(script=PYTHON_SCRIPT))
-    res = client.post("/api/plan-templates/old/instantiate", json={"source": "u.csv"})
-    assert (res.status_code, res.json()) == (409, {"detail": RETIRED})
 
 
 def test_cli_refuses_a_retired_plan_and_leaves_its_status(store, monkeypatch):  # AC-14f

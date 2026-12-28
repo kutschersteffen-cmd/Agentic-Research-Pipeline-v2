@@ -1,5 +1,5 @@
 """Ratings API (specs rating-builder and rating-builder-2): named, versioned scorecards over Argus fields. Reads,
-`preview` and `what-if` (they store nothing) need any signed-in user, saving a version or proposing an override role
+`preview` (it stores nothing) need any signed-in user, saving a version or proposing an override role
 `analyst`, `.../ratify`, approving or removing an override role `approver`. Domain errors map to their status in
 arp/api/main.py."""
 
@@ -69,16 +69,6 @@ def results(rating_id: str, version: int) -> dict:
 def results_csv(rating_id: str, version: int) -> Response:
     headers = {"Content-Disposition": f'attachment; filename="{rating_id}-v{version}.csv"'}
     return Response(ratings.results_csv(rating_id, version), media_type="text/csv", headers=headers)
-
-
-@router.post("/{rating_id}/versions/{version}/what-if")
-def what_if(rating_id: str, version: int, body: dict = Body(...)) -> dict:
-    return ratings.what_if(rating_id, version, body)
-
-
-@router.get("/{rating_id}/versions/{version}/diff")
-def diff(rating_id: str, version: int, against: int) -> dict:
-    return ratings.diff(rating_id, version, against)
 
 
 @router.post("/{rating_id}/versions/{version}/overrides", status_code=201)

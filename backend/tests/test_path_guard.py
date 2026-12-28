@@ -10,14 +10,11 @@ from arp.api.main import app
 
 UNIVERSES = "runs/_universes (saved universe file)"
 NAME_RULE = re.compile(r"^(path|funds|files)$|_(path|ref|refs)$")
-INSTANTIATE = ("POST /api/plan-templates/{name}/instantiate", "source")  # the name rule does not match it
-HAND_PICKED = {INSTANTIATE}
 
 LISTED = {
     ("PATCH /api/argus/schedules/{schedule_id}", "universe_path"): UNIVERSES,
     ("POST /api/argus/flows/{flow_id}/companies", "universe_path"): UNIVERSES,
     ("POST /api/argus/schedules", "universe_path"): UNIVERSES,
-    ("POST /api/discovery/runs", "universe_path"): UNIVERSES,
     ("POST /api/emerging-themes/runs", "universe_path"): UNIVERSES,
     ("POST /api/extraction/batches", "universe_path"): UNIVERSES,
     ("POST /api/extraction/runs", "universe_path"): UNIVERSES,
@@ -26,14 +23,9 @@ LISTED = {
     ("POST /api/taxonomies", "universe_path"): UNIVERSES,
     ("POST /api/themes/risk-runs", "universe_path"): UNIVERSES,
     ("POST /api/themes/runs", "universe_path"): UNIVERSES,
-    ("POST /api/universe/workbench", "universe_path"): UNIVERSES,
-    ("POST /api/universe/from-companies", "base_path"): UNIVERSES,
     ("PUT /api/discovery/schedule", "universe_path"): UNIVERSES + ", or the schedule's current value",
     ("PUT /api/emerging-themes/schedule", "universe_path"): UNIVERSES + ", or the schedule's current value",
-    ("POST /api/etf-overlap", "funds"): "runs/_universes (uploaded holdings file)",
-    ("POST /api/revenue-catalogue/suggest-mapping", "catalogue_path"): "runs/_universes (uploaded catalogue)",
     ("POST /api/themes/runs", "revenue_catalogue_path"): "runs/_universes (uploaded catalogue)",
-    INSTANTIATE: UNIVERSES + " or a saved universe's file name",
     ("POST /api/authority-taxonomy/runs/{run_id}/sources", "files"): "documents_dir",
     ("POST /api/rfp/library/import", "files"): "not a server path: the uploaded file parts",
     ("POST /api/agent/presentations", "run_refs"): "not a server path: run and decision ids",
@@ -122,7 +114,7 @@ def path_pairs(doc: dict) -> set[tuple[str, str]]:
             for content in op.get("requestBody", {}).get("content", {}).values():
                 for name in _properties(content.get("schema"), components):
                     pair = (f"{method.upper()} {route}", name)
-                    if NAME_RULE.search(name) or pair in HAND_PICKED:
+                    if NAME_RULE.search(name):
                         pairs.add(pair)
     return pairs
 
@@ -139,7 +131,7 @@ def test_every_path_field_is_listed():
 
 def test_a_new_path_property_fails_the_guard():  # AC-57
     doc = copy.deepcopy(app.openapi())
-    doc["components"]["schemas"]["OverlapRequest"]["properties"]["foo_path"] = {"type": "string"}
+    doc["components"]["schemas"]["TemplateRequest"]["properties"]["foo_path"] = {"type": "string"}
     errors = check(doc)
     assert errors and all("foo_path" in e for e in errors), errors
     assert check(app.openapi()) == []

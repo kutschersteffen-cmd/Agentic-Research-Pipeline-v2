@@ -239,7 +239,7 @@ def theme_run(
         help="Enable the indirect-exposure tier using the bundled illustrative sample input-output model (demo only).",
     ),
     revenue_catalogue: Path = typer.Option(
-        None, "--revenue-catalogue", help="A structured revenue/capex catalogue CSV (see `revenue-catalogue suggest-mapping`)."
+        None, "--revenue-catalogue", help="A structured revenue/capex catalogue CSV."
     ),
     catalogue_mapping: Path = typer.Option(
         None, "--catalogue-mapping", help="The reviewed activity->catalogue-label mapping JSON (required alongside --revenue-catalogue)."

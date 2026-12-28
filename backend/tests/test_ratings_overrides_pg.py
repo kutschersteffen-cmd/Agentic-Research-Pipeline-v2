@@ -108,15 +108,12 @@ def test_roles_and_unknowns(api, f_facts):
     assert api.as_(APPROVER).post(f"/api/ratings/{rid}/versions/1/overrides/nobody/approve").status_code == 404
 
 
-def test_an_approved_override_counts_in_diff_and_by_company(api, f_facts):
+def test_an_approved_override_counts_in_by_company(api, f_facts):
     rid, ref = setup(api)
     api.as_(APPROVER).post(f"/api/ratings/{rid}/versions/1/ratify")
     propose(api, rid, ref)
     api.as_(APPROVER).post(f"/api/ratings/{rid}/versions/1/overrides/{ref}/approve")
     assert api.get(f"/api/ratings/by-company/{ref}").json()[0]["letter"] == "A"
-    api.as_(ANALYST).post(f"/api/ratings/{rid}/versions")
-    changed = api.get(f"/api/ratings/{rid}/versions/2/diff", params={"against": 1}).json()["changed"]
-    assert [(c["from"], c["to"]) for c in changed] == [("A", "AA")]
 
 
 def test_rank_needs_a_number_field(api, f_facts):  # #339 should-fix

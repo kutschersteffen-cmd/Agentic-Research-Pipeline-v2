@@ -8,7 +8,6 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
 from arp.cli.transition_alignment import transition_alignment_app
@@ -290,17 +289,12 @@ def test_ac57_startup_refused(ta_dirs, monkeypatch):  # noqa: F811
         asyncio.run(start())
 
 
-def test_ac2_benchmarks_api(bundled_dirs):
-    from arp.api.main import app
-
-    response = TestClient(app).get("/api/transition-alignment/benchmarks")
-    assert response.status_code == 200, response.text
-    body = response.json()
-    capex = {s["sector"]: s["capex"] for s in body["sectors"]}
+def test_ac2_bundled_capex_benchmarks(bundled_dirs):
+    capex = {name: s.capex for name, s in benchmarks.load_benchmarks().sectors.items()}
     assert len(capex) == 9
     special = {"Power & Utilities": 95, "Oil & Gas Upstream": 77, "Chemicals": 77}
-    assert {name: c["value"] for name, c in capex.items()} == {name: special.get(name, 80) for name in capex}
-    assert all("p." in c["citation"] for c in capex.values())
+    assert {name: c.value for name, c in capex.items()} == {name: special.get(name, 80) for name in capex}
+    assert all("p." in benchmarks.citation(c.source) for c in capex.values())
 
 
 # --- Scenario prices (benchmarks v2) ---
@@ -347,30 +341,27 @@ def test_scenario_missing_in_bundled_refused(tmp_path, bundled_dirs, monkeypatch
     assert "Scenario prices: missing" in result.output.splitlines()
 
 
-def test_ac113_api(bundled_dirs):
-    from arp.api.main import app
-
-    body = TestClient(app).get("/api/transition-alignment/benchmarks").json()
-    groups = {g["group"]: g for g in body["scenario_prices"]}
-    assert groups["advanced economies"]["prices"] == {"2030": 140, "2035": 180, "2040": 205, "2050": 250}
-    assert groups["selected EMDE"]["prices"] == {"2030": 90, "2035": 125, "2040": 160, "2050": 200}
-    assert all("p.329" in g["citation"] for g in groups.values())
+def test_ac113_bundled_scenario_prices(bundled_dirs):
+    groups = {g.group: g for g in benchmarks.load_benchmarks().scenario_prices}
+    assert groups["advanced economies"].prices == {2030: 140, 2035: 180, 2040: 205, 2050: 250}
+    assert groups["selected EMDE"].prices == {2030: 90, 2035: 125, 2040: 160, 2050: 200}
+    assert all("p.329" in benchmarks.citation(g.source) for g in groups.values())
 
 
 # --- Delivery KPIs (benchmarks v3) ---
 
 
-def _sectors_api() -> dict[str, dict]:
-    from arp.api.main import app
-
-    body = TestClient(app).get("/api/transition-alignment/benchmarks").json()
-    return {s["sector"]: s for s in body["sectors"]} | {"_version": body["version"]}
-
-
-def test_ac178_to_182_delivery_kpis_api(bundled_dirs):
-    s = _sectors_api()
-    assert s["_version"] == 3
-    kpis = {name: e["delivery_kpis"] for name, e in s.items() if name != "_version"}
+def test_ac178_to_182_bundled_delivery_kpis(bundled_dirs):
+    b = benchmarks.load_benchmarks()
+    assert b.version == 3
+    kpis = {
+        name: [
+            {**k.model_dump(include={"id", "label", "field_id", "levers", "cite"}),
+             "isic_prefixes": benchmarks.kpi_prefixes(s, k), "range_text": benchmarks.range_text(k.points)}
+            for k in s.delivery_kpis
+        ]
+        for name, s in b.sectors.items()
+    }
     assert [(k["id"], k["range_text"], k["cite"]) for k in kpis["Aviation"]] == [
         ("saf_share", "0% → 11% (2030) → 26% (2035) → 70% (2050)", "IEA Net Zero Roadmap 2023, p.94")
     ]  # AC-178

@@ -42,25 +42,14 @@ def _answer(r):
     return r.status_code, r.json()
 
 
-# Upload reads 1 to 3: route, file name, other form fields.
-SAVING_UPLOADS = [
-    ("/api/universe/upload", "big.csv", {}),
-    ("/api/universe/raw-upload", "big.csv", {}),
-    ("/api/universe/from-holdings", "big.csv", {}),
-]
+def test_upload_at_the_limit(client, settings):  # AC-37
+    assert client.post("/api/universe/upload", files={"file": ("ok.csv", b"company_id,name\na,A\n".ljust(LIMIT, b"\n"))}).status_code == 200
 
 
-def test_raw_upload_at_and_over_the_limit(client, settings):  # AC-37
-    assert client.post("/api/universe/raw-upload", files={"file": ("ok.csv", b"a" * LIMIT)}).status_code == 200
-    assert _answer(client.post("/api/universe/raw-upload", files={"file": ("big.csv", b"a" * (LIMIT + 1))})) == TOO_BIG
-
-
-@pytest.mark.parametrize(("route", "name", "data"), SAVING_UPLOADS)
-def test_upload_over_the_limit_saves_nothing(client, settings, route, name, data):  # AC-38
-    folders = [settings.runs_dir / "_universes"]
-    before = [sorted(d.rglob("*")) for d in folders]
-    assert _answer(client.post(route, data=data, files={"file": (name, b"a" * (LIMIT + 1))})) == TOO_BIG
-    assert [sorted(d.rglob("*")) for d in folders] == before
+def test_upload_over_the_limit_saves_nothing(client, settings):  # AC-38
+    before = sorted((settings.runs_dir / "_universes").rglob("*"))
+    assert _answer(client.post("/api/universe/upload", files={"file": ("big.csv", b"a" * (LIMIT + 1))})) == TOO_BIG
+    assert sorted((settings.runs_dir / "_universes").rglob("*")) == before
 
 
 @pytest.mark.parametrize(("route", "files"), [

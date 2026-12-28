@@ -29,7 +29,6 @@ from arp.holdings.validate import iso_date
 from arp.platform.llm.base import LLMClient
 from arp.portfolio import aggregation, qa_agent, qa_audit
 from arp.portfolio.climate import esg_intake
-from arp.portfolio.mock_data import generate_demo_dataset
 from arp.portfolio.monitoring import evaluator as monitoring_evaluator
 from arp.portfolio.monthly_run import MonthlyRunResult, load_status, run_month
 from arp.schemas.common import CompanyRef, new_id
@@ -42,19 +41,6 @@ from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, holding
 
 router = APIRouter(prefix="/api/portfolio", tags=["portfolio"])
 logger = logging.getLogger(__name__)
-
-
-@router.post("/demo/seed", dependencies=[Depends(before_first_release)])
-async def seed_demo_dataset(
-    store: PostgresPortfolioStore = Depends(get_portfolio_store), settings: Settings = Depends(settings_dep)
-) -> dict:
-    """Seeds the built-in illustrative multi-portfolio demo dataset -- see
-    `arp.portfolio.mock_data` for exactly what it contains. Safe to call
-    repeatedly: seeding is deterministic and snapshot-overwriting per
-    date, so re-seeding always reproduces the same dataset.
-    """
-    summary = await generate_demo_dataset(store, today=date.today())
-    return summary.__dict__
 
 
 @router.post("/esg/upload")
@@ -225,13 +211,6 @@ async def ask(
             answer_text=answer.answer_text if answer else None, vintage=answer.vintage if answer else {}, error=error,
             resolvable=answer.resolvable if answer else None,
         )
-
-
-@router.get("/qa-audit")
-def qa_audit_log(
-    limit: int = Query(200, ge=1, le=1000), settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("approver"))
-) -> list[dict]:
-    return qa_audit.list_audit(settings, limit=limit)
 
 
 @router.get("/monitoring/rules", response_model=list[AlertRule])

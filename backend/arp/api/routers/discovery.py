@@ -1,21 +1,15 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends
 
-from arp.api.auth import Principal, current_user
 from arp.api.deps import Limit, settings_dep
-from arp.api.saved_universe import check_schedule_universe, load_saved_universe
+from arp.api.saved_universe import check_schedule_universe
 from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.discovery.change_detector import ChangeDetector
-from arp.discovery.pipeline import create_discovery_run
 from arp.discovery.scheduler import DiscoveryScheduler
-from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import enqueue_new_run
 from arp.runtime.schedulers import get_scheduler
-from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.discovery import DiscoveryScheduleConfig
 
 router = APIRouter(prefix="/api/discovery", tags=["discovery"])
@@ -23,32 +17,6 @@ router = APIRouter(prefix="/api/discovery", tags=["discovery"])
 
 def _run_store(settings: Settings = Depends(settings_dep)) -> RunStore:
     return RunStore(require_dsn(settings), settings.runs_dir)
-
-
-class DiscoveryRunRequest(BaseModel):
-    companies: list[CompanyRef] | None = None
-    universe_path: str | None = None
-    doc_types: list[DocType] | None = None
-
-
-@router.post("/runs")
-def start_discovery_run(
-    req: DiscoveryRunRequest,
-    settings: Settings = Depends(settings_dep),
-    run_store: RunStore = Depends(_run_store),
-    principal: Principal = Depends(current_user),
-) -> dict:
-    """Manual trigger: 'search now' for new/updated investor-disclosure
-    documents across the given (or referenced) company universe. Uses the
-    exact same pipeline the automatic schedule uses."""
-    companies = req.companies or (load_saved_universe(req.universe_path, settings) if req.universe_path else None)
-    if not companies:
-        raise HTTPException(400, "Provide either `companies` or `universe_path`.")
-
-    run_id = create_discovery_run(companies, req.doc_types, "manual", run_store)
-    JobManager(run_store).set_started_by(run_id, principal.user_id, principal.name)
-    enqueue_new_run(run_store, run_id, settings)
-    return {"run_id": run_id, "company_count": len(companies)}
 
 
 @router.get("/events")

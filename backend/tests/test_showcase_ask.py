@@ -8,6 +8,7 @@ from arp.api import deps
 from arp.api.auth import Principal, current_user
 from arp.api.routers import portfolio
 from arp.config import Settings
+from arp.core.jsonl_io import read_jsonl
 from arp.portfolio import qa_agent
 from arp.portfolio.qa_agent import _ParsedQuestion
 from arp.schemas.common import CompanyRef
@@ -61,7 +62,7 @@ def client(tmp_path, pg):
         llm._script["_ParsedQuestion"] = [_ParsedQuestion(**parse)]
         return TestClient(app).post("/api/portfolio/ask", json={"question": Q, "portfolio_ids": ["p1"], **fields})
 
-    ask.audit = lambda: TestClient(app).get("/api/portfolio/qa-audit").json()
+    ask.audit = lambda: read_jsonl(tmp_path / "qa_audit.jsonl")[::-1]
     ask.llm = llm
     return ask
 

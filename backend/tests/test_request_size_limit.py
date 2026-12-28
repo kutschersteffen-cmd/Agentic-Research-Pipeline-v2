@@ -10,7 +10,7 @@ from arp.api.deps import settings_dep
 from arp.api.main import app
 from arp.config import Settings, get_settings
 
-WORKBENCH = "/api/universe/workbench"
+JSON_ROUTE = "/api/design-studio/analytics"
 
 
 def _json_body(size: int) -> bytes:
@@ -25,7 +25,7 @@ def _settings(monkeypatch, **update) -> None:
 def test_ac44_json_body_over_20_mb_is_413():
     body = _json_body(20_000_001)
     assert len(body) == 20_000_001
-    r = TestClient(app).post(WORKBENCH, content=body, headers={"Content-Type": "application/json"})
+    r = TestClient(app).post(JSON_ROUTE, content=body, headers={"Content-Type": "application/json"})
     assert r.status_code == 413
     assert r.json() == {"detail": "Request is larger than the 20 MB limit."}
 
@@ -59,17 +59,17 @@ def _headers_only(path: str, content_type: bytes, length: int) -> tuple[int, byt
 
 
 def test_ac46_multipart_content_length_over_250_mb_is_413_before_the_body_is_read():
-    status, body = _headers_only("/api/universe/raw-upload", b"multipart/form-data; boundary=x", 250_000_001)
+    status, body = _headers_only("/api/universe/upload", b"multipart/form-data; boundary=x", 250_000_001)
     assert (status, body) == (413, b'{"detail":"Request is larger than the 250 MB limit."}')
 
 
 def test_multipart_type_is_matched_in_any_case():
-    status, body = _headers_only("/api/universe/raw-upload", b"Multipart/Form-Data; boundary=x", 250_000_001)
+    status, body = _headers_only("/api/universe/upload", b"Multipart/Form-Data; boundary=x", 250_000_001)
     assert (status, body) == (413, b'{"detail":"Request is larger than the 250 MB limit."}')
 
 
 def test_a_route_without_files_keeps_the_20_mb_limit_when_the_body_claims_multipart():
-    status, body = _headers_only(WORKBENCH, b"multipart/form-data; boundary=x", 20_000_001)
+    status, body = _headers_only(JSON_ROUTE, b"multipart/form-data; boundary=x", 20_000_001)
     assert (status, body) == (413, b'{"detail":"Request is larger than the 20 MB limit."}')
 
 
@@ -87,18 +87,18 @@ def test_ac47_chunked_body_without_content_length_is_413_once_over(monkeypatch):
         yield b"a" * (total % 100_000)
 
     client = TestClient(app)
-    r = client.post(WORKBENCH, content=chunks(1_000_001), headers={"Content-Type": "application/json"})
+    r = client.post(JSON_ROUTE, content=chunks(1_000_001), headers={"Content-Type": "application/json"})
     assert "content-length" not in {k.lower() for k in r.request.headers}
     assert r.status_code == 413
     assert r.json() == {"detail": "Request is larger than the 1 MB limit."}
     # at the limit the request is not touched: the route answers (the body is not JSON)
-    r = client.post(WORKBENCH, content=chunks(1_000_000), headers={"Content-Type": "application/json"})
+    r = client.post(JSON_ROUTE, content=chunks(1_000_000), headers={"Content-Type": "application/json"})
     assert r.status_code == 422
 
 
 def test_ac48_file_over_the_upload_limit_gets_the_per_file_sentence(monkeypatch, tmp_path):
     _settings(monkeypatch, max_request_bytes=3_000_000, max_upload_bytes=2_000_000, runs_dir=tmp_path)
-    r = TestClient(app).post("/api/universe/raw-upload", files={"file": ("h.csv", b"a" * 2_000_001, "text/csv")})
+    r = TestClient(app).post("/api/universe/upload", files={"file": ("h.csv", b"a" * 2_000_001, "text/csv")})
     assert r.status_code == 413
     assert r.json() == {"detail": "File is larger than the 2 MB upload limit."}
     assert not any(p.is_file() for p in tmp_path.rglob("*"))
@@ -126,6 +126,6 @@ def test_ac61_413_comes_before_sign_in_and_carries_cors(monkeypatch):
     assert origin in get_settings().allowed_origins
     _settings(monkeypatch, auth_mode="local")
     body = _json_body(20_000_001)
-    r = TestClient(app).post(WORKBENCH, content=body, headers={"Content-Type": "application/json", "Origin": origin})
+    r = TestClient(app).post(JSON_ROUTE, content=body, headers={"Content-Type": "application/json", "Origin": origin})
     assert r.status_code == 413
     assert r.headers["access-control-allow-origin"] == origin
