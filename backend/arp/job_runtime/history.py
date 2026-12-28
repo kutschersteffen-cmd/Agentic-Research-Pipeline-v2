@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Literal
 
 from arp.db.runs import RunStore
@@ -95,6 +96,20 @@ class RunHistory:
 
     def recorded_periods(self, issuer_key: str) -> set[str]:
         return set(self._periods.get(issuer_key, ()))
+
+
+def last_decided_before(run_store: RunStore, run_id: str, item_key: str) -> PriorValue | None:
+    """`RunHistory.load(run_store, exclude_run_id=run_id).last_decided(item_key)`, reading a run again only when it got a new row."""
+    others = [m.run_id for m in run_store.extraction_runs() if m.run_id != run_id]  # newest first
+    stamps = run_store.content_stamps(others)
+    return next((prior for other in others if (prior := _decided_in(run_store, other, stamps[other]).get(item_key))), None)
+
+
+@lru_cache(maxsize=256)
+def _decided_in(run_store: RunStore, run_id: str, _stamp: tuple) -> dict[str, PriorValue]:
+    history = RunHistory()
+    history._add_run(run_store, run_id)
+    return history._decided
 
 
 def _stored_value(f: dict, run_id: str, decided_by: Literal["human", "system"]) -> PriorValue:

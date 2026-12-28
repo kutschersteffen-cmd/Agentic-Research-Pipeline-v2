@@ -7,11 +7,12 @@ import asyncio
 import pytest
 
 from arp.argus.profiles import AppSettings
+from arp.domains.argus.projects.gain import Gain, gain_of
 from arp.domains.argus.projects.improve import Advice, FieldAdvice, together, unit_ideas, wording_ideas
 from arp.domains.argus.projects.measure import Measured
 from arp.domains.argus.projects.rules import DraftRules
 from arp.domains.argus.projects.tools import Tried, tool_ideas
-from arp.domains.argus.projects.yardstick import CheckedFact, Tally, compare
+from arp.domains.argus.projects.yardstick import CheckedFact, Finding, Tally, compare
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition
 from arp.schemas.object_types import ObjectType
@@ -156,12 +157,20 @@ USED = AppSettings(parser="text", search="words", reranker="off", rerank_candida
 
 
 def _measured(found: int, right: int, cost: float, *, of=100, sure_wrong=0, reused=False) -> Measured:
-    return Measured(run_id="r", reused_answers=reused, companies=4, held_out=Tally(), fields={}, causes={}, cost_usd=cost, seconds=60,
+    return Measured(run_id="r", reused_answers=reused, companies=4, fields={}, causes={}, cost_usd=cost, seconds=60,
                     learning=Tally(found=found, missed=of - found, right=right, wrong=of - right, sure_wrong=sure_wrong))
 
 
+def _gain(current: Measured, candidate: Measured, companies: int = 4) -> Gain:
+    """Every value more is one newly right, every value fewer one lost."""
+    more = candidate.learning.found - current.learning.found
+    facts = [CheckedFact(fact_id=str(n), company_id=f"c{n % companies}", field_id="f", value=1.0, checked_by="u") for n in range(abs(more))]
+    wrong = [Finding(cause="value_missed", company_id=f.company_id, field_id="f", fact_id=f.fact_id, expected="1") for f in facts]
+    return gain_of(facts, wrong if more > 0 else [], wrong if more < 0 else [], more_sure_wrong=0, nth=1)
+
+
 def _tools(current: Measured, candidate: Measured, causes=None) -> list[str]:
-    tried = [Tried(workbench_id="w", change={"parser": "hybrid"}, current=current, candidate=candidate)]
+    tried = [Tried(workbench_id="w", change={"parser": "hybrid"}, current=current, candidate=candidate, gain=_gain(current, candidate))]
     return [f"{i.kind}: {i.sentence}" for i in tool_ideas(tried, USED, causes or {})]
 
 
@@ -172,8 +181,9 @@ def test_a_tool_is_recommended_only_from_a_measured_gain(candidate, why):
 
 
 @pytest.mark.parametrize("candidate", [
-    _measured(80, 95, 0.9), _measured(95, 90, 1.0), _measured(90, 95, 1.0, sure_wrong=1), _measured(9, 9, 0.1, of=10), _measured(80, 95, 0.0, reused=True)],
-    ids=["no gain", "more found but less right", "a wrong value nobody would see", "too few values", "cheap only because answers were reused"])
+    _measured(80, 95, 0.9), _measured(95, 90, 1.0), _measured(90, 95, 1.0, sure_wrong=1), _measured(9, 9, 0.1, of=10), _measured(80, 95, 0.0, reused=True),
+    _measured(83, 95, 1.0)],
+    ids=["no gain", "more found but less right", "a wrong value nobody would see", "too few values", "cheap only because answers were reused", "three more right may be luck"])
 def test_no_tool_is_recommended(candidate):
     assert _tools(_measured(80, 95, 1.0), candidate) == []
 

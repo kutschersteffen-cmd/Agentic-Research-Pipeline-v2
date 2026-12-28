@@ -138,6 +138,18 @@ def _no_waiting_for_sec(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _nothing_kept_from_another_test(monkeypatch):
+    """Kept values and answers go when their tables change, not when a test replaces a function they were made with. The
+    warm-up thread of a started app would read tables that the next test empties."""
+    from arp.db import table_versions
+
+    monkeypatch.setenv("ARP_WARM_UP", "false")
+    table_versions.forget()
+    if answers := sys.modules.get("arp.api.kept_answers"):
+        answers.forget()
+
+
+@pytest.fixture(autouse=True)
 def _no_gemini_key_from_the_environment(monkeypatch):
     """With ARP_GEMINI_API_KEY set, build_llm_client returns the Gemini-fallback wrapper (spec llm-gemini-fallback),
     so a developer's or cloud session's key would change what every factory test sees. A test that needs the key

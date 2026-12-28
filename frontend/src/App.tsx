@@ -1,6 +1,6 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
 import { QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
-import { HashRouter, useLocation, useNavigate, useNavigationType } from "react-router-dom";
+import { HashRouter, Route, Routes, UNSAFE_NavigationContext as NavigationContext, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
 import { HomePage } from "./pages/Home";
 import { Inbox } from "./pages/Inbox";
@@ -128,6 +128,9 @@ function buildPath(tab: TabId, ...params: string[]) {
 
 const noPanel = () => undefined;
 
+/** How long a click may leave the open screen as it is while the code of the next one loads. */
+const SHOW_LOADING_AFTER_MS = 150;
+
 /** The place of the open page in the browser's history, for any entry: the Navigation API knows it, where a link of the app (`href="#/..."`) makes
  * entries the router has not numbered. Without the API (an older browser) it is not known. */
 const historyIndex = (): number | undefined => (window as { navigation?: { currentEntry?: { index: number } } }).navigation?.currentEntry?.index;
@@ -146,32 +149,62 @@ function App() {
   const navigate = (tab: TabId, ...params: string[]) => routerNavigate(buildPath(tab, ...params));
 
   // The address last shown, so a navigation the open screen refuses can be put back. ProxyDesk has its views in the
-  // query and keeps unsaved work: it gets the query of `shown`, not the router's, and stays mounted until the person has agreed to leave.
-  const shownPath = useRef(initialPath);
+  // query and keeps unsaved work: like everything drawn below it gets `shown`, not the router's address, and stays mounted until the person has agreed to leave.
   const [shown, setShown] = useState({ pathname: initialPath, search: initialQuery ? `?${initialQuery}` : "" });
+  const [moving, startMove] = useTransition();
+  const agreed = useRef(shown); // `shown`, or what it becomes once the code of the next screen is there
   useLayoutEffect(() => {
     if (redirectHash(`#${location.pathname}${location.search}`)) return; // moved by the effect below
     const index = historyIndex();
-    if (location.pathname === shownPath.current && location.search === shown.search) {
+    if (location.pathname === agreed.current.pathname && location.search === agreed.current.search) {
       shownIndex.current = index;
       return;
     }
     // Any change of path remounts a guarded screen (its key is its params), so even a link to the same tab asks. The Schema Workbench
     // asks by itself before a move inside its query.
-    if ((location.pathname !== shownPath.current || active === "proxybeacon") && !canLeave()) {
+    if ((location.pathname !== agreed.current.pathname || active === "proxybeacon") && !canLeave()) {
       // A refused Back or Forward steps back to the shown page: replacing its entry would lose the page it led to. An address that
       // replaced the shown entry (`location.replace`) stays on its place, and stepping by 0 would reload the page.
       if (navigationType === "POP" && index !== undefined && shownIndex.current !== undefined && index !== shownIndex.current) routerNavigate(shownIndex.current - index);
-      else routerNavigate(shownPath.current + shown.search, { replace: true });
+      else routerNavigate(agreed.current.pathname + agreed.current.search, { replace: true });
       return;
     }
     shownIndex.current = index;
-    setShown({ pathname: location.pathname, search: location.search });
-    if (location.pathname === shownPath.current) return;
-    shownPath.current = location.pathname;
-    setRoute(parsePath(location.pathname));
+    const moved = location.pathname !== agreed.current.pathname;
+    const next = { pathname: location.pathname, search: location.search };
+    agreed.current = next;
+    // As a transition the open screen stays until the code of the next one is there. Otherwise React shows "Loading…" and
+    // keeps it for at least 300 ms, also when the code came after 40 ms.
+    startMove(() => {
+      setShown(next);
+      if (moved) setRoute(parsePath(location.pathname));
+    });
+  }, [location.pathname, location.search, navigationType, active, routerNavigate, startMove]);
+  // Until then the open screen must not call the person back: a search box that writes its text into the address a moment later would.
+  const router = useContext(NavigationContext);
+  const pagesRouter = useMemo(() => {
+    const unlessLeft = (go: typeof router.navigator.push): typeof go => (to, state, options) => {
+      const back = typeof to !== "string" && to.pathname === shown.pathname && agreed.current.pathname !== shown.pathname;
+      if (!back) go(to, state, options);
+    };
+    const { push, replace } = router.navigator;
+    return { ...router, navigator: { ...router.navigator, push: unlessLeft(push), replace: unlessLeft(replace) } };
+  }, [router, shown.pathname]);
+  // On a slow line the same move is made without the transition, which shows "Loading…" in the new screen's place.
+  useEffect(() => {
+    if (!moving) return;
+    const timer = setTimeout(() => {
+      setShown(agreed.current);
+      if (agreed.current.pathname !== shown.pathname) setRoute(parsePath(agreed.current.pathname));
+    }, SHOW_LOADING_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [moving, shown.pathname]);
+  const scrolledFor = useRef(route);
+  useLayoutEffect(() => {
+    if (scrolledFor.current === route) return;
+    scrolledFor.current = route;
     window.scrollTo(0, 0);
-  }, [location.pathname, location.search, navigationType, shown.search, active, routerNavigate]);
+  }, [route]);
 
   // An old address is replaced once the router listens: a layout effect on the first render runs before the router's own, and its
   // move would not reach the app (the page would stay on the old address's state, without the query of the new one).
@@ -243,35 +276,35 @@ function App() {
   const me = useMe();
   const canAsk = me != null && me.role !== "viewer";
   // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
-  const panel = useContextPanel(areaOf(`#${location.pathname}`) ?? "app");
+  const panel = useContextPanel(areaOf(`#${shown.pathname}`) ?? "app");
   // The Agent page is the chat itself, so an ask there puts the cursor in its chat box instead of opening the Ask tab beside it.
   const onAgent = active === "agent" || active === "reports" || active === "backgroundAgents"; // Standard reports (`#/reports?report=…`) and Background agents are pages of it with an address of their own
-  const chat = useAskChat(canAsk, `#${location.pathname}${location.search}`, tabLabel, onAgent ? noPanel : panel.show);
+  const chat = useAskChat(canAsk, `#${shown.pathname}${shown.search}`, tabLabel, onAgent ? noPanel : panel.show);
   // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
-  const list = listOf(areaOf(`#${location.pathname}`));
+  const list = listOf(areaOf(`#${shown.pathname}`));
   const [picked, setPicked] = useState(false);
   // On a phone the rail's "Workspace pane" button brings the left pane back over the page.
   const phone = useNarrow("(max-width: 759px)");
   const [phoneList, setPhoneList] = useState(false);
-  useEffect(() => setPicked(false), [location.pathname]);
-  useEffect(() => setPhoneList(false), [location.pathname, location.search]);
+  useEffect(() => setPicked(false), [shown.pathname]);
+  useEffect(() => setPhoneList(false), [shown.pathname, shown.search]);
   // A panel a page's pick opened ends with the route. A layout effect runs before the new page's own effects, which may open it again.
   // The Agent page has its steps and sources open while the panel is a column; one the person closed there stays closed until they come back.
   const { closeForRoute, openForRoute } = panel;
   const hadPanel = useRef(false);
   useLayoutEffect(() => {
-    const withPanel = /^\/(agent|reports|library\/(document|value))(\/|$)/.test(location.pathname);
+    const withPanel = /^\/(agent|reports|library\/(document|value))(\/|$)/.test(shown.pathname);
     closeForRoute(withPanel && hadPanel.current);
     if (withPanel && !hadPanel.current) openForRoute();
     hadPanel.current = withPanel;
-  }, [location.pathname, closeForRoute, openForRoute]);
+  }, [shown.pathname, closeForRoute, openForRoute]);
   // Over the page of the Inbox (a phone), the panel closes once the task it showed is gone: an empty one would only cover the list.
   const hadSelection = useRef(false);
   useEffect(() => {
     if (active === "inbox" && hadSelection.current && !panel.selection) closeForRoute(true);
     hadSelection.current = panel.selection !== null;
   }, [active, panel.selection, closeForRoute]);
-  const showList = !!list && !picked && !onAgent && `#${location.pathname}` === list.root && !location.search; // `#/agent?mode=…` is a page, not the list
+  const showList = !!list && !picked && !onAgent && `#${shown.pathname}` === list.root && !shown.search; // `#/agent?mode=…` is a page, not the list
   const listOnPhone = showList || phoneList;
   // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
@@ -317,19 +350,21 @@ function App() {
   const leftPaneNode = !list ? null : (
     <>
       {!list.workspace && (list.root === "#/companies"
-        ? <CompaniesListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
+        ? <CompaniesListPane hash={`#${shown.pathname}`} onPick={() => setPicked(true)} />
         : list.name
-          ? <AgentList hash={`#${location.pathname}`} search={location.search} chat={chat} onPick={() => { setPicked(true); setPhoneList(false); }} />
-          : <PortfolioListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />)}
+          ? <AgentList hash={`#${shown.pathname}`} search={shown.search} chat={chat} onPick={() => { setPicked(true); setPhoneList(false); }} />
+          : <PortfolioListPane hash={`#${shown.pathname}`} onPick={() => setPicked(true)} />)}
       {list.workspace === "rdLab" && <ThemeLabNav onRadar={active === "emergingThemes"} onPick={() => setPicked(true)} />}
-      {list.workspace === "dataHub" && <DataHubPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
-      {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
-      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "dataHub" && <ListPane stateOf={stateOf} workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
+      {list.workspace === "dataHub" && <DataHubPane hash={`#${shown.pathname}`} onPick={() => setPicked(true)} />}
+      {list.workspace === "stewardiq" && <StewardIQList hash={`#${shown.pathname}`} search={shown.search} onPick={() => setPicked(true)} />}
+      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "dataHub" && <ListPane stateOf={stateOf} workspace={list.workspace} hash={`#${shown.pathname}`} onPick={() => setPicked(true)} />}
     </>
   );
 
   const pageKeys = active === "inbox" ? INBOX_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : [];
-  return (
+  const arrived = location.pathname === shown.pathname && location.search === shown.search; // the router's own location also has the state of the move
+  return ( // `Routes` hands `shown` to every page below that asks the router for its address
+    <NavigationContext.Provider value={pagesRouter}><Routes location={arrived ? location : shown}><Route path="*" element={
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
     <PanelSelectionContext.Provider value={panel.setSelection}>
     <PanelShowContext.Provider value={panel.showForPage}>
@@ -382,30 +417,30 @@ function App() {
         leftPane={listShown ? (pageOwnsLeftPane ? "page" : leftPaneNode) : null}
         onPick={() => setPicked(true)}
         listTitle={phone && listOnPhone && list ? list.name ?? (list.root === "#/companies" ? "Companies" : "Portfolios") : null}
-        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && active !== "inbox" && areaOf(`#${location.pathname}`) !== "argus"} />}
+        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && active !== "inbox" && areaOf(`#${shown.pathname}`) !== "argus"} />}
       >
         {list && !onAgent && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted loading" role="status">Loading…</p>}>
         {active === "home" && <HomePage />}
-        {active === "inbox" && <Inbox search={location.search} />}
+        {active === "inbox" && <Inbox search={shown.search} />}
         {active === "argus" && (
           <ArgusMeridianShell
-            hash={`#${location.pathname}`}
-            search={location.search}
+            hash={`#${shown.pathname}`}
+            search={shown.search}
             inboxCount={openValues}
             onPick={() => setPicked(true)}
           >
-            {route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} search={location.search} />}
+            {route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} search={shown.search} />}
             {route.params[0] === "glasbox" && <ArgusGlasbox runId={route.params[1] ?? null} />}
             {route.params[0] === "desk" && <ResearchDesk view={route.params[1] ?? null} />}
-            {route.params[0] === "projects" && <ArgusProject params={route.params.slice(1)} search={location.search} />}
+            {route.params[0] === "projects" && <ArgusProject params={route.params.slice(1)} search={shown.search} />}
             {route.params[0] === "run" && route.params[1] && <ArgusRunPage key={route.params[1]} runId={route.params[1]} />}
-            {route.params[0] === "runs" && <RunHistory search={location.search} />}
+            {route.params[0] === "runs" && <RunHistory search={shown.search} />}
             {route.params[0] === "inspector" && <ArgusInspector key={route.params[1] ?? "inspector"} runId={route.params[1] ?? null} companyId={route.params[2] ?? null} fieldId={route.params[3] ?? null} />}
             {route.params[0] === "run-review" && route.params[1] && <ArgusRunSuggestions key={route.params[1]} runId={route.params[1]} />}
             {route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
-            {!ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} run={route.params[4]} /> : <ArgusView search={location.search} />)}
+            {!ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} run={route.params[4]} /> : <ArgusView search={shown.search} />)}
           </ArgusMeridianShell>
         )}
         {active === "rdLab" && <ThemeLab shown={shown} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
@@ -414,20 +449,20 @@ function App() {
           : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? (route.params[1] === "reports" ? <DeskReports id={route.params[2]} /> : route.params[1] === "ledger" || route.params[1] === "outcomes" ? <DeskLedger tab={route.params[1]} /> : route.params[1] === "case-studies" ? <EngagementCaseStudies companyId={route.params[2]} issueId={route.params[3]} /> : <EngagementFigures view={route.params[2]} />) : route.params[0] === "log" ? <DeskLogContact /> : route.params[0] === "tracker" ? <DeskTracker /> : <DeskToday />)}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds params={route.params} />}
-        {active === "release" && <ReleasePage params={route.params} search={location.search} />}
+        {active === "release" && <ReleasePage params={route.params} search={shown.search} />}
         {active === "emergingThemes" && <EmergingThemesDetector radarId={route.params[0] ?? null} />}
         {active === "transition" && <TransitionWorkbench params={route.params} />}
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
         {active === "portfolios" && !route.params[0] && <PortfolioListPage />}
         {active === "portfolios" && route.params[0] === "alerts" && <AlertsPage />}
-        {active === "portfolios" && route.params[0] && route.params[0] !== "alerts" && <AnalyticsPage portfolioId={route.params[0]} view={route.params[1]} compare={new URLSearchParams(location.search).get("compare")} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
+        {active === "portfolios" && route.params[0] && route.params[0] !== "alerts" && <AnalyticsPage portfolioId={route.params[0]} view={route.params[1]} compare={new URLSearchParams(shown.search).get("compare")} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {onAgent && (
           <Agent selected={agentSelection(route.params)} chat={chat} readOnly={me?.role === "viewer"} onList={() => setPhoneList(true)} focusToken={agentFocus} pendingAsk={agentAsk}
-            onPendingAskTaken={() => setAgentAsk(null)} search={active === "reports" ? "?mode=reports" : active === "backgroundAgents" ? "?mode=agents" : location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
+            onPendingAskTaken={() => setAgentAsk(null)} search={active === "reports" ? "?mode=reports" : active === "backgroundAgents" ? "?mode=agents" : shown.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
         {active === "stewardship" && <StewardReviewQueue />}
-        {active === "engagements" && <Engagements sub={route.params[0]} rest={route.params.slice(1)} search={location.search} />}
+        {active === "engagements" && <Engagements sub={route.params[0]} rest={route.params.slice(1)} search={shown.search} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
         {active === "library" && <DataLibrary params={route.params} />}
         {active === "companies" && (!route.params[0] ? <CompaniesPage /> : route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : route.params[1] === "stewardship" && route.params[2] ? <ContactPage companyRef={route.params[0]} contactId={route.params[2]} /> : <CompanyPage key={route.params[0]} companyRef={route.params[0]} tab={companyTabOf(route.params[1])} />)}
@@ -443,6 +478,7 @@ function App() {
     </PanelShowContext.Provider>
     </PanelSelectionContext.Provider>
     </AskPanelContext.Provider>
+    } /></Routes></NavigationContext.Provider>
   );
 }
 

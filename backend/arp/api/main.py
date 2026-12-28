@@ -17,6 +17,7 @@ from sqlalchemy.exc import DataError
 from arp.agent import tool_router
 from arp.api.auth import Principal, authorize, check_token_strength, current_user, load_users, require_role
 from arp.api.deps import settings_dep
+from arp.api.kept_answers import COMPRESS_LEVEL, KeptAnswers
 from arp.api.request_limit import RequestSizeLimit
 from arp.api.routers import (
     agent,
@@ -122,6 +123,7 @@ from arp.api.routers import (
     walkthrough,
 )
 from arp.api.security_headers import SecuredStaticFiles
+from arp.api.warm_up import warm_up
 from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.change_journal import InTheWay
 from arp.db.session import require_cutover, require_postgres
@@ -145,12 +147,12 @@ logger = logging.getLogger(__name__)
 
 def _fill_observations(settings) -> None:
     """Starts `universe.fill_observation_cache` in a thread; start-up waits for it, at most `universe.FILL_WAIT_S`
-    (spec workbench-review-fixes). Best effort: a failure only leaves the cache cold."""
+    (spec workbench-review-fixes). `warm_up` follows in the same thread. Best effort: a failure only leaves the cache cold."""
     from arp.stewardship.universe import start_fill
     from arp.storage.portfolio_store_factory import build_portfolio_store
 
     try:
-        start_fill(build_portfolio_store(settings))
+        start_fill(build_portfolio_store(settings), (lambda: warm_up(settings)) if settings.warm_up else (lambda: None))
     except Exception:  # noqa: BLE001 -- a cold cache is only slower, never wrong
         logger.warning("Could not fill the observation cache", exc_info=True)
 
@@ -190,6 +192,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Agentic Research Pipeline", version="0.1.0", lifespan=lifespan)
 openapi_sdk.register_openapi(app.openapi)  # the Code Mode SDK reads the agent-semantic routes from it (D14)
 
+# Read routes answer from memory while their data is unchanged. First, so innermost: every check below comes before it.
+app.add_middleware(KeptAnswers)
+
 # Host check for every route: a host check, not auth. Stops
 # DNS rebinding from turning a foreign site into a loopback "dev" caller.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings_dep().trusted_hosts)
@@ -206,7 +211,7 @@ app.add_middleware(
     expose_headers=["Content-Disposition", "X-RFP-Unapproved"],
 )
 # The 8 MB stewardship worklist goes compressed when the browser accepts it; event streams are left as they are.
-app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=COMPRESS_LEVEL)
 
 app.include_router(themes.router, dependencies=[Depends(authorize)])
 app.include_router(companies.router, dependencies=[Depends(authorize)])

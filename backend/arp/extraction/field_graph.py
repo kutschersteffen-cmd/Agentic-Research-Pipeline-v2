@@ -4,6 +4,7 @@ import asyncio
 import logging
 import time
 from datetime import date
+from functools import lru_cache
 from typing import TypedDict
 
 from pydantic import ValidationError
@@ -467,19 +468,21 @@ def _is_grounded(citation: Citation) -> bool:
 
 # Compiled once and reused across every field invocation -- this graph runs
 # at companies x fields scale per extraction run.
-_COMPILED_GRAPH = build_extract_verify_graph(
-    FieldState,
-    gather_evidence=_gather_evidence,
-    route_after_evidence=_route_after_evidence,
-    finalize_no_evidence=_finalize_no_evidence,
-    extract=_extract,
-    verify=_verify,
-    aggregate=_aggregate,
-    try_tagged=_try_tagged,
-    route_after_tagged=_route_after_tagged,
-    adjudicate=_adjudicate,
-    route_after_verify=_route_after_verify,
-)
+@lru_cache
+def compiled_graph():
+    return build_extract_verify_graph(
+        FieldState,
+        gather_evidence=_gather_evidence,
+        route_after_evidence=_route_after_evidence,
+        finalize_no_evidence=_finalize_no_evidence,
+        extract=_extract,
+        verify=_verify,
+        aggregate=_aggregate,
+        try_tagged=_try_tagged,
+        route_after_tagged=_route_after_tagged,
+        adjudicate=_adjudicate,
+        route_after_verify=_route_after_verify,
+    )
 
 
 def _with_gate(retrieval: dict | None, gated: GateResult | None) -> dict | None:
@@ -609,7 +612,7 @@ async def extract_one_field(
         "gate": None,
     }
     async with run_trace.field_scope([field.field_id], seen=initial["seen"]):
-        final_state = await run_graph(_COMPILED_GRAPH, initial)
+        final_state = await run_graph(compiled_graph(), initial)
     rows = final_state["extracted"]
     if any(f.value_state == ValueState.NOT_FOUND for f in rows):  # every not-found period row, not only all-missing
         if final_state.get("extract_failed"):  # the answer never fit: not "the passages say nothing"

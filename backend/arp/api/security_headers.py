@@ -32,4 +32,5 @@ class SecuredStaticFiles(StaticFiles):
             response.headers.setdefault(name, value)
         if path.startswith("assets/"):  # the board's diagram frame has an opaque origin, so its scripts load cross-origin
             response.headers["Access-Control-Allow-Origin"] = "*"
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"  # the name of a file changes with its content
         return response

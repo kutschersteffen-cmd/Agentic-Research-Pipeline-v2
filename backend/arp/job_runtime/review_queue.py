@@ -198,6 +198,12 @@ def states_of_runs(run_store: RunStore, runs: list[RunManifest]) -> dict[str, di
     return out
 
 
+def states_of_run(run_store: RunStore, run_id: str) -> dict[str, ItemState]:
+    """`item_states`, shared like `states_of_runs`; whoever holds the run's lock reads the rows, with its own uncommitted ones."""
+    manifest = None if run_store.is_locked_here(run_id) else run_store.load_manifest(run_id)
+    return states_of_runs(run_store, [manifest])[run_id] if manifest else item_states(run_store, run_id)
+
+
 def effective_decisions(run_store: RunStore, run_id: str) -> dict[str, dict]:
     """The effective row of every item in a final state; a `correct` row also carries
     `edited_value` so existing readers keep working."""

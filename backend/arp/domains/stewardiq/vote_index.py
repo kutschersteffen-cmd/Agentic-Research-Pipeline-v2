@@ -15,6 +15,7 @@ from sqlalchemy import BigInteger, Text, cast, func, literal_column, select, uni
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
+from arp.db.engine import dsn_of
 from arp.db.models import Company
 from arp.db.postgres_models import (
     StwCompanyModel,
@@ -24,6 +25,8 @@ from arp.db.postgres_models import (
     VoteMeetingFundModel,
     VoteMeetingModel,
 )
+from arp.db.session import transaction
+from arp.db.table_versions import kept
 from arp.domains.stewardiq import vote_labels
 from arp.domains.stewardiq.vote_labels import Labels
 
@@ -35,14 +38,19 @@ _RULES = hashlib.sha256(
 
 
 def stamp(session: Session) -> str:
-    """Changes with every row of the votes and of the companies they name: `xmin` is the transaction that wrote a row, so an
-    update moves the sum too."""
+    """Changes with every row of the votes and of the companies they name."""
+    return hashlib.sha256(f"{_rows_stamp(dsn_of(session))}{_RULES}".encode()).hexdigest()[:32]
+
+
+@kept
+def _rows_stamp(dsn: str) -> list[tuple]:
+    """`xmin` is the transaction that wrote a row, so an update moves the sum too."""
     xmin = cast(cast(literal_column("xmin"), Text), BigInteger)
     parts = [select(literal_column(str(n)).label("n"), func.count(), func.sum(xmin)).select_from(t) for n, t in enumerate(_TABLES)]
     parts += [select(literal_column("-1"), func.count(), func.sum(xmin)).select_from(Company).where(Company.id.in_(select(VoteMeetingModel.company_uuid)))]
     parts += [select(literal_column("-2"), func.count(), func.sum(xmin)).select_from(StwCompanyModel).where(StwCompanyModel.company_id.in_(select(VoteMeetingModel.company_id)))]
-    rows = sorted(tuple(r) for r in session.execute(union_all(*parts)))
-    return hashlib.sha256(f"{rows}{_RULES}".encode()).hexdigest()[:32]
+    with transaction(dsn) as session:
+        return sorted(tuple(r) for r in session.execute(union_all(*parts)))
 
 
 def _read_labels(session: Session) -> dict[str, Labels]:
