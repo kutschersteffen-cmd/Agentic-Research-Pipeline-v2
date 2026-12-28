@@ -299,9 +299,14 @@ def test_ask_turn(walk):
     panel = "aside.ctx-panel, .ask-drawer, [role=dialog]"
 
     def ask():
-        page.keyboard.press("/")
+        if w.phone:  # no keyboard: the Panel switch of the menu, then the chat's tab
+            page.get_by_role("button", name="Menu").click()
+            page.get_by_role("button", name="Panel", exact=True).click()
+            page.get_by_role("tab", name="Ask").click()
+        else:
+            page.keyboard.press("/")
 
-    @w.step("open the chat with /")
+    @w.step("open the chat beside the page")
     def _():
         w.go("#/home")
         ask()

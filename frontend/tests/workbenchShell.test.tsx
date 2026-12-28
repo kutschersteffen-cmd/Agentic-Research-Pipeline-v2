@@ -72,6 +72,15 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
     expect(screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page")).toEqual([]);
   });
 
+  it("has the panel's switch in the menu of a phone, which has no keys for it", () => {
+    const onPanel = vi.fn();
+    rail("#/home", null, onPanel, true);
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Panel" }));
+    expect(onPanel).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("group", { name: "All areas" })).toBeNull();
+  });
+
   it("draws the logo as the flat Orb mark", () => {
     rail("#/home");
     const link = screen.getByRole("link", { name: "ARP home" });
