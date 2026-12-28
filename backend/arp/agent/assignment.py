@@ -20,6 +20,7 @@ from arp.compliance.disclosure_guard import scan_disclosure_text
 from arp.core.auth import Principal
 from arp.core.fiscal_year import fiscal_year_of
 from arp.platform.llm.base import LLMClient
+from arp.platform.semantic import working
 
 KEY_FIGURES = ("Revenue", "Operating income", "Net income", "Operating cash flow", "Capex")
 COMPARED = ({"metric": "Revenue"}, {"metric": "Revenue", "growth_years": 1}, {"metric": "Operating income", "divided_by": "Revenue"},
@@ -91,17 +92,24 @@ class _Work:
     reads: list[dict[str, Any]] = field(default_factory=list)
     sections: list[tuple[str, str]] = field(default_factory=list)
     unverified: list[float] = field(default_factory=list)
+    log: list[dict[str, Any]] = field(default_factory=list)  # every read and what was left out, for the audit trail
+    left_out: list[dict[str, Any]] = field(default_factory=list)
 
     async def read(self, capability: str, *, keep: bool = True, **args: Any) -> dict[str, Any] | None:
         """The read's result, None when it failed; `keep` puts it among the turn's sources."""
         started = time.monotonic()
         routing = TurnRouting(route="read", capability=capability, args=args, standalone_question="", reason="")
-        outcome = await run_in_threadpool(run_read, routing, {}, self.trust_floor, self.who)
+        with working.recorded() as workings:
+            outcome = await run_in_threadpool(run_read, routing, {}, self.trust_floor, self.who)
+        found = outcome.get("result")
+        result = found.model_dump(mode="json") if isinstance(found, BaseModel) else found
+        seconds = round(time.monotonic() - started, 1)
+        self.log.append({"kind": "read", "capability": capability, "asked": args, "used": outcome.get("args") or {}, "result": result,
+                         "error": outcome.get("error"), "seconds": seconds, "workings": [working.as_document(w) for w in workings]})
         if outcome["status"] != "done":
             return None
-        result = outcome["result"].model_dump(mode="json") if isinstance(outcome["result"], BaseModel) else outcome["result"]
         if keep:
-            self.reads.append({"capability": capability, "args": args, "result": result, "seconds": round(time.monotonic() - started, 1)})
+            self.reads.append({"capability": capability, "args": args, "result": result, "seconds": seconds})
             await run_in_threadpool(self.on_step, self.steps())
         return result
 
@@ -110,9 +118,10 @@ class _Work:
 
 
 async def write(request: AssignmentRequest, llm: LLMClient, who: Principal, *, trust_floor: str = "accepted",
-                on_step: Callable[[list[dict[str, Any]]], None] = lambda steps: None) -> dict[str, Any]:
-    """The outcome of the finished turn. `on_step` hears of every read, so that the person can follow the work."""
-    work = _Work(request, who, trust_floor, llm, on_step)
+                on_step: Callable[[list[dict[str, Any]]], None] = lambda steps: None, log: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """The outcome of the finished turn. `on_step` hears of every read, so that the person can follow the work; `log` gets
+    what was done, for the audit trail."""
+    work = _Work(request, who, trust_floor, llm, on_step, log=[] if log is None else log)
     year, newest = await _newest(work)
     work.sections = [("Key figures", await _key_figures(work, year)), ("Compared with peers", await _peers(work, newest))]
     report = await _report(work)
@@ -122,6 +131,7 @@ async def write(request: AssignmentRequest, llm: LLMClient, who: Principal, *, t
     summary = await _text(work, "Summary: the points an analyst must know first, the most important one first", [f"{t}\n{b}" for t, b in work.sections],
                           [*(r["result"] for r in work.reads), *({"company": request.company, "text": b} for t, b in work.sections if t != "Compared with peers")])
     narrative = "\n\n".join(f"## {title}\n{body}" for title, body in [("Summary", summary), *work.sections])
+    work.log += [{"kind": "write", "by": "model"}, {"kind": "check", "left_out": work.left_out}]
     last = work.reads[-1] if work.reads else {"capability": None, "result": None}
     return {"status": "done", "narrative": narrative, "narrative_unverified": work.unverified, "steps": work.steps(),
             "capability": last["capability"], "result": last["result"],
@@ -274,6 +284,7 @@ async def _text(work: _Work, task: str, sources: list[str], results: list[Any]) 
         if not wrong:
             break
     work.unverified += [n for _, numbers in wrong for n in numbers]
+    work.left_out += [{"sentence": s.text, "numbers": numbers} for s, numbers in wrong]
     return " ".join(kept) or NOT_WRITTEN
 
 

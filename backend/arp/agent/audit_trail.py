@@ -239,7 +239,7 @@ def read_step(entry: dict[str, Any], say: Words) -> AuditStep:
         text = " ".join(say.method(w["method"], w["facts"]) for w in entry["workings"])
         tables = [_table_of(w, say) for w in entry["workings"]]
     else:
-        text, tables = say.pair(SEARCHED if capability == "search_sections" else LIST_ONLY), result_tables(result, say)
+        text, tables = say.pair(SEARCHED if capability in ("search_sections", "read_annual_report") and used.get("query") else LIST_ONLY), result_tables(result, say)
     return AuditStep(title=title, text=text, inputs=inputs, tables=tables, notes=_notes(result, say), call=ReadAgain(capability=capability, args=used), **ran)
 
 
@@ -331,8 +331,9 @@ def _question_step(turn: dict[str, Any], context: dict[str, Any], trust_floor: s
 
 
 def _choice_step(turn: dict[str, Any], log: list[dict[str, Any]], model: str | None, say: Words) -> AuditStep:
-    by_rule = turn["reason"] == KNOWN_REASON
-    text = (say("ARP knows this kind of question. A fixed rule chose the reads, without a language model.",
+    by_rule = turn["reason"] == KNOWN_REASON or turn["route"] == "assignment"
+    text = (say("Every company analysis makes the same reads, in the same order. A fixed rule chose them, without a language model.",
+                "Jede Unternehmensanalyse macht dieselben Abfragen in derselben Reihenfolge. Eine feste Regel hat sie gewählt, ohne Sprachmodell.") if turn["route"] == "assignment" else say("ARP knows this kind of question. A fixed rule chose the reads, without a language model.",
                 "ARP kennt diese Art von Frage. Eine feste Regel hat die Abfragen gewählt, ohne Sprachmodell.") if by_rule else
             say("A language model chose what to read. It only chooses the function and its inputs; the figures come from the database.",
                 "Ein Sprachmodell hat gewählt, was gelesen wird. Es wählt nur Funktion und Eingaben, die Zahlen kommen aus der Datenbank."))
@@ -348,6 +349,8 @@ def _writing_steps(turn: dict[str, Any], log: list[dict[str, Any]], numbers: lis
     check = next((e for e in log if e["kind"] == "check"), None)
     written = next((e for e in log if e["kind"] == "write"), None)
     steps = [AuditStep(title=say("Write the answer", "Antwort schreiben"), text=say(
+        "ARP wrote the figures and the tables by fixed rules. A language model wrote the sentences from the data of the steps above.",
+        "ARP hat die Zahlen und Tabellen nach festen Regeln geschrieben. Ein Sprachmodell hat die Sätze aus den Daten der Schritte oben geschrieben.") if turn["route"] == "assignment" else say(
         "A language model wrote the text from the data of the steps above.", "Ein Sprachmodell hat den Text aus den Daten der Schritte oben geschrieben.") if written else say(
         "ARP filled fixed sentences with the figures of the steps above, without a language model.", "ARP hat feste Sätze mit den Zahlen der Schritte oben gefüllt, ohne Sprachmodell."),
         by="model" if written else "rule", at=(written or {}).get("at"))]

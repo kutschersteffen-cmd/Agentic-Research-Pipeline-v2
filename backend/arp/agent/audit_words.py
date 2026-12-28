@@ -39,7 +39,8 @@ READS: dict[str, Pair] = {
     "query_themes": ("Read the themes", "Themen gelesen"), "query_theme_graph": ("Read the theme graph", "Themen-Graph gelesen"),
     "query_operations": ("Read the runs and reviews", "Läufe und Prüfungen gelesen"), "query_transition_plan": ("Read the transition plan assessment", "Bewertung des Übergangsplans gelesen"),
     "search_sections": ("Searched the reports", "Berichte durchsucht"), "resolve_entities": ("Looked up the names", "Namen nachgeschlagen"),
-    "driver_impact": ("Read the theme drivers", "Treiber der Themen gelesen"),
+    "driver_impact": ("Read the theme drivers", "Treiber der Themen gelesen"), "read_annual_report": ("Read the annual report", "Geschäftsbericht gelesen"),
+    "list_filings": ("Listed the SEC filings", "SEC-Meldungen gelistet"),
 }  # fmt: skip
 
 LABELS: dict[str, Pair] = {

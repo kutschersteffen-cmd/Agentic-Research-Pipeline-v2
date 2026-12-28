@@ -7,7 +7,7 @@ from docx import Document
 from arp.agent import assignment
 from arp.agent.assignment import AssignmentText, SourcedSentence
 from arp.api.auth import Principal, current_user
-from arp.api.routers import agent_export, inbox
+from arp.api.routers import agent_audit, agent_export, inbox
 from arp.db.companies import resolve
 from arp.db.session import transaction
 from arp.platform.llm.base import LLMUsage
@@ -25,7 +25,7 @@ MODEL_TEXT = AssignmentText(sentences=[SourcedSentence(text="Copper prices may f
 @pytest.fixture
 def desk(client, llm, pg, monkeypatch):
     register_job_kinds()
-    for router in (inbox.router, agent_export.router):
+    for router in (inbox.router, agent_export.router, agent_audit.router):
         client.app.include_router(router)
     with transaction() as s:
         resolve(s, [("CIK", "1")], name="Alpha Steel Inc", allow_create=True)
@@ -119,3 +119,17 @@ def test_a_name_that_fits_two_companies_asks_before_anything_starts(desk, llm, p
 def test_an_unknown_company_starts_nothing(desk, llm, pg):
     turn = analysis(desk, llm, pg, "Zzyzx")
     assert (turn["status"], turn["error"]) == ("failed", 'No company matches "Zzyzx".')
+
+
+def test_the_audit_trail_shows_every_read_and_the_decision(desk, llm, pg):
+    turn = analysis(desk, llm, pg)
+    decide(as_(desk, "bob"), turn, "approve")
+    view = as_(desk, "alice", "analyst").get(f"/api/agent/turns/{turn['turn_id']}/audit").json()
+    trail = view["trail"]
+    assert view["unchanged"] is True and trail["complete"] is True
+    titles = [s["title"] for s in trail["steps"]]
+    assert titles[:2] == ["The question", "Choose what to read"] and titles[-2:] == ["Write the answer", "Check the numbers"]
+    assert {"Read the annual report", "Listed the SEC filings"} <= set(titles)
+    assert trail["steps"][1]["by"] == "rule" and "Every company analysis makes the same reads" in trail["steps"][1]["text"]
+    assert [e["label"] for e in view["later"]] == ["Approved by"] and view["later"][0]["value"].startswith("bob, ")
+    assert as_(desk, "bob").get(f"/api/agent/turns/{turn['turn_id']}/audit").status_code == 404
