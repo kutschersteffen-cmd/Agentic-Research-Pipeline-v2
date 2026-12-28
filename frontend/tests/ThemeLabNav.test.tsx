@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
+import { HashRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Step } from "../src/pages/theme-builder/address";
 import { ThemeLabNav } from "../src/pages/theme-builder/ThemeLabNav";
@@ -16,7 +17,7 @@ const theme = ({ build = "idle", unclear = 0, ratings = "draft", ...over }: Over
 const approved = (over: Over = {}) => theme({ status: "approved", boxes: 9, ...over });
 
 const show = (t: ThemeState | null, screenName: Step | "start" | "overview" = "start") =>
-  render(<QueryClientProvider client={new QueryClient()}><ThemeLabNav theme={t} address={{ screen: screenName, theme: null } as never} /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient()}><HashRouter><ThemeLabNav theme={t} address={{ screen: screenName, theme: null } as never} /></HashRouter></QueryClientProvider>);
 /** The rows of the group Theme: `name count [state]`, in brackets while it has no link. */
 const rows = () => within(screen.getByRole("group", { name: "Theme" })).getAllByRole("listitem").map((li) => {
   const a = li.querySelector("a");

@@ -10520,6 +10520,266 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research-folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Folders */
+        get: operations["list_folders_api_research_folders_get"];
+        put?: never;
+        /** Create Folder */
+        post: operations["create_folder_api_research_folders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-folders/filing-year": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Filing Year
+         * @description Whether the agent will find the company's figures at the SEC; 422 says why not, so that a person can enter them first.
+         */
+        get: operations["filing_year_api_research_folders_filing_year_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-folders/{folder_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Folder */
+        get: operations["get_folder_api_research_folders__folder_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-folders/{folder_id}/calculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calculate
+         * @description Values every company of the approved assumptions with `value_company`.
+         */
+        post: operations["calculate_api_research_folders__folder_id__calculate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-folders/{folder_id}/check-brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check Brief */
+        get: operations["check_brief_api_research_folders__folder_id__check_brief_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-folders/{folder_id}/check/overrule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Overrule Objection
+         * @description An objection of the check that a person finds wrong. It stays in the folder with the reason, and the report names it.
+         */
+        post: operations["overrule_objection_api_research_folders__folder_id__check_overrule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-folders/{folder_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Folder */
+        get: operations["export_folder_api_research_folders__folder_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-folders/{folder_id}/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give Figures
+         * @description A company's figures from a person. The sources stay approved; the assumptions are written again.
+         */
+        put: operations["give_figures_api_research_folders__folder_id__figures_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-folders/{folder_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Agent
+         * @description The agent writes the next steps in the background until a person has to approve one.
+         */
+        post: operations["run_agent_api_research_folders__folder_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-folders/{folder_id}/steps/{step}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Step */
+        put: operations["save_step_api_research_folders__folder_id__steps__step__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-folders/{folder_id}/steps/{step}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Step */
+        post: operations["approve_step_api_research_folders__folder_id__steps__step__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-folders/{folder_id}/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Reports
+         * @description Holds the finished folder against the reports its companies filed since, in the background. The first call starts the watch.
+         */
+        post: operations["read_reports_api_research_folders__folder_id__watch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-folders/{folder_id}/watch/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide On Thesis
+         * @description Change the assumptions, keep the thesis or end the watch. The decision stays in the folder.
+         */
+        post: operations["decide_on_thesis_api_research_folders__folder_id__watch_decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-folders/{folder_id}/watch/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Watch Limits */
+        put: operations["set_watch_limits_api_research_folders__folder_id__watch_limits_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/revenue-catalogue/suggest-mapping": {
         parameters: {
             query?: never;
@@ -20426,6 +20686,227 @@ export interface components {
         RefineTurnStarted: {
             /** Turn Id */
             turn_id: number;
+        };
+        /**
+         * CheckBrief
+         * @description What the second reader gets: everything the calculation rests on, and nothing it says.
+         */
+        CheckBrief: {
+            /** Assumptions */
+            assumptions: {
+                [key: string]: unknown;
+            };
+            /** Findings */
+            findings: {
+                [key: string]: unknown;
+            };
+            /** Question */
+            question: {
+                [key: string]: unknown;
+            };
+            /** Sources */
+            sources: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * FilingYear
+         * @description The 10-K the agent would take a company's figures from.
+         */
+        FilingYear: {
+            /** Company */
+            company: string;
+            /** Missing */
+            missing: string[];
+            /** Period End */
+            period_end: string | null;
+        };
+        /** FolderIn */
+        FolderIn: {
+            /** Title */
+            title: string;
+        };
+        /** FolderLine */
+        FolderLine: {
+            /** Companies */
+            companies: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Folder Id */
+            folder_id: string;
+            /** Next State */
+            next_state: ("empty" | "outdated" | "problem" | "to_approve" | "done") | null;
+            /** Next Step */
+            next_step: ("question" | "sources" | "findings" | "assumptions" | "calculation" | "check" | "report") | null;
+            /** Question */
+            question: string;
+            run: components["schemas"]["Run"] | null;
+            /** Title */
+            title: string;
+            /** Watch Phase */
+            watch_phase: ("running" | "outdated" | "ended" | "failed" | "unread" | "decide" | "holds") | null;
+        };
+        /** FolderView */
+        FolderView: {
+            /** Companies */
+            companies: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Folder Id */
+            folder_id: string;
+            /** Next State */
+            next_state: ("empty" | "outdated" | "problem" | "to_approve" | "done") | null;
+            /** Next Step */
+            next_step: ("question" | "sources" | "findings" | "assumptions" | "calculation" | "check" | "report") | null;
+            /** Question */
+            question: string;
+            run: components["schemas"]["Run"] | null;
+            /** Steps */
+            steps: components["schemas"]["StepView"][];
+            /** Title */
+            title: string;
+            watch: components["schemas"]["WatchView"] | null;
+            /** Watch Phase */
+            watch_phase: ("running" | "outdated" | "ended" | "failed" | "unread" | "decide" | "holds") | null;
+        };
+        /** LimitsIn */
+        LimitsIn: {
+            /**
+             * Limits
+             * @description Per assumption the lowest and the highest value it may take.
+             */
+            limits: {
+                [key: string]: [
+                    number,
+                    number
+                ];
+            };
+        };
+        /** OverruleIn */
+        OverruleIn: {
+            /**
+             * Problem
+             * @description The objection as the check shows it.
+             */
+            problem: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Version
+             * @description 0 for a step that is still empty.
+             */
+            version: number;
+        };
+        /** StepIn */
+        StepIn: {
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+            /**
+             * Version
+             * @description 0 for a step that is still empty.
+             */
+            version: number;
+        };
+        /** StepView */
+        StepView: {
+            /** Needs Approval */
+            needs_approval: boolean;
+            record: components["schemas"]["StepRecord"] | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "empty" | "outdated" | "problem" | "to_approve" | "done";
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "question" | "sources" | "findings" | "assumptions" | "calculation" | "check" | "report";
+        };
+        /** WatchCell */
+        WatchCell: {
+            reading: components["schemas"]["arp__domains__rd_lab__research_folder__watch__Reading"];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "holds" | "early" | "against" | "silent";
+        };
+        /**
+         * WatchColumn
+         * @description A report that was read, with a cell per assumption it says something about.
+         */
+        WatchColumn: {
+            /** Accession */
+            accession: string;
+            /** Cells */
+            cells: {
+                [key: string]: components["schemas"]["WatchCell"];
+            };
+            /** Company */
+            company: string;
+            /** Filed At */
+            filed_at: string;
+            /** Form */
+            form: string;
+            /** Left Out */
+            left_out: string[];
+            /** Period End */
+            period_end: string | null;
+            /** Url */
+            url: string;
+        };
+        /** WatchDecisionIn */
+        WatchDecisionIn: {
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "change" | "keep" | "end";
+            /** Reason */
+            reason: string;
+            /**
+             * Reports
+             * @description The newest report of each company as shown; 409 when a newer one was read since.
+             */
+            reports: string[];
+        };
+        /** WatchView */
+        WatchView: {
+            /** Decisions */
+            decisions: components["schemas"]["Decision"][];
+            /** Items */
+            items: components["schemas"]["WatchItem"][];
+            /** Not Watched */
+            not_watched: string[];
+            /** Reports */
+            reports: components["schemas"]["WatchColumn"][];
+            run: components["schemas"]["WatchRun"] | null;
+            /** Unread */
+            unread: components["schemas"]["WatchReport"][];
+        };
+        /**
+         * VersionIn
+         * @description `version` names what the caller was shown; when the step changed since, the answer is 409.
+         */
+        arp__api__routers__research_folders__VersionIn: {
+            /**
+             * Version
+             * @description 0 for a step that is still empty.
+             */
+            version: number;
         };
         /** SuggestMappingRequest */
         SuggestMappingRequest: {
@@ -31472,6 +31953,232 @@ export interface components {
             /** Taxonomy Version */
             taxonomy_version: number;
         };
+        /**
+         * GivenFigures
+         * @description A company's figures from the person who asks, for a company that files no 10-K.
+         */
+        GivenFigures: {
+            /** Company */
+            company: string;
+            figures: components["schemas"]["CompanyFigures"];
+            /**
+             * Source
+             * @description Where the figures stand, e.g. annual report 2025, page 112.
+             */
+            source: string;
+        };
+        /** Approval */
+        Approval: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string;
+        };
+        /**
+         * Overruled
+         * @description An objection of the check that a person found wrong or unimportant.
+         */
+        Overruled: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string;
+            /** Objection */
+            objection: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * Run
+         * @description The agent's last run. It stops at an approval, at a problem or at the end; `message` says why.
+         */
+        Run: {
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Started By */
+            started_by: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "stopped" | "failed";
+            /** Step */
+            step?: ("question" | "sources" | "findings" | "assumptions" | "calculation" | "check" | "report") | null;
+        };
+        /** StepRecord */
+        StepRecord: {
+            approval?: components["schemas"]["Approval"] | null;
+            /** Based On */
+            based_on: {
+                [key: string]: number;
+            };
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+            /**
+             * Overruled
+             * @description Only on the check; a later check keeps them.
+             */
+            overruled?: components["schemas"]["Overruled"][];
+            /** Problems */
+            problems?: string[];
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /** Saved By */
+            saved_by: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * Amount
+         * @description A number as the report writes it, in the figures' unit or in percent, with the row or sentence it stands in.
+         */
+        Amount: {
+            /** Label */
+            label: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "now" | "before" | "debt" | "cash" | "rate";
+            /** Row */
+            row: string;
+            /** Value */
+            value: number;
+        };
+        /** Decision */
+        Decision: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string;
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "change" | "keep" | "end";
+            /** Reason */
+            reason: string;
+            /**
+             * Reports
+             * @description The newest report of each company the person saw.
+             */
+            reports: string[];
+        };
+        /**
+         * WatchItem
+         * @description One assumption of step 4. A judged one has no limits: the model says whether the report speaks for or against it.
+         */
+        WatchItem: {
+            /** Assumed */
+            assumed: string;
+            /** Company */
+            company: string;
+            /** Expected */
+            expected?: number | null;
+            /** High */
+            high?: number | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "growth" | "tax_rate" | "net_debt" | "judged";
+            /** Low */
+            low?: number | null;
+            /** Name */
+            name: string;
+        };
+        /** WatchReport */
+        WatchReport: {
+            /** Accession */
+            accession: string;
+            /** Company */
+            company: string;
+            /** Filed At */
+            filed_at: string;
+            /** Form */
+            form: string;
+            /** Period End */
+            period_end: string | null;
+            /** Url */
+            url: string;
+        };
+        /** WatchRun */
+        WatchRun: {
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Started By */
+            started_by: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "stopped" | "failed";
+        };
+        /** Reading */
+        arp__domains__rd_lab__research_folder__watch__Reading: {
+            /**
+             * Announced
+             * @description The report announces something that will move the assumption.
+             * @default false
+             */
+            announced: boolean;
+            /** Numbers */
+            numbers?: components["schemas"]["Amount"][];
+            /**
+             * Quote
+             * @default
+             */
+            quote: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Value
+             * @description What the limits are held against, in percent. Code calculates it.
+             */
+            value?: number | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "holds" | "against" | "silent";
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+        };
         /** CompanyRow */
         CompanyRow: {
             /**
@@ -32531,7 +33238,7 @@ export interface components {
             version: number;
         };
         /** VersionIn */
-        VersionIn: {
+        arp__domains__stewardiq__desk__campaign_actions__VersionIn: {
             /** Version */
             version: number;
         };
@@ -36049,15 +36756,6 @@ export interface components {
             /** Xbrl Facts Enabled */
             xbrl_facts_enabled?: boolean | null;
         };
-        /** Reading */
-        Reading: {
-            /** Page */
-            page: number | null;
-            /** Unit */
-            unit: string | null;
-            /** Value */
-            value: string | number | boolean | null;
-        };
         /** RuleOutcome */
         RuleOutcome: {
             /**
@@ -36073,7 +36771,7 @@ export interface components {
              * @description Formula rules only: the values that break it, or what kept it from being checked.
              */
             detail?: string | null;
-            first?: components["schemas"]["Reading"] | null;
+            first?: components["schemas"]["arp__extraction__trial_answers__Reading"] | null;
             /**
              * Outcome
              * @enum {string}
@@ -36089,7 +36787,7 @@ export interface components {
              * @description Formula rules only: why there is no answer.
              */
             reason?: ("missing" | "several_values" | "units_differ" | "no_result") | "does_not_apply" | null;
-            second?: components["schemas"]["Reading"] | null;
+            second?: components["schemas"]["arp__extraction__trial_answers__Reading"] | null;
             /**
              * Values
              * @description The answers the outcome was read from: the period that breaks the rule, else the latest one.
@@ -36200,6 +36898,15 @@ export interface components {
             outcomes: components["schemas"]["RuleOutcome"][];
             /** Sentence */
             sentence: string;
+        };
+        /** Reading */
+        arp__extraction__trial_answers__Reading: {
+            /** Page */
+            page: number | null;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: string | number | boolean | null;
         };
         /** SecFiling */
         SecFiling: {
@@ -55737,7 +56444,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["VersionIn"];
+                "application/json": components["schemas"]["arp__domains__stewardiq__desk__campaign_actions__VersionIn"];
             };
         };
         responses: {
@@ -55985,7 +56692,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["VersionIn"];
+                "application/json": components["schemas"]["arp__domains__stewardiq__desk__campaign_actions__VersionIn"];
             };
         };
         responses: {
@@ -64617,6 +65324,490 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_folders_api_research_folders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderLine"][];
+                };
+            };
+        };
+    };
+    create_folder_api_research_folders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FolderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    filing_year_api_research_folders_filing_year_get: {
+        parameters: {
+            query: {
+                company: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilingYear"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_folder_api_research_folders__folder_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calculate_api_research_folders__folder_id__calculate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["arp__api__routers__research_folders__VersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_brief_api_research_folders__folder_id__check_brief_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckBrief"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overrule_objection_api_research_folders__folder_id__check_overrule_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverruleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_folder_api_research_folders__folder_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_figures_api_research_folders__folder_id__figures_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GivenFigures"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_agent_api_research_folders__folder_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_step_api_research_folders__folder_id__steps__step__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+                step: "question" | "sources" | "findings" | "assumptions" | "calculation" | "check" | "report";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_step_api_research_folders__folder_id__steps__step__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+                step: "question" | "sources" | "findings" | "assumptions" | "calculation" | "check" | "report";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["arp__api__routers__research_folders__VersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_reports_api_research_folders__folder_id__watch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_on_thesis_api_research_folders__folder_id__watch_decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_watch_limits_api_research_folders__folder_id__watch_limits_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LimitsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderView"];
                 };
             };
             /** @description Validation Error */

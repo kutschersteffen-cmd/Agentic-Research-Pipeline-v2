@@ -33,7 +33,7 @@ const OBJECTS = new Set<string>(RAIL_OBJECTS.map((o) => o.id));
 const TAB_AREA: Record<string, AreaId> = {
   reports: "agent",
   argus: "argus", backgroundAgents: "agent",
-  rdLab: "rdLab", themes: "rdLab", emergingThemes: "rdLab", taxonomy: "rdLab", theme: "rdLab",
+  rdLab: "rdLab", themes: "rdLab", emergingThemes: "rdLab", taxonomy: "rdLab", theme: "rdLab", research: "rdLab",
   stewardiq: "stewardiq", engagements: "stewardiq", proxybeacon: "stewardiq", whatif: "stewardiq", stewardship: "stewardiq",
   transitionIntel: "transitionIntel", definitions: "transitionIntel", transition: "transitionIntel",
 };
