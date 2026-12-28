@@ -25,9 +25,15 @@ def _value(row: dict[str, Any], column: dict[str, Any], german: bool) -> str:
     number = _number(row[column["key"]], german)
     if unit == "%":
         return f"{number} %" if german else f"{number}%"
+    if unit == "x":  # times
+        return f"{number}x"
+    return f"{number} {_unit(unit, german)}".strip()
+
+
+def _unit(unit: str, german: bool) -> str:
     for word, short in (("million", "Mio."), ("billion", "Mrd.")) if german else ():
         unit = re.sub(rf"^(\w+) {word}$", rf"{short} \1", unit)
-    return f"{number} {unit}".strip()
+    return unit
 
 
 def _date(iso: str, german: bool) -> str:
@@ -53,6 +59,36 @@ def _missing(names: list[str], args: dict[str, Any], german: bool) -> str:
         shown.append(f"{more} weitere" if german else f"{more} more")
     return (f" {none} ist gespeichert für {_and(shown, True)}." if german
             else f" {none} is stored for {_and(shown, False)}.")
+
+
+_WHY = {  # why a key figure has no value: German, English
+    "missing": ("{} ist nicht gespeichert", "{} is not stored"), "not_positive": ("{} ist null oder negativ", "{} is zero or less"),
+    "too_small": ("{} ist fast null", "{} is almost zero"), "out_of_range": ("{} ist in diesem Jahr kein üblicher Wert", "{} is not a usual value in that year"),
+    "different_units": ("die Eingangswerte haben verschiedene Einheiten", "the inputs are stored in different units"),
+}
+
+
+def _no_value(result: dict[str, Any], args: dict[str, Any], german: bool) -> str:
+    """The companies without a value; for a key figure of up to MISSING_IN_TEXT named companies also why."""
+    names, why = result["companies_without_value"], result.get("why_no_value") or {}
+    if not why or not args.get("company_ids") or len(names) > MISSING_IN_TEXT:
+        return _missing(names, args, german)
+    said = [f"{name} ({_WHY[w['reason']][0 if german else 1].format(w['figure'])})" for name in names if (w := why.get(name))]
+    text = f" {'Kein Wert für' if german else 'No value for'} {_and(said, german)}." if said else ""
+    return text + _missing([n for n in names if n not in why], args, german)
+
+
+def _formula(result: dict[str, Any], german: bool) -> str:
+    """How the key figures are worked out, and for one company with which figures."""
+    formulas, inputs = result.get("formulas") or [], result.get("inputs") or []
+    if not formulas:
+        return ""
+    text = f"\n\n{'Formel' if german else 'Formula'}: {'; '.join(formulas)}."
+    if result["companies_in_scope"] != 1 or not inputs:
+        return text
+    used = "; ".join(f"{i['figure']} {_number(i['value'], german)}" for i in inputs)
+    unit = _unit(inputs[0]["unit"] or "", german)  # one value never mixes units
+    return f"{text} {'Eingesetzt, in' if german else 'With, in'} {unit}: {used}."
 
 
 def _other_units(units: dict[str, str], german: bool) -> str:
@@ -124,11 +160,16 @@ def _also_that_year(result: dict[str, Any], year: int | None, german: bool) -> s
 
 
 def sentence(question: str, args: dict[str, Any], result: dict[str, Any]) -> str | None:
-    """What the table shows first, and who is missing from it. None without a row and without a missing name to say."""
+    """What the table shows first, who is missing from it, and the formula of a key figure. None without a row and without a missing name to say."""
     german = language(question) == "German" or _GERMAN.search(question) is not None
+    text = _first_words(args, result, german)
+    return text and text + _formula(result, german)
+
+
+def _first_words(args: dict[str, Any], result: dict[str, Any], german: bool) -> str | None:
     column = result["columns"][min(args.get("sort_column") or 0, len(result["columns"]) - 1)]
     name = column["key"].rsplit(", ", 1)[0] if column["unit"] else column["key"]
-    rows, missing = result["rows"], _years_differ(result["rows"][:NAMED_IN_TEXT], german) + _missing(result["companies_without_value"], args, german)
+    rows, missing = result["rows"], _years_differ(result["rows"][:NAMED_IN_TEXT], german) + _no_value(result, args, german)
     missing += _other_units(result.get("other_units") or {}, german) + _other_currency(args, result, german)
     missing += _also_that_year(result, args.get("fiscal_year"), german)
     if result.get("groups") is not None:

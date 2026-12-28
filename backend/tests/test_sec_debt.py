@@ -1,0 +1,90 @@
+"""Total debt, net debt and interest expense from SEC company facts (spec key-figures). The cases are real balance sheets, in USD million."""
+
+from __future__ import annotations
+
+import pytest
+
+from arp.domains.data_hub.sec_debt import short_term_investments, total_debt
+from arp.domains.data_hub.sec_figures import figures
+
+Y25 = {"start": "2025-01-01", "end": "2025-12-31"}
+FILED = {"form": "10-K", "filed": "2026-02-13", "accn": "0000000123-26-000001"}
+
+
+def _found(metric, balances, flows=()):
+    concepts = {t: {"units": {"USD": [{"end": Y25["end"], "val": v} | FILED]}} for t, v in {"Assets": 500, **balances}.items()}
+    concepts |= {t: {"units": {"USD": [Y25 | {"val": v} | FILED]}} for t, v in {"Revenues": 300, **dict(flows)}.items()}
+    [figure] = figures({"cik": 123, "entityName": "Alpha", "facts": {"us-gaap": concepts}}, [metric], years=[2025])
+    return figure
+
+
+@pytest.mark.parametrize(("tags", "debt"), [
+    ({"LongTermDebtNoncurrent": 80, "LongTermDebtCurrent": 10, "CommercialPaper": 5}, 95),
+    ({"LongTermDebtNoncurrent": 80, "DebtCurrent": 15}, 95),
+    ({"LongTermDebtNoncurrent": 80, "DebtCurrent": 15, "LongTermDebtCurrent": 10, "ShortTermBorrowings": 5}, 95),
+    ({"LongTermDebt": 90, "ShortTermBorrowings": 5}, 95),
+    ({"LongTermDebt": 90, "LongTermDebtNoncurrent": 80, "LongTermDebtCurrent": 10}, 90),
+    ({"LongTermDebt": 90, "LongTermDebtNoncurrent": 80}, 90),  # the total holds the part due within a year
+    ({"DebtLongtermAndShorttermCombinedAmount": 95}, 95),
+    ({"ShortTermBorrowings": 5}, None),  # how much is due later is not said
+    ({}, None),
+])  # fmt: skip
+def test_debt_is_added_up_once(tags, debt):
+    assert total_debt("us-gaap", tags.get).value == debt
+
+
+def test_short_term_debt_that_contradicts_its_parts_gives_no_total():
+    tags = {"LongTermDebtNoncurrent": 80, "DebtCurrent": 40, "LongTermDebtCurrent": 10, "ShortTermBorrowings": 5}
+    assert total_debt("us-gaap", tags.get) == (None, (), "Short-term debt differs from the sum of its parts")
+
+
+@pytest.mark.parametrize(("tags", "debt"), [
+    ({"Borrowings": 95, "LongtermBorrowings": 80}, 95),
+    ({"LongtermBorrowings": 80, "CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings": 15}, 95),
+    ({"LongtermBorrowings": 80, "ShorttermBorrowings": 5, "CurrentPortionOfLongtermBorrowings": 10}, 95),
+    ({"ShorttermBorrowings": 5}, None),
+])  # fmt: skip
+def test_ifrs_borrowings(tags, debt):
+    assert total_debt("ifrs-full", tags.get).value == debt
+
+
+def test_securities_without_a_term_give_no_net_debt():  # NVIDIA
+    assert short_term_investments("us-gaap", {"MarketableSecuritiesCurrent": 30}.get, 100).value == 30
+    assert short_term_investments("us-gaap", {}.get, 100).value == 0
+    assert short_term_investments("us-gaap", {"AvailableForSaleSecuritiesDebtSecurities": 50}.get, 100).value is None
+    assert short_term_investments("us-gaap", {"AvailableForSaleSecuritiesDebtSecurities": 4}.get, 100).value == 0  # too few to change the figure
+
+
+DEBT = {"LongTermDebtNoncurrent": 80, "LongTermDebtCurrent": 10}
+
+
+def test_net_debt_takes_off_cash_and_short_term_investments():
+    held = {**DEBT, "CashAndCashEquivalentsAtCarryingValue": 40, "MarketableSecuritiesCurrent": 70}
+    net = _found("net_debt", held)
+    assert (net.value, net.status, net.inputs, net.period_end) == (-20, "found", ["total_debt", "cash"], "2025-12-31")
+    assert (_found("total_debt", held).value, _found("total_debt", held).tag) == (90, "us-gaap:LongTermDebtNoncurrent + LongTermDebtCurrent")
+    assert _found("net_debt", DEBT).value is None  # no cash stated
+
+
+def test_debt_above_all_liabilities_is_no_debt():
+    figure = _found("total_debt", {**DEBT, "Liabilities": 60})
+    assert (figure.value, figure.status, figure.note) == (None, "implausible", "More than total liabilities")
+
+
+@pytest.mark.parametrize(("interest", "value"), [(4, 4), (0.1, None), (-4, None)])  # TSMC tags the interest on its leases only
+def test_interest_that_cannot_be_the_interest_on_the_debt_is_left_out(interest, value):
+    assert _found("interest_expense", DEBT, {"InterestExpense": interest}).value == value
+
+
+def test_depreciation_and_amortization_are_added_where_no_total_is_tagged():  # Nucor
+    parts = {"Depreciation": 11, "AmortizationOfIntangibleAssets": 2}
+    figure = _found("depreciation", {}, parts)
+    assert (figure.value, figure.tag) == (13, "us-gaap:Depreciation + AmortizationOfIntangibleAssets")
+    assert _found("depreciation", {}, parts | {"DepreciationDepletionAndAmortization": 14}).value == 14
+    assert _found("depreciation", {}, {"Depreciation": 11}).value is None
+
+
+def test_a_note_on_depreciation_or_interest_adds_no_fiscal_year():  # reAlpha 2023, which changed the end of its year
+    tags = {"Revenues": ("2025-01-01", "2025-12-31", 300)} | {t: ("2023-09-01", "2024-08-31", 5) for t in ("Depreciation", "InterestExpense")}
+    concepts = {t: {"units": {"USD": [{"start": s, "end": e, "val": v} | FILED]}} for t, (s, e, v) in tags.items()}
+    assert [f.fiscal_year for f in figures({"cik": 1, "facts": {"us-gaap": concepts}}, ["revenue"])] == [2025]

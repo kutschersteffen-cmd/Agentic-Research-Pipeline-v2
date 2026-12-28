@@ -13,7 +13,7 @@ from arp.agent.read_args import ReadArgError, company_id
 from arp.agent.router import TurnRouting
 from arp.core.company_names import NameFit, alias_isin, fit, is_ordinary, words
 from arp.platform.semantic import registry
-from arp.platform.semantic.metrics import MetricDef, merge_catalog, provider_figures
+from arp.platform.semantic.metrics import MetricDef, company_figures, merge_catalog
 
 MAX_COMPANY_WORDS = 7
 _YEAR = r"(?:(?: in| for| im jahr| im geschaeftsjahr| fuer)?(?: fy)? ?(?P<year>(?<!\d)20\d\d))?"
@@ -80,7 +80,7 @@ class _Forms:
     """The forms with the figures and portfolios this installation stores."""
 
     def __init__(self, metrics: list[MetricDef], portfolios: Sequence[tuple[str, str]]) -> None:
-        self.metrics = {_plain(n): m.name for m in provider_figures(metrics) for n in (m.name, *m.synonyms)}
+        self.metrics = {_plain(n): m.name for m in company_figures(metrics) for n in (m.name, *m.synonyms)}
         short = [(_plain(re.sub(r"\s*\(.*\)$", "", name)), pid) for pid, name in portfolios]
         uses = Counter(name for name, _ in short)  # two portfolios that differ only in brackets: the model, or the person, has to tell them apart
         self.portfolios = {name: pid for name, pid in short if uses[name] == 1}

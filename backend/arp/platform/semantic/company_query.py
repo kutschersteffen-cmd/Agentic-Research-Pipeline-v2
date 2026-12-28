@@ -19,6 +19,8 @@ from arp.core.fiscal_year import fiscal_year_of
 from arp.core.gics import sector_name
 from arp.core.regions import country_name
 from arp.platform.semantic import registry
+from arp.platform.semantic.key_figure_values import KeyFigureValues, NoValue, amount, work_out
+from arp.platform.semantic.key_figures import BY_ID, formula_lines
 from arp.platform.semantic.metrics import MetricDef, metrics_named
 from arp.platform.semantic.ports import CompanyInfo, StoredFact
 from arp.platform.semantic.query_engine import (
@@ -28,17 +30,19 @@ from arp.platform.semantic.query_engine import (
     UnknownMetricError,
     _catalog,
     _company_refs,
+    _formula_inputs,
     _gather,
-    _number,
     _Picked,
     _portfolio_name,
     _stored_fields,
+    _whole_company,
 )
 from arp.platform.semantic.trust import DEFAULT_TRUST_FLOOR, ProvenanceEnvelope, TrustFloor
 
 _CURRENCY = re.compile(r"[A-Z]{3}\b")
 NEWEST_WITHIN = timedelta(days=913)  # 2.5 years: a company whose newest value is older does not rank beside current ones
 NAMED_MISSING = 25
+SHOWN_INPUTS = 5
 MAX_ROWS = 200
 NO_GROUP = "(unknown)"
 
@@ -128,6 +132,16 @@ class OtherYear(BaseModel):
     period_end: str
 
 
+class KeyFigureInput(BaseModel):
+    """A stored figure that went into a key figure."""
+
+    company: str
+    figure: str  # "Revenue"; of a balance that is averaged also the year before, "Equity 2024"
+    value: float
+    unit: str | None
+    period_end: str
+
+
 class QueryCompaniesResponse(BaseModel):
     columns: list[ColumnInfo]
     rows: list[dict[str, Any]]  # rank, company, company_id, country, sector, weight_pct, then one entry per column, and period_end
@@ -139,6 +153,9 @@ class QueryCompaniesResponse(BaseModel):
     also_that_year: list[OtherYear] = []  # for named companies: the sort column's value of the year `fiscal_year` can also mean
     portfolio_names: list[str] = []
     sorted_by: str = ""  # the key of the column the ranking and the groups are about
+    formulas: list[str] = []  # of the key figures in the columns, as ARP worked them out: "Net margin = Net income / Revenue"
+    inputs: list[KeyFigureInput] = []  # what went into the key figures, for up to SHOWN_INPUTS companies
+    why_no_value: dict[str, NoValue] = {}  # company -> why its key figure in the sort column has none, for the companies of companies_without_value
     grouped_by: Literal["sector", "country"] | None = None
     groups: list[CompanyGroup] | None = None
     notes: list[str] = []
@@ -164,16 +181,11 @@ def _sources(name: str, catalog: list[MetricDef]) -> list[str]:
     return sorted(set(_stored_fields([m.field_id for m in found], catalog).values()))
 
 
-def _amount(sf: StoredFact) -> float | None:
-    return sf.canonical_value if sf.canonical_value is not None else _number(sf.value)
-
-
-def _series(picked: _Picked, today: str) -> dict[tuple[str, str], _Series]:
-    """(company, stored field) -> its whole-company values. A segment's value has a `basis`, a forecast ends after today."""
+def _series(facts: list[StoredFact]) -> dict[tuple[str, str], _Series]:
+    """(company, field) -> its values."""
     out: dict[tuple[str, str], _Series] = defaultdict(dict)
-    for sf, _ in picked.rows:
-        if not sf.basis and _amount(sf) is not None and (sf.period_end is None or sf.period_end <= today):
-            out[(sf.company_uuid, sf.field_id)][sf.period_end] = sf
+    for sf in facts:
+        out[(sf.company_uuid, sf.field_id)][sf.period_end] = sf
     return out
 
 
@@ -238,11 +250,11 @@ class _Columns:
         now = self._current(series, cid)
         if now is None:
             return None
-        value = _amount(now)
+        value = amount(now)
         if growth_years is None:
             return _Cell(value, now.canonical_unit or now.unit, now.period_end)
         base = _of_year(series, fiscal_year_of(now.period_end) - growth_years) if now.period_end else None
-        start = _amount(base) if base else None
+        start = amount(base) if base else None
         if not start or start < 0:  # growth from nothing or from a loss has no meaning
             return None
         return _Cell((value / start - 1) * 100, "%", now.period_end)
@@ -251,14 +263,14 @@ class _Columns:
         for stored in self.sources[divisor]:
             other = values.get((cid, stored), {})
             top = self._current({p: f for p, f in series.items() if p in other and (not one_source or f.source == other[p].source)}, cid)
-            below = _amount(other[top.period_end]) if top else None
+            below = amount(other[top.period_end]) if top else None
             if not below or below < 0:  # a margin on no revenue, or debt over negative equity, misleads
                 continue
             units = (top.canonical_unit or top.unit, other[top.period_end].canonical_unit or other[top.period_end].unit)
             same = units[0] == units[1]
             if not same and all(_CURRENCY.match(u or "") for u in units):  # EUR over USD is no margin
                 continue
-            return _Cell(_amount(top) / below * (100 if same else 1), "%" if same else f"{units[0]} / {units[1]}", top.period_end)
+            return _Cell(amount(top) / below * (100 if same else 1), "%" if same else f"{units[0]} / {units[1]}", top.period_end)
         return None
 
 
@@ -347,10 +359,14 @@ def query_companies(req: QueryCompaniesRequest, who: Principal) -> QueryCompanie
     companies = {cid: c for cid, c in companies.items()
                  if _in(c.sector, req.sectors, sector_name) and _in(c.country, req.countries, country_name)}
     every = req.portfolio_ids is None and req.company_ids is None
-    stored = sorted({s for sources in cols.sources.values() for s in sources})
+    fields = sorted({s for sources in cols.sources.values() for s in sources})
+    key_figures, inputs = [f for f in fields if f in BY_ID], _formula_inputs(fields, catalog)
+    stored = sorted({*fields, *inputs} - {*key_figures})
     picked = _Picked(_gather(None if every else sorted(companies), stored, period_end=None, as_of=None), req.trust_floor, who)
     picked.rows = [(sf, pick) for sf, pick in picked.rows if sf.company_uuid in companies]
-    values = _series(picked, today.isoformat())
+    facts = _whole_company(picked.rows)
+    worked_out = work_out(facts, key_figures, inputs)
+    values = _series([*facts, *(worked_out.facts if req.fiscal_year else worked_out.still_current())])
 
     cells = {cid: [cols.cell(col, cid, values) for col in req.columns] for cid in companies}
     notes, infos, other_units = [], [], {}
@@ -374,13 +390,18 @@ def query_companies(req: QueryCompaniesRequest, who: Principal) -> QueryCompanie
 
     missing = sorted(companies[cid].name for cid, row in cells.items()
                      if row[req.sort_column] is None and companies[cid].name not in other_units)
+    left_out = missing if len(missing) <= NAMED_MISSING else []
     return QueryCompaniesResponse(
         columns=[_column_info(key, unit, i, cells, matching) for i, (key, unit) in enumerate(infos)],
         rows=[_row(rank, companies[cid], [k for k, _ in infos], cells[cid], weights) for rank, cid in enumerate(matching[:req.limit], 1)],
         companies_in_scope=len(companies), companies_matching=len(matching),
         companies_with_value=_with_value(cells, req.sort_column),
         other_units=dict(sorted(other_units.items())[:NAMED_MISSING]),
-        companies_without_value=missing if len(missing) <= NAMED_MISSING else [],
+        companies_without_value=left_out,
+        formulas=list(dict.fromkeys(line for col in req.columns for n in (col.metric, col.divided_by) if n
+                                    for f in cols.sources[n] if f in BY_ID for line in formula_lines(BY_ID[f]))),
+        inputs=_inputs(worked_out, matching[:req.limit], cells, companies),
+        why_no_value=_why_no_value(req, cols, worked_out.why_not, {cid: c.name for cid, c in companies.items() if c.name in left_out}),
         also_that_year=_also_that_year(req, catalog, today, companies, values),
         portfolio_names=[_portfolio_name(p) for p in req.portfolio_ids or []],
         sorted_by=infos[req.sort_column][0], grouped_by=req.group_by,
@@ -389,6 +410,26 @@ def query_companies(req: QueryCompaniesRequest, who: Principal) -> QueryCompanie
         provenance=picked.envelope(req.trust_floor, as_of, missing_count=len(missing),
                                    restricted_issuers=sorted(c for c in matching[:req.limit] if companies[c].is_restricted)),
     )
+
+
+def _inputs(worked_out: KeyFigureValues, shown: list[str], cells: dict[str, list[_Cell | None]], companies: dict[str, CompanyInfo]) -> list[KeyFigureInput]:
+    if len(shown) > SHOWN_INPUTS:
+        return []
+    ends = {cid: {cell.period_end for cell in cells[cid] if cell} for cid in shown}
+    found = {(cid, name): fact for (cid, _figure, end), used in worked_out.inputs.items() if end in ends.get(cid, ()) for name, fact in used}
+    return [KeyFigureInput(company=companies[cid].name, figure=name, value=amount(f), unit=f.canonical_unit or f.unit, period_end=f.period_end)
+            for (cid, name), f in found.items()]
+
+
+def _why_no_value(req: QueryCompaniesRequest, cols: _Columns, why_not: dict[tuple[str, str], dict[int, NoValue]], names: dict[str, str]) -> dict[str, NoValue]:
+    """The reason of the asked fiscal year, else of the newest one."""
+    column, out = req.columns[req.sort_column], {}
+    for cid, name in names.items():
+        for figure in (f for n in (column.metric, column.divided_by) if n for f in cols.sources[n]):
+            reasons = why_not.get((cid, figure))
+            if reasons and (why := reasons.get(req.fiscal_year or max(reasons))):
+                out[name] = why
+    return out
 
 
 EARLY_YEAR_END = 5  # May
