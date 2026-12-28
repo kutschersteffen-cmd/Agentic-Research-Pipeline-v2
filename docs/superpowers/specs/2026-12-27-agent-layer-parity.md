@@ -41,7 +41,11 @@ Read from Palantir's documentation (Agent Studio tools, announcements of Decembe
    this one has to account for every word. Switch: `ARP_AGENT_KNOWN_QUESTIONS=false`.
 5. **Changes in the chat** (`arp/agent/proposals.py`): the model fills a form, the person sees it and sends it, a second
    person approves it in the Inbox (only the dev sign-in without a token approves its own). Nothing is written before that. The executor checks company, restriction and the
-   replaced value again.
+   replaced value again. The router model's output for such a turn is the only model call of that turn:
+   `{"route": "act", "capability": "next_step", "args": {"company": "RWE", "text": "Call the chair about the capex plan",
+   "due": "2027-01-15"}, "standalone_question": "...", "reason": "..."}`. `capability` is `next_step` or `commitment`;
+   `args.text` has 3 to 500 characters; `args.due` (ISO date) and `args.engagement` (its theme) are optional; `args.company`
+   is a name or a company id and is optional on a company's page.
 6. **MCP** (`arp/api/routers/mcp.py`): the read capabilities as tools, for the signed-in user with their rights. Current
    stateless protocol revision 2026-07-28 and the older `initialize` handshake.
 
