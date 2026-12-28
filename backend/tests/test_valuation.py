@@ -170,6 +170,7 @@ def test_accepted_effects_on_capex_and_energy():
 
 def test_input_that_looks_wrong_is_warned_about():
     assert any("not 0.08" in w for w in value_company(request(wacc_pct=0.08)).warnings)
+    assert any("below zero" in w for w in value_company(request(terminal_growth_pct=-5)).warnings)
     far = value_company(request(figures={**STEADY, "capex": 150})).warnings
     assert any("far apart" in w for w in far)
     assert not any("loss year" in w for w in value_company(request([effect("price", -10)], revenue_growth_pct=[2])).warnings)

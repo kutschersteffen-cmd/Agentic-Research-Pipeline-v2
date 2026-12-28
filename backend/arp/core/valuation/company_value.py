@@ -118,6 +118,7 @@ def _warnings(req: ValueCompanyRequest, before: Discounted, after: Discounted | 
         (capex > CAPEX_FAR_FROM_DEPRECIATION * depreciation or depreciation > CAPEX_FAR_FROM_DEPRECIATION * capex,
          "capex and depreciation are far apart today; after the forecast capex equals depreciation plus what growth costs"),
         (share > HIGH_TERMINAL_SHARE_PCT, f"{share:.0f} pct of the value lies after the forecast"),
+        (req.terminal_growth_pct < 0, "terminal growth is below zero: the calculation takes capital out at full book value, so the value may be too high"),
         (risk_free is not None and req.terminal_growth_pct > risk_free, "terminal growth is above the risk-free rate"),
         (any(round(row.operating_income, DECIMALS) < 0 for row in rows), "a loss year pays no tax here; later use of the loss is not counted"),
         (before.enterprise_value <= 0, "the cash flows give no positive value, so changes in pct are left out"),

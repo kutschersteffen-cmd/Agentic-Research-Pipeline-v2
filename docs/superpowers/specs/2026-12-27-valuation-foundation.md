@@ -55,10 +55,10 @@ Rules of the calculation:
 | `change_range` | none | | `change` lies outside it, or the higher value comes first |
 
 Units of an effect: `price`, `volume` and `working_capital` take `pct`; the three cost lines and `capex` take `pct` or `amount`; `tax_rate` and `wacc`
-take `points`. Another unit, a `pct` below -100 a tax rate that leaves 0 to 100, or an `amount` that takes off more than the line has in
+take `points`. Another unit, a `pct` below -100, a tax rate that leaves 0 to 100, or an `amount` that takes off more than the line has in
 `figures` is refused.
 
-A `warnings` entry names each assumption, a loss year, terminal growth above the risk-free rate, a wacc below 1 (probably a fraction), capex and
+A `warnings` entry names each assumption, a loss year, terminal growth above the risk-free rate, terminal growth below zero, a wacc below 1 (probably a fraction), capex and
 depreciation of which one is more than 1.5 times the other, and a terminal value of more than 75 % of the
 enterprise value before effects. When that enterprise value is zero or less, a warning says so and `value_change_pct` is null.
 Two effects with the same `cause` text (case and spaces ignored), one on the wacc and one on another line, are refused as counted twice; the
