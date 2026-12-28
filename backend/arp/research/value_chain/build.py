@@ -14,7 +14,7 @@ import numpy as np
 from arp.core.nace import _sector_rows
 from arp.research.indirect_exposure.io_import import EXIOBASE_FD, _lines, _read_reference
 
-# Full-resolution EXIOBASE build for the Value Chain Explorer: every region x sector
+# Full-resolution EXIOBASE build: every region x sector
 # is one node. See docs/superpowers/specs/2026-10-24-value-chain-explorer-design.md.
 
 NODE_COLUMNS = (

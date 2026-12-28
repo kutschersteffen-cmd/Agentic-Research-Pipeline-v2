@@ -528,6 +528,7 @@
 "tests/test_revenue_catalogue.py": 0.0,
 "tests/test_revenue_mapping.py": 0.0,
 "tests/test_revenue_percent_scale.py": 0.1,
+"tests/test_revenue_resolver.py": 3.2,
 "tests/test_review_analytics.py": 2.4,
 "tests/test_review_context.py": 9.6,
 "tests/test_review_decide.py": 24.5,
