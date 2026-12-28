@@ -35,6 +35,12 @@ class LLMUsage(BaseModel):
     # provider/call that doesn't use prompt caching.
     cache_read_tokens: int = 0
     cache_creation_tokens: int = 0
+    call_ids: list[int] = Field(default_factory=list, description="The stored model calls (`model_calls.call_id`) behind this usage.")
+
+
+def joined_call_ids(*usages: LLMUsage | None) -> list[int]:
+    """The stored calls of all these usages, ascending, each once."""
+    return sorted({i for u in usages if u for i in u.call_ids})
 
 
 class LLMClient(Protocol):

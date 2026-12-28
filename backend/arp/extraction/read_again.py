@@ -24,6 +24,7 @@ from arp.extraction.object_rows import RowContext
 from arp.extraction.page_evidence import image_option
 from arp.extraction.page_layout import PageLayout, read_layout
 from arp.extraction.page_rules import answers_said, row_named
+from arp.job_runtime import run_trace
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocumentChunk
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
@@ -182,14 +183,14 @@ async def _ask_page(
     if not shown:
         return None
     t = question.object_type
-    fields = {p.field_id: p.spec for p in points}.values()
+    fields = list({p.field_id: p.spec for p in points}.values())
     prompt = "\n\n".join([
         f"Company: {question.company_name}", f"Object type: {t.name}\n{t.description}",
         "Features:\n" + "\n".join(feature(f) for f in fields),
         "Questions:\n" + "\n".join(f"{i}. {_asked(p)}" for i, p in enumerate(points, 1)),
         f"Evidence:\n{format_evidence(shown, header=('page', 'doc_type', 'section', 'unit_note'))}"])
     try:
-        async with asyncio.timeout(AGAIN_SECONDS):
+        async with asyncio.timeout(AGAIN_SECONDS), run_trace.field_scope([f.field_id for f in fields], sent=shown):
             return await llm.complete_structured(system=_SYSTEM, prompt=prompt, output_model=answer, **image_option(shown))
     except Exception:  # noqa: BLE001 -- the points stay open and wait for a person
         logger.warning("asking again about page %s failed", points[0].page, exc_info=True)

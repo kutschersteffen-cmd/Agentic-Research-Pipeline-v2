@@ -24,7 +24,7 @@ from arp.db.postgres_models import DocumentChunkModel
 from arp.db.strata_dataset import shown_json, shown_source
 from arp.db.trace_models import ModelCall, ModelCallChunk, RunAttempt
 
-PACKAGE_VERSION = 1
+PACKAGE_VERSION = 2
 MAX_RUN_CALLS = 5000  # about 200 MB of prompt text at 20-40 KB a call; streaming is the follow-up if runs near it
 
 _OBSERVATION_COLUMNS = (
@@ -42,6 +42,7 @@ _CALL_COLUMNS = (
     "model", "model_revision", "configured_model", "prompt_version", "system", "prompt", "answer", "input_tokens",
     "output_tokens", "cache_read_tokens", "cache_creation_tokens", "cost_usd", "seconds", "error", "fallback_from",
     "retry_no", "created_at")
+_CALL_COMPANY = func.coalesce(ModelCall.company_id, m.RunCompany.company_id)
 _ATTEMPT_COLUMNS = ("attempt_no", "started_at", "ended_at", "status", "principal")
 _DOCUMENT_COLUMNS = ("doc_id", "title", "doc_type", "published_at", "source_url", "content_key")
 
@@ -83,8 +84,12 @@ def run_package(session: Session, run_id: str, user: Principal) -> bytes:
 def _package(session: Session, scope: _Scope, user: Principal, *, run_id: str | None, calls_of_run: bool) -> dict:
     observations = session.scalars(select(m.FieldObservation).where(scope.where).order_by(m.FieldObservation.id)).all()
     only = None if calls_of_run else observations[0]  # one observation: only its company's calls on its field
-    calls = _calls(session, run_id, only) if run_id else []
-    entries = _observation_entries(session, scope, observations, calls)
+    links = _links(session, select(m.FieldObservation.id).where(scope.where))
+    run_calls = _calls(session, run_id, only) if run_id else []
+    entries = _observation_entries(session, scope, observations, run_calls, links)
+    # a value taken over from an earlier run links that run's calls
+    others = {link.call_id for own in links.values() for link in own} - {c["call_id"] for c in run_calls}
+    calls = sorted([*run_calls, *_calls_where(session, ModelCall.call_id.in_(others))], key=lambda c: c["call_id"])
     sent = {call_id for e in entries for call_id in e["model_call_ids"]}
     in_scope = calls if calls_of_run else [c for c in calls if c["call_id"] in sent]
     return {
@@ -99,7 +104,14 @@ def _package(session: Session, scope: _Scope, user: Principal, *, run_id: str | 
     }
 
 
-def _observation_entries(session: Session, scope: _Scope, observations: list, calls: list[dict]) -> list[dict]:
+def _links(session: Session, ids) -> dict[int, list[m.ObservationCall]]:
+    link = m.ObservationCall
+    return _group(session.scalars(select(link).where(link.observation_id.in_(ids)).order_by(link.call_id)), "observation_id")
+
+
+def _observation_entries(
+    session: Session, scope: _Scope, observations: list, run_calls: list[dict], links: dict[int, list[m.ObservationCall]],
+) -> list[dict]:
     ids = select(m.FieldObservation.id).where(scope.where)
     companies = {c.id: c.name for c in session.scalars(
         select(m.Company).where(m.Company.id.in_(select(m.FieldObservation.company_id).where(scope.where))))}
@@ -108,16 +120,18 @@ def _observation_entries(session: Session, scope: _Scope, observations: list, ca
     citations = _citations(session, ids)
     approvals, cosigns = _reviews(session, ids)
     loads = _loads(session, observations)
-    by_company_field = _calls_by_company_field(calls)
+    by_company_field = _calls_by_company_field(run_calls)
     entries = []
     for o in observations:
-        own_calls = by_company_field.get((o.company_id, o.field_id), [])
+        linked = [{"call_id": link.call_id, "role": link.role, "model": link.model, "error": None} for link in links[o.id]]
+        own_calls = linked or by_company_field.get((o.company_id, o.field_id), [])
         entries.append({
             **_row(o, _OBSERVATION_COLUMNS),
             "company": {"id": str(o.company_id), "name": companies[o.company_id]},
             "facts": [_row(f, _FACT_COLUMNS) for f in facts[o.id]],
             "citations": citations[o.id],
             "model_call_ids": [c["call_id"] for c in own_calls],
+            "calls_linked_by": "id" if linked else "match",
             "model_diversity": _model_diversity(o, own_calls),
             "approvals": approvals[o.id],
             "cosigns": cosigns[o.id],
@@ -201,14 +215,18 @@ def _calls(session: Session, run_id: str, only: m.FieldObservation | None) -> li
     """The run's model calls, ascending by id, with their chunks and the hashes of the texts sent. `only` narrows them
     to the calls that cover that observation's field and company. A call without `company_id` gets its company from
     the run's own list."""
-    company = func.coalesce(ModelCall.company_id, m.RunCompany.company_id)
-    query = (select(ModelCall, company)
+    where = ModelCall.run_id == run_id
+    if only is not None:
+        where = where & (only.company_id == _CALL_COMPANY) & or_(
+            ModelCall.field_id == only.field_id, ModelCall.field_ids.contains([only.field_id]))
+    return _calls_where(session, where)
+
+
+def _calls_where(session: Session, where) -> list[dict]:
+    query = (select(ModelCall, _CALL_COMPANY)
              .outerjoin(m.RunCompany, ModelCall.company_id.is_(None) & (m.RunCompany.run_id == ModelCall.run_id)
                         & (m.RunCompany.ref["company_id"].astext == ModelCall.company_key))
-             .where(ModelCall.run_id == run_id).order_by(ModelCall.call_id))
-    if only is not None:
-        query = query.where(company == only.company_id, or_(
-            ModelCall.field_id == only.field_id, ModelCall.field_ids.contains([only.field_id])))
+             .where(where).order_by(ModelCall.call_id))
     rows = session.execute(query).all()
     chunks: dict[int, list[dict]] = defaultdict(list)
     call_ids = [call.call_id for call, _ in rows]

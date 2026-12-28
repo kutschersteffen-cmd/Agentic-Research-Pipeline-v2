@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0052_table_changes"
+HEAD_REV = "0053_observation_calls"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,7 +69,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0051_green_bond_sign_off"
+    assert head_script.down_revision == "0052_table_changes"
+    assert script.get_revision("0052_table_changes").down_revision == "0051_green_bond_sign_off"
     assert script.get_revision("0051_green_bond_sign_off").down_revision == "0050_green_bond_impact"
     assert script.get_revision("0050_green_bond_impact").down_revision == "0049_voice_fir_grid"
     assert script.get_revision("0049_voice_fir_grid").down_revision == "0048_change_journal"
@@ -649,6 +650,34 @@ def test_0046_project_setup_column_is_idempotent_and_keeps_the_companies(pg):  #
         assert current_revision(pg) == HEAD_REV
         with engine.connect() as conn:
             assert conn.execute(text("SELECT setup, universe FROM projects WHERE project_id = 'esg'")).one() == ({}, ["x"])
+    finally:
+        engine.dispose()
+        rebuild_database(pg)
+
+
+def test_0053_the_evidence_chain_columns_are_idempotent_and_keep_the_rows(pg):  # evidence-chain-pilot AC-18
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    counts = text("SELECT (SELECT count(*) FROM published_facts), (SELECT count(*) FROM field_observations)")
+    try:
+        command.downgrade(cfg, "0052_table_changes")
+        assert "observation_id" not in {c["name"] for c in inspect(engine).get_columns("published_facts")}
+        with engine.begin() as conn:
+            conn.execute(text("SET session_replication_role = replica"))  # the rows need no parents: only their survival matters
+            conn.execute(text(
+                "INSERT INTO published_facts (fact_id, issuer_key, issuer_scheme, field_id, period_end, basis, value, state, citation,"
+                " source_run_id, observed_at, item_key, restated, version, valid_from, release_id) VALUES"
+                " ('fact_1', 'i', 'LEI', 'f', '2025-12-31', '', '1', 'approved', '{}', 'r', '2026-01-01', 'k', false, 1, '2026-01-01', 'rel')"))
+            conn.execute(text(
+                "INSERT INTO field_observations (company_id, field_id, field_version, source_kind, value, value_state)"
+                " VALUES (gen_random_uuid(), 'f', 1, 'extraction', '1', 'found')"))
+        command.upgrade(cfg, "head")
+        command.stamp(cfg, "0052_table_changes")  # 0053 runs again over the existing table and column
+        command.upgrade(cfg, "head")
+        assert current_revision(pg) == HEAD_REV
+        with engine.connect() as conn:
+            assert tuple(conn.execute(counts).one()) == (1, 1)
+            assert conn.execute(text("SELECT observation_id FROM published_facts")).scalars().all() == [None]
     finally:
         engine.dispose()
         rebuild_database(pg)

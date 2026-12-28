@@ -242,6 +242,8 @@ class ProvenanceInfo(BaseModel):
     provider: str = ""
     schema_version: str = ""
     field_version: int | None = None
+    # the stored model calls (`model_calls.call_id`) of the reading this value comes from, ascending
+    call_ids: list[int] = Field(default_factory=list)
 
 
 # the app setting that names each model role of an extraction run (arp/extraction/model_roles.py)

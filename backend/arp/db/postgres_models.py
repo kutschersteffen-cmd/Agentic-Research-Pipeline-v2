@@ -243,6 +243,8 @@ class PublishedFactModel(Base):
     release_id: Mapped[str] = mapped_column(ForeignKey("releases.release_id"))
     restored_from: Mapped[str | None] = mapped_column(String, nullable=True)
     company_id: Mapped[uuid.UUID | None] = _company_ref("published_facts")
+    # the stored value this version was published from; null for one from before 0053, or when no stored value fits
+    observation_id: Mapped[int | None] = mapped_column(ForeignKey("field_observations.id"), nullable=True, index=True)
 
 
 class FactEventModel(Base):

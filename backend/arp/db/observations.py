@@ -32,6 +32,7 @@ from arp.db.models import (
     FieldKind,
     FieldObservation,
     ItemState,
+    ObservationCall,
     ReviewCosign,
     ReviewDecision,
     ReviewItem,
@@ -45,6 +46,7 @@ from arp.db.models import (
 )
 from arp.db.observation_types import RULE_NOT_APPLICABLE, CitationIn, ObservationIn  # noqa: F401
 from arp.db.section_hits import learn_sections
+from arp.db.trace_models import ModelCall
 from arp.normalise.parsing import to_number
 from arp.normalise.units import convert, lookup_scale, lookup_unit, split_unit
 from arp.schemas.review import input_item_key
@@ -226,11 +228,30 @@ def apply_observation(
     return None
 
 
+def _link_calls(session: Session, calls_of: dict[int, list[int]]) -> None:
+    """Links each observation id to its model calls. A call that was deleted since (a value taken over from an older run)
+    is copied from a row that already links it; one that nobody links is left out."""
+    wanted = {call_id for call_ids in calls_of.values() for call_id in call_ids}
+    if not wanted:
+        return
+    c, link = ModelCall, ObservationCall
+    known = {r.call_id: r._asdict() for r in session.execute(
+        select(c.call_id, c.role, c.model, c.prompt_version, c.created_at.label("called_at")).where(c.call_id.in_(wanted)))}
+    if gone := wanted - known.keys():
+        known |= {r.call_id: r._asdict() for r in session.execute(
+            select(link.call_id, link.role, link.model, link.prompt_version, link.called_at)
+            .where(link.call_id.in_(gone)).distinct(link.call_id).order_by(link.call_id))}
+    rows = [{"observation_id": observation_id, **known[call_id]}
+            for observation_id, call_ids in calls_of.items() for call_id in call_ids if call_id in known]
+    if rows:
+        session.execute(insert(link), rows)
+
+
 def record(
     session: Session, observations: list[ObservationIn], *, apply_facts: bool = True, conflicts: list | None = None,
     settled: list | None = None,
 ) -> list[int | None]:
-    """Inserts the observations and their citations, then (unless `apply_facts` is False) updates the
+    """Inserts the observations with their citations and links to model calls, then (unless `apply_facts` is False) updates the
     current facts of every non-trial observation. A value that does not fit its field's data type is
     left out (None in the result) and a citation to an unregistered document dropped; each is reported
     to the observation run's run_errors. Returns the observation ids, aligned with `observations`.
@@ -246,6 +267,7 @@ def record(
     cited = {c.doc_id for o in observations for c in o.citations}
     known = set(session.scalars(select(Document.doc_id).where(Document.doc_id.in_(cited)))) if cited else set()
     ids: list[int | None] = []
+    calls_of: dict[int, list[int]] = {}
     for o, fit in zip(observations, ok, strict=True):
         if not fit:
             _run_error(session, o, _jsonb_safe({"kind": "invalid_value", "field_id": o.field_id, "raw": o.value}))
@@ -273,6 +295,7 @@ def record(
         session.add(row)
         session.flush()
         ids.append(row.id)
+        calls_of[row.id] = list(dict.fromkeys(o.call_ids))
         for c in o.citations:
             if c.doc_id not in known:
                 logger.warning("citation to unregistered document %s dropped (field %s)", c.doc_id, o.field_id)
@@ -286,6 +309,7 @@ def record(
                 settled.append(o)
         if action == "conflict" and conflicts is not None:
             conflicts.append((o, row, current))
+    _link_calls(session, calls_of)
     session.flush()
     return ids
 

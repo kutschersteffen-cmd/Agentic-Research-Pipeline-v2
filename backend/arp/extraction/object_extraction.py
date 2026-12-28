@@ -24,7 +24,7 @@ from arp.extraction.object_rows import RowContext, compared, not_found_row, rows
 from arp.extraction.read_again import ROUNDS, ReadAgain, SecondReadAgain, ask, open_points, with_replies
 from arp.extraction.read_unread import ReadUnread, SecondReadUnread, ask_unread, explained, unread_figures, with_figures
 from arp.job_runtime import run_trace, trace
-from arp.platform.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage, joined_call_ids
 from arp.schemas.common import CompanyRef, DocumentChunk, ProvenanceInfo, SourceDocument
 from arp.schemas.datapoints import ExtractedField, FieldDefinition
 from arp.schemas.object_types import BASIS_PREFIX, ObjectType
@@ -80,9 +80,11 @@ async def extract_object_type(run: ObjectRun, object_type: ObjectType, fields: l
     first, second, unread = await _with_unread(run, question, first, second, context)
     if unread:
         first, second = await _until_nothing_new(run, question, first, second, context, asked)
-    found = await asyncio.to_thread(rows_of, first.objects, second.objects, context, _provenance(run, first, second))
+    provenance = _provenance(run, first, second)
+    found = await asyncio.to_thread(rows_of, first.objects, second.objects, context, provenance)
     rows = {f.field_id: [r for r in found if r.field_id == f.field_id]
-            or [not_found_row(f, "extraction_failed" if first.failed else "passages_silent")] for f in fields}
+            or [not_found_row(f, "extraction_failed" if first.failed else "passages_silent")
+                .model_copy(update={"provenance": ProvenanceInfo(call_ids=provenance(f).call_ids)})] for f in fields}
     return ObjectResult(rows, [*first.usages, *second.usages], _traces(rows, evidence, first, second, unread))
 
 
@@ -151,7 +153,8 @@ def _provenance(run: ObjectRun, first: Reading, second: Reading):
     return lambda field: ProvenanceInfo(
         provider=extractor.provider, extractor_model=extractor.model or None, extractor_prompt_version=extractor.prompt_version or None,
         verifier_model=verifier.model or None, verifier_prompt_version=verifier.prompt_version or None,
-        schema_version=run.schema_version, field_version=field.version)
+        schema_version=run.schema_version, field_version=field.version,
+        call_ids=joined_call_ids(*first.usages, *second.usages))
 
 
 def _traces(rows: dict[str, list[ExtractedField]], evidence: list[DocumentChunk], first: Reading, second: Reading, unread: list[dict]) -> dict[str, dict]:

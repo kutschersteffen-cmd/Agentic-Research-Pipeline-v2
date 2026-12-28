@@ -369,7 +369,7 @@ async def _extract_transition_plans(
         if not (chunks := await asyncio.to_thread(plan_evidence, defs, d, settings)):
             continue
         drafts = []
-        async with limit:
+        async with limit, run_trace.field_scope([f.field_id for f in defs], sent=chunks):
             rows, usage = await extract_plan(
                 company, sector, d, chunks, llm, fields=defs, fuzzy_threshold=settings.grounding_fuzzy_threshold,
                 schema_version=f"{schema.schema_id}:v{schema.version}", on_draft=drafts.append,

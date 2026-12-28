@@ -17,6 +17,7 @@ from arp.config import Settings
 from arp.core.nace import nace_known, normalise_nace
 from arp.extraction.extractor_agent import PeriodValue, format_evidence
 from arp.extraction.plan_extraction import Cited, _row, plan_evidence
+from arp.job_runtime import run_trace
 from arp.normalise.value import typed_value
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import Citation, CompanyRef, DocType, DocumentChunk, ProvenanceInfo, SourceDocument
@@ -253,6 +254,7 @@ async def extract_segments(
     document = report_of(kept)
     chunks = await asyncio.to_thread(plan_evidence, list(defs.values()), document, settings) if document else []
     passages = {c.chunk_id: c for c in chunks}
+    field_ids = [f.field_id for f in defs.values()]
     fuzzy = settings.grounding_fuzzy_threshold
     report_period = document.period_plan.current if document and document.period_plan else None
     if tagged and chunks and report_period and report_period[:4] > tagged.period_end[:4]:
@@ -261,16 +263,18 @@ async def extract_segments(
 
     def provenance(usage: LLMUsage) -> dict[str, ProvenanceInfo]:
         return {fid: ProvenanceInfo(provider=usage.provider, extractor_model=usage.model, extractor_prompt_version=usage.prompt_version,
-                                    schema_version=schema_version, field_version=f.version) for fid, f in defs.items()}
+                                    schema_version=schema_version, field_version=f.version, call_ids=usage.call_ids) for fid, f in defs.items()}
 
     rows: list[ExtractedField] = tagged_rows(defs, tagged, schema_version) if tagged else []
     if tagged is None and document and chunks:
-        draft, usage = await read_amounts(company, document, chunks, llm)
+        async with run_trace.field_scope(field_ids, sent=chunks):
+            draft, usage = await read_amounts(company, document, chunks, llm)
         usages.append(usage)
         rows = amount_rows(draft, defs, document, passages, fuzzy, period_end, provenance(usage))
     if document and chunks:
         names = list(dict.fromkeys(r.basis.removeprefix("segment:") for r in rows if r.field_id == defs[EXTERNAL].field_id and r.basis))
-        classes, usage = await classify(company, names, chunks, llm)
+        async with run_trace.field_scope(field_ids, sent=chunks):
+            classes, usage = await classify(company, names, chunks, llm)
         usages.append(usage)
         group = next((r for r in rows if r.field_id == defs[GROUP].field_id), None)
         older_report = bool(tagged and report_period and report_period[:4] < tagged.period_end[:4])

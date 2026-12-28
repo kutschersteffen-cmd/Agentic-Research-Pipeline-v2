@@ -146,7 +146,7 @@ async def extract_plan(
     passages = {c.chunk_id: c for c in chunks}
     provenance = {fid: ProvenanceInfo(provider=usage.provider, extractor_model=usage.model,
                                       extractor_prompt_version=usage.prompt_version, schema_version=schema_version,
-                                      field_version=f.version) for fid, f in by_id.items()}
+                                      field_version=f.version, call_ids=usage.call_ids) for fid, f in by_id.items()}
 
     def row(fid: str, c: Cited, basis: str, period_end: str | None = None) -> ExtractedField:
         return _row(by_id[fid], c, document, passages, fuzzy_threshold, draft.confidence,
