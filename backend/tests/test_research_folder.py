@@ -53,7 +53,7 @@ def contents(**changes) -> dict:
 
 
 @pytest.fixture
-def api():
+def api(_pg_schema):
     signed_in = {"user": PIA}
     app.dependency_overrides[router.store] = lambda: ResearchFolderStore(DSN)
     app.dependency_overrides[current_user] = lambda: signed_in["user"]

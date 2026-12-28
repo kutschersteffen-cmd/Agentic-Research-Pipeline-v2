@@ -98,7 +98,7 @@ def tools(model: Model, **changes) -> Tools:
 
 
 @pytest.fixture
-def store() -> ResearchFolderStore:
+def store(_pg_schema) -> ResearchFolderStore:
     return ResearchFolderStore(DSN)
 
 
