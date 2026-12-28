@@ -56,7 +56,7 @@ def _roles(relationship: str, title: str) -> tuple[tuple[str, str], ...]:
 
 class InsiderFilings(NamedTuple):
     people: list[Filing]
-    firms: list[str]  # names left out as a fund or firm; a person called "Bank" is among them, so the load prints the names
+    firms: list[Filing]  # left out as a fund or firm; a person called "Bank" is among them, so the load prints the names
 
 
 def read_insider_zip(path: Path, issuer_ciks: Collection[str]) -> InsiderFilings:
@@ -73,7 +73,7 @@ def read_insider_zip(path: Path, issuer_ciks: Collection[str]) -> InsiderFilings
             if o["ACCESSION_NUMBER"] in submissions:
                 owners.setdefault(o["ACCESSION_NUMBER"], []).append(o)
     filings = [filing for accession, group in owners.items() for filing in _filings(submissions[accession], group)]
-    return InsiderFilings([f for f in filings if not _FIRM.search(f.name)], sorted({f.name for f in filings if _FIRM.search(f.name)}))
+    return InsiderFilings([f for f in filings if not _FIRM.search(f.name)], [f for f in filings if _FIRM.search(f.name)])
 
 
 def _filings(submission: dict[str, str], owners: list[dict[str, str]]) -> Iterator[Filing]:

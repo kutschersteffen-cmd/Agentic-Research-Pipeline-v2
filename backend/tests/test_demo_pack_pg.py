@@ -81,17 +81,19 @@ def test_ac62c_export_keeps_the_observations_in_the_database_and_out_of_the_fold
         assert (legacy / "f1.jsonl").exists()
 
 
-@pytest.mark.parametrize("sql", [
-    "insert into people (sec_number, name) values ('0000000011', 'Muster Erika')",
-    "insert into blocked_people (sec_number) values ('0000000011')",
-    "insert into app_documents (namespace, doc_key, payload) values ('sandbox_reads', 'r1', '{\"result\": {\"people\": [{\"sec_number\": \"0000000011\"}]}}')",
+@pytest.mark.parametrize(("sql", "said"), [
+    ("insert into people (sec_number, name) values ('0000000011', 'Muster Erika')", "1 rows"),
+    ("insert into blocked_people (sec_number) values ('0000000011')", "1 rows"),
+    ("insert into app_documents (namespace, doc_key, payload) values ('sandbox_reads', 'r1', '{\"result\": {\"people\": [{\"sec_number\": \"0000000011\"}]}}')", "public.app_documents holds"),
+    ("insert into agent_explorations (id, question, code, status, tool_calls, created_at) values (gen_random_uuid(), 'q', 'c', 'done', "
+     "'[{\"name\": \"query_company_graph\"}]', now())", "public.agent_explorations holds"),
 ])
-def test_a_database_that_names_people_is_not_packed(tmp_path, capsys, sql):  # company-graph AC-13
+def test_a_database_that_names_people_is_not_packed(tmp_path, capsys, sql, said):  # company-graph AC-13
     with _database(None) as dsn:
         upgrade_head(dsn)
         demo_pack._psql(dsn, sql)
         assert demo_pack.export(_settings(dsn, tmp_path), tmp_path / "pack.tar.gz") == 1
-    assert "FAIL people: 1 rows" in capsys.readouterr().out and not (tmp_path / "pack.tar.gz").exists()
+    assert f"FAIL people: {said}" in capsys.readouterr().out and not (tmp_path / "pack.tar.gz").exists()
 
 
 def _old_pack(source_dsn: str, path: Path, run_files: dict[str, str] | None = None) -> None:

@@ -54,9 +54,13 @@ def store_entities(session: Session, company_id: UUID, found: SubsidiaryList) ->
     return len(rows)
 
 
+def blocked_numbers(session: Session) -> set[str]:
+    return set(session.scalars(select(m.BlockedPerson.sec_number)))
+
+
 def store_roles(session: Session, filings: Iterable[Filing], issuers: dict[str, UUID]) -> tuple[int, int]:
     """Stores the people and their roles and returns how many of each the filings name. Blocked people are left out."""
-    blocked = set(session.scalars(select(m.BlockedPerson.sec_number)))
+    blocked = blocked_numbers(session)
     people: dict[str, str] = {}
     roles: dict[tuple, dict] = {}
     newest: dict[tuple[str, UUID], Filing] = {}

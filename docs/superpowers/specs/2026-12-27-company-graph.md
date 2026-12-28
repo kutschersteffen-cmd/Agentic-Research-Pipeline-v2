@@ -37,8 +37,8 @@ Code: `arp/domains/data_hub/company_graph/`. Not to be confused with the older `
 - `arp db graph forget-person <SEC number>` deletes the person, their roles and the copies in the change journal, and blocks the number.
   It does not reach answers that Ask ARP saved, the reads and audit trails behind them (written once, with checksums), exported files and
   backups. The command says so; the data protection officer has to know it before people are loaded.
-- `scripts/demo_pack.py export` refuses a database that names people, in these tables, the change journal or a stored read or audit trail: a
-  package goes to a public repository.
+- `scripts/demo_pack.py export` refuses a database that names people, in these tables or the change journal, or with a row in any
+  table that Ask ARP or an analysis saved from the graph: a package goes to a public repository.
 - Read: `query_company_graph` (`/api/semantic/query/company-graph`), also for the agent. Its `caveats` say what the sources leave out.
 
 ## Measured on 2026-12-27
@@ -67,6 +67,6 @@ Code: `arp/domains/data_hub/company_graph/`. Not to be confused with the older `
 | AC-8 | A data set with addresses, deals and remarks | none of them is in the database or in what the reader returns | holdout |
 | AC-9 | `forget-person`, then every load again | the person is in no table and not in the change journal | holdout |
 | AC-10 | Two companies are merged | one board, no duplicate roles | holdout |
-| AC-12 | A fund that reports as director | not stored; the load prints its name | unit |
-| AC-13 | A database that holds a person, a blocked number or a stored read of the graph | `demo_pack.py export` ends with 1, "FAIL people", no file | unit |
+| AC-12 | A fund that reports as director | not stored; the load prints its name, unless its number is blocked | unit |
+| AC-13 | A database that holds a person, a blocked number or a read or answer from the graph saved in any table | `demo_pack.py export` ends with 1, "FAIL people", no file | unit |
 | AC-11 | 20 random companies | at least 95 % of the directors named are right, and at least 95 % of the real ones are named | evaluator |

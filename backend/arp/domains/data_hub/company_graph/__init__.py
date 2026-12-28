@@ -8,6 +8,7 @@ from arp.domains.data_hub.company_graph.graph_query import (
 )
 from arp.domains.data_hub.company_graph.insider_filings import read_insider_zip
 from arp.domains.data_hub.company_graph.store import (
+    blocked_numbers,
     companies_with,
     forget_person,
     issuers_by_cik,
@@ -24,6 +25,6 @@ from arp.domains.data_hub.company_graph.subsidiaries import (
 
 __all__ = [
     "CompanyGraphRequest", "CompanyGraphResponse", "NoList", "PostgresCompanyGraphSource", "Subsidiary", "SubsidiaryList",
-    "companies_with", "forget_person", "from_annual_report", "from_gleif", "issuers_by_cik", "read_insider_zip",
+    "blocked_numbers", "companies_with", "forget_person", "from_annual_report", "from_gleif", "issuers_by_cik", "read_insider_zip",
     "store_entities", "store_roles",
 ]

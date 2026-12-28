@@ -104,9 +104,11 @@ def load_insiders(files: list[Path] = typer.Argument(..., exists=True, dir_okay=
             issuers = company_graph.issuers_by_cik(session)
             found = company_graph.read_insider_zip(path, issuers.keys())
             people, roles = company_graph.store_roles(session, found.people, issuers)
+            blocked = company_graph.blocked_numbers(session)
+        firms = sorted({f.name for f in found.firms if f.sec_number not in blocked})
         typer.echo(f"{path.name}: {people} people, {roles} roles")
-        if found.firms:
-            typer.echo(f"left out as funds or firms ({len(found.firms)}): {'; '.join(found.firms)}")
+        if firms:
+            typer.echo(f"left out as funds or firms ({len(firms)}): {'; '.join(firms)}")
 
 
 @graph_app.command("forget-person")

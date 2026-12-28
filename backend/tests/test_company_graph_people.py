@@ -194,6 +194,8 @@ def test_directors_and_officers_whatever_the_load_order(companies, tmp_path, ord
 def test_who_is_left_out_as_a_firm_is_printed(companies, tmp_path):  # AC-12
     out = _load(_two_quarters(tmp_path)[0])
     assert "left out as funds or firms (1): Sample Growth Fund II, L.P." in out
+    CliRunner().invoke(db_app, ["graph", "forget-person", "14"])
+    assert "left out" not in _load(_two_quarters(tmp_path)[0])  # a person whose name looks like a firm can be forgotten too
 
 
 def test_a_shared_director_and_one_silent_for_a_year(companies, tmp_path):  # AC-6, AC-7
