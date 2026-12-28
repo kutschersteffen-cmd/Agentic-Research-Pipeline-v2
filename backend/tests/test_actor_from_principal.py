@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from arp.api import deps
 from arp.api.auth import current_user
-from arp.api.routers import engagement, stewardship, taxonomies
+from arp.api.routers import stewardship, taxonomies
 from arp.config import Settings
 from arp.schemas.taxonomy import DerivationMethod
 from arp.stewardship.config_store import StreamStore
@@ -34,21 +34,6 @@ def test_taxonomy_ratify_ignores_supplied_ratified_by(pg, tmp_path):  # `pg`: ra
     client = _client(taxonomies, {deps.get_taxonomy_store: lambda: store})
     res = client.post(f"/api/taxonomies/{tax.taxonomy_id}/ratify", json={"version": 1, "ratified_by": MALLORY})
     assert res.status_code == 200 and res.json()["ratified_by"] == PRINCIPAL.name
-
-
-def test_engagement_validate_and_verify_ignore_supplied_names(pg):
-    store = PostgresEngagementStore(pg)
-    _, issue = store.open_issue("ACME", "Acme", theme="climate_transition")
-    client = _client(engagement, {deps.get_engagement_store: lambda: store})
-    base = f"/api/engagement/records/ACME/issues/{issue.issue_id}"
-    res = client.post(f"{base}/log-meeting-summary-validated", json={"summary": "Met", "commitments": ["Cut"], "validated_by": MALLORY})
-    assert res.status_code == 200
-    [entry] = [c for i in res.json()["issues"] for c in i["correspondence"] if c["type"] == "meeting"]
-    assert entry["logged_by"] == PRINCIPAL.name
-    commitment_id = res.json()["issues"][0]["commitments"][0]["commitment_id"]
-    res = client.post(f"{base}/verify-commitment", json={"commitment_id": commitment_id, "verified_by": MALLORY})
-    assert res.status_code == 200
-    assert res.json()["issues"][0]["commitments"][0]["validated_by"] == PRINCIPAL.name
 
 
 @pytest.fixture

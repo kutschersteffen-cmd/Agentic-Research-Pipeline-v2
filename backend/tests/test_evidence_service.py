@@ -474,7 +474,7 @@ def test_callers_of_the_service_no_longer_cut_documents_themselves():  # central
 
     import arp
     root = Path(arp.__file__).parent
-    for name in ("extraction/field_graph.py", "research_desk/turn.py", "domains/stewardiq/agents/research_agent.py"):
+    for name in ("extraction/field_graph.py", "research_desk/turn.py"):
         assert "chunk_document(" not in (root / name).read_text(), name
 
 

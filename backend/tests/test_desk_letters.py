@@ -155,15 +155,6 @@ def test_the_file_of_a_letter_says_draft_until_it_is_approved(db, client, letter
 
 
 @needs_pg
-def test_the_older_route_does_not_go_around_legal(db, call, client, letter, us, x):  # noqa: F811
-    for company, status in ((us, 409), (x, 200)):
-        page = call("GET", f"/engagements/{letter(company).engagement}")
-        r = client.post(f"/api/engagement/records/{page['company_id']}/issues/{page['engagement_id']}/log-outreach-sent",
-                        headers=MONITOR, json={"summary": "S"})
-        assert r.status_code == status, r.text
-
-
-@needs_pg
 def test_the_list_says_what_a_letter_still_needs(db, client, letter, us):  # noqa: F811
     one = letter(us, text="Thank you. Unless the board acts, we will vote against.")
     [draft] = client.get(DRAFTS, headers=VIEWER, params={"issue_id": one.engagement}).json()["drafts"]

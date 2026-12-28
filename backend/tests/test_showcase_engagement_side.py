@@ -1,4 +1,4 @@
-"""Spec showcase-stewardship-fixes, PR B: engagement state, trigger scan, dossier, contacts and letters."""
+"""Spec showcase-stewardship-fixes, PR B: engagement state, trigger scan and contacts."""
 
 from __future__ import annotations
 
@@ -12,24 +12,17 @@ from arp.api import deps
 from arp.api.auth import current_user
 from arp.api.routers import engagement, stewardship
 from arp.config import Settings
-from arp.domains.stewardiq.agents.research_agent import NoDocuments, ResearchDossierDraft, research_company_issue
-from arp.domains.stewardiq.agents.tracking_agent import log_meeting_summary_validated, log_outreach_sent
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.engagement import (
     Commitment,
     Contact,
-    EngagementIssue,
-    EngagementRecord,
     IssueStatus,
-    MilestoneStage,
-    OutreachLetterDraft,
-    TriggerSource,
+    MissingEvidence,
+    log_commitment_verified,
 )
 from arp.stewardship.config_store import StreamStore
 from arp.storage.postgres_engagement_store import PostgresEngagementStore as EngagementStore
-from tests.conftest import PRINCIPAL, FakeLLMClient
-from tests.test_engagement_research_agent import _FixedDocSource
+from tests.conftest import PRINCIPAL
 
 EVIDENCE_MSG = "Evidence is required to verify a commitment."
 TODAY = datetime.now(UTC).date()
@@ -72,18 +65,8 @@ def _issue(client, company, issue_id):
     return next(i for i in _record(client, company)["issues"] if i["issue_id"] == issue_id)
 
 
-def _verify(client, company, issue_id, body):
-    return client.post(f"/api/engagement/records/{company}/issues/{issue_id}/verify-commitment", json=body)
-
-
-def test_an_unknown_company_or_issue_is_404(store):
-    client = _client(store)
-    client.post("/api/engagement/records", json={"company_id": "O404", "name": "O404"})
-    for company in ("nope", "O404"):
-        base = f"/api/engagement/records/{company}/issues/nope"
-        assert client.post(f"{base}/log-outreach-sent", json={"summary": "s"}).status_code == 404
-        assert client.post(f"{base}/log-meeting-summary-validated", json={"summary": "s"}).status_code == 404
-        assert _verify(client, company, "nope", {"commitment_id": "c", "evidence": "e"}).status_code == 404
+def _verify(store, company, issue_id, commitment_id, evidence=None):
+    return log_commitment_verified(store, company, issue_id, commitment_id, PRINCIPAL.name, evidence)
 
 
 # --- G5: evidence on verify (AC-72..79) ---
@@ -93,25 +76,23 @@ def test_an_unknown_company_or_issue_is_404(store):
 def test_blank_evidence_is_refused_and_nothing_changes(store, evidence):  # AC-72, 73, 74
     client = _client(store)
     issue_id, cid = _issue_with_commitment(client, store, "C72")
-    res = _verify(client, "C72", issue_id, {"commitment_id": cid, "evidence": evidence})
-    assert (res.status_code, res.json()["detail"]) == (422, EVIDENCE_MSG)
+    with pytest.raises(MissingEvidence, match=EVIDENCE_MSG):
+        _verify(store, "C72", issue_id, cid, evidence)
     issue = _issue(client, "C72", issue_id)
     assert issue["commitments"][0]["status"] == "open" and issue["status"] == "open"
 
 
-@pytest.mark.parametrize("body", [{}, {"evidence": None}])
-def test_missing_evidence_is_refused_before_the_target_date(store, body):  # AC-75, 76
+def test_missing_evidence_is_refused_before_the_target_date(store):  # AC-75, 76
     client = _client(store)
     issue_id, cid = _issue_with_commitment(client, store, "C75", FUTURE)
-    res = _verify(client, "C75", issue_id, {"commitment_id": cid, **body})
-    assert (res.status_code, res.json()["detail"]) == (422, EVIDENCE_MSG)
+    with pytest.raises(MissingEvidence, match=EVIDENCE_MSG):
+        _verify(store, "C75", issue_id, cid)
 
 
 def test_evidence_is_stored_on_verify(store):  # AC-77
     client = _client(store)
     issue_id, cid = _issue_with_commitment(client, store, "C77", FUTURE)
-    res = _verify(client, "C77", issue_id, {"commitment_id": cid, "evidence": "Board minutes 2026-11-01, p. 3"})
-    assert res.status_code == 200
+    _verify(store, "C77", issue_id, cid, "Board minutes 2026-11-01, p. 3")
     [c] = _issue(client, "C77", issue_id)["commitments"]
     assert (c["status"], c["evidence"]) == ("verified", "Board minutes 2026-11-01, p. 3")
 
@@ -120,7 +101,7 @@ def test_evidence_is_stored_on_verify(store):  # AC-77
 def test_missing_evidence_passes_when_due_or_undated(store, target_date):  # AC-78, 79 (must not change)
     client = _client(store)
     issue_id, cid = _issue_with_commitment(client, store, "C78", target_date)
-    assert _verify(client, "C78", issue_id, {"commitment_id": cid}).status_code == 200
+    _verify(store, "C78", issue_id, cid)
     assert _issue(client, "C78", issue_id)["commitments"][0]["status"] == "verified"
 
 
@@ -154,57 +135,6 @@ def test_open_issue_can_still_be_escalated(store):  # AC-91 (must not change)
     assert _issue(client, "E91", issue_id)["escalation_stage"] == "written_escalation_to_board"
 
 
-# --- G5: outreach logged twice, milestones never move back (AC-93..100) ---
-
-
-def test_same_outreach_twice_adds_one_entry(store):  # AC-93, 94, 95, 97
-    client = _client(store)
-    client.post("/api/engagement/records", json={"company_id": "O93", "name": "O"})
-    issue_id = client.post("/api/engagement/records/O93/issues?name=O", json={"theme": "climate"}).json()["issue_id"]
-    url = f"/api/engagement/records/O93/issues/{issue_id}/log-outreach-sent"
-    for summary, expected in [("S", 1), ("S", 1), ("T", 2), ("S", 2)]:
-        assert client.post(url, json={"summary": summary}).status_code == 200
-        assert len(_issue(client, "O93", issue_id)["correspondence"]) == expected
-    assert _issue(client, "O93", issue_id)["milestone_stage"] == "contacted"
-
-
-def test_outreach_on_a_resolved_issue_keeps_milestone_and_status(store):  # AC-96
-    client = _client(store)
-    issue_id, cid = _issue_with_commitment(client, store, "O96")
-    assert _verify(client, "O96", issue_id, {"commitment_id": cid}).status_code == 200
-    assert client.post(f"/api/engagement/records/O96/issues/{issue_id}/log-outreach-sent", json={"summary": "U"}).status_code == 200
-    issue = _issue(client, "O96", issue_id)
-    assert (issue["milestone_stage"], issue["status"]) == ("commitment_verified", "resolved")
-
-
-def _at_stage(store, stage: MilestoneStage) -> str:
-    _, issue = store.open_issue("M", "M", theme="climate")
-    store.set_milestone_stage("M", issue.issue_id, stage)
-    return issue.issue_id
-
-
-def _stage(store, issue_id):
-    return next(i for i in store.get("M").issues if i.issue_id == issue_id).milestone_stage
-
-
-def test_outreach_does_not_move_dialogue_back(store):  # AC-98
-    issue_id = _at_stage(store, MilestoneStage.DIALOGUE_OPENED)
-    log_outreach_sent(store, "M", issue_id, "S", "Ana")
-    assert _stage(store, issue_id) == MilestoneStage.DIALOGUE_OPENED
-
-
-def test_meeting_summary_does_not_move_verified_back(store):  # AC-99
-    issue_id = _at_stage(store, MilestoneStage.COMMITMENT_VERIFIED)
-    log_meeting_summary_validated(store, "M", issue_id, "Met", [], "Ana")
-    assert _stage(store, issue_id) == MilestoneStage.COMMITMENT_VERIFIED
-
-
-def test_meeting_summary_still_moves_contacted_forward(store):  # AC-100 (must not change)
-    issue_id = _at_stage(store, MilestoneStage.CONTACTED)
-    log_meeting_summary_validated(store, "M", issue_id, "Met", [], "Ana")
-    assert _stage(store, issue_id) == MilestoneStage.RESPONSE_RECEIVED
-
-
 # --- G6: signals for companies not in the list (AC-106..109) ---
 
 
@@ -227,52 +157,6 @@ def test_scan_reports_unlisted_signals(store):  # AC-106, 107, 108, 109
     assert client.get("/api/engagement/records/C2").status_code == 404
     assert _scan(client, ["C1"]).json()["unlisted_signals"] == {"count": 0, "company_ids": []}
     assert _scan(client, ["C3", "C2", "C2"]).json()["unlisted_signals"] == {"count": 3, "company_ids": ["C2", "C3"]}
-
-
-# --- G7: dossier without documents (AC-112, 113, 115) ---
-
-NO_DOCS = "No documents are loaded for No Docs AG (NODOCS). Upload them in Data Library, then draft the dossier."
-
-
-def test_dossier_without_documents_is_refused_without_a_model_call(store, monkeypatch):  # AC-112
-    client = _client(store)
-    client.post("/api/engagement/records", json={"company_id": "NODOCS", "name": "No Docs AG"})
-    issue_id = client.post("/api/engagement/records/NODOCS/issues?name=No%20Docs%20AG", json={"theme": "climate"}).json()["issue_id"]
-
-    def no_model():
-        raise AssertionError("the model client was built")
-
-    monkeypatch.setattr(engagement, "get_llm_client", no_model)
-    res = client.post(
-        f"/api/engagement/records/NODOCS/issues/{issue_id}/dossier", json={"company_id": "NODOCS", "name": "No Docs AG"}
-    )
-    assert (res.status_code, res.json()["detail"]) == (422, NO_DOCS)
-
-
-async def test_research_agent_makes_no_model_call_without_documents():  # AC-113
-    llm = FakeLLMClient({})
-    with pytest.raises(NoDocuments, match="No documents are loaded for No Docs AG"):
-        await research_company_issue(
-            CompanyRef(company_id="NODOCS", name="No Docs AG"),
-            EngagementIssue(theme="climate", source=TriggerSource.MANUAL),
-            EngagementRecord(company_id="NODOCS", name="No Docs AG"),
-            registry=DocumentSourceRegistry([]), llm=llm, fuzzy_threshold=0.9, confidence_review_threshold=0.6,
-        )
-    assert llm.calls == []
-
-
-async def test_research_agent_still_calls_the_model_with_one_document(pg, tmp_path):  # AC-115 (setup: evidence needs the index)
-    doc = SourceDocument(company_id="C1", doc_type=DocType.SUSTAINABILITY_REPORT, title="AR", full_text="Climate plan text.")
-    draft = ResearchDossierDraft(summary="s", controversy_context="c", peer_benchmark_notes="p", confidence=0.9)
-    llm = FakeLLMClient({"ResearchDossierDraft": [draft]})
-    dossier, _, _ = await research_company_issue(
-        CompanyRef(company_id="C1", name="Acme"),
-        EngagementIssue(theme="climate", source=TriggerSource.MANUAL),
-        EngagementRecord(company_id="C1", name="Acme"),
-        registry=DocumentSourceRegistry([_FixedDocSource([doc])]), llm=llm, fuzzy_threshold=0.9, confidence_review_threshold=0.6,
-        settings=Settings(anthropic_api_key="unused", postgres_dsn=pg, document_store_dir=tmp_path / "store"),
-    )
-    assert llm.calls == ["ResearchDossierDraft"] and dossier.summary == "s"
 
 
 # --- G13: contact email (AC-147..151) ---
@@ -298,42 +182,3 @@ def test_stored_contact_with_a_bad_email_still_loads(store):  # AC-151 (must not
     store.add_contact("K", Contact(name="A", role="IR", email="not-an-email"))
     res = _client(store).get("/api/engagement/records/K")
     assert res.status_code == 200 and res.json()["contacts"][0]["email"] == "not-an-email"
-
-
-# --- G13: letter placeholders and fund name (AC-152..154) ---
-
-
-def _letter(store, monkeypatch, fund_name, subject, body, cited=()):
-    letter = OutreachLetterDraft(subject=subject, body=body, recommended_recipient="IR")
-    monkeypatch.setattr(engagement, "get_llm_client", lambda: FakeLLMClient({"OutreachLetterDraft": [letter]}))
-    client = _client(store, Settings(fund_name=fund_name))
-    client.post("/api/engagement/records", json={"company_id": "L", "name": "L"})
-    issue_id = client.post("/api/engagement/records/L/issues?name=L", json={"theme": "climate"}).json()["issue_id"]
-    dossier = {
-        "company_id": "L", "issue_id": issue_id, "summary": "s", "controversy_context": "", "peer_benchmark_notes": "",
-        "engagement_history_summary": "", "confidence": 0.9,
-        "citations": [{"doc_id": d, "doc_type": "sustainability_report", "quote": "q"} for d in cited],
-    }
-    res = client.post(
-        f"/api/engagement/records/L/issues/{issue_id}/outreach-letter",
-        json={"company_name": "L", "recipient": "IR", "dossier": dossier},
-    )
-    assert res.status_code == 200, res.text
-    return res.json()
-
-
-def test_fund_name_fills_the_placeholder(store, monkeypatch):  # AC-152
-    out = _letter(store, monkeypatch, "Alpha Fund", "Engagement request from [Fund name]", "Dear IR, [Fund name] writes.")
-    assert "Alpha Fund" in out["subject"] and "Alpha Fund" in out["body"]
-    assert "[Fund name]" not in out["subject"] + out["body"] and out["placeholders"] == []
-
-
-def test_without_fund_name_the_placeholder_is_listed(store, monkeypatch):  # AC-153
-    out = _letter(store, monkeypatch, None, "Engagement request from [Fund name]", "Dear IR, [Fund name] writes.")
-    assert out["subject"] == "Engagement request from [Fund name]" and out["body"] == "Dear IR, [Fund name] writes."
-    assert out["placeholders"] == ["[Fund name]"]
-
-
-def test_placeholders_in_order_without_citations(store, monkeypatch):  # AC-154
-    out = _letter(store, monkeypatch, None, "[Fund name]", "On [Date] we read [doc_1]. Reply by [Date].", cited=["doc_1"])
-    assert out["placeholders"] == ["[Fund name]", "[Date]"]

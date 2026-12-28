@@ -480,9 +480,6 @@ class Settings(BaseSettings):
     engagement_sla_days: int = Field(
         default=45, description="An open engagement issue with no recorded activity for this many days is flagged stalled."
     )
-    fund_name: str | None = Field(
-        default=None, description="Used by the Policy Application Agent to detect the fund's own co-filed shareholder resolutions."
-    )
 
     # SEC EDGAR requires a descriptive User-Agent identifying the requester.
     edgar_user_agent: str = Field(default="Agentic Research Pipeline research@example.com")
