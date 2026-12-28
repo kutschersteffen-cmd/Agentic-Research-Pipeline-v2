@@ -5,7 +5,7 @@ import io
 import re
 from collections.abc import Callable
 from functools import partial
-from typing import Any
+from typing import Any, Literal
 
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
@@ -16,7 +16,9 @@ from arp.agent.answer_charts import add_to_sheet, add_to_slide, charts_of
 from arp.agent.answer_export import (
     MAX_TABLES,
     answer_figures,
+    answer_html,
     answer_tables,
+    checked_scan,
     clean_question,
     company_names,
     format_value,
@@ -28,10 +30,11 @@ from arp.agent.answer_export import (
     today,
     vote_reason,
     vote_rows,
+    with_earlier_reads,
     xml_safe,
 )
 from arp.agent.answer_records import add_to_slides, add_to_workbook
-from arp.agent.answer_words import Say, words_of
+from arp.agent.answer_words import Say, in_question_language, words_of
 from arp.agent.file_style import INK, INK_2, LINE, OFFICE_FONT, column_shares, mark_png, number_columns, rgb
 from arp.core.errors import NotConfigured
 from arp.db.strata_dataset import shown_ids
@@ -311,3 +314,32 @@ def render_turn_pptx(payload: dict[str, Any]) -> bytes:
     buf = io.BytesIO()
     prs.save(buf)
     return buf.getvalue()
+
+
+# --- any format ------------------------------------------------------------------------------------------------
+
+FileFormat = Literal["docx", "xlsx", "pptx", "pdf"]
+MEDIA: dict[str, str] = {
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "pdf": "application/pdf",
+}
+
+
+def render_answer(fmt: FileFormat, payload: dict[str, Any], *, allow_blocked: bool = False) -> bytes:
+    """What an agent made, as one file: `question` is the title, then come `narrative` and the tables of `result`. Raises
+    `DisclosureBlockedError` before any file is built."""
+    scan = checked_scan(payload, allow_blocked=allow_blocked)
+    payload = in_question_language(with_earlier_reads(payload))
+    if fmt == "docx":
+        from arp.agent.export_docx import render_turn_docx
+
+        return render_turn_docx(payload, allow_blocked=allow_blocked)
+    if fmt == "xlsx":
+        return render_turn_xlsx(payload)
+    if fmt == "pptx":
+        return render_turn_pptx(payload)
+    from arp.reporting import browser  # reporting extra, imported when a PDF is asked for
+
+    return browser.print_a4_pdf(answer_html(payload, company_names(payload.get("result")), scan))

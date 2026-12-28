@@ -5,11 +5,14 @@ import io
 import json
 from contextlib import nullcontext
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
+from arp.agent.answer_export import today
+from arp.agent.answer_files import MEDIA, render_answer
 from arp.api.auth import require_role
 from arp.api.deps import get_run_store, settings_dep
 from arp.config import Settings
@@ -19,13 +22,13 @@ from arp.db.company_view import known_companies
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.projects.runs import only_run
-from arp.extraction.run_outputs import extraction_csv, extraction_xlsx, read_documents
+from arp.extraction.run_outputs import CSV_HEADER, csv_rows, extraction_xlsx, read_documents
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import RunBusy, cancel_queued, enqueue_run
 from arp.orchestration.resume import NotResumable, check_resumable
 from arp.research.pipeline import load_theme_run_matches, rank_theme_matches
 from arp.research.results_diff import diff_theme_results
-from arp.schemas.common import JobStatus
+from arp.schemas.common import JobStatus, RunManifest
 from arp.schemas.thematic import CompanyMatch
 from arp.schemas.transition_barrier import BarrierRefreshFinding
 
@@ -227,56 +230,113 @@ def export_run_csv(run_id: str, run_store: RunStore = Depends(get_run_store)) ->
     manifest = run_store.load_manifest(run_id)
     if manifest is None:
         raise HTTPException(404, "Run not found")
-    rows = run_store.read_results(run_id)
-
+    header, rows = _run_table(manifest, run_store)
     buf = io.StringIO()
-    if manifest.run_type == "theme":
-        writer = csv.writer(buf)
-        writer.writerow(_THEME_CSV_HEADER)
-        for m in rank_theme_matches(load_theme_run_matches(run_store, run_id) or []):
-            writer.writerow(csv_row(_theme_csv_row(m)))
-    elif manifest.run_type == "extraction":
-        buf.write(extraction_csv(run_store, run_id))
-    elif manifest.run_type == "transition_plan":
-        writer = csv.writer(buf)
-        writer.writerow(
-            ["company_id", "ticker", "name", "indicator_number", "identifier", "category", "walk_or_talk",
-             "question", "verdict", "answer", "grounded", "needs_review", "disclosed_count", "overall_confidence"]
-        )
-        for record in rows:
-            for ind in record.get("indicators", []):
-                writer.writerow(csv_row(
-                    [record["company_id"], record.get("ticker"), record["name"], ind["number"], ind["identifier"],
-                     ind["category"], ind["walk_or_talk"], ind["question"], ind["verdict"], ind["answer"],
-                     ind["grounded"], ind["needs_review"], record["disclosed_count"], record["overall_confidence"]]
-                ))
-    elif manifest.run_type == "transition_barrier_refresh":
-        writer = csv.writer(buf)
-        writer.writerow(
-            ["code", "region", "source_key", "outcome", "current_rating", "proposed_rating",
-             "needs_review", "detail", "source_quote", "checked_at"]
-        )
-        for record in rows:
-            # A proposed_rating is advisory only -- it is queued for review, never applied.
-            writer.writerow(csv_row(
-                [record["code"], record["region"], record["source_key"], record["outcome"],
-                 record["current_rating"], record.get("proposed_rating"),
-                 BarrierRefreshFinding.model_validate(record).needs_review,
-                 record.get("detail"), record.get("source_quote"), record.get("checked_at")]
-            ))
-    else:  # discovery
-        writer = csv.writer(buf)
-        writer.writerow(["company_id", "name", "homepage_used", "doc_type", "url", "local_path"])
-        for row in rows:
-            for d in row.get("documents_found", []):
-                writer.writerow(csv_row([row["company_id"], row["name"], row.get("homepage_used"), d["doc_type"], d["url"], d.get("local_path")]))
+    csv.writer(buf).writerows([header, *map(csv_row, rows)])
+    return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv", headers={"Content-Disposition": f"attachment; filename={run_id}.csv"})
 
-    buf.seek(0)
-    return StreamingResponse(
-        iter([buf.getvalue()]),
-        media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename={run_id}.csv"},
+
+def _run_table(manifest: RunManifest, run_store: RunStore) -> tuple[list[str], list[list]]:
+    """The columns and rows of a run's results, each value with its own type."""
+    run_id = manifest.run_id
+    if manifest.run_type == "theme":
+        return _THEME_CSV_HEADER, [_theme_csv_row(m) for m in rank_theme_matches(load_theme_run_matches(run_store, run_id) or [])]
+    if manifest.run_type == "extraction":
+        return CSV_HEADER, csv_rows(run_store, run_id)
+    rows = run_store.read_results(run_id)
+    if manifest.run_type == "transition_plan":
+        return (
+            ["company_id", "ticker", "name", "indicator_number", "identifier", "category", "walk_or_talk",
+             "question", "verdict", "answer", "grounded", "needs_review", "disclosed_count", "overall_confidence"],
+            [[record["company_id"], record.get("ticker"), record["name"], ind["number"], ind["identifier"],
+              ind["category"], ind["walk_or_talk"], ind["question"], ind["verdict"], ind["answer"],
+              ind["grounded"], ind["needs_review"], record["disclosed_count"], record["overall_confidence"]]
+             for record in rows for ind in record.get("indicators", [])],
+        )
+    if manifest.run_type == "transition_barrier_refresh":
+        # A proposed_rating is advisory only -- it is queued for review, never applied.
+        return (
+            ["code", "region", "source_key", "outcome", "current_rating", "proposed_rating",
+             "needs_review", "detail", "source_quote", "checked_at"],
+            [[record["code"], record["region"], record["source_key"], record["outcome"],
+              record["current_rating"], record.get("proposed_rating"),
+              BarrierRefreshFinding.model_validate(record).needs_review,
+              record.get("detail"), record.get("source_quote"), record.get("checked_at")] for record in rows],
+        )
+    return (  # discovery
+        ["company_id", "name", "homepage_used", "doc_type", "url", "local_path"],
+        [[row["company_id"], row["name"], row.get("homepage_used"), d["doc_type"], d["url"], d.get("local_path")]
+         for row in rows for d in row.get("documents_found", [])],
     )
+
+
+# What a page has room for, by run type: the columns of the CSV that a reader needs first. Excel has every column.
+_ON_PAGE: dict[str, tuple[str, list[str]]] = {
+    "extraction": ("Data extraction", ["name", "field_name", "value", "unit", "period_end", "confidence", "review_status"]),
+    "theme": ("Thematic universe", ["name", "activity_name", "verdict", "exposure_estimate", "revenue_pct", "confidence", "flagged_for_review", "rationale"]),
+    "transition_plan": ("Transition plan assessment", ["name", "indicator_number", "question", "verdict", "answer", "needs_review"]),
+    "transition_barrier_refresh": ("Transition barrier source refresh", ["code", "region", "outcome", "current_rating", "proposed_rating", "needs_review", "detail"]),
+    "discovery": ("Document discovery", ["name", "doc_type", "url"]),
+}
+_CODES = {"verdict", "exposure_estimate", "outcome", "doc_type", "review_status"}  # stored words such as `annual_report`: a page says "annual report"
+
+
+def _on_page(column: str, value: object) -> object:
+    """A value as a page shows it: a stored word without its underscores, an extracted number with all its digits."""
+    if column in _CODES and isinstance(value, str):
+        return value.replace("_", " ")
+    if column == "value" and isinstance(value, float) and abs(value) >= 1:
+        return f"{value:{'' if abs(value) < 10000 else ','}.6f}".rstrip("0").rstrip(".")
+    return value
+
+
+def _run_text(manifest: RunManifest) -> str:
+    """The run in a few sentences: its id, date and status, and what a reader must know about its values."""
+    done = f"{manifest.completed_count} of {manifest.company_count} done" + (f", {manifest.failed_count} failed" if manifest.failed_count else "")
+    text = f"Run {manifest.run_id}, {manifest.created_at[:10]}, status: {manifest.status.value.replace('_', ' ')}. {done}."
+    if manifest.run_type == "extraction":
+        text += " A value that a person has rejected or still has to review is left empty. Nobody has looked at a value whose status is empty or auto_accept."
+    return text
+
+
+def _with_cover(workbook: bytes, title: str, text: str) -> bytes:
+    """The workbook with a first sheet that says what it is."""
+    from openpyxl import load_workbook
+    from openpyxl.styles import Alignment, Font
+
+    wb = load_workbook(io.BytesIO(workbook))
+    cover = wb.create_sheet("Run", 0)
+    for line in (title, f"Exported {today()}", text):
+        cover.append([line])
+    cover.column_dimensions["A"].width = 100
+    cover["A1"].font, cover["A3"].alignment = Font(size=16, bold=True), Alignment(wrap_text=True, vertical="top")
+    wb.active = 0
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+@router.get("/{run_id}/export/{fmt}")
+def export_run_file(run_id: str, fmt: Literal["xlsx", "docx", "pdf"], run_store: RunStore = Depends(get_run_store)) -> Response:
+    """The results of a run in the look of an agent answer: Word and PDF for reading, Excel with every column."""
+    manifest = run_store.load_manifest(run_id)
+    if manifest is None:
+        raise HTTPException(404, "Run not found")
+    if manifest.run_type not in _ON_PAGE:
+        raise HTTPException(404, "This kind of run has no table of results")
+    header, table = _run_table(manifest, run_store)
+    if not table:
+        raise HTTPException(404, "This run has no results yet")
+    title, columns = _ON_PAGE[manifest.run_type]
+    text = _run_text(manifest)
+    if fmt == "xlsx" and manifest.run_type in ("extraction", "theme"):  # with its sheets for the citations and the review
+        body = _with_cover(_extraction_or_theme_xlsx(manifest, run_id, run_store), title, text)
+    else:
+        rows = [dict(zip(header, row, strict=True)) for row in table]
+        if fmt != "xlsx":
+            rows = [{c: _on_page(c, row[c]) for c in columns} for row in rows]
+        body = render_answer(fmt, {"question": title, "route": "run", "narrative": text, "checked": False, "result": {"results": rows}}, allow_blocked=True)  # a quote may hold any word; the file names it
+    return Response(body, media_type=MEDIA[fmt], headers={"Content-Disposition": f'attachment; filename="{run_id}.{fmt}"'})
 
 
 @router.get("/{run_id}/export.xlsx")
@@ -287,9 +347,13 @@ def export_run_xlsx(run_id: str, run_store: RunStore = Depends(get_run_store)) -
     Theme runs: "Matches" (the ranked rows of export.csv without the JSON citations cell) and "Citations" (one row
     per citation, keyed by company_id/activity_id). Other run types have no workbook.
     """
-    manifest = run_store.load_manifest(run_id)
+    data = _extraction_or_theme_xlsx(run_store.load_manifest(run_id), run_id, run_store)
+    return StreamingResponse(iter([data]), media_type=_XLSX, headers={"Content-Disposition": f"attachment; filename={run_id}.xlsx"})
+
+
+def _extraction_or_theme_xlsx(manifest: RunManifest | None, run_id: str, run_store: RunStore) -> bytes:
     if manifest is not None and manifest.run_type == "extraction":
-        return _xlsx_response(run_id, extraction_xlsx(run_store, run_id))
+        return extraction_xlsx(run_store, run_id)
     from openpyxl import Workbook
 
     matches = _load_ranked_theme_matches(run_id, run_store)
@@ -309,11 +373,4 @@ def export_run_xlsx(run_id: str, run_store: RunStore = Depends(get_run_store)) -
 
     buf = io.BytesIO()
     wb.save(buf)
-    buf.seek(0)
-    return _xlsx_response(run_id, buf.getvalue())
-
-
-def _xlsx_response(run_id: str, data: bytes) -> StreamingResponse:
-    return StreamingResponse(
-        iter([data]), media_type=_XLSX, headers={"Content-Disposition": f"attachment; filename={run_id}.xlsx"},
-    )
+    return buf.getvalue()

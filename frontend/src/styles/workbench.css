@@ -323,6 +323,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .run-decision { display: grid; gap: 8px; }
 .run-decision p { margin: 0; }
 .run-actions, .run-links { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+@media (pointer: coarse) { .run-links { gap: 0 16px; } .run-links a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; } }
 .run-log { display: grid; gap: 8px; }
 .step-detail { display: grid; gap: 8px; }
 .step-detail pre { margin: 0; max-height: 280px; padding: 0; overflow: auto; background: none; border: 0; font: 12px/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-word; }

@@ -11598,6 +11598,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{run_id}/export/{fmt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Run File
+         * @description The results of a run in the look of an agent answer: Word and PDF for reading, Excel with every column.
+         */
+        get: operations["export_run_file_api_runs__run_id__export__fmt__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/failure": {
         parameters: {
             query?: never;
@@ -17149,6 +17169,8 @@ export interface components {
             denominator?: number | null;
             /** Divisor */
             divisor?: number | null;
+            /** Expression */
+            expression?: string | null;
             /**
              * Factor
              * @default 1
@@ -18139,6 +18161,11 @@ export interface components {
             allow_blocked: boolean;
             /** Capability */
             capability?: string | null;
+            /**
+             * Checked
+             * @default true
+             */
+            checked: boolean;
             /**
              * Earlier Reads
              * @default []
@@ -68800,6 +68827,38 @@ export interface operations {
             header?: never;
             path: {
                 run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_run_file_api_runs__run_id__export__fmt__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                fmt: "xlsx" | "docx" | "pdf";
             };
             cookie?: never;
         };

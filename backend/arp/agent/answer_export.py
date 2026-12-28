@@ -309,7 +309,7 @@ def plain_lines(text: str) -> list[str]:
 
 def badges(payload: dict[str, Any]) -> list[str]:
     out, say = [], words_of(payload)
-    if payload.get("narrative"):
+    if payload.get("narrative") and payload.get("checked", True):
         unverified = payload.get("narrative_unverified") or []
         out.append(say("Numbers Verified") if not unverified else f"{say('Check Figures')}: {', '.join(str(x) for x in unverified)}")
     result = payload.get("result")
@@ -325,7 +325,7 @@ def footer_lines(payload: dict[str, Any], scan: DisclosureScanResult | None = No
         meta.append(f"{say('Capability')}: {payload['capability']}")
     if payload.get("reason"):
         meta.append(f"{say('Reason')}: {say(payload['reason'])}")
-    lines = [" · ".join(meta)]
+    lines = [" · ".join(meta)] if payload.get("route") != "run" else []  # a run's file names the run itself
     result = payload.get("result")
     if isinstance(result, dict):
         notes = []

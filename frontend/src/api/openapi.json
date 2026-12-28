@@ -154,6 +154,17 @@
       ],
       "title": "Divisor"
      },
+     "expression": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expression"
+     },
      "factor": {
       "default": 1,
       "title": "Factor",
@@ -2958,6 +2969,11 @@
        }
       ],
       "title": "Capability"
+     },
+     "checked": {
+      "default": true,
+      "title": "Checked",
+      "type": "boolean"
      },
      "earlier_reads": {
       "default": [],
@@ -119092,6 +119108,61 @@
      }
     },
     "summary": "Export Run Xlsx",
+    "tags": [
+     "runs"
+    ]
+   }
+  },
+  "/api/runs/{run_id}/export/{fmt}": {
+   "get": {
+    "description": "The results of a run in the look of an agent answer: Word and PDF for reading, Excel with every column.",
+    "operationId": "export_run_file_api_runs__run_id__export__fmt__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "fmt",
+      "required": true,
+      "schema": {
+       "enum": [
+        "xlsx",
+        "docx",
+        "pdf"
+       ],
+       "title": "Fmt",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Run File",
     "tags": [
      "runs"
     ]

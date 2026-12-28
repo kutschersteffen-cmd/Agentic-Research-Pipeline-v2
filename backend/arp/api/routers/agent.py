@@ -885,6 +885,7 @@ class TurnExportRequest(BaseModel):
     reason: str | None = None
     narrative: str | None = None
     narrative_unverified: list[float] = []
+    checked: bool = True  # False: nobody checked the figures of this text against data, so the file does not say so
     result: Any = None
     earlier_reads: list[EarlierRead] = []
     records: Annotated[list[CompanyRecord], Field(max_length=MOST_COMPANIES)] = []  # what the Proxy Desk shows about each company

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import io
+import re
 from collections.abc import Callable, Iterator
 from typing import Any, Literal
 
@@ -247,6 +248,9 @@ def _formula(figure: AuditFigure, sheet: str, rows: int) -> str:
         letter = get_column_letter(i + 1)
         return f"'{sheet}'!${letter}$2:${letter}${rows + 1}"
 
+    if figure.expression:
+        letter = get_column_letter(figure.numerator + 1)
+        return "=" + re.sub(r"\{(\d+)\}", lambda m: f"'{sheet}'!${letter}${int(m[1]) + 2}", figure.expression)
     where = None if figure.where_column is None else (cells(figure.where_column), _criterion(figure.where_value or ""))
     if figure.numerator is None:
         return f"=COUNTIFS({where[0]},{where[1]})" if where else f"=ROWS({cells(0)})"

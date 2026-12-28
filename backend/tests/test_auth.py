@@ -357,3 +357,12 @@ def test_viewer_cannot_record_a_review_decision(real_client_at):  # B3 follow-up
         r = local.post(path, json=body, headers=bearer("tv"))
         assert (r.status_code, r.json()["detail"]) == (403, "Requires role 'analyst' or higher"), path
         assert local.post(path, json=body, headers=bearer("ta")).status_code != 403, path
+
+
+def test_a_viewer_saves_an_answer_as_a_file(real_client_at):  # spec agent-exports, AC-13
+    local = real_client_at("127.0.0.1", auth_mode="local")
+    body = {"question": "How many?", "narrative": "42.", "result": {"rows": [{"name": "SAP", "value": 42}]}}
+    saved = local.post("/api/agent/turns/export/docx", json=body, headers=bearer("tv"))
+    assert saved.status_code == 200 and saved.content[:2] == b"PK"
+    assert local.post("/api/agent/turns/export/docx", json=body).status_code == 401
+    assert local.post("/api/agent/turns", json={"question": "How many?"}, headers=bearer("tv")).status_code == 403  # asking stays closed

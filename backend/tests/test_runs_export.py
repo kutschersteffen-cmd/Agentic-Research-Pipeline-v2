@@ -175,3 +175,118 @@ def test_csv_export_leaves_out_values_that_still_wait_for_review(tmp_path, pg, m
         ("no", "", "", "reject"),
         ("old", "6.0", "6.0", ""),
     ]
+
+
+def _file_client(tmp_path, pg):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from arp.api.deps import get_run_store
+    from arp.api.routers import runs
+    from arp.db.runs import RunStore
+
+    store = RunStore(pg, tmp_path)
+    app = FastAPI()
+    app.include_router(runs.router)
+    app.dependency_overrides[get_run_store] = lambda: store
+    return store, TestClient(app)
+
+
+def test_run_results_as_word_and_excel(tmp_path, pg):
+    import io
+
+    from docx import Document
+    from openpyxl import load_workbook
+
+    from arp.schemas.common import RunManifest
+
+    store, client = _file_client(tmp_path, pg)
+    store.save_manifest(RunManifest(run_id="r1", run_type="discovery", company_count=1, completed_count=1))
+    replace_results(store, "r1", [{"company_id": "c", "name": "RWE AG", "homepage_used": "https://rwe.example", "documents_found": [
+        {"doc_type": "annual_report", "url": "https://rwe.example/ar.pdf", "local_path": "ar.pdf"}]}])
+
+    word = client.get("/api/runs/r1/export/docx")
+    assert word.status_code == 200 and word.headers["content-disposition"] == 'attachment; filename="r1.docx"'
+    doc = Document(io.BytesIO(word.content))
+    text = "\n".join([p.text for p in doc.paragraphs] + [c.text for t in doc.tables for row in t.rows for c in row.cells])
+    assert "Document discovery" in text and "1 of 1 done" in text and "https://rwe.example/ar.pdf" in text
+    assert "Numbers Verified" not in text  # nobody checked the figures of a run against anything
+
+    book = load_workbook(io.BytesIO(client.get("/api/runs/r1/export/xlsx").content))
+    cells = {str(c.value) for sheet in book for row in sheet.iter_rows() for c in row}
+    assert {"RWE AG", "https://rwe.example", "ar.pdf"} <= cells  # Excel keeps the columns a page has no room for
+    assert client.get("/api/runs/r1/export/pptx").status_code == 422
+
+
+def test_run_without_a_table_has_no_file(tmp_path, pg):
+    from arp.schemas.common import RunManifest
+
+    store, client = _file_client(tmp_path, pg)
+    store.save_manifest(RunManifest(run_id="empty", run_type="discovery"))
+    store.save_manifest(RunManifest(run_id="other", run_type="emerging_themes"))
+    details = {run: client.get(f"/api/runs/{run}/export/docx").json()["detail"] for run in ("empty", "other", "unknown")}
+    assert details == {"empty": "This run has no results yet", "other": "This kind of run has no table of results", "unknown": "Run not found"}
+
+
+def _words(content: bytes) -> str:
+    import io
+
+    from docx import Document
+
+    doc = Document(io.BytesIO(content))
+    return "\n".join([p.text for p in doc.paragraphs] + [c.text for t in doc.tables for row in t.rows for c in row.cells])
+
+
+def _book(client, run_id: str):
+    import io
+
+    from openpyxl import load_workbook
+
+    return load_workbook(io.BytesIO(client.get(f"/api/runs/{run_id}/export/xlsx").content))
+
+
+def test_values_of_a_run_keep_their_type_in_its_files(tmp_path, pg):  # spec agent-exports, AC-16
+    from arp.schemas.common import RunManifest
+
+    store, client = _file_client(tmp_path, pg)
+    store.save_manifest(RunManifest(run_id="p1", run_type="transition_plan", company_count=1, completed_count=1))
+    replace_results(store, "p1", [{"company_id": "c", "name": "RWE AG", "disclosed_count": 1, "overall_confidence": 0.8, "indicators": [
+        {"number": 1, "identifier": "I1", "category": "Targets", "walk_or_talk": "walk", "question": "Q?", "verdict": "partly_met", "answer": "-We aim for 2030",
+         "grounded": True, "needs_review": True}]}])
+
+    header, row = list(_book(client, "p1").worksheets[1].iter_rows(values_only=True))
+    cells = dict(zip(header, row, strict=True))
+    assert (cells["indicator_number"], cells["overall_confidence"], cells["needs_review"], cells["answer"]) == (1, 0.8, True, "-We aim for 2030")
+    page = _words(client.get("/api/runs/p1/export/docx").content)
+    assert "-We aim for 2030" in page and "'-We" not in page
+    assert "partly met" in page and "True" not in page and "Route" not in page
+    assert ",'-We aim for 2030," in client.get("/api/runs/p1/export.csv").text  # the CSV keeps its guard
+
+
+def test_the_files_of_an_extraction_run_say_who_looked(tmp_path, pg):  # spec agent-exports, AC-17
+    from arp.schemas.common import RunManifest
+
+    store, client = _file_client(tmp_path, pg)
+    store.save_manifest(RunManifest(run_id="e1", run_type="extraction", company_count=1, completed_count=1))
+    field = {"field_id": "f", "field_name": "Revenue", "value": -1234.5, "canonical_value": -1234.5, "confidence": 0.9, "grounded": True, "route": "auto_accept"}
+    replace_results(store, "e1", [{"company_id": "c", "issuer_key": "c", "name": "RWE AG", "needs_review": False, "fields": [field, {**field, "field_name": "Assets", "value": 53242042.0}]}])
+
+    said = "Nobody has looked at a value whose status is empty or auto_accept."
+    page = _words(client.get("/api/runs/e1/export/docx").content)
+    assert said in page and "-1234.5" in page and "53,242,042" in page
+    book = _book(client, "e1")
+    assert book.sheetnames == ["Run", "Values", "Citations", "Review"]
+    assert book["Run"]["A1"].value == "Data extraction" and said in book["Run"]["A3"].value and "1 of 1 done" in book["Run"]["A3"].value
+
+
+def test_a_theme_run_says_which_company_is_flagged(tmp_path, pg):  # spec agent-exports, AC-18
+    from arp.schemas.common import RunManifest
+
+    store, client = _file_client(tmp_path, pg)
+    store.save_manifest(RunManifest(run_id="t1", run_type="theme", company_count=1, completed_count=1))
+    match = _full_match().model_copy(update={"flagged_for_review": True}).model_dump(mode="json")
+    replace_results(store, "t1", [{"company_id": "c1", "name": "Acme Motors", "company_matches": [match]}])
+
+    page = _words(client.get("/api/runs/t1/export/docx").content)
+    assert "Flagged For Review" in page and "Yes" in page
+    assert _book(client, "t1").sheetnames == ["Run", "Matches", "Citations"]

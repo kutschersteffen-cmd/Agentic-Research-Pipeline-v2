@@ -84,5 +84,6 @@ management, three of these with a stored reason, two of them naming a lack of in
 | AC-20 | a trail was stored by a version of ARP without one of today's optional fields | `GET …/audit` | `unchanged` is true | unit |
 | AC-21 | votes at which many figures are equal; a question on all votes, one year, governance, say on pay, director elections or a named reason, on one or two companies, in German and in English | `GET …/audit` | each number stands at the figure that its sentence, row and column name; a limit quoted from our rules and "4 rarer reasons" are "not matched" | unit |
 | AC-22 | the return on equity of a company, worked out by ARP | `GET …/audit` | the third step names the formula and lists every input with its fiscal year, value, source and trust level; each input in the text stands at its row | unit |
+| AC-23 | any of the 20 key figures | the trail and its Excel file | the figure is calculated again from the listed inputs and agrees; Excel has a live formula over the same cells; a changed input shows as "does not agree". In a ranking this holds for the first 50 | unit |
 
 Must not change: the answer, its time budget in the known-questions check, and what an API read outside an agent answer returns (AC-15, `unit`: existing tests).
