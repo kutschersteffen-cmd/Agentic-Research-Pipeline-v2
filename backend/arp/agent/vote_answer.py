@@ -12,6 +12,8 @@ _SUBJECTS = {  # as `vote_labels.vote_subject` names them, in the order of the t
     "capital": ("Kapital", "capital"), "shareholder_proposals": ("Aktionärsanträge", "shareholder proposals"), "other": ("Sonstiges", "other"),
 }  # fmt: skip
 
+_CATEGORIES = {"governance": ("Governance", "Governance"), "say-on-pay": _SUBJECTS["pay"], "director elections": ("der Wahl der Direktoren", "director elections")}
+
 
 def _pct(value: float, german: bool) -> str:
     text = f"{value:.1f}"
@@ -20,7 +22,7 @@ def _pct(value: float, german: bool) -> str:
 
 def _headline(result: dict[str, Any], german: bool) -> str:
     summary, category = result["summary"], (result.get("scope") or {}).get("category")
-    category = "Governance" if (category or "").strip().casefold() == "governance" else category
+    category = _CATEGORIES.get((category or "").strip().casefold(), (category, category))[0 if german else 1]
     items, against, meetings = summary["total_items"], summary["against_management_count"], summary["meetings_count"]
     pct, first, last = _pct(summary["against_management_pct"], german), summary.get("first_meeting"), summary.get("last_meeting")
     voted_by = result.get("voted_by") or []
