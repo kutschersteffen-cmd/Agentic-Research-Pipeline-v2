@@ -17378,6 +17378,41 @@ export interface components {
              */
             wide: boolean;
         };
+        /**
+         * Assignment
+         * @description What a finished turn keeps of its assignment. A decision is final.
+         */
+        Assignment: {
+            /** Company */
+            company: string;
+            /** Company Id */
+            company_id: string;
+            /** Decided At */
+            decided_at?: string | null;
+            /** Decided By */
+            decided_by?: string | null;
+            /** Decision Note */
+            decision_note?: string | null;
+            /**
+             * Kind
+             * @default company_analysis
+             * @constant
+             */
+            kind: "company_analysis";
+            /**
+             * Peer Ids
+             * @default []
+             */
+            peer_ids: string[];
+            /** Remark */
+            remark?: string | null;
+            /**
+             * State
+             * @default to_approve
+             * @enum {string}
+             */
+            state: "to_approve" | "approved" | "sent_back";
+        };
         /** FigureAgain */
         FigureAgain: {
             /** Label */
@@ -18035,6 +18070,7 @@ export interface components {
         };
         /** AgentTurn */
         AgentTurn: {
+            assignment?: components["schemas"]["Assignment"] | null;
             /** Capability */
             capability: string | null;
             choice?: components["schemas"]["NameChoice"] | null;
@@ -18073,7 +18109,7 @@ export interface components {
              * Route
              * @enum {string}
              */
-            route: "read" | "code" | "documents" | "plan" | "edit" | "act";
+            route: "read" | "code" | "documents" | "plan" | "edit" | "act" | "assignment";
             /** Skill */
             skill?: string | null;
             /** Standalone Question */
@@ -18377,6 +18413,7 @@ export interface components {
              * @default false
              */
             allow_blocked: boolean;
+            assignment?: components["schemas"]["Assignment"] | null;
             /** Capability */
             capability?: string | null;
             /**

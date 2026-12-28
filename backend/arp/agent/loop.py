@@ -105,7 +105,7 @@ def _step_prompt(ask: Ask, reads: list[dict[str, Any]], error: str | None) -> st
     if reads and reads[-1]["capability"] == "query_themes":  # else the model reads all holdings first and runs out of steps
         parts.append("To read holdings of these companies, pass their ids in filters.company_id at once.")
     if reads and _found_nothing(reads):  # else the model looks for the same metric under other names, one step each
-        parts.append("query_companies has looked for this figure in every stored source. Read search_sections for the company once; "
+        parts.append("query_companies has looked for this figure in every stored source. Read search_sections or read_annual_report for the company once; "
                      "when that does not state it, answer that ARP holds no value.")
     if error:
         parts.append(f"The last read failed: {error}\nCorrect the call, or answer from the reads above.")

@@ -267,11 +267,19 @@ def _uuid_or_none(text: str) -> uuid.UUID | None:
         return None
 
 
+def approval_line(payload: dict[str, Any]) -> str | None:
+    """What stands above a company analysis: nobody may take a draft for an approved one."""
+    work = payload.get("assignment")
+    if not work:
+        return None
+    return f"Approved by {work['decided_by']} on {work['decided_at'][:10]}." if work["state"] == "approved" else "Draft, not approved."
+
+
 def narrative_text(payload: dict[str, Any]) -> str:
     """The model's narrative, else the result's `answer_text`, else nothing."""
     narrative = payload.get("narrative")
     if isinstance(narrative, str) and narrative.strip():
-        return xml_safe(narrative)
+        return xml_safe("\n\n".join(filter(None, [approval_line(payload), narrative])))
     result = payload.get("result")
     text = result.get("answer_text") if isinstance(result, dict) else None
     return xml_safe(text) if isinstance(text, str) and text.strip() else ""

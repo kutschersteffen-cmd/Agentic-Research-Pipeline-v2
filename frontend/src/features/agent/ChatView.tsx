@@ -197,6 +197,7 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
           if (narrative && compared.length === 1 && Object.keys(compared[0]).length === 3 && states(narrative, Object.values(compared[0])[1])) return null; // one company's one figure: the sentence says it
           if (compared.length > 0) return <CompaniesTable key={i} rows={compared} notes={leftOut(r.result, narrative ?? "")} />;
         }
+        if (narrative && r.capability === "read_annual_report") return null; // the passages stand under Sources, in full
         if (narrative && chart >= 0) return null; // a lookup on the way to the figure: its data is under Sources
         const single = singleValue(r.result);
         if (single) return <p key={i} className="ag-result"><small>{single.label}</small> {single.value}</p>;
@@ -258,6 +259,22 @@ function ProposedChange({ turn, canAsk, onTurn }: { turn: AgentTurn } & TurnActi
   );
 }
 
+/** A company analysis: its state first, so that nobody takes a draft for an approved one, then the text with its sources. */
+function Analysis({ turn: t, work, onCite }: { turn: AgentTurn; work: NonNullable<AgentTurn["assignment"]> } & Actions) {
+  const by = `${work.decided_by ?? "an approver"} on ${longDate(work.decided_at ?? "")}`;
+  return (
+    <>
+      {work.state === "to_approve" ? <p className="ag-check">Draft, not approved. An approver decides in the <a href={`#/inbox?task=${encodeURIComponent(`assignment:${t.turn_id}`)}`}>Inbox</a>.</p>
+        : work.state === "approved" ? <p className="ag-lead">Approved by {by}.</p>
+          : <p className="ag-check">Sent back by {by}: {work.decision_note} ARP wrote a new version below.</p>}
+      <Written text={t.narrative} sources={sourcesOf(readsOf(t)).length} onCite={(i) => onCite(t.turn_id, i)} />
+      <CheckFigures numbers={t.narrative_unverified ?? []} left />
+      <DisclosureNote turn={t} />
+      <div className="ag-next"><ExportMenu turn={t} /></div>
+    </>
+  );
+}
+
 function Answer({ turn: t, ...actions }: { turn: AgentTurn } & TurnActions) {
   if (t.status === "failed" && t.choice) return <Choose question={t.question} choice={t.choice} onPick={actions.canAsk ? actions.onRetry : undefined} />;
   if (t.status === "failed") {
@@ -267,7 +284,7 @@ function Answer({ turn: t, ...actions }: { turn: AgentTurn } & TurnActions) {
   if (t.route === "documents") {
     return <><p>ARP reads the documents for this in the Research Desk.</p><div className="ag-next"><a className="button-link secondary ag-btn" href={`#/argus/desk/${t.desk_chat_id}`}>Open the Research Desk</a></div></>;
   }
-  if (t.status === "running") return <p className="ag-work loading" role="status">{t.route === "plan" ? "ARP is drafting the plan." : "ARP is working. The steps are under Steps."}</p>;
+  if (t.status === "running") return <p className="ag-work loading" role="status">{t.route === "plan" ? "ARP is drafting the plan." : t.route === "assignment" ? "ARP is writing the company analysis. The steps are under Steps." : "ARP is working. The steps are under Steps."}</p>;
   if (t.route === "plan") {
     return (
       <>
@@ -276,6 +293,7 @@ function Answer({ turn: t, ...actions }: { turn: AgentTurn } & TurnActions) {
       </>
     );
   }
+  if (t.assignment) return <Analysis turn={t} work={t.assignment} {...actions} />;
   if (t.route === "act" && t.proposal) return <ProposedChange turn={t} {...actions} />;
   if (t.route === "code" && t.exploration_id) return <CalculationTurn turn={t} {...actions} />;
   return <ReadAnswer turn={t} {...actions} />;
@@ -319,5 +337,5 @@ export function ChatView({ chat, onAudit, ...actions }: { chat: AskChatState; /*
 export const turnOfExploration = (e: Exploration): AgentTurn => ({
   turn_id: e.id, thread_id: "", route: "code", question: e.question, standalone_question: e.question, reason: "", status: "done", capability: null,
   result: e.result, narrative: e.narrative, narrative_unverified: e.narrative_unverified, error: e.error, exploration_id: e.id, plan_id: null,
-  desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, earlier_reads: [], steps: [], choice: null, proposal: null,
+  desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, earlier_reads: [], steps: [], choice: null, proposal: null, assignment: null,
 });
