@@ -7,58 +7,73 @@ Builds on `agent-layer-parity` (reads, figure check) and `agent-reads-filings` (
 
 ## Goal
 
-Today Agent ARP answers one question at a time. An assignment is a whole piece of work: a person names a company, ARP works through the
-steps an analyst takes, checks its own text and puts the result into the Inbox. Nothing counts as finished before a person approves it.
-The first assignment is the company analysis. Later ones (update after quarterly results, theme to company list) add a list of steps.
+Today Agent ARP answers one question at a time. An assignment is a whole piece of work for an analyst: the person asks for "a company analysis of
+Microsoft", ARP takes the steps an analyst takes, checks its own text and puts the result into the Inbox, where a second person approves it
+or sends it back. The first assignment is the company analysis. Later ones add their own list of steps.
 
 ## Design
 
-1. **The steps are fixed in code, the model only writes text.** `arp/domains/rd_lab/assignment/` holds the order. A step is a set of
-   reads with fixed arguments and, where the table says so, one text of at most 120 words written from those reads only.
+1. **It is a turn of a chat.** Route `assignment` beside `read`, `code` and `plan`, run by the existing `agent_turn` job. So steps, sources,
+   export, reload and follow-up questions are the ones every answer has; there is no new page and no new store. The words "company analysis of
+   <company>", "analyse <company>" and "Unternehmensanalyse <company>", each with an optional "against <peers>" / "gegen <peers>", start it
+   without a model call; other wordings go through the router model, which gets the route with `args` `{company, peers}`. An ambiguous or unknown
+   company or peer asks back with the known choice buttons, and nothing is started. The analysis is written in English.
+2. **The steps are fixed in code** (`arp/agent/assignment.py`). Code writes the figures; the model writes three short texts.
 
-   | Step | Reads | Text by the model |
-   |---|---|---|
-   | Key figures | `query_facts`: revenue, operating income, net income, operating cash flow, capital spending, last 5 fiscal years | no |
-   | Compared with peers | `query_companies`: up to 5 peers of the same sector, nearest by revenue; the person may name others | no |
-   | Why the figures moved | `read_annual_report`, management discussion | yes |
-   | Risks the company names | `read_annual_report`, headings of the risk factors | yes |
-   | Since the report | `list_filings` from the day of the annual report | no |
-   | Our votes and engagements | `query_votes`, `query_stewardship` | no |
-   | Summary | the steps above, no new read | yes |
+   | # | Section | Reads | Written by |
+   |---|---|---|---|
+   | 1 | Key figures | `query_facts` Revenue, Operating income, Net income, Operating cash flow, Capex: newest fiscal year, change on the year before, value 4 years before | code |
+   | 2 | Compared with peers | `query_companies` Revenue, revenue growth over 1 year, operating income / revenue, net income / revenue | code |
+   | 3 | Why the figures moved | `read_annual_report` `management_discussion`, query "revenue operating income increased decreased driven by", limit 10 | model |
+   | 4 | Risks the company names | `read_annual_report` `risk_factors` without a query; each heading line is a passage | model |
+   | 5 | Since the annual report | `list_filings` from the day after the report was filed, limit 20; without a report from 12 months ago | code |
+   | 6 | Our votes and engagements | `query_votes`, `query_stewardship` | code |
+   | 7 | Summary (stands first in the text) | none; the text of sections 1 to 6 | model |
 
-2. **Its own check.** Each text goes through `answer_check` against the reads of its step. A sentence with a figure that is not in them goes
-   back to the model once and is left out if the figure is still wrong. A text also needs a passage for each sentence: a sentence that names
-   no passage of its step is left out. The analysis lists what was left out.
-3. **Gaps are shown.** A step whose reads give nothing says what ARP lacks ("ARP holds no annual report text"). It never fills the gap from
-   the model's memory. An analysis with gaps can still be approved.
-4. **Background.** Job kind `assignment` in `arp worker run`. Each finished step is stored, so a lost worker or a model that does not
-   answer costs only the open step. "Continue" starts at that step. The work is kept in `app_documents`, namespace `assignment`.
-5. **Approval.** A finished analysis is an Inbox task in Agent ARP with "Approve" and "Send back" (a remark is needed). Sent back, the three
-   texts are written again with the remark; figures are read again. Each version is kept. Only an approved version exports without the
-   line "Draft, not approved".
-6. **Screen.** A fourth choice "Company analysis" in the chat box of Agent ARP takes the company and, if wanted, peers. The analysis opens as a
-   chat of its own: steps with their state on the right, the analysis in the middle, sources as in every answer.
+   Peers: 1 to 5 named by the person, else the 5 companies of the same stored sector with the smallest absolute difference in revenue, both in the
+   unit of the company's revenue, the company itself left out. Without a sector or a revenue the section says so.
+3. **Texts with proof.** The model returns `AssignmentText {sentences: [{text, sources: [int]}]}`; `sources` are the numbers of the passages
+   (sections 3, 4) or of the sections (7) shown to it. A sentence goes back once, with the whole text, when it names no source shown to it
+   or `answer_check` finds a figure that is not in the reads; if it still fails it is left out and its figures are listed in `narrative_unverified`.
+   At most 5 sentences. If none is left, or the model does not answer after its own retries, the section says "ARP could not write this section."
+   and the analysis goes on: the figures never depend on a model.
+4. **Gaps are said, not filled.** Each section without data says which: "ARP holds no annual report text for this company.", "ARP holds no
+   figures for this company.", "ARP holds no list of filings for this company.", "ARP holds no votes and no engagements for this company."
+   The model is not called for it. A company without any data still ends as an analysis that says so.
+5. **Approval.** The finished turn carries `assignment {kind, company_id, company, peers, state, decided_by, decided_at, remark}` with state
+   `to_approve`. It is an Inbox task `assignment:<turn_id>` in Agent ARP for approvers other than the asker (the existing rule; the dev sign-in may
+   decide alone). The Inbox shows the sections. "Approve" sets `approved`. "Send back" needs a remark, sets `sent_back` and starts a new turn in the
+   same chat of the asker with the remark in each prompt; the old turn stays as it was. A decision is final: `approved` and `sent_back` never change.
+   Until approval the answer and its exports begin with "Draft, not approved."
+6. **Rights.** Reads run with the asker's rights, as every `agent_turn`. The chat stays the asker's own; approvers see the text in the Inbox.
 
 ## Not included
 
-Forecasts, valuation, prices and multiples (own specs), news, calls, consensus. ARP makes no buy or sell recommendation. No automatic start.
-The research folder of `research/evidence-platform` stays the place for a thesis with studies and a valuation; an analysis can be its input later.
+Forecasts, valuation, prices, multiples (own specs), news, calls, consensus. No buy, sell or hold recommendation: the prompt forbids it and
+the existing disclosure check runs over the text. No automatic start. The research folder of `research/evidence-platform` stays the
+place for a thesis with studies and a valuation.
 
 ## Acceptance
 
-Data: the demo pack for `evaluator` rows; stand-ins for the model.
+Unit rows use fixtures `sec_library.store_report` / `store_filings` and stored facts. Stand-in for the model: `model/AssignmentText.json`, a list
+answered in the order sections 3, 4, 7, a repair right after its section.
 
 | ID | Given | When | Then (observable, exact) | Checked by |
 |----|-------|------|--------------------------|------------|
-| AC-1 | a company with stored figures, report, filings and votes; stand-in texts whose figures are in the reads | `POST /api/assignments` with kind `company_analysis` and the company, the worker runs | state `to_approve`; seven steps `done` in the order of the table; the three texts stand unchanged | holdout |
-| AC-2 | the same, but the text of "Why the figures moved" holds one sentence with 99 %, a figure no read holds, in both attempts | the worker runs | the sentence is missing, `left_out` names it, the other sentences stand | holdout |
-| AC-3 | a company without a stored annual report | the worker runs | steps "Why the figures moved" and "Risks the company names" are `gap` with the note "ARP holds no annual report text"; the model is not asked for them; state `to_approve` | holdout |
-| AC-4 | the model fails at step 4 | the worker runs, then "Continue" with a working model | first state `stopped` at step 4 with steps 1 to 3 `done`; then `to_approve`; steps 1 to 3 keep their `finished_at` | holdout |
-| AC-5 | a finished analysis | open the Inbox, "Send back" without a remark, then with "Say more about cloud" | without: 422; with: state `running`, then version 2 is `to_approve`, version 1 is still readable, and the remark is in the prompt of each text | unit |
-| AC-6 | a finished analysis | approve it | state `approved` with name and time, the Inbox task is gone; the export has no line "Draft, not approved" (before: it has) | holdout |
-| AC-7 | a name that fits two companies equally well | `POST /api/assignments` | 422 with both names; nothing is started | unit |
-| AC-8 | a viewer | start, approve or send back | 403 | unit |
-| AC-9 | Microsoft in the demo pack, 1440 px dark and 390 px light | start from the chat box, watch, open a source, approve, reload | the steps fill in without a jump, no overflow, the source shows the passage and its page at SEC, "Approved" stays after the reload | evaluator |
-| AC-10 | ten exam companies with known answers for each step (`tests/golden/company_analysis.json`), a real model | `arp assignment exam` | prints for each step right / wrong / missing; the assignment counts as ready for use at 0 wrong figures and at least 95 % of the known points found | evaluator |
+| AC-1 | company Alpha with figures, report, filings; three stand-in texts that hold | ask "company analysis of Alpha", the worker runs | the turn is `done` with route `assignment`, the headings stand in the order Summary, Key figures, Compared with peers, Why the figures moved, Risks the company names, Since the annual report, Our votes and engagements; the stand-in sentences stand word for word | unit |
+| AC-2 | the text of section 3 holds "Revenue rose 99 %." and no read holds 99, twice | the worker runs | the sentence is missing, `narrative_unverified` is `[99]`, its other sentences stand | unit |
+| AC-3 | a sentence whose `sources` is empty or names passage 40 of 3, twice | the worker runs | the sentence is missing | unit |
+| AC-4 | a company without a report | the worker runs | sections 3 and 4 are "ARP holds no annual report text for this company."; the model is called once, for the summary | unit |
+| AC-5 | the model raises on every call | the worker runs | the turn is `done`; sections 1, 2, 5, 6 stand as in AC-1; sections 3, 4 and Summary say "ARP could not write this section." | unit |
+| AC-6 | seven companies of one sector with revenue 100, 90, 120, 50, 200, 900, 105 and Alpha with 100 | analysis without named peers | peers are those with 100, 105, 90, 120, 50 | unit |
+| AC-7 | "company analysis of Alpha against Beta" | the worker runs | the only peer is Beta | unit |
+| AC-8 | "Siemens" fits SIEMENS N AG and SIEMENS ENERGY N AG | ask "company analysis of Siemens" | both names as choices; no job is queued | unit |
+| AC-9 | a finished analysis | its asker decides in the Inbox with `t_approver1` as asker; then an analyst who is not the asker | both 403 | unit |
+| AC-10 | a finished analysis | "Send back" without a remark; then with "Say more about cloud" | 422 "Write a reason"; then state `sent_back`, the task is gone, a second turn runs in the same chat, and the remark stands in each of its three prompts | unit |
+| AC-11 | an approved analysis | approve or send back again | 404, the state stays `approved` | unit |
+| AC-12 | a finished analysis | export as Word before and after approval | before: "Draft, not approved."; after: "Approved by <name>" and no "Draft, not approved." | unit |
+| AC-13 | the API and worker with stand-ins, no company data loaded beyond the seed | `t_analyst1` asks for an analysis of a seeded company, `t_approver1` approves in the Inbox, the analyst loads the chat again | the turn is `done`, `assignment.state` is `approved`, `decided_by` names the approver; the Inbox no longer lists the task | holdout |
+| AC-14 | Microsoft in the demo pack, 1440 px dark and 390 px light | ask, watch the steps, open a source, approve, reload | no sideways scroll; the source shows the passage and "Open the document" leads to sec.gov; "Approved by" stands after the reload | evaluator |
+| AC-15 | ten companies with known points per section in `tests/golden/company_analysis.json`, written from the filings and checked by a second reader; a real model | `arp agent analysis-exam --max-wrong-figures 0 --min-points 0.95` | exits 0; prints per section right / wrong / missing | golden |
 
-Must not change: Ask, research plans and presentations.
+Must not change: the routes `read`, `code`, `plan`, `documents`, `edit`, `act` (existing tests of `test_ask_loop_pg`, `test_agent_turns_pg` stay as they are).
