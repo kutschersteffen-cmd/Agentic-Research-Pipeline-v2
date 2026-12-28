@@ -54,6 +54,7 @@ def test_a_renamed_fund_shows_in_the_worklist(client):
 
 
 def test_one_request_checks_the_inputs_once(client, monkeypatch):
+    assert client.get("/api/stewardship/worklist").status_code == 200  # counts the votes, which are kept from here on
     calls = []
     real = universe.input_version
     monkeypatch.setattr(universe, "input_version", lambda settings: calls.append(1) or real(settings))

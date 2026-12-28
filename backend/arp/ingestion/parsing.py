@@ -2,8 +2,7 @@ from __future__ import annotations
 
 import bisect
 import re
-
-import nltk
+from functools import lru_cache
 
 from arp.config import Settings, get_settings
 from arp.ingestion.chunk_spans import ChunkSpan, get_span_cache
@@ -19,9 +18,6 @@ _MD_HEADING = re.compile(r"^#{1,6}[ \t]+(.{1,120}?)[ \t#]*$", re.MULTILINE)  # D
 # TimeoutError. The patterns are nltk's, not caller-supplied, so keep the backstop but size it for filings.
 # Pinning nltk < 3.10 instead would bring back the CVEs 3.10.4 fixes.
 _NLTK_REGEX_TIMEOUT_S = 120.0
-_redos = getattr(nltk, "redos", None)
-if _redos is not None and _redos.DEFAULT_TIMEOUT is not None and _redos.DEFAULT_TIMEOUT < _NLTK_REGEX_TIMEOUT_S:
-    _redos.DEFAULT_TIMEOUT = _NLTK_REGEX_TIMEOUT_S
 
 DEFAULT_CHUNK_CHARS = 3500
 DEFAULT_OVERLAP_CHARS = 300
@@ -60,6 +56,15 @@ def _fill_coverage_gaps(text_len: int, spans: list[tuple[int, int]]) -> list[tup
     return filled
 
 
+@lru_cache
+def _give_nltk_time() -> None:
+    import nltk  # over 1 s to import, with scipy: loaded on the first split, not at start-up
+
+    redos = getattr(nltk, "redos", None)
+    if redos is not None and redos.DEFAULT_TIMEOUT is not None and redos.DEFAULT_TIMEOUT < _NLTK_REGEX_TIMEOUT_S:
+        redos.DEFAULT_TIMEOUT = _NLTK_REGEX_TIMEOUT_S
+
+
 def _sentence_aware_split(text: str, chunk_chars: int, overlap_chars: int) -> list[tuple[int, int]]:
     """Split text into (start, end) char spans via LlamaIndex's
     SentenceSplitter (sentence/paragraph-boundary aware, same spirit as
@@ -71,6 +76,7 @@ def _sentence_aware_split(text: str, chunk_chars: int, overlap_chars: int) -> li
     from llama_index.core.node_parser import SentenceSplitter  # about 0.8 s to import: loaded on the first split, not at start-up
     from llama_index.core.schema import Document as LlamaDocument
 
+    _give_nltk_time()
     splitter = SentenceSplitter(
         chunk_size=chunk_chars, chunk_overlap=overlap_chars, tokenizer=_CHAR_TOKENIZER, paragraph_separator="\n\n"
     )

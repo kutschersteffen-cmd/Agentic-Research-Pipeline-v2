@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import date, datetime
+from itertools import groupby
 from pathlib import Path, PurePath
 from typing import Any
 from uuid import UUID
@@ -208,35 +209,14 @@ def search(session: Session, q: str, limit: int = 20) -> list[CompanySearchHit]:
 
 def _holders(store, company_id: UUID, identifiers: list[IdentifierOut], today: date) -> list[HolderOut]:
     """Each holder's latest snapshot on or before `today`, matched on any active identifier."""
-    by_scheme = {(i.scheme, i.value) for i in identifiers}
-    universe = {i.value for i in identifiers if i.scheme == "UNIVERSE"}
-
-    def matches(h) -> bool:
-        if h.isin and ("ISIN", normalise_identifier("ISIN", h.isin)) in by_scheme:
-            return True
-        if h.issuer_key:
-            scheme = h.issuer_scheme or "LEI"
-            if scheme == "INTERNAL":
-                if h.issuer_key == str(company_id):
-                    return True
-            elif (scheme, normalise_identifier(scheme, h.issuer_key)) in by_scheme:
-                return True
-        sec = securities.get(h.security_id) if universe else None
-        return bool(sec and sec.company_id and normalise_identifier("UNIVERSE", sec.company_id) in universe)
-
-    securities = {s.security_id: s for s in store.list_securities()} if universe else {}
-
+    held = store.held_by_identifier(today.isoformat())
+    keys = {("INTERNAL", str(company_id)), *((i.scheme, i.value) for i in identifiers if i.scheme != "INTERNAL")}
+    positions = sorted({position for key in keys for position in held.get(key, [])})
     out: list[HolderOut] = []
-    holders = [(h.holder_id, h.kind) for h in store.list_holders()]  # plus portfolios without a holder record (ETF imports)
-    holders += [(p.portfolio_id, "portfolio") for p in store.list_portfolios() if (p.portfolio_id, "portfolio") not in holders]
-    for holder_id, kind in holders:
-        dates = [d for d in store.list_snapshot_dates(holder_id, kind=kind) if d <= today.isoformat()]
-        if not dates:
-            continue
-        weights = [h.weight_pct for h in store.load_snapshot(holder_id, dates[-1], kind=kind) if matches(h)]
-        if weights:  # one issuer can be held in several positions (share classes, equity and bond)
-            known = [w for w in weights if w is not None]
-            out.append(HolderOut(holder_id=holder_id, kind=kind, as_of_date=dates[-1], weight_pct=sum(known) if known else None))
+    # one issuer can be held in several positions (share classes, equity and bond)
+    for (holder_id, kind, as_of_date), found in groupby(positions, key=lambda p: (p.holder_id, p.kind, p.as_of_date)):
+        known = [p.weight_pct for p in found if p.weight_pct is not None]
+        out.append(HolderOut(holder_id=holder_id, kind=kind, as_of_date=as_of_date, weight_pct=sum(known) if known else None))
     return out
 
 

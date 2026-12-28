@@ -115,8 +115,8 @@ def answers_of(row: dict) -> dict[str, str]:
 
 
 def is_sure(row: dict) -> bool:
-    """Both readings agree, the quote holds the value and no check failed: the row needs no person."""
-    return not row.get("review_reasons")
+    """Nobody would look at the value: see `judged_rows`; of a row that was not judged, what the two readings left open."""
+    return not row.get("to_person", row.get("review_reasons"))
 
 
 def shown(value: object, unit: str | None) -> str:
@@ -243,7 +243,7 @@ def _field(rows: list[tuple[int, dict]], facts: list[CheckedFact], pages: set[in
         sure = is_sure(row)
         if verdict == "ok" or (fact is None and _repeats(row, matched)):
             tally = tally.add(Tally(right=1, sure_right=sure))
-            if fact and not sure:
+            if fact and row.get("review_reasons"):  # not: picked by a review rule of the project
                 findings.append(Finding(cause="unsure", company_id=fact.company_id, field_id=fact.field_id, fact_id=fact.fact_id,
                                         expected=shown(fact.value, fact.unit), read=shown(row.get("value"), row.get("unit")),
                                         detail=(row.get("verifier_notes") or "")[:200]))

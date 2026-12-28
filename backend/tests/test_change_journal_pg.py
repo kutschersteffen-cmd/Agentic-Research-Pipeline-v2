@@ -19,7 +19,7 @@ from arp.domains.data_hub.public import merge_companies
 from tests.test_company_merge_fixes import _cli, _company, _fact, db  # noqa: F401
 
 ANA = Principal(user_id="ana", name="Ana", role="analyst")
-NOT_JOURNALLED = {"data_changes", "change_journal", "jobs", "alembic_version"}
+NOT_JOURNALLED = {"data_changes", "change_journal", "jobs", "alembic_version", "table_changes"}  # table_changes only counts up
 HOLDING = "INSERT INTO holdings (portfolio_id, security_id, as_of_date, company_id) VALUES (:p, :sec, '2026-11-30', :c)"
 
 

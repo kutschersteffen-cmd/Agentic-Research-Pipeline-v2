@@ -19,6 +19,7 @@ from arp.db.observations import ObservationIn, record
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.schemas.common import CompanyRef
+from arp.storage.postgres_portfolio_store import positions_by_identifier
 
 
 @pytest.fixture
@@ -270,6 +271,9 @@ class _Store:
 
     def list_securities(self):
         return []
+
+    def held_by_identifier(self, day):
+        return positions_by_identifier(self, day)
 
 
 def _holder_weights(positions, today=date(2026, 12, 20)):

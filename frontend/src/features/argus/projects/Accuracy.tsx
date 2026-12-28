@@ -33,11 +33,10 @@ export function Accuracy({ measured, errors, fieldName }: { measured: Measured; 
             </thead>
             <tbody>
               <Group label="Learned from" tally={measured.learning} />
-              <Group label="Held out" tally={measured.held_out} />
             </tbody>
           </table>
         </div>
-        <p className="muted">{measured.companies} {measured.companies === 1 ? "company" : "companies"} with checked values. Proposals never use held-out values, so only their line tells how other reports will be read.</p>
+        <p className="muted">{measured.companies} {measured.companies === 1 ? "company" : "companies"} with checked values.</p>
       </section>
       {causes.length > 0 && (
         <section aria-labelledby="aprj-acc-causes">
