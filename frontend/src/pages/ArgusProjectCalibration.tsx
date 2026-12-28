@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Accuracy } from "../features/argus/projects/Accuracy";
+import { FinalCheck } from "../features/argus/projects/FinalCheck";
 import { Findings } from "../features/argus/projects/Findings";
 import { Missing } from "../features/argus/projects/Missing";
+import { Tries } from "../features/argus/projects/Tries";
 import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { errorDetail } from "../lib/barrier";
 import { latestCalibrationQuery, projectApi, projectHref, projectKeys, projectResultsQuery } from "../lib/argusProjects";
@@ -99,6 +101,7 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
 
       {enough && latest.isSuccess && !shown && status !== "running" && <p className="scr-empty">No analysis yet.</p>}
       {shown?.measured && <Accuracy measured={shown.measured} errors={shown.errors} fieldName={fieldName} />}
+      <FinalCheck projectId={id} canEdit={canEdit} />
       <Findings projectId={id} canEdit={canEdit} fieldName={fieldName} />
       {shown && (
         <section aria-labelledby="aprj-cal-proposals">
@@ -129,6 +132,7 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
           )}
         </section>
       )}
+      <Tries projectId={id} fieldName={fieldName} />
       {!!stats.data?.runs.length && <ReviewShares runs={stats.data.runs} />}
     </div>
   );

@@ -24,6 +24,7 @@ from arp.db.postgres_models import DocumentChunkModel as Chunk
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.projects import calibration, store
+from arp.domains.argus.projects.gain import Gain, gain_of
 from arp.domains.argus.projects.measure import CheckedFact, Measured, measure, saved_values
 from arp.domains.argus.projects.model import Project, ProjectPatch, ProjectSettings, ReviewRules
 from arp.domains.argus.projects.readiness import with_not_ready
@@ -129,7 +130,7 @@ class Counts(BaseModel):
 class VariantRun(BaseModel):
     run_id: str
     cost_usd: float
-    measured: Measured | None = Field(default=None, exclude_if=lambda v: v is None, description="Against the project's checked values; left out without one.")
+    measured: Measured | None = Field(default=None, exclude_if=lambda v: v is None, description="Against the checked values the project learns from; left out without one.")
     counts: Counts | None = Field(description="Null until both runs have finished.")
 
 
@@ -138,6 +139,7 @@ class DryRun(BaseModel):
     status: Literal["running", "done", "failed"]
     variants: dict[str, VariantRun]
     rows: list[DryRow] = Field(description="Empty until status is done.")
+    gain: Gain | None = Field(default=None, description="Whether the candidate is better or only lucky; null until done and without a checked value.")
 
 
 def _repo(settings: Settings) -> JsonDocumentRepo:
@@ -186,8 +188,8 @@ def _draft(registry: SchemaRegistry, project: Project, rules: DraftRules, by: st
     return SchemaRef(schema_id=saved.schema_id, version=saved.version)
 
 
-def _proposal_variant(project_id: str, proposal_id: str | None, settings: Settings) -> Variant:
-    """The change of a proposal of the project's latest finished calibration."""
+def _proposal(project_id: str, proposal_id: str | None, settings: Settings) -> calibration.Proposal:
+    """A proposal of the project's latest finished calibration."""
     try:
         proposals = calibration.latest(project_id, settings).proposals
     except NotFound:
@@ -195,7 +197,7 @@ def _proposal_variant(project_id: str, proposal_id: str | None, settings: Settin
     found = next((p for p in proposals if p.proposal_id == proposal_id), None)
     if found is None:
         raise Invalid("Unknown proposal.")
-    return Variant.model_validate(found.change)
+    return found
 
 
 def _start_request(
@@ -214,7 +216,8 @@ async def start_dry_run(project_id: str, req: DryRunRequest, by: str, settings: 
     """Saves the candidate's rules as a draft, starts the two trial runs and stores the dry run. `start` starts one run
     and returns its id; the router passes `POST /api/extraction/start`."""
     project = store.get_project(project_id)
-    variant = req.variant or _proposal_variant(project_id, req.from_proposal, settings)
+    proposal = None if req.variant else _proposal(project_id, req.from_proposal, settings)
+    variant = Variant.model_validate(proposal.change) if proposal else req.variant
     ids = _check_request(project, req, settings)
     registry = SchemaRegistry(settings.postgres_dsn)
     profiles = ProfileStore(settings.postgres_dsn)
@@ -246,7 +249,9 @@ async def start_dry_run(project_id: str, req: DryRunRequest, by: str, settings: 
         "workbench_id": wid, "project_id": project_id, "project_rev": project.rev, "companies": ids, "started_by": by,
         "started_at": datetime.now(UTC).isoformat(),
         "variants": {n: {"run_id": runs[n], "schema_ref": plan[n][0].model_dump(), "review": reviews[n]} for n in VARIANTS},
-        "candidate": candidate.model_dump(mode="json")})
+        "candidate": candidate.model_dump(mode="json"),
+        "change": proposal.change if proposal else variant.model_dump(mode="json", exclude_none=True, exclude_unset=True),
+        "proposal": proposal.model_dump(mode="json", include={"kind", "field_id", "sentence"}) if proposal else None})
     return Started(workbench_id=wid, status="running")
 
 
@@ -355,34 +360,75 @@ def get_dry_run(project_id: str, wid: str, settings: Settings, run_store: RunSto
     registry = SchemaRegistry(settings.postgres_dsn)
     schemas = {n: registry.get(**doc["variants"][n]["schema_ref"]) for n in VARIANTS}
     routed = {n: _by_company(run_store, registry, doc["variants"][n]["run_id"], schemas[n], doc["variants"][n]["review"], wid) for n in VARIANTS}
-    measured = _measured(doc, schemas, saved_values(project_id, settings).values, settings, run_store)
+    measured, _ = _compared(doc, schemas, _learned_from(project_id, settings), settings, run_store) or ({}, None)
+    gain = next(d.get("gain") for d, _ in settled(project_id, settings, run_store) if d["workbench_id"] == wid)
     for n in VARIANTS:
         variants[n].measured = measured.get(n)
         variants[n].counts = _counts(routed[n], len(run_store.read_errors(doc["variants"][n]["run_id"])))
     names = {str(c.id): c.name for c in _companies(settings.postgres_dsn, doc["companies"])}
     cases = reference_cases(settings, run_store, doc["variants"]["A"]["schema_ref"]["schema_id"])
-    return DryRun(workbench_id=wid, status=status, variants=variants, rows=_rows(doc, routed, schemas, cases, names))
+    return DryRun(workbench_id=wid, status=status, variants=variants, rows=_rows(doc, routed, schemas, cases, names), gain=gain)
 
 
-def _measured(doc: dict, schemas: dict[str, DataPointSchema], facts: list[CheckedFact], settings: Settings, run_store: RunStore) -> dict[str, Measured]:
-    """Variant -> what its run got right; empty when nobody checked a value of the dry run's companies."""
-    mine = [f for f in facts if f.company_id in doc["companies"]]
-    return {n: measure(doc["variants"][n]["run_id"], schemas[n], mine, run_store, settings)[0] for n in VARIANTS} if mine else {}
+def _learned_from(project_id: str, settings: Settings) -> list[CheckedFact]:
+    return [f for f in saved_values(project_id, settings).values if not f.held_out]
+
+
+def _compared(
+    doc: dict, schemas: dict[str, DataPointSchema], facts: list[CheckedFact], settings: Settings, run_store: RunStore, nth: int = 1,
+) -> tuple[dict[str, Measured], Gain] | None:
+    """(variant -> what its run got right, the candidate against the present setup); None when nobody checked a value of
+    the dry run's companies. `nth`: see `Gain`."""
+    mine = [f for f in facts if f.company_id in doc["companies"] and not f.held_out]
+    if not mine:
+        return None
+    a, b = (measure(doc["variants"][n]["run_id"], schemas[n], mine, run_store, settings) for n in VARIANTS)
+    both = [f for f in mine if f.company_id in a[2].records and f.company_id in b[2].records]
+    more_wrong = b[0].learning.sure_wrong - a[0].learning.sure_wrong
+    return {"A": a[0], "B": b[0]}, gain_of(both, a[1], b[1], more_sure_wrong=more_wrong, nth=nth)
+
+
+def _nth(doc: dict, before: list[dict]) -> int:
+    """The how manieth measured try `doc` is since a change was last adopted. `before`: the dry runs started before it."""
+    adopted = max((d["adopted_at"] for d in before if d.get("adopted_at") and d["adopted_at"] < doc["started_at"]), default="")
+    return 1 + sum(bool(d.get("gain")) and d["started_at"] > adopted for d in before)
+
+
+def settled(project_id: str, settings: Settings, run_store: RunStore) -> list[tuple[dict, Literal["running", "done", "failed"]]]:
+    """The project's dry runs with their status, oldest first. What came out is measured once, when a dry run is first read
+    after it finished, and kept: a later change of the checked values does not rewrite the log."""
+    facts, registry = _learned_from(project_id, settings), SchemaRegistry(settings.postgres_dsn)
+    docs = sorted((d for _, d in _repo(settings).list_items(project_id=project_id)), key=lambda d: d["started_at"])
+    out = []
+    for n, doc in enumerate(docs):
+        status = _status(doc, run_store)
+        if status == "done" and not doc.get("gain") and {f.company_id for f in facts} & set(doc["companies"]):
+            schemas = {v: registry.get(**doc["variants"][v]["schema_ref"]) for v in VARIANTS}
+            if found := _compared(doc, schemas, facts, settings, run_store, _nth(doc, docs[:n])):
+                doc["gain"] = found[1].model_dump(mode="json")
+                _keep(settings, doc["workbench_id"], gain=doc["gain"])
+        out.append((doc, status))
+    return out
+
+
+def _keep(settings: Settings, wid: str, **values: object) -> None:
+    _repo(settings).update(wid, lambda cur: {**(cur or {}), **values})
 
 
 def tried_tools(project: Project, schema: DataPointSchema, facts: list[CheckedFact], settings: Settings, run_store: RunStore) -> list[Tried]:
     """The project's finished dry runs of its present setup against the same one with other tools, both measured."""
     out = []
-    for wid, doc in _repo(settings).list_items():
-        if doc["project_id"] != project.project_id or doc["project_rev"] != project.rev or doc["candidate"].get("schema_ref"):
+    for doc, status in settled(project.project_id, settings, run_store):
+        if doc["project_rev"] != project.rev or doc["candidate"].get("schema_ref"):
             continue
         now, new = project.settings.model_dump(), Candidate.model_validate(doc["candidate"])
         change = {k: v for k, v in new.settings.model_dump().items() if v != now.get(k)}
-        if not change or new.review != project.review or _status(doc, run_store) != "done":
+        if not change or new.review != project.review or status != "done":
             continue
-        measured = _measured(doc, dict.fromkeys(VARIANTS, schema), facts, settings, run_store)
-        if measured:
-            out.append(Tried(workbench_id=wid, change=change, current=measured["A"], candidate=measured["B"]))
+        nth = (doc.get("gain") or {}).get("nth", 1)
+        if found := _compared(doc, dict.fromkeys(VARIANTS, schema), facts, settings, run_store, nth):
+            measured, gain = found
+            out.append(Tried(workbench_id=doc["workbench_id"], change=change, current=measured["A"], candidate=measured["B"], gain=gain))
     return out
 
 
@@ -419,6 +465,8 @@ def adopt(project_id: str, wid: str, by: str, settings: Settings, run_store: Run
         return project
     if candidate.schema_ref is not None:
         SchemaRegistry(settings.postgres_dsn).release(candidate.schema_ref.schema_id, candidate.schema_ref.version, released_by=by)
-    return store.update_project(
+    adopted = store.update_project(
         project_id, by, patch=ProjectPatch(settings=candidate.settings), review=candidate.review, schema_ref=candidate.schema_ref,
         require=unchanged)
+    _keep(settings, wid, adopted_at=datetime.now(UTC).isoformat(), adopted_by=by)
+    return adopted

@@ -1,7 +1,7 @@
 """Which tools the project should read with: the PDF parser, the search, the models, how much is read.
 
 A recommendation rests on a finished dry run, in which both setups read the same companies and are measured against the same
-checked values. Where the errors point at a tool nobody has compared yet, the comparison itself is suggested."""
+checked values learned from; `gain.py` says whether a lead is more than luck. Where the errors point at a tool nobody has compared yet, the comparison itself is suggested."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from arp.argus.profiles import AppSettings
+from arp.domains.argus.projects.gain import Gain
 from arp.domains.argus.projects.improve import Idea
 from arp.domains.argus.projects.measure import Measured
 from arp.domains.argus.projects.yardstick import Tally
@@ -31,10 +32,7 @@ class Tried(BaseModel):
     change: dict[str, Any]  # the settings the candidate changes
     current: Measured
     candidate: Measured
-
-
-def _all(m: Measured) -> Tally:
-    return m.learning.add(m.held_out)
+    gain: Gain
 
 
 def _shares(t: Tally) -> tuple[float, float]:
@@ -42,22 +40,22 @@ def _shares(t: Tally) -> tuple[float, float]:
 
 
 def _verdict(tried: Tried) -> str | None:
-    """`better`, `cheaper`, or None. Better: more found or right, and neither worse; never at the price of a wrong value
+    """`better`, `cheaper`, or None. Better: more right than luck explains, and neither share worse; never at the price of a wrong value
     nobody would look at."""
-    now, new = _all(tried.current), _all(tried.candidate)
+    now, new = tried.current.learning, tried.candidate.learning
     if min(now.found + now.missed, new.found + new.missed) < MIN_VALUES or new.sure_wrong > now.sure_wrong:
         return None
     gains = [b - a for a, b in zip(_shares(now), _shares(new), strict=True)]
     if min(gains) <= -BETTER:
         return None
-    if max(gains) >= BETTER:
+    if tried.gain.verdict == "better" and max(gains) >= BETTER:
         return "better"
     comparable = tried.current.cost_usd and not tried.current.reused_answers and not tried.candidate.reused_answers
-    return "cheaper" if comparable and tried.candidate.cost_usd <= CHEAPER * tried.current.cost_usd else None
+    return "cheaper" if comparable and tried.gain.lost <= tried.gain.gained and tried.candidate.cost_usd <= CHEAPER * tried.current.cost_usd else None
 
 
 def _line(label: str, m: Measured) -> str:
-    found, right = _shares(_all(m))
+    found, right = _shares(m.learning)
     spent = "some answers reused, so cost and time do not count" if m.reused_answers else f"{m.cost_usd:.2f} USD, {m.seconds / 60:.0f} min"
     return f"{label}: found {found:.1%}, right {right:.1%}, {spent}"
 
@@ -74,7 +72,7 @@ def _recommendation(tried: Tried, verdict: str) -> Idea:
 
 
 def _gain(tried: Tried) -> tuple[float, float]:
-    return sum(_shares(_all(tried.candidate))) - sum(_shares(_all(tried.current))), -tried.candidate.cost_usd
+    return sum(_shares(tried.candidate.learning)) - sum(_shares(tried.current.learning)), -tried.candidate.cost_usd
 
 
 def tool_ideas(tried: list[Tried], used: AppSettings, causes: dict[str, int]) -> list[Idea]:
