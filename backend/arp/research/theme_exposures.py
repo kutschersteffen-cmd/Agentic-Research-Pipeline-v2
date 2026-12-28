@@ -1,6 +1,6 @@
 """Company exposure per theme graph node (spec ontology-context, slice 1): a finished theme run's company matches stored
 as rows of `company_theme_exposures`, one per company, run and node. The values are what `company_exposure._activity`
-computes for the same match, so the run's exposure page and these rows never disagree. No model call."""
+computes for the match. No model call."""
 
 from __future__ import annotations
 
@@ -151,27 +151,6 @@ def sync_after_finish(run_store, run_id: str) -> None:
             sync_run_exposures(session, run_store, run_id)
     except NotSynced:
         pass
-
-
-def sync_after_graph_init(run_store, taxonomy_id: str, version: int) -> int:
-    """Syncs the finished theme runs of this taxonomy version that ended before it had a graph (`sync_after_finish`
-    skipped them), and notes it in each run's live log. Returns the number of runs synced."""
-    with transaction(run_store.dsn) as session:
-        run_ids = theme_run_ids(session)
-    synced = 0
-    for run_id in run_ids:
-        try:
-            if _checked_run(run_store, run_id) != (taxonomy_id, version):
-                continue
-            with transaction(run_store.dsn) as session:
-                sync_run_exposures(session, run_store, run_id)
-        except NotSynced:
-            continue
-        except Exception as exc:  # noqa: BLE001 - the graph exists whatever one run's sync does
-            logger.warning("run %s: exposures not synced: %s", run_id, exc)
-            continue
-        synced += 1
-    return synced
 
 
 def theme_run_ids(session: Session) -> list[str]:

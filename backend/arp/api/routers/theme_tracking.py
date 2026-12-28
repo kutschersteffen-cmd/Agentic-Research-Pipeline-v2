@@ -3,12 +3,11 @@ evidence. Read-only; the router needs a logged-in user (`authorize`)."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from arp.api.deps import settings_dep
 from arp.config import Settings
-from arp.db.company_ledger_models import ThemeEvidence
 from arp.db.session import require_dsn
 from arp.domains.rd_lab import public as rd_lab
 from arp.emerging_themes.radar import HISTORY_SCANS
@@ -49,27 +48,6 @@ class TrackingOverview(BaseModel):
     themes: list[ThemeTrendOut]
 
 
-class TrackedCompany(BaseModel):
-    company_id: str
-    company_uuid: str | None
-    name: str
-    mention_count: int
-    role: str | None
-    role_rationale: str | None
-    in_company_search: bool
-    evidence: list[ThemeEvidence]
-
-
-class TrackedThemeDetail(BaseModel):
-    candidate_id: str
-    name: str
-    flag: str
-    period: str
-    activities: list[ActivityTrend]
-    companies: list[TrackedCompany]
-    evidence: list[ThemeEvidence]
-
-
 @router.get("", response_model=TrackingOverview)
 def overview(settings: Settings = Depends(settings_dep)) -> TrackingOverview:
     dsn = require_dsn(settings)
@@ -83,12 +61,3 @@ def overview(settings: Settings = Depends(settings_dep)) -> TrackingOverview:
         for r in rd_lab.theme_trends(rd_lab.load_records(dsn), documents)
     ]
     return TrackingOverview(periods=list(documents)[-HISTORY_SCANS:], themes=themes)
-
-
-@router.get("/themes/{candidate_id}", response_model=TrackedThemeDetail)
-def theme(candidate_id: str, settings: Settings = Depends(settings_dep)) -> dict:
-    dsn = require_dsn(settings)
-    try:
-        return rd_lab.theme_detail(rd_lab.load_records(dsn), rd_lab.load_documents(dsn), candidate_id)
-    except rd_lab.TrackingError as e:
-        raise HTTPException(404, str(e)) from e

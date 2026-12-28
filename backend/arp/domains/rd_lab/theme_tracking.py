@@ -369,18 +369,6 @@ def driver_trends(documents: dict[str, dict]) -> dict[str, DriverTrend]:
     return trends
 
 
-def theme_detail(records: dict[str, dict], documents: dict[str, dict], candidate_id: str) -> dict:
-    """One tracked theme with the companies and evidence of the latest week it matched in; `TrackingError` when it is
-    not tracked or has matched in no stored week."""
-    row = next((r for r in theme_trends(records, documents) if r.candidate_id == candidate_id), None)
-    matched = ((w, e) for w, d in reversed(documents.items()) if (e := _entry(d, candidate_id)) and e["mention_count"] > 0)
-    period, entry = next(matched, (None, None))
-    if row is None or entry is None:
-        raise TrackingError("Theme not tracked")
-    return {"candidate_id": candidate_id, "name": row.name, "flag": row.trend.flag, "period": period, "activities": row.activities,
-            "companies": entry["companies"], "evidence": entry["evidence"]}
-
-
 def ledger_themes(records: dict[str, dict], documents: dict[str, dict], company_uuid: str) -> list[dict]:
     """Per tracked theme, the latest week whose document names this company, with the company's entry (flag order, then name)."""
     lines = []

@@ -187,7 +187,6 @@ _FROM_THE_DATABASE = """
 /api/stewardship/worklist
 /api/taxonomies
 /api/taxonomies/{taxonomy_id}
-/api/taxonomies/{taxonomy_id}/standards.csv
 /api/taxonomies/{taxonomy_id}/versions
 /api/taxonomies/{taxonomy_id}/versions/{version}/schema
 /api/taxonomy-researcher/runs/{run_id}/results
@@ -200,11 +199,7 @@ _FROM_THE_DATABASE = """
 /api/theme-catalog/gaps
 /api/theme-graph/{taxonomy_id}/{version}
 /api/theme-graph/{taxonomy_id}/{version}/codes
-/api/theme-graph/{taxonomy_id}/{version}/queue
-/api/theme-graph/{taxonomy_id}/{version}/schema-preview
 /api/theme-tracking
-/api/themes/runs/{run_id}/exposure
-/api/themes/runs/{run_id}/layers
 /api/themes/runs/{run_id}/results
 /api/themes/runs/{run_id}/review-queue
 /api/transition-barrier/matrix

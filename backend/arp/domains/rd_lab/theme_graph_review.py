@@ -22,7 +22,6 @@ from arp.domains.rd_lab.theme_graph_models import (
     GraphEdge,
     GraphEntry,
     GraphNode,
-    QueueItem,
     ReviewIn,
 )
 from arp.schemas.common import new_id
@@ -73,18 +72,6 @@ def _check_entry_target(session: Session, taxonomy: Taxonomy, body: EntryIn) -> 
             raise Invalid("a metric_pattern entry needs a BusinessActivity node")
     if body.kind == "reference_company" and session.get(Company, UUID(body.body["company_uuid"])) is None:
         raise Invalid("unknown company")
-
-
-def review_queue(taxonomy: Taxonomy) -> list[QueueItem]:
-    """Every proposed node, edge and entry, oldest first, ties by id."""
-    with transaction() as session:
-        require_graph(session, taxonomy)
-        queue = []
-        for kind in _ITEMS.values():
-            rows = session.scalars(select(kind.model).where(in_graph(kind.model, taxonomy), kind.model.status == "proposed"))
-            queue += [(row.proposed_at, getattr(row, kind.id_column),
-                       QueueItem(item_type=kind.item_type, item=kind.record.model_validate(row))) for row in rows]
-        return [item for _, _, item in sorted(queue, key=lambda q: q[:2])]
 
 
 def open_proposal_count(taxonomy: Taxonomy) -> int:

@@ -292,9 +292,10 @@ def test_the_graph_routes_do_not_change_a_theme_that_waits_for_approval(env):
     env.call("POST", f"{at(state)}/submit")
     env.user = BEN
     graph = f"/api/theme-graph/{state['taxonomy_id']}/1"
-    node = {"kind": "InputMaterial", "name": "Nickel", "definition": "A metal.", "sources": [{"title": "T", "quote": "Q"}]}
-    review = {"item": "node", "id": env.boxes(state)["Iridium"]["node_id"], "decision": "reject", "comment": "No"}
-    answers = [env.http.post(f"{graph}/{route}", json=body) for route, body in (("nodes", node), ("review", review))]
+    boxes = env.boxes(state)
+    edge = {"relation": "INPUT_TO", "from_node_id": boxes["Iridium"]["node_id"], "to_node_id": boxes["PEM electrolyser"]["node_id"], "sources": [{"title": "T", "quote": "Q"}]}
+    review = {"item": "node", "id": boxes["Iridium"]["node_id"], "decision": "reject", "comment": "No"}
+    answers = [env.http.post(f"{graph}/{route}", json=body) for route, body in (("edges", edge), ("review", review))]
     assert [(a.status_code, a.json()["detail"]) for a in answers] == [(409, "This theme waits for approval. Take it back before you change it.")] * 2
 
 

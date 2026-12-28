@@ -2815,23 +2815,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/backbone/{scheme}/{code}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Code */
-        get: operations["read_code_api_backbone__scheme___code__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/benchmarks": {
         parameters: {
             query?: never;
@@ -14613,34 +14596,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/taxonomies/discover-sources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Discover Sources
-         * @description The research step: web-searches for candidate authority sources
-         *     (official taxonomies, standards bodies) and existing thematic ETFs/
-         *     indices, ranks the authority candidates with an explanation of why
-         *     each looks (or doesn't look) credible, and returns both for the user
-         *     to review and select from. Nothing here is fetched in full or used
-         *     automatically -- discovery only proposes.
-         *
-         *     Ranking needs an LLM; if no API key is configured, the search results
-         *     are still returned, just unranked, rather than failing the whole step.
-         */
-        post: operations["discover_sources_api_taxonomies_discover_sources_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/taxonomies/merge": {
         parameters: {
             query?: never;
@@ -14657,30 +14612,6 @@ export interface paths {
          *     POSTs it to /{taxonomy_id}/versions or POST "" like any other draft.
          */
         post: operations["merge_taxonomies_endpoint_api_taxonomies_merge_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/taxonomies/sources/inspect": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Inspect Source
-         * @description Streams a user-selected source's original bytes (PDF or HTML) for
-         *     in-app inspection -- the document as published, not the plain-text
-         *     extraction used for grounding. Only fetches URLs the tool itself
-         *     surfaced via discovery or that the user explicitly supplies; same
-         *     trust model as the rest of this system's unauthenticated fetch code.
-         */
-        get: operations["inspect_source_api_taxonomies_sources_inspect_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -14704,29 +14635,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/taxonomies/{taxonomy_id}/map-standards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Map Standards
-         * @description Cross-references every activity's core_sectors into NACE, NAICS,
-         *     SIC (deterministic crosswalk) and GICS (closed-list LLM classification)
-         *     and saves the result as a new taxonomy version. See
-         *     docs/METHODOLOGY.md for why GICS alone needs an LLM call.
-         */
-        post: operations["map_standards_api_taxonomies__taxonomy_id__map_standards_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/taxonomies/{taxonomy_id}/ratify": {
         parameters: {
             query?: never;
@@ -14738,23 +14646,6 @@ export interface paths {
         put?: never;
         /** Ratify Taxonomy */
         post: operations["ratify_taxonomy_api_taxonomies__taxonomy_id__ratify_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/taxonomies/{taxonomy_id}/standards.csv": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Export Standards Csv */
-        get: operations["export_standards_csv_api_taxonomies__taxonomy_id__standards_csv_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -15376,57 +15267,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/theme-graph/{taxonomy_id}/{version}/init": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Init */
-        post: operations["init_api_theme_graph__taxonomy_id___version__init_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/theme-graph/{taxonomy_id}/{version}/nodes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Propose Node */
-        post: operations["propose_node_api_theme_graph__taxonomy_id___version__nodes_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/theme-graph/{taxonomy_id}/{version}/queue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Queue */
-        get: operations["queue_api_theme_graph__taxonomy_id___version__queue_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/theme-graph/{taxonomy_id}/{version}/review": {
         parameters: {
             query?: never;
@@ -15438,40 +15278,6 @@ export interface paths {
         put?: never;
         /** Review */
         post: operations["review_api_theme_graph__taxonomy_id___version__review_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/theme-graph/{taxonomy_id}/{version}/schema-preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Schema Preview */
-        get: operations["schema_preview_api_theme_graph__taxonomy_id___version__schema_preview_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/theme-graph/{taxonomy_id}/{version}/synthesize": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Synthesize */
-        post: operations["synthesize_api_theme_graph__taxonomy_id___version__synthesize_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15512,44 +15318,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/theme-tracking/themes/{candidate_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Theme */
-        get: operations["theme_api_theme_tracking_themes__candidate_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/themes/decompose": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Decompose Theme
-         * @description Drafts a ThemeDefinition (MECE activities with in/out-of-scope text)
-         *     for the user to review and edit before any run uses it.
-         */
-        post: operations["decompose_theme_api_themes_decompose_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/themes/risk-runs": {
         parameters: {
             query?: never;
@@ -15578,67 +15346,6 @@ export interface paths {
         put?: never;
         /** Start Theme Run */
         post: operations["start_theme_run_api_themes_runs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/themes/runs/{run_id}/exposure": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Company Exposure
-         * @description One row per company of a theme run: revenue share, momentum, tier and role; computed on read.
-         */
-        get: operations["get_company_exposure_api_themes_runs__run_id__exposure_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/themes/runs/{run_id}/layers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Theme Layers
-         * @description Layer 1 (direct revenue share), Layer 2 (value chain, from the supply relations
-         *     known at `as_of`), Layer 3 (no data yet) and score S per company; computed on read.
-         */
-        get: operations["get_theme_layers_api_themes_runs__run_id__layers_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/themes/runs/{run_id}/quality": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Theme Quality
-         * @description The stored holdout scorecard of the run's taxonomy version (written by `arp golden-set theme`).
-         */
-        get: operations["get_theme_quality_api_themes_runs__run_id__quality_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -18722,40 +18429,6 @@ export interface components {
         UploadResponse: {
             /** Path */
             path: string;
-        };
-        /** BackboneCode */
-        BackboneCode: {
-            /** Children */
-            children: components["schemas"]["CodeRef"][];
-            /** Code */
-            code: string;
-            /** Label */
-            label: string;
-            /** Level */
-            level: number;
-            /** Links */
-            links: components["schemas"]["LinkedCode"][];
-            parent: components["schemas"]["CodeRef"] | null;
-            /** Scheme */
-            scheme: string;
-        };
-        /** CodeRef */
-        CodeRef: {
-            /** Code */
-            code: string;
-            /** Label */
-            label: string;
-        };
-        /** LinkedCode */
-        LinkedCode: {
-            /** Code */
-            code: string;
-            /** Kind */
-            kind: string;
-            /** Label */
-            label: string;
-            /** Scheme */
-            scheme: string;
         };
         /** BenchmarkList */
         BenchmarkList: {
@@ -24634,38 +24307,6 @@ export interface components {
              */
             use_sample_io: boolean;
         };
-        /** DiscoverSourcesRequest */
-        DiscoverSourcesRequest: {
-            /** Name */
-            name: string;
-        };
-        /** DiscoverSourcesResponse */
-        DiscoverSourcesResponse: {
-            /** Authority Sources */
-            authority_sources: components["schemas"]["SourceCandidate"][];
-            /**
-             * Search Unreachable
-             * @default false
-             */
-            search_unreachable: boolean;
-            /** Thematic Funds */
-            thematic_funds: components["schemas"]["SourceCandidate"][];
-        };
-        /** MapStandardsRequest */
-        MapStandardsRequest: {
-            /**
-             * Use Sample Io
-             * @default false
-             */
-            use_sample_io: boolean;
-            /**
-             * Use Sample Standards
-             * @default false
-             */
-            use_sample_standards: boolean;
-            /** Version */
-            version?: number | null;
-        };
         /** MergeRequest */
         MergeRequest: {
             /**
@@ -24891,142 +24532,12 @@ export interface components {
             /** Taxonomy Id */
             taxonomy_id: string | null;
         };
-        /** TrackedCompany */
-        TrackedCompany: {
-            /** Company Id */
-            company_id: string;
-            /** Company Uuid */
-            company_uuid: string | null;
-            /** Evidence */
-            evidence: components["schemas"]["ThemeEvidence"][];
-            /** In Company Search */
-            in_company_search: boolean;
-            /** Mention Count */
-            mention_count: number;
-            /** Name */
-            name: string;
-            /** Role */
-            role: string | null;
-            /** Role Rationale */
-            role_rationale: string | null;
-        };
-        /** TrackedThemeDetail */
-        TrackedThemeDetail: {
-            /** Activities */
-            activities: components["schemas"]["ActivityTrend"][];
-            /** Candidate Id */
-            candidate_id: string;
-            /** Companies */
-            companies: components["schemas"]["TrackedCompany"][];
-            /** Evidence */
-            evidence: components["schemas"]["ThemeEvidence"][];
-            /** Flag */
-            flag: string;
-            /** Name */
-            name: string;
-            /** Period */
-            period: string;
-        };
         /** TrackingOverview */
         TrackingOverview: {
             /** Periods */
             periods: string[];
             /** Themes */
             themes: components["schemas"]["ThemeTrendOut"][];
-        };
-        /** CompanyExposure */
-        CompanyExposure: {
-            /** Rows */
-            rows: components["schemas"]["CompanyExposureRow"][];
-            /** Run Id */
-            run_id: string;
-            thresholds: components["schemas"]["ExposureThresholds"];
-        };
-        /** CompanyExposureActivity */
-        CompanyExposureActivity: {
-            /** Activity Id */
-            activity_id: string;
-            /** Activity Name */
-            activity_name: string;
-            /** Basis */
-            basis: string | null;
-            /** Relation */
-            relation: string | null;
-            /** Role */
-            role: string | null;
-            /** Share */
-            share: number | null;
-            /** Share High */
-            share_high: number | null;
-            /** Share Low */
-            share_low: number | null;
-            /** Verdict */
-            verdict: string;
-        };
-        /** CompanyExposureRow */
-        CompanyExposureRow: {
-            /** Activities */
-            activities: components["schemas"]["CompanyExposureActivity"][];
-            /** Company Id */
-            company_id: string;
-            /** Momentum */
-            momentum: number | null;
-            /** Momentum Band */
-            momentum_band: string | null;
-            momentum_signals: components["schemas"]["MomentumSignals"];
-            /** Name */
-            name: string;
-            /** Needs Check */
-            needs_check: boolean;
-            /** Role */
-            role: string | null;
-            /** Share */
-            share: number | null;
-            /** Share Basis */
-            share_basis: string | null;
-            /** Share High */
-            share_high: number | null;
-            /** Share Low */
-            share_low: number | null;
-            /** Tier */
-            tier: string;
-        };
-        /** DecomposeRequest */
-        DecomposeRequest: {
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /** Name */
-            name: string;
-        };
-        /** ExposureThresholds */
-        ExposureThresholds: {
-            /** Majority */
-            majority: number;
-            /** Partial */
-            partial: number;
-            /** Pure Play */
-            pure_play: number;
-        };
-        /** LayerWeights */
-        LayerWeights: {
-            /** W1 */
-            w1: number;
-            /** W2 */
-            w2: number;
-            /** W3 */
-            w3: number;
-        };
-        /** MomentumSignals */
-        MomentumSignals: {
-            /** Capex */
-            capex: number | null;
-            /** Mentions */
-            mentions: number | null;
-            /** Rd */
-            rd: number | null;
         };
         /** RiskCounts */
         RiskCounts: {
@@ -25086,71 +24597,6 @@ export interface components {
             run_id: string;
             /** Theme Id */
             theme_id: string;
-        };
-        /** RunQuality */
-        RunQuality: {
-            /** Created At */
-            created_at: string;
-            /** Holdout Companies */
-            holdout_companies: number;
-            /** Precision */
-            precision: number | null;
-            /** Quotes Found */
-            quotes_found: number | null;
-            /** Recall Core */
-            recall_core: number | null;
-            /** Recall Peripheral */
-            recall_peripheral: number | null;
-            /** Set Id */
-            set_id: string;
-            /** Taxonomy Id */
-            taxonomy_id: string;
-            /** Taxonomy Version */
-            taxonomy_version: number;
-        };
-        /** ThemeLayerRow */
-        ThemeLayerRow: {
-            /** In Run */
-            in_run: boolean;
-            /** Issuer Key */
-            issuer_key: string;
-            /** L1 */
-            l1: number | null;
-            /** L2 */
-            l2: number | null;
-            /** L2 Via */
-            l2_via: string[] | null;
-            /** L3 */
-            l3: number | null;
-            /** Name */
-            name: string;
-            /** Pure Play */
-            pure_play: boolean;
-            /** Rank */
-            rank: number | null;
-            /** Score */
-            score: number | null;
-            /** Status */
-            status: string;
-        };
-        /** ThemeLayers */
-        ThemeLayers: {
-            /**
-             * As Of
-             * Format: date
-             */
-            as_of: string;
-            /** Decay */
-            decay: number;
-            /** Max Hops */
-            max_hops: number;
-            /** Pure Play Threshold */
-            pure_play_threshold: number;
-            /** Rows */
-            rows: components["schemas"]["ThemeLayerRow"][];
-            /** Run Id */
-            run_id: string;
-            weights: components["schemas"]["LayerWeights"];
         };
         /** ThemeResults */
         ThemeResults: {
@@ -33024,100 +32470,6 @@ export interface components {
              */
             scheme: "ISIC" | "NACE" | "NAICS" | "SIC" | "GICS" | "CPC" | "CPA" | "HS";
         };
-        /** InitResult */
-        InitResult: {
-            /** Copied From Version */
-            copied_from_version: number | null;
-            /** Created Nodes */
-            created_nodes: string[];
-            /** Removed Nodes */
-            removed_nodes: string[];
-        };
-        /** LeftOut */
-        LeftOut: {
-            /** Name */
-            name: string;
-            /** Node Id */
-            node_id: string;
-        };
-        /** NodeIn */
-        NodeIn: {
-            /**
-             * Abbreviations
-             * @default []
-             */
-            abbreviations: string[];
-            /** Activity Id */
-            activity_id?: string | null;
-            /**
-             * Definition
-             * @default
-             */
-            definition: string;
-            /** Effective From */
-            effective_from?: string | null;
-            /** Effective To */
-            effective_to?: string | null;
-            /**
-             * External Ids
-             * @default []
-             */
-            external_ids: components["schemas"]["ExternalId"][];
-            /**
-             * Industry Codes
-             * @default []
-             */
-            industry_codes: components["schemas"]["IndustryCode"][];
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "Theme" | "SubTheme" | "BusinessActivity" | "ProductTechnology" | "InputMaterial" | "Application";
-            /** Methodology Version */
-            methodology_version: string;
-            /** Name */
-            name: string;
-            proposer: components["schemas"]["Proposer"];
-            /**
-             * Sources
-             * @default []
-             */
-            sources: components["schemas"]["arp__domains__rd_lab__theme_graph_models__Source"][];
-            /**
-             * Synonyms
-             * @default []
-             */
-            synonyms: string[];
-            /**
-             * Translations
-             * @default {}
-             */
-            translations: {
-                [key: string]: string;
-            };
-        };
-        /** PreviewActivity */
-        PreviewActivity: {
-            /** Field Count */
-            field_count: number;
-            /** Fields */
-            fields: components["schemas"]["PreviewField"][];
-            /** Name */
-            name: string;
-            /** Node Id */
-            node_id: string;
-            /** Words */
-            words: string[];
-        };
-        /** PreviewField */
-        PreviewField: {
-            /** Data Type */
-            data_type: string;
-            /** Field Id */
-            field_id: string;
-            /** Name */
-            name: string;
-        };
         /** Proposer */
         Proposer: {
             /** Id */
@@ -33144,16 +32496,6 @@ export interface components {
             /** Version */
             version: number;
         };
-        /** QueueItem */
-        QueueItem: {
-            /** Item */
-            item: components["schemas"]["GraphNode"] | components["schemas"]["GraphEdge"] | components["schemas"]["GraphEntry"];
-            /**
-             * Item Type
-             * @enum {string}
-             */
-            item_type: "node" | "edge" | "entry";
-        };
         /** ReviewIn */
         ReviewIn: {
             /**
@@ -33165,20 +32507,6 @@ export interface components {
             item_id: string;
             /** Reason */
             reason: string;
-        };
-        /**
-         * SchemaPreview
-         * @description What the approved graph would give an extraction schema. Nothing is saved.
-         */
-        SchemaPreview: {
-            /** Activities */
-            activities: components["schemas"]["PreviewActivity"][];
-            /** Left Out */
-            left_out: components["schemas"]["LeftOut"][];
-            /** Taxonomy Id */
-            taxonomy_id: string;
-            /** Version */
-            version: number;
         };
         /**
          * ThemeGraphNode
@@ -33336,36 +32664,6 @@ export interface components {
             title: string;
             /** Url */
             url?: string | null;
-        };
-        /** SynthesizeRequest */
-        SynthesizeRequest: {
-            /** Edges */
-            edges?: components["schemas"]["EdgeIn"][];
-            /** Nodes */
-            nodes?: components["schemas"]["NodeIn"][];
-            /**
-             * Run Shacl
-             * @default true
-             */
-            run_shacl: boolean;
-        };
-        /** SynthesizeResult */
-        SynthesizeResult: {
-            /** Created Edges */
-            created_edges?: components["schemas"]["GraphEdge"][];
-            /** Created Nodes */
-            created_nodes?: components["schemas"]["GraphNode"][];
-            /** Shacl Findings */
-            shacl_findings?: string[];
-            /** Shacl Skipped Reason */
-            shacl_skipped_reason?: string | null;
-            /**
-             * Shacl Violations
-             * @default 0
-             */
-            shacl_violations: number;
-            /** Skipped Edges */
-            skipped_edges?: string[];
         };
         /** CascadeCompany */
         CascadeCompany: {
@@ -51255,38 +50553,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_code_api_backbone__scheme___code__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                scheme: string;
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BackboneCode"];
                 };
             };
             /** @description Validation Error */
@@ -73266,39 +72532,6 @@ export interface operations {
             };
         };
     };
-    discover_sources_api_taxonomies_discover_sources_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DiscoverSourcesRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DiscoverSourcesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     merge_taxonomies_endpoint_api_taxonomies_merge_post: {
         parameters: {
             query?: never;
@@ -73319,37 +72552,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MergeResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    inspect_source_api_taxonomies_sources_inspect_get: {
-        parameters: {
-            query: {
-                url: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -73396,41 +72598,6 @@ export interface operations {
             };
         };
     };
-    map_standards_api_taxonomies__taxonomy_id__map_standards_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                taxonomy_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MapStandardsRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Taxonomy"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     ratify_taxonomy_api_taxonomies__taxonomy_id__ratify_post: {
         parameters: {
             query?: never;
@@ -73453,39 +72620,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Taxonomy"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    export_standards_csv_api_taxonomies__taxonomy_id__standards_csv_get: {
-        parameters: {
-            query?: {
-                version?: number | null;
-            };
-            header?: never;
-            path: {
-                taxonomy_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -74894,106 +74028,6 @@ export interface operations {
             };
         };
     };
-    init_api_theme_graph__taxonomy_id___version__init_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                taxonomy_id: string;
-                version: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InitResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    propose_node_api_theme_graph__taxonomy_id___version__nodes_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                taxonomy_id: string;
-                version: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NodeIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GraphNode"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    queue_api_theme_graph__taxonomy_id___version__queue_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                taxonomy_id: string;
-                version: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["QueueItem"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     review_api_theme_graph__taxonomy_id___version__review_post: {
         parameters: {
             query?: never;
@@ -75017,74 +74051,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GraphNode"] | components["schemas"]["GraphEdge"] | components["schemas"]["GraphEntry"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    schema_preview_api_theme_graph__taxonomy_id___version__schema_preview_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                taxonomy_id: string;
-                version: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SchemaPreview"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    synthesize_api_theme_graph__taxonomy_id___version__synthesize_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                taxonomy_id: string;
-                version: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SynthesizeRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SynthesizeResult"];
                 };
             };
             /** @description Validation Error */
@@ -75155,70 +74121,6 @@ export interface operations {
             };
         };
     };
-    theme_api_theme_tracking_themes__candidate_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                candidate_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrackedThemeDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decompose_theme_api_themes_decompose_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DecomposeRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ThemeDefinition"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     start_risk_run_api_themes_risk_runs_post: {
         parameters: {
             query?: never;
@@ -75274,101 +74176,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_company_exposure_api_themes_runs__run_id__exposure_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompanyExposure"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_theme_layers_api_themes_runs__run_id__layers_get: {
-        parameters: {
-            query?: {
-                as_of?: string | null;
-            };
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ThemeLayers"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_theme_quality_api_themes_runs__run_id__quality_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunQuality"];
                 };
             };
             /** @description Validation Error */
