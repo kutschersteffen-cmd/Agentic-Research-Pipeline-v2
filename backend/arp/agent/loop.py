@@ -220,9 +220,12 @@ def _own_words(ask: Ask, read: dict[str, Any]) -> str | None:
     """The sentence ARP writes itself above a table, without a model call."""
     if read["capability"] == "query_votes":
         text = vote_answer.with_figures(ask.question, read["result"])
-        ask.log.append({"kind": "words", "text": text})
-        return text and counted.plain(text)
-    return company_answer.sentence(ask.question, read["args"], read["result"]) if read["capability"] == "query_companies" else None
+    elif read["capability"] == "query_companies":
+        text = company_answer.with_figures(ask.question, read["args"], read["result"])
+    else:
+        return None
+    ask.log.append({"kind": "words", "text": text, "every_number_marked": read["capability"] == "query_votes"})
+    return text and counted.plain(text)
 
 
 def _found_nothing(reads: list[dict[str, Any]]) -> bool:

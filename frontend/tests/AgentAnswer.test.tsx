@@ -1,7 +1,7 @@
 // What Agent ARP shows of a stored turn: figure, sources, steps, plan steps (features/agent/answer.ts) and the rows of its tables and files. Vitest, because these modules import without file endings.
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { exportedTurn, figureNumber, figureOf, leftOut, figuresOf, figureValue, hasChart, longDate, missingText, planStepDetail, planStepText, singleValue, sourcesOf, states, stepsOf, withName } from "../src/features/agent/answer";
+import { exportedTurn, figureNumber, figureOf, leftOut, figuresOf, figureValue, hasChart, longDate, missingText, planStepDetail, planStepText, singleValue, sourcesOf, states, stepsOf, unsaidFormulas, withName } from "../src/features/agent/answer";
 import { plainResult, plainRows } from "../src/lib/turnExport";
 
 const holdings = (over = {}) => ({
@@ -158,6 +158,14 @@ test("a comparison says how many companies it covers, once", () => {
   assert.deepEqual(leftOut(found), ["28 of 40 companies have a value and were compared.", "1 company left out: no year before."]);
   assert.deepEqual(leftOut(found, "28 von 40 Firmen haben einen Wert."), ["1 company left out: no year before."]);
   assert.deepEqual(leftOut({ companies_with_value: 40, companies_in_scope: 40 }), []);
+});
+
+test("the formula of a key figure is shown unless the text says it", () => {
+  const found = { formulas: ["EBITDA margin = EBITDA / Revenue", "EBITDA = Operating income + Depreciation and amortization"] };
+  assert.deepEqual(unsaidFormulas(found), ["Formula: EBITDA margin = EBITDA / Revenue; EBITDA = Operating income + Depreciation and amortization."]);
+  assert.deepEqual(unsaidFormulas(found, `35.81%. Formula: ${found.formulas.join("; ")}.`), []);
+  assert.deepEqual(unsaidFormulas({ formulas: [] }), []);
+  assert.deepEqual(unsaidFormulas(null), []);
 });
 
 test("a figure counts as said only when the text holds it", () => {

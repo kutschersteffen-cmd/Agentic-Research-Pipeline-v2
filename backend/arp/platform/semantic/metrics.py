@@ -13,6 +13,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from arp.platform.semantic.key_figures import KEY_FIGURES, formula_lines
+
 
 class AggregationPolicy(StrEnum):
     SUM = "sum"
@@ -56,7 +58,7 @@ class MetricRelation(BaseModel):
     target: str
 
 
-SourceKind = Literal["builtin", "extracted", "provider", "preset"]
+SourceKind = Literal["builtin", "extracted", "provider", "preset", "formula"]
 
 
 class MetricDef(BaseModel):
@@ -76,6 +78,7 @@ class MetricDef(BaseModel):
     source_field_id: str | None = None  # built-ins only: the stored field the metric reads
     provider_codes: list[str] = []
     retired: bool = False
+    formula: str | None = None  # of a key figure ARP works out from stored figures
 
 
 class MetricOverlay(BaseModel):
@@ -145,6 +148,13 @@ BUILTIN_METRICS: tuple[MetricDef, ...] = (
 )
 
 
+KEY_FIGURE_METRICS: tuple[MetricDef, ...] = tuple(
+    MetricDef(field_id=k.id, name=k.name, domain="financials", description=k.says, unit=k.unit or None, aggregation_policy=P.NON_ADDITIVE,
+              synonyms=list(k.synonyms), source_kind="formula", formula="; ".join(formula_lines(k)))
+    for k in KEY_FIGURES
+)
+
+
 def _apply(metric: MetricDef, o: MetricOverlay) -> MetricDef:
     update: dict = {"synonyms": list(dict.fromkeys([*metric.synonyms, *o.synonyms]))}
     for attr in ("aggregation_policy", "numerator_field_id", "denominator_field_id", "domain"):
@@ -175,6 +185,9 @@ _PROVIDER_SYNONYMS: dict[str, list[str]] = {
     "Long-term debt": ["long term debt"],
     "Gross profit": ["Bruttogewinn"],
     "Goodwill": [],
+    "Total debt": ["debt", "financial debt", "Finanzschulden"],
+    "Interest expense": ["interest expenses", "Zinsaufwand"],
+    "Income before tax": ["pre-tax income", "pretax income", "pre-tax profit", "profit before tax", "EBT", "Vorsteuergewinn", "Vorsteuerergebnis"],
     "Income tax": ["Ertragsteuern"],
     "Current assets": [],
     "Current liabilities": [],
@@ -183,9 +196,9 @@ _PROVIDER_SYNONYMS: dict[str, list[str]] = {
 }
 
 
-def provider_figures(metrics: Iterable[MetricDef]) -> list[MetricDef]:
-    """The company figures with well-known names (revenue, net income, …), from whichever provider."""
-    return [m for m in metrics if m.source_kind == "provider" and m.name in _PROVIDER_SYNONYMS]
+def company_figures(metrics: Iterable[MetricDef]) -> list[MetricDef]:
+    """The company figures with well-known names (revenue, net income, …), from whichever provider, and the key figures worked out from them."""
+    return [m for m in metrics if m.source_kind == "formula" or (m.source_kind == "provider" and m.name in _PROVIDER_SYNONYMS)]
 
 
 @lru_cache(maxsize=16_384)  # every catalog name is compared on each question
@@ -206,8 +219,8 @@ def metrics_named(value: str, metrics: Iterable[MetricDef]) -> list[MetricDef]:
 
 
 def merge_catalog(live: Iterable[MetricDef], overlays: Iterable[MetricOverlay]) -> list[MetricDef]:
-    """Built-ins first, then live metrics whose id is not a built-in's, each with its overlay applied."""
-    by_id: dict[str, MetricDef] = {m.field_id: m for m in BUILTIN_METRICS}
+    """Built-ins and key figures first, then live metrics with another id, each with its overlay applied."""
+    by_id: dict[str, MetricDef] = {m.field_id: m for m in (*BUILTIN_METRICS, *KEY_FIGURE_METRICS)}
     for m in live:
         known = _PROVIDER_SYNONYMS.get(m.name) if m.source_kind == "provider" else None
         by_id.setdefault(m.field_id, m.model_copy(update={"synonyms": [*m.synonyms, *known]}) if known else m)

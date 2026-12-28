@@ -25,6 +25,7 @@ from arp.config import Settings
 from arp.db.agent_models import AgentExploration
 from arp.db.plan_models import AgentAsk
 from arp.platform.llm.base import LLMClient
+from arp.platform.semantic.key_figures import KEY_FIGURES
 from arp.platform.semantic.metrics import BUILTIN_METRICS, MetricDef
 
 
@@ -150,6 +151,8 @@ SDK rules:
   `group_by="portfolio_id"`. A filter takes one value or a list of values per dimension.
 - `query_facts` returns at most `limit` rows (default 500, up to 5000): pass `limit=5000` to read a field for all
   companies. `tp_*` metrics are the newest transition plan assessment per company.
+- Key figures (""" + ", ".join(f"`{k.id}`" for k in KEY_FIGURES) + """) are worked out by ARP with one formula each: read them with `query_companies`
+  or `query_facts` like any metric and never calculate them yourself. A `%` figure of 12.5 is 12.5 percent.
 - `search_sections`: filing passages as `hits` (`heading`, `page`, `doc_type`); `text` is the chunk, not the whole section.
   `query` takes web-search syntax (quotes, `-word`).
 - `ontology_context`: give `company_id` (its theme-node exposures with `path` and approved `codes`, plus its classifications)

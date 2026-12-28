@@ -24,6 +24,7 @@ METHODS: dict[str, Pair] = {
     "count": ("Counted the holdings.", "Die Positionen gezählt."),
     "compare_companies": ("Put the values of {in_scope} companies side by side, one source per company, and ranked the {matching} that have a value for {metric} and meet every limit.",
                           "Die Werte von {in_scope} Unternehmen nebeneinander gestellt, je Unternehmen aus einer Quelle, und die {matching} gereiht, die einen Wert für {metric} haben und jede Grenze einhalten."),
+    "key_figures": ("Worked out the key figures from the stored values in the table: {formulas}.", "Die Kennzahlen aus den gespeicherten Werten in der Tabelle berechnet: {formulas}."),
     "count_votes": ("Counted the votes in the table. 1 means yes, 0 means no.", "Die Stimmen in der Tabelle gezählt. 1 heißt ja, 0 heißt nein."),
     "count_reasons": ("Matched the stored reason of each vote against management to our voting guidelines and counted each guideline. A vote with several reasons has several rows.",
                       "Den gespeicherten Grund jeder Stimme gegen das Management unseren Abstimmungsrichtlinien zugeordnet und je Richtlinie gezählt. Eine Stimme mit mehreren Gründen hat mehrere Zeilen."),
@@ -64,6 +65,8 @@ LABELS: dict[str, Pair] = {
     "only_reason": ("Only reason", "Einziger Grund"), "group_guideline": ("Company and reason", "Unternehmen und Grund"),
     "votes": ("Votes", "Stimmen"), "rationale": ("Rationale", "Begründung"), "item_id": ("Record id", "Kennung"), "earlier value": ("Earlier value", "Früherer Wert"),
     "divisor": ("Divisor", "Teiler"), "period": ("period end", "Periodenende"), "document": ("Document", "Dokument"), "page": ("Page", "Seite"), "quote": ("Passage", "Textstelle"),
+    "input": ("Input", "Eingang"), "input_year": ("Fiscal year of the input", "Geschäftsjahr des Eingangs"), "input_value": ("Value of the input", "Wert des Eingangs"),
+    "key_figure": ("Key figure", "Kennzahl"), "worked out": ("Value worked out by ARP", "Von ARP berechneter Wert"),
     "heading": ("Section", "Abschnitt"), "text": ("Passage", "Textstelle"),
     # what a read was asked for
     "company_ids": ("Companies", "Unternehmen"), "companies": ("Companies", "Unternehmen"), "portfolio_ids": ("Portfolios", "Portfolios"), "portfolio_id": ("Portfolio", "Portfolio"),
@@ -110,7 +113,7 @@ class Words:
         if key in ASKED_REASONS:
             words = ASKED_REASONS[key][not self.german]  # German first there
             return words[0].upper() + words[1:]
-        for side in ("earlier value", "divisor", "value"):
+        for side in ("earlier value", "worked out", "divisor", "value"):
             if key.startswith(f"{side} ") and (rest := key[len(side) + 1 :].split(" "))[0].isdigit():
                 named = self.label(side) + (f" {rest[0]}" if rest[0] != "1" else "")
                 return f"{named}, {self.label(rest[1])}" if len(rest) > 1 else named

@@ -120,6 +120,12 @@ export function leftOut(result: unknown, narrative = ""): string[] {
   return [...covered, ...(Array.isArray(result.notes) ? result.notes.map(String) : []).filter((n) => /left out/.test(n))];
 }
 
+/** How ARP works out the key figures of a comparison, unless the text says it. */
+export function unsaidFormulas(result: unknown, narrative = ""): string[] {
+  const formulas = isRow(result) && Array.isArray(result.formulas) ? result.formulas.map(String).filter((f) => !narrative.includes(f)) : [];
+  return formulas.length > 0 ? [`Formula: ${formulas.join("; ")}.`] : [];
+}
+
 /** Whether a text states a value, in English or German notation. */
 export function states(narrative: string, value: unknown): boolean {
   if (typeof value !== "number") return false;
