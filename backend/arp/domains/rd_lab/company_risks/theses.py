@@ -16,6 +16,7 @@ from arp.grounding import is_grounded
 
 MOST_STATEMENTS, _BODY = 40, 1500  # what the model reads: at most about 20,000 tokens
 _AMOUNT = re.compile(r"\$ ?\d|\d(\.\d+)? ?(%|percent|million|billion)")
+_COUNT = re.compile(r"\b(\d+)(?: of (?:the )?(\d+))? (?:compan|statement|report|quote)", re.I)  # "2 of 3 companies"
 
 
 class Said(NamedTuple):
@@ -117,8 +118,10 @@ def _fault(item: EvidenceDraft, said: Sequence[Said]) -> str | None:
 
 def _unproven(thesis: ThesisDraft, evidence: list[ThesisEvidence]) -> set[float]:
     """The numbers in the model's own words that no quote states. Years and counts of the evidence ("2 of 3 companies") are no figures."""
-    stated = numbers_in(f"{thesis.title} {thesis.why} {thesis.acts_on}") - numbers_in(" ".join(e.quote for e in evidence))
-    return {n for n in stated if not (n.is_integer() and n <= len(evidence)) and not (n.is_integer() and 1900 <= n <= 2100)}
+    words = f"{thesis.title} {thesis.why} {thesis.acts_on}"
+    counts = {float(n) for hit in _COUNT.findall(words) for n in hit if n and int(n) <= len(evidence)}
+    stated = numbers_in(words) - numbers_in(" ".join(e.quote for e in evidence)) - counts
+    return {n for n in stated if not (n.is_integer() and 1900 <= n <= 2100)}
 
 
 def _listed(numbers: set[float]) -> str:

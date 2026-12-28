@@ -219,6 +219,7 @@ def test_evidence_that_does_not_hold_is_left_out_and_said(wrong, why):
 
 @pytest.mark.parametrize(("title", "left_out"), [
     ("Tariffs take 12.5 % of the profit", ["Tariffs take 12.5 % of the profit: no quote states 12.5"]),
+    ("Tariffs raise costs by 1 %", ["Tariffs raise costs by 1 %: no quote states 1"]),
     ("Tariffs cost $90 million at 1 of 1 companies in 2026", []),
 ])
 def test_a_number_in_the_words_of_a_thesis_stands_in_a_quote(title, left_out):  # AC-31
