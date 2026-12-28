@@ -61,7 +61,8 @@ def test_ac30b_drawing_shown_on_phone(page):  # noqa: F811
 def test_drawing_now_accent(page):  # noqa: F811
     _runs_stub(page, [{"run_id": "e2e-cal-now", "run_type": "taxonomy_research", "status": "running"}])
     _open(page, "/#/rdLab")
-    assert page.locator(".tb-nav .tb-dot").count() == 5
+    steps = page.get_by_role("navigation", name="Theme Lab").get_by_role("group", name="Theme", exact=True).locator("li")
+    assert steps.count() == 6  # Overview and the five steps
     assert page.locator(HEAD_BAR).count() == 1
 
 

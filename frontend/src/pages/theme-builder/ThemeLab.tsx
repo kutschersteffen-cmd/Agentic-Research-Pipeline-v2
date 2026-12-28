@@ -1,11 +1,12 @@
 import "../../styles/themeBuilder.css";
+import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { LoadError } from "../../components/LoadError";
 import { ScreenHead } from "../../components/ScreenHead";
 import { LeftPane } from "../../components/workbench/WorkbenchShell";
 import { isNotFound } from "../../lib/apiError";
 import { ActivitiesStep } from "./ActivitiesStep";
-import { parseAddress, screenTitle } from "./address";
+import { parseAddress, screenTitle, type ThemeRef } from "./address";
 import { CompaniesStep } from "./CompaniesStep";
 import { FindTheme } from "./FindTheme";
 import { GraphStep } from "./GraphStep";
@@ -25,12 +26,16 @@ export function ThemeLab({ shown, onSendUniverse }: { shown?: { pathname: string
   const { pathname, search } = shown ?? here;
   const address = parseAddress(pathname, search);
   const ref = address.screen === "start" || address.screen === "find" ? null : address.theme;
-  const state = useThemeState(ref, pathname);
+  // The pane keeps the last theme on Themes & Radar, as Argus View keeps its extraction.
+  const [kept, setKept] = useState<ThemeRef | null>(null);
+  if (ref && (ref.taxonomyId !== kept?.taxonomyId || ref.version !== kept.version)) setKept(ref);
+  const inPane = address.screen === "start" ? kept : ref;
+  const state = useThemeState(inPane, pathname);
   const theme = (ref && state.data) ?? null;
   const key = ref ? `${ref.taxonomyId}/${ref.version}` : "new"; // another theme starts with nothing picked or typed
   return (
     <>
-      <LeftPane><ThemeLabNav address={address} theme={theme} /></LeftPane>
+      <LeftPane><ThemeLabNav address={address} theme={(inPane && state.data) ?? null} /></LeftPane>
       {address.screen === "start" ? <ThemesRadar />
         : address.screen === "find" ? <FindTheme address={address} />
         : ref && !theme ? (

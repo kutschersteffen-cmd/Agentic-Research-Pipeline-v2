@@ -1,12 +1,12 @@
-import { PageIcon, PaneIcon } from "../Icon";
 import { useQuery } from "@tanstack/react-query";
 import { flowStepOf } from "../../lib/argusFlow";
 import { PROJECT_IDS, PROJECT_NAMES, projectHref, projectsQuery } from "../../lib/argusProjects";
 import { useRuns } from "../../lib/hubData";
-import { stateProps, type WorkspaceState } from "../../lib/runningNow";
+import type { WorkspaceState } from "../../lib/runningNow";
 import { ARGUS_SCREENS, currentHref } from "../../lib/sidebar";
 import { useWorkspaceStates } from "../../lib/useInbox";
 import { useOpenValues } from "../../lib/useOpenValues";
+import { PaneGroup, PaneRow } from "../workbench/PaneRows";
 import { SETUP_PAGES, extractionPages } from "../workbench/flowSteps";
 
 interface Props {
@@ -40,19 +40,6 @@ function extractionPage(parts: string[], extraction: string): string | null {
   return third && extraction === `run:${decodeURIComponent(third)}` ? RUN_PAGES[second] ?? null : null;
 }
 
-/** A row with a count gets no tooltip: the count is of values, the tooltip of tasks. */
-function Row({ to, name, count, current, sub = false, state }: { to: string | null; name: string; count?: number | null; current: boolean; sub?: boolean; state?: WorkspaceState }) {
-  if (!to) return <li><span className="ag-nav-off"><span><PageIcon page={name} />{name}</span></span></li>;
-  return (
-    <li>
-      <a className="ag-nav-link" href={to} {...(state && stateProps(state))} {...(count != null && { title: undefined })} aria-current={current ? "page" : undefined}>
-        <span>{!sub && <PaneIcon page={name} />}{name}</span>
-        {count ? <>{" "}<span className="ag-nav-count">{count.toLocaleString("en-US")}</span></> : null}
-      </a>
-    </li>
-  );
-}
-
 /** Argus's left pane, read from the top down: one extraction (the overview, then its pages in the order of the work),
  * everything across extractions, the projects (Steffen 2026-12-22). A page the extraction has not reached is shown without a link. */
 export function ArgusMeridianLeftPane({ hash, flowId, inboxCount, extraction, onPick }: Props) {
@@ -74,36 +61,19 @@ export function ArgusMeridianLeftPane({ hash, flowId, inboxCount, extraction, on
   const pageState = (page: string): WorkspaceState => ({ waiting: page === "Review" ? open ?? 0 : 0, running: page === "Progress" && going ? 1 : 0 });
 
   return (
-    <aside className="wb-list ag-pd-left" aria-label="Argus View" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
-      <h2 className="wb-name">Argus View</h2>
-      <nav aria-label="Argus View screens">
-        <div className="ag-nav-group" role="group" aria-label="Extraction">
-          <div className="ag-nav-label">
-            <span>Extraction</span>
-            <a href="#/argus/new" aria-label="New extraction">New</a>
-          </div>
-          <ul>
-            <Row to="#/argus" name="Overview" current={shared === "#/argus"} />
-            {extractionPages(flowId, runId).map((p) => <Row key={p.label} to={p.href} name={p.label} count={p.label === "Review" ? open : null} current={here === p.label} state={pageState(p.label)} />)}
-          </ul>
-        </div>
-
-        <div className="ag-nav-group" role="group" aria-label="All extractions">
-          <div className="ag-nav-label">All extractions</div>
-          <ul>
-            {ALL_EXTRACTIONS.map(([to, name]) => <Row key={to} to={to} name={name} count={to === "#/argus/review" ? inboxCount : null} current={shared === to} state={stateOf("argus", to)} />)}
-          </ul>
-        </div>
-
-        <div className="ag-nav-group" role="group" aria-label="Projects">
-          <div className="ag-nav-label">
-            <span>Projects</span>
-            <a href="#/argus/projects/new" aria-label="New project" aria-current={onProject === "new" ? "page" : undefined}>New</a>
-          </div>
-          <ul className="wb-sub">
-            {projectRows.map((p) => <Row key={p.project_id} to={projectHref(p.project_id)} name={p.name} count={p.open_review} current={onProject === p.project_id} sub />)}
-          </ul>
-        </div>
+    <aside className="wb-list" aria-label="Argus View" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
+      <nav className="wb-list-body" aria-label="Argus View screens">
+        <h2 className="wb-name">Argus View</h2>
+        <PaneGroup title="Extraction" add={{ href: "#/argus/new", label: "New extraction" }}>
+          <PaneRow name="Overview" to="#/argus" current={shared === "#/argus" && "page"} />
+          {extractionPages(flowId, runId).map((p) => <PaneRow key={p.label} name={p.label} to={p.href} count={p.label === "Review" ? open : null} current={here === p.label && "page"} state={pageState(p.label)} />)}
+        </PaneGroup>
+        <PaneGroup title="All extractions">
+          {ALL_EXTRACTIONS.map(([to, name]) => <PaneRow key={to} name={name} to={to} count={to === "#/argus/review" ? inboxCount : null} current={shared === to && "page"} state={stateOf("argus", to)} />)}
+        </PaneGroup>
+        <PaneGroup title="Projects" add={{ href: "#/argus/projects/new", label: "New project", current: onProject === "new" }} sub>
+          {projectRows.map((p) => <PaneRow key={p.project_id} name={p.name} to={projectHref(p.project_id)} count={p.open_review} current={onProject === p.project_id && "page"} icon={false} />)}
+        </PaneGroup>
       </nav>
     </aside>
   );

@@ -8,6 +8,7 @@ import { setMe } from "../src/lib/auth";
 import { canLeave } from "../src/lib/leaveGuard";
 import { createQueryClient } from "../src/lib/queryClient";
 import { readThemeGraph } from "../src/lib/useThemeGraph";
+import { WorkbenchShell } from "../src/components/workbench/WorkbenchShell";
 import { ThemeLab } from "../src/pages/theme-builder/ThemeLab";
 import { graphHref, parseAddress, stepHref } from "../src/pages/theme-builder/address";
 import type { GraphEdge, GraphNode } from "../src/lib/themeGraphView";
@@ -120,6 +121,18 @@ describe("the drawing of a graph", () => {
     expect(links.map((l) => `${l.side}: ${l.words} ${l.other.name}`).sort()).toEqual(["Downstream: Used for Green hydrogen", "Other links: Can replace Alkaline", "Upstream: Made by Makes electrolysers", "Upstream: Needs Iridium"]);
     expect([edgeWords("PRODUCES", true), edgeWords("PRODUCES", false), edgeWords("NEW_ONE", true)]).toEqual(["Makes", "Made by", "Linked to"]);
   });
+});
+
+it("keeps the theme's steps in the left pane on Themes & Radar", async () => {
+  answers[`GET ${T}`] = approved();
+  window.location.hash = "#/rdLab/overview/t1/1";
+  render(<HashRouter><QueryClientProvider client={createQueryClient()}><WorkbenchShell leftPane="page" rightPane={null} onPick={() => undefined}><ThemeLab onSendUniverse={() => undefined} /></WorkbenchShell></QueryClientProvider></HashRouter>);
+  const pane = () => within(screen.getByRole("navigation", { name: "Theme Lab" }));
+  const steps = () => pane().queryByRole("link", { name: "Companies" })?.getAttribute("href");
+  await waitFor(() => expect(steps()).toBe("#/rdLab/companies/t1/1"));
+  fireEvent.click(pane().getByRole("link", { name: "Themes & Radar" }));
+  await waitFor(() => expect(pane().getByRole("link", { name: "Themes & Radar" }).getAttribute("aria-current")).toBe("page"));
+  expect(steps()).toBe("#/rdLab/companies/t1/1");
 });
 
 it("reads an empty graph as no graph", async () => {
