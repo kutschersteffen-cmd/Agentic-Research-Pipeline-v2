@@ -1,6 +1,710 @@
 {
  "components": {
   "schemas": {
+   "CompanyRecord": {
+    "additionalProperties": false,
+    "properties": {
+     "company": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Company",
+      "type": "string"
+     },
+     "lead": {
+      "default": "",
+      "maxLength": 1000,
+      "title": "Lead",
+      "type": "string"
+     },
+     "sheets": {
+      "items": {
+       "$ref": "#/components/schemas/RecordSheet"
+      },
+      "maxItems": 12,
+      "title": "Sheets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company",
+     "sheets"
+    ],
+    "title": "CompanyRecord",
+    "type": "object"
+   },
+   "RecordSheet": {
+    "additionalProperties": false,
+    "description": "One widget: its chart and the rows behind it.",
+    "properties": {
+     "columns": {
+      "items": {
+       "maxLength": 100,
+       "type": "string"
+      },
+      "maxItems": 24,
+      "minItems": 1,
+      "title": "Columns",
+      "type": "array"
+     },
+     "png": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Png"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "integer"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "array"
+      },
+      "maxItems": 1000,
+      "title": "Rows",
+      "type": "array"
+     },
+     "subtitle": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Subtitle",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "wide": {
+      "default": false,
+      "title": "Wide",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "title",
+     "columns",
+     "rows"
+    ],
+    "title": "RecordSheet",
+    "type": "object"
+   },
+   "AuditFigure": {
+    "description": "A figure of a step with how it is calculated again: over the rows where column `where_column` holds `where_value`, the\nsum (or `median`, or without a `numerator` the count) of a column, divided by `denominator`, times `factor`.",
+    "properties": {
+     "again": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Again"
+     },
+     "agrees": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agrees"
+     },
+     "denominator": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Denominator"
+     },
+     "divisor": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Divisor"
+     },
+     "factor": {
+      "default": 1,
+      "title": "Factor",
+      "type": "number"
+     },
+     "how": {
+      "default": "",
+      "title": "How",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "median": {
+      "default": false,
+      "title": "Median",
+      "type": "boolean"
+     },
+     "numerator": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Numerator"
+     },
+     "shown": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Shown"
+     },
+     "where_column": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Where Column"
+     },
+     "where_value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Where Value"
+     }
+    },
+    "required": [
+     "label",
+     "shown"
+    ],
+    "title": "AuditFigure",
+    "type": "object"
+   },
+   "AuditFormula": {
+    "description": "A column calculated row by row: `share` a/b*100, `ratio` a/b, `product` a*b, `growth` (a/b-1)*100.",
+    "properties": {
+     "a": {
+      "title": "A",
+      "type": "integer"
+     },
+     "agrees": {
+      "default": true,
+      "title": "Agrees",
+      "type": "boolean"
+     },
+     "b": {
+      "title": "B",
+      "type": "integer"
+     },
+     "kind": {
+      "enum": [
+       "share",
+       "ratio",
+       "product",
+       "growth"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "result": {
+      "title": "Result",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "result",
+     "kind",
+     "a",
+     "b"
+    ],
+    "title": "AuditFormula",
+    "type": "object"
+   },
+   "AuditNumber": {
+    "description": "A number of the answer's text and where it stands in the data.",
+    "properties": {
+     "found": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Found"
+     },
+     "number": {
+      "title": "Number",
+      "type": "string"
+     },
+     "sentence": {
+      "title": "Sentence",
+      "type": "string"
+     }
+    },
+    "required": [
+     "number",
+     "sentence",
+     "found"
+    ],
+    "title": "AuditNumber",
+    "type": "object"
+   },
+   "AuditStep": {
+    "properties": {
+     "at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "by": {
+      "default": "rule",
+      "enum": [
+       "person",
+       "rule",
+       "model",
+       "database",
+       "sandbox"
+      ],
+      "title": "By",
+      "type": "string"
+     },
+     "call": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReadAgain"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code"
+     },
+     "inputs": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/arp__agent__audit_model__Entry"
+      },
+      "title": "Inputs",
+      "type": "array"
+     },
+     "notes": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds"
+     },
+     "status": {
+      "default": "done",
+      "enum": [
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "tables": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/AuditTable"
+      },
+      "title": "Tables",
+      "type": "array"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "text"
+    ],
+    "title": "AuditStep",
+    "type": "object"
+   },
+   "AuditTable": {
+    "properties": {
+     "columns": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Columns",
+      "type": "array"
+     },
+     "figures": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/AuditFigure"
+      },
+      "title": "Figures",
+      "type": "array"
+     },
+     "formulas": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/AuditFormula"
+      },
+      "title": "Formulas",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "items": {},
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "total_rows": {
+      "title": "Total Rows",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "title",
+     "columns",
+     "rows",
+     "total_rows"
+    ],
+    "title": "AuditTable",
+    "type": "object"
+   },
+   "AuditTrail": {
+    "properties": {
+     "answer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer"
+     },
+     "asked_at": {
+      "title": "Asked At",
+      "type": "string"
+     },
+     "asked_by": {
+      "title": "Asked By",
+      "type": "string"
+     },
+     "checksum": {
+      "default": "",
+      "title": "Checksum",
+      "type": "string"
+     },
+     "complete": {
+      "default": true,
+      "title": "Complete",
+      "type": "boolean"
+     },
+     "language": {
+      "enum": [
+       "en",
+       "de"
+      ],
+      "title": "Language",
+      "type": "string"
+     },
+     "number": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Number"
+     },
+     "numbers": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/AuditNumber"
+      },
+      "title": "Numbers",
+      "type": "array"
+     },
+     "previous": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Previous"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/AuditStep"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "turn_id": {
+      "title": "Turn Id",
+      "type": "string"
+     },
+     "versions": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/arp__agent__audit_model__Entry"
+      },
+      "title": "Versions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "turn_id",
+     "question",
+     "language",
+     "asked_by",
+     "asked_at",
+     "steps"
+    ],
+    "title": "AuditTrail",
+    "type": "object"
+   },
+   "ReadAgain": {
+    "description": "The call of a read as it ran, for running it again on today's data (`audit_repeat`).",
+    "properties": {
+     "args": {
+      "additionalProperties": true,
+      "title": "Args",
+      "type": "object"
+     },
+     "capability": {
+      "title": "Capability",
+      "type": "string"
+     }
+    },
+    "required": [
+     "capability",
+     "args"
+    ],
+    "title": "ReadAgain",
+    "type": "object"
+   },
+   "arp__agent__audit_model__Entry": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "value"
+    ],
+    "title": "Entry",
+    "type": "object"
+   },
+   "FigureAgain": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "now": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Now"
+     },
+     "then": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Then"
+     }
+    },
+    "required": [
+     "label",
+     "then",
+     "now"
+    ],
+    "title": "FigureAgain",
+    "type": "object"
+   },
+   "RepeatedTrail": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/StepAgain"
+      },
+      "title": "Steps",
+      "type": "array"
+     }
+    },
+    "required": [
+     "at",
+     "steps"
+    ],
+    "title": "RepeatedTrail",
+    "type": "object"
+   },
+   "StepAgain": {
+    "properties": {
+     "changed": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/FigureAgain"
+      },
+      "title": "Changed",
+      "type": "array"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "rows_now": {
+      "title": "Rows Now",
+      "type": "integer"
+     },
+     "rows_then": {
+      "title": "Rows Then",
+      "type": "integer"
+     },
+     "same": {
+      "title": "Same",
+      "type": "boolean"
+     },
+     "step": {
+      "title": "Step",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "step",
+     "title",
+     "same",
+     "rows_then",
+     "rows_now"
+    ],
+    "title": "StepAgain",
+    "type": "object"
+   },
    "PresentationIn": {
     "properties": {
      "datasets": {
@@ -2298,6 +3002,15 @@
       ],
       "title": "Reason"
      },
+     "records": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CompanyRecord"
+      },
+      "maxItems": 10,
+      "title": "Records",
+      "type": "array"
+     },
      "result": {
       "title": "Result"
      },
@@ -2413,6 +3126,43 @@
      "status"
     ],
     "title": "TurnThread",
+    "type": "object"
+   },
+   "AuditView": {
+    "properties": {
+     "later": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/arp__agent__audit_model__Entry"
+      },
+      "title": "Later",
+      "type": "array"
+     },
+     "missing": {
+      "default": false,
+      "title": "Missing",
+      "type": "boolean"
+     },
+     "trail": {
+      "$ref": "#/components/schemas/AuditTrail"
+     },
+     "unchanged": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unchanged"
+     }
+    },
+    "required": [
+     "trail",
+     "unchanged"
+    ],
+    "title": "AuditView",
     "type": "object"
    },
    "AddCompanies": {
@@ -8484,7 +9234,7 @@
      },
      "timeline": {
       "items": {
-       "$ref": "#/components/schemas/Entry"
+       "$ref": "#/components/schemas/arp__api__routers__engagement_desk_case_studies__Entry"
       },
       "title": "Timeline",
       "type": "array"
@@ -8535,35 +9285,6 @@
      "cause"
     ],
     "title": "CaseStudyVersion",
-    "type": "object"
-   },
-   "Entry": {
-    "properties": {
-     "date": {
-      "title": "Date",
-      "type": "string"
-     },
-     "detail": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Detail"
-     },
-     "text": {
-      "title": "Text",
-      "type": "string"
-     }
-    },
-    "required": [
-     "date",
-     "text"
-    ],
-    "title": "Entry",
     "type": "object"
    },
    "Header": {
@@ -8660,6 +9381,35 @@
      "anonymous"
     ],
     "title": "StoredCaseStudy",
+    "type": "object"
+   },
+   "arp__api__routers__engagement_desk_case_studies__Entry": {
+    "properties": {
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "detail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detail"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date",
+     "text"
+    ],
+    "title": "Entry",
     "type": "object"
    },
    "AlreadyOpenOut": {
@@ -66499,6 +67249,24 @@
       ],
       "title": "Portfolio Id"
      },
+     "reason": {
+      "anyOf": [
+       {
+        "enum": [
+         "independence",
+         "overboarding",
+         "attendance",
+         "gender_diversity",
+         "voting_rights"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
      "summary_only": {
       "default": false,
       "title": "Summary Only",
@@ -67145,6 +67913,242 @@
     "title": "TraverseRelationsResponse",
     "type": "object"
    },
+   "VoteReasonCompany": {
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "integer"
+     },
+     "candidates": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Candidates",
+      "type": "object"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "parts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Parts",
+      "type": "object"
+     },
+     "votes": {
+      "title": "Votes",
+      "type": "integer"
+     },
+     "with_published_reason": {
+      "title": "With Published Reason",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "votes",
+     "against_management",
+     "with_published_reason",
+     "items",
+     "company",
+     "parts",
+     "candidates"
+    ],
+    "title": "VoteReasonCompany",
+    "type": "object"
+   },
+   "VoteReasonCount": {
+    "description": "Votes on the same kind of item: all, against management, of these with a published reason, and of these with the asked one.",
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "integer"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "votes": {
+      "title": "Votes",
+      "type": "integer"
+     },
+     "with_published_reason": {
+      "title": "With Published Reason",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "votes",
+     "against_management",
+     "with_published_reason",
+     "items"
+    ],
+    "title": "VoteReasonCount",
+    "type": "object"
+   },
+   "VoteReasonNamed": {
+    "description": "One of our rules, as the published reasons name it.",
+    "properties": {
+     "alone": {
+      "title": "Alone",
+      "type": "integer"
+     },
+     "companies": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Companies",
+      "type": "object"
+     },
+     "expects": {
+      "title": "Expects",
+      "type": "string"
+     },
+     "section": {
+      "title": "Section",
+      "type": "string"
+     },
+     "votes": {
+      "title": "Votes",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "section",
+     "expects",
+     "votes",
+     "alone",
+     "companies"
+    ],
+    "title": "VoteReasonNamed",
+    "type": "object"
+   },
+   "VoteReasonSummary": {
+    "description": "How often the asked reason was given, among the votes on the same kind of item.",
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "integer"
+     },
+     "by_year": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/VoteReasonCount"
+      },
+      "default": {},
+      "title": "By Year",
+      "type": "object"
+     },
+     "companies": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/VoteReasonCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "guidelines": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Guidelines",
+      "type": "array"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "reason": {
+      "enum": [
+       "independence",
+       "overboarding",
+       "attendance",
+       "gender_diversity",
+       "voting_rights"
+      ],
+      "title": "Reason",
+      "type": "string"
+     },
+     "subjects": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Subjects",
+      "type": "array"
+     },
+     "votes": {
+      "title": "Votes",
+      "type": "integer"
+     },
+     "with_published_reason": {
+      "title": "With Published Reason",
+      "type": "integer"
+     },
+     "without_published_reason": {
+      "title": "Without Published Reason",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "votes",
+     "against_management",
+     "with_published_reason",
+     "items",
+     "reason",
+     "subjects",
+     "without_published_reason"
+    ],
+    "title": "VoteReasonSummary",
+    "type": "object"
+   },
+   "VoteReasonsNamed": {
+    "description": "How often each of our rules led to a vote against management. One vote may name several.",
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "integer"
+     },
+     "companies": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/VoteReasonNamed"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "without_published_reason": {
+      "title": "Without Published Reason",
+      "type": "integer"
+     },
+     "without_section": {
+      "title": "Without Section",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "against_management",
+     "without_published_reason",
+     "without_section",
+     "companies",
+     "rows"
+    ],
+    "title": "VoteReasonsNamed",
+    "type": "object"
+   },
    "VoteRow": {
     "properties": {
      "against_management": {
@@ -67567,6 +68571,26 @@
       "default": 0,
       "title": "Override Count",
       "type": "integer"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VoteReasonSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reasons": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VoteReasonsNamed"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "total_items": {
       "default": 0,
@@ -87898,6 +88922,148 @@
      }
     },
     "summary": "Get Agent Turn",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turns/{turn_id}/audit": {
+   "get": {
+    "operationId": "get_audit_trail_api_agent_turns__turn_id__audit_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "turn_id",
+      "required": true,
+      "schema": {
+       "title": "Turn Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuditView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Audit Trail",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turns/{turn_id}/audit/repeat": {
+   "post": {
+    "description": "The reads of the answer again, on today's data; the answer and its trail stay as they are.",
+    "operationId": "repeat_audit_trail_api_agent_turns__turn_id__audit_repeat_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "turn_id",
+      "required": true,
+      "schema": {
+       "title": "Turn Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RepeatedTrail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Repeat Audit Trail",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turns/{turn_id}/audit/{fmt}": {
+   "get": {
+    "operationId": "download_audit_trail_api_agent_turns__turn_id__audit__fmt__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fmt",
+      "required": true,
+      "schema": {
+       "enum": [
+        "xlsx",
+        "docx",
+        "pdf",
+        "md",
+        "txt",
+        "json"
+       ],
+       "title": "Fmt",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "turn_id",
+      "required": true,
+      "schema": {
+       "title": "Turn Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Download Audit Trail",
     "tags": [
      "agent"
     ]

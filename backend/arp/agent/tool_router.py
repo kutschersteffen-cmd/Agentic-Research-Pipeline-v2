@@ -5,6 +5,7 @@ signs the call in, so this router is mounted without the app's `authorize` depen
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -13,6 +14,7 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from arp.agent import sandbox
+from arp.platform.semantic import working
 
 router = APIRouter(prefix="/api/sandbox/tools", tags=["sandbox"])
 TOKEN_ERROR = "Missing, invalid or expired execution token"
@@ -51,10 +53,11 @@ async def call_tool(capability_id: str, request: Request) -> Any:
         where = ".".join(str(p) for p in first["loc"]) or "(arguments)"
         raise HTTPException(422, f"{capability_id}: {where}: {first['msg']}") from None
     try:
-        result = await sandbox.call_capability(capability_id, args, execution.principal)
+        with working.recorded() as workings:
+            result = await sandbox.call_capability(capability_id, args, execution.principal)
     except sandbox.CapabilityRefused as exc:
         raise HTTPException(exc.status, exc.message) from None
     except Exception as exc:  # noqa: BLE001 - the code sees why its call failed, never a stack trace
         raise HTTPException(502, f"{capability_id} failed: {type(exc).__name__}") from exc
-    await run_in_threadpool(sandbox.record_result_bytes, call_id, sandbox.result_bytes(result))
+    await run_in_threadpool(sandbox.record_result, call_id, result, [asdict(w) for w in workings])
     return JSONResponse(result)

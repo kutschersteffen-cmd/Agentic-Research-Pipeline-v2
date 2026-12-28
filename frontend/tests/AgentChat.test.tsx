@@ -64,6 +64,16 @@ async function ask() {
   await waitFor(() => expect(calls).toContain("POST /api/agent/turns/stream"));
 }
 
+describe("the audit trail of an answer", () => {
+  it("opens in the place of the chat, and going back puts the focus where it was", async () => {
+    stored = [turn()];
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Audit trail" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Back to the answer" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Audit trail" }));
+  });
+});
+
 describe("asking on Agent ARP", () => {
   it("shows the question at once, ARP's work while it reads, then the chart with its steps and sources, and gives the chat its address", async () => {
     render(<AgentScreen />);

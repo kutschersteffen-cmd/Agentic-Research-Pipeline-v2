@@ -5191,6 +5191,24 @@
       ],
       "title": "Category"
      },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "independence",
+         "overboarding",
+         "attendance",
+         "gender_diversity",
+         "voting_rights"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
      "against_management_only": {
       "type": "boolean",
       "title": "Against Management Only",
@@ -6422,6 +6440,242 @@
     ],
     "title": "ValidationError"
    },
+   "VoteReasonCompany": {
+    "properties": {
+     "votes": {
+      "type": "integer",
+      "title": "Votes"
+     },
+     "against_management": {
+      "type": "integer",
+      "title": "Against Management"
+     },
+     "with_published_reason": {
+      "type": "integer",
+      "title": "With Published Reason"
+     },
+     "items": {
+      "type": "integer",
+      "title": "Items"
+     },
+     "company": {
+      "type": "string",
+      "title": "Company"
+     },
+     "parts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Parts"
+     },
+     "candidates": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "type": "object",
+      "title": "Candidates"
+     }
+    },
+    "type": "object",
+    "required": [
+     "votes",
+     "against_management",
+     "with_published_reason",
+     "items",
+     "company",
+     "parts",
+     "candidates"
+    ],
+    "title": "VoteReasonCompany"
+   },
+   "VoteReasonCount": {
+    "properties": {
+     "votes": {
+      "type": "integer",
+      "title": "Votes"
+     },
+     "against_management": {
+      "type": "integer",
+      "title": "Against Management"
+     },
+     "with_published_reason": {
+      "type": "integer",
+      "title": "With Published Reason"
+     },
+     "items": {
+      "type": "integer",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "votes",
+     "against_management",
+     "with_published_reason",
+     "items"
+    ],
+    "title": "VoteReasonCount",
+    "description": "Votes on the same kind of item: all, against management, of these with a published reason, and of these with the asked one."
+   },
+   "VoteReasonNamed": {
+    "properties": {
+     "section": {
+      "type": "string",
+      "title": "Section"
+     },
+     "expects": {
+      "type": "string",
+      "title": "Expects"
+     },
+     "votes": {
+      "type": "integer",
+      "title": "Votes"
+     },
+     "alone": {
+      "type": "integer",
+      "title": "Alone"
+     },
+     "companies": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Companies"
+     }
+    },
+    "type": "object",
+    "required": [
+     "section",
+     "expects",
+     "votes",
+     "alone",
+     "companies"
+    ],
+    "title": "VoteReasonNamed",
+    "description": "One of our rules, as the published reasons name it."
+   },
+   "VoteReasonSummary": {
+    "properties": {
+     "votes": {
+      "type": "integer",
+      "title": "Votes"
+     },
+     "against_management": {
+      "type": "integer",
+      "title": "Against Management"
+     },
+     "with_published_reason": {
+      "type": "integer",
+      "title": "With Published Reason"
+     },
+     "items": {
+      "type": "integer",
+      "title": "Items"
+     },
+     "reason": {
+      "type": "string",
+      "enum": [
+       "independence",
+       "overboarding",
+       "attendance",
+       "gender_diversity",
+       "voting_rights"
+      ],
+      "title": "Reason"
+     },
+     "subjects": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Subjects"
+     },
+     "without_published_reason": {
+      "type": "integer",
+      "title": "Without Published Reason"
+     },
+     "by_year": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/VoteReasonCount"
+      },
+      "type": "object",
+      "title": "By Year",
+      "default": {}
+     },
+     "guidelines": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Guidelines",
+      "default": []
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/VoteReasonCompany"
+      },
+      "type": "array",
+      "title": "Companies",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "votes",
+     "against_management",
+     "with_published_reason",
+     "items",
+     "reason",
+     "subjects",
+     "without_published_reason"
+    ],
+    "title": "VoteReasonSummary",
+    "description": "How often the asked reason was given, among the votes on the same kind of item."
+   },
+   "VoteReasonsNamed": {
+    "properties": {
+     "against_management": {
+      "type": "integer",
+      "title": "Against Management"
+     },
+     "without_published_reason": {
+      "type": "integer",
+      "title": "Without Published Reason"
+     },
+     "without_section": {
+      "type": "integer",
+      "title": "Without Section"
+     },
+     "companies": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Companies"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/VoteReasonNamed"
+      },
+      "type": "array",
+      "title": "Rows"
+     }
+    },
+    "type": "object",
+    "required": [
+     "against_management",
+     "without_published_reason",
+     "without_section",
+     "companies",
+     "rows"
+    ],
+    "title": "VoteReasonsNamed",
+    "description": "How often each of our rules led to a vote against management. One vote may name several."
+   },
    "VoteRow": {
     "properties": {
      "meeting_id": {
@@ -6849,6 +7103,26 @@
        }
       ],
       "title": "Last Meeting"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VoteReasonSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reasons": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VoteReasonsNamed"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "not_governance_count": {
       "type": "integer",

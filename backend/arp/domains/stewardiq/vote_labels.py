@@ -169,13 +169,54 @@ def _known(section: str) -> dict[str, str] | None:
     return None
 
 
-def recorded_guidelines(reason: str | None) -> tuple[Guideline, ...]:
-    """The guidelines a published reason names, in its order, each once; `section` is the number as published."""
-    found: dict[str, Guideline] = {}
+# Why a vote on a director went against management, by the sections a published reason names. Only sections whose words always say
+# the same are listed: a bare 1.1.11 is about cross-shareholdings, 1.1.11.b about women on the board.
+_REASONS = {
+    "independence": {"board": ("1.1.11.a", "1.1.18", "1.2.15", "1.2.17"), "committees": ("1.1.12", "1.1.15"), "chair_and_ceo": ("1.1.7",)},
+    "overboarding": {"overboarding": ("1.1.9", "1.1.24")},
+    "attendance": {"attendance": ("1.1.16", "1.1.25", "1.1.26", "1.2.16")},
+    "gender_diversity": {"gender_diversity": ("1.1.11.b",)},
+    "voting_rights": {"voting_rights": ("1.1.1.g",)},
+}
+
+
+def reason_parts(reason: str, published: str | None) -> list[str]:
+    """The parts of `reason` that a published reason names, empty when it is about something else."""
+    sections = {section for section, _ in _SECTION_RE.findall(published or "")}
+    return [part for part, named in _REASONS[reason].items() if not sections.isdisjoint(named)]
+
+
+def expected(reason: str, published: list[str | None]) -> list[str]:
+    """What we expect, for every section of `reason` that the published reasons name, each text once."""
+    named = {section for text in published for section, _ in _SECTION_RE.findall(text or "")}
+    return list(dict.fromkeys(SECTIONS[s]["expects"] for sections in _REASONS[reason].values() for s in sections if s in named and s in SECTIONS))
+
+
+def _entries(reason: str | None) -> list[tuple[str, dict[str, str]]]:
+    """`(section as published, its entry)` for every section a published reason names, in its order."""
+    found = []
     for section, words in _SECTION_RE.findall(reason or ""):
         today = _ISSUE_SECTIONS.get(section, section) if _SHARE_ISSUE.search(words) else section
         if entry := _known(today):
-            found.setdefault(entry["id"], Guideline(entry["id"], section, entry["expects"]))
+            found.append((section, entry))
+    return found
+
+
+_FIRST_SECTION: dict[str, str] = {}  # what we expect -> the first section that says it: 1.1.11 and 1.1.11.a are one reason
+for _section, _entry in SECTIONS.items():
+    _FIRST_SECTION.setdefault(_entry["expects"], _section)
+
+
+def named_sections(reason: str | None) -> set[str]:
+    """The different things a published reason holds against the item, each as the first section of our guidelines for it."""
+    return {_FIRST_SECTION[entry["expects"]] for _, entry in _entries(reason)}
+
+
+def recorded_guidelines(reason: str | None) -> tuple[Guideline, ...]:
+    """The guidelines a published reason names, in its order, each once; `section` is the number as published."""
+    found: dict[str, Guideline] = {}
+    for section, entry in _entries(reason):
+        found.setdefault(entry["id"], Guideline(entry["id"], section, entry["expects"]))
     return tuple(found.values())
 
 
@@ -201,4 +242,4 @@ def catalogue() -> list[dict[str, str]]:
     return [{"id": i, "name": name, "expects": text} for i, (name, text) in sorted(GUIDELINES.items())]
 
 
-__all__ = ["FILING_SOURCE", "GUIDELINES", "SECTIONS", "TOPICS", "Guideline", "Labels", "area", "catalogue", "issue", "is_governance_proposal", "label", "pillar", "recorded_guidelines", "topic", "vote_subject"]
+__all__ = ["FILING_SOURCE", "GUIDELINES", "SECTIONS", "TOPICS", "Guideline", "Labels", "area", "catalogue", "issue", "is_governance_proposal", "label", "named_sections", "pillar", "recorded_guidelines", "topic", "vote_subject"]

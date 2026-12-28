@@ -5,12 +5,14 @@ import re
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from arp.agent.counted import counted, plain
 from arp.agent.vote_summary import language
 from arp.core.fiscal_year import fiscal_year_of
 
 _GERMAN = re.compile(r"\b(von|vom|im|zeige?|nach|umsatz|\w*gewinn|vergleiche?|unternehmen|firmen|nenne)\b", re.IGNORECASE)
 NAMED_IN_TEXT = 3
 MISSING_IN_TEXT = 8
+INPUT = "input: "  # marks a number as what went into a key figure (`arp.agent.counted`)
 
 
 def _number(value: float, german: bool) -> str:
@@ -88,7 +90,7 @@ def _formula(result: dict[str, Any], german: bool) -> str:
     text = f"\n\n{'Formel' if german else 'Formula'}: {'; '.join(formulas)}."
     if result["companies_in_scope"] != 1 or not inputs:
         return text
-    used = [f"{i['figure']} {_number(i['value'], german)}" for i in inputs]
+    used = [f"{i['figure']} {counted(_number(i['value'], german), INPUT + i['figure'])}" for i in inputs]
     units = [_unit(i["unit"] or "", german) for i in inputs]
     if len(set(units)) == 1:
         return f"{text} {'Eingesetzt, in' if german else 'With, in'} {units[0]}: {'; '.join(used)}."
@@ -165,6 +167,12 @@ def _also_that_year(result: dict[str, Any], year: int | None, german: bool) -> s
 
 def sentence(question: str, args: dict[str, Any], result: dict[str, Any]) -> str | None:
     """What the table shows first, who is missing from it, and the formula of a key figure. None without a row and without a missing name to say."""
+    text = with_figures(question, args, result)
+    return text and plain(text)
+
+
+def with_figures(question: str, args: dict[str, Any], result: dict[str, Any]) -> str | None:
+    """`sentence` with a mark at each input of a key figure, for the audit trail."""
     german = language(question) == "German" or _GERMAN.search(question) is not None
     text = _first_words(args, result, german)
     return text and text + _formula(result, german)
