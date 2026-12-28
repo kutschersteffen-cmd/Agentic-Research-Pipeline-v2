@@ -77,7 +77,8 @@ type Node = Spot & { group: number; half: number; up: number; down: number };
 
 /** How much sooner groups make room sideways than up and down. Which one fits a screen best depends on the groups. */
 const SIDEWAYS = [1, 1.15, 1.3, 1.5, 1.7, 2];
-const tooLarge = ({ w, h }: Drawn) => Math.max(w / 1150, h / 800);
+const LEFT = -20, RIGHT = 1080; // no group is pushed beyond these: the drawing then fits beside the left pane
+const tooLarge = ({ w, h }: Drawn) => Math.max(w / 1150, h / 900);
 
 /** Strong links pull risks together, names push each other away and groups keep their own patch. */
 export const network = (risks: Risks, groups: Group[], similarity: Similarity, most: number): Drawn =>
@@ -145,6 +146,7 @@ function frame(members: Node[], name: string): Frame {
   return { name, x: left - more, y, w: right - left + 2 * more, h: Math.max(...members.map((n) => n.y + n.down)) + 6 - y };
 }
 
+/** Moves groups that overlap apart; says whether any did overlap. */
 function partGroups(groups: Node[][], names: Group[], prefer: number): boolean {
   let moved = false;
   const frames = groups.map((members, g) => frame(members, names[g].name));
@@ -153,10 +155,15 @@ function partGroups(groups: Node[][], names: Group[], prefer: number): boolean {
     const overX = Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x) + 10, overY = Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y) + 10;
     if (overX <= 0.01 || overY <= 0.01) continue;
     moved = true;
-    const sideways = overX < overY * prefer;
-    const x = sideways ? ((2 * q.x + q.w < 2 * p.x + p.w ? -1 : 1) * overX) / 4 : 0, y = sideways ? 0 : ((2 * q.y + q.h < 2 * p.y + p.h ? -1 : 1) * overY) / 4;
+    const [left, right] = 2 * q.x + q.w < 2 * p.x + p.w ? [q, p] : [p, q];
+    const sideways = overX < overY * prefer && left.x - overX / 4 >= LEFT && right.x + right.w + overX / 4 <= RIGHT;
+    const x = sideways ? ((left === q ? -1 : 1) * overX) / 4 : 0, y = sideways ? 0 : ((2 * q.y + q.h < 2 * p.y + p.h ? -1 : 1) * overY) / 4;
     for (const n of groups[a]) { n.x -= x; n.y -= y; }
     for (const n of groups[b]) { n.x += x; n.y += y; }
   }
+  groups.forEach((members, g) => {
+    const { x, w } = frame(members, names[g].name), inside = x < LEFT ? LEFT - x : Math.min(0, RIGHT - w - x);
+    if (inside) for (const n of members) n.x += inside;
+  });
   return moved;
 }

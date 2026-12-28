@@ -230,6 +230,13 @@ describe("similar risks", () => {
     expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true);
     expect(spots.filter(Boolean)).toHaveLength(4);
   });
+  it("keeps a network of many groups as wide as the screen", () => {
+    const categories = Array.from({ length: 40 }, (_, i) => category(`k${i}`, `Some longer name of risk ${i}`, 0, "costs"));
+    const many = risksOf({ ...OVERVIEW, categories, companies: OVERVIEW.companies.map((c) => ({ ...c, names: [] })) });
+    const alike = { pairs: categories.map((_, i) => Array(i).fill(10)), positions: categories.map((_, i): [number, number] => [i / 40, 0.5]), merges: [] };
+    const groups = Array.from({ length: 10 }, (_, g) => ({ name: `Group ${g}`, members: [0, 1, 2, 3].map((n) => 4 * g + n) }));
+    expect(network(many, groups, alike, 60).w).toBeLessThan(1150);
+  });
   it("finds the companies that name the same rare risks", () => {
     expect(closest(risks, risks.companies[0]).map((c) => c.company.name)[0]).toBe("Beta");
     expect(missing(risks, risks.companies[3], [risks.companies[0], risks.companies[1]]).map((m) => m.category)).toEqual([1, 2]);
