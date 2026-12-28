@@ -177,3 +177,10 @@ def test_the_checksum_covers_every_field():
     body["steps"][2]["tables"][0]["rows"][0][1] = 3
     changed = AuditTrail.model_validate(body)
     assert checksum(changed) != changed.checksum
+
+
+def test_paper_leaves_rows_out_but_never_a_figure_that_does_not_agree():
+    figures = [working.Figure(f"C{i}: votes", 5, "votes") for i in range(100)] + [working.Figure("odd: votes", 6, "votes")]
+    text = audit_files.MAKE["md"][0](_trail(figures, narrative="## By year\n\n| Year | Votes |\n| --- | --- |\n| 2025 | 5 |")).decode()
+    assert "_81 of 101 rows. The Excel file has all._" in text and "| odd: Votes | 6 | 5 |" in text
+    assert "| 2025 | 5 |" in text and "## By year" not in text

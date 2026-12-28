@@ -11,7 +11,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
 
-from arp.agent.answer_export import cells_html, format_value, page_html
+from arp.agent.answer_export import cells_html, format_value, markdown_tables, page_html
 from arp.agent.answer_files import add_sheet
 from arp.agent.audit_trail import AuditFigure, AuditStep, AuditTable, AuditTrail
 from arp.agent.audit_words import BY, Words
@@ -76,14 +76,41 @@ def _step_blocks(n: int, step: AuditStep, say: Words, most: int) -> Iterator[Blo
         yield "code", step.code
     for table in step.tables:
         if table.figures:
-            yield "table", _figure_rows(table, say)
+            yield from _cut(_figure_rows(table, say), [f.agrees is not False for f in table.figures], 2 * most, say)
         if table.rows:
             yield "text", f"{table.title}:"
-            yield "table", [table.columns, *table.rows[:most]]
+            yield "table", _paper_columns(table, most)
         if table.total_rows > most:
             yield "note", say(f"The first {most} of {table.total_rows} rows. The Excel file has all.", f"Die ersten {most} von {table.total_rows} Zeilen. Die Excel-Datei hat alle.")
     for note in step.notes:
         yield "note", note
+
+
+def _cut(rows: list[list[Any]], fine: list[bool], most: int, say: Words) -> Iterator[Block]:
+    """A table with its first rows; one that needs a look (`fine` is False) is never left out."""
+    head, *body = rows
+    kept = [row for i, (row, ok) in enumerate(zip(body, fine, strict=True)) if i < most or not ok]
+    yield "table", [head, *kept]
+    if len(kept) < len(body):
+        yield "note", say(f"{len(kept)} of {len(body)} rows. The Excel file has all.", f"{len(kept)} von {len(body)} Zeilen. Die Excel-Datei hat alle.")
+
+
+def _paper_columns(table: AuditTable, most: int) -> list[list[Any]]:
+    """The first rows of the values. Of a wide table only the columns that differ from row to row or that a figure is made of."""
+    rows = [table.columns, *table.rows[:most]]
+    if len(table.columns) <= 10:
+        return rows
+    used = {i for f in table.figures for i in (f.numerator, f.denominator, f.where_column)} | {i for f in table.formulas for i in (f.result, f.a, f.b)}
+    kept = [i for i in range(len(table.columns)) if i in used or len({str(row[i]) for row in table.rows}) > 1]
+    return [[row[i] for i in kept] for row in rows]
+
+
+def _answer_blocks(answer: str) -> Iterator[Block]:
+    for part in markdown_tables(answer):
+        if isinstance(part, list):
+            yield "table", part
+        else:
+            yield from (("text", line.lstrip("# ")) for line in part.splitlines() if line.strip())
 
 
 def blocks(trail: AuditTrail, most: int = PAPER_ROWS) -> Iterator[Block]:
@@ -96,10 +123,10 @@ def blocks(trail: AuditTrail, most: int = PAPER_ROWS) -> Iterator[Block]:
         yield from _step_blocks(n, step, say, most)
     if trail.answer:
         yield "heading", say("The answer", "Die Antwort")
-        yield "text", trail.answer
+        yield from _answer_blocks(trail.answer)
     if trail.numbers:
         yield "heading", say("Where each number stands", "Wo jede Zahl steht")
-        yield "table", _number_rows(trail, say)
+        yield from _cut(_number_rows(trail, say), [n.found is not None for n in trail.numbers], 2 * most, say)
 
 
 def _number_rows(trail: AuditTrail, say: Words) -> list[list[Any]]:
