@@ -140,33 +140,3 @@ def export_csv(s: Session, meeting_id: str) -> str:
                          r["policy_direction"] if r else "", r["final_direction"] if r else "", r["status"] if r else "",
                          ";".join(_positions(r)) if r else "", (r["approved_by"] if r else None) or ""])  # fmt: skip
     return out.getvalue()
-
-
-def _reason(rec: dict, management: str | None) -> str | None:
-    if management and rec["final_direction"] not in ("refer", management.lower()):
-        return "against_management"
-    if rec["override_by"]:
-        return "override"
-    if any(t["issue_id"] == "stewardship.engagement_escalation" and t["outcome"] == "fired" for t in rec["trace"]):
-        return "engagement_escalation"
-    return None
-
-
-def significant_votes(s: Session, year: int | None) -> list[dict]:
-    """Recommendations that go against management, were overridden, or fired the engagement escalation."""
-    q = (select(VoteRecommendationModel, VoteItemModel, VoteMeetingModel)
-         .join(VoteItemModel, VoteItemModel.item_id == VoteRecommendationModel.item_id)
-         .join(VoteMeetingModel, VoteMeetingModel.meeting_id == VoteItemModel.meeting_id)
-         .order_by(VoteMeetingModel.meeting_date, VoteMeetingModel.meeting_id))  # fmt: skip
-    names = dict(s.execute(select(StwCompanyModel.company_id, StwCompanyModel.name)).all())
-    out = []
-    for rec, item, meeting in s.execute(q):
-        if year is not None and (meeting.meeting_date is None or meeting.meeting_date.year != year):
-            continue
-        reason = _reason(_row(rec), item.management_recommendation)
-        if reason:
-            out.append({"item_id": item.item_id, "company_name": names.get(meeting.company_id) or meeting.issuer_name,
-                        "meeting_date": meeting.meeting_date.date().isoformat() if meeting.meeting_date else None,
-                        "item_number": item.item_number, "final_direction": rec.final_direction,
-                        "management_recommendation": item.management_recommendation, "reason": reason})  # fmt: skip
-    return sorted(out, key=lambda e: (e["meeting_date"] or "", _item_sort({"item_number": e["item_number"]})))

@@ -4,18 +4,11 @@ import copy
 import json
 
 import pytest
-from fastapi import HTTPException
 
-from arp.api.routers.stewardship_monitoring import (
-    OpenFromTriggerRequest,
-    open_engagement_from_trigger,
-)
-from arp.stewardship.config_store import PolicyStore, StreamStore
+from arp.stewardship.config_store import PolicyStore
 from arp.stewardship.monitoring import evaluate, load_graph, preview
-from arp.stewardship.sample import load_sample
 from arp.stewardship.universe import SAMPLE_PATH
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
-from tests.conftest import PRINCIPAL
 
 SAMPLE = json.loads(SAMPLE_PATH.read_text())
 
@@ -96,44 +89,3 @@ def test_an_invalid_trigger_type_is_rejected_on_save(pg):
     table["content"]["rules"][0]["clti"] = ""  # fires for every issuer
     with pytest.raises(ValueError, match="invalid trigger"):
         PolicyStore(pg).save("monitoring_rules", graph, "", "Designer", SAMPLE)
-
-
-def test_open_engagement_from_a_trigger_uses_the_rule_and_only_once(tmp_path, pg):
-    streams, engagements = StreamStore(tmp_path / "s"), PostgresEngagementStore(pg)
-    body = OpenFromTriggerRequest(issuer_id="SYN10", rule="clti_laggard")
-    opened = open_engagement_from_trigger(body, streams, engagements, PRINCIPAL)
-    [issue] = engagements.get("SYN10").issues
-    assert (issue.theme, issue.severity.value, issue.source.value) == ("climate_transition", "high", "monitoring_rule")
-    assert opened["issue_id"] == issue.issue_id
-    raised = evaluate(PolicyStore(pg).active("monitoring_rules"), load_sample(), engagements.list_all())
-    attached = next(t for t in raised if t["rule"] == "clti_laggard")
-    assert attached["engagement_id"] == issue.issue_id
-    with pytest.raises(HTTPException) as again:
-        open_engagement_from_trigger(body, streams, engagements, PRINCIPAL)
-    assert again.value.status_code == 409
-    with pytest.raises(HTTPException) as unknown:
-        open_engagement_from_trigger(
-            OpenFromTriggerRequest(issuer_id="SYN01", rule="clti_laggard"), streams, engagements, PRINCIPAL
-        )
-    assert unknown.value.status_code == 404
-
-
-def test_a_stored_trigger_no_longer_raised_can_still_open_an_engagement(tmp_path, pg):
-    from arp.stewardship.trigger_store import TriggerStore
-
-    streams, engagements = StreamStore(tmp_path / "s"), PostgresEngagementStore(pg)
-    stored = {"issuer_id": "GONE", "company": "Gone Co", "sector": "Utilities", "type": "score_change",
-              "theme": "climate_transition", "severity": "medium", "rule": "clti_laggard", "reason": "CLTI 20",
-              "engagement_id": None}
-
-    TriggerStore(pg).record_run("2026-09", [stored])
-    body = OpenFromTriggerRequest(issuer_id="GONE", rule="clti_laggard")
-    opened = open_engagement_from_trigger(body, streams, engagements, PRINCIPAL)
-    [issue] = engagements.get("GONE").issues
-    assert (issue.theme, issue.severity.value, opened["issue_id"]) == ("climate_transition", "medium", issue.issue_id)
-    with pytest.raises(HTTPException) as again:
-        open_engagement_from_trigger(body, streams, engagements, PRINCIPAL)
-    assert again.value.status_code == 409
-    with pytest.raises(HTTPException) as unknown:
-        open_engagement_from_trigger(OpenFromTriggerRequest(issuer_id="GONE", rule="other"), streams, engagements, PRINCIPAL)
-    assert unknown.value.status_code == 404

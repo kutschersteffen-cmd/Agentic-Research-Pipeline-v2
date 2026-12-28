@@ -144,7 +144,6 @@
 "tests/test_authority_taxonomy_schema.py": 0.0,
 "tests/test_backbone_parse.py": 0.0,
 "tests/test_backbone_pg.py": 4.6,
-"tests/test_background_tasks.py": 0.0,
 "tests/test_batch_runner.py": 2.1,
 "tests/test_batching_client.py": 4.0,
 "tests/test_bom_store.py": 5.6,

@@ -92,14 +92,13 @@ def test_fixture_w_rows_parts_and_empty_columns(client):
     assert _part(rows["SYN01"], "transition_grade") == {"id": "transition_grade", "weight": 10, "normalised": 0.0, "points": 0.0, "empty": True}
 
 
-def test_triggers_count_and_score_then_resolve(client, root):
+def test_triggers_count_and_score_then_resolve(client, root, pg):
     # AC-4, AC-34, AC-5, AC-55
     _run(root, ("SYN03", "high", "t_high"), ("SYN03", "medium", "t_med"))
     row = _rows(client)["SYN03"]
     assert row["triggers"] == {"high": 1, "medium": 1, "low": 0}
     assert {k: _part(row, "open_triggers")[k] for k in ("normalised", "points")} == {"normalised": 0.8, "points": 24.0}
-    r = client.post(f"/api/stewardship/triggers/{trigger_id('SYN03', 't_high')}/transition", json={"status": "resolved", "decided_by": "tester"})
-    assert r.status_code == 200
+    TriggerStore(pg).transition(trigger_id("SYN03", "t_high"), "resolved", "tester")
     row = _rows(client)["SYN03"]
     assert row["triggers"] == {"high": 0, "medium": 1, "low": 0}
     assert _part(row, "open_triggers")["points"] == 9.0
@@ -144,14 +143,13 @@ def test_broken_commitments_count_and_weigh_nothing(client):
     assert all(f["message"].startswith("Commitment broken: ") for f in flags)
 
 
-def test_new_high_trigger_flag(client, root):
+def test_new_high_trigger_flag(client, root, pg):
     # AC-31 (API side): only a high trigger that is new in the latest run sets it
     _run(root, ("SYN02", "high", "t_x"), ("SYN04", "medium", "t_m"))
     rows = _rows(client)
     assert rows["SYN02"]["new_high_trigger"] is True
     assert not rows["SYN04"]["new_high_trigger"] and not rows["SYN01"]["new_high_trigger"]
-    r = client.post(f"/api/stewardship/triggers/{trigger_id('SYN02', 't_x')}/transition", json={"status": "resolved", "decided_by": "tester"})
-    assert r.status_code == 200
+    TriggerStore(pg).transition(trigger_id("SYN02", "t_x"), "resolved", "tester")
     assert not _rows(client)["SYN02"]["new_high_trigger"]
 
 

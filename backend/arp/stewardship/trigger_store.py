@@ -87,11 +87,6 @@ class TriggerStore:
     def last_run_at(self, month: str) -> str | None:
         return max((r["at"] for r in self._rows() if r["event"] == "run" and r["month"] == month), default=None)
 
-    def stored_trigger(self, tid: str) -> dict | None:
-        """The trigger as the latest run or standards check that raised it recorded it (company, sector, theme, severity, reason, ...)."""
-        hits = [t for r in self._rows() if r["event"] in ("run", "standards") for t in r["triggers"] if trigger_id(t["issuer_id"], t["rule"]) == tid]
-        return hits[-1] if hits else None
-
     def companies(self) -> dict[str, str]:
         """trigger_id -> the company name the latest run or standards check that raised it recorded."""
         return {trigger_id(t["issuer_id"], t["rule"]): t.get("company", "")

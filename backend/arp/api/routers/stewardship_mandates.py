@@ -9,13 +9,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from arp.api.auth import Principal, current_user, require_holdings_reader
-from arp.api.deps import get_engagement_store, settings_dep
+from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn
 from arp.domains.stewardiq.public import ApprovalRefused, check_approval, overlay
 from arp.stewardship.config_store import PolicyStore
 from arp.storage.portfolio_store_factory import build_portfolio_store
-from arp.storage.postgres_engagement_store import PostgresEngagementStore as EngagementStore
 
 router = APIRouter(prefix="/api/stewardship", tags=["stewardship"])
 
@@ -64,24 +63,6 @@ class ClientExceptionList(BaseModel):
     exceptions: list[ClientException]
 
 
-class OverlayHolding(BaseModel):
-    company_id: str
-    name: str
-    exposure_eur: float
-    weight_pct: float
-    engaged: bool
-    open_issues: int
-    live_exceptions: int
-
-
-class Overlay(Mandate):
-    engaged_count: int
-    live_exception_count: int
-    house_view_pct: float
-    holdings: list[OverlayHolding]
-    exceptions: list[ClientException]
-
-
 class ClientExceptionCreate(BaseModel):
     company_id: str | None = None
     exception_type: ExceptionType
@@ -108,18 +89,6 @@ def get_mandates(settings: Settings = Depends(settings_dep)) -> dict:
 def get_client_mandates(settings: Settings = Depends(settings_dep)) -> dict:
     """The client mandates' ids and labels only: no holdings, no house build, so it answers at once after a data change."""
     return {"mandates": overlay.client_mandates(build_portfolio_store(settings))}
-
-
-@router.get("/mandates/{mandate_id}/overlay", response_model=Overlay, dependencies=[Depends(require_holdings_reader)])
-def get_overlay(
-    mandate_id: str,
-    settings: Settings = Depends(settings_dep),
-    engagements: EngagementStore = Depends(get_engagement_store),
-) -> dict:
-    try:
-        return overlay.overlay(build_portfolio_store(settings), require_dsn(settings), engagements.list_all(), mandate_id)
-    except overlay.UnknownMandate as exc:
-        raise _unknown(mandate_id) from exc
 
 
 @router.get("/mandates/{mandate_id}/exceptions", response_model=ClientExceptionList)
