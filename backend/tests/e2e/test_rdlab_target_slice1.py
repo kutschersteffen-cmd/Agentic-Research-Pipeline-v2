@@ -25,9 +25,11 @@ def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: Themes & Radar, the Over
     for path in ("/#/rdLab", "/#/emergingThemes"):
         page.goto("about:blank")  # a hash-only goto keeps the old page
         _open(page, path)
-        links = page.locator(".wb-list a")
-        links.first.wait_for()
-        assert [t.split(",")[0].strip() for t in links.all_inner_texts()] == screens, path
+        rows = page.locator(".wb-list li")
+        rows.first.wait_for()
+        assert [t.strip() for t in rows.all_inner_texts()] == screens, path
+        # without a theme its other pages are out of reach, as the pages of an extraction are in Argus View
+        assert [t.strip() for t in page.locator(".wb-list li a").all_inner_texts()] == ["Themes & Radar", "Theme Graph"], path
 
 
 def test_current_screen_marks(page):  # noqa: F811  AC-4, AC-5, AC-6
