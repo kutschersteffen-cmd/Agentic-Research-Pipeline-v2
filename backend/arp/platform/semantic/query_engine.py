@@ -22,8 +22,10 @@ from arp.core.auth import Principal
 from arp.core.company_names import NameFit, alias_isin, best_fits, fit
 from arp.core.gics import sector_name
 from arp.core.regions import country_name
-from arp.platform.semantic import registry
+from arp.platform.semantic import registry, working
+from arp.platform.semantic.holdings_working import Lookup, working_of
 from arp.platform.semantic.key_figure_values import amount, work_out
+from arp.platform.semantic.key_figure_working import note_inputs
 from arp.platform.semantic.key_figures import BY_ID, STORED, stored_inputs
 from arp.platform.semantic.metrics import (
     AggregationPolicy,
@@ -251,6 +253,9 @@ class QueryStewardshipResponse(BaseModel):
     provenance: ProvenanceEnvelope
 
 
+VoteReason = Literal["independence", "overboarding", "attendance", "gender_diversity", "voting_rights"]
+
+
 class QueryVotesRequest(BaseModel):
     company_ids: list[str] | None = None
     companies: list[str] = Field(default_factory=list, max_length=10)  # company names as typed
@@ -259,6 +264,7 @@ class QueryVotesRequest(BaseModel):
     date_from: str | None = None
     date_to: str | None = None
     category: str | None = None
+    reason: VoteReason | None = None  # only the votes against management whose published reason names it
     against_management_only: bool = False
     overrides_only: bool = False
     summary_only: bool = False
@@ -301,6 +307,52 @@ class VoteSubject(BaseModel):
     against_management: int
 
 
+class VoteReasonCount(BaseModel):
+    """Votes on the same kind of item: all, against management, of these with a published reason, and of these with the asked one."""
+
+    votes: int
+    against_management: int
+    with_published_reason: int
+    items: int
+
+
+class VoteReasonCompany(VoteReasonCount):
+    company: str
+    parts: dict[str, int]  # independence: board | committees | chair_and_ceo; one vote may name several
+    candidates: dict[str, list[str]]  # meeting day -> who
+
+
+class VoteReasonSummary(VoteReasonCount):
+    """How often the asked reason was given, among the votes on the same kind of item."""
+
+    reason: VoteReason
+    subjects: list[str]  # the kinds of item, as `VoteSubject.subject`
+    without_published_reason: int
+    by_year: dict[str, VoteReasonCount] = {}
+    guidelines: list[str] = []  # what we expect, in the words of the guideline sections the reasons name
+    companies: list[VoteReasonCompany] = []  # when at most 10 companies are in scope
+
+
+class VoteReasonNamed(BaseModel):
+    """One of our rules, as the published reasons name it."""
+
+    section: str  # of our voting guidelines, such as `1.1.7`
+    expects: str
+    votes: int
+    alone: int  # of these, the votes that name no other rule
+    companies: dict[str, int]
+
+
+class VoteReasonsNamed(BaseModel):
+    """How often each of our rules led to a vote against management. One vote may name several."""
+
+    against_management: int
+    without_published_reason: int
+    without_section: int  # a reason is stored, but it names none of our rules
+    companies: list[str]
+    rows: list[VoteReasonNamed]
+
+
 class VoteSummary(BaseModel):
     total_items: int = 0
     meetings_count: int = 0
@@ -321,6 +373,8 @@ class VoteSummary(BaseModel):
     by_subject: list[VoteSubject] = []  # when at most 10 companies are in scope
     first_meeting: str | None = None
     last_meeting: str | None = None
+    reason: VoteReasonSummary | None = None  # when the request names a reason
+    reasons: VoteReasonsNamed | None = None  # when at most 10 companies are in scope and a vote went against management
     not_governance_count: int = 0  # category `governance`: shareholder proposals on other matters, left out
 
 
@@ -664,8 +718,10 @@ def query_facts(req: QueryFactsRequest, principal: Principal) -> QueryFactsRespo
     picked = _Picked(facts, req.trust_floor, principal)
     if inputs := _formula_inputs(mapping.values(), catalog):  # with every year, as an average needs the year before
         stored = _Picked(_gather(uuids, inputs, period_end=None, as_of=req.as_of), req.trust_floor, principal)
-        worked_out = work_out(_whole_company(stored.rows), [f for f in mapping.values() if f in BY_ID], inputs).facts
-        picked.add([f for f in worked_out if req.period_end in (None, f.period_end)], stored)
+        worked_out = work_out(_whole_company(stored.rows), [f for f in mapping.values() if f in BY_ID], inputs)
+        asked = [f for f in worked_out.facts if req.period_end in (None, f.period_end)]
+        picked.add(asked, stored)
+        note_inputs(worked_out, asked, {cid: c.name for cid, c in registry.get("EntityResolver").describe(sorted({f.company_uuid for f in asked})).items()} if working.recording() else {})
     field_names = {m.field_id: m.name for m in catalog}
     requested_for: dict[str, list[str]] = defaultdict(list)
     for fid, stored in mapping.items():
@@ -1005,6 +1061,18 @@ def _largest(groups: list[AggregateGroup], n: int) -> list[AggregateGroup]:
     return sorted(named, key=lambda g: -(g.value or 0))[:n]
 
 
+def _note_working(agg: AggregationPolicy, metric: MetricDef, scope: _Scope, res: _Result, groups: list[AggregateGroup] | None, group_by: str | None,
+                  totals: dict[str, float], scope_total: float) -> None:
+    """The holdings and company values behind the figures, for the audit trail."""
+    held = scope.holdings
+    look = Lookup(lambda m: _values_for(m, held, scope), lambda sf, unit: _amount(sf, unit, set()), _number, lambda i: _metric(i, scope.catalog),
+                  lambda: scope.financed_emissions(held)["inputs"])
+    noted = working_of(agg, metric, held, look, res.value, groups, group_by,
+                       lambda key: totals.get(key, 0.0) if key is not None and group_by == "portfolio_id" else scope_total, UNRESOLVED_GROUP)
+    if noted:
+        working.note(noted)
+
+
 def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> AggregateHoldingsResponse:
     if HOLDINGS_GRANT not in principal.roles:
         raise SemanticAccessError(f"Requires role '{HOLDINGS_GRANT}'")
@@ -1053,6 +1121,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     if groups and req.group_by and req.include_names:
         labels = _group_labels(req.group_by, [g.key for g in groups])
         groups = [g.model_copy(update={"label": labels.get(g.key)}) for g in groups]
+    if working.recording():
+        _note_working(agg, metric, scope, res, groups, req.group_by, totals, scope_total)
     return AggregateHoldingsResponse(
         metric_id=metric.field_id, aggregation=agg.value, value=res.value, numerator_count=res.numerator_count,
         denominator_count=res.denominator_count, groups=groups,
@@ -1152,7 +1222,7 @@ def _name_scopes(names: list[str]) -> list[tuple[str, list[str]]]:
 def query_votes(req: QueryVotesRequest, principal: Principal) -> QueryVotesResponse:
     uuids, unmapped_refs, _weights = _portfolio_company_scope(req.portfolio_id, req.as_of, req.company_ids, principal)
     scopes = _name_scopes(req.companies)
-    extra = {"name_scopes": scopes} if scopes else {}
+    extra: dict[str, Any] = ({"name_scopes": scopes} if scopes else {}) | ({"reason": req.reason} if req.reason else {})
     data = registry.get("StewardshipSource").votes(
         uuids, date_from=req.date_from, date_to=req.date_to, category=req.category,
         against_management_only=req.against_management_only, overrides_only=req.overrides_only,

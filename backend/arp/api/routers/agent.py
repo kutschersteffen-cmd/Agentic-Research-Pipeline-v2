@@ -9,7 +9,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -18,7 +18,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from arp import ask
-from arp.agent import known_questions, loop, proposals, quant_loop, turn_run
+from arp.agent import audit_chain, known_questions, loop, proposals, quant_loop, turn_run
+from arp.agent.answer_records import MOST_COMPANIES, CompanyRecord
 from arp.agent.explorations import ExplorationStore, NotDone, plan_context, write_miniapp
 from arp.agent.read_args import stored_portfolios, stored_themes
 from arp.agent.router import JOB_ROUTES, STOPPED, TurnRouting, TurnStore, failed, system_prompt, user_prompt
@@ -555,6 +556,7 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
     or plan turn answers `running` at once: `arp worker run` runs it and `GET /api/agent/turns/{id}` has the outcome."""
     from arp.platform import telemetry
 
+    log_of_steps = _asked_now()
     skill, history, earlier, context, effective_settings = await _prepare(req, turns, principal, settings)
     with telemetry.span("agent.turn", workspace=req.context.workspace, user_id=principal.user_id, skill=req.skill):
         try:
@@ -565,10 +567,24 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
             raise HTTPException(502, "router model failed") from exc
     if _runs_as_job(routing, skill):
         return await _queue_turn(req, routing, skill, effective_settings, principal, turns, context)
-    outcome = await _dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal, reports, run_store, llm)
+    outcome = await _dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal, reports, run_store, llm, steps=log_of_steps)
     turn = _new_turn(req, routing, skill, outcome)
-    await run_in_threadpool(turns.add, turn, principal.user_id, context)
+    await run_in_threadpool(_store_answered, turns, turn, log_of_steps, req, context, principal, effective_settings)
     return turn
+
+
+def _store_answered(turns: TurnStore, turn: dict, steps: list[dict[str, Any]], req: AgentTurnRequest, context: dict[str, Any], principal: Principal,
+                    settings: Settings) -> None:
+    """Stores the turn and, for a read, its audit trail; the other routes keep records of their own (`audit_records`)."""
+    turns.add(turn, principal.user_id, context)
+    if turn["route"] == "read":
+        audit_chain.keep(turns.dsn, turn, steps, user_id=principal.user_id, context=context, trust_floor=req.trust_floor, model=settings.agent_router_model,
+                         asked_at=steps[0]["at"], instructions=system_prompt(req.context.document is not None, _turn_skill(req)))
+
+
+def _asked_now() -> list[dict[str, Any]]:
+    """The start of a turn's log, for its audit trail."""
+    return [{"kind": "asked", "at": datetime.now(UTC).isoformat(timespec="seconds")}]
 
 
 def _runs_as_job(routing: TurnRouting, skill: Skill | None) -> bool:
@@ -669,12 +685,14 @@ def _extract_stream_text(outcome: dict[str, Any]) -> str:
 
 async def _dispatch_inline(routing: TurnRouting, prompt: str, req: AgentTurnRequest, context: dict[str, Any], skill: Skill | None,
                            settings: Settings, principal: Principal, reports: ReportingStore, run_store: RunStore,
-                           llm: LLMClient | LazyLLM, on_read: Callable[[dict[str, Any]], None] | None = None) -> dict[str, Any]:
-    """The routes that answer in the request: reads (the loop), the Research Desk and an edit, or a skill's refusal."""
+                           llm: LLMClient | LazyLLM, on_read: Callable[[dict[str, Any]], None] | None = None, *,
+                           steps: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """The routes that answer in the request: reads (the loop, which writes what it did into `steps`), the Research Desk and
+    an edit, or a skill's refusal."""
     if routing.route in ("read", "answer"):
         ask = loop.Ask(question=req.question, context=context, trust_floor=req.trust_floor, who=principal, settings=settings,
                        skill=skill, llm=LaterLLM(llm, settings), base_prompt=prompt, has_document=req.context.document is not None,
-                       on_read=on_read)
+                       on_read=on_read, log=[] if steps is None else steps)
         return await loop.run(routing, ask)
     refusal = skill.refusal(routing.route, routing.capability) if skill else None
     if refusal:
@@ -715,6 +733,7 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                             run_store: RunStore = Depends(get_run_store)) -> StreamingResponse:
     """SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `read` (the data of a
     read, while the model still writes), `delta`, and final `done` events."""
+    log_of_steps = _asked_now()
     skill, history, earlier, context, effective_settings = await _prepare(req, turns, principal, settings)
 
     async def events():
@@ -746,7 +765,7 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
         else:
             reads: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
             work = asyncio.create_task(_dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal,
-                                                        reports, run_store, llm, on_read=reads.put_nowait))
+                                                        reports, run_store, llm, on_read=reads.put_nowait, steps=log_of_steps))
             work.add_done_callback(lambda _: reads.put_nowait(None))
             try:
                 while (read := await reads.get()) is not None:
@@ -756,7 +775,7 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
             finally:
                 work.cancel()  # the client left; no effect on a finished task
             turn = _new_turn(req, routing, skill, outcome)
-            await run_in_threadpool(turns.add, turn, principal.user_id, context)
+            await run_in_threadpool(_store_answered, turns, turn, log_of_steps, req, context, principal, effective_settings)
         text = _extract_stream_text(turn)
         for i in range(0, len(text), 120):
             yield _sse("delta", {"text": text[i : i + 120]})
@@ -868,4 +887,5 @@ class TurnExportRequest(BaseModel):
     narrative_unverified: list[float] = []
     result: Any = None
     earlier_reads: list[EarlierRead] = []
+    records: Annotated[list[CompanyRecord], Field(max_length=MOST_COMPANIES)] = []  # what the Proxy Desk shows about each company
     allow_blocked: bool = False

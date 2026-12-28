@@ -36,23 +36,26 @@ export function CompanySearch({ votes, company, onPick }: { votes: Votes; compan
   );
 }
 
-/** Who the company is, and how we voted there compared with everywhere else. */
-export function CompanyHead({ votes, selected, company, year, names }: { votes: Votes; selected: Selected; company: Company; year: string[] | undefined; names: NameOf }) {
+/** How we voted at the company compared with everywhere else, in a sentence. */
+export function leadOf(votes: Votes, selected: Selected, company: Company, year: string[] | undefined): string {
   const own = totals(selected);
   const share = shareOf(own);
-  const average = averageOf(votes, company, year);
+  if (share === null) return "No meeting of this company in the selected year.";
   const sector = sectorOf(votes, company, year);
   const inSector = sector && shareOf(totals(sector));
   const filed = company.source === FILED;
-  const facts = [company.sector, company.country && names("country", company.country), company.isin, company.funds.length > 0 && `held by ${company.funds.join(", ")}`].filter(Boolean);
+  return `${filed ? "The index fund" : "We"} voted against management on ${own.against} of ${own.items} items (${percent(share)}). ${filed ? "Its" : "Our"} average across all companies is ${percent(averageOf(votes, company, year)!)}${inSector === null ? "" : `, and ${percent(inSector)} for ${company.sector} in ${company.region}`}.`;
+}
+
+/** Who the company is, and how we voted there compared with everywhere else. */
+export function CompanyHead({ votes, selected, company, year, names, brief = false }: { votes: Votes; selected: Selected; company: Company; year: string[] | undefined; names: NameOf; /** The number of funds instead of their names. */ brief?: boolean }) {
+  const filed = company.source === FILED;
+  const facts = [company.sector, company.country && names("country", company.country), company.isin, company.funds.length > 0 && `held by ${brief && company.funds.length > 3 ? `${company.funds.length} funds` : company.funds.join(", ")}`].filter(Boolean);
   return (
     <header className="va-company">
       <h2>{company.name}</h2>
       <p>{facts.join(" · ")}</p>
-      <p className="va-lead">
-        {share === null ? "No meeting of this company in the selected year."
-          : `${filed ? "The index fund" : "We"} voted against management on ${own.against} of ${own.items} items (${percent(share)}). ${filed ? "Its" : "Our"} average across all companies is ${percent(average!)}${inSector === null ? "" : `, and ${percent(inSector)} for ${company.sector} in ${company.region}`}.`}
-      </p>
+      <p className="va-lead">{leadOf(votes, selected, company, year)}</p>
       {filed && <p>These are the filed votes of the index fund. The filing names no reasons.</p>}
     </header>
   );

@@ -269,6 +269,7 @@ async def run_turn(settings: Settings, principal: Principal, eid: uuid.UUID | No
                                     max_result_bytes=ARTIFACT_BYTES, allowed_capabilities=allowed_capabilities)
     turn = new_turn(index, code, run["status"], cost, error=run["error"], tool_calls=run["tool_calls"])
     turn["warnings"] = list(run.get("warnings") or [])
+    turn["read_ids"] = list(run.get("read_ids") or [])
     if run.get("breach"):
         return turn, None, None, ("failed", run["error"], run["breach"])
     if run["status"] != "done":

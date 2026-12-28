@@ -173,6 +173,36 @@ describe("Wave 3 — inline rich code narratives, KPIs, compliance footnotes, an
 });
 
 
+it("shows a Markdown table of the answer as a table, with its heading and the list after it", () => {
+  const { container } = show({ narrative: "## Comparison\n\n| Company | With a reason |\n| --- | --- |\n| **Acme** | 3 |\n\n- done", result: {} as never });
+  const table = container.querySelector("table")!;
+  expect([...table.querySelectorAll("th")].map((c) => c.textContent)).toEqual(["Company", "With a reason"]);
+  expect([...table.querySelectorAll("td")].map((c) => c.textContent)).toEqual(["Acme", "3"]);
+  expect(table.compareDocumentPosition(screen.getByText("done")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(container.textContent).not.toContain("|");
+});
+
+it("calls the votes of a plain question what they are, not votes naming a reason", () => {
+  const rows = [{ issuer_name: "Acme", meeting_date: "2025-01-02T00:00:00+00:00", description: "Elect A", vote: "against" }];
+  show({ capability: "query_votes", narrative: "1 vote", result: { rows, total_matching: 1, summary: { total_items: 1, reason: null }, report: { language: "en", charts: [] } } as never });
+  expect(screen.getByText("Votes in this answer (1)")).toBeTruthy();
+});
+
+it("draws the sections of a report as charts in the language of the question, with a table one click away, and lists the votes", async () => {
+  const chart = { heading: "Vergleich", kind: "bar", columns: ["Unternehmen", "Gegen das Management", "Stimmen", "Davon begründet", "Mangelnde Unabhängigkeit"],
+    rows: [["Acme", 5, 9, 4, 3], ["Bee", 2, 8, 2, 0]], plotted: [3, 4] };
+  const rows = [{ issuer_name: "Bee", meeting_date: "2026-01-02T00:00:00+00:00", description: "Elect B", vote: "against" }, { issuer_name: "Acme", meeting_date: "2025-01-02T00:00:00+00:00", description: "Elect A", vote: "withhold" }];
+  const narrative = "**3 von 6**\n\n## Vergleich\n\n| Unternehmen | Davon begründet |\n| --- | --- |\n| Acme | 4 |\n\n## Unsere Regel\n\n- Regel";
+  const { container } = show({ capability: "query_votes", narrative, result: { rows, total_matching: 3, summary: { reason: { items: 3 } }, report: { language: "de", charts: [chart] } } as never });
+  expect(screen.getByRole("group", { name: "Vergleich" })).toBeTruthy();
+  expect(container.querySelectorAll("table")).toHaveLength(1); // the votes; the Markdown table is the chart's
+  expect([...container.querySelectorAll("td")].map((c) => c.textContent)).toEqual(["2025-01-02", "Acme", "Elect A", "Stimme verweigert", "2026-01-02", "Bee", "Elect B", "Dagegen"]);
+  expect(screen.getByText("Stimmen mit diesem Grund (2 von 3)")).toBeTruthy();
+  expect(screen.getByText("Regel")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Table" }));
+  expect([...container.querySelectorAll("table")[0].querySelectorAll("tbody tr")[0].children].map((c) => c.textContent)).toEqual(["Acme", "5 von 9", "4", "3"]);
+});
+
 describe("proxy-vote answers (spec ask-voting-answers)", () => {
   const votes = (over: Record<string, unknown> = {}, scope: Record<string, unknown> = {}) => ({
     summary: { total_items: 65, meetings_count: 3, for_count: 44, against_count: 21, abstain_count: 0, against_management_count: 21, override_count: 0 },

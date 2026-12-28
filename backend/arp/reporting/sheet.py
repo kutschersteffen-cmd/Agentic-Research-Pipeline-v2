@@ -16,6 +16,7 @@ from PIL import Image
 from arp.reporting.browser import write_pngs
 from arp.reporting.house_style import load_tokens
 from arp.reporting.html_render import render_deck_html
+from arp.reporting.primitives import ChartPrim
 from arp.reporting.render_model import render_slide
 from arp.schemas.chart_specs import ChartSpec, TableSpec
 from arp.schemas.reporting import DatasetColumn, Deck, QuantitativeDataset, SlideContent
@@ -146,8 +147,10 @@ def sheet_snapshot(mode: str = "light") -> list[list[dict]]:
 
 
 def _fields(p) -> dict:
-    """The primitive's fields, less a Line's unset glue (`start`, `end`: flow arrows only), so the snapshot stays as it was."""
-    return {k: v for k, v in dataclasses.asdict(p).items() if not (k in ("start", "end") and v is None)}
+    """The primitive's fields, less a Line's unset glue (`start`, `end`: flow arrows only) and a chart's usual label width, so the
+    snapshot stays as it was."""
+    usual = {"start": None, "end": None, "label_share": ChartPrim.label_share}
+    return {k: v for k, v in dataclasses.asdict(p).items() if not (k in usual and v == usual[k])}
 
 
 def write_sheet(out: Path) -> list[Path]:
