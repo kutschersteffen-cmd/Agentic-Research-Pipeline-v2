@@ -36110,22 +36110,22 @@
       "type": "number"
      },
      "lost": {
-      "description": "Values only the present setup has right.",
+      "description": "Values only the present setup has right, also those of a company the candidate could not read.",
       "title": "Lost",
       "type": "integer"
      },
      "more_sure_wrong": {
-      "description": "How many more wrong values the candidate lets through without a person.",
+      "description": "How many more wrong values the candidate lets through without a person, after each setup's review rules, in the companies both read.",
       "title": "More Sure Wrong",
       "type": "integer"
      },
      "nth": {
-      "description": "The how manieth measured try since a change was last adopted.",
+      "description": "Which measured try this is since a change was last adopted.",
       "title": "Nth",
       "type": "integer"
      },
      "values": {
-      "description": "Checked values of the companies both runs read.",
+      "description": "Checked values of the companies the present setup read; free texts are not judged.",
       "title": "Values",
       "type": "integer"
      },
@@ -38556,7 +38556,7 @@
     "type": "object"
    },
    "Try": {
-    "description": "One dry run. `gain` is null while it runs, when it failed, and when no value of its companies was checked.",
+    "description": "One dry run. `gain` is null while it runs, when it failed, when no value of its companies was checked, and when it only\nchanges the review rules.",
     "properties": {
      "adopted_at": {
       "anyOf": [
@@ -38636,6 +38636,11 @@
       "description": "Of the proposal it came from; null for a person's own change.",
       "title": "Kind"
      },
+     "review_only": {
+      "description": "It changes nothing but the review rules, so it cannot read more or fewer values right.",
+      "title": "Review Only",
+      "type": "boolean"
+     },
      "started_at": {
       "title": "Started At",
       "type": "string"
@@ -38669,6 +38674,7 @@
      "change",
      "companies",
      "gain",
+     "review_only",
      "adopted_at",
      "adopted_by"
     ],
@@ -38823,7 +38829,13 @@
         "type": "null"
        }
       ],
-      "description": "Whether the candidate is better or only lucky; null until done and without a checked value."
+      "description": "Whether the candidate is better or only lucky; null until done, without a checked value and when `review_only`."
+     },
+     "review_only": {
+      "default": false,
+      "description": "The candidate changes nothing but the review rules, so it cannot read more or fewer values right.",
+      "title": "Review Only",
+      "type": "boolean"
      },
      "rows": {
       "description": "Empty until status is done.",

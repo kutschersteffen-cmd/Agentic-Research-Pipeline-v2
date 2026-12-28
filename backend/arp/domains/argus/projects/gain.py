@@ -23,14 +23,14 @@ class Gain(BaseModel):
     """The candidate against the present setup on the values learned from. Values set aside for the final check are not in it."""
 
     verdict: Verdict
-    values: int = Field(description="Checked values of the companies both runs read.")
+    values: int = Field(description="Checked values of the companies the present setup read; free texts are not judged.")
     gained: int = Field(description="Values only the candidate has right.")
-    lost: int = Field(description="Values only the present setup has right.")
+    lost: int = Field(description="Values only the present setup has right, also those of a company the candidate could not read.")
     gained_companies: int = Field(description="Companies with a gained value.")
-    more_sure_wrong: int = Field(description="How many more wrong values the candidate lets through without a person.")
+    more_sure_wrong: int = Field(description="How many more wrong values the candidate lets through without a person, after each setup's review rules, in the companies both read.")
     chance: float = Field(description="How often pure luck gives a lead at least this large.")
     limit: float = Field(description="`chance` must not be above it.")
-    nth: int = Field(description="The how manieth measured try since a change was last adopted.")
+    nth: int = Field(description="Which measured try this is since a change was last adopted.")
 
 
 def chance_of(gained: int, lost: int) -> float:
@@ -44,7 +44,7 @@ def _wrong(findings: list[Finding]) -> set[str]:
 
 
 def gain_of(facts: list[CheckedFact], current: list[Finding], candidate: list[Finding], *, more_sure_wrong: int, nth: int) -> Gain:
-    """`facts`: the checked values of the companies both runs read; the findings are what each run got wrong of them."""
+    """`facts`: the checked values to judge; the findings are what each run got wrong of them."""
     before, after = _wrong(current), _wrong(candidate)
     gained = [f for f in facts if f.fact_id in before - after]
     lost = sum(f.fact_id in after - before for f in facts)

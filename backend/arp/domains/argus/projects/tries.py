@@ -1,7 +1,7 @@
 """The log of what was tried on a project: every dry run with what was expected of it and what came out.
 
 The dry runs themselves are stored by `workbench.py`; this module reads them as a log and gives the calibration agent its
-memory: a change that brought nothing is not proposed again, and new wording is written with the earlier attempts in view."""
+memory: a wording that brought nothing is not proposed again, and new wording is written with the earlier attempts in view."""
 
 from __future__ import annotations
 
@@ -22,7 +22,8 @@ VERDICTS = {"better": "better", "maybe_chance": "could be chance", "no_better": 
 
 
 class Try(BaseModel):
-    """One dry run. `gain` is null while it runs, when it failed, and when no value of its companies was checked."""
+    """One dry run. `gain` is null while it runs, when it failed, when no value of its companies was checked, and when it only
+    changes the review rules."""
 
     workbench_id: str
     started_at: str
@@ -34,6 +35,7 @@ class Try(BaseModel):
     change: dict[str, Any] = Field(description="The workbench variant; empty for a dry run older than the log.")
     companies: int
     gain: Gain | None
+    review_only: bool = Field(description="It changes nothing but the review rules, so it cannot read more or fewer values right.")
     adopted_at: str | None
     adopted_by: str | None
 
@@ -52,7 +54,7 @@ def log(project_id: str, settings: Settings, run_store: RunStore) -> list[Try]:
         out.append(Try(
             workbench_id=doc["workbench_id"], started_at=doc["started_at"], started_by=doc["started_by"], status=status, kind=proposal.get("kind"),
             field_id=proposal.get("field_id"), expected=proposal.get("sentence"), change=doc.get("change") or {}, companies=len(doc["companies"]),
-            gain=doc.get("gain"), adopted_at=doc.get("adopted_at"), adopted_by=doc.get("adopted_by")))
+            gain=doc.get("gain"), review_only=workbench.review_only(doc), adopted_at=doc.get("adopted_at"), adopted_by=doc.get("adopted_by")))
     return out[::-1]
 
 
@@ -79,12 +81,12 @@ def _same(change: dict[str, Any]) -> str:
 
 def with_memory(ideas: list[Idea], tries: list[Try]) -> list[Idea]:
     """The ideas without those whose very change was measured and brought nothing; one that sets anew what an earlier try
-    set says how that try ended."""
+    set says how that try ended. A tool recommendation stays: it rests on the measurement, and as accurate but cheaper is a reason."""
     measured = [t for t in tries if t.gain]
     useless = {_same(t.change) for t in measured if t.gain and t.gain.verdict in ("no_better", "worse")}
     out = []
     for idea in ideas:
-        if _same(idea.change) in useless:
+        if idea.kind != "tools" and _same(idea.change) in useless:
             continue
         before = next((t for t in measured if _targets(t.change) & _targets(idea.change)), None)
         told = [f"Tried on {datetime.fromisoformat(before.started_at):%d %b %Y}: {_outcome(before)}"] if before else []

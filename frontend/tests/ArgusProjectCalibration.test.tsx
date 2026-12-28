@@ -275,7 +275,7 @@ describe("the project's checked values", () => {
 });
 
 describe("the memory of the calibration", () => {
-  const TRY: Try = { workbench_id: "wb_9", started_at: "2026-12-26T10:00:00Z", started_by: "u1", status: "done", kind: "instruction", field_id: "esg__f1", expected: "Rows were left out.", change: { rules: { fields: { esg__f1: { extraction_instructions: "Every row counts." } } } }, companies: 3, gain: GAIN, adopted_at: null, adopted_by: null };
+  const TRY: Try = { workbench_id: "wb_9", started_at: "2026-12-26T10:00:00Z", started_by: "u1", status: "done", kind: "instruction", field_id: "esg__f1", expected: "Rows were left out.", change: { rules: { fields: { esg__f1: { extraction_instructions: "Every row counts." } } } }, companies: 3, gain: GAIN, review_only: false, adopted_at: null, adopted_by: null };
 
   it("lists every try with its result and opens what it changed in the panel", async () => {
     mount(world({ tries: [TRY, { ...TRY, workbench_id: "wb_8", kind: null, field_id: null, expected: null, change: {}, gain: null, status: "failed" }] }));
@@ -285,6 +285,22 @@ describe("the memory of the calibration", () => {
     fireEvent.click(within(table).getByRole("button", { name: "Scope 1: new instruction" }));
     expect(await screen.findByText("Scope 1, instruction: Every row counts.")).toBeTruthy();
     expect(screen.getByText(/in 31\.3 % of cases\. The limit is 2\.5 %, because this is try 2/)).toBeTruthy();
+  });
+
+  it("a try that only changed the review rules says so instead of a verdict", async () => {
+    mount(world({ tries: [{ ...TRY, kind: "always_review", change: ALWAYS.change, gain: null, review_only: true }] }));
+    expect(within(await screen.findByRole("region", { name: "Tries" })).getByRole("row", { name: /always reviewed.*Review rules only/ })).toBeTruthy();
+  });
+
+  it.each([[3, 0, "Adopt candidate"], [0, 3, "Adopt anyway"]])("a dry run of review rules alone says what reaches a person (%i to %i wrong values unseen)", async (now, next, button) => {
+    sessionStorage.setItem("arp.workbench.esg", JSON.stringify({ wid: "wb_1", chosen: ["c1", "c2", "c3"], change: {}, samplePct: "", always: [], draft: null }));
+    const measured = (sure_wrong: number) => ({ run_id: "r", companies: 3, learning: { ...OPENING.result, sure_wrong }, fields: {}, causes: {}, cost_usd: 0, seconds: 0, reused_answers: false });
+    const { A, B } = doneRun.variants;
+    mount(world({ dry: { ...doneRun, gain: null, review_only: true, variants: { A: { ...A, measured: measured(now) }, B: { ...B, measured: measured(next) } } } }), "workbench");
+    expect(await screen.findByRole("heading", { name: "What changes in the review?" })).toBeTruthy();
+    expect(screen.getByText(`Values that go to a person: 1, now 0. Wrong values no person would see: ${next}, now ${now}.`)).toBeTruthy();
+    expect(screen.queryByText("Is it really better?")).toBeNull();
+    expect(screen.getByRole("button", { name: button })).toBeTruthy();
   });
 
   it("keeps the final check closed until a person confirms", async () => {

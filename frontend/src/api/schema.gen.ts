@@ -29210,22 +29210,22 @@ export interface components {
             limit: number;
             /**
              * Lost
-             * @description Values only the present setup has right.
+             * @description Values only the present setup has right, also those of a company the candidate could not read.
              */
             lost: number;
             /**
              * More Sure Wrong
-             * @description How many more wrong values the candidate lets through without a person.
+             * @description How many more wrong values the candidate lets through without a person, after each setup's review rules, in the companies both read.
              */
             more_sure_wrong: number;
             /**
              * Nth
-             * @description The how manieth measured try since a change was last adopted.
+             * @description Which measured try this is since a change was last adopted.
              */
             nth: number;
             /**
              * Values
-             * @description Checked values of the companies both runs read.
+             * @description Checked values of the companies the present setup read; free texts are not judged.
              */
             values: number;
             /**
@@ -30111,7 +30111,8 @@ export interface components {
         };
         /**
          * Try
-         * @description One dry run. `gain` is null while it runs, when it failed, and when no value of its companies was checked.
+         * @description One dry run. `gain` is null while it runs, when it failed, when no value of its companies was checked, and when it only
+         *     changes the review rules.
          */
         Try: {
             /** Adopted At */
@@ -30143,6 +30144,11 @@ export interface components {
              * @description Of the proposal it came from; null for a person's own change.
              */
             kind: string | null;
+            /**
+             * Review Only
+             * @description It changes nothing but the review rules, so it cannot read more or fewer values right.
+             */
+            review_only: boolean;
             /** Started At */
             started_at: string;
             /** Started By */
@@ -30202,8 +30208,14 @@ export interface components {
         };
         /** DryRun */
         DryRun: {
-            /** @description Whether the candidate is better or only lucky; null until done and without a checked value. */
+            /** @description Whether the candidate is better or only lucky; null until done, without a checked value and when `review_only`. */
             gain?: components["schemas"]["Gain"] | null;
+            /**
+             * Review Only
+             * @description The candidate changes nothing but the review rules, so it cannot read more or fewer values right.
+             * @default false
+             */
+            review_only: boolean;
             /**
              * Rows
              * @description Empty until status is done.

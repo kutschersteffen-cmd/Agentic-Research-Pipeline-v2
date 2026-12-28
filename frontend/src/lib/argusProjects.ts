@@ -20,7 +20,7 @@ export interface DryRow {
   reference: { value: unknown; a_matches: boolean; b_matches: boolean } | null;
 }
 interface DryRunVariant { run_id: string; cost_usd: number; counts: { values: number; review: number; failed: number } | null; measured?: Measured | null }
-export interface DryRun { workbench_id: string; status: "running" | "done" | "failed"; variants: { A: DryRunVariant; B: DryRunVariant }; rows: DryRow[]; gain?: Gain | null }
+export interface DryRun { workbench_id: string; status: "running" | "done" | "failed"; variants: { A: DryRunVariant; B: DryRunVariant }; rows: DryRow[]; gain?: Gain | null; review_only?: boolean }
 /** What the candidate changes; a null part keeps the project's own. */
 export type DryRunVariantBody = DryRunRequest["variant"];
 /** What a proposal's `change` carries (the generated type leaves it open): a workbench variant. */

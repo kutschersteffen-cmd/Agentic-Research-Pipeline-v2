@@ -125,6 +125,20 @@ function GainResult({ gain }: { gain: Gain }) {
   );
 }
 
+/** What a candidate does that only changes the review rules: both setups read alike, so only who looks at the values differs. */
+function ReviewResult({ variants: { A, B } }: Pick<DryRun, "variants">) {
+  return (
+    <section aria-labelledby="aprj-wb-gain">
+      <h3 id="aprj-wb-gain" className="aprj-sub">What changes in the review?</h3>
+      <p>{`Values that go to a person: ${B.counts?.review ?? 0}, now ${A.counts?.review ?? 0}.`}{A.measured && B.measured && ` Wrong values no person would see: ${B.measured.learning.sure_wrong}, now ${A.measured.learning.sure_wrong}.`}</p>
+      <p className="muted">Only the review rules change. They do not make ARP read more values right, so there is no verdict on that.</p>
+    </section>
+  );
+}
+
+/** A plain "Adopt" only where nothing speaks against it. */
+const mayAdopt = ({ gain, variants: { A, B } }: DryRun) => (gain ? gain.verdict === "better" : (B.measured?.learning.sure_wrong ?? 0) <= (A.measured?.learning.sure_wrong ?? 0));
+
 /** The candidate of a dry run that starts from a proposal of the calibration analysis, in place of the candidate's own controls. */
 function ProposalCandidate({ proposal, nameOf, projectId }: { proposal: Proposal; nameOf: (fieldId: string) => string; projectId: string }) {
   return (
@@ -317,10 +331,11 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
           <h2 id="aprj-wb-result" className="aprj-sub">Result</h2>
           <VariantFigures variants={dry.data.variants} />
           {dry.data.gain && <GainResult gain={dry.data.gain} />}
+          {dry.data.review_only && <ReviewResult variants={dry.data.variants} />}
           <label className="aprj-only"><input type="checkbox" checked={onlyDiffs} onChange={(e) => setOnlyDiffs(e.target.checked)} /> Only rows that differ</label>
           <DryRunRows rows={dry.data.rows} onlyDiffs={onlyDiffs} />
           <div className="row-actions aprj-save">
-            {canEdit && <button type="button" className="primary-button" disabled={adopt.isPending || adopted || stale} aria-busy={adopt.isPending} onClick={() => adopt.mutate()}>{!dry.data.gain || dry.data.gain.verdict === "better" ? "Adopt candidate" : "Adopt anyway"}</button>}
+            {canEdit && <button type="button" className="primary-button" disabled={adopt.isPending || adopted || stale} aria-busy={adopt.isPending} onClick={() => adopt.mutate()}>{mayAdopt(dry.data) ? "Adopt candidate" : "Adopt anyway"}</button>}
             {stale && !adopted && <span className="muted" role="status">The candidate changed since this dry run. Run it again to adopt it.</span>}
             {adopted && <span className="muted" role="status">Adopted. The project now uses the candidate. <a href={projectHref(id, "setup")}>See Setup</a>.</span>}
             {adopt.isError && <span className="error-text" role="alert">{errorDetail(adopt.error)}</span>}

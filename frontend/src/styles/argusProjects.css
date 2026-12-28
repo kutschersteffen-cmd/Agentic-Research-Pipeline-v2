@@ -308,6 +308,19 @@ h3.aprj-sub { margin-top: 20px; }
   white-space: normal;
 }
 
+/* A person's own instruction can be a long text: two lines of it, so the result stays in view; the panel has it whole. */
+#main .aprj-try-title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  max-width: 44ch;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .ag-pd-main .aprj-dry tr[data-differs="true"] > th[scope="row"] {
   font-weight: 600;
 }

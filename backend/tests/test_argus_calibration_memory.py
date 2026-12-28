@@ -5,10 +5,13 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import text
 
+from arp.config import Settings
 from arp.db.session import transaction
-from arp.domains.argus.projects import store
+from arp.domains.argus.projects import store, workbench
 from arp.domains.argus.projects.gain import chance_of, gain_of
+from arp.domains.argus.projects.model import ReviewRules
 from arp.domains.argus.projects.yardstick import CheckedFact, Finding
+from arp.extraction.reference_cases import add_case
 from arp.runtime import job_handlers
 from tests import test_argus_calibration_checked as checked
 from tests.test_argus_workbench import ROLE
@@ -109,6 +112,119 @@ def test_wording_that_brought_nothing_is_told_to_the_model_and_not_proposed_agai
     model.advice.fields[0].extraction_instructions = "Read all rows of the table."
     [again] = _analyse(env, wording=True)["proposals"]
     assert again["evidence"][-1].endswith("0 more right, 0 fewer, no better")
+
+
+# --- what a verdict must not miss ------------------------------------------------------------------------------------
+
+
+def _finish(env, wid: str, a: dict[str, list[dict]], b: dict[str, list[dict]]) -> None:
+    runs = env.runs(wid)
+    env.finish(runs["A"], a)
+    env.finish(runs["B"], b)
+
+
+def _not_in_the_report(company: str) -> dict:
+    return {**_value(company, 77e6), "right": False}
+
+
+WRONG = _money(77, canonical=77e6)
+
+
+def test_a_candidate_whose_wrong_values_lose_their_review_is_worse(env):
+    ids = env.project("c1", "c2", "c3", fields=MONEY)
+    store.update_project(PROJECT, "u-1", review=ReviewRules(always_review_fields=["f1"]))
+    _save(env, [*(_value(i, v) for i in ids for v in AMOUNTS), *map(_not_in_the_report, ids)])
+    change = {"settings": {"parser": "hybrid"}, "review": {"sample_pct": 0, "always_review_fields": []}}
+    gain = env.get(_dry_run(env, ids, change, [*ROWS[:4], WRONG], [*ROWS, WRONG]))["gain"]
+    assert (gain["verdict"], gain["gained"], gain["more_sure_wrong"]) == ("worse", 12, 3)
+
+
+def test_a_change_of_the_review_rules_alone_gets_no_verdict_and_counts_as_no_try(env):
+    ids = env.project("c1", "c2", "c3", fields=MONEY)
+    store.update_project(PROJECT, "u-1", review=ReviewRules())
+    _save(env, [*(_value(i, v) for i in ids for v in AMOUNTS), *map(_not_in_the_report, ids)])
+    rows = [*ROWS[:2], WRONG]
+    got = env.get(_dry_run(env, ids, {"review": {"sample_pct": 0, "always_review_fields": ["f1"]}}, rows, rows))
+    assert (got["review_only"], got["gain"]) == (True, None)
+    assert [got["variants"][n]["measured"]["learning"]["sure_wrong"] for n in "AB"] == [3, 0]  # the three now reach a person
+    later = env.get(_dry_run(env, ids, {"settings": {"parser": "hybrid"}}, rows, rows))
+    assert (later["review_only"], later["gain"]["nth"]) == (False, 1)
+    assert [t["review_only"] for t in _tries(env)] == [False, True]
+
+
+def test_a_tool_that_is_as_accurate_and_costs_less_is_still_recommended(env):
+    ids = env.project("c1", "c2", "c3", fields=MONEY)
+    store.update_project(PROJECT, "u-1", review=ReviewRules())
+    _save(env, [_value(i, v) for i in ids for v in AMOUNTS])
+    wid = _dry_run(env, ids, {"settings": {"parser": "hybrid"}}, ROWS[:7], ROWS[:7])
+    for name, cost in (("A", 1.0), ("B", 0.3)):
+        manifest = env.store.load_manifest(env.runs(wid)[name])
+        manifest.estimated_cost_usd = cost
+        env.store.save_manifest(manifest)
+    _run(env, {ids[0]: ROWS})
+    assert [p["sentence"] for p in _analyse(env)["proposals"]] == ["Use PDF reader hybrid. It is as accurate and costs less."]
+    assert _tries(env)[0]["gain"]["verdict"] == "no_better"
+
+
+def test_a_reference_value_of_a_company_set_aside_is_not_shown(env):
+    ids = env.project("c1", "c2", "c3", fields=MONEY)
+    _save(env, [_value(ids[0], 1e6), _value(ids[2], 1e6, held_out=True)])
+    for i in (ids[0], ids[2]):
+        add_case(Settings(postgres_dsn=env.dsn), "esg__sch", company_id=i, field_id="f1", value=1.0, period_end=None, note=None)
+    rows = env.get(_dry_run(env, ids, {"settings": {"parser": "hybrid"}}, ROWS[1:2], ROWS[:1]))["rows"]
+    assert {r["company_id"] for r in rows if r["reference"]} == {ids[0]}
+
+
+def test_a_company_the_candidate_could_not_read_is_a_loss(env):
+    ids = env.project("c1", "c2", "c3", fields=MONEY)
+    _save(env, [_value(i, v) for i in ids for v in AMOUNTS])
+    wid = env.start(ids, settings={"parser": "hybrid"})["workbench_id"]
+    _finish(env, wid, {ids[0]: ROWS[:4], ids[1]: ROWS[:4], ids[2]: ROWS}, {i: ROWS for i in ids[:2]})
+    gain = env.get(wid)["gain"]
+    assert (gain["verdict"], gain["gained"], gain["lost"], gain["values"]) == ("no_better", 8, 8, 24)
+
+
+def test_wrong_values_are_compared_in_the_companies_both_setups_read(env):
+    ids = env.project("c1", "c2", "c3", fields=MONEY)
+    store.update_project(PROJECT, "u-1", review=ReviewRules())
+    _save(env, [*(_value(i, v) for i in ids for v in AMOUNTS), _not_in_the_report(ids[2])])
+    wid = env.start(ids, settings={"parser": "hybrid"})["workbench_id"]
+    _finish(env, wid, {i: ROWS[:4] for i in ids[:2]}, {ids[0]: ROWS, ids[1]: ROWS, ids[2]: [*ROWS, WRONG]})
+    gain = env.get(wid)["gain"]
+    assert (gain["verdict"], gain["more_sure_wrong"]) == ("better", 0)
+
+
+def test_dry_runs_that_finish_in_another_order_still_count_one_by_one(env):
+    ids = env.project("c1", "c2", "c3", fields=MONEY)
+    _save(env, [_value(i, v) for i in ids for v in AMOUNTS])
+    started = [env.start(ids, settings={"batch_size": n})["workbench_id"] for n in (4, 5, 6)]
+    for wid in reversed(started):
+        _finish(env, wid, dict.fromkeys(ids, ROWS[:4]), dict.fromkeys(ids, ROWS[:4]))
+        env.get(wid)
+    assert [t["gain"]["nth"] for t in _tries(env)] == [1, 2, 3]  # newest first: the last one finished first
+
+
+def test_tries_count_without_a_saved_checked_value(env):
+    ids = env.project("c1", "c2", "c3", fields=MONEY)
+    for n in (4, 5, 6):
+        _dry_run(env, ids, {"settings": {"batch_size": n}}, ROWS[:4], ROWS)
+    settings, project = Settings(postgres_dsn=env.dsn), store.get_project(PROJECT)
+    schema = env.registry.get(project.schema_ref.schema_id, project.schema_ref.version)
+    facts = [CheckedFact(**_value(i, v)) for i in ids for v in AMOUNTS]  # as the review decisions of a run give them
+    assert [t.gain.nth for t in workbench.tried_tools(project, schema, facts, settings, env.store)] == [1, 2, 3]
+
+
+def test_an_adoption_that_was_cut_short_is_logged_the_next_time(env, monkeypatch):
+    ids = env.project("c1", "c2", "c3", fields=MONEY)
+    wid = _dry_run(env, ids, {"settings": {"parser": "hybrid"}}, ROWS, ROWS)
+    keep = workbench._keep
+    monkeypatch.setattr(workbench, "_keep", lambda *a, **kw: None)  # the project is changed, the log is not
+    url = f"{BASE}/workbench/{wid}/adopt"
+    assert env.client.post(url, json={"variant": "B"}).status_code == 200 and _tries(env)[0]["adopted_by"] is None
+    monkeypatch.setattr(workbench, "_keep", keep)
+    rev = store.get_project(PROJECT).rev
+    assert env.client.post(url, json={"variant": "B"}).status_code == 200
+    assert _tries(env)[0]["adopted_by"] == "u-1" and store.get_project(PROJECT).rev == rev
 
 
 # --- the values set aside --------------------------------------------------------------------------------------------

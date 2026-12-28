@@ -182,9 +182,15 @@ def _seconds(manifest: Any) -> float:
     return max(0.0, (datetime.fromisoformat(manifest.updated_at) - datetime.fromisoformat(manifest.created_at)).total_seconds())
 
 
-def measure(run_id: str, schema: DataPointSchema, facts: list[CheckedFact], run_store: RunStore, settings: Settings) -> tuple[Measured, list[Finding], RunRead]:
-    """(the counts, the errors of the learning values, the run as read)."""
+def measure(
+    run_id: str, schema: DataPointSchema, facts: list[CheckedFact], run_store: RunStore, settings: Settings,
+    rows_of: Callable[[dict], list[dict]] | None = None,
+) -> tuple[Measured, list[Finding], RunRead]:
+    """(the counts, the errors of the learning values, the run as read). `rows_of`: a record's rows as they are to be judged, in
+    place of the stored ones."""
     read = RunRead(run_id, run_store, settings)
+    if rows_of:
+        read.records = {i: {**r, "fields": rows_of(r)} for i, r in read.records.items()}
     learning = [f for f in facts if not f.held_out]
     found = compared(read, schema, learning)
     manifest = run_store.load_manifest(run_id)
