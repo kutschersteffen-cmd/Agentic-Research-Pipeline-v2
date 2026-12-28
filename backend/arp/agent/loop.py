@@ -17,7 +17,7 @@ from typing import Any
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from arp.agent import answer_check, company_answer, sandbox, vote_summary
+from arp.agent import answer_check, company_answer, sandbox, vote_answer, vote_summary
 from arp.agent.explorations import ExplorationStore
 from arp.agent.quant_loop import (
     _DISCLOSURE_REWRITE_SYSTEM,
@@ -196,6 +196,8 @@ def _calls_of(routing: TurnRouting) -> list[ReadCall]:
 
 def _own_words(ask: Ask, read: dict[str, Any]) -> str | None:
     """The sentence ARP writes itself above a table, without a model call."""
+    if read["capability"] == "query_votes":
+        return vote_answer.sentence(ask.question, read["result"])
     return company_answer.sentence(ask.question, read["args"], read["result"]) if read["capability"] == "query_companies" else None
 
 

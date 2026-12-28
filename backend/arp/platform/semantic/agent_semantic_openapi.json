@@ -6472,6 +6472,35 @@
     ],
     "title": "VoteScopeCompany"
    },
+   "VoteSubject": {
+    "properties": {
+     "company": {
+      "type": "string",
+      "title": "Company"
+     },
+     "subject": {
+      "type": "string",
+      "title": "Subject"
+     },
+     "items": {
+      "type": "integer",
+      "title": "Items"
+     },
+     "against_management": {
+      "type": "integer",
+      "title": "Against Management"
+     }
+    },
+    "type": "object",
+    "required": [
+     "company",
+     "subject",
+     "items",
+     "against_management"
+    ],
+    "title": "VoteSubject",
+    "description": "The items of one subject at one company."
+   },
    "VoteSummary": {
     "properties": {
      "total_items": {
@@ -6572,6 +6601,41 @@
       "type": "array",
       "title": "Notable",
       "default": []
+     },
+     "by_subject": {
+      "items": {
+       "$ref": "#/components/schemas/VoteSubject"
+      },
+      "type": "array",
+      "title": "By Subject",
+      "default": []
+     },
+     "first_meeting": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Meeting"
+     },
+     "last_meeting": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Meeting"
+     },
+     "not_governance_count": {
+      "type": "integer",
+      "title": "Not Governance Count",
+      "default": 0
      }
     },
     "type": "object",

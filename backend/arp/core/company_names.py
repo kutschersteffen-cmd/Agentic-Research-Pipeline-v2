@@ -94,6 +94,13 @@ def fit(typed: str, name: str) -> NameFit:
     return NameFit.LETTERS
 
 
+def best_fits(typed: str, names: dict[str, str]) -> list[str]:
+    """The keys of the names `typed` fits best. "Siemens" fits SIEMENS LTD and SIEMENS N AG alike: both are the bare name."""
+    fits = {key: NameFit.LEGAL_NAME if (f := fit(typed, name)) == NameFit.REGISTERED_SHARE else f for key, name in names.items()}
+    best = min(fits.values(), default=None)
+    return [key for key, f in fits.items() if f == best and not other_legal_form(typed, names[key])]
+
+
 # First words of company names that a sentence also uses without meaning the company.
 _ORDINARY = frozenset(
     ["the", "united", "target", "general", "first", "national", "american", "european", "global", "international", "world", "new", "best", "block", "gap",

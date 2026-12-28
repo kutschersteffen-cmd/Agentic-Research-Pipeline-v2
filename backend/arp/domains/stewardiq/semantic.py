@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, Literal
@@ -13,6 +14,7 @@ from typing import Any, Literal
 from sqlalchemy import Numeric, cast, func, select, text
 from sqlalchemy.dialects.postgresql import REGCONFIG
 
+from arp.core.company_names import NameFit, best_fits, fit
 from arp.db.index_state import current_parser
 from arp.db.models import RfpLibraryEntry
 from arp.db.postgres_models import (
@@ -39,6 +41,7 @@ from arp.db.session import transaction
 from arp.domains.data_hub.public import stw_company_uuid
 from arp.domains.stewardiq.reporting.layer_a import VIEWS, _cell, complete_from_rule, is_held
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
+from arp.domains.stewardiq.vote_labels import is_governance_proposal, vote_subject
 from arp.stewardship.npx_load import SOURCE as FILING_SOURCE
 
 OPEN_ENGAGEMENT = ("open", "stalled")
@@ -228,7 +231,7 @@ class PostgresStewardshipSource:
         """Historical proxy votes with rationales, policy overrides, engagement links, and summary-first stats.
         House votes win over the public fund filing: when a matched meeting has house votes, the filing's meetings are left out.
         `name_scopes` is one `(typed name, company UUIDs it resolves to)` per name; a meeting is in scope when its company
-        is one of those or its issuer name holds the name as whole words, and the scope is the union with `company_uuids`."""
+        is one of those or its issuer goes by the name (`_named_issuers`), and the scope is the union with `company_uuids`."""
         dt_from, dt_to = _parse_date_bound(date_from), _parse_date_bound(date_to, end_of_day=True)
         with transaction(self.dsn) as s:
             keys, names = self._bridge(s)
@@ -242,8 +245,10 @@ class PostgresStewardshipSource:
                 mq = mq.where(VoteMeetingModel.meeting_date <= dt_to)
             by_name: dict[str, list[VoteMeetingModel]] = {q: [] for q, _ in name_scopes or []}
             meetings: dict[str, VoteMeetingModel] = {}
-            for m in s.scalars(mq.order_by(VoteMeetingModel.meeting_date.desc())):
-                named = [q for q, ids in name_scopes or [] if _meeting_named(m, q, ids)]
+            stored = s.scalars(mq.order_by(VoteMeetingModel.meeting_date.desc())).all()
+            issuers = {q: _named_issuers(stored, q, ids) for q, ids in name_scopes or []}
+            for m in stored:
+                named = [q for q, ids in name_scopes or [] if str(m.company_uuid) in ids or m.issuer_name in issuers[q]]
                 for q in named:
                     by_name[q].append(m)
                 if named or (wanted_uuids is None and name_scopes is None) or (
@@ -290,7 +295,11 @@ class PostgresStewardshipSource:
                 items, meetings, decisions, recs, links, keys, names,
                 category=category, against_management_only=against_management_only, overrides_only=overrides_only,
             )
-        summary = _summarize_votes(matched)
+            left_out = 0
+            if _is_governance(category):
+                about = [r for r in matched if not _other_matter(r, meetings[r["meeting_id"]].source)]
+                matched, left_out = about, len(matched) - len(about)
+        summary = {**_summarize_votes(matched), "not_governance_count": left_out}
         return {
             "summary": summary,
             "total_matching": len(matched),
@@ -481,11 +490,12 @@ def _empty_votes_result() -> dict[str, Any]:
     }
 
 
-def _meeting_named(m: VoteMeetingModel, name: str, company_uuids: list[str]) -> bool:
-    """The meeting's company is one of the name's registry companies, or its issuer name holds the name as whole words."""
-    if m.company_uuid is not None and str(m.company_uuid) in company_uuids:
-        return True
-    return bool(m.issuer_name and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", m.issuer_name, re.IGNORECASE))
+def _named_issuers(meetings: Sequence[VoteMeetingModel], name: str, company_uuids: list[str]) -> set[str]:
+    """The issuer names that hold the typed name as whole words and fit it best. When the registry knows the name, only
+    the bare name counts: "Apple Hospitality REIT" is another company."""
+    word = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
+    held = {m.issuer_name: m.issuer_name for m in meetings if m.issuer_name and word.search(m.issuer_name)}
+    return {i for i in best_fits(name, held) if not company_uuids or fit(name, i) <= NameFit.REGISTERED_SHARE}
 
 
 def _name_scope(name: str, meetings: list[VoteMeetingModel], names: dict[str, str | None]) -> dict[str, Any]:
@@ -512,7 +522,16 @@ def _category_parts(category: str | None) -> tuple[str, ...]:
     """What an item's N-PX category must hold one of; empty for no filter."""
     if not category:
         return ()
-    return tuple(c.casefold() for c in (_GOVERNANCE_CATEGORIES if category.strip().casefold() == "governance" else (category,)))
+    return tuple(c.casefold() for c in (_GOVERNANCE_CATEGORIES if _is_governance(category) else (category,)))
+
+
+def _is_governance(category: str | None) -> bool:
+    return (category or "").strip().casefold() == "governance"
+
+
+def _other_matter(row: dict[str, Any], source: str | None) -> bool:
+    """A shareholder proposal of our own votes that only the loader's catch-all category files under shareholder rights."""
+    return source == HOUSE_SOURCE and row["proponent"] == "shareholder" and not is_governance_proposal(row["description"] or "")
 
 
 def _assemble_vote_rows(
@@ -590,7 +609,23 @@ def _summarize_votes(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "linked_to_engagement_count": sum(1 for r in rows if r.get("linked_objectives")),
         "by_company": dict(by_company.most_common(25)),
         "by_category": dict(by_category.most_common(25)),
+        "by_subject": _by_subject(rows) if len(by_company) <= SUBJECT_COMPANIES else [],
+        "first_meeting": min((r["meeting_date"][:10] for r in rows if r.get("meeting_date")), default=None),
+        "last_meeting": max((r["meeting_date"][:10] for r in rows if r.get("meeting_date")), default=None),
     }
+
+
+SUBJECT_COMPANIES = 10
+
+
+def _by_subject(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    tally: defaultdict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
+    for r in rows:
+        key = r.get("issuer_name") or r.get("company_id") or "unknown", vote_subject(r.get("description"), r.get("categories") or [], r.get("proponent"))
+        tally[key][0] += 1
+        tally[key][1] += bool(r.get("against_management"))
+    return [{"company": c, "subject": s, "items": n, "against_management": a}
+            for (c, s), (n, a) in sorted(tally.items(), key=lambda e: (e[0][0], -e[1][0]))]
 
 
 def _load_rfp_library_entries(s, query: str | None, limit: int) -> list[dict[str, Any]]:

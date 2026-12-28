@@ -118,12 +118,62 @@ def test_votes_by_name_whole_words_union_and_scope(client, pg):
     assert (body["summary"]["total_items"], body["summary"]["meetings_count"]) == (3, 2)
     assert body["scope"]["companies"] == [{"query": "Microsoft", "matched_issuers": ["MICROSOFT CORPORATION"], "meetings": 2}]
     assert _votes(client, companies=["Contoso"])["summary"]["meetings_count"] == 1
-    assert _votes(client, companies=["Apple"])["scope"]["companies"][0]["matched_issuers"] == ["Apple Hospitality REIT", "Apple Inc."]
+    assert _votes(client, companies=["Apple"])["scope"]["companies"][0]["matched_issuers"] == ["Apple Inc."]
     both = _votes(client, companies=["Microsoft"], company_ids=[str(apple.id)])
     assert (both["summary"]["total_items"], both["summary"]["meetings_count"]) == (5, 3)
     none = _votes(client, companies=["Zzyzx"])
     assert none["summary"]["total_items"] == 0 and none["provenance"]["warnings"] == ['No votes found for "Zzyzx".']
     assert client.post("/api/semantic/query/votes", json={"companies": [f"n{i}" for i in range(11)]}).status_code == 422
+
+
+def test_a_name_means_the_company_it_fits_best(client, pg):
+    with transaction(pg) as s:
+        apple = _company(s, "Apple Inc.")
+        reit = _company(s, "Apple Hospitality REIT, Inc.")
+        alphabet = _company(s, "ALPHABET INC-CL A", isin="US02079K3059")
+        for issuer, company in (("APPLE INC.", apple), ("Apple Hospitality REIT, Inc.", reit), ("Alphabet Inc.", alphabet),
+                                ("Exxon Mobil Corporation", _company(s, "EXXONMOBIL CORP")), ("Siemens AG", None), ("Siemens Energy AG", None)):
+            _item(s, _meeting(s, issuer, company=company))
+    for typed, issuer in (("Apple", "APPLE INC."), ("Apple Hospitality", "Apple Hospitality REIT, Inc."), ("Google", "Alphabet Inc."),
+                          ("Exxon", "Exxon Mobil Corporation"), ("Siemens", "Siemens AG")):
+        assert _votes(client, companies=[typed])["scope"]["companies"][0]["matched_issuers"] == [issuer], typed
+
+
+def test_governance_leaves_out_our_proposals_on_other_matters(client, pg):
+    rights = ("SHAREHOLDER RIGHTS AND DEFENSES",)
+    with transaction(pg) as s:
+        house, filing = _meeting(s, "Meta Platforms, Inc.", source="vds"), _meeting(s, "Other Corp", source="npx_urth_demo")
+        for desc in ("Report on Use of Artificial Intelligence", "Report on Child Safety and Harm Reduction", "Require Independent Board Chair",
+                     "Approve Recapitalization Plan for all Stock to Have One-vote per Share"):
+            _item(s, house, cats=rights, proponent="shareholder", desc=desc, votes=(("for", True),))
+        _item(s, house, cats=("CORPORATE GOVERNANCE",), desc="Ratify Ernst & Young LLP as Auditors", votes=(("against", True),))
+        _item(s, filing, cats=rights, proponent="shareholder", desc="Report on Use of Artificial Intelligence")
+    summary = _votes(client, companies=["Meta"], category="governance")["summary"]
+    assert (summary["total_items"], summary["not_governance_count"]) == (3, 2)
+    assert summary["by_subject"] == [
+        {"company": "Meta Platforms, Inc.", "subject": "shareholder_proposals", "items": 2, "against_management": 2},
+        {"company": "Meta Platforms, Inc.", "subject": "auditor", "items": 1, "against_management": 1}]
+    assert _votes(client, companies=["Meta"])["summary"]["total_items"] == 5  # without the word governance nothing is left out
+    filed = _votes(client, companies=["Other"], category="governance")["summary"]
+    assert (filed["total_items"], filed["not_governance_count"]) == (1, 0)  # the filing's categories are the filer's own
+
+
+def test_the_answer_is_written_without_a_model(client, pg):
+    from arp.agent.vote_answer import sentence
+
+    with transaction(pg) as s:
+        meeting = _meeting(s, "Apple Inc.", "2025-02-25", source="vds")
+        _item(s, meeting, cats=("DIRECTOR ELECTIONS",), desc="Elect Director Tim Cook", votes=(("against", True),))
+        _item(s, meeting, cats=("DIRECTOR ELECTIONS",), desc="Elect Director Wanda Austin")
+        _item(s, meeting, cats=("SHAREHOLDER RIGHTS AND DEFENSES",), proponent="shareholder", desc="Report on Use of Artificial Intelligence")
+    found = _votes(client, companies=["Apple", "Zzyzx"], category="governance")
+    assert sentence("Wie haben wir bei Apple zu Governance abgestimmt?", found) == (
+        "**1 von 2 Stimmen zu Governance gingen gegen die Empfehlung des Managements (50,0 %)** (Hauptversammlungen: 1, 2025-02-25)."
+        "\n\n- **Apple Inc.**: 1 von 2 gegen das Management (Wahl der Direktoren 1 von 2)"
+        "\n\nKeine Stimmen gefunden für: Zzyzx."
+        "\n\nNicht mitgezählt: 1 Aktionärsantrag zu einem anderen Thema, etwa KI-Berichte oder Kinderschutz.")
+    assert sentence("How did we vote at Apple?", found).startswith("**1 of 2 votes on Governance went against management's recommendation (50.0%)**")
+    assert sentence("How did we vote?", _votes(client, companies=["Zzyzx"])) is None
 
 
 def test_governance_covers_every_governance_category(client, pg):

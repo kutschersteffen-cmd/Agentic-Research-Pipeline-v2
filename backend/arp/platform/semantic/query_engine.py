@@ -19,6 +19,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from arp.core.auth import Principal
+from arp.core.company_names import NameFit, alias_isin, best_fits, fit
 from arp.core.gics import sector_name
 from arp.core.regions import country_name
 from arp.platform.semantic import registry
@@ -289,6 +290,15 @@ class VoteScope(BaseModel):
     category: str | None = None
 
 
+class VoteSubject(BaseModel):
+    """The items of one subject at one company."""
+
+    company: str
+    subject: str  # elections | auditor | pay | capital | shareholder_proposals | other
+    items: int
+    against_management: int
+
+
 class VoteSummary(BaseModel):
     total_items: int = 0
     meetings_count: int = 0
@@ -306,6 +316,10 @@ class VoteSummary(BaseModel):
     against_management_by_company: dict[str, int] = {}
     against_management_by_category: dict[str, int] = {}
     notable: list[NotableVote] = []
+    by_subject: list[VoteSubject] = []  # when at most 10 companies are in scope
+    first_meeting: str | None = None
+    last_meeting: str | None = None
+    not_governance_count: int = 0  # category `governance`: shareholder proposals on other matters, left out
 
 
 class VoteRow(BaseModel):
@@ -1098,17 +1112,15 @@ def query_stewardship(req: QueryStewardshipRequest, principal: Principal) -> Que
     return QueryStewardshipResponse(rows=out, portfolio_coverage=coverage, provenance=envelope)
 
 
-def _whole_words(text: str, name: str) -> bool:
-    return bool(re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text, re.IGNORECASE))
-
-
 def _name_scopes(names: list[str]) -> list[tuple[str, list[str]]]:
-    """Each typed name with the registry companies it names: candidates of `resolve_entities` whose own name holds the typed
-    name as whole words (a fuzzy hit such as `Pineapple Corp` for "Apple" is dropped)."""
+    """Each typed name with the registry companies it names: of the candidates whose own name holds the typed name, those it
+    fits best: "Apple" is Apple Inc., not Apple Hospitality REIT, and never `Pineapple Corp`."""
     out: list[tuple[str, list[str]]] = []
     for name in dict.fromkeys(n.strip() for n in names if n.strip()):
-        found = resolve_entities(ResolveEntitiesRequest(query=name, kind="company", limit=50))
-        out.append((name, [c.company_uuid for c in found.candidates if c.company_uuid and _whole_words(c.name, name)]))
+        alias = alias_isin(name)  # "Google" stands in no registry name
+        found = resolve_entities(ResolveEntitiesRequest(query=f"ISIN:{alias}" if alias else name, kind="company", limit=50))
+        named = {c.company_uuid: c.name for c in found.candidates if c.company_uuid and (alias or fit(name, c.name) < NameFit.LETTERS)}
+        out.append((name, list(named) if alias else best_fits(name, named)))
     return out
 
 

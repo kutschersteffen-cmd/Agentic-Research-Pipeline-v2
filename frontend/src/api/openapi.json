@@ -62153,6 +62153,35 @@
     "title": "VoteScopeCompany",
     "type": "object"
    },
+   "VoteSubject": {
+    "description": "The items of one subject at one company.",
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "integer"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company",
+     "subject",
+     "items",
+     "against_management"
+    ],
+    "title": "VoteSubject",
+    "type": "object"
+   },
    "VoteSummary": {
     "properties": {
      "abstain_count": {
@@ -62207,6 +62236,14 @@
       "title": "By Company",
       "type": "object"
      },
+     "by_subject": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/VoteSubject"
+      },
+      "title": "By Subject",
+      "type": "array"
+     },
      "by_year": {
       "additionalProperties": {
        "additionalProperties": true,
@@ -62216,10 +62253,32 @@
       "title": "By Year",
       "type": "object"
      },
+     "first_meeting": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Meeting"
+     },
      "for_count": {
       "default": 0,
       "title": "For Count",
       "type": "integer"
+     },
+     "last_meeting": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Meeting"
      },
      "linked_to_engagement_count": {
       "default": 0,
@@ -62229,6 +62288,11 @@
      "meetings_count": {
       "default": 0,
       "title": "Meetings Count",
+      "type": "integer"
+     },
+     "not_governance_count": {
+      "default": 0,
+      "title": "Not Governance Count",
       "type": "integer"
      },
      "notable": {

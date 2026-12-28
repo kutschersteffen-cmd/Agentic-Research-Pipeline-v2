@@ -37022,6 +37022,20 @@ export interface components {
             /** Query */
             query: string;
         };
+        /**
+         * VoteSubject
+         * @description The items of one subject at one company.
+         */
+        VoteSubject: {
+            /** Against Management */
+            against_management: number;
+            /** Company */
+            company: string;
+            /** Items */
+            items: number;
+            /** Subject */
+            subject: string;
+        };
         /** VoteSummary */
         VoteSummary: {
             /**
@@ -37073,6 +37087,11 @@ export interface components {
                 [key: string]: number;
             };
             /**
+             * By Subject
+             * @default []
+             */
+            by_subject: components["schemas"]["VoteSubject"][];
+            /**
              * By Year
              * @default {}
              */
@@ -37081,11 +37100,15 @@ export interface components {
                     [key: string]: unknown;
                 };
             };
+            /** First Meeting */
+            first_meeting?: string | null;
             /**
              * For Count
              * @default 0
              */
             for_count: number;
+            /** Last Meeting */
+            last_meeting?: string | null;
             /**
              * Linked To Engagement Count
              * @default 0
@@ -37096,6 +37119,11 @@ export interface components {
              * @default 0
              */
             meetings_count: number;
+            /**
+             * Not Governance Count
+             * @default 0
+             */
+            not_governance_count: number;
             /**
              * Notable
              * @default []
