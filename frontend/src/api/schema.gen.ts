@@ -39479,6 +39479,8 @@ export interface components {
             overrides_only: boolean;
             /** Portfolio Id */
             portfolio_id?: string | null;
+            /** Reason */
+            reason?: ("independence" | "overboarding" | "attendance" | "gender_diversity" | "voting_rights") | null;
             /**
              * Summary Only
              * @default false
@@ -39741,6 +39743,45 @@ export interface components {
                 [key: string]: components["schemas"]["RelationResult"];
             };
         };
+        /** VoteReasonCompany */
+        VoteReasonCompany: {
+            /** Candidates */
+            candidates: {
+                [key: string]: string[];
+            };
+            /** Company */
+            company: string;
+            /** Items */
+            items: number;
+            /** Parts */
+            parts: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * VoteReasonSummary
+         * @description How often the asked reason was given, among the votes against management on the same kind of item.
+         */
+        VoteReasonSummary: {
+            /** Against Management */
+            against_management: number;
+            /**
+             * Companies
+             * @default []
+             */
+            companies: components["schemas"]["VoteReasonCompany"][];
+            /** Items */
+            items: number;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "independence" | "overboarding" | "attendance" | "gender_diversity" | "voting_rights";
+            /** Subjects */
+            subjects: string[];
+            /** Without Published Reason */
+            without_published_reason: number;
+        };
         /** VoteRow */
         VoteRow: {
             /**
@@ -39937,6 +39978,7 @@ export interface components {
              * @default 0
              */
             override_count: number;
+            reason?: components["schemas"]["VoteReasonSummary"] | null;
             /**
              * Total Items
              * @default 0

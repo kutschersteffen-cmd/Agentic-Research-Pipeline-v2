@@ -66,6 +66,11 @@ def _item(s, meeting, cats=("COMPENSATION",), proponent="issuer", votes=(("for",
     return iid
 
 
+def _reason(s, item, text):
+    s.flush()
+    s.get(VoteDecisionModel, f"vote_{item}_0").rationale = text
+
+
 def _votes(client, **body):
     res = client.post("/api/semantic/query/votes", json=body)
     assert res.status_code == 200, res.text
@@ -174,6 +179,32 @@ def test_the_answer_is_written_without_a_model(client, pg):
         "\n\nNicht mitgezählt: 1 Aktionärsantrag zu einem anderen Thema, etwa KI-Berichte oder Kinderschutz.")
     assert sentence("How did we vote at Apple?", found).startswith("**1 of 2 votes on Governance went against management's recommendation (50.0%)**")
     assert sentence("How did we vote?", _votes(client, companies=["Zzyzx"])) is None
+
+
+def test_the_reason_of_our_votes_is_counted_and_told(client, pg):
+    from arp.agent.vote_answer import sentence
+
+    far = "Against - 1.1.9. Overboarded. " + "x" * 400 + "\n\n"  # the row shows the first 400 characters, the count reads all
+    with transaction(pg) as s:
+        meeting = _meeting(s, "Apple Inc.", "2025-02-25", source="vds")
+        for name, vote, reason in (("Art Levinson", "against", far + "1.1.12. A non-independent member on the Audit Committee."),
+                                   ("Alex Gorsky as Director", "against", "Against - 1.1.11.a. The board is not sufficiently independent."),
+                                   ("Ron Sugar", "against", "Against - 1.1.9. Overboarded."), ("Sue Wagner", "against", None),
+                                   ("Tim Cook", "for", "For - 1.1.11.a. Considered.")):
+            item = _item(s, meeting, cats=("DIRECTOR ELECTIONS",), desc=f"Elect Director {name}", votes=((vote, vote == "against"),))
+            _reason(s, item, reason)
+    found = _votes(client, companies=["Apple"], reason="independence")
+    assert [r["description"] for r in found["rows"]] == ["Elect Director Art Levinson", "Elect Director Alex Gorsky as Director"]
+    assert found["summary"]["reason"] == {
+        "reason": "independence", "subjects": ["elections"], "items": 2, "against_management": 4, "without_published_reason": 1,
+        "companies": [{"company": "Apple Inc.", "items": 2, "parts": {"board": 1, "committees": 1},
+                       "candidates": {"2025-02-25": ["Alex Gorsky", "Art Levinson"]}}]}
+    assert sentence("Wie haben wir bei Apple zur Unabhängigkeit der Boards abgestimmt?", found) == (
+        "**2 von 3 begründeten Stimmen gegen das Management nennen mangelnde Unabhängigkeit als Grund** (Thema: Wahl der Direktoren)."
+        " Ohne gespeicherten Grund: 1 weitere.\n\n- **Apple Inc.**: 2 (Board 1, Ausschüsse 1). 2025-02-25: Alex Gorsky, Art Levinson")
+    none = _votes(client, companies=["Apple"], reason="attendance")
+    assert sentence("How did we vote at Apple on attendance?", none).startswith("**0 of 3 votes against management with a stored reason name meeting attendance**")
+    assert _votes(client, companies=["Apple"])["summary"]["reason"] is None
 
 
 def test_governance_covers_every_governance_category(client, pg):

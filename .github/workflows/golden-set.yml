@@ -134,7 +134,7 @@ jobs:
           python "$GITHUB_WORKSPACE/.demo-data/reassemble.py"
           psql postgresql://arp:arp@localhost:5432/arp_ask -qc "create extension if not exists vector"
           python scripts/demo_pack.py import "$GITHUB_WORKSPACE/.demo-data/arpv2-demo-pack.tar.gz"
-          arp agent ask-golden --cases tests/golden/ask_known.jsonl --min-pass 7 --budgets | tee -a "$GITHUB_STEP_SUMMARY"
+          arp agent ask-golden --cases tests/golden/ask_known.jsonl --min-pass 8 --budgets | tee -a "$GITHUB_STEP_SUMMARY"
 
   golden-set:
     name: Golden set (real model)

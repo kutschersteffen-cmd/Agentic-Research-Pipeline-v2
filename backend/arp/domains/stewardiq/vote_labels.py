@@ -169,6 +169,23 @@ def _known(section: str) -> dict[str, str] | None:
     return None
 
 
+# Why a vote on a director went against management, by the sections a published reason names. Only sections whose words always say
+# the same are listed: a bare 1.1.11 is about cross-shareholdings, 1.1.11.b about women on the board.
+_REASONS = {
+    "independence": {"board": ("1.1.11.a", "1.1.18", "1.2.15", "1.2.17"), "committees": ("1.1.12", "1.1.15"), "chair_and_ceo": ("1.1.7",)},
+    "overboarding": {"overboarding": ("1.1.9", "1.1.24")},
+    "attendance": {"attendance": ("1.1.16", "1.1.25", "1.1.26", "1.2.16")},
+    "gender_diversity": {"gender_diversity": ("1.1.11.b",)},
+    "voting_rights": {"voting_rights": ("1.1.1.g",)},
+}
+
+
+def reason_parts(reason: str, published: str | None) -> list[str]:
+    """The parts of `reason` that a published reason names, empty when it is about something else."""
+    sections = {section for section, _ in _SECTION_RE.findall(published or "")}
+    return [part for part, named in _REASONS[reason].items() if not sections.isdisjoint(named)]
+
+
 def recorded_guidelines(reason: str | None) -> tuple[Guideline, ...]:
     """The guidelines a published reason names, in its order, each once; `section` is the number as published."""
     found: dict[str, Guideline] = {}

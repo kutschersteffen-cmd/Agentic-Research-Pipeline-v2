@@ -249,6 +249,9 @@ class QueryStewardshipResponse(BaseModel):
     provenance: ProvenanceEnvelope
 
 
+VoteReason = Literal["independence", "overboarding", "attendance", "gender_diversity", "voting_rights"]
+
+
 class QueryVotesRequest(BaseModel):
     company_ids: list[str] | None = None
     companies: list[str] = Field(default_factory=list, max_length=10)  # company names as typed
@@ -257,6 +260,7 @@ class QueryVotesRequest(BaseModel):
     date_from: str | None = None
     date_to: str | None = None
     category: str | None = None
+    reason: VoteReason | None = None  # only the votes against management whose published reason names it
     against_management_only: bool = False
     overrides_only: bool = False
     summary_only: bool = False
@@ -299,6 +303,24 @@ class VoteSubject(BaseModel):
     against_management: int
 
 
+class VoteReasonCompany(BaseModel):
+    company: str
+    items: int
+    parts: dict[str, int]  # independence: board | committees | chair_and_ceo; one vote may name several
+    candidates: dict[str, list[str]]  # meeting day -> who
+
+
+class VoteReasonSummary(BaseModel):
+    """How often the asked reason was given, among the votes against management on the same kind of item."""
+
+    reason: VoteReason
+    subjects: list[str]  # the kinds of item, as `VoteSubject.subject`
+    items: int
+    against_management: int
+    without_published_reason: int
+    companies: list[VoteReasonCompany] = []  # when at most 10 companies are in scope
+
+
 class VoteSummary(BaseModel):
     total_items: int = 0
     meetings_count: int = 0
@@ -319,6 +341,7 @@ class VoteSummary(BaseModel):
     by_subject: list[VoteSubject] = []  # when at most 10 companies are in scope
     first_meeting: str | None = None
     last_meeting: str | None = None
+    reason: VoteReasonSummary | None = None  # when the request names a reason
     not_governance_count: int = 0  # category `governance`: shareholder proposals on other matters, left out
 
 
@@ -1127,7 +1150,7 @@ def _name_scopes(names: list[str]) -> list[tuple[str, list[str]]]:
 def query_votes(req: QueryVotesRequest, principal: Principal) -> QueryVotesResponse:
     uuids, unmapped_refs, _weights = _portfolio_company_scope(req.portfolio_id, req.as_of, req.company_ids, principal)
     scopes = _name_scopes(req.companies)
-    extra = {"name_scopes": scopes} if scopes else {}
+    extra: dict[str, Any] = ({"name_scopes": scopes} if scopes else {}) | ({"reason": req.reason} if req.reason else {})
     data = registry.get("StewardshipSource").votes(
         uuids, date_from=req.date_from, date_to=req.date_to, category=req.category,
         against_management_only=req.against_management_only, overrides_only=req.overrides_only,

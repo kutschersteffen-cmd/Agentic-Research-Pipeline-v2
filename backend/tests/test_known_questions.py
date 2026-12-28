@@ -89,6 +89,8 @@ def votes(*companies, **more):
     ("How did we vote at Apple and Microsoft on say on pay?", votes("Apple", "Microsoft", category="SAY-ON-PAY")),
     ("How did we vote on corporate governance at Apple in 2025?", votes("Apple", category="governance", date_from="2025-01-01", date_to="2025-12-31")),
     ("Unsere Stimmen bei Apple zur Wahl der Direktoren", votes("Apple", category="DIRECTOR ELECTIONS")),
+    ("Wie haben wir bei Apple und Meta zur Unabhängigkeit der Boards abgestimmt?", votes("Apple", "Meta", reason="independence")),
+    ("How did we vote at Apple on board independence?", votes("Apple", reason="independence")),
     ("How did we vote at Siemens?", votes("Siemens")),  # the read covers every Siemens company and names each
 ])
 def test_a_question_about_our_votes_becomes_its_read(question, want):

@@ -41,7 +41,7 @@ from arp.db.session import transaction
 from arp.domains.data_hub.public import stw_company_uuid
 from arp.domains.stewardiq.reporting.layer_a import VIEWS, _cell, complete_from_rule, is_held
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
-from arp.domains.stewardiq.vote_labels import is_governance_proposal, vote_subject
+from arp.domains.stewardiq.vote_labels import is_governance_proposal, reason_parts, vote_subject
 from arp.stewardship.npx_load import SOURCE as FILING_SOURCE
 
 OPEN_ENGAGEMENT = ("open", "stalled")
@@ -227,6 +227,7 @@ class PostgresStewardshipSource:
         self, company_uuids: list[str] | None, *, date_from: str | None = None, date_to: str | None = None,
         category: str | None = None, against_management_only: bool = False, overrides_only: bool = False,
         summary_only: bool = False, limit: int = 200, name_scopes: list[tuple[str, list[str]]] | None = None,
+        reason: str | None = None,
     ) -> dict[str, Any]:
         """Historical proxy votes with rationales, policy overrides, engagement links, and summary-first stats.
         House votes win over the public fund filing: when a matched meeting has house votes, the filing's meetings are left out.
@@ -300,7 +301,11 @@ class PostgresStewardshipSource:
             if _is_governance(category):
                 about = [r for r in matched if not _other_matter(r, meetings[r["meeting_id"]].source)]
                 matched, left_out = about, len(matched) - len(about)
-        summary = {**_summarize_votes(matched), "not_governance_count": left_out}
+            given = None
+            if reason:
+                published = {i: decs[-1].rationale for i, decs in decisions.items()}
+                matched, given = _with_reason(matched, published, reason)
+        summary = {**_summarize_votes(matched), "not_governance_count": left_out, "reason": given}
         return {
             "summary": summary,
             "total_matching": len(matched),
@@ -578,6 +583,36 @@ def _assemble_vote_rows(
     return matched
 
 
+def _with_reason(rows: list[dict[str, Any]], published: dict[str, str | None], reason: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """The votes against management whose published reason names `reason`, and how they compare with the others on such items."""
+    against = [r for r in rows if r["against_management"]]
+    parts = {r["item_id"]: reason_parts(reason, published.get(r["item_id"])) for r in against}
+    found = [r for r in against if parts[r["item_id"]]]
+    subjects = {_subject(r) for r in found} or {"elections"}
+    alike = [r for r in against if _subject(r) in subjects]
+    companies: dict[str, dict[str, Any]] = {}
+    for r in sorted(found, key=lambda r: (r["issuer_name"] or "", r["meeting_date"] or "", r["description"] or "")):
+        name = _company_name(r)
+        c = companies.setdefault(name, {"company": name, "items": 0, "parts": Counter(), "candidates": defaultdict(list)})
+        c["items"] += 1
+        c["parts"].update(parts[r["item_id"]])
+        who = re.sub(r"^(?:Re-?)?elect (?:Director )?(.*?)(?: as .*)?$", r"\1", r["description"] or "", flags=re.IGNORECASE)
+        c["candidates"][(r["meeting_date"] or "")[:10]].append(who)
+    return found, {
+        "reason": reason, "subjects": sorted(subjects), "items": len(found), "against_management": len(alike),
+        "without_published_reason": sum(not published.get(r["item_id"]) for r in alike),
+        "companies": list(companies.values()) if len(companies) <= SUBJECT_COMPANIES else [],
+    }
+
+
+def _company_name(row: dict[str, Any]) -> str:
+    return row.get("issuer_name") or row.get("company_id") or "unknown"
+
+
+def _subject(row: dict[str, Any]) -> str:
+    return vote_subject(row.get("description"), row.get("categories") or [], row.get("proponent"))
+
+
 def _summarize_votes(rows: list[dict[str, Any]]) -> dict[str, Any]:
     vote_counts = Counter((r.get("vote") or "").upper() for r in rows)
     by_company = Counter(r.get("issuer_name") or r.get("company_id") or "unknown" for r in rows)
@@ -625,7 +660,7 @@ SUBJECT_COMPANIES = 10
 def _by_subject(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     tally: defaultdict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
     for r in rows:
-        key = r.get("issuer_name") or r.get("company_id") or "unknown", vote_subject(r.get("description"), r.get("categories") or [], r.get("proponent"))
+        key = _company_name(r), _subject(r)
         tally[key][0] += 1
         tally[key][1] += bool(r.get("against_management"))
     return [{"company": c, "subject": s, "items": n, "against_management": a}

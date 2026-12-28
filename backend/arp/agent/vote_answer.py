@@ -20,6 +20,40 @@ def _pct(value: float, german: bool) -> str:
     return f"{text.replace('.', ',')} %" if german else f"{text}%"
 
 
+_REASONS = {
+    "independence": ("mangelnde Unabhängigkeit", "a lack of independence"), "overboarding": ("zu viele Mandate", "too many mandates"),
+    "attendance": ("die Teilnahme an Sitzungen", "meeting attendance"), "gender_diversity": ("zu wenige Frauen im Board", "too few women on the board"),
+    "voting_rights": ("ungleiche Stimmrechte", "unequal voting rights"),
+}  # fmt: skip
+_PARTS = {"board": ("Board", "board"), "committees": ("Ausschüsse", "committees"), "chair_and_ceo": ("Chair und CEO in einer Person", "combined chair and CEO")}
+NAMES_IN_TEXT = 8  # per meeting; the table below holds all
+
+
+def _names(names: list[str], german: bool) -> str:
+    more = f" {'und' if german else 'and'} {len(names) - NAMES_IN_TEXT} {'weitere' if german else 'more'}" if len(names) > NAMES_IN_TEXT else ""
+    return ", ".join(names[:NAMES_IN_TEXT]) + more
+
+
+def _reason(summary: dict[str, Any], german: bool) -> list[str]:
+    """How often the asked reason was given, and for whom."""
+    given, side = summary["reason"], 0 if german else 1
+    reason, items, unsaid = _REASONS[given["reason"]][side], given["items"], given["without_published_reason"]
+    known = given["against_management"] - unsaid
+    about = ", ".join(_SUBJECTS[s][side] for s in _SUBJECTS if s in given["subjects"])
+    if german:
+        said = f"**{items} von {known} begründeten Stimmen gegen das Management nennen {reason} als Grund** (Thema: {about})."
+        gap = f"Ohne gespeicherten Grund: {unsaid} weitere." if unsaid else ""
+    else:
+        said = f"**{items} of {known} votes against management with a stored reason name {reason}** (subject: {about})."
+        gap = f"Without a stored reason: {unsaid} more." if unsaid else ""
+    lines = []
+    for c in given["companies"]:
+        parts = ", ".join(f"{_PARTS[p][side]} {n}" for p, n in c["parts"].items() if p in _PARTS)
+        who = "; ".join(f"{day}: {_names(names, german)}" for day, names in c["candidates"].items())
+        lines.append(f"- **{c['company']}**: {c['items']}{f' ({parts})' if parts else ''}. {who}")
+    return [f"{said} {gap}".strip(), "\n".join(lines)]
+
+
 def _headline(result: dict[str, Any], german: bool) -> str:
     summary, category = result["summary"], (result.get("scope") or {}).get("category")
     category = _CATEGORIES.get((category or "").strip().casefold(), (category, category))[0 if german else 1]
@@ -70,10 +104,13 @@ def _supported(summary: dict[str, Any], german: bool) -> str | None:
 def sentence(question: str, result: dict[str, Any]) -> str | None:
     """How often the votes went against management, per company and subject; None when no vote was found."""
     summary = result["summary"]
-    if not summary.get("total_items"):
-        return None
     german = language(question) == "German"
-    parts = [_headline(result, german), "\n".join(_companies(summary, german)), _supported(summary, german)]
+    if summary.get("reason") and summary["reason"]["against_management"]:
+        parts = _reason(summary, german)
+    elif not summary.get("total_items"):
+        return None
+    else:
+        parts = [_headline(result, german), "\n".join(_companies(summary, german)), _supported(summary, german)]
     if absent := [c["query"] for c in (result.get("scope") or {}).get("companies") or [] if not c["meetings"]]:
         parts.append(("Keine Stimmen gefunden für: " if german else "No votes found for: ") + ", ".join(absent) + ".")
     if n := summary.get("not_governance_count"):

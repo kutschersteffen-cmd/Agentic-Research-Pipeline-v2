@@ -66337,6 +66337,24 @@
       ],
       "title": "Portfolio Id"
      },
+     "reason": {
+      "anyOf": [
+       {
+        "enum": [
+         "independence",
+         "overboarding",
+         "attendance",
+         "gender_diversity",
+         "voting_rights"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
      "summary_only": {
       "default": false,
       "title": "Summary Only",
@@ -66983,6 +67001,95 @@
     "title": "TraverseRelationsResponse",
     "type": "object"
    },
+   "VoteReasonCompany": {
+    "properties": {
+     "candidates": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Candidates",
+      "type": "object"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "parts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Parts",
+      "type": "object"
+     }
+    },
+    "required": [
+     "company",
+     "items",
+     "parts",
+     "candidates"
+    ],
+    "title": "VoteReasonCompany",
+    "type": "object"
+   },
+   "VoteReasonSummary": {
+    "description": "How often the asked reason was given, among the votes against management on the same kind of item.",
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "integer"
+     },
+     "companies": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/VoteReasonCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "reason": {
+      "enum": [
+       "independence",
+       "overboarding",
+       "attendance",
+       "gender_diversity",
+       "voting_rights"
+      ],
+      "title": "Reason",
+      "type": "string"
+     },
+     "subjects": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Subjects",
+      "type": "array"
+     },
+     "without_published_reason": {
+      "title": "Without Published Reason",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "reason",
+     "subjects",
+     "items",
+     "against_management",
+     "without_published_reason"
+    ],
+    "title": "VoteReasonSummary",
+    "type": "object"
+   },
    "VoteRow": {
     "properties": {
      "against_management": {
@@ -67405,6 +67512,16 @@
       "default": 0,
       "title": "Override Count",
       "type": "integer"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VoteReasonSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "total_items": {
       "default": 0,

@@ -8,6 +8,19 @@ from arp.domains.stewardiq import vote_labels
 from arp.domains.stewardiq.vote_labels import FILING_SOURCE, GUIDELINES, SECTIONS, label
 from arp.domains.stewardiq.vote_names import category_name, country_name, vote_name
 
+
+@pytest.mark.parametrize(("reason", "published", "parts"), [
+    ("independence", "Against - 1.1.11.a. The board is not sufficiently independent.\n\n1.1.12. Nor is the Audit Committee.", ["board", "committees"]),
+    ("independence", "Withhold - 1.1.7. A combined Chair/CEO and no lead independent director.", ["chair_and_ceo"]),
+    ("independence", "Against - 1.1.11. The company holds cross-shareholdings.", []),  # the bare number is about something else
+    ("independence", "Against - 1.1.22. The committee made decisions against shareholders.", []),
+    ("gender_diversity", "Against - 1.1.11.b. The board is not sufficiently gender diverse.", ["gender_diversity"]),
+    ("overboarding", None, []),
+])
+def test_a_published_reason_names_what_was_wrong_with_the_board(reason, published, parts):
+    assert vote_labels.reason_parts(reason, published) == parts
+
+
 ELECTION = ("Elect John Doe as director", ["DIRECTOR ELECTIONS"], "issuer")
 
 

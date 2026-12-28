@@ -66,6 +66,10 @@ _SUBJECTS = {  # the subjects a vote question names, and the category `query_vot
     "governance": r"(?:corporate )?governance", "SAY-ON-PAY": r"say on pay|executive pay|executive compensation|(?:vorstands)?verguetung",
     "DIRECTOR ELECTIONS": r"director elections|(?:the )?election of directors|(?:die |der )?wahl der direktoren|direktorenwahlen",
 }
+_REASONS = {  # the same place in the question, but it asks why
+    "independence": r"(?:board |director )?independence(?: of (?:the )?(?:boards?|directors))?|unabhaengigkeit(?: (?:der|des|von) (?:boards?|direktoren|aufsichtsraete?))?",
+    "overboarding": r"overboarding|too many mandates|(?:zu )?viele mandate", "gender_diversity": r"gender diversity|women on (?:the )?boards?|frauen im (?:board|aufsichtsrat)",
+}
 _BY = {"sector": "sector", "country": "country", "sektor": "sector", "laender": "country"}
 _NO_NAME = {  # words in a company's place that point at something said before, or belong to the figure
     "it", "its", "their", "they", "them", "this", "that", "these", "those", "our", "my", "your", "his", "her", "company", "companies", "firm",
@@ -106,8 +110,8 @@ class _Forms:
             "the": _THE, "year": _YEAR, "most": _MOST, "in_": _IN, "companies_word": _COMPANIES, "n": r"(?:(?P<n>\d{1,3}) )?",
             "metric": f"(?P<metric>{_either(list(self.metrics)) or '(?!)'})", "company": r"(?P<company>\w+(?: \w+)*?)",
             "names": r"(?P<names>\w+(?: \w+)*?)",
-            "subject": r"(?: (?:on|about|regarding|concerning|with regard to|zu|zur|zum|bzgl|bezueglich|hinsichtlich|beim thema|in sachen)"
-                       rf" (?P<subject>{'|'.join(_SUBJECTS.values())})(?: issues| topics| matters| questions| themen| fragen)?)?",
+            "subject": r"(?: (?:on|about|regarding|concerning|with regard to|zu|zur|zum|wegen|bzgl|bezueglich|hinsichtlich|beim thema|in sachen)"
+                       rf" (?P<subject>{'|'.join((*_SUBJECTS.values(), *_REASONS.values()))})(?: issues| topics| matters| questions| themen| fragen)?)?",
             "companies": r"(?P<companies>\w+(?: \w+)*? (?:and|und|vs|versus) \w+(?: \w+)*?)",
             "portfolio": f"(?P<portfolio>{portfolio})", "portfolio_adj": f"(?:(?P<portfolio>{portfolio}) )?",
         }
@@ -187,7 +191,7 @@ def _votes_read(question: str, found: dict[str, str]) -> TurnRouting | None:
             # after "vote at" stands a company, so "meta" means one as much as "Meta" does
             args: dict[str, Any] = {"companies": [_as_typed(n, question) for n in names]}
             if said := found.get("subject"):
-                args["category"] = next(c for c, form in _SUBJECTS.items() if re.fullmatch(form, said))
+                args |= {key: name for key, forms in (("category", _SUBJECTS), ("reason", _REASONS)) for name, form in forms.items() if re.fullmatch(form, said)}
             if year := found.get("year"):
                 args |= {"date_from": f"{year}-01-01", "date_to": f"{year}-12-31"}
             return _read(question, "query_votes", args)
