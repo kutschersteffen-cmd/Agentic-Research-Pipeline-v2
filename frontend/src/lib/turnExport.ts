@@ -34,6 +34,8 @@ function extractKpis(result: unknown): { label: string; value: string }[] {
     .map(([k, v]) => ({ label: prettyKey(k), value: cellStr(v) }));
 }
 
+const sectionName = (key: string): string => key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " ");
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Rows as a person reads them: a group of a holdings read is its name and value, and an id column goes when the rows have a name. */
@@ -47,10 +49,17 @@ export function plainRows(rows: Row[]): Row[] {
   return ids.length === 0 ? rows : rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !ids.includes(k))));
 }
 
+/** One row of the filing reads: the passage of an annual report, or a filing and what it reports. */
+function filingRow(r: Row): Row {
+  const said = typeof r.section === "string" ? { Section: sectionName(r.section), Passage: r.text } : { "What it reports": r.about, Period: r.period ?? null };
+  return { Company: r.company_name, Filing: r.form, Filed: r.filed_at, ...said };
+}
+
 /** A `query_companies` result as its one table: its groups when it was asked for them, else the company, the figures in the order asked, the end of the fiscal year. Its other
  * list describes the columns. Any other result stays as it is. */
 export function companyTable(found: Row): Row {
   const { columns, rows } = found;
+  if (isRowList(rows) && rows.length > 0 && rows.every((r) => "company_name" in r && "form" in r && "filed_at" in r)) return { rows: rows.map(filingRow) };
   if (!isRowList(columns) || !isRowList(rows) || columns.length === 0 || !columns.every((c) => typeof c.key === "string")) return found;
   const keys = columns.map((c) => String(c.key));
   const round = (v: unknown) => (typeof v === "number" ? Number(v.toFixed(Math.abs(v) >= 1000 ? 0 : 2)) : v ?? null);

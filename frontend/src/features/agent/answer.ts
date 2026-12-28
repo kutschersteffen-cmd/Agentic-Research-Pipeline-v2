@@ -208,7 +208,7 @@ const DATA_SOURCE: Record<string, string> = {
   query_votes: "Votes", query_stewardship: "Engagements", query_stewardship_policy: "Stewardship policy", query_stewardship_brief: "Stewardship record",
   query_voice_ledger: "Engagement results", query_themes: "Themes", query_theme_graph: "Theme graph", query_operations: "Runs and reviews",
   query_transition_plan: "Transition plan assessments", aggregate_holdings: "Holdings", query_facts: "Company data", query_companies: "Company data", driver_impact: "Theme drivers",
-  search_sections: "Reports and filings",
+  search_sections: "Reports and filings", read_annual_report: "Annual reports", list_filings: "SEC filings",
 };
 export const dataSourceName = (capability: string): string => DATA_SOURCE[capability] ?? sentence(words(capability));
 
@@ -242,6 +242,12 @@ function dataSource(read: EarlierRead): Source {
   return { key: `${read.capability}:${title}`, title, detail, rows, figure: figureOf(read.capability, read.result) ?? undefined };
 }
 
+/** The passages of an annual report, each with the filing's own words and its page at SEC. */
+const reportPassages = (found: Row): Source[] => rowsOf(found.rows).map((r, i) => ({
+  key: `${String(r.url)}:${i}`, title: `${plainValue(String(r.company_name))}, ${words(String(r.section))}`, detail: `${String(r.form)} of ${longDate(String(r.filed_at))}`,
+  quote: String(r.text), rawUrl: String(r.url),
+}));
+
 const planOf = (result: unknown) => {
   const found = isRow(result) ? result : {};
   return { company: text(found.company), date: text(found.run_date), figures: isRow(found.figures) ? found.figures : {} };
@@ -260,7 +266,7 @@ export function sourcesOf(reads: EarlierRead[], exploration?: Pick<Exploration, 
   const plans = reads.filter((r) => r.capability === PLAN_READ);
   const read = reads.flatMap((r) => {
     if (r.capability === PLAN_READ) return r === plans[0] ? [assessments(plans)] : [];
-    const pages = citedPages(isRow(r.result) ? r.result : {});
+    const pages = r.capability === "read_annual_report" ? reportPassages(isRow(r.result) ? r.result : {}) : citedPages(isRow(r.result) ? r.result : {});
     return pages.length > 0 ? pages : [dataSource(r)];
   });
   const called = (exploration?.tool_calls ?? []).map((c) => ({ key: `call:${c.capability_id}`, title: dataSourceName(c.capability_id), detail: "Stored data" }));
@@ -276,7 +282,7 @@ const STEP_TEXT: Record<string, string> = {
   aggregate_holdings: "Read the holdings", query_facts: "Read the company values", query_companies: "Compared the companies", query_votes: "Read the votes", query_stewardship: "Read the engagements",
   query_stewardship_policy: "Read the stewardship policy", query_stewardship_brief: "Read the stewardship record", query_voice_ledger: "Read the engagement results",
   query_themes: "Read the themes", query_theme_graph: "Read the theme graph", query_operations: "Read the runs and reviews",
-  query_transition_plan: "Read the transition plan assessment", search_sections: "Searched the reports", resolve_entities: "Found the companies",
+  query_transition_plan: "Read the transition plan assessment", search_sections: "Searched the reports", read_annual_report: "Read the annual reports", list_filings: "Read the list of SEC filings", resolve_entities: "Found the companies",
   describe_ontology: "Looked up what ARP stores", search_metrics: "Looked up the metric", ontology_context: "Looked up what ARP stores", driver_impact: "Read the theme drivers",
 };
 const stepText = (capability: string): string => STEP_TEXT[capability] ?? `Read ${words(capability)}`;

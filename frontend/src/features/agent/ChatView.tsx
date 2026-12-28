@@ -190,6 +190,7 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
           if (narrative && compared.length === 1 && Object.keys(compared[0]).length === 3 && states(narrative, Object.values(compared[0])[1])) return null; // one company's one figure: the sentence says it
           if (compared.length > 0) return <CompaniesTable key={i} rows={compared} notes={leftOut(r.result, narrative ?? "")} />;
         }
+        if (narrative && r.capability === "read_annual_report") return null; // the passages stand under Sources, in full
         if (narrative && chart >= 0) return null; // a lookup on the way to the figure: its data is under Sources
         const single = singleValue(r.result);
         if (single) return <p key={i} className="ag-result"><small>{single.label}</small> {single.value}</p>;

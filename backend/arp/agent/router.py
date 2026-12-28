@@ -57,7 +57,8 @@ Companies ranked, filtered or counted by a company figure (largest revenue, high
 make a loss), also within a portfolio, sector or country: query_companies, not query_facts and not code.
 In args, a company, portfolio, theme or metric may be given by its name; ARP resolves names to ids.
 code: new analysis that no capability answers; Python code is written and run for it.
-documents: what a company's reports or filings say (needs a company in the context).
+documents: what a company's reports or filings say (needs a company in the context). For US-listed companies read_annual_report
+answers this from any page, also for several companies at once.
 plan: new data must be produced first (extraction, documents, a universe); a plan is drafted for a person to approve.
 edit: change the open document (only when the context has one).
 act: the person tells ARP to record something about an engagement. capability is commitment (a promise the company made)

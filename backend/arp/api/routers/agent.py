@@ -644,7 +644,7 @@ def _sse(event: str, payload: dict[str, Any]) -> str:
 # what a person reads while a data read runs, where the capability's name does not say it
 _READING = {
     "aggregate_holdings": "holdings", "query_facts": "company values", "query_companies": "company values", "query_operations": "runs and reviews",
-    "query_stewardship": "engagements", "query_voice_ledger": "engagement results", "search_sections": "reports",
+    "query_stewardship": "engagements", "query_voice_ledger": "engagement results", "search_sections": "reports", "read_annual_report": "annual reports", "list_filings": "SEC filings",
     "describe_ontology": "list of stored data", "ontology_context": "list of stored data", "resolve_entities": "company names",
 }
 _STAGES = {"act": "Preparing the change…", "code": "Calculating…", "documents": "Searching the reports…", "plan": "Drafting the plan…"}
