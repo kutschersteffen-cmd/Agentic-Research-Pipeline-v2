@@ -82,6 +82,7 @@ def test_the_figures_match_the_calculation_by_hand_and_can_be_valued(ask):
     (_without("shares"), ["shares: Diluted shares is not stored"]),
     (_without(income_before_tax=-10), ["tax_rate_pct: the company made a loss before tax"]),
     (_without(income_tax=60), ["tax_rate_pct: 75% of income before tax is a one-off, no rate to forecast with"]),
+    (_without(capex=-55), ["capex: Capex is stored as a negative amount"]),
     (_without(operating_income=990), ["other_cost: Operating income and depreciation are more than revenue"]),
 ])  # fmt: skip
 def test_an_unsafe_input_is_named_and_left_out(ask, stored, missing):
@@ -102,6 +103,15 @@ def test_one_year_from_one_source(ask):
     assert ask(_facts(YEAR), old, fiscal_year=2024).figures["revenue"] == 900
     found = ask(_facts(_without("capex")), _facts({"capex": 55, "revenue": 1000}, source="vendor"))
     assert "capex" not in found.figures and found.figures["other_cost"] == 850
+
+
+def test_figures_of_another_year_end_do_not_mix(ask):
+    later = [replace(f, period_end="2025-06-30") if f.field_id.endswith("capex") else f for f in _facts(YEAR)]
+    assert ask(later).missing == ["capex: Capex is not stored"]
+
+
+def test_working_capital_out_of_proportion_is_noted(ask):  # Sempra: a business that is being sold sits in its current assets
+    assert ask(_facts(_without(current_assets=900))).notes == ["Working capital is 59% of revenue; check what it holds before you let it grow with revenue"]
 
 
 def test_amounts_in_two_units_give_nothing_to_value(ask):

@@ -273,6 +273,9 @@ def _debts(rows: dict[str, list[dict]], basis: _Basis, span: _Span, cik: int, fo
     if debt.value is not None and (debt.value < 0 or liabilities and debt.value > liabilities * 1.01):
         debt = debt.model_copy(update={"value": None, "status": "implausible", "note": "More than total liabilities" if debt.value > 0 else "Negative"})
     short = figure("short_term_debt", short_term_debt(basis.taxonomy, value, borrowed if debt.value is not None else Amount(None)), [])
+    current = found["current_liabilities"].value
+    if short.value is not None and current is not None and short.value > current * 1.01:
+        short = short.model_copy(update={"value": None, "status": "implausible", "note": "More than current liabilities"})
     interest = found["interest_expense"]
     owed = debt.value if debt.value is not None else min(largest, liabilities or found["total_assets"].value or largest)
     if owed and interest.value is not None and interest.value < LOWEST_INTEREST * owed:

@@ -148,5 +148,11 @@ def test_ifrs_short_term_debt():
     assert short_term_debt("ifrs-full", tags.get, total_debt("ifrs-full", tags.get)).value == 15
     twice = {"Borrowings": 95, "ShorttermBorrowings": 12, "CurrentPortionOfLongtermBorrowings": 12}  # one line tagged twice
     assert short_term_debt("ifrs-full", twice.get, total_debt("ifrs-full", twice.get)).value == 12
+    loans = {"Borrowings": 1325, "LongtermBorrowings": 31, "CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings": 175}  # Korea Electric Power
+    assert short_term_debt("ifrs-full", loans.get, total_debt("ifrs-full", loans.get)).value == 175
+    above = _found("short_term_debt", {**DEBT, "LiabilitiesCurrent": 9})
+    assert (above.value, above.note) == (None, "More than current liabilities")
+    two = {"LongTermDebtAndCapitalLeaseObligationsCurrent": 543, "LongTermDebtCurrent": 17, "LongTermDebt": 18000}  # CarMax: the larger of the two
+    assert short_term_debt("us-gaap", two.get, total_debt("us-gaap", two.get)).value == 543
     figure = _found("short_term_debt", DEBT)
     assert (figure.value, figure.tag) == (10, "us-gaap:LongTermDebtNoncurrent + LongTermDebtCurrent")

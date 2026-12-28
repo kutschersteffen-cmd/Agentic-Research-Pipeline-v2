@@ -180,12 +180,14 @@ def short_term_debt(taxonomy: str, value: Value, debt: Amount) -> Amount:
     ifrs = taxonomy == "ifrs-full"
     if debt.value is None:
         return Amount(None)
+    if ifrs and (short := value(_IFRS_SHORT_TOTAL)) is not None:
+        return Amount(short, (_IFRS_SHORT_TOTAL,))  # Korea Electric Power tags only its loans as long-term, not its bonds
     if long := _first(value, _IFRS_LONG if ifrs else _LONG):
         short = debt.value - long[1]
         return Amount(short, tuple(dict.fromkeys((*debt.tags, long[0])))) if short >= 0 else Amount(None, note="Long-term debt is more than total debt")
-    if (short := value(total := _IFRS_SHORT_TOTAL if ifrs else _SHORT_TOTAL)) is not None:
-        return Amount(short, (total,))
-    due, borrowed = _first(value, _IFRS_SHORT[1:] if ifrs else _DUE), _first(value, _IFRS_SHORT[:1] if ifrs else _BORROWED_SHORT)
+    if not ifrs and (short := value(_SHORT_TOTAL)) is not None:
+        return Amount(short, (_SHORT_TOTAL,))
+    due, borrowed = _first(value, _IFRS_SHORT[1:]) if ifrs else _due(value), _first(value, _IFRS_SHORT[:1] if ifrs else _BORROWED_SHORT)
     return _sum(due, None if _one_line(due, borrowed) else borrowed) if due else Amount(None)
 
 

@@ -37,9 +37,9 @@ def discount(req: ValueCompanyRequest, effects: Sequence[CashFlowEffect]) -> Dis
 
 
 def _terminal_reinvestment(req: ValueCompanyRequest, effects: Sequence[CashFlowEffect], terminal: YearCashFlow) -> float:
-    """What growth costs for ever, plus permanent effects on capex, which earn no extra income."""
+    """What growth costs for ever, plus permanent effects on capex, which earn no extra income. A loss that grows sets no cash free."""
     return_on_new_capital = req.terminal_return_on_new_capital_pct or terminal.wacc_pct
-    for_growth = terminal.income_after_tax * req.terminal_growth_pct / return_on_new_capital
+    for_growth = max(terminal.income_after_tax, 0) * req.terminal_growth_pct / return_on_new_capital
     if not any(e.line == "capex" for e in effects):
         return for_growth
     without = forecast(req, [e for e in effects if e.line != "capex"])[-1]

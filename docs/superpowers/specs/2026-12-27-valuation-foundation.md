@@ -36,25 +36,30 @@ Rules of the calculation:
 - `pct` effects on costs act on the cost at the changed volume. An `amount` is the same in each forecast year and in the
   first year after it, then it grows with the terminal rate.
 - After the forecast, growth takes `growth / return on new capital` of the income after tax; without a given return it is the wacc.
+  A loss after tax needs no such investment and sets no cash free. So capex equals depreciation plus that growth investment after the forecast,
+  whatever it was before.
 - A permanent capex effect lowers the terminal cash flow in full: it earns nothing by itself.
 - A loss year pays no tax and carries nothing forward; a warning says so.
 
 | Input | Default | Range | Refused (422) when |
 |---|---|---|---|
 | `years` | 5 | 1 to 30 | |
-| `revenue_growth_pct` | none; one value per year, the last one stays | above -100 to 100 | |
+| `revenue_growth_pct` | none; one value per year, the last one stays | above -100 to 100 | more values than `years` |
 | `terminal_growth_pct` | 0 | -10 to 10 | not below the wacc |
+| `terminal_return_on_new_capital_pct` | none: the wacc | above 0 | not above `terminal_growth_pct` |
 | `wacc_pct` or `capital_cost` | none | above 0 to 50 | both or neither given |
 | `other_cost_variable_pct` | 0 | 0 to 100 | |
 | `pass_through_pct` | [0]; the last one stays | 0 to 200 | on a line that is no cost, or when its last value falls after the last forecast year (`start_year` + number of values - 1 > `years`) |
 | `start_year` | 1 | 1 to 30 | after the last forecast year |
 | `end_year` | none: permanent | 1 to 30 | before `start_year`, or not before the last forecast year |
-| `change_range` | none | | `change` lies outside it |
+| `change_range` | none | | `change` lies outside it, or the higher value comes first |
 
 Units of an effect: `price`, `volume` and `working_capital` take `pct`; the three cost lines and `capex` take `pct` or `amount`; `tax_rate` and `wacc`
-take `points`. Another unit, a `pct` below -100 or a tax rate that leaves 0 to 100 is refused.
+take `points`. Another unit, a `pct` below -100 a tax rate that leaves 0 to 100, or an `amount` that takes off more than the line has in
+`figures` is refused.
 
-A `warnings` entry names each assumption, a loss year, terminal growth above the risk-free rate, and a terminal value of more than 75 % of the
+A `warnings` entry names each assumption, a loss year, terminal growth above the risk-free rate, a wacc below 1 (probably a fraction), capex and
+depreciation of which one is more than 1.5 times the other, and a terminal value of more than 75 % of the
 enterprise value before effects. When that enterprise value is zero or less, a warning says so and `value_change_pct` is null.
 Two effects with the same `cause` text (case and spaces ignored), one on the wacc and one on another line, are refused as counted twice; the
 same risk in other words is not recognised. An effect on material or energy cost is refused when the figures lack that cost: filings do not state it, so
@@ -70,23 +75,25 @@ reference that is not known answers 422. The code is `arp/platform/semantic/valu
 - `fiscal_year` is the calendar year the fiscal year ends in; an end in the first seven days of January counts to the year before.
 - Everything comes from one fiscal year and one source: the asked year, else the newest with a revenue. Of several sources, the one with the
   fewest missing inputs, then the first by name. Only values at trust floor `accepted` from sources the person may read count; others
-  are treated as not stored.
+  are treated as not stored. A figure whose period ends more than 7 days from that of the revenue does not count either.
 - `other_cost` is revenue less operating income less depreciation and amortization. Filings do not tag materials or energy.
 - `working_capital` is current assets less cash and short-term investments (total debt less net debt), less current liabilities without
-  short-term debt.
+  short-term debt. Above 50 % of revenue, in either direction, `notes` says so: "Working capital is <n>% of revenue; check what it holds before you let
+  it grow with revenue".
 - `tax_rate_pct` is income tax over income before tax.
 - `depreciation`, `capex`, `net_debt` and `shares` are the stored figures. Operating leases stay out of the debt: their rent is already a cost.
 - Without a stored operating income, income before tax plus interest expense stands in, and `notes` says so.
 
 Reasons: "<Figure> is not stored" (the first one missing in the order in which the rules above name them), "the company made a loss before tax", "<n>% of income before tax is a one-off, no
-rate to forecast with" (below 0 or above 50 %), "Operating income and depreciation are more than revenue", "the figures are stored in different units"
+rate to forecast with" (below 0 or above 50 %), "Operating income and depreciation are more than revenue",
+"<Figure> is stored as a negative amount" (depreciation, capex), "the figures are stored in different units"
 and "Revenue is zero or less" (both for `revenue`; the other inputs stay), and "revenue: not stored" when the company has no revenue for the year. An input in `missing` is
 not in `figures`.
 
 `arp db companies load-sec` also loads **short-term debt**, the part of total debt (spec `key-figures`) due within a year. In this order: total debt less the
 debt due after one year where that is tagged (0 when nothing else is); `DebtCurrent`; the part due within one year, plus borrowings when tagged. No figure when
-total debt has none, when the debt due after one year is above it, or when only `LongTermDebt`, with or without borrowings, is tagged. IFRS: total debt
-less `LongtermBorrowings` or `NoncurrentPortionOfNoncurrentBorrowings`; `CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings`;
+total debt has none, when it is more than 1 % above current liabilities, when the debt due after one year is above it, or when only `LongTermDebt`, with or without borrowings, is tagged. IFRS:
+`CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings`; total debt less `LongtermBorrowings` or `NoncurrentPortionOfNoncurrentBorrowings`;
 `CurrentPortionOfLongtermBorrowings` plus `ShorttermBorrowings`. Two of these within 1 % of each other count once.
 `GET /api/companies/{ref}/sec/figures` lists it as `short_term_debt`. The company page does not show it.
 
@@ -135,6 +142,13 @@ has every figure stored, so that each metric is known.
 | AC-6 | effects volume -10 and material_cost 10 | sent | `joint_change` 37.5; `value_change` is the sum of the two `effects[].value_change` plus 37.5 | holdout |
 | AC-7 | effect material_cost 10 with `change_range` [5, 15] | sent | `effects[0].value_change_range` is [-562.5, -187.5] | holdout |
 | AC-8 | effects wacc 1 and volume -5, both with `cause` "Water risk" | sent | 422, the text holds "counted twice" | holdout |
+| AC-8b | effects wacc 1 with `cause` "Rates" and volume -5 with `cause` "Water risk" | sent | 200; `effects` has 2 entries, `after.years[0].wacc_pct` 9, `value_change` -344.99 | holdout |
+| AC-32 | `other_cost` 350, `energy_cost` 100 in `figures`, effect energy_cost 10 | sent | `value_change` -93.75 | holdout |
+| AC-33a | effect capex 20 | sent | `value_change` -125 | holdout |
+| AC-33b | effect capex 10 with `unit` "amount" | sent | `value_change` -125 | holdout |
+| AC-34 | `other_cost` 600, `working_capital` 0, `terminal_growth_pct` 6 | sent | `before.value_of_terminal` -1803.55 | holdout |
+| AC-35 | `terminal_growth_pct` 4, `terminal_return_on_new_capital_pct` 4 | sent | 422, the text holds "must stay above terminal_growth_pct" | holdout |
+| AC-36 | effect material_cost -500 with `unit` "amount" | sent | 422, the text holds "cannot fall by more than it is" | holdout |
 | AC-9 | effect price 1 with `basis` "evidence" and no `source` | sent | 422, the text holds "names no source" | holdout |
 | AC-10 | `terminal_growth_pct` 9 | sent | 422, the text holds "wacc must stay above" | holdout |
 | AC-11a | effect material_cost 10 | sent | `warnings` holds "assumed, not measured: material_cost shock" | holdout |
@@ -161,6 +175,8 @@ has every figure stored, so that each metric is known.
 | AC-23a | `LongTermDebt` 90, `LongTermDebtNoncurrent` 80 | `load-sec`, then `POST /api/semantic/query/companies` with `columns` [{"metric": "Short-term debt"}] and its `company_ids` | one row with 10, "USD million" | holdout |
 | AC-23b | `LongTermDebtNoncurrent` 80 and no other debt | the same | 0 | holdout |
 | AC-23c | a 20-F (ifrs-full) with `Borrowings` 95 and `LongtermBorrowings` 80 | the same | 15 | unit |
+| AC-37 | a 20-F (ifrs-full) with `Borrowings` 1,325, `LongtermBorrowings` 31, `CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings` 175 | as AC-23a | 175 | holdout |
+| AC-38 | the stored company with current assets 900 | valuation-figures | `notes` is ["Working capital is 59% of revenue; check what it holds before you let it grow with revenue"] | holdout |
 | AC-24 | `LongTermDebt` 90 and no other debt | `GET /api/companies/{ref}/sec/figures?metric=short_term_debt&year=2025` | 200; one figure with `value` null and `status` "not_reported" | holdout |
 | AC-27 | the stored company without any debt tag | valuation-figures | `missing` is ["working_capital: Total debt is not stored", "net_debt: Net debt is not stored"] | holdout |
 | AC-28 | operating income 990; amounts in two units; revenue 0; no revenue | the read | the four reasons of the text above | unit |

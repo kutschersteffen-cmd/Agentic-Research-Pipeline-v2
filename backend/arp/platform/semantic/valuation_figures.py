@@ -6,6 +6,7 @@ without figures, which is right: valuing cash flows does not fit them."""
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import date
 
 from pydantic import BaseModel, Field
 
@@ -18,6 +19,8 @@ from arp.platform.semantic.ports import StoredFact
 from arp.platform.semantic.query_engine import SemanticQueryError, _catalog, _company_refs, _gather, _Picked, _whole_company
 from arp.platform.semantic.trust import DEFAULT_TRUST_FLOOR
 
+HIGH_WORKING_CAPITAL_PCT = 50  # of revenue; above it the line often holds something else, such as a business that is being sold
+SAME_END_DAYS = 7
 HIGHEST_TAX_RATE_PCT = 50  # above it a one-off charge or a very small profit sets the rate, not the tax system
 _NAMES = {k: STORED[k] for k in ("revenue", "operating_income", "depreciation", "capex", "income_tax", "income_before_tax", "current_assets",
                                  "current_liabilities", "total_debt", "net_debt", "interest_expense")} | {"short_term_debt": "Short-term debt", "shares": "Diluted shares"}  # fmt: skip
@@ -70,6 +73,8 @@ def valuation_figures(req: ValuationFiguresRequest, who: Principal) -> Valuation
 
 def _of_source(company: str, stored: dict[str, StoredFact]) -> ValuationFiguresResponse:
     """One year from one source, so that no input mixes two ways of counting."""
+    end = date.fromisoformat(stored["revenue"].period_end[:10])
+    stored = {k: f for k, f in stored.items() if abs((date.fromisoformat(f.period_end[:10]) - end).days) <= SAME_END_DAYS}
     value = {k: amount(f) for k, f in stored.items()}
     notes = []
     if "operating_income" not in value and {"income_before_tax", "interest_expense"} <= value.keys():
@@ -79,6 +84,11 @@ def _of_source(company: str, stored: dict[str, StoredFact]) -> ValuationFiguresR
     found = {name: _INPUTS[name](value) for name in _NEEDS if name not in missing}
     if "tax_rate_pct" in found and (why := _no_tax_rate(value)):
         missing["tax_rate_pct"] = why
+    for name in ("depreciation", "capex"):
+        if found.get(name, 0) < 0:
+            missing[name] = f"{_NAMES[name]} is stored as a negative amount"
+    if value["revenue"] > 0 and abs(share := found.get("working_capital", 0) / value["revenue"] * 100) > HIGH_WORKING_CAPITAL_PCT:
+        notes.append(f"Working capital is {share:.0f}% of revenue; check what it holds before you let it grow with revenue")
     if value["revenue"] <= 0:
         missing["revenue"] = "Revenue is zero or less"
     if found.get("other_cost", 0) < 0:
