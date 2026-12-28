@@ -10,7 +10,7 @@ from openpyxl import load_workbook
 from typer.testing import CliRunner
 
 from arp.agent import audit_files
-from arp.agent.audit_trail import AuditTrail, _numbers, broken_links, build, checksum
+from arp.agent.audit_trail import AuditTrail, _numbers, broken_links, build, checksum, from_turn
 from arp.agent.audit_words import Words
 from arp.agent.router import TurnStore
 from arp.api.auth import current_user
@@ -184,3 +184,9 @@ def test_paper_leaves_rows_out_but_never_a_figure_that_does_not_agree():
     text = audit_files.MAKE["md"][0](_trail(figures, narrative="## By year\n\n| Year | Votes |\n| --- | --- |\n| 2025 | 5 |")).decode()
     assert "_81 of 101 rows. The Excel file has all._" in text and "| odd: Votes | 6 | 5 |" in text
     assert "| 2025 | 5 |" in text and "## By year" not in text
+
+
+def test_a_turn_that_failed_before_it_read_anything_lacks_nothing():
+    turn = {"turn_id": "t", "question": "Company analysis of Nucor", "standalone_question": "Company analysis of Nucor", "route": "assignment", "capability": None, "result": None, "reason": "", "error": "no model"}
+    assert from_turn(turn).complete is True
+    assert from_turn(turn | {"error": None}).complete is False

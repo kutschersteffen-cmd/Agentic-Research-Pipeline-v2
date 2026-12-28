@@ -480,10 +480,10 @@ def stored(dsn: str, turn_id: str) -> AuditTrail | None:
 
 def from_turn(turn: dict[str, Any], code_turns: list[dict[str, Any]] | None = None, records: list[AuditStep] | None = None) -> AuditTrail:
     """The trail of a turn that has none stored: from its `records`, or for a turn from before trails were stored from its
-    reads, without the values behind the figures (`complete` is false)."""
+    reads, without the values behind the figures (`complete` is false). A turn that failed before it read anything lacks nothing."""
     reads = [*turn.get("earlier_reads", []), {"capability": turn["capability"], "result": turn["result"]}] if turn.get("capability") and turn.get("result") is not None else []
     steps = turn.get("steps") or []
     log = [{"kind": "read", "capability": r["capability"], "asked": (steps[i]["args"] if i < len(steps) else {}), "used": {}, "result": r["result"], "error": None,
             "seconds": steps[i].get("seconds") if i < len(steps) else None, "workings": []} for i, r in enumerate(reads)]
     return build(turn, log, user_id=turn.get("asked_by") or "", context=turn.get("context") or {}, trust_floor="accepted", code_turns=code_turns,
-                 asked_at=turn.get("created_at"), complete=records is not None, records=records)
+                 asked_at=turn.get("created_at"), complete=records is not None or (not reads and bool(turn.get("error"))), records=records)
