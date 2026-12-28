@@ -213,7 +213,7 @@ export function buildTurnHtmlDocument(turn: TurnFile): string {
     || (isRow(turn.result) && typeof turn.result.answer_text === "string" ? turn.result.answer_text.trim() : "");
   const unverified = turn.narrative_unverified ?? [];
   const badges: string[] = [];
-  if (turn.narrative && turn.checked !== false) badges.push(unverified.length === 0 ? "Numbers Verified" : `Check Figures: ${unverified.join(", ")}`);
+  if (turn.narrative && turn.checked !== false) badges.push(unverified.length === 0 ? "Numbers Verified" : `${turn.assignment ? "Figures left out" : "Check Figures"}: ${unverified.join(", ")}`);
   if (isRow(turn.result) && turn.result.audience === "external") badges.push("External-Safe");
 
   const kpiHtml = kpis.length

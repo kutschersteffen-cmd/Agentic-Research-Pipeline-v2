@@ -6,6 +6,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
+from arp.agent.answer_export import plain_lines
 from arp.agent.router import TurnStore, failed
 from arp.api.inbox.model import (
     Button,
@@ -55,7 +56,7 @@ def detail(ctx: Context, task: str) -> TaskDetail:
 
 def _sections(narrative: str) -> list[Section]:
     parts = [p.partition("\n") for p in narrative.removeprefix("## ").split("\n\n## ")]
-    return [Section(title=title, lines=[line.removeprefix("- ").replace("**", "") for line in body.split("\n") if line.strip()]) for title, _, body in parts]
+    return [Section(title=title, lines=[line.removeprefix("• ") for line in plain_lines(body)]) for title, _, body in parts]
 
 
 def part(ctx: Context, task: str, key: str) -> Part:
@@ -63,7 +64,7 @@ def part(ctx: Context, task: str, key: str) -> Part:
     row = _task(ctx, turn)
     left_out = turn.get("narrative_unverified") or []
     facts = [PartFact(label="Asked by", value=turn["asked_by"])]
-    facts += [PartFact(label="Figures left out", value=", ".join(f"{n:g}" for n in left_out))] if left_out else []
+    facts += [PartFact(label="Left out, not in the named sources", value=", ".join(f"{n:g}" for n in left_out))] if left_out else []
     shown = Part(title=row.title, facts=facts, sections=_sections(turn["narrative"]), href=row.href,
                  buttons=[Button(verb="approve", label="Approve"), Button(verb="send_back", label="Send back", reason=True)])  # fmt: skip
     return seal(for_viewer(shown, row.places[0]), workspace=WORKSPACE, asked_by=turn["asked_by"])
@@ -85,8 +86,9 @@ def _write_again(ctx: Context, store: TurnStore, turn: dict, remark: str) -> Non
     """The next version: a new turn of the same chat, run with the asker's rights and settings as the first one."""
     turn_id = str(uuid.uuid4())
     job = {**turn["job"], "turn_id": turn_id, "assignment": {**turn["job"]["assignment"], "remark": remark}}
+    again = "Unternehmensanalyse {}, neue Fassung. Anmerkung: {}" if turn["assignment"].get("language") == "German" else "Company analysis of {}, new version. Remark: {}"
     kept = {k: turn[k] for k in ("thread_id", "route", "capability", "standalone_question", "skill")}
-    store.add({**kept, "turn_id": turn_id, "question": f"Neue Fassung. Anmerkung: {remark}" if turn["assignment"].get("language") == "German" else f"New version. Remark: {remark}", "reason": "The analysis was sent back.", "status": "running", "job": job},
+    store.add({**kept, "turn_id": turn_id, "question": again.format(turn["assignment"]["company"], remark), "reason": "The analysis was sent back.", "status": "running", "job": job},
               turn["asked_by"], turn["context"])  # fmt: skip
     try:
         enqueue(ctx.dsn, "agent_turn", job)

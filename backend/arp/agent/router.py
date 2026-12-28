@@ -370,9 +370,10 @@ class TurnStore:
         first = aliased(Turn)
         in_thread = Turn.thread_id == Thread.thread_id
         count = select(func.count()).where(in_thread).scalar_subquery()
-        # a question that waits for a choice, or a change nobody sent yet, waits for its asker
+        # a question that waits for a choice, or a change nobody sent yet, waits for its asker; an analysis for its approver
         waits = or_(Turn.body["choice"]["typed"].astext.is_not(None),
-                    and_(Turn.body["proposal"]["title"].astext.is_not(None), Turn.body["proposal"]["action_id"].astext.is_(None)))
+                    and_(Turn.body["proposal"]["title"].astext.is_not(None), Turn.body["proposal"]["action_id"].astext.is_(None)),
+                    Turn.body["assignment"]["state"].astext == "to_approve")
         status = select(case((waits, "waiting"), else_=Turn.body["status"].astext)).where(in_thread).order_by(Turn.seq.desc()).limit(1).scalar_subquery()
 
         def made(key: str):

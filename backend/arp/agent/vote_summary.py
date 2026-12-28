@@ -8,7 +8,7 @@ from typing import Any
 SUMMARY_CAPABILITIES = ("query_votes", "query_stewardship_brief")
 _FORMAT_SUFFIX = re.compile(r"\s*\[Output format:\s*[^\]]+\]\s*$", re.IGNORECASE)
 _GERMAN_WORDS = re.compile(
-    r"\b(der|die|das|und|unsere|unserer|wie|wieso|warum|wir|wo|welche|erstelle|zusammenfassung|abstimmung|abstimmungen|abgestimmt|stimmen|bei|zur|zum|zeige|mir|haben|unternehmensanalyse|analysiere|fassung)\b", re.IGNORECASE)
+    r"\b(der|die|das|und|unsere|unserer|wie|wieso|warum|wir|wo|welche|erstelle|zusammenfassung|abstimmung|abstimmungen|abgestimmt|stimmen|bei|zur|zum|zeige|mir|haben|unternehmensanalyse|firmenanalyse|analyse\s+(?:von|zu|über)|bitte|analysiere|fassung)\b", re.IGNORECASE)
 _ASKED_IN = re.compile(r",?\s*\b(?:in|auf)\s+(?P<name>english|englisch|german|deutsch)(?=\s*(?:[.,;:!?\[]|$))", re.IGNORECASE)
 _HEADINGS = {
     "German": ("Kernaussage", "Themen", "Auffällige Abstimmungen", "Entwicklung"),

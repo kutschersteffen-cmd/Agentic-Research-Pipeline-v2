@@ -25,6 +25,8 @@ METHODS: dict[str, Pair] = {
     "compare_companies": ("Put the values of {in_scope} companies side by side, one source per company, and ranked the {matching} that have a value for {metric} and meet every limit.",
                           "Die Werte von {in_scope} Unternehmen nebeneinander gestellt, je Unternehmen aus einer Quelle, und die {matching} gereiht, die einen Wert für {metric} haben und jede Grenze einhalten."),
     "key_figures": ("Worked out the key figures from the stored values in the table: {formulas}.", "Die Kennzahlen aus den gespeicherten Werten in der Tabelle berechnet: {formulas}."),
+    "yearly_change": ("Compared each figure with the year before: the figure divided by that of the year before, minus 1, times 100.",
+                      "Jede Kennzahl mit dem Vorjahr verglichen: der Wert geteilt durch den Wert des Vorjahres, minus 1, mal 100."),
     "count_votes": ("Counted the votes in the table. 1 means yes, 0 means no.", "Die Stimmen in der Tabelle gezählt. 1 heißt ja, 0 heißt nein."),
     "count_reasons": ("Matched the stored reason of each vote against management to our voting guidelines and counted each guideline. A vote with several reasons has several rows.",
                       "Den gespeicherten Grund jeder Stimme gegen das Management unseren Abstimmungsrichtlinien zugeordnet und je Richtlinie gezählt. Eine Stimme mit mehreren Gründen hat mehrere Zeilen."),

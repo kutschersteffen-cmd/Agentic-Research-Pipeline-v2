@@ -70,11 +70,13 @@ def test_an_approver_approves_and_the_asker_sees_who_did(desk, llm, pg):  # AC-6
     turn = analysis(desk, llm, pg)
     assert turn["status"] == "running"
     [done] = thread(desk, turn)
+    assert desk.get("/api/agent/turn-threads").json()[0]["status"] == "waiting"
     assert (done["route"], done["status"], done["assignment"]["state"], done["assignment"]["company"]) == ("assignment", "done", "to_approve", "Alpha Steel Inc")
     [task] = as_(desk, "bob").get("/api/inbox").json()["you"]
     assert (task["title"], task["workspace"]) == ("Company analysis: Alpha Steel Inc", "Agent ARP")
     shown = part(desk, turn).json()
-    assert [s["title"] for s in shown["sections"]][:2] == ["Summary", "Key figures"] and shown["sections"][0]["lines"] == ["Copper prices may fall."]
+    assert [s["title"] for s in shown["sections"]][:2] == ["Summary", "Key figures"] and shown["sections"][0]["lines"] == ["Copper prices may fall. [Key figures]"]
+    assert shown["sections"][-1]["title"] == "Sources" and "“Copper prices may fall.”" in shown["sections"][-1]["lines"][-1]  # the approver can check it
     assert decide(desk, turn, "approve").json()["label"] == "Approved"
     assert desk.get("/api/inbox").json()["you"] == []
     assert decide(desk, turn, "send_back", reason="x").status_code == 404
@@ -96,6 +98,7 @@ def test_sent_back_with_a_remark_arp_writes_a_new_version(desk, llm, pg):  # AC-
     assert decide(desk, turn, "send_back", reason="Say more about copper").status_code == 200
     run_agent_jobs(pg)
     first, second = thread(desk, turn)
+    assert second["question"] == "Company analysis of Alpha Steel Inc, new version. Remark: Say more about copper"
     assert (first["assignment"]["state"], first["assignment"]["decision_note"]) == ("sent_back", "Say more about copper")
     assert (second["status"], second["assignment"]["state"], second["assignment"]["remark"]) == ("done", "to_approve", "Say more about copper")
     assert len(llm.asked) == 3 and all("Say more about copper" in p for p in llm.asked)
@@ -106,6 +109,12 @@ def test_neither_the_asker_nor_an_analyst_decides(desk, llm, pg):  # AC-9
     turn = analysis(desk, llm, pg)
     for who, role in (("alice", "approver"), ("carol", "analyst")):
         assert decide(as_(desk, who, role), turn, "approve").status_code == 403
+
+
+def test_one_person_alone_approves_their_own_in_the_dev_sign_in(desk, llm, pg):
+    turn = analysis(desk, llm, pg)
+    desk.app.dependency_overrides[current_user] = lambda: Principal(user_id="alice", name="alice", role="approver", approves_own=True)
+    assert decide(desk, turn, "approve").json()["label"] == "Approved"
 
 
 def test_a_name_that_fits_two_companies_asks_before_anything_starts(desk, llm, pg):  # AC-8

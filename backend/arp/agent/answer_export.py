@@ -60,6 +60,9 @@ def xml_safe(text: str) -> str:
 
 
 def pretty(key: str) -> str:
+    """A field name as a heading; "Revenue, USD million" is one already."""
+    if " " in key and "_" not in key and key != key.lower():
+        return xml_safe(key)
     return xml_safe(key.replace("_", " ").title())
 
 
@@ -321,7 +324,8 @@ def badges(payload: dict[str, Any]) -> list[str]:
     out, say = [], words_of(payload)
     if payload.get("narrative") and payload.get("checked", True):
         unverified = payload.get("narrative_unverified") or []
-        out.append(say("Numbers Verified") if not unverified else f"{say('Check Figures')}: {', '.join(str(x) for x in unverified)}")
+        look = "Figures left out" if payload.get("assignment") else "Check Figures"  # an analysis never holds the sentences with them
+        out.append(say("Numbers Verified") if not unverified else f"{say(look)}: {', '.join(f'{x:,.12g}' for x in unverified)}")
     result = payload.get("result")
     if isinstance(result, dict) and result.get("audience") == "external":
         out.append("External-Safe (audience=external)")

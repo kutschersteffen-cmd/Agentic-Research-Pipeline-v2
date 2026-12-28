@@ -75,8 +75,8 @@ _REASONS = {  # the same place in the question, but it asks why
 }
 _ANALYSIS = re.compile(
     r"(?:write (?:me )?|make (?:me )?|do |create |prepare |erstelle? (?:mir )?|schreibe? (?:mir )?)?(?:an? |eine )?(?:full |complete |vollstaendige )?"
-    r"(?:company analysis (?:of |for |on )|unternehmensanalyse (?:von |zu |fuer |ueber )?|analy[sz]e |analysiere )" + _THE +
-    r"(?P<company>.+?)(?: (?:against|versus|vs|gegen) (?P<peers>.+))?")
+    r"(?:company analysis (?:of |for |on )|(?:unternehmens|firmen)analyse (?:von |zu |fuer |ueber )?|analyse (?:von |zu |ueber )|analy[sz]e |analysiere )" + _THE +
+    r"(?P<company>.+?)(?: (?:against|versus|vs|gegen) (?P<peers>.+?))?(?: bitte| please)?")
 _BY = {"sector": "sector", "country": "country", "sektor": "sector", "laender": "country"}
 _NO_NAME = {  # words in a company's place that point at something said before, or belong to the figure
     "it", "its", "their", "they", "them", "this", "that", "these", "those", "our", "my", "your", "his", "her", "company", "companies", "firm",

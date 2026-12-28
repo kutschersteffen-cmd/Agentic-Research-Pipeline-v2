@@ -29,10 +29,10 @@ def shown_value(row: dict[str, Any], column: dict[str, Any], german: bool) -> st
         return f"{number} %" if german else f"{number}%"
     if unit == "x":  # times
         return f"{number}x"
-    return f"{number} {_unit(unit, german)}".strip()
+    return f"{number} {shown_unit(unit, german)}".strip()
 
 
-def _unit(unit: str, german: bool) -> str:
+def shown_unit(unit: str, german: bool) -> str:
     for word, short in (("million", "Mio."), ("billion", "Mrd.")) if german else ():
         unit = re.sub(rf"^(\w+) {word}$", rf"{short} \1", unit)
     return unit
@@ -91,7 +91,7 @@ def _formula(result: dict[str, Any], german: bool) -> str:
     if result["companies_in_scope"] != 1 or not inputs:
         return text
     used = [f"{i['figure']} {counted(shown_number(i['value'], german), INPUT + i['figure'])}" for i in inputs]
-    units = [_unit(i["unit"] or "", german) for i in inputs]
+    units = [shown_unit(i["unit"] or "", german) for i in inputs]
     if len(set(units)) == 1:
         return f"{text} {'Eingesetzt, in' if german else 'With, in'} {units[0]}: {'; '.join(used)}."
     return f"{text} {'Eingesetzt' if german else 'With'}: {'; '.join(f'{u} {unit}' for u, unit in zip(used, units, strict=True))}."

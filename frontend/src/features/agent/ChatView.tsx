@@ -261,18 +261,22 @@ function ProposedChange({ turn, canAsk, onTurn }: { turn: AgentTurn } & TurnActi
   );
 }
 
-/** A company analysis: its state first, so that nobody takes a draft for an approved one, then the text with its sources. */
+/** A company analysis: its state first, so that nobody takes a draft for an approved one, then the text, which marks the source of each sentence itself. */
 function Analysis({ turn: t, work, onCite }: { turn: AgentTurn; work: NonNullable<AgentTurn["assignment"]> } & Actions) {
+  const unverified = t.narrative_unverified ?? [];
   const by = `${work.decided_by ?? "an approver"} on ${longDate(work.decided_at ?? "")}`;
   return (
     <>
       {work.state === "to_approve" ? <p className="ag-check">Draft, not approved. An approver decides in the <a href={`#/inbox?task=${encodeURIComponent(`assignment:${t.turn_id}`)}`}>Inbox</a>.</p>
         : work.state === "approved" ? <p className="ag-lead">Approved by {by}.</p>
           : <p className="ag-check">Sent back by {by}: {work.decision_note} ARP wrote a new version below.</p>}
-      <Written text={t.narrative} sources={sourcesOf(readsOf(t)).length} onCite={(i) => onCite(t.turn_id, i)} />
-      <CheckFigures numbers={t.narrative_unverified ?? []} left />
+      <RichText text={t.narrative ?? ""} />
+      {unverified.length > 0 && <p className="ag-check">ARP left out the sentences with these figures, because the sources they name do not hold them: {unverified.join(", ")}.</p>}
       <DisclosureNote turn={t} />
-      <div className="ag-next"><ExportMenu turn={t} /></div>
+      <div className="ag-next">
+        {sourcesOf(readsOf(t)).length > 0 && <button type="button" className="secondary ag-btn" onClick={() => onCite(t.turn_id, 0)}>Show the data read</button>}
+        <ExportMenu turn={t} />
+      </div>
     </>
   );
 }
