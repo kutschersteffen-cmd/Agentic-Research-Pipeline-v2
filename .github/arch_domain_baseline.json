@@ -37,8 +37,6 @@
     "arp.research.stock_inference.pick -> arp.extraction.schema_builder",
     "arp.research.stock_inference.profile -> arp.extraction.pipeline",
     "arp.research.stock_inference.run -> arp.extraction.pipeline",
-    "arp.research.value_chain.links -> arp.portfolio.climate.schemas",
-    "arp.research.value_chain.links -> arp.portfolio.datapoint_mapping",
     "arp.review.analytics -> arp.holdings.intake",
     "arp.review.decide -> arp.transition_barrier",
     "arp.review.decide -> arp.transition_barrier.ratings",

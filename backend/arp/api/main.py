@@ -120,7 +120,6 @@ from arp.api.routers import (
     transition_projects,
     universe,
     universe_workbench,
-    value_chain,
     waiting,
     walkthrough,
 )
@@ -324,7 +323,6 @@ app.include_router(outputs.router, dependencies=[Depends(authorize)])
 app.include_router(security_master.feeds_router, dependencies=[Depends(authorize)])
 app.include_router(security_master.issues_router, dependencies=[Depends(authorize)])
 app.include_router(security_master.search_router, dependencies=[Depends(authorize)])
-app.include_router(value_chain.router, dependencies=[Depends(authorize)])
 app.include_router(ask.router, dependencies=[Depends(authorize)])
 
 

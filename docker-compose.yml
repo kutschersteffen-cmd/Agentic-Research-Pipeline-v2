@@ -82,7 +82,6 @@ services:
       - arp_xbrl:/app/data/xbrl
       - arp_review_quality:/app/data/review_quality
       - arp_review_analytics:/app/data/review_analytics
-      - arp_value_chain_recipes:/app/data/value_chain_recipes
       - arp_scorecards:/app/scorecards
       - arp_stewardship_streams:/app/stewardship_streams
       - arp_reports:/app/reports
@@ -132,7 +131,6 @@ services:
       - arp_xbrl:/app/data/xbrl
       - arp_review_quality:/app/data/review_quality
       - arp_review_analytics:/app/data/review_analytics
-      - arp_value_chain_recipes:/app/data/value_chain_recipes
       - arp_scorecards:/app/scorecards
       - arp_stewardship_streams:/app/stewardship_streams
       - arp_reports:/app/reports
@@ -236,7 +234,6 @@ volumes:
   arp_xbrl:
   arp_review_quality:
   arp_review_analytics:
-  arp_value_chain_recipes:
   arp_scorecards:
   arp_stewardship_streams:
   arp_reports:
