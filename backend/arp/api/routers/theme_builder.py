@@ -16,7 +16,6 @@ from starlette.concurrency import run_in_threadpool
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_portfolio_store, get_registry, get_run_store, get_taxonomy_store, settings_dep
 from arp.api.review_endpoints import submit_review
-from arp.api.routers.rd_lab_workspace import get_snapshot_repo, get_workspace_store
 from arp.api.routers.themes import RunRequest, start_theme_run
 from arp.config import Settings
 from arp.core.safe_path import file_inside
@@ -27,6 +26,7 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.domains.argus import public as argus
 from arp.domains.rd_lab import public as rd_lab
+from arp.domains.rd_lab.governance import snapshot_repo_for
 from arp.domains.rd_lab.theme_builder import approval, describe, overview, proposals, ratings
 from arp.domains.rd_lab.theme_builder.companies import RunView, ThemeCompanies, company_list, run_view
 from arp.domains.rd_lab.theme_builder.describe import Description
@@ -44,6 +44,14 @@ from arp.storage.taxonomy_store import TaxonomyStore
 router = APIRouter(prefix="/api/theme-builder", tags=["theme-builder"])
 
 PROJECT = "themes"  # the Argus project that keeps the numbers of approved themes up to date
+
+
+def get_workspace_store(settings: Settings = Depends(settings_dep)) -> rd_lab.ThemeWorkspaceStore:
+    return rd_lab.ThemeWorkspaceStore.from_dsn(require_dsn(settings))
+
+
+def get_snapshot_repo(settings: Settings = Depends(settings_dep)):
+    return snapshot_repo_for(require_dsn(settings))
 
 
 class _Body(BaseModel):

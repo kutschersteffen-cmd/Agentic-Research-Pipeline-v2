@@ -1,7 +1,7 @@
 """The companies behind one Theme Lab universe source (spec theme-lab-real-data, slice 1).
 
-`collect_universe_sources` (prefilter_cascade.py) lists the sources and their ids; this turns one id into the
-`CascadeCompany` rows that `prefilter-cascade` and `preflight` take. Holdings reach a company through the
+`collect_universe_sources` (universe_sources.py) lists the sources and their ids; this turns one id into the
+`CascadeCompany` rows a theme starts from. Holdings reach a company through the
 security's resolution (else the company the security itself names), as the stewardship universe does.
 """
 
@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from arp.core.errors import ClientInputError
-from arp.domains.rd_lab.prefilter_cascade import CascadeCompany
+from arp.domains.rd_lab.universe_sources import CascadeCompany
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, HoldingKind
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
