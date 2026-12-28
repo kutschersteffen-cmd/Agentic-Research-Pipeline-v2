@@ -55,9 +55,10 @@ Code: `arp/domains/data_hub/company_graph/`. Not to be confused with the older `
 | AC-1 | A 10-K whose Exhibit 21 lists subsidiaries in a table, in lines or as "name (place)" | each name and place once; no heading, footnote or table of former names | unit |
 | AC-2 | No Exhibit 21, or one in an unknown form | nothing is stored and the reason is printed | unit |
 | AC-3 | GLEIF answers in several pages | all active children are read | unit |
-| AC-4 | A newer list without an entity, and the same entity in both sources | the dropped entity is not current; the shared one counts once | holdout |
+| AC-4 | A newer list without an entity | the dropped entity is not current | holdout |
+| AC-4a | The same entity in the SEC list and in the GLEIF list | it counts once | unit |
 | AC-5 | The quarterly files in any order, also twice | the same people and roles | holdout |
-| AC-6 | Two people with one name; a person who left; a person silent for a year | two people; the others only with `include_former` | holdout |
+| AC-6 | Two people with one name; a person who left (the only filer of a form with `NOT_SUBJECT_SEC16` = 1); a person whose last filing is more than 365 days older than the newest one loaded | two people; the others only with `include_former` | holdout |
 | AC-7 | A director of two companies; an unknown company id | the other company under `elsewhere` with its filing; the id under `unknown` | holdout |
 | AC-8 | A data set with addresses, deals and remarks | none of them is in the database or in what the reader returns | holdout |
 | AC-9 | `forget-person`, then every load again | the person is in no table and not in the change journal | holdout |

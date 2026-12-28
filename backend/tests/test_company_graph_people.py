@@ -141,7 +141,7 @@ def test_gleif_children_of_all_pages():  # AC-3
     assert asyncio.run(run()).entities == [Subsidiary("Alpha Erz GmbH", "DE", "L1"), Subsidiary("Alpha Kupfer GmbH", "DE", "L2")]
 
 
-def test_a_new_list_replaces_the_old_one_and_both_sources_merge(companies, pg):  # AC-4
+def test_a_new_list_replaces_the_old_one_and_both_sources_merge(companies, pg):  # AC-4, AC-4a
     alpha = companies["Alpha Metals Inc"]
     with transaction(pg) as s:
         for source, day, names in (
