@@ -11,13 +11,14 @@ Metric = Literal[
     "revenue", "gross_profit", "sga", "rnd", "depreciation", "operating_income", "income_tax", "net_income", "eps_diluted", "diluted_shares",
     "operating_cash_flow", "capex", "free_cash_flow", "investing_cash_flow", "financing_cash_flow", "dividends", "buybacks", "stock_compensation",
     "total_assets", "current_assets", "cash", "goodwill", "total_liabilities", "current_liabilities", "long_term_debt", "equity",
-    "income_before_tax", "interest_expense", "total_debt", "net_debt",
+    "income_before_tax", "interest_expense", "total_debt", "short_term_debt", "net_debt",
 ]  # fmt: skip
 METRICS: tuple[Metric, ...] = get_args(Metric)
 BALANCES = (  # at a date
-    "total_assets", "current_assets", "cash", "goodwill", "total_liabilities", "current_liabilities", "long_term_debt", "equity", "total_debt", "net_debt",
+    "total_assets", "current_assets", "cash", "goodwill", "total_liabilities", "current_liabilities", "long_term_debt", "equity", "total_debt",
+    "short_term_debt", "net_debt",
 )  # fmt: skip
-WORKED_OUT = ("free_cash_flow", "total_debt", "net_debt")  # without tags of their own in TAGS
+WORKED_OUT = ("free_cash_flow", "total_debt", "short_term_debt", "net_debt")  # without tags of their own in TAGS
 FREE_CASH_FLOW_INPUTS = ["operating_cash_flow", "capex"]
 NET_DEBT_INPUTS = ["total_debt", "cash"]
 OTHER_UNITS: dict[Metric, str] = {"eps_diluted": "{currency}/shares", "diluted_shares": "shares"}  # every other figure is in the currency

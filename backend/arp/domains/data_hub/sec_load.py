@@ -39,7 +39,8 @@ LOADED: dict[Metric, str] = {
     "dividends": "Dividends paid", "buybacks": "Share buybacks", "stock_compensation": "Stock-based compensation",
     "total_assets": "Total assets", "current_assets": "Current assets", "cash": "Cash and cash equivalents", "goodwill": "Goodwill",
     "total_liabilities": "Total liabilities", "current_liabilities": "Current liabilities", "long_term_debt": "Long-term debt", "equity": "Equity",
-    "income_before_tax": "Income before tax", "interest_expense": "Interest expense", "total_debt": "Total debt", "net_debt": "Net debt",
+    "income_before_tax": "Income before tax", "interest_expense": "Interest expense", "total_debt": "Total debt",
+    "short_term_debt": "Short-term debt", "net_debt": "Net debt",
 }  # fmt: skip
 ROUNDING = 0.0501  # the import keeps one decimal of USD million
 SAME_RATE = 0.002  # the import converts all years of a company at one rate

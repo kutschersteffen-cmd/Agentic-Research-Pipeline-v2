@@ -29346,6 +29346,684 @@
     "title": "Principal",
     "type": "object"
    },
+   "CompanyValue": {
+    "properties": {
+     "enterprise_value": {
+      "title": "Enterprise Value",
+      "type": "number"
+     },
+     "equity_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Equity Value"
+     },
+     "terminal_share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Terminal Share Pct"
+     },
+     "value_of_forecast": {
+      "title": "Value Of Forecast",
+      "type": "number"
+     },
+     "value_of_terminal": {
+      "title": "Value Of Terminal",
+      "type": "number"
+     },
+     "value_per_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Per Share"
+     },
+     "years": {
+      "items": {
+       "$ref": "#/components/schemas/YearCashFlow"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "required": [
+     "years",
+     "value_of_forecast",
+     "value_of_terminal",
+     "terminal_share_pct",
+     "enterprise_value",
+     "equity_value",
+     "value_per_share"
+    ],
+    "title": "CompanyValue",
+    "type": "object"
+   },
+   "EffectValue": {
+    "description": "What one effect does to the enterprise value on its own, and at both ends of its range.",
+    "properties": {
+     "basis": {
+      "title": "Basis",
+      "type": "string"
+     },
+     "cause": {
+      "title": "Cause",
+      "type": "string"
+     },
+     "line": {
+      "title": "Line",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "value_change": {
+      "title": "Value Change",
+      "type": "number"
+     },
+     "value_change_range": {
+      "anyOf": [
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Change Range"
+     }
+    },
+    "required": [
+     "cause",
+     "line",
+     "basis",
+     "source",
+     "value_change",
+     "value_change_range"
+    ],
+    "title": "EffectValue",
+    "type": "object"
+   },
+   "ValueCompanyResponse": {
+    "properties": {
+     "after": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CompanyValue"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "before": {
+      "$ref": "#/components/schemas/CompanyValue"
+     },
+     "effects": {
+      "items": {
+       "$ref": "#/components/schemas/EffectValue"
+      },
+      "title": "Effects",
+      "type": "array"
+     },
+     "joint_change": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Joint Change"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     },
+     "value_change": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Change"
+     },
+     "value_change_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Change Pct"
+     },
+     "value_change_range": {
+      "anyOf": [
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Change Range"
+     },
+     "wacc_pct": {
+      "title": "Wacc Pct",
+      "type": "number"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "unit",
+     "wacc_pct",
+     "before",
+     "after",
+     "value_change",
+     "value_change_pct",
+     "value_change_range",
+     "effects",
+     "joint_change",
+     "warnings"
+    ],
+    "title": "ValueCompanyResponse",
+    "type": "object"
+   },
+   "YearCashFlow": {
+    "properties": {
+     "capex": {
+      "title": "Capex",
+      "type": "number"
+     },
+     "depreciation": {
+      "title": "Depreciation",
+      "type": "number"
+     },
+     "energy_cost": {
+      "title": "Energy Cost",
+      "type": "number"
+     },
+     "free_cash_flow": {
+      "title": "Free Cash Flow",
+      "type": "number"
+     },
+     "material_cost": {
+      "title": "Material Cost",
+      "type": "number"
+     },
+     "operating_income": {
+      "title": "Operating Income",
+      "type": "number"
+     },
+     "other_cost": {
+      "title": "Other Cost",
+      "type": "number"
+     },
+     "revenue": {
+      "title": "Revenue",
+      "type": "number"
+     },
+     "tax": {
+      "title": "Tax",
+      "type": "number"
+     },
+     "wacc_pct": {
+      "title": "Wacc Pct",
+      "type": "number"
+     },
+     "working_capital": {
+      "title": "Working Capital",
+      "type": "number"
+     },
+     "working_capital_increase": {
+      "title": "Working Capital Increase",
+      "type": "number"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "year",
+     "revenue",
+     "material_cost",
+     "energy_cost",
+     "other_cost",
+     "depreciation",
+     "operating_income",
+     "tax",
+     "capex",
+     "working_capital",
+     "working_capital_increase",
+     "free_cash_flow",
+     "wacc_pct"
+    ],
+    "title": "YearCashFlow",
+    "type": "object"
+   },
+   "CapitalCost": {
+    "additionalProperties": false,
+    "description": "What a WACC is built from. ARP holds no market values, so `debt_share_pct` is a share the person gives or an assumption.",
+    "properties": {
+     "beta": {
+      "description": "Levered beta: it already contains the company's debt.",
+      "title": "Beta",
+      "type": "number"
+     },
+     "credit_spread_pct": {
+      "minimum": 0.0,
+      "title": "Credit Spread Pct",
+      "type": "number"
+     },
+     "debt_share_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Debt Share Pct",
+      "type": "number"
+     },
+     "equity_risk_premium_pct": {
+      "minimum": 0.0,
+      "title": "Equity Risk Premium Pct",
+      "type": "number"
+     },
+     "risk_free_rate_pct": {
+      "title": "Risk Free Rate Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "risk_free_rate_pct",
+     "beta",
+     "equity_risk_premium_pct",
+     "credit_spread_pct",
+     "debt_share_pct"
+    ],
+    "title": "CapitalCost",
+    "type": "object"
+   },
+   "CashFlowEffect": {
+    "additionalProperties": false,
+    "description": "One effect on one line. Without `end_year` it is permanent and goes into the terminal value.",
+    "properties": {
+     "basis": {
+      "enum": [
+       "evidence",
+       "assumption"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "cause": {
+      "description": "What happens, e.g. 'copper price'. Same cause, same text.",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Cause",
+      "type": "string"
+     },
+     "change": {
+      "description": "Signed change against the forecast without the effect.",
+      "title": "Change",
+      "type": "number"
+     },
+     "change_range": {
+      "anyOf": [
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Lowest and highest plausible change.",
+      "title": "Change Range"
+     },
+     "end_year": {
+      "anyOf": [
+       {
+        "maximum": 30.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Last year of a temporary effect; leave out when permanent.",
+      "title": "End Year"
+     },
+     "line": {
+      "enum": [
+       "price",
+       "volume",
+       "material_cost",
+       "energy_cost",
+       "other_cost",
+       "capex",
+       "working_capital",
+       "tax_rate",
+       "wacc"
+      ],
+      "title": "Line",
+      "type": "string"
+     },
+     "pass_through_pct": {
+      "description": "Share of the extra cost customers pay, one value per year from start_year; the last one stays.",
+      "items": {
+       "maximum": 200.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      "maxItems": 30,
+      "minItems": 1,
+      "title": "Pass Through Pct",
+      "type": "array"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Study, filing or data set; required for evidence.",
+      "title": "Source"
+     },
+     "start_year": {
+      "default": 1,
+      "maximum": 30.0,
+      "minimum": 1.0,
+      "title": "Start Year",
+      "type": "integer"
+     },
+     "unit": {
+      "description": "pct of the line, amount per year in the figures' unit, or points for tax_rate and wacc.",
+      "enum": [
+       "pct",
+       "amount",
+       "points"
+      ],
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "cause",
+     "line",
+     "change",
+     "unit",
+     "basis"
+    ],
+    "title": "CashFlowEffect",
+    "type": "object"
+   },
+   "CompanyFigures": {
+    "additionalProperties": false,
+    "description": "The last reported year, all amounts in one currency and unit (`unit`, e.g. \"EUR m\").",
+    "properties": {
+     "capex": {
+      "minimum": 0.0,
+      "title": "Capex",
+      "type": "number"
+     },
+     "depreciation": {
+      "minimum": 0.0,
+      "title": "Depreciation",
+      "type": "number"
+     },
+     "energy_cost": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Leave out when not reported; it is then part of other_cost.",
+      "title": "Energy Cost"
+     },
+     "material_cost": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Leave out when not reported; it is then part of other_cost.",
+      "title": "Material Cost"
+     },
+     "net_debt": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Debt and finance leases minus cash; needed for the equity value. Leave operating leases out when their rent is an operating cost (US GAAP).",
+      "title": "Net Debt"
+     },
+     "other_cost": {
+      "description": "Operating costs without depreciation and without the costs given above.",
+      "minimum": 0.0,
+      "title": "Other Cost",
+      "type": "number"
+     },
+     "other_cost_variable_pct": {
+      "default": 0,
+      "description": "Share of other_cost that moves with sales volume.",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Other Cost Variable Pct",
+      "type": "number"
+     },
+     "revenue": {
+      "exclusiveMinimum": 0.0,
+      "title": "Revenue",
+      "type": "number"
+     },
+     "shares": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Shares in the unit's multiple, e.g. millions for EUR m.",
+      "title": "Shares"
+     },
+     "tax_rate_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Tax Rate Pct",
+      "type": "number"
+     },
+     "unit": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Unit",
+      "type": "string"
+     },
+     "working_capital": {
+      "description": "Inventories plus receivables minus payables; negative is allowed.",
+      "title": "Working Capital",
+      "type": "number"
+     }
+    },
+    "required": [
+     "unit",
+     "revenue",
+     "other_cost",
+     "depreciation",
+     "capex",
+     "working_capital",
+     "tax_rate_pct"
+    ],
+    "title": "CompanyFigures",
+    "type": "object"
+   },
+   "ValueCompanyRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "capital_cost": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CapitalCost"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Give this or wacc_pct, not both."
+     },
+     "effects": {
+      "items": {
+       "$ref": "#/components/schemas/CashFlowEffect"
+      },
+      "maxItems": 20,
+      "title": "Effects",
+      "type": "array"
+     },
+     "figures": {
+      "$ref": "#/components/schemas/CompanyFigures"
+     },
+     "revenue_growth_pct": {
+      "description": "One value per year; the last one stays.",
+      "items": {
+       "exclusiveMinimum": -100.0,
+       "maximum": 100.0,
+       "type": "number"
+      },
+      "maxItems": 30,
+      "minItems": 1,
+      "title": "Revenue Growth Pct",
+      "type": "array"
+     },
+     "terminal_growth_pct": {
+      "default": 0,
+      "maximum": 10.0,
+      "minimum": -10.0,
+      "title": "Terminal Growth Pct",
+      "type": "number"
+     },
+     "terminal_return_on_new_capital_pct": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Return on investments after the forecast; left out, they earn exactly the WACC.",
+      "title": "Terminal Return On New Capital Pct"
+     },
+     "wacc_pct": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 50.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wacc Pct"
+     },
+     "years": {
+      "default": 5,
+      "description": "Length of the forecast before the terminal value.",
+      "maximum": 30.0,
+      "minimum": 1.0,
+      "title": "Years",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "figures",
+     "revenue_growth_pct"
+    ],
+    "title": "ValueCompanyRequest",
+    "type": "object"
+   },
    "ActivitiesContent": {
     "properties": {
      "classifications": {
@@ -42947,6 +43625,7 @@
        "income_before_tax",
        "interest_expense",
        "total_debt",
+       "short_term_debt",
        "net_debt"
       ],
       "title": "Metric",
@@ -68870,6 +69549,129 @@
     ],
     "title": "TrustTier",
     "type": "string"
+   },
+   "StoredFigure": {
+    "properties": {
+     "figure": {
+      "title": "Figure",
+      "type": "string"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "figure",
+     "value",
+     "unit",
+     "period_end"
+    ],
+    "title": "StoredFigure",
+    "type": "object"
+   },
+   "ValuationFiguresRequest": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "fiscal_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The year the fiscal year ends in; left out, the newest one.",
+      "title": "Fiscal Year"
+     }
+    },
+    "required": [
+     "company_id"
+    ],
+    "title": "ValuationFiguresRequest",
+    "type": "object"
+   },
+   "ValuationFiguresResponse": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "figures": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      "default": {},
+      "title": "Figures",
+      "type": "object"
+     },
+     "missing": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
+     },
+     "notes": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "stored": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/StoredFigure"
+      },
+      "title": "Stored",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company"
+    ],
+    "title": "ValuationFiguresResponse",
+    "type": "object"
    },
    "MonthlyRunResult": {
     "properties": {
@@ -97167,6 +97969,7 @@
          "income_before_tax",
          "interest_expense",
          "total_debt",
+         "short_term_debt",
          "net_debt"
         ],
         "type": "string"
@@ -122149,6 +122952,90 @@
      }
     },
     "summary": "Traverse Relations",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/valuation-figures": {
+   "post": {
+    "description": "The `figures` of value_company for one company and fiscal year, worked out from its stored figures. What is not stored or misleads is\nin `missing` with the reason, never estimated.",
+    "operationId": "valuation_figures",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ValuationFiguresRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValuationFiguresResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Figures To Value A Company",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/value-company": {
+   "post": {
+    "description": "Enterprise value from forecast cash flows, before and after effects on price, volume, costs, investment, working\ncapital, tax or the wacc. It calculates only from the figures given and reads nothing. Rates are 0 to 100.",
+    "operationId": "value_company",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ValueCompanyRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValueCompanyResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Value Company From Cash Flows",
     "tags": [
      "agent-semantic"
     ]

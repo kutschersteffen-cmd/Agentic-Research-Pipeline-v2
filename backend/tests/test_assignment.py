@@ -108,6 +108,15 @@ def test_without_a_report_the_model_is_asked_only_for_the_summary(monkeypatch): 
     assert len(model.prompts) == 1
 
 
+def test_a_management_discussion_without_the_words_is_not_called_missing(monkeypatch):
+    class Silent(Data):
+        def read_annual_report(self, company_ids, section, query=None, limit=5):
+            return {"rows": [], "notes": ["Alpha: no passage holds these words"]} if query else super().read_annual_report(company_ids, section)
+
+    _, said = write(monkeypatch, Silent(), Model(RISKS, SUMMARY))
+    assert said["Why the figures moved"] == "The management discussion does not say what moved revenue or profit."
+
+
 def test_the_figures_stand_when_no_model_answers(monkeypatch):  # AC-5
     out, said = write(monkeypatch, Data(), Model(*[RuntimeError("402")] * 3))
     assert out["status"] == "done" and said["Key figures"].startswith("- Revenue: 100")

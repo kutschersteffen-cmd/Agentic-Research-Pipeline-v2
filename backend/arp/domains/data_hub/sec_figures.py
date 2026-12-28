@@ -10,7 +10,7 @@ from typing import Literal, NamedTuple
 
 from pydantic import BaseModel
 
-from arp.domains.data_hub.sec_debt import BALANCE_TAGS, Amount, short_term_investments, total_debt
+from arp.domains.data_hub.sec_debt import BALANCE_TAGS, Amount, short_term_debt, short_term_investments, total_debt
 from arp.domains.data_hub.sec_tags import (
     BALANCES,
     DEPRECIATION_PARTS,
@@ -266,21 +266,26 @@ def _debts(rows: dict[str, list[dict]], basis: _Basis, span: _Span, cik: int, fo
         return empty.model_copy(update={"value": amount.value, "status": "found", "tag": f"{basis.taxonomy}:{' + '.join(amount.tags)}", "inputs": inputs,
                                         "form": row["form"], "filed_at": row["filed"], "period_end": row["end"], "url": _url(row, cik)})
 
-    debt = figure("total_debt", total_debt(basis.taxonomy, value), [])
+    borrowed = total_debt(basis.taxonomy, value)
+    debt = figure("total_debt", borrowed, [])
     largest = max((float(row["val"]) for row in used.values()), default=0)  # of all debt tags: stands in where no total is sure (TSMC)
     liabilities = found["total_liabilities"].value
     if debt.value is not None and (debt.value < 0 or liabilities and debt.value > liabilities * 1.01):
         debt = debt.model_copy(update={"value": None, "status": "implausible", "note": "More than total liabilities" if debt.value > 0 else "Negative"})
+    short = figure("short_term_debt", short_term_debt(basis.taxonomy, value, borrowed if debt.value is not None else Amount(None)), [])
+    current = found["current_liabilities"].value
+    if short.value is not None and current is not None and short.value > current * 1.01:
+        short = short.model_copy(update={"value": None, "status": "implausible", "note": "More than current liabilities"})
     interest = found["interest_expense"]
     owed = debt.value if debt.value is not None else min(largest, liabilities or found["total_assets"].value or largest)
     if owed and interest.value is not None and interest.value < LOWEST_INTEREST * owed:
         interest = interest.model_copy(update={"value": None, "status": "implausible", "note": f"Less than {LOWEST_INTEREST:.1%} of the debt"})
     cash, held = found["cash"].value, short_term_investments(basis.taxonomy, value, found["current_assets"].value)
     if debt.value is None or cash is None or held.value is None:
-        return {"interest_expense": interest, "total_debt": debt, "net_debt": figure("net_debt", Amount(None, note=held.note), [])}
+        return {"interest_expense": interest, "total_debt": debt, "short_term_debt": short, "net_debt": figure("net_debt", Amount(None, note=held.note), [])}
     parts = tuple(t for t in used if t in debt.tag.partition(":")[2].split(" + "))
     net = figure("net_debt", Amount(debt.value - cash - held.value, (*parts, *held.tags)), NET_DEBT_INPUTS)
-    return {"interest_expense": interest, "total_debt": debt, "net_debt": net.model_copy(update={"tag": None})}
+    return {"interest_expense": interest, "total_debt": debt, "short_term_debt": short, "net_debt": net.model_copy(update={"tag": None})}
 
 
 def _checked(found: dict[Metric, Figure], sides: dict | None) -> dict[Metric, Figure]:

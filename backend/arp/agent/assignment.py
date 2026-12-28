@@ -44,6 +44,7 @@ _GERMAN = {
     "ARP holds no sector or no revenue for this company, so it has no peers to compare.": "ARP hat keinen Sektor oder keinen Umsatz zu diesem Unternehmen und kann es daher nicht vergleichen.",
     "ARP holds no list of filings for this company.": "ARP hat keine Liste der Meldungen dieses Unternehmens.",
     "ARP holds no votes and no engagements for this company.": "ARP hat keine Abstimmungen und keine Engagements zu diesem Unternehmen.",
+    "The management discussion does not say what moved revenue or profit.": "Der Lagebericht nennt nicht, was Umsatz oder Ergebnis bewegt hat.",
     "ARP holds no management discussion for this company.": "ARP hat keinen Lagebericht zu diesem Unternehmen.",
     "ARP holds no annual report text for this company.": "ARP hat keinen Text des Geschäftsberichts zu diesem Unternehmen.",
     # what an 8-K reports (`filing_reads`)
@@ -306,6 +307,8 @@ async def _report(work: _Work) -> list[dict[str, Any]]:
 async def _moved(work: _Work, has_report: bool) -> str:
     found = await work.read("read_annual_report", company_ids=[work.request.company_id], section="management_discussion",
                             query="revenue operating income increased decreased driven by", limit=10)
+    if found and any(note.endswith("no passage holds these words") for note in found["notes"]):
+        return work.say("The management discussion does not say what moved revenue or profit.")
     if not found or not found["rows"]:
         return work.say("ARP holds no management discussion for this company." if has_report else NO_REPORT)
     return await _text(work, "Why the figures moved: what drove revenue and profit in the year reported", [r["text"] for r in found["rows"]], [found])

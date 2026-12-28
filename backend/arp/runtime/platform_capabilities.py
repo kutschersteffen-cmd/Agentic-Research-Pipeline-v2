@@ -1,4 +1,4 @@
-"""The 27 capabilities registered by `wire()`: 18 sandbox-lane reads, 6 plan-lane steps and 3 router-lane reads.
+"""The 29 capabilities registered by `wire()`: 20 sandbox-lane reads, 6 plan-lane steps and 3 router-lane reads.
 
 Sandbox lane (effect `read`): the zero-LLM semantic primitives (spec agent-semantic-layer-ontology), each the
 `agent-semantic` route of the same `operation_id`; its `handler` runs what that route runs (spec agent-turn-router D1).
@@ -13,6 +13,8 @@ from pydantic import BaseModel, Field
 
 from arp.config import get_settings
 from arp.core.auth import Principal
+from arp.core.valuation.company_value import value_company
+from arp.core.valuation.request import ValueCompanyRequest
 from arp.db.strata_dataset import shown_json
 from arp.domains.data_hub.public import filing_reads
 from arp.orchestration.step_inputs import (
@@ -28,6 +30,7 @@ from arp.platform.semantic import company_query as cq
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
 from arp.platform.semantic.key_figures import KEY_FIGURES
+from arp.platform.semantic.valuation_figures import ValuationFiguresRequest, valuation_figures
 from arp.retrieval.section_search import SearchSectionsRequest, search_sections
 
 
@@ -129,6 +132,13 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           qe.QueryStewardshipBriefRequest, "QueryStewardshipBriefResponse", qe.query_stewardship_brief),
     _read("query_operations", "Data Hub open issues, output catalog or feed freshness.", qe.QueryOperationsRequest,
           "QueryOperationsResponse", lambda req, _who: qe.query_operations(req)),
+    _read("valuation_figures",
+          "The cash flow figures `value_company` starts from, for one company and fiscal year, from its stored figures; what is missing is named.",
+          ValuationFiguresRequest, "ValuationFiguresResponse", valuation_figures),
+    _read("value_company",
+          "Company value from given cash flow figures, before and after effects on price, volume, costs, investment, tax or wacc. "
+          "Its inputs are nested: use route code.",
+          ValueCompanyRequest, "ValueCompanyResponse", lambda req, _who: value_company(req)),
     _run("universe_build", "Build a theme universe from a saved company universe.", UniverseBuild),
     _run("document_discovery", "Find and download each company's documents.", DocumentDiscovery),
     _run("extraction", "Extract a schema's fields from each company's documents.", Extraction),

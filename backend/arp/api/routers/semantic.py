@@ -8,6 +8,8 @@ from arp.api.auth import current_user
 from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.core.auth import Principal
+from arp.core.valuation.company_value import ValueCompanyResponse, value_company
+from arp.core.valuation.request import ValueCompanyRequest
 from arp.domains.rd_lab.public import QueryThemeGraphResponse
 from arp.platform.semantic import actions as act
 from arp.platform.semantic import company_query as cq
@@ -22,6 +24,7 @@ from arp.platform.semantic.query_engine import (
     UnknownMetricError,
     UnresolvedEntityReference,
 )
+from arp.platform.semantic.valuation_figures import ValuationFiguresRequest, ValuationFiguresResponse, valuation_figures
 from arp.retrieval import section_search
 
 router = APIRouter(prefix="/api/semantic", tags=["semantic"])
@@ -244,3 +247,17 @@ def search_sections(req: section_search.SearchSectionsRequest) -> section_search
     """Full-text search over the stored filing chunks (`document_chunks`, current chunker version): web-search syntax,
     optional company and document-type filters; each hit is a chunk with its section heading and page."""
     return _run(section_search.search_sections, req)
+
+
+@query_router.post("/valuation-figures", operation_id="valuation_figures", response_model=ValuationFiguresResponse)
+def figures_to_value_a_company(req: ValuationFiguresRequest, user: Principal = Depends(current_user)) -> ValuationFiguresResponse:
+    """The `figures` of value_company for one company and fiscal year, worked out from its stored figures. What is not stored or misleads is
+    in `missing` with the reason, never estimated."""
+    return _run(valuation_figures, req, user)
+
+
+@query_router.post("/value-company", operation_id="value_company", response_model=ValueCompanyResponse)
+def value_company_from_cash_flows(req: ValueCompanyRequest) -> ValueCompanyResponse:
+    """Enterprise value from forecast cash flows, before and after effects on price, volume, costs, investment, working
+    capital, tax or the wacc. It calculates only from the figures given and reads nothing. Rates are 0 to 100."""
+    return value_company(req)
