@@ -5,7 +5,7 @@ import { ScreenHead } from "../../../components/ScreenHead";
 import { Select } from "../../../components/ui/Select";
 import { Failure, Loading, Note, useRights } from "../../../pages/theme-builder/parts";
 import { FOLDERS, researchCompanyRisk, useCompanyValue, useRiskAction, type Company, type CompanyValue } from "./api";
-import { closest, missing, number, percent, type Risks } from "./model";
+import { closest, missing, number, percent, SORTED_BY_WORDING, type Risks } from "./model";
 import { HOME, Report, Tabs, companyHref, go, riskHref, tip } from "./parts";
 
 type Tab = "named" | "research" | "value";
@@ -39,7 +39,7 @@ function NamedRisks({ risks, company }: { risks: Risks; company: Company }) {
           <table className="tb-table" aria-label="Risks others name"><thead><tr><th>Risk</th><th className="tb-number">Of {near.length}</th></tr></thead>
             <tbody>{gaps.map((g) => <tr key={g.category}><td><a href={riskHref(risks.categories[g.category].key)}>{risks.categories[g.category].name}</a></td><td className="tb-number">{g.of}</td></tr>)}</tbody></table>
         ) : <p className="muted">Nothing that at least half of the closest companies name.</p>}
-        <p className="muted">A gap is a question, not a finding. The risk may stand under another heading.</p>
+        <p className="muted">A gap is a question, not a finding. The risk may stand under another heading. {SORTED_BY_WORDING}</p>
       </section>
       <section>
         <h2>Closest in what they name</h2>
@@ -99,7 +99,7 @@ function Value({ risks, company, value }: { risks: Risks; company: Company; valu
       <p className="cr-say">With {value.steps.length === 1 ? "this risk" : `these ${value.steps.length} effects`} the value of {company.name} goes from {number(value.before)} to {number(value.after)} {value.unit}, {number((value.after / value.before - 1) * 100, 1)}%.</p>
       <Waterfall before={value.before} after={value.after} steps={value.steps} />
       {out.length > 0 && <Note><strong>Not in the value</strong>{out.map((f) => <span key={f.folder_id} className="rs-under"><a href={`#/research/${f.folder_id}`}>{f.title}</a>, {riskName(risks, f.risk)}: {f.why_not}</span>)}</Note>}
-      <p className="cr-foot">A cause that two folders share counts once. Figures, growth and cost of capital come from the newest folder.</p>
+      <p className="cr-foot">A cause counts once when two folders name it in the same words. “Copper price” and “price of copper” would count twice, so compare the steps above. Figures, growth and cost of capital come from the newest folder.</p>
     </>
   );
 }

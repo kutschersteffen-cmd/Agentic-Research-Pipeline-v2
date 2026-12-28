@@ -30,7 +30,9 @@ Code: `arp/domains/rd_lab/company_risks/`. Pages: `#/risks`, group "Company risk
   the first sentences of its paragraphs.
 - **Sorting.** Headings whose words fit exactly one category teach a regression how each category is worded. It learns from all stored
   reports, also when fewer are kept. A statement gets a first category from 50 % up and a second one from 30 % up; otherwise it "fits
-  nowhere". On 130 statements it had not seen, 80 % were in the right category. It needs the extra `arp[risks]` (scikit-learn).
+  nowhere". `scripts/risk_mapping_check.py` measures it: of 393 statements Claude had read, held back in five parts, 71 % got the same category
+  and 79 % the same area (28 Dec 2026, demo data). An earlier 80 % on 130 statements cannot be repeated and no longer counts. The pages say
+  so where companies are counted. It needs the extra `arp[risks]` (scikit-learn).
 - **Similar** has three meanings: similar words, named by the same companies more often than chance gives, same line of the model.
 - **Measures** are found by a rule. In a sample about three of four were real ones; the page says so.
 - **Years.** The two annual reports before the newest one are loaded from the SEC, one after the other, and kept. Statements that repeat
@@ -90,6 +92,7 @@ The other rows are checked by the builder's own tests.
 | AC-28 | A theme with one included company in the collection, one without a stored report, one excluded | Results | its rarest risks first with the measure; "1 company of the theme is missing here" | holdout |
 | AC-29 | A theme whose companies have reports that are not collected | Collect their risks | Collection opens with this theme chosen and says that the new collection replaces the one shown | unit |
 | AC-30 | "nickel ore" in one report, "attack" only inside "cyberattack" | a box or a driver is opened | the company with its sentence; none | holdout |
+| AC-31 | A thesis whose title, reason or line states a number that none of its quotes states | proposed | it is left out and named; years and counts of the evidence are no such numbers | unit |
 
 Must not change: a research folder without a risk behaves as before; the Data Hub's newest report and its sections stay as they are
 (tests of `2026-12-27-research-folder.md` and `sec-filings`).

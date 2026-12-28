@@ -11,6 +11,7 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 from arp.domains.rd_lab.company_risks.contents import RiskThesis, Side, ThesisEvidence
+from arp.domains.rd_lab.research_folder.rules import WORD_FOR_WORD, numbers_in
 from arp.grounding import is_grounded
 
 MOST_STATEMENTS, _BODY = 40, 1500  # what the model reads: at most about 20,000 tokens
@@ -35,6 +36,8 @@ class EvidenceDraft(BaseModel):
 
 
 class ThesisDraft(BaseModel):
+    """Title, `why` and `acts_on` may state a number only when one of the quotes states it."""
+
     title: str = Field(description="One plain sentence that studies and figures could prove wrong.")
     verdict: Literal["supported", "partly", "contradicted"] = Field(description="What the statements alone show.")
     why: str = Field(description="Two sentences at most: what the verdict rests on and what is still open.")
@@ -92,10 +95,12 @@ def checked(draft: ThesesDraft, said: Sequence[Said]) -> tuple[list[RiskThesis],
                 continue
             source = said[item.statement - 1]
             evidence.append(ThesisEvidence(side=item.side, says=item.says, quote=item.quote, company_id=source.company_id, company=source.company, url=source.url))
-        if evidence:
-            theses.append(RiskThesis(id=uuid4().hex[:8], evidence=evidence, **proposed.model_dump(exclude={"evidence"})))
-        else:
+        if not evidence:
             left_out.append(f"{title}: no evidence is left")
+        elif unknown := _unproven(proposed, evidence):
+            left_out.append(f"{title}: no quote states {_listed(unknown)}")
+        else:
+            theses.append(RiskThesis(id=uuid4().hex[:8], evidence=evidence, **proposed.model_dump(exclude={"evidence"})))
     return theses, left_out
 
 
@@ -103,12 +108,18 @@ def _fault(item: EvidenceDraft, said: Sequence[Said]) -> str | None:
     if not 1 <= item.statement <= len(said):
         return f"there is no statement {item.statement}"
     source = said[item.statement - 1]
-    if not is_grounded(item.quote, f"{source.heading} {source.body}"):
+    if not is_grounded(item.quote, f"{source.heading} {source.body}", WORD_FOR_WORD):
         return f"the quote does not stand in the report of {source.company}"
-    if unknown := _numbers(item.says) - _numbers(item.quote):
-        return f"the quote of {source.company} does not state {', '.join(sorted(unknown))}"
+    if unknown := numbers_in(item.says) - numbers_in(item.quote):
+        return f"the quote of {source.company} does not state {_listed(unknown)}"
     return None
 
 
-def _numbers(text: str) -> set[str]:
-    return {n.replace(",", "").removesuffix(".0") for n in re.findall(r"\d+(?:[.,]\d+)*", text)}
+def _unproven(thesis: ThesisDraft, evidence: list[ThesisEvidence]) -> set[float]:
+    """The numbers in the model's own words that no quote states. Years and counts of the evidence ("2 of 3 companies") are no figures."""
+    stated = numbers_in(f"{thesis.title} {thesis.why} {thesis.acts_on}") - numbers_in(" ".join(e.quote for e in evidence))
+    return {n for n in stated if not (n.is_integer() and n <= len(evidence)) and not (n.is_integer() and 1900 <= n <= 2100)}
+
+
+def _listed(numbers: set[float]) -> str:
+    return ", ".join(f"{n:g}" for n in sorted(numbers))

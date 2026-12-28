@@ -3,7 +3,7 @@ import { ScreenHead } from "../../../components/ScreenHead";
 import { ListWindow, Note, Section, useRights } from "../../../pages/theme-builder/parts";
 import { decideLosses, useRiskAction, useWork, type Category, type Work } from "./api";
 import { Flow } from "./Flow";
-import { LINES, inSector, lineName, number, percent, topSectors, type Risks } from "./model";
+import { LINES, inSector, lineName, number, percent, SORTED_BY_WORDING, topSectors, type Risks } from "./model";
 import { Bar, Pick, Seg, riskHref, tip } from "./parts";
 import { Spread } from "./Spread";
 
@@ -121,7 +121,7 @@ const Sources = ({ risks }: { risks: Risks }) => (
 
 const Nowhere = ({ risks }: { risks: Risks }) => (
   <Section title={`Fits nowhere: ${number(risks.nowhere)} statements`}>
-    <p className="tb-intro">{percent(risks.nowhere / Math.max(1, risks.statements))} of all statements, among them those that name no cause. {number(risks.uncertain)} statements are uncertain. In a test on 130 statements, 80% sat in the right category.</p>
+    <p className="tb-intro">{percent(risks.nowhere / Math.max(1, risks.statements))} of all statements, among them those that name no cause. {number(risks.uncertain)} statements are uncertain. {SORTED_BY_WORDING}</p>
     <ListWindow rows={risks.nowhere_examples} name={(h) => h} find="Find a statement">{(shown) => (
       <table className="tb-table" aria-label="Fits nowhere"><tbody>{shown.map((h, i) => <tr key={i}><td>{h}</td></tr>)}</tbody></table>
     )}</ListWindow>

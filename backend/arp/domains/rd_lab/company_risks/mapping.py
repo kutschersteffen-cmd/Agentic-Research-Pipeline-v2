@@ -2,7 +2,7 @@
 
 A statement whose heading matches the words of exactly one category is a sure example of it. A regression learns from those examples, and from
 `read_by_hand.json` (statements Claude read, kept as a hash of the heading), how each category is worded, and then decides on all statements.
-Measured on 130 statements it had not seen: 80 % in the right category, 84 % in the right area."""
+`scripts/risk_mapping_check.py` holds back what Claude read: on 393 such statements 71 % got the same category and 79 % the same area."""
 
 from __future__ import annotations
 
@@ -82,7 +82,8 @@ def _settled(hits: list[str], text: Text) -> list[str]:
 class Mapping:
     """Learns once from `texts`; `apply` then also fits statements of other years."""
 
-    def __init__(self, texts: Sequence[Text]) -> None:
+    def __init__(self, texts: Sequence[Text], by_hand: dict[str, int] | None = None) -> None:
+        """`by_hand` stands in for `read_by_hand()`; `scripts/risk_mapping_check.py` holds a part of it back."""
         try:
             from sklearn.decomposition import TruncatedSVD
             from sklearn.feature_extraction.text import TfidfVectorizer
@@ -98,7 +99,8 @@ class Mapping:
         self._model = None
         hints = [hinted(t) for t in texts]
         if sum(len(h) == 1 for h in hints) >= _ENOUGH_EXAMPLES:
-            self._learn(self._svd.transform(words), hints, [read_by_hand().get(fingerprint(t.heading)) for t in texts])
+            read = read_by_hand() if by_hand is None else by_hand
+            self._learn(self._svd.transform(words), hints, [read.get(fingerprint(t.heading)) for t in texts])
 
     def _words(self, texts: Sequence[Text]) -> csr_matrix:
         from scipy.sparse import hstack

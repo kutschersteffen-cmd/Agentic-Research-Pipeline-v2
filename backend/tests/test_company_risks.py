@@ -217,6 +217,15 @@ def test_evidence_that_does_not_hold_is_left_out_and_said(wrong, why):
     assert theses.checked(draft(wrong), SAID) == ([], [f"{title}: {why}", f"{title}: no evidence is left"])
 
 
+@pytest.mark.parametrize(("title", "left_out"), [
+    ("Tariffs take 12.5 % of the profit", ["Tariffs take 12.5 % of the profit: no quote states 12.5"]),
+    ("Tariffs cost $90 million at 1 of 1 companies in 2026", []),
+])
+def test_a_number_in_the_words_of_a_thesis_stands_in_a_quote(title, left_out):  # AC-31
+    kept, said = theses.checked(draft(evidence(), title=title), SAID)
+    assert said == left_out and len(kept) == (0 if left_out else 1)
+
+
 def test_the_model_reads_every_company_before_a_second_statement_of_one():
     many = [theses.Said(str(i), f"C{i}", "", f"Heading {n}", AMOUNT if n else MORE) for i in range(30) for n in range(2)]
     read = theses.choose(many)

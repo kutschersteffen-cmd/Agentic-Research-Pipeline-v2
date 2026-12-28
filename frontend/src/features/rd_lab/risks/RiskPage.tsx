@@ -5,7 +5,7 @@ import { LoadError } from "../../../components/LoadError";
 import { ScreenHead } from "../../../components/ScreenHead";
 import { Failure, Loading, useRights } from "../../../pages/theme-builder/parts";
 import { NAMES, rename, useRisk, useRiskAction, type RiskDetail } from "./api";
-import { lineName, percent, share, topSectors, type Risks } from "./model";
+import { lineName, percent, share, SORTED_BY_WORDING, topSectors, type Risks } from "./model";
 import { Bar, HOME, Pick, Report, Tabs, companyHref, riskHref } from "./parts";
 import { RiskModel } from "./RiskModel";
 import { RiskTheses } from "./RiskTheses";
@@ -46,6 +46,7 @@ function Named({ risks, at, detail }: RiskProps) {
   return (
     <>
       <p>{detail.mentions.length} of {risks.companies.length} companies name it, {percent(share(risks, at))}. It acts on: {lineName(category.line).toLowerCase()}. <a href={`${HOME}/similar/${category.key}`}>Similar risks</a></p>
+      <p className="cr-foot">{SORTED_BY_WORDING}</p>
       {detail.wordings.length > 1 && (
         <section className="tb-section">
           <h2>How they put it</h2>

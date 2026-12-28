@@ -29,7 +29,7 @@ export function RiskTheses({ risks, at }: RiskProps) {
       )}
       {data.theses.map((t) => <OneThesis key={t.id} riskKey={key} thesis={t} />)}
       {data.left_out.length > 0 && <details className="rs-more"><summary>{data.left_out.length} left out by the check</summary><ul className="rs-list">{data.left_out.map((why, i) => <li key={i}>{why}</li>)}</ul></details>}
-      {data.model && <p className="cr-foot">Written by {data.model}. Every quote was compared with the report word for word.</p>}
+      {data.model && <p className="cr-foot">The theses are the words of {data.model}. Each quote stands word for word in the report, and each number of a thesis stands in one of its quotes; whether the thesis follows from them is for you to judge.</p>}
     </>
   );
 }

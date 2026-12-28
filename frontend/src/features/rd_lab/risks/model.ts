@@ -105,3 +105,6 @@ export const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted.length ? (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2 : null;
 };
+
+/** How far the counts can be trusted; measured by backend/scripts/risk_mapping_check.py. */
+export const SORTED_BY_WORDING = "Sorted by wording, without a language model. In a test, 71% of 393 statements got the category that Claude gave them after reading, so a count can be off.";
