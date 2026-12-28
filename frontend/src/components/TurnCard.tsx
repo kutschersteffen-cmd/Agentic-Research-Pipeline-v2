@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { scanTurnDisclosure } from "../lib/disclosureGuard";
-import { calculationFile, companyTable, copyTurnToClipboard, downloadTurnFile, isAccepted, plainRows, tableColumns } from "../lib/turnExport";
+import { calculationFile, companyTable, copyTurnToClipboard, downloadTurnFile, plainRows, readCalculation, tableColumns } from "../lib/turnExport";
 import type { TurnFileFormat } from "../lib/turnExport";
 import type { AgentTurn, EarlierRead } from "../types";
 import { Icon } from "./Icon";
@@ -216,7 +216,7 @@ function RowTable({ rows: raw, csvName, calculation }: { rows: Row[]; csvName: s
   if (rows.length === 0) return <p className="muted">No rows.</p>;
   const columns = tableColumns(rows, COLUMNS_SHOWN);
   async function saveCsv() {
-    if (!calculation || await isAccepted(calculation)) downloadCsv(columns, rows, csvName);
+    if (!calculation || (await readCalculation(calculation))?.accepted_at) downloadCsv(columns, rows, csvName);
     else downloadCsv([...columns, "accepted"], rows.map((r) => ({ ...r, accepted: "no" })), `not-accepted-${csvName}`);
   }
   return (
@@ -396,11 +396,16 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
     || (isRowList(turn.result) && turn.result.length > 0);
   if (turn.status !== "done" || (turn.route !== "read" && turn.route !== "code") || !hasContent) return null;
 
-  const toShare = async () => (turn.exploration_id ? calculationFile(turn, await isAccepted(turn.exploration_id)) : turn);
+  const toShare = async () => (turn.exploration_id ? calculationFile(turn, await readCalculation(turn.exploration_id)) : turn);
 
   async function onCopy() {
     setExportErr(null);
-    await copyTurnToClipboard(await toShare());
+    try {
+      await copyTurnToClipboard(await toShare());
+    } catch {
+      setExportErr("The browser did not allow the copy. Please try again.");
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }

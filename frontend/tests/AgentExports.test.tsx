@@ -9,7 +9,7 @@ import type { Plan } from "../src/lib/plans";
 import { TurnCard } from "../src/components/TurnCard";
 import { buildTurnHtmlDocument, calculationFile } from "../src/lib/turnExport";
 import { turn as turnOf } from "./agentTurn";
-import type { RunManifest } from "../src/types";
+import type { Exploration, RunManifest } from "../src/types";
 
 const PLAN = {
   id: "p1", brief: "Scope 1 for RWE and E.ON", script: "{}", dry_run: [{ seq: 1, kind: "extraction", params: { companies: ["RWE", "E.ON"] }, depends_on: null }],
@@ -107,6 +107,26 @@ describe("a calculation in the side chat", () => {
     await waitFor(() => expect(writeText.mock.calls[0]?.[0]).toContain("**Not accepted.**"));
   });
 
+  it("says that a person discarded it, in the file and in the CSV", async () => {
+    calculation = { ...CALC, status: "stopped", error: "Discarded by ada" };
+    let name = "";
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { name = this.download; });
+    render(<TurnCard turn={SIDE} />);
+    fireEvent.click(screen.getByRole("button", { name: "Word (.docx)" }));
+    await waitFor(() => expect(files).toHaveLength(1));
+    expect(files[0].body).toMatchObject({ checked: false, narrative: "**Not accepted.** A person discarded this result.\n\nThe average is 4.2." });
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    await waitFor(() => expect(name).toBe("not-accepted-exploration-u2.csv"));
+  });
+
+  it("says so when the browser refuses the copy", async () => {
+    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockRejectedValue(new Error("NotAllowedError")) } });
+    render(<TurnCard turn={SIDE} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy brief" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("The browser did not allow the copy. Please try again.");
+    expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
+  });
+
   it("carries no note once a person accepted it", async () => {
     calculation = { ...CALC, accepted_at: "2026-12-24T10:00:00Z", accepted_by: "ada" };
     render(<TurnCard turn={SIDE} />);
@@ -116,8 +136,8 @@ describe("a calculation in the side chat", () => {
   });
 
   it("a copy never says that the numbers are verified before a person accepted it", () => {
-    expect(buildTurnHtmlDocument(calculationFile(SIDE, false))).not.toContain("Numbers Verified");
-    expect(buildTurnHtmlDocument(calculationFile(SIDE, true))).toContain("Numbers Verified");
+    expect(buildTurnHtmlDocument(calculationFile(SIDE, null))).not.toContain("Numbers Verified");
+    expect(buildTurnHtmlDocument(calculationFile(SIDE, { ...CALC, accepted_at: "2026-12-24T10:00:00Z" } as unknown as Exploration))).toContain("Numbers Verified");
     expect(buildTurnHtmlDocument(planFile(PLAN))).not.toContain("Numbers Verified");
   });
 

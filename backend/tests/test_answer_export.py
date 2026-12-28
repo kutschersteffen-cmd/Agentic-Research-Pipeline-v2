@@ -450,6 +450,7 @@ def test_a_plan_is_written_in_the_language_of_its_question(client):  # spec agen
 
 
 @pytest.mark.parametrize(("said", "german"), [
+    ("**Not accepted.** A person discarded this result.", "**Nicht angenommen.** Eine Person hat dieses Ergebnis verworfen."),
     ("One step.", "Ein Schritt."), ("Approved by ada.", "Freigegeben von ada."), ("The plan was stopped.", "Der Plan wurde gestoppt."),
     ("ARP changed the steps as you asked: “only RWE”. Please check them again.", "ARP hat die Schritte wie gewünscht geändert: „only RWE“. Bitte prüfe sie noch einmal."),
     ("Approved. Step 1 of 3 is running. You can leave this page, the plan goes on.", "Freigegeben. Schritt 1 von 3 läuft."),
