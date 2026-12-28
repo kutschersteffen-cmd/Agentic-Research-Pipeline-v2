@@ -5,7 +5,7 @@ rows are in `summary.py` and, for the browser, in `frontend/src/features/data_hu
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Mapping
 from typing import NamedTuple
 
 from pydantic import BaseModel
@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from arp.core.gics import sector_name
 from arp.core.regions import NOT_LINKED, country_name, region_of
 from arp.db.session import transaction
+from arp.db.table_versions import kept
 from arp.domains.data_hub.portfolios.labels import UnknownPortfolio, legal_entity_of, style_of
 from arp.portfolio.climate.factors import financed_per_eur_m, number
 from arp.portfolio.climate.schemas import FIELD_CARBON_INTENSITY, FIELD_EVIC, FIELD_SCOPE1, FIELD_SCOPE2, FIELD_SCOPE3
@@ -115,11 +116,12 @@ _WEIGHTED = ("intensity", "financed_12", "financed_3")  # a mean over the univer
 
 
 class FactBook:
-    """The stored observations behind `facts` for some universe keys, read in one query and resolved per date."""
+    """The stored observations behind `facts`, resolved once per universe key and date. Get one from `fact_book`."""
 
-    def __init__(self, session: Session, keys: Iterable[str], facts: Iterable[str] = tuple(_READERS)) -> None:
-        self._facts = tuple(facts)
-        self._history = observation_history(session, keys, (f for fact in self._facts for f in _READERS[fact][1]))
+    def __init__(self, dsn: str, facts: tuple[str, ...]) -> None:
+        self._facts = facts
+        self._history = observation_history(dsn)
+        self._fields = {f for fact in facts for f in _READERS[fact][1]}
         self._resolved: dict[tuple[str, str | None], dict[str, Fact]] = {}
 
     def of(self, key: str | None, as_of: str | None) -> dict[str, Fact]:
@@ -130,8 +132,8 @@ class FactBook:
             self._resolved[key, as_of] = self._resolve(self._history[key], as_of)
         return self._resolved[key, as_of]
 
-    def _resolve(self, history: dict[str, list[Observed]], as_of: str | None) -> dict[str, Fact]:
-        resolved = {field_id: resolve_observations(observations, as_of) for field_id, observations in history.items()}
+    def _resolve(self, history: Mapping[str, list[Observed]], as_of: str | None) -> dict[str, Fact]:
+        resolved = {field_id: resolve_observations(observations, as_of) for field_id, observations in history.items() if field_id in self._fields}
         facts = {}
         for fact in self._facts:
             read, fields = _READERS[fact]
@@ -139,6 +141,12 @@ class FactBook:
             if (value := read(*observed)) is not None:
                 facts[fact] = Fact(value, any(o is not None and o.source == "simulated" for o in observed))
         return facts
+
+
+@kept
+def fact_book(dsn: str, facts: tuple[str, ...] = tuple(_READERS)) -> FactBook:
+    """The book of `facts`, shared by every figure until an observation is written."""
+    return FactBook(dsn, facts)
 
 
 # --- holdings ---
@@ -195,10 +203,6 @@ def held_lines(session: Session, snapshots: list[Snapshot]) -> dict[Snapshot, li
     for portfolio_id, as_of, *line in session.execute(_HELD_SQL, params):
         held[Snapshot(portfolio_id, as_of)].append(HeldLine(*line))
     return held
-
-
-def universe_keys(held: dict[Snapshot, list[HeldLine]]) -> set[str]:
-    return {line.universe_key for lines in held.values() for line in lines if line.universe_key}
 
 
 def _value(lines: list[HeldLine]) -> float:
@@ -287,6 +291,7 @@ def portfolio_heads(session: Session, portfolio_id: str = ALL, until: str | None
     return heads
 
 
+@kept
 def portfolio_positions(dsn: str, portfolio_id: str) -> PortfolioPositions:
     """`GET /positions`: the latest snapshot of a portfolio, or of each for `all`. The facts of `all` are those known
     on the oldest of these snapshots, so no portfolio shows a fact from after its holdings."""
@@ -294,9 +299,8 @@ def portfolio_positions(dsn: str, portfolio_id: str) -> PortfolioPositions:
         heads = portfolio_heads(session, portfolio_id)
         snapshots = [Snapshot(h.portfolio_id, h.as_of) for h in heads if h.as_of]
         held = held_lines(session, snapshots)
-        book = FactBook(session, universe_keys(held))
     as_of = min((s.as_of for s in snapshots), default=None)
-    positions, simulated = positions_of([line for lines in held.values() for line in lines], book, as_of)
+    positions, simulated = positions_of([line for lines in held.values() for line in lines], fact_book(dsn), as_of)
     one = None if portfolio_id == ALL else heads[0]
     return PortfolioPositions(
         portfolio_id=portfolio_id, name=one.name if one else "All portfolios",

@@ -739,6 +739,12 @@ class Settings(BaseSettings):
         "processes plus `arp worker run` against Postgres' default 100 (4 workers x 40 hit 99 and failed).",
     )
 
+    warm_up: bool = Field(
+        default=True,
+        description="The API makes the values behind its first screens right after start-up, in the background, so that the first reader "
+        "does not wait for them.",
+    )
+
     blob_store_dir: Path = Field(
         default=REPO_ROOT / "data" / "blobs",
         description="Local store for each captured document's original bytes (<dir>/<key[:2]>/<key>).",

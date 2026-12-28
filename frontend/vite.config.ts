@@ -11,7 +11,8 @@ export default defineConfig({
   base: process.env.VITE_API_BASE === '.' ? './' : '/',
   plugins: [react()],
   // board-diagram.html is the Agent board's sandboxed diagram frame (spec agent-board, Amendment 1d).
-  build: { rollupOptions: { input: { main: 'index.html', 'board-diagram': 'board-diagram.html' } } },
+  // pages.json lists the files of each page, for src/lib/pagesAhead.ts.
+  build: { manifest: 'pages.json', rollupOptions: { input: { main: 'index.html', 'board-diagram': 'board-diagram.html' } } },
   server: { cors },
   preview: { cors },
 })

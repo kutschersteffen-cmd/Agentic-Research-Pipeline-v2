@@ -5,10 +5,14 @@ companies (`legacy_companies`), holdings snapshots and security resolutions in P
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections import defaultdict
+from collections.abc import Iterator, Mapping
+from typing import NamedTuple
 from uuid import UUID
 
+from arp.db.companies import normalise_identifier
 from arp.db.engine import get_engine
+from arp.db.table_versions import kept
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import (
     Holding,
@@ -20,6 +24,16 @@ from arp.schemas.portfolio import (
 from arp.schemas.value_chain import LinkRule
 from arp.storage.issuer_sectors import IssuerSectorStore, apply_master, apply_master_all
 from arp.storage.postgres_portfolio_records import PortfolioRecords
+
+Identifier = tuple[str, str]  # scheme, value
+
+
+class HeldPosition(NamedTuple):
+    place: int  # in the order of the holders and their snapshots
+    holder_id: str
+    kind: HoldingKind
+    as_of_date: str
+    weight_pct: float | None
 
 
 class PostgresPortfolioStore(PortfolioRecords):
@@ -92,13 +106,7 @@ class PostgresPortfolioStore(PortfolioRecords):
             return None if row is None else _security_from_row(row)
 
     def list_securities(self) -> list[SecurityRef]:
-        from sqlalchemy import select
-
-        from arp.db.postgres_models import SecurityModel
-
-        with self._session() as session:
-            rows = session.scalars(select(SecurityModel).order_by(SecurityModel.security_id)).all()
-            return [_security_from_row(r) for r in rows]
+        return list(_all_securities(self._dsn))
 
     # --- companies --------------------------------------------------------
 
@@ -123,13 +131,7 @@ class PostgresPortfolioStore(PortfolioRecords):
             return None if row is None else self._with_master(_company_from_row(row))
 
     def list_companies(self) -> list[CompanyRef]:
-        from sqlalchemy import select
-
-        from arp.db.postgres_models import CompanyModel
-
-        with self._session() as session:
-            rows = session.scalars(select(CompanyModel).order_by(CompanyModel.company_id)).all()
-            return apply_master_all([_company_from_row(r) for r in rows], self._sectors)
+        return apply_master_all(list(_all_companies(self._dsn)), self._sectors)
 
     def _with_master(self, company: CompanyRef) -> CompanyRef:
         return apply_master(company, self._sectors) if self._sectors else company
@@ -285,6 +287,10 @@ class PostgresPortfolioStore(PortfolioRecords):
                 .order_by(HoldingModel.as_of_date)
             ).all()
             return list(rows)
+
+    def held_by_identifier(self, day: str) -> Mapping[Identifier, list[HeldPosition]]:
+        """The positions of every holder's latest snapshot on or before `day`, by each identifier of their issuer."""
+        return _held_by_identifier(self._dsn, day)
 
     def latest_snapshot_date(self, holder_id: str, *, kind: HoldingKind = "portfolio") -> str | None:
         dates = self.list_snapshot_dates(holder_id, kind=kind)
@@ -445,6 +451,58 @@ class PostgresPortfolioStore(PortfolioRecords):
                 (key, round(float(total), 2), int(count)) for key, total, count in session.execute(stmt).all()
             ]
         return rows, round(sum(total for _key, total, _count in rows), 2)
+
+
+@kept
+def _all_securities(dsn: str) -> list[SecurityRef]:
+    from sqlalchemy import select
+    from sqlalchemy.orm import Session
+
+    from arp.db.postgres_models import SecurityModel
+
+    with Session(get_engine(dsn)) as session:
+        return [_security_from_row(r) for r in session.scalars(select(SecurityModel).order_by(SecurityModel.security_id))]
+
+
+@kept
+def _all_companies(dsn: str) -> list[CompanyRef]:
+    from sqlalchemy import select
+    from sqlalchemy.orm import Session
+
+    from arp.db.postgres_models import CompanyModel
+
+    with Session(get_engine(dsn)) as session:
+        return [_company_from_row(r) for r in session.scalars(select(CompanyModel).order_by(CompanyModel.company_id))]
+
+
+@kept
+def _held_by_identifier(dsn: str, day: str) -> dict[Identifier, list[HeldPosition]]:
+    return positions_by_identifier(PostgresPortfolioStore(dsn), day)
+
+
+def positions_by_identifier(store: PostgresPortfolioStore, day: str) -> dict[Identifier, list[HeldPosition]]:
+    company_of = {s.security_id: s.company_id for s in store.list_securities()}
+    holders = [(h.holder_id, h.kind) for h in store.list_holders()]  # plus portfolios without a holder record (ETF imports)
+    holders += [(p.portfolio_id, "portfolio") for p in store.list_portfolios() if (p.portfolio_id, "portfolio") not in holders]
+    out: dict[Identifier, list[HeldPosition]] = defaultdict(list)
+    place = 0
+    for holder_id, kind in holders:
+        dates = [d for d in store.list_snapshot_dates(holder_id, kind=kind) if d <= day]
+        for holding in store.load_snapshot(holder_id, dates[-1], kind=kind) if dates else []:
+            place += 1
+            for identifier in set(_issuer_identifiers(holding, company_of.get(holding.security_id))):
+                out[identifier].append(HeldPosition(place, holder_id, kind, dates[-1], holding.weight_pct))
+    return dict(out)
+
+
+def _issuer_identifiers(holding: Holding, universe_id: str | None) -> Iterator[Identifier]:
+    if holding.isin:
+        yield "ISIN", normalise_identifier("ISIN", holding.isin)
+    if holding.issuer_key:
+        scheme = holding.issuer_scheme or "LEI"  # INTERNAL: the id of our company record, as written
+        yield scheme, holding.issuer_key if scheme == "INTERNAL" else normalise_identifier(scheme, holding.issuer_key)
+    if universe_id:
+        yield "UNIVERSE", normalise_identifier("UNIVERSE", universe_id)
 
 
 def _holding_from_row(row) -> Holding:

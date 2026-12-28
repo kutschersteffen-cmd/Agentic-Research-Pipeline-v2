@@ -11,9 +11,11 @@ from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from arp.core.errors import NotConfigured
+from arp.db import reads
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, Engine
+    from sqlalchemy.orm import Session
 
 
 class PostgresExtraNotInstalled(NotConfigured):
@@ -33,6 +35,12 @@ def get_engine(dsn: str | Connection) -> Engine | Connection:
     return _pooled_engine(dsn) if isinstance(dsn, str) else dsn
 
 
+def dsn_of(session: Session) -> str:
+    """The DSN of a session, for a value kept per database. What is read with it does not see what the session has not
+    committed yet."""
+    return session.get_bind().get_execution_options()["dsn"]
+
+
 @lru_cache
 def _pooled_engine(dsn: str) -> Engine:
     try:
@@ -49,8 +57,10 @@ def _pooled_engine(dsn: str) -> Engine:
         connect_args=connect_args,
         pool_size=settings.postgres_pool_size,
         max_overflow=settings.postgres_max_overflow,
+        execution_options={"dsn": dsn},
     )
     event.listen(engine, "connect", _without_jit)
+    event.listen(engine, "before_cursor_execute", _tell_readers)
     return engine
 
 
@@ -59,3 +69,7 @@ def _without_jit(connection, _record) -> None:
     meeting list took 0.7 s of its 0.8 s. A `SET` rather than a connection option, which PgBouncer refuses."""
     connection.execute("SET jit = off")
     connection.commit()  # a rollback would undo it
+
+
+def _tell_readers(_connection, _cursor, statement: str, parameters, *_rest) -> None:
+    reads.note_statement(statement, parameters)

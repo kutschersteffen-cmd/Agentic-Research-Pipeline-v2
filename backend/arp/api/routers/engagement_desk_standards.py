@@ -8,9 +8,11 @@ from collections import Counter
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 from arp.api.routers.engagement_desk import DeskUser
 from arp.db.session import transaction
+from arp.domains.data_hub.public import HeldOn
 from arp.domains.stewardiq.desk import expectation_results as results
 from arp.domains.stewardiq.desk.desk_settings import DeskSettings, change_settings, desk_settings
 from arp.domains.stewardiq.desk.expectations import (
@@ -91,17 +93,23 @@ class Standards:
         stored, held = self.expectations.all(), self.user.held()
         with transaction(self.user.dsn) as session:
             policy, voting = voting_guidelines(session, self.user.dsn, list(held.companies) if held else None)
-            labels = {f.fact: f.label for f in results.facts(session)} if any(e.rule for e in stored) else {}
-            companies = results.HeldCompanies(session, held, [e.rule for e in stored]) if held else None
-        return GuidelinesOut(policy=policy, held=len(held.companies) if held else None, voting=voting, expectations=[
-            _shown(e, labels, companies.counts(e) if companies else results.Counts()) for e in stored])
+            expectations = _all_shown(session, stored, held)
+        return GuidelinesOut(policy=policy, held=len(held.companies) if held else None, voting=voting, expectations=expectations)
 
     def one(self, expectation_id: str) -> ExpectationOut:
-        return next(e for e in self.guidelines().expectations if e.id == expectation_id)
+        stored = next(e for e in self.expectations.all() if e.id == expectation_id)
+        with transaction(self.user.dsn) as session:
+            return _all_shown(session, [stored], self.user.held())[0]
 
     def checked(self, new: ExpectationIn) -> ExpectationIn:
         with transaction(self.user.dsn) as session:
             return new.model_copy(update={"rule": results.checked_rule(session, new.rule)})
+
+
+def _all_shown(session: Session, stored: list[StoredExpectation], held: HeldOn | None) -> list[ExpectationOut]:
+    labels = {f.fact: f.label for f in results.facts(session)} if any(e.rule for e in stored) else {}
+    companies = results.HeldCompanies(session, held, [e.rule for e in stored]) if held else None
+    return [_shown(e, labels, companies.counts(e) if companies else results.Counts()) for e in stored]
 
 
 def _shown(e: StoredExpectation, labels: dict[str, str], counts: results.Counts) -> ExpectationOut:

@@ -15,6 +15,7 @@ import './styles/loading.css'
 import './styles/shapes.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
+import { fetchPagesAhead } from './lib/pagesAhead.ts'
 import { watchPresses } from './lib/pressedButton.ts'
 
 // A tab left open across a deploy still points at old hashed page chunks, which
@@ -40,3 +41,7 @@ createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </StrictMode>,
 )
+
+if (import.meta.env.PROD) { // the first screen goes first; without the files each page loads when it is opened
+  window.addEventListener('load', () => setTimeout(() => void fetchPagesAhead().catch(() => {}), 1_000))
+}

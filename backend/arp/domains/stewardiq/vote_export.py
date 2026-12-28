@@ -6,12 +6,10 @@ import csv
 import io
 from typing import Any
 
-from openpyxl import Workbook
-from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from openpyxl.styles import Font
 
 from arp.core.csv_safe import csv_text
+from arp.core.xlsx_rows import Bold, Sheet, workbook
 from arp.domains.stewardiq.vote_labels import GUIDELINES
 from arp.domains.stewardiq.vote_names import category_name, country_name, vote_name
 
@@ -52,17 +50,4 @@ def to_csv(rows: list[list[str]]) -> bytes:
 
 
 def to_xlsx(rows: list[list[str]]) -> bytes:
-    book = Workbook(write_only=True)
-    sheet = book.create_sheet("Votes")
-    for letter, width in zip("ABCDEFGHIJKLMN", _WIDTHS, strict=True):
-        sheet.column_dimensions[letter].width = width
-    sheet.freeze_panes = "A2"
-    header = [WriteOnlyCell(sheet, value=name) for name in HEADER]
-    for cell in header:
-        cell.font = Font(bold=True)
-    sheet.append(header)
-    for row in rows:
-        sheet.append(row)
-    out = io.BytesIO()
-    book.save(out)
-    return out.getvalue()
+    return workbook([Sheet("Votes", _WIDTHS, [[Bold(name) for name in HEADER], *rows])])

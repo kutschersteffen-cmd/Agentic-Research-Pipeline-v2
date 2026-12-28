@@ -53,6 +53,7 @@ from arp.db.models import (
 from arp.db.observations import ObservationIn
 from arp.db.run_files import _jsonb_safe, done_keys_from_rows
 from arp.db.session import transaction
+from arp.db.table_versions import kept
 from arp.db.trace_models import RunInput, RunLog, RunSnapshot, RunTrace
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest, now_iso
 from arp.schemas.review import field_item_key, period_key
@@ -194,6 +195,10 @@ class RunStore:
             finally:
                 del held[run_id]
 
+    def is_locked_here(self, run_id: str) -> bool:
+        """This thread holds `lock(run_id)` or `bind`s the run: its writes are not yet committed."""
+        return run_id in self._held()
+
     @contextmanager
     def bind(self, run_id: str, session: Session) -> Iterator[None]:
         """Every call this thread makes for the run uses `session` (an importer's transaction, which
@@ -215,6 +220,10 @@ class RunStore:
     def read_results(self, run_id: str) -> list[dict]:
         with self._tx(run_id) as s:
             return list(s.scalars(select(RunResult.result).where(RunResult.run_id == run_id).order_by(RunResult.id)))
+
+    def companies_read(self, run_id: str) -> frozenset[str | None]:
+        """The `company_id` of the run's results, without reading them."""
+        return _companies_read(self.dsn, run_id)
 
     def _scanned(self, s: Session, run_id: str, kind: tuple, scan, merge, empty):
         """The result of a scan over the run's rows that read them whole (the filters, the summary), kept per process.
@@ -485,37 +494,12 @@ class RunStore:
         self, run_ids: list[str], *, results_for: frozenset[str] = frozenset(), slim: bool = False,
     ) -> dict[str, ReviewRows]:
         """`read_review_queue` (and `read_results`, `read_restatements` and the `schema` input for `results_for`)
-        of many runs in two statements at most, however many runs there are. Reads in its own transaction.
+        of many runs in two statements at most, however many runs there are. Shared between readers until a
+        row changes: never change them.
         A result is cut in SQL to what review items need of it (company, name, issuer key, held documents), never the
         fields. `slim`: a queue row is cut to what decides an item's kind, state, risk and place (`item_key`, `kind`, `field_id`, `entered_by`), its company name
         (`name`, `input_name`) and, as `true`, `accepted`, `field`, `fields`, `url` where the row has them: a list needs no payloads."""
-        out = {r: ReviewRows([], [], [], []) for r in run_ids}
-        if not run_ids:
-            return out
-        payload = ReviewItem.payload
-        if slim:
-            flags = [(k, case((payload.has_key(k), literal_column("'true'::jsonb")))) for k in ("accepted", "field", "fields", "url")]
-            payload = func.jsonb_strip_nulls(func.jsonb_build_object(
-                "item_key", payload["item_key"], "kind", payload["kind"], "field_id", payload["field_id"], "entered_by", payload["entered_by"],
-                "name", payload["name"], "input_name", payload["input_name"], *[x for f in flags for x in f],
-            ))
-        with transaction(self.dsn) as s:
-            for run_id, value in s.execute(select(ReviewItem.run_id, payload).where(ReviewItem.run_id.in_(run_ids)).order_by(ReviewItem.id)):
-                out[run_id].queue.append(value)
-            if results_for:  # one statement for both, so the review list stays at a fixed number of statements
-                row = RunResult.result
-                cut = func.jsonb_strip_nulls(func.jsonb_build_object(
-                    "company_id", row["company_id"], "name", row["name"], "issuer_key", row["issuer_key"], "held_documents", row["held_documents"],
-                ))
-                results = select(RunResult.run_id, literal("results").label("kind"), cut, RunResult.id)
-                restatements = select(RunLog.run_id, literal("restatements"), RunLog.body, RunLog.id).where(RunLog.stream == "restatements")
-                schemas = select(RunInput.run_id, literal("schemas"), RunInput.body, literal(0)).where(RunInput.name == "schema")
-                both = union_all(results.where(RunResult.run_id.in_(results_for)),
-                                 restatements.where(RunLog.run_id.in_(results_for)),
-                                 schemas.where(RunInput.run_id.in_(results_for))).subquery()
-                for run_id, kind, value, _ in s.execute(select(both).order_by(both.c.kind, both.c.id)):
-                    getattr(out[run_id], kind).append(value)
-        return out
+        return _kept_review_rows(self.dsn, run_ids, results_for, slim)
 
     def read_decision_rows(self, run_ids: list[str]) -> dict[str, tuple[list[dict], list[dict]]]:
         """`read_decisions` and `read_cosigns` of many runs, in two statements."""
@@ -800,6 +784,44 @@ class RunStore:
 
     read_jsonl = staticmethod(read_jsonl)
     append_jsonl = staticmethod(append_jsonl)
+
+
+@kept
+def _companies_read(dsn: str, run_id: str) -> frozenset[str | None]:
+    with transaction(dsn) as s:
+        return frozenset(s.scalars(select(RunResult.result["company_id"].astext).where(RunResult.run_id == run_id).distinct()))
+
+
+@kept
+def _kept_review_rows(dsn: str, run_ids: list[str], results_for: frozenset[str], slim: bool) -> dict[str, ReviewRows]:
+    """`RunStore.read_review_rows`."""
+    out = {r: ReviewRows([], [], [], []) for r in run_ids}
+    if not run_ids:
+        return out
+    payload = ReviewItem.payload
+    if slim:
+        flags = [(k, case((payload.has_key(k), literal_column("'true'::jsonb")))) for k in ("accepted", "field", "fields", "url")]
+        payload = func.jsonb_strip_nulls(func.jsonb_build_object(
+            "item_key", payload["item_key"], "kind", payload["kind"], "field_id", payload["field_id"], "entered_by", payload["entered_by"],
+            "name", payload["name"], "input_name", payload["input_name"], *[x for f in flags for x in f],
+        ))
+    with transaction(dsn) as s:
+        for run_id, value in s.execute(select(ReviewItem.run_id, payload).where(ReviewItem.run_id.in_(run_ids)).order_by(ReviewItem.id)):
+            out[run_id].queue.append(value)
+        if results_for:  # one statement for both, so the review list stays at a fixed number of statements
+            row = RunResult.result
+            cut = func.jsonb_strip_nulls(func.jsonb_build_object(
+                "company_id", row["company_id"], "name", row["name"], "issuer_key", row["issuer_key"], "held_documents", row["held_documents"],
+            ))
+            results = select(RunResult.run_id, literal("results").label("kind"), cut, RunResult.id)
+            restatements = select(RunLog.run_id, literal("restatements"), RunLog.body, RunLog.id).where(RunLog.stream == "restatements")
+            schemas = select(RunInput.run_id, literal("schemas"), RunInput.body, literal(0)).where(RunInput.name == "schema")
+            both = union_all(results.where(RunResult.run_id.in_(results_for)),
+                             restatements.where(RunLog.run_id.in_(results_for)),
+                             schemas.where(RunInput.run_id.in_(results_for))).subquery()
+            for run_id, kind, value, _ in s.execute(select(both).order_by(both.c.kind, both.c.id)):
+                getattr(out[run_id], kind).append(value)
+    return out
 
 
 def _conflict_target(row: dict, o: ObservationIn, company: CompanyRef | None) -> tuple[str, dict]:

@@ -4,9 +4,17 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 from arp.core.review_state import LEGACY_COSIGN, cosign_rule  # noqa: F401
-from arp.db.runs import RunStore
+from arp.db.runs import ReviewRows, RunStore
 from arp.extraction.pipeline import load_run_schema
-from arp.job_runtime.review_queue import FINAL_STATES, ItemState, blind_for, item_states, public_decision, states_of_runs
+from arp.job_runtime.review_queue import (
+    FINAL_STATES,
+    ItemState,
+    blind_for,
+    item_states,
+    public_decision,
+    states_of_run,
+    states_of_runs,
+)
 from arp.schemas.common import RunManifest
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.review import ReviewItem, ReviewItemKind, field_item_key, held_item_key, period_key
@@ -42,11 +50,19 @@ def run_items(
     """Every review item of one run, in any state. `unqueued`: (key, kind, payload) rows after the queue's."""
     run_id = manifest.run_id
     extraction = manifest.run_type == "extraction"
-    return _items(
+    states = item_states(run_store, run_id)
+    if not run_store.is_locked_here(run_id):
+        rows = run_store.read_review_rows([run_id], results_for=frozenset([run_id] if extraction else []))[run_id]
+        return _items(run_store, manifest, principal, rows.queue, rows.results, rows.restatements, states, _schema(rows), unqueued)
+    return _items(  # inside `lock`, with what this thread has written and not yet committed
         run_store, manifest, principal, run_store.read_review_queue(run_id),
         run_store.read_results(run_id) if extraction else [], run_store.read_restatements(run_id) if extraction else [],
-        item_states(run_store, run_id), load_run_schema(run_store, run_id), unqueued,
+        states, load_run_schema(run_store, run_id), unqueued,
     )
+
+
+def _schema(rows: ReviewRows) -> DataPointSchema | None:
+    return DataPointSchema.model_validate(rows.schemas[0]) if rows.schemas else None
 
 
 def _items(
@@ -99,8 +115,7 @@ def list_open_items(
         i for m in manifests
         for i in _items(
             run_store, m, principal, rows[m.run_id].queue, rows[m.run_id].results, rows[m.run_id].restatements,
-            states[m.run_id],
-            DataPointSchema.model_validate(rows[m.run_id].schemas[0]) if rows[m.run_id].schemas else None,
+            states[m.run_id], _schema(rows[m.run_id]),
         )
         if i.state not in FINAL_STATES
     ]
@@ -128,7 +143,7 @@ def get_item(run_store: RunStore, run_id: str, item_key: str, principal: Princip
     if m is None or m.run_type not in REVIEWABLE_RUN_TYPES:
         return None
     if queued := run_store.read_queued_item(run_id, item_key):  # most items: read this row alone, not the whole run
-        return _items(run_store, m, principal, [queued], [], [], item_states(run_store, run_id), load_run_schema(run_store, run_id))[0]
+        return _items(run_store, m, principal, [queued], [], [], states_of_run(run_store, run_id), load_run_schema(run_store, run_id))[0]
     unqueued = _field_row(run_store, run_id, item_key) if m.run_type == "extraction" else ()
     return next((i for i in run_items(run_store, m, principal, unqueued=unqueued) if i.item_key == item_key), None)
 

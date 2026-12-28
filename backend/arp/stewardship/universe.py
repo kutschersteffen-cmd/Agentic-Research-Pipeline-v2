@@ -25,12 +25,15 @@ import os
 import threading
 import time
 from collections import defaultdict
+from collections.abc import Callable
 from concurrent.futures import Future
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from arp.db import reads
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.table_versions import read_versions
 from arp.schemas.portfolio import NOT_A_COMPANY, DataPointObservation
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, portfolio_directories
 
@@ -129,9 +132,10 @@ def fill_observation_cache(store: PostgresPortfolioStore) -> None:
     store.save_latest_observations(store.list_observation_keys())
 
 
-def start_fill(store: PostgresPortfolioStore) -> None:
+def start_fill(store: PostgresPortfolioStore, afterwards: Callable[[], None] = lambda: None) -> None:
     """`fill_observation_cache` in a background thread; start-up and `latest_observations` wait for it (`wait_for_fill`)
-    instead of reading the same files at the same time. Best effort: a failure only leaves the cache cold."""
+    instead of reading the same files at the same time. Best effort: a failure only leaves the cache cold.
+    `afterwards` runs in the same thread; nobody waits for it."""
     global _fill_started
 
     def run() -> None:
@@ -142,6 +146,7 @@ def start_fill(store: PostgresPortfolioStore) -> None:
             logger.warning("Could not fill the observation cache", exc_info=True)
         finally:
             _filled.set()
+        afterwards()
 
     _filled.clear()
     _fill_started = time.monotonic()
@@ -236,15 +241,8 @@ def from_portfolio(
 # works out the inputs' version first (the shared check below); nothing is stored, nothing is read from another
 # process. Owner decision 16 Nov 2026: build once, rebuild when a holdings, data or settings input changes.
 
-_VERSION_TABLES = ("holdings", "securities", "legacy_companies", "security_resolutions", "portfolios")
-_VERSION_SQL = (
-    "SELECT "
-    # xmin is the id of the transaction that wrote a row version: every INSERT, UPDATE or DELETE changes the count or
-    # the sum, and reading it is far cheaper than hashing each row's text.
-    + ", ".join(f"(SELECT count(*) FROM {t}), (SELECT coalesce(sum(hashint8(xmin::text::bigint)), 0) FROM {t})" for t in _VERSION_TABLES)
-    + ", (SELECT coalesce(sum(hashtextextended(r::text, 0)), 0) FROM app_documents r WHERE namespace = 'issuer_sectors')"
-    + ", (SELECT count(*) FROM portfolio_observations), (SELECT coalesce(max(id), 0) FROM portfolio_observations)"
-)
+_VERSION_TABLES = ("holdings", "securities", "legacy_companies", "security_resolutions", "portfolios", "portfolio_observations")
+_SECTORS_SQL = "SELECT coalesce(sum(hashtextextended(r::text, 0)), 0) FROM app_documents r WHERE namespace = 'issuer_sectors'"
 
 
 @dataclass(frozen=True)
@@ -283,7 +281,9 @@ def input_version(settings) -> tuple:
         from arp.db.session import transaction
 
         with transaction(settings.postgres_dsn) as s:
-            version += (tuple(s.execute(text(_VERSION_SQL)).one()),)
+            version += (s.scalar(text(_SECTORS_SQL)),)
+        versions = read_versions(settings.postgres_dsn)
+        version += (tuple(versions.get(table) for table in _VERSION_TABLES),)
     logger.debug("Input check: %.2f s", time.perf_counter() - start)
     return version
 
@@ -338,6 +338,7 @@ def kept_build(settings, build) -> HouseBuild:
     built waits for it; one with another version waits for it to end, then builds its own). A build that raises is
     not kept and every caller waiting for it gets its error. Callers must copy the result before changing it."""
     global _kept, _building
+    reads.note(_VERSION_TABLES)  # an unchanged build reads none of them
     version = _check(lambda: input_version(settings))
     while True:
         with _lock:

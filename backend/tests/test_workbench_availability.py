@@ -104,8 +104,9 @@ def test_each_results_file_read_once(tmp_path, monkeypatch):
     e.run("transition_plan", [{"company_id": i} for i in ids])
     e.run("identity", [_ident(i) for i in ids])
     calls = []
-    real = RunStore.read_results
-    monkeypatch.setattr(RunStore, "read_results", lambda self, run_id: calls.append(run_id) or real(self, run_id))
+    for name in ("read_results", "companies_read"):  # the runs of which only the companies are asked
+        real = getattr(RunStore, name)
+        monkeypatch.setattr(RunStore, name, lambda self, run_id, real=real: calls.append(run_id) or real(self, run_id))
     e.avail(*ids)
     assert len(calls) == 3
 

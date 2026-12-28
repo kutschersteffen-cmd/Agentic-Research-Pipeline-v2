@@ -9,7 +9,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from itertools import count
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from arp.argus.profiles import ProfileOverrides, check_models
@@ -65,6 +65,8 @@ def _project(row: ProjectModel) -> Project:
 
 def _ensure_rows(session) -> None:
     """The four first projects, which the migration inserts; a database emptied since (a test's reset) gets them back."""
+    if session.scalar(select(func.count()).where(ProjectModel.project_id.in_(PROJECTS))) == len(PROJECTS):
+        return  # an insert that adds nothing still counts as a write to the table
     session.execute(
         insert(ProjectModel).values([{"project_id": pid, "name": name, "document_kinds": [str(k) for k in DEFAULT_KINDS.get(pid, [])]} for pid, name in PROJECTS.items()])
         .on_conflict_do_nothing(index_elements=["project_id"]))

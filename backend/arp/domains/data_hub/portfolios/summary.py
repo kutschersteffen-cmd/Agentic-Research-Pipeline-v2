@@ -10,14 +10,14 @@ from pydantic import BaseModel
 from sqlalchemy import text
 
 from arp.db.session import transaction
+from arp.db.table_versions import kept
 from arp.domains.data_hub.portfolios.facts import (
-    FactBook,
     PortfolioPosition,
     Snapshot,
+    fact_book,
     held_lines,
     portfolio_heads,
     positions_of,
-    universe_keys,
 )
 from arp.domains.data_hub.portfolios.labels import legal_entity_of, style_of
 from arp.platform.hooks import PortfolioEmissions
@@ -101,13 +101,13 @@ def totals(positions: list[PortfolioPosition]) -> dict[str, float | None]:
     }
 
 
+@kept
 def portfolio_summaries(dsn: str) -> list[PortfolioSummary]:
     """`GET /summary`: each portfolio at its latest snapshot, the largest volume first."""
     with transaction(dsn) as session:
         heads = portfolio_heads(session)
         held = held_lines(session, [Snapshot(h.portfolio_id, h.as_of) for h in heads if h.as_of])
-        book = FactBook(session, universe_keys(held))
-    rows = []
+    rows, book = [], fact_book(dsn)
     for head in heads:
         lines = held[Snapshot(head.portfolio_id, head.as_of)] if head.as_of else []
         positions, simulated = positions_of(lines, book, head.as_of)
@@ -120,13 +120,13 @@ def portfolio_summaries(dsn: str) -> list[PortfolioSummary]:
     return sorted(rows, key=lambda r: (-r.market_value_eur, r.portfolio_id))
 
 
+@kept
 def portfolio_emissions(dsn: str, as_of: str | None = None) -> dict[str, PortfolioEmissions]:
     """The financed emissions of `GET /summary` for the alert rules, at each portfolio's latest snapshot on or before
     `as_of`. A portfolio without a covered company is absent."""
     with transaction(dsn) as session:
         held = held_lines(session, [Snapshot(h.portfolio_id, h.as_of) for h in portfolio_heads(session, until=as_of) if h.as_of])
-        book = FactBook(session, universe_keys(held), facts=("financed_12",))
-    found = {}
+    found, book = {}, fact_book(dsn, ("financed_12",))
     for snapshot, lines in held.items():
         positions, simulated = positions_of(lines, book, snapshot.as_of)
         if (tco2e := financed_emissions(positions)) is not None:
@@ -147,12 +147,13 @@ def _month_ends(session, portfolio_ids: list[str]) -> list[Snapshot]:
     return [Snapshot(portfolio_id, as_of) for portfolio_id, as_of in rows]
 
 
+@kept
 def emissions_history(dsn: str, portfolio_id: str) -> list[EmissionsHistory]:
     """`GET /emissions-history`: one series per portfolio (`all`: every portfolio), each point with the facts of its date."""
     with transaction(dsn) as session:
         heads = portfolio_heads(session, portfolio_id)
         held = held_lines(session, _month_ends(session, [h.portfolio_id for h in heads]))
-        book = FactBook(session, universe_keys(held), facts=("financed_12",))
+    book = fact_book(dsn, ("financed_12",))
     points: dict[str, list[EmissionsPoint]] = defaultdict(list)
     for snapshot, lines in held.items():
         positions, _ = positions_of(lines, book, snapshot.as_of)
