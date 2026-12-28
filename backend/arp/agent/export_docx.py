@@ -35,6 +35,7 @@ from arp.agent.answer_export import (
     shown_of,
     today,
 )
+from arp.agent.answer_records import add_to_docx
 from arp.agent.answer_words import Say, words_of
 from arp.agent.file_style import AMBER, FONT, GREEN, INK, INK_2, LINE, column_shares, embed_fonts, mark_png, number_columns, rgb
 from arp.compliance.disclosure_guard import DisclosureScanResult
@@ -95,7 +96,7 @@ def _add_cells(doc: Document, rows: list[list[str]]) -> None:
             run.font.color.rgb = _INK
 
 
-def _add_heading(doc: Document, text: str) -> None:
+def _add_heading(doc: Document, text: str):
     """A section title under a hairline."""
     p = doc.add_paragraph()
     p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(14), Pt(4)
@@ -105,6 +106,7 @@ def _add_heading(doc: Document, text: str) -> None:
     run.bold = True
     run.font.size = Pt(12)
     run.font.color.rgb = _INK
+    return p
 
 
 def _hairline(p, side: str) -> None:
@@ -246,6 +248,7 @@ def render_turn_docx(payload: dict[str, Any], *, allow_blocked: bool = False) ->
         _add_markdown_body(doc, narrative_text(payload), charts_of(result))
     for title, rows in tables:
         _add_data_table(doc, title, rows, say)
+    add_to_docx(doc, payload, lambda text: _add_heading(doc, text), lambda rows: _add_cells(doc, rows))
     _add_footer(doc, payload, scan)
 
     buf = io.BytesIO()

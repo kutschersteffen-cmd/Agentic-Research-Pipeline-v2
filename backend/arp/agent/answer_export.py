@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from arp.agent.answer_charts import charts_of, legend, picture
+from arp.agent.answer_records import as_html
 from arp.agent.answer_words import Say, vote_word, words_of
 from arp.agent.file_style import font_file, mark_png, number_columns
 from arp.compliance.disclosure_guard import DisclosureScanResult, extract_turn_texts, scan_texts
@@ -362,6 +363,11 @@ table.data td { padding: 4pt 6pt 4pt 0; border-top: 0.75pt solid #e9e8ea; vertic
 table.data .n { text-align: right; }
 table.data tr { break-inside: avoid; }
 img.chart { width: 100%; }
+h2.company { break-before: page; font-size: 14pt; border-top: 0; }
+h3 { font-size: 10.5pt; font-weight: 600; margin: 8pt 0 0; }
+div > img, section > img { max-width: 100%; max-height: 190mm; }
+.pair { display: flex; gap: 8mm; break-inside: avoid; }
+.pair section { flex: 1 1 0; min-width: 0; }
 .note, .foot { color: #455b6e; font-size: 8.5pt; margin: 2pt 0; }
 .end { margin-top: 14pt; padding-top: 6pt; border-top: 0.75pt solid #e9e8ea; }
 code { font-family: Consolas, monospace; }
@@ -462,5 +468,6 @@ def answer_html(payload: dict[str, Any], names: dict[str, str], scan: Disclosure
         parts.append(_figures_html(figures, say))
     parts.append(_markdown_html(narrative_text(payload), charts_of(result)))
     parts += [_table_html(title, rows, say) for title, rows in paper_tables(result, names, say)[:MAX_TABLES]]
+    parts.append(as_html(payload, _cells_html))
     parts.append('<div class="end">' + "".join(f'<p class="foot">{html.escape(line)}</p>' for line in footer_lines(payload, scan)) + "</div>")
     return f"<!doctype html><html><head><meta charset=\"utf-8\"><style>{_font_faces()}{_CSS}</style></head><body>{''.join(parts)}</body></html>"

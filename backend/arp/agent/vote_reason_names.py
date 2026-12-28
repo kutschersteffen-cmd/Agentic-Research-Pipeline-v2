@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 NAMES: dict[str, tuple[str, str]] = {
-    "1.1.1": ("Conflicts of interest or financial problems", "Interessenkonflikte oder finanzielle Probleme"), "1.1.1.b": ("Climate reporting", "Klimaberichterstattung"),
+    "1.1.1": ("Conflicts of interest or financial problems", "Interessenkonflikte oder Finanzprobleme"), "1.1.1.b": ("Climate reporting", "Klimaberichterstattung"),
     "1.1.1.c": ("No answer to dissenting shareholders", "Keine Reaktion auf Kritik der Aktionäre"), "1.1.1.d": ("Breach of international norms", "Verstoß gegen internationale Normen"),
     "1.1.1.e": ("Sustainability risks not managed", "Nachhaltigkeitsrisiken nicht gesteuert"), "1.1.1.f": ("No answer to our dialogue", "Keine Antwort auf unseren Dialog"),
     "1.1.1.g": ("Unequal voting rights", "Ungleiche Stimmrechte"), "1.1.2": ("Too little on the candidate", "Zu wenig Angaben zum Kandidaten"),
@@ -27,10 +27,10 @@ NAMES: dict[str, tuple[str, str]] = {
     "2.1.6": ("One vote on two kinds of pay", "Eine Abstimmung über zwei Vergütungen"), "2.2": ("Pay not transparent", "Vergütung nicht transparent"),
     "2.2.2": ("Pay not shown by person", "Vergütung nicht je Person"), "2.2.3": ("Targets missing in variable pay", "Ziele der variablen Vergütung fehlen"),
     "2.3.1": ("Pay too high for the performance", "Vergütung zu hoch für die Leistung"), "2.3.2": ("Too much fixed pay", "Zu viel feste Vergütung"),
-    "2.3.3": ("Long-term pay too short or too small", "Langfristige Vergütung zu kurz oder zu klein"), "2.3.4": ("Share pay tied to the price only", "Aktienvergütung nur am Kurs"),
+    "2.3.3": ("Long-term pay too short or small", "Langfristige Vergütung zu knapp"), "2.3.4": ("Share pay tied to the price only", "Aktienvergütung nur am Kurs"),
     "2.3.5": ("Share plan dilutes too much", "Aktienplan verwässert zu stark"), "2.3.6": ("Executives hold too few shares", "Management hält zu wenige Aktien"),
     "2.4.1": ("New pay system no better", "Neues System nicht besser"), "2.4.2": ("Targets changed afterwards", "Ziele nachträglich geändert"), "2.4.3": ("Special payments", "Sonderzahlungen"),
-    "2.4.4": ("Pay plan changed without a vote", "Vergütungsplan ohne Abstimmung geändert"), "2.4.6": ("Fees of non-executives too high", "Honorare des Aufsichtsgremiums zu hoch"),
+    "2.4.4": ("Pay plan changed without a vote", "Planänderung ohne Abstimmung"), "2.4.6": ("Fees of non-executives too high", "Honorare des Aufsichtsgremiums zu hoch"),
     "2.4.7": ("Fees of non-executives not disclosed", "Honorare des Aufsichtsgremiums nicht offengelegt"), "2.4.8": ("Variable pay for non-executives", "Variable Vergütung für das Aufsichtsgremium"),
     "3.1": ("Accounts late or incomplete", "Abschluss spät oder unvollständig"), "3.2.1": ("Doubts about the audit report", "Zweifel am Prüfbericht"), "3.2.2": ("Auditor not named", "Prüfer nicht genannt"),
     "3.2.3": ("Advice by the auditor not disclosed", "Beratung durch den Prüfer nicht offengelegt"), "3.2.4": ("Auditor not independent", "Prüfer nicht unabhängig"),

@@ -17268,6 +17268,42 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CompanyRecord */
+        CompanyRecord: {
+            /** Company */
+            company: string;
+            /**
+             * Lead
+             * @default
+             */
+            lead: string;
+            /** Sheets */
+            sheets: components["schemas"]["RecordSheet"][];
+        };
+        /**
+         * RecordSheet
+         * @description One widget: its chart and the rows behind it.
+         */
+        RecordSheet: {
+            /** Columns */
+            columns: string[];
+            /** Png */
+            png?: string | null;
+            /** Rows */
+            rows: (string | number | null)[][];
+            /**
+             * Subtitle
+             * @default
+             */
+            subtitle: string;
+            /** Title */
+            title: string;
+            /**
+             * Wide
+             * @default false
+             */
+            wide: boolean;
+        };
         /** PresentationIn */
         PresentationIn: {
             /** Datasets */
@@ -18053,6 +18089,11 @@ export interface components {
             question: string;
             /** Reason */
             reason?: string | null;
+            /**
+             * Records
+             * @default []
+             */
+            records: components["schemas"]["CompanyRecord"][];
             /** Result */
             result?: unknown;
             /**
@@ -39779,6 +39820,24 @@ export interface components {
             with_published_reason: number;
         };
         /**
+         * VoteReasonNamed
+         * @description One of our rules, as the published reasons name it.
+         */
+        VoteReasonNamed: {
+            /** Alone */
+            alone: number;
+            /** Companies */
+            companies: {
+                [key: string]: number;
+            };
+            /** Expects */
+            expects: string;
+            /** Section */
+            section: string;
+            /** Votes */
+            votes: number;
+        };
+        /**
          * VoteReasonSummary
          * @description How often the asked reason was given, among the votes on the same kind of item.
          */
@@ -39817,6 +39876,22 @@ export interface components {
             with_published_reason: number;
             /** Without Published Reason */
             without_published_reason: number;
+        };
+        /**
+         * VoteReasonsNamed
+         * @description How often each of our rules led to a vote against management. One vote may name several.
+         */
+        VoteReasonsNamed: {
+            /** Against Management */
+            against_management: number;
+            /** Companies */
+            companies: string[];
+            /** Rows */
+            rows: components["schemas"]["VoteReasonNamed"][];
+            /** Without Published Reason */
+            without_published_reason: number;
+            /** Without Section */
+            without_section: number;
         };
         /** VoteRow */
         VoteRow: {
@@ -40015,6 +40090,7 @@ export interface components {
              */
             override_count: number;
             reason?: components["schemas"]["VoteReasonSummary"] | null;
+            reasons?: components["schemas"]["VoteReasonsNamed"] | null;
             /**
              * Total Items
              * @default 0

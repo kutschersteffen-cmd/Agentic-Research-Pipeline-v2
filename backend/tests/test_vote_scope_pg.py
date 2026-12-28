@@ -218,7 +218,17 @@ def test_the_reason_of_our_votes_is_counted_and_told(client, pg):
 ## Unsere Regel
 
 - Mehr als die Hälfte des Boards ist unabhängig, bei kontrollierten Unternehmen und in Schwellenländern mindestens ein Drittel.
-- Unabhängige Mitglieder stellen mindestens die Hälfte des Prüfungs-, Vergütungs- und Nominierungsausschusses."""
+- Unabhängige Mitglieder stellen mindestens die Hälfte des Prüfungs-, Vergütungs- und Nominierungsausschusses.
+
+## Gründe der Gegenstimmen
+
+| Grund | Stimmen | Einziger Grund |
+| --- | --- | --- |
+| Zu viele Mandate | 2 | 1 |
+| Board nicht unabhängig genug | 1 | 1 |
+| Ausschuss nicht unabhängig genug | 1 | 0 |
+
+Gezählt sind alle 4 Stimmen gegen das Management in dieser Auswahl. Eine Stimme kann mehrere Gründe nennen. Ohne gespeicherten Grund: 1."""
     none = _votes(client, companies=["Apple"], reason="attendance")
     assert sentence("How did we vote at Apple on attendance?", none).startswith("**0 of 3 votes against management with a stored reason name meeting attendance**")
     assert _votes(client, companies=["Apple"])["summary"]["reason"] is None

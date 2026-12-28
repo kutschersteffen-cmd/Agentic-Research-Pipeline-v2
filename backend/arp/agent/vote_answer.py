@@ -128,7 +128,8 @@ def report(question: str, result: dict[str, Any]) -> dict[str, Any] | None:
         charts.append(reasons)
     if not charts:
         return None
-    return {"language": "de" if german else "en", "charts": charts, "companies": (summary.get("reasons") or {}).get("companies") or []}
+    companies = (summary.get("reasons") or {}).get("companies")
+    return {"language": "de" if german else "en", "charts": charts, **({"companies": companies} if companies else {})}
 
 
 def _reasons_table(summary: dict[str, Any], german: bool) -> dict[str, Any] | None:

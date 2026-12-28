@@ -19,6 +19,7 @@ from starlette.concurrency import run_in_threadpool
 
 from arp import ask
 from arp.agent import audit_trail, known_questions, loop, proposals, quant_loop, turn_run
+from arp.agent.answer_records import MOST_COMPANIES, CompanyRecord
 from arp.agent.explorations import ExplorationStore, NotDone, plan_context, write_miniapp
 from arp.agent.read_args import stored_portfolios, stored_themes
 from arp.agent.router import JOB_ROUTES, STOPPED, TurnRouting, TurnStore, failed, system_prompt, user_prompt
@@ -879,4 +880,5 @@ class TurnExportRequest(BaseModel):
     narrative_unverified: list[float] = []
     result: Any = None
     earlier_reads: list[EarlierRead] = []
+    records: Annotated[list[CompanyRecord], Field(max_length=MOST_COMPANIES)] = []  # what the Proxy Desk shows about each company
     allow_blocked: bool = False

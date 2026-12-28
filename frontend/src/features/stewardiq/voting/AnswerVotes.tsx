@@ -45,7 +45,7 @@ function Record({ data: { votes, names }, record: { company, selected } }: { dat
   return (
     <DetailsContext.Provider value={setDetail}>
       <div className="va-page" style={paletteStyle(style.palette)}>
-        <CompanyHead votes={votes} selected={selected} company={company} year={undefined} names={names} />
+        <CompanyHead votes={votes} selected={selected} company={company} year={undefined} names={names} brief />
         <div className="va-record-widgets">
           {widgets.map((w) => {
             const look = looks[w.id] ?? FIRST_LOOK;

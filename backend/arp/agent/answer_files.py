@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import re
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 from openpyxl import Workbook
@@ -29,6 +30,7 @@ from arp.agent.answer_export import (
     vote_rows,
     xml_safe,
 )
+from arp.agent.answer_records import add_to_slides, add_to_workbook
 from arp.agent.answer_words import Say, words_of
 from arp.agent.file_style import INK, INK_2, LINE, OFFICE_FONT, column_shares, mark_png, number_columns, rgb
 from arp.core.errors import NotConfigured
@@ -92,6 +94,17 @@ def _text_beside_charts(payload: dict[str, Any], charts: dict[str, Any]) -> list
         if not inside:
             kept.append(line)
     return plain_lines("\n".join(kept))
+
+
+def _under_charts(payload: dict[str, Any], charts: dict[str, Any]) -> dict[str, str]:
+    """What the narrative says below the table of a chart, by the heading of its section."""
+    said: dict[str, str] = {}
+    for part in re.split(r"^#+ ", narrative_text(payload), flags=re.M)[1:]:
+        heading, _, body = part.partition("\n")
+        _, table, after = body.rpartition("|\n")
+        if table and after.strip() and heading.strip() in charts:
+            said[heading.strip()] = " ".join(plain_lines(after))
+    return said
 
 
 def _headings(payload: dict[str, Any]) -> set[str]:
@@ -171,6 +184,7 @@ def render_turn_xlsx(payload: dict[str, Any]) -> bytes:
         add_to_sheet(_add_sheet(wb, heading, chart["columns"], chart["rows"]), chart)
     for title, header, rows in _excel_tables(result, say):
         _add_sheet(wb, title, header, rows)
+    add_to_workbook(payload, partial(_add_sheet, wb))
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
@@ -227,7 +241,8 @@ def render_turn_pptx(payload: dict[str, Any]) -> bytes:
     result, say = payload.get("result"), words_of(payload)
     charts = charts_of(result)
     figures = answer_figures(result)
-    narrative = _text_beside_charts(payload, charts)
+    under_charts = _under_charts(payload, charts)
+    narrative = [line for line in _text_beside_charts(payload, charts) if line not in under_charts.values()]
     tables = paper_tables(result, company_names(result), say)[:MAX_TABLES]
 
     prs = Presentation()
@@ -258,11 +273,19 @@ def render_turn_pptx(payload: dict[str, Any]) -> bytes:
         rule.line.color.rgb, rule.line.width = RGBColor.from_string(rgb(LINE)), Pt(0.75)
         return slide
 
+    def note_under(slide, text: str) -> None:
+        note = slide.shapes.add_textbox(Inches(0.6), Inches(6.7), Inches(12.1), Inches(0.4))
+        note.text_frame.word_wrap, note.text_frame.margin_left = True, 0
+        _write(note.text_frame.paragraphs[0], text, Pt(11), color=INK_2)
+
     figure_lines = [f"{say(label)}: {format_value(key, value)}" for key, label, value in figures]
     _add_text_slides(payload, figure_lines, narrative, table_only_slide)
 
     for heading, chart in charts.items():
-        add_to_slide(table_only_slide(heading), chart, (Inches(0.6), Inches(1.5), Inches(12.1), Inches(5.6)))
+        slide, said = table_only_slide(heading), under_charts.get(heading)
+        add_to_slide(slide, chart, (Inches(0.6), Inches(1.5), Inches(12.1), Inches(5.1 if said else 5.6)))
+        if said:
+            note_under(slide, said)
 
     for title, rows in tables:
         slide = table_only_slide(title)
@@ -282,10 +305,9 @@ def render_turn_pptx(payload: dict[str, Any]) -> bytes:
                     place.alignment = PP_ALIGN.RIGHT
                 _write(place, text, Pt(11), bold=i == 0)
         if len(rows) > _SLIDE_ROWS:
-            note = slide.shapes.add_textbox(Inches(0.6), Inches(6.7), Inches(12.1), Inches(0.4))
-            note.text_frame.word_wrap, note.text_frame.margin_left = True, 0
-            _write(note.text_frame.paragraphs[0], shown_of(_SLIDE_ROWS, len(rows), say), Pt(11), color=INK_2)
+            note_under(slide, shown_of(_SLIDE_ROWS, len(rows), say))
 
+    add_to_slides(payload, table_only_slide, _write)
     buf = io.BytesIO()
     prs.save(buf)
     return buf.getvalue()

@@ -1,6 +1,112 @@
 {
  "components": {
   "schemas": {
+   "CompanyRecord": {
+    "additionalProperties": false,
+    "properties": {
+     "company": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Company",
+      "type": "string"
+     },
+     "lead": {
+      "default": "",
+      "maxLength": 1000,
+      "title": "Lead",
+      "type": "string"
+     },
+     "sheets": {
+      "items": {
+       "$ref": "#/components/schemas/RecordSheet"
+      },
+      "maxItems": 12,
+      "title": "Sheets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company",
+     "sheets"
+    ],
+    "title": "CompanyRecord",
+    "type": "object"
+   },
+   "RecordSheet": {
+    "additionalProperties": false,
+    "description": "One widget: its chart and the rows behind it.",
+    "properties": {
+     "columns": {
+      "items": {
+       "maxLength": 100,
+       "type": "string"
+      },
+      "maxItems": 24,
+      "minItems": 1,
+      "title": "Columns",
+      "type": "array"
+     },
+     "png": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Png"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "integer"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "array"
+      },
+      "maxItems": 1000,
+      "title": "Rows",
+      "type": "array"
+     },
+     "subtitle": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Subtitle",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "wide": {
+      "default": false,
+      "title": "Wide",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "title",
+     "columns",
+     "rows"
+    ],
+    "title": "RecordSheet",
+    "type": "object"
+   },
    "PresentationIn": {
     "properties": {
      "datasets": {
@@ -2297,6 +2403,15 @@
        }
       ],
       "title": "Reason"
+     },
+     "records": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CompanyRecord"
+      },
+      "maxItems": 10,
+      "title": "Records",
+      "type": "array"
      },
      "result": {
       "title": "Result"
@@ -67082,6 +67197,43 @@
     "title": "VoteReasonCount",
     "type": "object"
    },
+   "VoteReasonNamed": {
+    "description": "One of our rules, as the published reasons name it.",
+    "properties": {
+     "alone": {
+      "title": "Alone",
+      "type": "integer"
+     },
+     "companies": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Companies",
+      "type": "object"
+     },
+     "expects": {
+      "title": "Expects",
+      "type": "string"
+     },
+     "section": {
+      "title": "Section",
+      "type": "string"
+     },
+     "votes": {
+      "title": "Votes",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "section",
+     "expects",
+     "votes",
+     "alone",
+     "companies"
+    ],
+    "title": "VoteReasonNamed",
+    "type": "object"
+   },
    "VoteReasonSummary": {
     "description": "How often the asked reason was given, among the votes on the same kind of item.",
     "properties": {
@@ -67158,6 +67310,46 @@
      "without_published_reason"
     ],
     "title": "VoteReasonSummary",
+    "type": "object"
+   },
+   "VoteReasonsNamed": {
+    "description": "How often each of our rules led to a vote against management. One vote may name several.",
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "integer"
+     },
+     "companies": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/VoteReasonNamed"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "without_published_reason": {
+      "title": "Without Published Reason",
+      "type": "integer"
+     },
+     "without_section": {
+      "title": "Without Section",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "against_management",
+     "without_published_reason",
+     "without_section",
+     "companies",
+     "rows"
+    ],
+    "title": "VoteReasonsNamed",
     "type": "object"
    },
    "VoteRow": {
@@ -67587,6 +67779,16 @@
       "anyOf": [
        {
         "$ref": "#/components/schemas/VoteReasonSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reasons": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VoteReasonsNamed"
        },
        {
         "type": "null"
