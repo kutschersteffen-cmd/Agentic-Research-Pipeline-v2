@@ -13,7 +13,7 @@ from openpyxl.utils import get_column_letter
 
 from arp.agent.answer_export import cells_html, format_value, markdown_tables, page_html
 from arp.agent.answer_files import add_sheet
-from arp.agent.audit_trail import AuditFigure, AuditStep, AuditTable, AuditTrail
+from arp.agent.audit_model import AuditFigure, AuditStep, AuditTable, AuditTrail
 from arp.agent.audit_words import BY, Words
 from arp.agent.file_style import OFFICE_FONT
 
@@ -43,7 +43,16 @@ def _about(trail: AuditTrail, say: Words) -> list[tuple[str, str]]:
     return rows
 
 
-def _incomplete(trail: AuditTrail, say: Words) -> str | None:
+def remark(trail: AuditTrail, *, changed: bool = False, missing: bool = False) -> str | None:
+    """What a reader has to know before relying on this trail; None when it is as it was stored."""
+    say = _words(trail)
+    if changed:
+        return say("This record was changed after it was stored. Do not rely on it.", "Diese Aufzeichnung wurde nach dem Speichern verändert. Verlassen Sie sich nicht darauf.")
+    if missing:
+        return say("The audit trail of this answer is missing. ARP stored audit trails at that time, so it was deleted or could not be stored. "
+                   "The steps are built from the answer itself, without the values behind the figures.",
+                   "Der Audit Trail dieser Antwort fehlt. ARP speicherte damals schon Audit Trails, er wurde also gelöscht oder konnte nicht gespeichert werden. "
+                   "Die Schritte sind aus der Antwort selbst gebaut, ohne die Werte hinter den Zahlen.")
     return None if trail.complete else say(
         "This answer is from before ARP stored audit trails. The steps are built from the answer itself, without the values behind the figures.",
         "Diese Antwort stammt aus der Zeit, bevor ARP Audit Trails speicherte. Die Schritte sind aus der Antwort selbst gebaut, ohne die Werte hinter den Zahlen.")
@@ -113,11 +122,11 @@ def _answer_blocks(answer: str) -> Iterator[Block]:
             yield from (("text", line.lstrip("# ")) for line in part.splitlines() if line.strip())
 
 
-def blocks(trail: AuditTrail, most: int = PAPER_ROWS) -> Iterator[Block]:
+def blocks(trail: AuditTrail, note: str | None = None, most: int = PAPER_ROWS) -> Iterator[Block]:
     """The trail in reading order for every format on paper."""
     say = _words(trail)
     yield "table", [[say("About this answer", "Zu dieser Antwort"), ""], *map(list, _about(trail, say))]
-    if note := _incomplete(trail, say):
+    if note:
         yield "note", note
     for n, step in enumerate(trail.steps, 1):
         yield from _step_blocks(n, step, say, most)
@@ -147,12 +156,12 @@ def _on_page(rows: list[list[Any]]) -> list[list[str]]:
     return [[c if len(c) <= _PAGE_CELL else c[:_PAGE_CELL].rsplit(" ", 1)[0] + " …" for c in row] for row in _texts(rows)]
 
 
-def as_markdown(trail: AuditTrail) -> str:
+def as_markdown(trail: AuditTrail, note: str | None = None) -> str:
     def cell(text: str) -> str:
         return text.replace("|", "\\|").replace("\n", " ")
 
     out = [f"# {_title(trail)}"]
-    for kind, body in blocks(trail):
+    for kind, body in blocks(trail, note):
         if kind == "table":
             head, *rows = [[cell(c) for c in row] for row in _texts(body)]
             out.append("\n".join(f"| {' | '.join(row)} |" for row in (head, ["---"] * len(head), *rows)))
@@ -161,9 +170,9 @@ def as_markdown(trail: AuditTrail) -> str:
     return "\n\n".join(out) + "\n"
 
 
-def as_text(trail: AuditTrail) -> str:
+def as_text(trail: AuditTrail, note: str | None = None) -> str:
     out = [_title(trail)]
-    for kind, body in blocks(trail):
+    for kind, body in blocks(trail, note):
         if kind == "heading":
             out.append(f"\n{body}\n{'-' * len(body)}")
         elif kind == "table":
@@ -175,9 +184,9 @@ def as_text(trail: AuditTrail) -> str:
     return "\n".join(out) + "\n"
 
 
-def as_html(trail: AuditTrail) -> str:
+def as_html(trail: AuditTrail, note: str | None = None) -> str:
     out = [f"<h1>{html.escape(_title(trail))}</h1>"]
-    for kind, body in blocks(trail, _PAGE_ROWS):
+    for kind, body in blocks(trail, note, _PAGE_ROWS):
         if kind == "table":
             out.append(cells_html(_on_page(body), html.escape))
         else:
@@ -187,7 +196,7 @@ def as_html(trail: AuditTrail) -> str:
     return page_html("<style>@page { size: A4 landscape; margin: 14mm; }</style>" + "".join(out))
 
 
-def as_docx(trail: AuditTrail) -> bytes:
+def as_docx(trail: AuditTrail, note: str | None = None) -> bytes:
     from docx.enum.section import WD_ORIENT
     from docx.shared import Mm, Pt, RGBColor
 
@@ -207,7 +216,7 @@ def as_docx(trail: AuditTrail) -> bytes:
             run.font.name = font
 
     line(_title(trail), 18, bold=True)
-    for kind, body in blocks(trail, _PAGE_ROWS):
+    for kind, body in blocks(trail, note, _PAGE_ROWS):
         if kind == "table":
             add_cells(doc, _on_page(body), _LANDSCAPE)
             doc.add_paragraph().paragraph_format.space_after = Pt(0)  # Word joins two tables without a line between them
@@ -280,7 +289,7 @@ def _values_sheet(sheet: Callable[..., Any], n: int, table: AuditTable, say: Wor
     return ws
 
 
-def as_xlsx(trail: AuditTrail) -> bytes:
+def as_xlsx(trail: AuditTrail, note: str | None = None) -> bytes:
     """Sheet 1 says what was asked and done, then come the figures as formulas, the numbers of the text, and a sheet per table of values."""
     say, wb = _words(trail), Workbook()
     wb.remove(wb.active)
@@ -288,7 +297,6 @@ def as_xlsx(trail: AuditTrail) -> bytes:
     def sheet(title: str, columns: list[str], rows: list[list[Any]]):
         return add_sheet(wb, title, columns, rows)
 
-    note = _incomplete(trail, say)
     sheet("Audit Trail", [say("About this answer", "Zu dieser Antwort"), ""], [*map(list, _about(trail, say)), *([[say("Note", "Hinweis"), note]] if note else []),
                                                                              *([[say("Answer", "Antwort"), trail.answer.replace("**", "")]] if trail.answer else [])])
     sheet(say("Steps", "Schritte"), [say("No.", "Nr."), say("Step", "Schritt"), say("Worked by", "Wer"), say("Started", "Beginn"), say("Seconds", "Sekunden"),
@@ -322,17 +330,17 @@ def as_xlsx(trail: AuditTrail) -> bytes:
     return buf.getvalue()
 
 
-def as_pdf(trail: AuditTrail) -> bytes:
+def as_pdf(trail: AuditTrail, note: str | None = None) -> bytes:
     from arp.reporting import browser  # reporting extra, imported when a PDF is asked for
 
-    return browser.print_a4_pdf(as_html(trail))
+    return browser.print_a4_pdf(as_html(trail, note))
 
 
-MAKE: dict[str, tuple[Callable[[AuditTrail], bytes], str]] = {
+MAKE: dict[str, tuple[Callable[[AuditTrail, str | None], bytes], str]] = {
     "xlsx": (as_xlsx, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
     "docx": (as_docx, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
     "pdf": (as_pdf, "application/pdf"),
-    "md": (lambda t: as_markdown(t).encode(), "text/markdown; charset=utf-8"),
-    "txt": (lambda t: as_text(t).encode(), "text/plain; charset=utf-8"),
-    "json": (lambda t: t.model_dump_json(indent=2).encode(), "application/json"),
+    "md": (lambda t, note: as_markdown(t, note).encode(), "text/markdown; charset=utf-8"),
+    "txt": (lambda t, note: as_text(t, note).encode(), "text/plain; charset=utf-8"),
+    "json": (lambda t, _: t.model_dump_json(indent=2, exclude_unset=True).encode(), "application/json"),
 }

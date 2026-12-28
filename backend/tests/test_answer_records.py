@@ -38,9 +38,9 @@ def test_word_has_the_charts_and_the_short_table_and_excel_the_published_reason(
     assert [c.text for c in table.rows[0].cells] == COLUMNS[:5]
 
     book = load_workbook(io.BytesIO(render_turn_xlsx(TURN)))
-    assert book.sheetnames[1:] == ["Acme, Votes against, linked", "Acme, By year", "Acme, By category"]
-    assert book.worksheets[1]["F2"].value == "A long reason <b>" and len(book.worksheets[1]._images) == 1
-    assert (book.worksheets[2]["B2"].value, book.worksheets[2]["B2"].number_format) == (0.575, "0.0%")
+    assert book.sheetnames[1:] == ["Proxy Desk", "Acme, Votes against, linked", "Acme, By year", "Acme, By category"]
+    assert book.worksheets[2]["F2"].value == "A long reason <b>" and len(book.worksheets[2]._images) == 1
+    assert (book.worksheets[3]["B2"].value, book.worksheets[3]["B2"].number_format) == (0.575, "0.0%")
 
 
 def test_powerpoint_has_the_wide_chart_on_its_own_slide_and_the_others_together():

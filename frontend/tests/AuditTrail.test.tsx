@@ -55,6 +55,17 @@ describe("the audit trail in the app", () => {
     expect(screen.getByText(/^1 figure does not agree with the values below/)).toBeTruthy();
   });
 
+  it("tells a missing record apart from an answer older than the records", async () => {
+    served = view({ unchanged: null, missing: true }, { complete: false, number: null });
+    await opened();
+    expect(screen.getByRole("alert").textContent).toMatch(/^The audit trail of this answer is missing\./);
+    expect(screen.queryByText(/from before ARP stored audit trails/)).toBeNull();
+    cleanup();
+    served = view({ unchanged: null, missing: false }, { complete: false, number: null });
+    await opened();
+    expect(screen.getByText(/^This answer is from before ARP stored audit trails\./)).toBeTruthy();
+  });
+
   it("runs the reads again and shows only what changed", async () => {
     again = { at: "2026-12-29T10:00:00+00:00", steps: [{ step: 2, title: "Read the votes", same: false, rows_then: 250, rows_now: 251, changed: [{ label: "Votes", then: 5, now: 6 }] }] };
     await opened();

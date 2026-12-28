@@ -15,21 +15,27 @@ verification of the results (for example recalculating by hand)", in the app and
    Nothing is noted outside an agent answer.
 2. When the turn ends, the trail is built once in the language of the question and stored beside the turn (`app_documents`, namespace
    `agent_audit`). The data behind an answer changes later; the trail does not. When storing fails, the person still gets the answer.
-3. Every trail has a number, the checksum of the trail before it and its own SHA-256. A changed or missing record shows in the app and in
-   `arp agent audit-check`.
+3. Every trail has a number, the checksum of the trail before it and its own SHA-256. The app, the files and `arp agent audit-check` call a
+   trail changed when its checksum does not fit, when its own values do not give its figures, or when the trail after it (or the end of
+   the chain) names another checksum. The checksum covers the fields a trail was stored with, so a later version of ARP may add fields.
 4. **Audit trail** below each finished answer opens the trail in the place of the chat. **Export** has the six files. **Run again on today's
    data** repeats the reads with the rights of the person who clicks and lists the figures that differ; nothing is stored.
 
 An answer from before trails were stored gets a trail built from the answer itself. It says that the values behind the figures are missing.
+An answer from later without a stored trail says instead that its trail was deleted or could not be stored.
+The voting record that an answer shows from the Proxy Desk is today's data. The app and the files say that it is not part of the trail.
 Plans, Research Desk answers, calculations and proposed changes show the steps their own records hold.
 
 ## Limits
 
 - The trail shows that a number of the text also stands in the data, and where. It does not prove that the sentence around it is right.
+- A number gets a place only when the text around it names the company, subject, reason or measure of that place. One value can stand in
+  several places of the same name; the trail then names the first.
 - A number that matches no value is listed as "not matched, please look". Numbers a sentence derives itself (such as "5 rarer reasons are not
   shown") are among them.
 - At most 5,000 rows of a table are kept. A longer table says so and its figures are marked as not checked.
-- The checksums show a change. They do not stop a person with write access to the database from rebuilding the whole chain.
+- The checksums show a change. They do not stop a person with write access to the database from rebuilding the whole chain,
+  and a trail counts as missing only while the end of the chain is still there.
 - ARP deletes no trail by itself. How long records are kept, and who may delete them, the operator decides.
 
 ## What the rules ask for
@@ -70,5 +76,10 @@ management, three of these with a stored reason, two of them naming a lack of in
 | AC-12 | a finished answer on Agent ARP | **Audit trail**, then **Back to the answer** | the trail stands in the place of the chat, then the chat is back; at 390 px nothing is wider than the screen | evaluator |
 | AC-13 | a stored figure that its values do not give | the trail is opened | "1 figure does not agree with the values below. Check before you use the answer." | unit |
 | AC-14 | storing the trail fails | a question is asked | the answer comes back as before | unit |
+| AC-16 | an answer names 24 votes at a company, and only another company has the value 24 | `GET …/audit` | the number is "not matched", never at the other company | unit |
+| AC-17 | the question "Wie haben wir bei Apple abgestimmt?" was answered | `GET …/audit` | the third step has "Apple Inc.: Gegen das Management" 4 with `agrees` true; every number of the text has a place | unit |
+| AC-18 | the stored trail is deleted | `GET …/audit` and the file `txt` | `missing` is true; the file says "Der Audit Trail dieser Antwort fehlt."; the app does not say that the answer is from before trails were stored | unit |
+| AC-19 | a stored trail is changed and given a fitting new checksum | `GET …/audit` | `unchanged` is false | unit |
+| AC-20 | a trail was stored by a version of ARP without one of today's optional fields | `GET …/audit` | `unchanged` is true | unit |
 
 Must not change: the answer, its time budget in the known-questions check, and what an API read outside an agent answer returns (AC-15, `unit`: existing tests).

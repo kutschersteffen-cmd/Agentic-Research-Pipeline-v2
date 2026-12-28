@@ -343,6 +343,7 @@
       "type": "integer"
      },
      "agrees": {
+      "default": true,
       "title": "Agrees",
       "type": "boolean"
      },
@@ -369,8 +370,7 @@
      "result",
      "kind",
      "a",
-     "b",
-     "agrees"
+     "b"
     ],
     "title": "AuditFormula",
     "type": "object"
@@ -3142,6 +3142,11 @@
       },
       "title": "Later",
       "type": "array"
+     },
+     "missing": {
+      "default": false,
+      "title": "Missing",
+      "type": "boolean"
      },
      "trail": {
       "$ref": "#/components/schemas/AuditTrail"

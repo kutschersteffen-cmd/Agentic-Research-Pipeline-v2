@@ -44,17 +44,17 @@ export function ReportFigure({ chart, language }: { chart: ReportChart; language
 }
 
 const WORDS = {
-  en: { of: "of", title: "Votes naming this reason", columns: ["Date", "Company", "Proposal", "Vote"], for: "For", against: "Against", abstain: "Abstain", withhold: "Withhold" },
-  de: { of: "von", title: "Stimmen mit diesem Grund", columns: ["Datum", "Unternehmen", "Vorschlag", "Stimme"], for: "Dafür", against: "Dagegen", abstain: "Enthaltung", withhold: "Stimme verweigert" },
+  en: { of: "of", naming: "Votes naming this reason", all: "Votes in this answer", columns: ["Date", "Company", "Proposal", "Vote"], for: "For", against: "Against", abstain: "Abstain", withhold: "Withhold" },
+  de: { of: "von", naming: "Stimmen mit diesem Grund", all: "Stimmen dieser Antwort", columns: ["Datum", "Unternehmen", "Vorschlag", "Stimme"], for: "Dafür", against: "Dagegen", abstain: "Enthaltung", withhold: "Stimme verweigert" },
 };
 
-/** The votes behind the charts, company by company, in a window of fixed height. */
-export function ReportVotes({ report, rows, total }: { report: Report; rows: Row[]; total: number }) {
+/** The votes behind the charts, company by company, in a window of fixed height; `naming`: only those that name the reason asked for. */
+export function ReportVotes({ report, rows, total, naming }: { report: Report; rows: Row[]; total: number; naming: boolean }) {
   const words = WORDS[report.language];
   const text = (v: unknown) => (v === null || v === undefined ? "—" : String(v));
   const said = (v: unknown) => (v === "for" || v === "against" || v === "abstain" || v === "withhold" ? words[v] : text(v));
   const sorted = [...rows].sort((a, b) => `${text(a.issuer_name)} ${text(a.meeting_date)}`.localeCompare(`${text(b.issuer_name)} ${text(b.meeting_date)}`));
-  const title = `${words.title} (${total > rows.length ? `${rows.length} ${words.of} ${total}` : rows.length})`;
+  const title = `${naming ? words.naming : words.all} (${total > rows.length ? `${rows.length} ${words.of} ${total}` : rows.length})`;
   return (
     <section className="rf" lang={report.language}>
       <h4 className="ask-md-h">{title}</h4>

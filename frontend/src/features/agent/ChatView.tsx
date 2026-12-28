@@ -291,7 +291,7 @@ export function ChatView({ chat, onAudit, ...actions }: { chat: AskChatState; /*
         <article key={t.turn_id} className="ag-turn">
           <Question text={t.question} />
           <Answer turn={t} {...actions} onTurn={chat.putTurn} />
-          {onAudit && t.status !== "running" && <p className="ag-audit-open"><button type="button" className="link-button" onClick={() => onAudit(t.turn_id)}>Audit trail</button></p>}
+          {onAudit && t.status !== "running" && <p className="ag-audit-open"><button type="button" id={`audit-${t.turn_id}`} className="link-button" onClick={() => onAudit(t.turn_id)}>Audit trail</button></p>}
         </article>
       ))}
       {(asking !== null || error) && (

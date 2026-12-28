@@ -5,127 +5,83 @@ from __future__ import annotations
 
 import hashlib
 import json
-import logging
 import re
+import statistics
 import subprocess
-from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
-from typing import Any, Literal
-
-from pydantic import BaseModel
-from sqlalchemy.orm import Session
+from typing import Any
 
 from arp import __version__
 from arp.agent import sandbox
 from arp.agent.answer_export import answer_tables, company_names, format_value
+from arp.agent.audit_model import AuditFigure, AuditFormula, AuditNumber, AuditStep, AuditTable, AuditTrail, Entry, ReadAgain
+from arp.agent.audit_places import Line, Places
 from arp.agent.audit_words import LIST_ONLY, READS, SEARCHED, TRUST, Words
 from arp.agent.known_questions import KNOWN_REASON
 from arp.agent.narrative_check import checked_numbers
 from arp.agent.vote_summary import language
-from arp.db.engine import get_engine
-from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.strata_dataset import shown_json
+from arp.platform.semantic import working
 
-_log = logging.getLogger(__name__)
-NAMESPACE = "agent_audit"
-_ENDS = "agent_audit_chain"  # one document, `last`: the number and checksum of the newest trail
 _NOT_SHOWN = {"include_citations", "include_names", "summary_only", "trust_floor"}
 _MAX_CELL = 2000
 
 
-class Entry(BaseModel):
-    label: str
-    value: str
-
-
-class AuditFigure(BaseModel):
-    """A figure of a step with how it is calculated again: over the rows where column `where_column` holds `where_value`, the
-    sum (or `median`, or without a `numerator` the count) of a column, divided by `denominator`, times `factor`."""
-
-    label: str
-    shown: float | None
-    again: float | None = None
-    agrees: bool | None = None  # None: rows were cut, so it was not calculated again
-    numerator: int | None = None
-    denominator: int | None = None
-    divisor: float | None = None  # a fixed one, such as the market value of the whole portfolio
-    factor: float = 1
-    where_column: int | None = None
-    where_value: str | None = None
-    median: bool = False
-    how: str = ""  # the same in words, for doing it by hand
-
-
-class AuditFormula(BaseModel):
-    """A column calculated row by row: `share` a/b*100, `ratio` a/b, `product` a*b, `growth` (a/b-1)*100."""
-
-    result: int
-    kind: Literal["share", "ratio", "product", "growth"]
-    a: int
-    b: int
-    agrees: bool
-
-
-class AuditTable(BaseModel):
-    title: str
-    columns: list[str]
-    rows: list[list[Any]]
-    total_rows: int
-    figures: list[AuditFigure] = []
-    formulas: list[AuditFormula] = []
-
-
-class ReadAgain(BaseModel):
-    """The call of a read as it ran, for running it again on today's data (`audit_repeat`)."""
-
-    capability: str
-    args: dict[str, Any]
-
-
-class AuditStep(BaseModel):
-    title: str
-    text: str
-    by: Literal["person", "rule", "model", "database", "sandbox"] = "rule"  # who decided or worked here
-    at: str | None = None  # when it started, UTC
-    call: ReadAgain | None = None
-    status: Literal["done", "failed"] = "done"
-    inputs: list[Entry] = []
-    code: str | None = None
-    tables: list[AuditTable] = []
-    notes: list[str] = []
-    seconds: float | None = None
-
-
-class AuditNumber(BaseModel):
-    """A number of the answer's text and where it stands in the data."""
-
-    number: str
-    sentence: str
-    found: str | None
-
-
-class AuditTrail(BaseModel):
-    turn_id: str
-    question: str
-    language: Literal["en", "de"]
-    asked_by: str
-    asked_at: str
-    complete: bool = True  # False: a turn from before the trail was stored, built from what the turn itself holds
-    steps: list[AuditStep]
-    answer: str | None = None
-    numbers: list[AuditNumber] = []
-    versions: list[Entry] = []  # of ARP, the model and its instructions
-    number: int | None = None  # of all stored trails, without a gap; None: not stored
-    previous: str | None = None  # the checksum of the trail with the number before
-    checksum: str = ""  # SHA-256 of everything else
-
-
 def checksum(trail: AuditTrail) -> str:
-    body = trail.model_dump(mode="json", exclude={"checksum"})
+    """Over the fields the trail was stored with: a field that a later version of ARP adds is no change of an old trail."""
+    body = trail.model_dump(mode="json", exclude={"checksum"}, exclude_unset=True)
     return hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def sealed(trail: AuditTrail) -> AuditTrail:
+    return trail.model_copy(update={"checksum": checksum(trail)})
+
+
+# --- the figures from the values ------------------------------------------------------------------------------
+
+
+def _as_text(value: Any) -> str:
+    """A value as the condition of a figure names it."""
+    return "" if value is None else str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
+
+
+def _from_rows(figure: AuditFigure, rows: list[list[Any]]) -> float | None:
+    if figure.numerator is None:
+        return float(len(rows))
+    values = [r[figure.numerator] for r in rows if r[figure.numerator] is not None]
+    below = figure.divisor if figure.denominator is None else sum(r[figure.denominator] or 0 for r in rows)
+    if not values or below == 0:
+        return None
+    return statistics.median(values) if figure.median else sum(values) / (1 if below is None else below) * figure.factor
+
+
+def _from_row(kind: str, a: float | None, b: float | None) -> float | None:
+    if a is None or b is None or (kind != "product" and not b):
+        return None
+    return a * b if kind == "product" else a / b * 100 if kind == "share" else a / b if kind == "ratio" else (a / b - 1) * 100
+
+
+def work_out(trail: AuditTrail) -> AuditTrail:
+    """The trail with every figure calculated again from the values it keeps, and from nothing else."""
+    trail = trail.model_copy(deep=True)
+    for table in (t for step in trail.steps for t in step.tables):
+        whole = table.total_rows == len(table.rows)
+        groups: dict[int, dict[str, list[list[Any]]]] = {}
+        for column in {f.where_column for f in table.figures} - {None}:
+            by_value = groups.setdefault(column, {})
+            for row in table.rows:
+                by_value.setdefault(_as_text(row[column]), []).append(row)
+        for figure in table.figures:
+            rows = table.rows if figure.where_column is None else groups[figure.where_column].get(figure.where_value or "", [])
+            again = _from_rows(figure, rows) if whole else None
+            figure.again = None if again is None else float(again) + 0.0  # no -0.0, which the database does not know
+            figure.agrees = working.agrees(figure.shown, figure.again) if whole else None
+        for formula in table.formulas:
+            formula.agrees = all(working.agrees(r[formula.result], _from_row(formula.kind, r[formula.a], r[formula.b])) for r in table.rows)
+    return trail
 
 
 # --- one read --------------------------------------------------------------------------------------------------
@@ -173,17 +129,17 @@ def _table_of(working: dict[str, Any], say: Words) -> AuditTable:
     for f in working["figures"]:
         below, where = f["denominator"], f["where"]
         figures.append(AuditFigure(
-            label=say.figure(f["label"]), shown=f["shown"], again=f["again"], agrees=f["agrees"],
+            label=say.figure(f["label"]), shown=f["shown"],
             numerator=None if f["numerator"] is None else at[f["numerator"]], denominator=at[below] if isinstance(below, str) else None,
             divisor=below if isinstance(below, int | float) else None, factor=f["factor"], median=f["median"],
-            where_column=at[where[0]] if where else None, where_value=("" if where[1] is None else str(say.value(*where))) if where else None))
+            where_column=at[where[0]] if where else None, where_value=_as_text(say.value(*where)) if where else None))
     columns = [say.label(c) for c in working["columns"]]
     for figure in figures:
         figure.how = _how(figure, columns, say)
     rows = [[say.value(c, v) for c, v in zip(working["columns"], row, strict=True)] for row in working["rows"]]
     # a column that is empty everywhere (no group was asked for) says nothing; the last ones hold ids
     return AuditTable(title=say("Values used", "Verwendete Werte"), columns=columns, rows=rows, total_rows=working["total_rows"],
-                      figures=figures, formulas=[AuditFormula(result=at[f["result"]], kind=f["kind"], a=at[f["a"]], b=at[f["b"]], agrees=f["agrees"]) for f in working["formulas"]])
+                      figures=figures, formulas=[AuditFormula(result=at[f["result"]], kind=f["kind"], a=at[f["a"]], b=at[f["b"]]) for f in working["formulas"]])
 
 
 def _cell(key: str, value: Any) -> Any:
@@ -246,48 +202,6 @@ def read_step(entry: dict[str, Any], say: Words) -> AuditStep:
 # --- the numbers of the answer --------------------------------------------------------------------------------
 
 
-class _Places:
-    """Every number of the steps with its place: calculated figures come before the values they were made from."""
-
-    def __init__(self, steps: list[AuditStep], say: Words) -> None:
-        self.say = say
-        figures, cells = [], []
-        for n, step in enumerate(steps, 1):
-            for table in step.tables:
-                figures += [(abs(f.shown), n, None, f.label) for f in table.figures if f.shown is not None]
-                cells += [(abs(float(v)), n, r, column) for r, row in enumerate(table.rows, 1) for v, column in zip(row, table.columns, strict=True)
-                          if isinstance(v, int | float) and not isinstance(v, bool)]
-        self.groups = [sorted(figures, key=lambda p: p[0]), sorted(cells, key=lambda p: p[0])]
-
-    def at(self, value: float, slack: float, about: str) -> str | None:
-        """Of several places with the same value the one whose label the text around the number names most."""
-        def named(label: str) -> int:
-            return sum(len(part) for part in label.split(": ") if part.casefold() in about)
-
-        for group in self.groups:
-            low, high = bisect_left(group, value - slack, key=lambda p: p[0]), bisect_right(group, value + slack, key=lambda p: p[0])
-            if low < high:
-                _, step, row, label = min(group[low:high], key=lambda p: (-named(p[3]), p[1], p[2] or 0))
-                return f"{self.say('Step', 'Schritt')} {step}, " + (f"{self.say('row', 'Zeile')} {row}, " if row else "") + label
-        return None
-
-
-def _decimals(text: str) -> int:
-    last = re.search(r"[.,](\d+)\D*$", text)
-    return len(last[1]) if last and (len(last[1]) != 3 or text.startswith("0")) else 0
-
-
-def _find(text: str, value: float, places: _Places, about: str) -> str | None:
-    size = abs(value)
-    written = re.match(r"[-−$€£\s]*([\d.,]+)", text)
-    decimals = _decimals(written[1]) if written else 0
-    digits = float(re.sub(r"[.,]", "", written[1])) / 10**decimals if written else size
-    scale = round(size / digits) if digits and size > digits * 10 else 1
-    slack = 0.5 * 10**-decimals * scale + 1e-9
-    stored_as = [1, *([1e6, 1e3, 1e9] if scale > 1 else []), *([100] if "%" in text else [])]  # in millions, thousands or billions; a fraction
-    return next((place for unit in stored_as if (place := places.at(size / unit, slack / unit, about.casefold()))), None)
-
-
 def _pieces(answer: str) -> Iterator[str]:
     """The text line by line, a table cell by cell with its row and column named."""
     head: list[str] | None = None
@@ -306,12 +220,15 @@ def _pieces(answer: str) -> Iterator[str]:
 
 
 def _numbers(answer: str | None, steps: list[AuditStep], question: str, say: Words) -> list[AuditNumber]:
-    places = _Places(steps, say)
+    places = Places(steps, say)
     asked = {value for _, value in checked_numbers(question)}
     out = []
     for plain in _pieces(answer or ""):
+        line, end = Line(plain, places), 0
         for text, value in checked_numbers(plain):
-            found = _find(text, value, places, plain) or (say("The question", "Die Frage") if value in asked else None)
+            start = plain.find(text.strip(" %"), end)
+            end = max(start, end) + 1
+            found = places.find(text, value, line, start) or (say("The question", "Die Frage") if value in asked else None)
             out.append(AuditNumber(number=text.strip(), sentence=plain[:300], found=found))
     return out
 
@@ -407,10 +324,16 @@ def build(turn: dict[str, Any], log: list[dict[str, Any]], *, user_id: str, cont
                        asked_at=asked_at, complete=complete, steps=steps, answer=turn.get("narrative"), numbers=numbers,
                        versions=_versions(model if any(s.by in ("model", "sandbox") for s in steps) else None, instructions, say) if complete else [])
     calls = [s.call for s in trail.steps]
-    trail = AuditTrail.model_validate(shown_json(trail.model_dump(mode="json")))
+    trail = AuditTrail.model_validate(json.loads(json.dumps(shown_json(trail.model_dump(mode="json"))), parse_float=_as_stored))
     for step, call in zip(trail.steps, calls, strict=True):
         step.call = call  # with the ids as they are stored
-    return _sealed(trail)
+    return sealed(work_out(trail))
+
+
+def _as_stored(number: str) -> float | int:
+    """A number as the database gives it back: it knows no -0.0 and writes from 1e16 on without a point."""
+    value = float(number) + 0.0
+    return value if abs(value) < 1e16 else int(value)
 
 
 @cache
@@ -430,52 +353,6 @@ def _versions(model: str | None, instructions: str | None, say: Words) -> list[E
         if instructions:
             entries.append(Entry(label=say("Its instructions, SHA-256", "Seine Anweisungen, SHA-256"), value=hashlib.sha256(instructions.encode()).hexdigest()))
     return entries
-
-
-def _sealed(trail: AuditTrail) -> AuditTrail:
-    return trail.model_copy(update={"checksum": checksum(trail)})
-
-
-def keep(dsn: str, turn: dict[str, Any], log: list[dict[str, Any]], **asked: Any) -> None:
-    """Builds the turn's trail and stores it once; a second one for the same turn changes nothing. The answer stands when
-    this fails: the trail is then built from the turn when somebody opens it."""
-    try:
-        _append(dsn, build(turn, log, **asked))
-    except Exception:  # noqa: BLE001 - whatever went wrong, the person gets the answer
-        _log.exception("The audit trail of turn %s was not stored", turn["turn_id"])
-
-
-def _append(dsn: str, trail: AuditTrail) -> None:
-    """Stores the trail as the next link of the chain: its number and the checksum of the one before go into its own checksum,
-    so a trail that was changed or taken out later shows (`broken_links`)."""
-    trails, ends = JsonDocumentRepo(dsn, NAMESPACE), JsonDocumentRepo(dsn, _ENDS)
-    with Session(get_engine(dsn)) as s, s.begin():
-        end = ends.update("last", lambda last: last or {"number": 0, "checksum": None}, session=s)  # locks the chain
-        linked = _sealed(trail.model_copy(update={"number": end["number"] + 1, "previous": end["checksum"]}))
-        kept = trails.update(trail.turn_id, lambda there: there or linked.model_dump(mode="json"), session=s)
-        if kept["checksum"] == linked.checksum:
-            ends.update("last", lambda _: {"number": linked.number, "checksum": linked.checksum}, session=s)
-
-
-def broken_links(dsn: str) -> tuple[int, list[str]]:
-    """How many trails are stored, and what is wrong with them: one changed after it was stored, or one missing."""
-    trails = sorted((AuditTrail.model_validate(body) for _, body in JsonDocumentRepo(dsn, NAMESPACE).list_items()), key=lambda t: t.number or 0)
-    wrong, number, last = [], 0, None
-    for trail in trails:
-        if trail.checksum != checksum(trail):
-            wrong.append(f"{trail.turn_id} was changed after it was stored")
-        if trail.number != number + 1 or trail.previous != last:
-            wrong.append(f"the trail before {trail.turn_id} (number {trail.number}) is missing or was changed")
-        number, last = trail.number or 0, trail.checksum
-    end = JsonDocumentRepo(dsn, _ENDS).get("last")
-    if end and end["checksum"] != last:
-        wrong.append(f"the newest trail (number {end['number']}) is missing or was changed")
-    return len(trails), wrong
-
-
-def stored(dsn: str, turn_id: str) -> AuditTrail | None:
-    body = JsonDocumentRepo(dsn, NAMESPACE).get(turn_id)
-    return None if body is None else AuditTrail.model_validate(body)
 
 
 def from_turn(turn: dict[str, Any], code_turns: list[dict[str, Any]] | None = None, records: list[AuditStep] | None = None) -> AuditTrail:

@@ -130,7 +130,7 @@ def ask_golden(
 @agent_app.command("audit-check")
 def audit_check() -> None:
     """Check that no stored audit trail was changed or taken out: every checksum and the chain of numbers. Exit 1 when one was."""
-    from arp.agent.audit_trail import broken_links
+    from arp.agent.audit_chain import broken_links
     from arp.db.session import require_dsn
 
     count, wrong = broken_links(require_dsn(get_settings()))
