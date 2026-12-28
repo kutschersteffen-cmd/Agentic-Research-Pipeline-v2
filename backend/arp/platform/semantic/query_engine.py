@@ -23,6 +23,8 @@ from arp.core.company_names import NameFit, alias_isin, best_fits, fit
 from arp.core.gics import sector_name
 from arp.core.regions import country_name
 from arp.platform.semantic import registry
+from arp.platform.semantic.key_figure_values import amount, work_out
+from arp.platform.semantic.key_figures import BY_ID, STORED, stored_inputs
 from arp.platform.semantic.metrics import (
     AggregationPolicy,
     InvalidAggregationError,
@@ -502,6 +504,12 @@ class _Picked:
             if pick is not None:
                 self.rows.append((group[next(i for i, c in enumerate(cands) if c is pick.winner)], pick))
 
+    def add(self, facts: list[StoredFact], source: _Picked) -> None:
+        """Values worked out from the rows of `source`."""
+        self.rows += [(f, Pick(FactCandidate(TrustTier(f.tier), f.value, f.valid_from, f.source))) for f in facts]
+        for company, left_out in source.filtered_by.items():
+            self.filtered_by[company] |= left_out
+
     @property
     def filtered(self) -> set[str]:
         return set().union(*self.filtered_by.values())
@@ -599,6 +607,19 @@ def _stored_fields(field_ids: list[str], catalog: list[MetricDef]) -> dict[str, 
     return out
 
 
+def _formula_inputs(stored: Iterable[str], catalog: list[MetricDef]) -> dict[str, str]:
+    """The stored fields the key figures among `stored` are worked out from -> what their formulas call them."""
+    figures = [BY_ID[f] for f in stored if f in BY_ID]
+    key_of = {STORED[key]: key for figure in figures for key in stored_inputs(figure)}
+    return {m.field_id: key_of[m.name] for m in catalog if m.source_kind == "provider" and m.name in key_of}
+
+
+def _whole_company(rows: Iterable[tuple[StoredFact, Pick]]) -> list[StoredFact]:
+    """The annual figures of whole companies: a segment's value has a `basis`, a forecast ends after today."""
+    today = datetime.now(UTC).date().isoformat()
+    return [sf for sf, _ in rows if not sf.basis and amount(sf) is not None and (sf.period_end is None or sf.period_end <= today)]
+
+
 def _transition_cutoff(value: str) -> datetime:
     """A date means midnight UTC. A timestamp must specify its own offset."""
     try:
@@ -638,9 +659,13 @@ def query_facts(req: QueryFactsRequest, principal: Principal) -> QueryFactsRespo
     catalog = _catalog()
     mapping = _stored_fields(req.field_ids, catalog)
     uuids, unmapped = _company_refs(req.company_ids)
-    facts = _gather(uuids, mapping.values(), period_end=req.period_end, as_of=req.as_of,
+    facts = _gather(uuids, [f for f in mapping.values() if f not in BY_ID], period_end=req.period_end, as_of=req.as_of,
                     include_citations=req.include_citations, limit=req.limit)
     picked = _Picked(facts, req.trust_floor, principal)
+    if inputs := _formula_inputs(mapping.values(), catalog):  # with every year, as an average needs the year before
+        stored = _Picked(_gather(uuids, inputs, period_end=None, as_of=req.as_of), req.trust_floor, principal)
+        worked_out = work_out(_whole_company(stored.rows), [f for f in mapping.values() if f in BY_ID], inputs).facts
+        picked.add([f for f in worked_out if req.period_end in (None, f.period_end)], stored)
     field_names = {m.field_id: m.name for m in catalog}
     requested_for: dict[str, list[str]] = defaultdict(list)
     for fid, stored in mapping.items():
