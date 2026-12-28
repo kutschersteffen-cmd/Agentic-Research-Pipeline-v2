@@ -14,7 +14,7 @@ from arp.domains.argus.green_bonds.model import BondResult, StageLine
 
 NODE, GAP, TOP = 12, 14, 26  # width of a node, space between two nodes, height of the column headings
 USES_SHOWN = 6
-NO_SPLIT, MORE_USES = "No split in the report", "Further uses"
+NO_SPLIT, MORE_USES = "Not stated or not confirmed", "Further uses"
 
 
 @dataclass

@@ -15,23 +15,28 @@ def _total(pool: Pool) -> float:
 
 def rejected_part(pool: Pool, field: str, parts: list[Figure]) -> float:
     """What a person took out of a split and is missing from it now, in the unit of the parts that are left. Where these still make up
-    100 % or the pool's total, the rejected one was a part too many and nothing is missing."""
+    100 % or the pool's total, or regions the sum by use, the rejected one was a part too many and nothing is missing."""
     unit = parts[0].unit or "" if parts else ""
     rejected = pool.rejected.get(field, {}).get(unit, 0)
-    whole = 100 if unit == "pct" else _total(pool)
+    whole = 100 if unit == "pct" else _total(pool) or (_used(pool) if field == "project_region" else 0)
     return min(rejected, max(whole - sum(f.value or 0 for f in parts), 0)) if whole else rejected
+
+
+def _used(pool: Pool) -> float:
+    """The allocated uses in money, with what a person took out of them."""
+    uses = [f for f in pool.figures if f.field == "use_of_proceeds"]
+    if not uses or uses[0].unit == "pct":
+        return 0
+    return sum(f.value or 0 for f in uses if f.category != NOT_ALLOCATED) + rejected_part(pool, "use_of_proceeds", uses)
 
 
 def _whole_amount(pool: Pool, field: str, stated: float) -> float:
     """The amount the parts are taken of: the largest of their sum, the pool's total and, for regions, the sum by use."""
-    uses = [f for f in pool.figures if f.field == "use_of_proceeds"]
     total = _total(pool)
     if field == "use_of_proceeds":
         return max(stated, total)
-    in_money = bool(uses) and uses[0].unit != "pct"
-    used = sum(f.value or 0 for f in uses if f.category != NOT_ALLOCATED) + rejected_part(pool, "use_of_proceeds", uses) if in_money else 0
-    has_open_part = any(f.category == NOT_ALLOCATED for f in uses)
-    return max(stated, used, 0 if has_open_part else total)
+    has_open_part = any(f.field == "use_of_proceeds" and f.category == NOT_ALLOCATED for f in pool.figures)
+    return max(stated, _used(pool), 0 if has_open_part else total)
 
 
 def _split(pool: Pool, field: str, name: str) -> dict[str, float]:

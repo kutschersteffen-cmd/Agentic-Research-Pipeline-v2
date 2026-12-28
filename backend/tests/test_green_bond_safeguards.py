@@ -140,6 +140,14 @@ def test_a_rejected_use_or_region_does_not_give_its_money_to_the_others(analyst,
     assert sum(use["share"] for use in detail["criteria"]["uses"]) == pytest.approx(left)
 
 
+def test_a_region_listed_twice_leaves_the_others_as_they_are_once_it_is_rejected(analyst):
+    regions = [{"field": "project_region", "region": region, "value": 50e6, "unit": "EUR"} for region in ("Germany", "France", "France")]
+    service.import_package(_with({"field": "use_of_proceeds", "category": "Alternative Energy", "value": 100e6, "unit": "EUR"}, *regions), "ana")
+    _check(analyst, "alpha-1-5", wrong="The same row again")
+    [bond] = [b for b in analyst.get(f"{API}/impact", params=LIST).json()["bonds"] if b["regions"]]
+    assert bond["regions"] == {"Germany": pytest.approx(0.5), "France": pytest.approx(0.5)}
+
+
 # What goes out
 
 
