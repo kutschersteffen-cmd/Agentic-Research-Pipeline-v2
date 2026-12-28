@@ -110,6 +110,8 @@ def test_interest_that_cannot_be_the_interest_on_the_debt_is_left_out(interest, 
 def test_interest_is_checked_against_debt_without_a_sure_total():  # TSMC: interest on its leases, bonds beside the loans
     unsure = {"LongTermDebt": 66, "DebtCurrent": 16}
     assert [_found("interest_expense", unsure, {"InterestExpense": i}).value for i in (3, 0.1)] == [3, None]
+    table_too_high = {"LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths": 9000}  # Abbott 2020: more than its total assets of 500
+    assert _found("interest_expense", table_too_high, {"InterestExpense": 3}).value == 3
 
 
 def test_depreciation_and_amortization_are_added_where_no_total_is_tagged():  # Nucor

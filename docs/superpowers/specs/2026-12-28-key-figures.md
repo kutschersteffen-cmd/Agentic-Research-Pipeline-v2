@@ -112,7 +112,7 @@ the tax rate is a fraction; outside 0 to 50 % the figure has no value.
 - **Net debt** is total debt less cash and short-term investments. It may be negative. When the filing holds securities and does not tag how
   many are short-term (NVIDIA), there is no figure.
 - **Interest expense**: a negative one is no figure. Below 0.2 % of total debt it is no figure (TSMC tags the interest on its leases only); without a total,
-  the largest amount under any debt tag counts instead, at most total liabilities. IFRS
+  the largest amount under any debt tag counts instead, at most total liabilities, or total assets where those are not tagged. IFRS
   "finance costs" are not used, because they can hold losses on shares (SAP).
 - Interest, income before tax and the two parts of depreciation never add a fiscal year: a year counts when another figure states it.
 - **Depreciation and amortization**: a filer that tags the two parts and no total gets their sum (Nucor).
