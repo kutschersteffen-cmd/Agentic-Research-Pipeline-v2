@@ -19,14 +19,13 @@ from arp.db import postgres_models as pm
 from arp.db.companies import normalise_identifier
 from arp.db.company_ledger_models import CompanyList, CompanyListRow, Filing, Metrics, Money, SegmentShare
 from arp.db.company_merge import not_merged_away
-from arp.db.company_view import named_by_people
+from arp.db.company_view import SEC_SOURCE, named_by_people
 
 ANNUAL_DOC_TYPES = ("10-K", "20-F", "40-F", "annual_report", "esef")
 HEAD_METRICS = ("revenue", "capex", "rnd")
 SortKey = Literal["name", "sector", "country"]
 
 
-SEC_SOURCE = "sec_company_facts"  # arp.domains.data_hub.sec_load writes it
 _SEC, _IMPORTED = f"prov:{SEC_SOURCE}:", "prov:strata_"
 
 

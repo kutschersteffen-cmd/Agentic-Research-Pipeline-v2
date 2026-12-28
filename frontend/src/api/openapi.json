@@ -62792,6 +62792,14 @@
       "title": "Also That Year",
       "type": "array"
      },
+     "as_reported": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ReportedValue"
+      },
+      "title": "As Reported",
+      "type": "array"
+     },
      "columns": {
       "items": {
        "$ref": "#/components/schemas/ColumnInfo"
@@ -62898,6 +62906,52 @@
      "provenance"
     ],
     "title": "QueryCompaniesResponse",
+    "type": "object"
+   },
+   "ReportedValue": {
+    "description": "A value in the currency of the company's own report, where the column shows it converted.",
+    "properties": {
+     "column": {
+      "title": "Column",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company_id",
+     "company",
+     "column",
+     "value",
+     "unit",
+     "period_end"
+    ],
+    "title": "ReportedValue",
     "type": "object"
    },
    "AggregationPolicy": {
