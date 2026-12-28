@@ -18,7 +18,6 @@ from arp.schemas.datapoints import CheckConfig, DataPointSchema, FieldStatus, Sc
 from arp.schemas.object_types import ObjectType, Query
 from arp.schemas.rules import FieldRule
 
-CHANGEABLE = ("check_config", "auto_accept_min", "rules")
 WORDING = ("description", "extraction_instructions")  # what the model reads: a changed one needs a new first audit
 
 

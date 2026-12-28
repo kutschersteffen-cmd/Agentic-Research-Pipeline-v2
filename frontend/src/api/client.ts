@@ -1,11 +1,10 @@
 import { plainDetail } from "../lib/setupErrors";
 import { clearToken, getToken } from "../lib/auth";
-import type { Attempt, CallDetail, CallSummary, RunProgress } from "../lib/runTrace";
+import type { CallDetail, CallSummary, RunProgress } from "../lib/runTrace";
 import { typedApi, unwrap } from "./typedClient";
 import type { Plan } from "../lib/plans";
 import type { Board, BoardBlock } from "../lib/board";
 import { filenameFromDisposition, inlineSafe } from "../lib/files";
-import type { MeetingDetail, MeetingRow } from "../lib/issuer360";
 import type { Me } from "../lib/reviewKeys";
 import type {
   AgentSkill,
@@ -19,13 +18,9 @@ import type {
   ArgusProfileTemplate,
   FlowAssist,
   ItemPassages,
-  RunWalkthrough,
   RunReviewSuggestions,
   ReviewSuggestion,
   CompanyRating,
-  InteractionType,
-  OutreachDraft,
-  StyleFlag,
   StewardPolicyId,
   StewardPolicyInfo,
   HolderStatus,
@@ -48,40 +43,23 @@ import type {
   ProgrammeList,
   ProgrammeDetail,
   WorkProgramme,
-  OntologyActionReceipt,
 } from "../types";
 import { encodeRef, factsUrl, type FactFilters } from "../pages/company/companyQuery";
 import type { CompanyFactRow, CompanyRiskFactors, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, ObjectFields, SimulatedObservation, Taxonomy } from "../types";
 import type {
-  RunScoringKind,
   OutputItem,
   OutputKind,
-  AlertRule,
   DataPointSchema,
   RuleSuggestions,
   EmergingThemeCandidate,
   EmergingThemesScheduleConfig,
   PortfolioSummary,
-  QAAnswer,
   ExtractionProfile,
   PipelineShape,
-  RunCompany,
-  RunSteps,
-  TransitionPlanIndicatorDef,
 } from "../types";
 import type { PresentationIn, PresentationRow, PresentationSources, S } from "../types";
 import type { RadarResponse, RunFailure } from "../types";
-import type {
-  Dossier,
-  
-  
-  
-  
-  
-  
-  
-} from "../types";
-import type { AgentAsk, AskThread, ExtractionRecord, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
+import type { AgentAsk, AskThread, ExtractionRecord, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision } from "../types";
 import type { CheckReport, DocType, DocumentPassages, PreviewHits, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
@@ -220,7 +198,6 @@ function getAgentTurn(turnId: string): Promise<AgentTurn> {
 export const api = {
   listPlans: () => request<Plan[]>("/api/plans"),
   getPlan: (id: string) => request<Plan>(`/api/plans/${encodeURIComponent(id)}`),
-  draftPlan: (brief: string) => request<Plan>("/api/plans", jsonBody("POST", { brief })),
   /** A POST whose path and body the Agent screen's rules decide (`composerRequest`, `draftPlanFromAsk` in lib/agent). */
   agentPost: <T>(path: string, body: unknown) => request<T>(path, jsonBody("POST", body)),
   listAskThreads: () => request<AskThread[]>("/api/agent/ask-threads"),
@@ -307,16 +284,6 @@ export const api = {
   getTurnThread: (threadId: string) =>
     typedApi.GET("/api/agent/turn-threads/{thread_id}", { params: { path: { thread_id: threadId } } }).then((r) => unwrap(r) as AgentTurn[]),
   listAgentSkills: () => typedApi.GET("/api/agent/skills").then((r) => unwrap(r) as AgentSkill[]),
-  listOntologyActions: (status?: string) =>
-    request<OntologyActionReceipt[]>(`/api/semantic/actions${status ? `?status=${encodeURIComponent(status)}` : ""}`),
-  approveOntologyAction: (actionId: string, note?: string) =>
-    request<OntologyActionReceipt>(`/api/semantic/actions/${encodeURIComponent(actionId)}/approve`, {
-      method: "POST", body: JSON.stringify(note ? { note } : {}),
-    }),
-  rejectOntologyAction: (actionId: string, note?: string) =>
-    request<OntologyActionReceipt>(`/api/semantic/actions/${encodeURIComponent(actionId)}/reject`, {
-      method: "POST", body: JSON.stringify(note ? { note } : {}),
-    }),
   listPresentations: () => typedApi.GET("/api/agent/presentations").then((r) => unwrap(r) as PresentationRow[]),
   getPresentationSources: (reportId: string) =>
     typedApi.GET("/api/agent/presentations/{report_id}", { params: { path: { report_id: reportId } } }).then((r) => unwrap(r) as PresentationSources),
@@ -437,15 +404,11 @@ export const api = {
   /** The open review items counted by kind, and the runs with an open value: what the Inbox badge needs, no payloads. */
   getReviewItemsSummary: () => request<{ total: number; by_kind: Record<string, number>; by_run?: Record<string, number>; value_runs: string[]; values_waiting?: number }>("/api/review/items/summary"),
   getRunProgress: (runId: string) => request<RunProgress>(`/api/runs/${encodeURIComponent(runId)}/progress`),
-  getRunAttempts: (runId: string) => request<Attempt[]>(`/api/runs/${encodeURIComponent(runId)}/attempts`),
   getRunCalls: (runId: string, q: { company_id?: string; field_id?: string; stage?: string } = {}) =>
     request<CallSummary[]>(`/api/runs/${encodeURIComponent(runId)}/calls${buildQuery(q)}`),
   getModelCall: (callId: number) => request<CallDetail>(`/api/model-calls/${callId}`),
-  getWaiting: () => typedApi.GET("/api/waiting").then((r) => unwrap(r) as unknown as WaitingCounts),
   getItemContext: (runId: string, itemKey: string) =>
     request<ItemContext>(`/api/review/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/context`),
-  getWalkthrough: (runId: string, companyId: string, q: { item: string; period_end?: string; basis?: string }) =>
-    request<Walkthrough>(`/api/walkthrough/runs/${encodeURIComponent(runId)}/companies/${encodeURIComponent(companyId)}${buildQuery(q)}`),
   getItemSource: (runId: string, itemKey: string, docId: string, page: number) =>
     request<ItemSource>(
       `/api/review/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/source?doc_id=${encodeURIComponent(docId)}&page=${page}`,
@@ -504,11 +467,6 @@ export const api = {
     request<DataPointSchema>("/api/extraction/schemas/draft", { method: "POST", body: JSON.stringify({ criteria_text: criteriaText }) }),
   suggestRules: (schema: DataPointSchema) =>
     request<RuleSuggestions>("/api/extraction/schemas/suggest-rules", { method: "POST", body: JSON.stringify(schema) }),
-  /** The transition-plan preset's field names as the code builds them now; reads only, saves nothing. */
-  getTransitionPlanFieldNames: async (): Promise<string[]> =>
-    (await request<DataPointSchema>("/api/extraction/presets/transition_plan_indicators")).fields.map((f) => f.name),
-  getExtractionResults: (runId: string, offset = 0, limit = 500) =>
-    request(`/api/extraction/runs/${runId}/results?offset=${offset}&limit=${limit}`),
   /** One page of a run's results cut in SQL; `slim` leaves out each field's checks and all but its best citation. */
   getExtractionResultsPage: (
     runId: string,
@@ -526,25 +484,11 @@ export const api = {
     request<{ companies: number; fields: { field_id: string; field_name: string; found: number }[]; field_names?: Record<string, string>; object_fields?: ObjectFields }>(
       `/api/extraction/runs/${encodeURIComponent(runId)}/results/summary`,
     ),
-  getExtractionReviewDecisions: (runId: string) => request(`/api/extraction/runs/${runId}/review-decisions`),
 
-  // Company Financials (business segments + CapEx + R&D, one combined pass)
-  /** One entry point for every extraction profile; returns which run type it started. */
-  startExtraction: (body: { profile: ExtractionProfile } & Record<string, unknown>) =>
-    request<{ run_id: string; company_count: number; run_type: RunScoringKind }>("/api/extraction/start", {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
   getExtractionPipeline: (profile: ExtractionProfile) => request<PipelineShape>(`/api/extraction/pipeline?profile=${profile}`),
-  getRunSteps: (runId: string, companyId?: string | null) =>
-    request<RunSteps>(`/api/extraction/runs/${runId}/steps${companyId ? `?company_id=${encodeURIComponent(companyId)}` : ""}`),
-  getRunCompanies: (runId: string) => request<{ companies: RunCompany[] }>(`/api/extraction/runs/${runId}/companies`),
 
-  // Transition Plan Assessment (64-indicator walk/talk RAG disclosure assessment)
-  getTransitionPlanIndicators: () => request<TransitionPlanIndicatorDef[]>("/api/transition-plan/indicators"),
   submitTransitionPlanReview: (runId: string, body: unknown) =>
     request(`/api/transition-plan/runs/${runId}/review`, { method: "POST", body: JSON.stringify(body) }),
-  getTransitionPlanReviewDecisions: (runId: string) => request(`/api/transition-plan/runs/${runId}/review-decisions`),
   getTransitionPlanReviewHistory: (runId: string, itemKey: string) =>
     request(`/api/transition-plan/runs/${runId}/review-history?item_key=${encodeURIComponent(itemKey)}`),
 
@@ -665,8 +609,6 @@ export const api = {
   // Runs (generic)
   listRuns: (runType?: string) => request(`/api/runs${runType ? `?run_type=${runType}` : ""}`),
   getRun: (runId: string) => request(`/api/runs/${runId}`),
-  getRunErrors: (runId: string) =>
-    request<{ errors: { key: string; error: string }[] }>(`/api/runs/${encodeURIComponent(runId)}/errors`),
   getRunFailure: (runId: string) => request<RunFailure>(`/api/runs/${encodeURIComponent(runId)}/failure`),
   exportRunFileUrl: (runId: string, fmt: "xlsx" | "docx" | "pdf") => `${API_BASE}/api/runs/${encodeURIComponent(runId)}/export/${fmt}`,
   exportRunCsvUrl: (runId: string) => `${API_BASE}/api/runs/${runId}/export.csv`,
@@ -679,10 +621,6 @@ export const api = {
   createArgusFlow: () => request<ArgusFlow>("/api/argus/flows", { method: "POST" }),
   deleteArgusFlow: async (flowId: string): Promise<void> => {
     await authFetch(`${API_BASE}/api/argus/flows/${encodeURIComponent(flowId)}`, { method: "DELETE" }); // 204: no body to parse
-  },
-  /** Deletes a draft with whatever it holds; its documents stay on the companies. */
-  discardArgusFlow: async (flowId: string): Promise<void> => {
-    await authFetch(`${API_BASE}/api/argus/flows/${encodeURIComponent(flowId)}/discard`, { method: "POST" }); // 204: no body to parse
   },
   listArgusFlows: () => request<{ flows: ArgusDraft[] }>("/api/argus/flows"),
   getArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`),
@@ -718,8 +656,6 @@ export const api = {
   flowAssist: (flowId: string, step: 1 | 2 | 3 | 5, message?: string) =>
     request<FlowAssist>(`/api/argus/flows/${encodeURIComponent(flowId)}/assist`, { method: "POST", body: JSON.stringify(message ? { step, message } : { step }) }),
   runAssist: (runId: string) => request<FlowAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/assist`, { method: "POST" }),
-  getRunWalkthrough: (runId: string, q: { company?: string; field?: string; status?: string; min_cost?: string } = {}) =>
-    request<RunWalkthrough>(`/api/argus/runs/${encodeURIComponent(runId)}/walkthrough${buildQuery(q)}`),
   getItemPassages: (runId: string, itemKey: string) =>
     request<ItemPassages>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/passages`),
   searchItemDocument: (runId: string, itemKey: string, docId: string, q: string) =>
@@ -752,8 +688,6 @@ export const api = {
     return request<{ path: string }>("/api/authority-taxonomy/uploads", { method: "POST", body: form });
   },
   listTaxonomies: () => request<{ taxonomies: unknown[] }>("/api/taxonomies"),
-  createDossier: (name: string, taxonomyId: string | null) =>
-    request<Dossier>("/api/dossiers", jsonBody("POST", { name, taxonomy_id: taxonomyId })),
   listTaxonomyVersions: (taxonomyId: string) => request<{ versions: Taxonomy[] }>(`/api/taxonomies/${taxonomyId}/versions`),
   /** `graphTerms`: the schema's search terms also get the words of the approved theme graph; it saves a new version when they add any. */
   generateTaxonomySchema: (taxonomyId: string, version: number, graphTerms = false) =>
@@ -792,7 +726,6 @@ export const api = {
     request<PreviewHits>("/api/extraction/preview-hits", { method: "POST", body: JSON.stringify({ keywords, company_ids: companyIds, doc_types: docTypes, exclude }) }),
   /** The extraction runs of any version of a schema, newest first. */
   schemaRuns: (schemaId: string) => request<SchemaRun[]>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/runs`),
-  getPreset: (presetId: string) => request<DataPointSchema>(`/api/extraction/presets/${encodeURIComponent(presetId)}`),
   installPreset: (presetId: string) =>
     request<{ schema_id: string; version: number }>(`/api/extraction/presets/${encodeURIComponent(presetId)}/install`, { method: "POST" }),
   /** Releases the version if the server still holds what the page shows. */
@@ -813,19 +746,6 @@ export const api = {
     }),
   activateStewardPolicy: (policyId: StewardPolicyId, body: { version: number }) =>
     request(`/api/stewardship/policies/${policyId}/activate`, { method: "POST", body: JSON.stringify(body) }),
-  checkStyle: (text: string) =>
-    request<{ flags: StyleFlag[] }>("/api/stewardship/style/check", { method: "POST", body: JSON.stringify({ text }) }),
-  listDrafts: () => request<{ drafts: OutreachDraft[] }>("/api/stewardship/drafts"),
-  createDraft: (body: { company_id: string; issue_id: string; type: string; text: string }) =>
-    request<OutreachDraft>("/api/stewardship/drafts", { method: "POST", body: JSON.stringify(body) }),
-  updateDraft: (draftId: string, body: { text?: string; interaction_type?: InteractionType }) =>
-    request<OutreachDraft>(`/api/stewardship/drafts/${encodeURIComponent(draftId)}`, { method: "PUT", body: JSON.stringify(body) }),
-  approveDraft: (draftId: string, body: { note?: string }) =>
-    request<OutreachDraft>(`/api/stewardship/drafts/${encodeURIComponent(draftId)}/approve`, { method: "POST", body: JSON.stringify(body) }),
-  markDraftSent: (draftId: string) =>
-    request<OutreachDraft>(`/api/stewardship/drafts/${encodeURIComponent(draftId)}/sent`, {
-      method: "POST",
-    }),
   // The stewardship workbench (spec stewardship-priority-worklist)
   listProgrammes: () => request<ProgrammeList>("/api/stewardship/programmes"),
   createProgramme: (name: string) => request<WorkProgramme>("/api/stewardship/programmes", jsonBody("POST", { name })),
@@ -833,16 +753,9 @@ export const api = {
     request<ProgrammeDetail>(`/api/stewardship/programmes/${encodeURIComponent(programmeId)}/members`, jsonBody("POST", { add })),
   createPortfolioGroup: (body: { name: string; kind: "portfolios" | "companies"; members: string[] }) =>
     request<PortfolioGroup>("/api/portfolio/groups", jsonBody("POST", body)),
-  listVotingMeetings: (q: { status: "open" | "all"; company_uuid?: string }) =>
-    request<MeetingRow[]>(`/api/stewardship/voting/meetings${buildQuery(q)}`),
-  getVotingMeeting: (meetingId: string) => request<MeetingDetail>(`/api/stewardship/voting/meetings/${encodeURIComponent(meetingId)}`),
-  listEngagementRecords: () => request<{ records: unknown[] }>("/api/engagement/records"),
 
   // Portfolio risk & exposure monitoring
   listPortfolios: () => request<PortfolioSummary[]>("/api/portfolio/portfolios"),
-  askPortfolio: (body: { question: string; portfolio_ids?: string[]; as_of?: string; date_range?: [string, string] }) =>
-    request<QAAnswer>("/api/portfolio/ask", { method: "POST", body: JSON.stringify(body) }),
-  listMonitoringRules: () => request<AlertRule[]>("/api/portfolio/monitoring/rules"),
 
   // Presentation & Reporting Tool
   uploadReportTemplate: (file: File) => {

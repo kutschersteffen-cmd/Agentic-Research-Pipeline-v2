@@ -82,60 +82,6 @@ class CompanyStatus(BaseModel):
     note: str | None = None
 
 
-class CompanyFiles(BaseModel):
-    cik: str
-    company_id: str
-    name: str | None
-    fetched_at: str
-    fact_count: int
-    tags: list[str] | None
-    original_size: int
-    report: ReportMeta | None
-    market: Market = "sec"
-
-
-class TagEntry(BaseModel):
-    taxonomy: str
-    concept: str
-    label: str | None
-    data_type: str | None
-    period_type: str | None
-    balance: str | None
-    documentation: str | None
-    deprecated: bool = False
-    extension: bool = False
-    seen_count: int = 0
-
-    @property
-    def tag_id(self) -> str:
-        return f"{self.taxonomy}:{self.concept}"
-
-
-class PivotRow(BaseModel):
-    tag_id: str
-    label: str | None
-    unit: str
-    values: dict[int, float | None]
-
-
-class PivotTable(BaseModel):
-    years: list[int]  # newest first
-    rows: list[PivotRow]
-    total: int
-
-
-class VerifyRow(BaseModel):
-    company_id: str
-    metric: str
-    fiscal_year: int
-    outcome: Literal["match", "mismatch", "missing_in_run", "missing_in_xbrl"]
-    run_value: float | None
-    xbrl_value: float | None
-    unit: str | None  # the XBRL unit for found XBRL values
-    run_unit: str | None = None
-    detail: str
-
-
 class SegmentRow(BaseModel):
     company_id: str
     market: Market

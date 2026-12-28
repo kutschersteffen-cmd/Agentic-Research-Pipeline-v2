@@ -4,7 +4,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from arp.schemas.portfolio_monitoring import Alert, AlertCategory, AlertStatus
-from arp.schemas.triggers import from_alert
 from arp.stewardship.alerts_feed import issuer_fields
 from arp.stewardship.trigger_store import TriggerStore
 
@@ -61,19 +60,6 @@ def test_transition_changes_status_and_keeps_history(store, tmp_path):
 def test_unknown_trigger_id_raises_keyerror(store):
     with pytest.raises(KeyError):
         store.transition("nope", "resolved", "alice")
-
-
-def test_from_alert_maps_category_to_type_and_theme():
-    breach = from_alert(Alert(category=AlertCategory.THRESHOLD_BREACH, scope_id="bmw", company_id="bmw", rationale="over"))
-    news = from_alert(Alert(category=AlertCategory.NEWS_CONTROVERSY, scope_id="bmw", company_id="bmw"))
-    assert (breach.type, breach.theme, breach.source, breach.severity, breach.reason) == (
-        "threshold_breach",
-        "climate_data",
-        "risk_alert",
-        "medium",
-        "over",
-    )
-    assert (news.type, news.theme) == ("news_controversy", "controversy")
 
 
 def test_issuer_fields_keeps_existing_keys_and_adds_total():

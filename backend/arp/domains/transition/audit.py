@@ -14,7 +14,6 @@ from arp.domains.transition.argus_values import citations, project_companies
 from arp.domains.transition.overlays import barrier_matrix, indicators
 from arp.domains.transition.store import NotFound
 
-BARRIER_TYPES = {"Technology": "tech", "Regulation": "regulatory", "Demand & Economics": "demand"}  # D3
 _RANK = {"L": 0, "M": 1, "H": 2}
 _YES = {"YES", "Y", "TRUE", "1"}
 

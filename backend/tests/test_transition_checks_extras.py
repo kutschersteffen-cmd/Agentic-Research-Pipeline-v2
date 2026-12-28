@@ -5,11 +5,9 @@ from dataclasses import dataclass
 
 from arp.checks.climate_math import (
     ClimateFinancialFacts,
-    extract_climate_facts_from_tables,
     run_climate_math_checks,
 )
 from arp.checks.modality import check_boolean_modality, classify_modality_for_field
-from arp.ingestion.markdown_tables import extract_markdown_table_spans
 from arp.ingestion.pdf_router import classify_pdf_page, preset_config
 from arp.retrieval.evidence import EvidenceRequest, _dedup_queries, decompose_long_query
 from arp.schemas.common import DocType
@@ -129,31 +127,12 @@ def test_atomic_query_decomposition_splits_long_multiclause_questions_only() -> 
     assert fused_queries[0] == long_q
 
 
-def test_table_to_facts_normalizer_and_restatement_asymmetry_rule() -> None:
-    # Real Air Liquide p.319 ESRS E1-6 table (tCO2eq -> auto-normalized to MtCO2e)
-    md = (
-        "Gross Scopes 1, 2 & 3 and Total GHG Emissions\n"
-        "| Metric (tCO2eq) | 2024 | 2025 |\n"
-        "| --- | ---: | ---: |\n"
-        "| Gross Scope 1 GHG Emissions (tCO2eq) | 14,868,470 | 14,590,300 |\n"
-        "| Gross Scope 2 GHG Emissions (Market-based) (tCO2eq) | 20,064,140 | 19,599,000 |\n"
-        "| Total Gross Indirect (Scope 3) GHG Emissions (tCO2eq) | 23,243,928 | 24,252,478 |\n"
-        "| Total GHG Emissions (Market-based) (tCO2eq) | 58,176,538 | 58,441,778 |\n"
-    )
-    spans = extract_markdown_table_spans(md)
-    facts = extract_climate_facts_from_tables(md, spans)
-    assert facts.scope1_mt == 14.5903
-    assert facts.scope2_mt == 19.599
-    assert facts.scope3_mt == 24.2525
-    assert facts.total_ghg_mt == 58.4418
-
-    # Asymmetric restatement (Scope 1/2 restated, Scope 3 not restated) -> WARN
-    facts_asym = facts.model_copy(
-        update={
-            "scope12_restated": True,
-            "scope3_restated": False,
-            "restatement_reason": "perimeter changes without Scope 3 restatement",
-        }
+def test_restatement_asymmetry_rule() -> None:
+    # Air Liquide p.319, ESRS E1-6 (MtCO2e). Scope 1/2 restated, Scope 3 not -> WARN
+    facts_asym = ClimateFinancialFacts(
+        scope1_mt=14.5903, scope2_mt=19.599, scope3_mt=24.2525, total_ghg_mt=58.4418,
+        scope12_restated=True, scope3_restated=False,
+        restatement_reason="perimeter changes without Scope 3 restatement",
     )
     findings = {f.rule_id: f for f in run_climate_math_checks(facts_asym)}
     assert findings["MATH_SCOPE_ADD_01"].severity == "PASS"

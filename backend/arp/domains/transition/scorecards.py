@@ -9,10 +9,7 @@ import uuid
 from sqlalchemy import func, select
 
 from arp.db.postgres_models import ScorecardModel
-from arp.domains.transition.inputs import COMPANY_FIELDS
 from arp.domains.transition.store import Conflict, NotFound, tx
-
-COMPUTED_FIELDS = (*COMPANY_FIELDS, "abatement_on_l_or_m_tech_pct")
 
 
 def _definition(row: ScorecardModel) -> dict:
@@ -119,5 +116,3 @@ def ratify_version(project_id: str, scorecard_id: str, version: int, by: str) ->
         row = _one(session, project_id, scorecard_id, version)
         row.status, row.ratified_by = "ratified", by
         return _version(row)
-
-

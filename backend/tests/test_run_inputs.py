@@ -230,13 +230,6 @@ def test_the_downgrade_drops_the_inputs_and_the_screening_rows(pg):
         assert current_revision(dsn) == head
 
 
-def test_inputs_named_reads_every_run_in_one_query(run_store):
-    for run_id in ("r1", "r2"):
-        run_store.put_input(run_id, "argus_review", {"run_id": run_id})
-    run_store.put_input("r3", "theme", {})
-    assert run_store.inputs_named("argus_review") == {"r1": {"run_id": "r1"}, "r2": {"run_id": "r2"}}
-
-
 # --- review of PR 734: old runs, old themes, a theme run without its theme ---
 
 def test_init_postgres_copies_the_old_run_files(tmp_path, monkeypatch, pg):

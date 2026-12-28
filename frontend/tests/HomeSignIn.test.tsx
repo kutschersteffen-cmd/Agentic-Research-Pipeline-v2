@@ -24,8 +24,6 @@ describe("Home after the first sign-in", () => {
   it("drops the 401 notice by itself once a token is entered", async () => {
     clearToken();
     const listRuns = vi.spyOn(api, "listRuns").mockRejectedValueOnce(new Error("401: unauthorized")).mockResolvedValue({ runs: [] } as never);
-    vi.spyOn(api, "listDrafts").mockResolvedValue({ drafts: [] } as never);
-    vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [] } as never);
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
     render(
       <QueryClientProvider client={createQueryClient()}>

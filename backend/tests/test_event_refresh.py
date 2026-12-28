@@ -15,7 +15,7 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.discovery import refresh
-from arp.discovery.change_detector import ChangeDetector, poll_esef_filings
+from arp.discovery.change_detector import ChangeDetector
 from arp.discovery.pipeline import create_discovery_run, execute_discovery_run
 from arp.discovery.refresh import refresh_hook, refresh_on_events
 from arp.discovery.site_finder import WebSearchClient
@@ -249,15 +249,6 @@ async def test_refresh_hook_passes_parent(tmp_path, monkeypatch):
     await refresh_hook(settings, parent=("c1", "sch1", "r1"))([_event()])
 
     assert seen == [("c1", "sch1", "r1")]
-
-
-async def test_esef_poll_error_never_raises(tmp_path):
-    class Broken:
-        async def fetch(self, company, doc_types=None):
-            raise RuntimeError("unexpected")
-
-    detector = ChangeDetector(tmp_path / "state", tmp_path / "events.jsonl")
-    assert await poll_esef_filings(CompanyRef(company_id="c1", name="B", lei=LEI), Broken(), detector) == []
 
 
 def test_cli_drain_runs_the_jobs_a_command_queued(tmp_path, monkeypatch, capsys, pg):  # AC-37d

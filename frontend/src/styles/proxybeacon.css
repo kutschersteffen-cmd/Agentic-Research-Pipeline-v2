@@ -3,18 +3,11 @@
 .pb-amber { color: var(--arp-amber); }
 .pb-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--arp-ink); vertical-align: middle; }
 .pb-amber .pb-dot { background: var(--arp-amber); }
-.pb-meetings { list-style: none; margin: 0; padding: 0; }
-.pb-meetings li + li { border-top: 1px solid var(--arp-line); }
 .pb-key { font-family: var(--font-mono); font-size: 12px; }
 .pb-buttons { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
 .pb-bar2 label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--arp-ink2); }
 
 /* Slice 4: key figures, Policy and backtest, What-If. No card frames; amber only where a person must act. */
-.pb-kpis { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 0 0 16px; }
-.pb-kpis div { min-width: 0; }
-.pb-kpis dt { font-size: 26px; font-weight: 600; line-height: 1.2; color: var(--arp-ink); }
-.pb-kpis dt.pb-amber { color: var(--arp-amber); }
-.pb-kpis dd { margin: 0; font-size: 13px; color: var(--arp-ink2); max-width: 280px; }
 .pb-policy h2, .pb-whatif h2 { margin: 18px 0 8px; font-size: 16px; font-weight: 600; }
 .pb-policy h3 { margin: 14px 0 4px; font-size: 13px; font-weight: 500; color: var(--arp-ink3); text-transform: capitalize; }
 .pb-positions { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -92,8 +85,6 @@
 .pb-backtest-table th, .pb-backtest-table td { white-space: nowrap; }
 .pb-backtest-table td.pb-rules { white-space: normal; min-width: 14rem; }
 
-.pb-range { display: flex; align-items: center; gap: 10px; color: var(--arp-ink3); font: 12px var(--font-mono); }
-.pb-range input { flex: 1; min-width: 0; }
 /* The left pane lists the same page: the link is for screens without it. */
 @media (min-width: 760px) { body:has(.wb-list) a.st-ghost.pb-to-policy { display: none; } }
 

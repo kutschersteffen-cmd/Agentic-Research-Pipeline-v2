@@ -244,20 +244,3 @@ async def execute_discovery_run(
 
     job_manager.finish_run(run_id)
     return run_id
-
-
-async def run_discovery(
-    companies: list[CompanyRef],
-    *,
-    settings: Settings,
-    run_store: RunStore,
-    doc_types: list[DocType] | None = None,
-    triggered_by: str = "manual",
-    search_client: WebSearchClient | None = None,
-) -> str:
-    """Convenience wrapper (create + execute in one call) for synchronous
-    callers such as the CLI and the scheduler."""
-    run_id = create_discovery_run(companies, doc_types, triggered_by, run_store)
-    return await execute_discovery_run(
-        run_id, companies, settings=settings, run_store=run_store, doc_types=doc_types, search_client=search_client
-    )

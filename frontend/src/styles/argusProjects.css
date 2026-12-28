@@ -229,14 +229,6 @@ h3.aprj-sub { margin-top: 20px; }
   }
 }
 
-.aprj-search {
-  display: grid;
-  max-width: 360px;
-  gap: 4px;
-  color: var(--arp-ink3);
-  font: 500 13px/1.2 var(--font-sans);
-}
-
 .aprj-dim {
   color: var(--arp-ink3);
 }

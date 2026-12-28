@@ -4,8 +4,8 @@
 html { overflow-y: scroll; }
 /* Argus and Theme Lab scroll beside the right panel: there the bar stands at the content, not a second one at the window's edge. */
 @media (min-width: 760px) {
-  html:has(.ag-pd-main, .tl-pd-center-body) { overflow-y: auto; }
-  html :is(.ag-pd-main, .tl-pd-center-body) { overflow-y: scroll; }
+  html:has(.ag-pd-main) { overflow-y: auto; }
+  html .ag-pd-main { overflow-y: scroll; }
 }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: var(--r-pill); background: var(--arp-scroll) content-box; }
@@ -19,7 +19,7 @@ html { overflow-y: scroll; }
 @media (max-width: 759px) {
   :root { --scroll-h: max(300px, calc(100dvh - 300px)); }
 }
-#main :is(.scroll-box, .wb-scroll:not(.wb-fixed), .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, :is(.wb-page, .argus-flow) .table-wrap, .wb-lines, .pf-rules > ul) {
+#main :is(.scroll-box, .wb-scroll:not(.wb-fixed), .co-scroll, .rv-table, .rl-list, .pb-tablewrap, :is(.wb-page, .argus-flow) .table-wrap, .wb-lines, .pf-rules > ul) {
   max-height: var(--scroll-h, 560px);
   overflow: auto;
 }
@@ -33,7 +33,7 @@ html { overflow-y: scroll; }
   .scroll-page { --scroll-h: max(360px, calc(100dvh - 190px)); } /* the filter row above it is taller: with 180px the page scrolls too */
   .scroll-page.inbox-list { --scroll-h: max(360px, calc(100dvh - 224px)); }
   @media (max-width: 1199px) { .scroll-page { --scroll-h: max(360px, calc(100dvh - 270px)); } } /* there the filter row breaks into up to three lines */
-  #main :is(.scroll-box, .wb-scroll, .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, :is(.wb-page, .argus-flow) .table-wrap) > table > thead > tr > th {
+  #main :is(.scroll-box, .wb-scroll, .co-scroll, .rv-table, .rl-list, .pb-tablewrap, :is(.wb-page, .argus-flow) .table-wrap) > table > thead > tr > th {
     position: sticky;
     top: 0;
     z-index: 1;

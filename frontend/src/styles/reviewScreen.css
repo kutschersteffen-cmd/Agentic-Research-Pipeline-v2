@@ -60,12 +60,11 @@
 .rv-source { padding: 16px; }
 .ctx-body .rv-ask { margin: 16px 16px 0; }
 .rv-actions, .rv-override { display: flex; flex-wrap: wrap; gap: 8px; }
-.rv-actions button, .rv-override button, .rv-open { height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-btn); border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-size: var(--text-control); cursor: pointer; }
-.rv-actions .rv-ghost, .rv-override .rv-ghost, .rv-open { border-color: var(--arp-ghostEdge); background: var(--arp-ghost); color: var(--arp-ink); }
+.rv-actions button, .rv-override button { height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-btn); border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-size: var(--text-control); cursor: pointer; }
+.rv-actions .rv-ghost, .rv-override .rv-ghost { border-color: var(--arp-ghostEdge); background: var(--arp-ghost); color: var(--arp-ink); }
 .rv-actions .rv-reject { color: var(--arp-red); }
 :is(.rv-actions, .rv-override) button:not(.rv-ghost, :disabled):hover { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
 :is(.rv-actions, .rv-override) button.rv-ghost:hover:not(:disabled) { background: var(--arp-hover); }
-.rv-open { display: inline-flex; align-items: center; justify-self: start; text-decoration: none; }
 .rv-override input { flex: 1; min-width: 120px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-segLine); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: var(--text-control) var(--font-mono); }
 .rv-unit { flex: 1 1 100%; color: var(--arp-ink2); font-size: 13px; }
 

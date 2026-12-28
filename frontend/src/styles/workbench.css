@@ -74,9 +74,6 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .wb-sub::before { content: ""; position: absolute; top: 0; bottom: 0; left: 15.5px; border-left: 1px solid var(--arp-segLine); }
 .wb-back { display: none; }
 /* A list-pane row with a trailing chip or note (a thread and its status), and a plain note under a group. */
-.wb-list li.wb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 8px; }
-.wb-list li.wb-row a { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-list li.wb-row > :not(a) { flex: none; font-size: 12px; }
 .wb-list .wb-note { margin: 4px 8px; font-size: 13px; }
 
 /* Dot stepper (decision 8): the hub marks, vertical in the list pane, in a row inline. */
@@ -200,7 +197,6 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .wb-page .page-body .link-button { color: inherit; text-align: left; }
 .wb-page .page-body .link-button:hover { text-decoration: underline; }
 @media (max-width: 560px) { .wb-page .page-body .data-table.stack-on-phone tr { padding: 12px 0; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; } }
-.wb-spark { display: block; color: var(--arp-run); }
 /* Agent ARP: the sections of a report (or the slides of a house deck) as lines, one button each; the plan of a running thread. */
 .slide-items { margin: 12px 0; padding: 0; list-style: none; border-top: 1px solid var(--arp-line); }
 .slide-items li { border-bottom: 1px solid var(--arp-line); }
@@ -271,7 +267,6 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .run-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 12px; }
 .run-tools .chips { margin: 0; }
 .run-tools .list-search { flex: 1 1 320px; margin: 0; }
-.wb-plain { margin: 0; padding: 0; list-style: none; }
 
 /* The run page: progress, fields, the results grid. */
 .run-progress { margin: 16px 0 4px; font: 500 20px/1.2 var(--font-display); }
@@ -355,7 +350,6 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .pf-table .r { text-align: right; }
 .pf-table tbody tr:has(a) { cursor: pointer; }
 .wb-page .pf-table tbody tr:hover td { background: none; color: var(--arp-ink); }
-.wb-charts .card { padding: 0; border: 0; background: none; box-shadow: none; }
 /* Every control of the Portfolios pages is 32px high. */
 .page.pf-page :is(button, a.button-link):not(.link-button, .wg-grip, .wb-chip *, [class^="ui-"], .modal-x, .toast-x) { height: 32px; min-height: 32px; padding: 0 10px; border-radius: var(--r-sm); font-size: var(--text-control); font-weight: 500; }
 .wb-page.pf-page button.link-button { height: auto; padding: 0; border: 0; color: var(--arp-teal); }

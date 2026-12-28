@@ -88,10 +88,6 @@ class Tally(BaseModel):
     def right_share(self) -> float | None:
         return _share(self.right, self.wrong)
 
-    @property
-    def sure_right_share(self) -> float | None:
-        return _share(self.sure_right, self.sure_wrong)
-
 
 class Comparison(BaseModel):
     fields: dict[str, Tally]
