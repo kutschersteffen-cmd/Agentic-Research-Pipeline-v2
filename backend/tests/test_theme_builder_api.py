@@ -651,11 +651,9 @@ def test_submitted_ratings_do_not_change_until_they_are_taken_back(env):
     assert env.judge(state, "ratings-approve")["ratings"]["rated"] == 1
 
 
-def test_ratings_are_submitted_only_through_their_step_and_after_the_run(env):
+def test_ratings_are_submitted_only_after_the_run(env):
     state = env.approved_theme()
     env.finished_run(state, {"NEL": ("pure_play", False)})
-    key = f"{state['taxonomy_id']}:v1"
-    assert env.http.post(f"/api/rd-lab/workspaces/{key}/submit", json={"expected_version": 0, "company_count": 1}).status_code == 409
     env.call("PUT", f"{at(state)}/companies", {"source_id": "index:H2"})
     env.call("POST", f"{at(state)}/run", {"company_ids": ["GHS"]}, 201)
     assert env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "The run is not finished, so the list is not complete."

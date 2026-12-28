@@ -108,8 +108,6 @@ _FROM_THE_DATABASE = """
 /api/ratings/{rating_id}
 /api/ratings/{rating_id}/versions/{version}/results
 /api/ratings/{rating_id}/versions/{version}/results.csv
-/api/rd-lab/portfolio-concentration/{portfolio_id}
-/api/rd-lab/workspaces/{taxonomy_id}
 /api/review/check-effectiveness
 /api/review/items
 /api/review/items/summary

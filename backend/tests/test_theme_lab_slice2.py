@@ -13,8 +13,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from arp.api.auth import Principal, current_user
-from arp.api.deps import get_taxonomy_store
 from arp.api.routers import rd_lab_workspace
 from arp.domains.rd_lab import theme_graph_synthesize as synth_mod
 from arp.domains.rd_lab.theme_graph import Conflict, Invalid
@@ -140,29 +138,12 @@ def test_workspace_rejects_inverted_market_cap_bounds():
         ThemeWorkspaceUpdate(expected_version=0, market_cap_min_usd_m=500.0, market_cap_max_usd_m=100.0)
 
 
-def test_workspace_router_returns_409_on_conflict_and_discovers_sources(monkeypatch):
-    store = ThemeWorkspaceStore(_MemoryRepo())
+def test_the_router_discovers_and_ranks_sources(monkeypatch):
     app = FastAPI()
     app.include_router(rd_lab_workspace.router)
-    app.dependency_overrides[rd_lab_workspace.get_workspace_store] = lambda: store
-    app.dependency_overrides[get_taxonomy_store] = lambda: SimpleNamespace(get=lambda *_: None)
-    app.dependency_overrides[current_user] = lambda: Principal(user_id="u_analyst", name="Analyst", role="analyst")
     app.dependency_overrides[get_web_search_client] = lambda: _StubSearchClient()
 
     client = TestClient(app)
-
-    r0 = client.get("/api/rd-lab/workspaces/tax_h2")
-    assert r0.status_code == 200
-    assert r0.json()["version"] == 0
-
-    r1 = client.put("/api/rd-lab/workspaces/tax_h2", json={"expected_version": 0, "sources": ["IEA"], "depth": 3})
-    assert r1.status_code == 200
-    assert r1.json()["version"] == 1
-    assert r1.json()["sources"] == ["IEA"]
-
-    r_conflict = client.put("/api/rd-lab/workspaces/tax_h2", json={"expected_version": 0, "depth": 1})
-    assert r_conflict.status_code == 409
-    assert "expected version 0, current version 1" in r_conflict.json()["detail"]
 
     r_disc = client.post("/api/rd-lab/authority-sources/discover", json={"theme_name": "Clean Hydrogen", "max_candidates": 5})
     assert r_disc.status_code == 200

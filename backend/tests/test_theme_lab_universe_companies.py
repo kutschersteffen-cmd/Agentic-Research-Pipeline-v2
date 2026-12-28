@@ -11,9 +11,7 @@ from fastapi.testclient import TestClient
 
 from arp.api.deps import get_portfolio_store, settings_dep
 from arp.api.routers import rd_lab_workspace
-from arp.domains.rd_lab.prefilter_cascade import CascadeCompany, PreFilterCascadeRequest, evaluate_prefilter_cascade
 from arp.domains.rd_lab.universe_companies import country_region
-from arp.domains.rd_lab.workspace_store import ThemeWorkspace
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import HolderConfig, Holding, Portfolio, SecurityRef, SecurityResolution
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
@@ -91,11 +89,3 @@ def test_unknown_source_is_404(client, source_id):
 )
 def test_country_maps_to_a_step_1_region(country, region):
     assert country_region(country) == region
-
-
-def test_excluding_europe_removes_a_german_issuer(client):
-    companies = [CascadeCompany.model_validate(c) for c in client.get("/api/rd-lab/universe-sources/portfolio:p1/companies").json()]
-    result = evaluate_prefilter_cascade(
-        ThemeWorkspace(taxonomy_id="tax_x", version=1), PreFilterCascadeRequest(companies=companies, regions_excluded=["Europe"])
-    )
-    assert "c1" not in result.remaining_company_ids

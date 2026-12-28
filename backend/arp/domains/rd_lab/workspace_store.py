@@ -87,7 +87,7 @@ class ThemeWorkspace(_WorkspaceFields):
 
 
 class ThemeWorkspaceUpdate(_WorkspaceFields):
-    """Optimistically locked update payload for `PUT /api/rd-lab/workspaces/{taxonomy_id}`."""
+    """Optimistically locked update of one workspace."""
 
     expected_version: int = Field(ge=0)
 
