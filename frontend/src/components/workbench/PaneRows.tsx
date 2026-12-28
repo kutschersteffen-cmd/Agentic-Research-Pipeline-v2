@@ -20,20 +20,20 @@ interface RowProps {
   /** Null while the work has not reached the page: it is shown without a link. */
   to: string | null;
   current?: "page" | "true" | false;
-  /** What waits for a person there. The row then has no tooltip, which counts tasks. */
+  /** What waits for a person there. The row then has no tooltip, which counts tasks; a screen reader is told what the number is. */
   count?: number | null;
   state?: WorkspaceState;
-  /** On the level under a group (`PaneGroup sub`) a row is a word without an icon. */
+  /** On the level under a group (`PaneGroup sub`) a row is a word without an icon. People name these: a name that is cut has a tooltip. */
   icon?: boolean;
 }
 
 /** One page in a workspace pane, the same in every workspace: icon with the status dot, name, count at the right end. */
 export function PaneRow({ name, to, current, count, state, icon = true }: RowProps) {
-  if (!to) return <li><span className="wb-row-off">{icon && <PageIcon page={name} />}{name}</span></li>;
+  if (!to) return <li><span className="wb-row-off" title="Opens once the work gets here">{icon && <PageIcon page={name} />}{name}</span></li>;
   return (
     <li>
-      <a href={to} {...(state && stateProps(state))} {...(count != null && { title: undefined })} aria-current={current || undefined}>
-        {icon && <PaneIcon page={name} />}{name}
+      <a href={to} {...(state && stateProps(state))} {...(count != null && { title: undefined })} aria-description={count ? "Waiting for you" : undefined} aria-current={current || undefined}>
+        {icon && <PaneIcon page={name} />}<span className="wb-row-name" title={icon ? undefined : name}>{name}</span>
         {count ? <>{" "}<span className="wb-waits">{count.toLocaleString("en-US")}</span></> : null}
       </a>
     </li>

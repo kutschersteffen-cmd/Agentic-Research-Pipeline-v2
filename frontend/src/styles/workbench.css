@@ -120,7 +120,8 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .wb-row-off { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 8px; box-sizing: border-box; color: var(--arp-ink3); }
 .wb-row-off .icon { margin-right: 0; }
 /* What waits for a person on a page, at the right end of its row. */
-.wb-waits { margin-left: auto; color: var(--arp-amber); font: 12px var(--font-mono); font-variant-numeric: tabular-nums; }
+.wb-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-waits { flex: none; margin-left: auto; color: var(--arp-amber); font: 12px var(--font-mono); font-variant-numeric: tabular-nums; }
 .wb-list a > .icon { margin-right: 0; }
 .wb-list a:not([aria-current]) .icon { color: var(--arp-ink3); }
 /* The icon of a page keeps the page's own colour, open or not. */
@@ -240,6 +241,8 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
   .wb-list { position: static; width: auto; height: auto; min-height: calc(100vh - 56px); padding-bottom: 72px; border-right: 0; }
   .wb-tree-toggle { width: 44px; height: 44px; }
   .wb-list li a, .wb-row-off { min-height: 44px; }
+  .wb-group-head { min-height: 44px; }
+  .wb-group-head a { display: grid; place-items: center; min-width: 44px; min-height: 44px; box-sizing: border-box; }
   .app-shell-linear[data-phone="list"] .app-main, .app-shell-linear[data-phone="page"] .wb-list-wrap { display: none; }
   .app-shell-list .app-main > .wb-back { position: sticky; top: 0; z-index: 11; display: flex; align-items: center; box-sizing: border-box; height: 44px; margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) var(--pad-y); padding: 0 var(--pad-x); background: var(--arp-ground); font-size: 13px; color: var(--arp-ink2); } /* the page bar sticks right below it (pageBar.css) */
   .app-shell-list .app-main:has(> .ag-pd) > .wb-back { margin: 0; } /* these pages have no padding of their own */

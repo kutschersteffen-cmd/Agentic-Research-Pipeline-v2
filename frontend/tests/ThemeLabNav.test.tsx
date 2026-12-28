@@ -31,6 +31,12 @@ describe("Theme Lab's left pane", () => {
     expect(screen.getByRole("link", { current: "page" }).textContent).toBe("Themes & Radar");
   });
 
+  it("a step out of reach says why, a count says what it counts", () => {
+    show(theme({ boxes: 9, boxes_open: 1284 }));
+    expect(screen.getByText("Schema").closest("li")!.firstElementChild!.getAttribute("title")).toBe("Opens once the work gets here");
+    expect(screen.getByRole("link", { name: "Activities 1,284" }).getAttribute("aria-description")).toBe("Waiting for you");
+  });
+
   it("an open page keeps its link, also when the theme has not reached it", () => {
     show(null, "schema");
     expect(rows()).toContain("Schema");
