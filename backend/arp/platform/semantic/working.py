@@ -28,6 +28,7 @@ class Figure:
     factor: float = 1
     where: tuple[str, Any] | None = None
     median: bool = False
+    expression: str | None = None  # instead of a sum: "{0} / {1} * 100" over the `numerator` in the rows with these places, from 0
 
 
 @dataclass(frozen=True)

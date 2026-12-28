@@ -17433,6 +17433,8 @@ export interface components {
             denominator?: number | null;
             /** Divisor */
             divisor?: number | null;
+            /** Expression */
+            expression?: string | null;
             /**
              * Factor
              * @default 1
