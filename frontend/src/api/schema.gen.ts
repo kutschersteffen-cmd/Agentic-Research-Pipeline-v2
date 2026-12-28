@@ -3420,6 +3420,290 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/company-risks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get State */
+        get: operations["get_state_api_company_risks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/collect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Collect
+         * @description Reads and sorts the risks in the background. It costs nothing; the finished collection replaces the one before.
+         */
+        post: operations["collect_api_company_risks_collect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/companies/{company_id}/value": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Company Value
+         * @description The research folders about risks of this company, and what the calculated ones do to its value together.
+         */
+        get: operations["get_company_value_api_company_risks_companies__company_id__value_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/losses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Decide Losses
+         * @description Whether 'losses and swings in results' becomes a category. It counts from the next collection on.
+         */
+        put: operations["decide_losses_api_company_risks_losses_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/namers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Namers
+         * @description The companies whose risk section holds one of the words, each with the sentence.
+         */
+        get: operations["get_namers_api_company_risks_namers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/names/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename */
+        put: operations["rename_api_company_risks_names__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Overview */
+        get: operations["get_overview_api_company_risks_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/risks/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Risk */
+        get: operations["get_risk_api_company_risks_risks__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/risks/{key}/companies/{company_id}/research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Research Company Risk */
+        post: operations["research_company_risk_api_company_risks_risks__key__companies__company_id__research_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/risks/{key}/effect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Effect
+         * @description The same change for every company that names the risk. Without any change given, the one that fits the line of the risk.
+         */
+        get: operations["get_effect_api_company_risks_risks__key__effect_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/risks/{key}/theses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Theses */
+        get: operations["get_theses_api_company_risks_risks__key__theses_get"];
+        put?: never;
+        /**
+         * Propose Theses
+         * @description The language model proposes theses from what the companies say. It costs money, so a person starts it.
+         */
+        post: operations["propose_theses_api_company_risks_risks__key__theses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/risks/{key}/theses/{thesis_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Decide Thesis
+         * @description `research` opens a research folder for the thesis; `watch` only keeps it.
+         */
+        put: operations["decide_thesis_api_company_risks_risks__key__theses__thesis_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/tariffs/reported": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Reported Tariffs
+         * @description What the companies state themselves, beside their last reported year.
+         */
+        get: operations["get_reported_tariffs_api_company_risks_tariffs_reported_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/themes/{taxonomy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Theme Risks */
+        get: operations["get_theme_risks_api_company_risks_themes__taxonomy_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company-risks/years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Years */
+        get: operations["get_years_api_company_risks_years_get"];
+        put?: never;
+        /**
+         * Compare Years
+         * @description Loads the two older annual reports of every company in the sector from the SEC, slowly, and compares them.
+         */
+        post: operations["compare_years_api_company_risks_years_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/data-hub/changes": {
         parameters: {
             query?: never;
@@ -18770,6 +19054,123 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** CompanyEffect */
+        CompanyEffect: {
+            /** Company */
+            company: number;
+            /** Free Cash Flow */
+            free_cash_flow: number | null;
+            /** Operating Income */
+            operating_income: number;
+            /** Operating Income Share */
+            operating_income_share: number | null;
+            /** Revenue */
+            revenue: number;
+            /** Value Share */
+            value_share: number | null;
+        };
+        /** FolderRef */
+        FolderRef: {
+            /** Folder Id */
+            folder_id: string;
+        };
+        /** LossesIn */
+        LossesIn: {
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "open" | "left_out" | "added";
+        };
+        /** NameIn */
+        NameIn: {
+            /**
+             * Name
+             * @description Empty brings the original name back.
+             */
+            name: string;
+        };
+        /** ReportedTariffs */
+        ReportedTariffs: {
+            /**
+             * Cash
+             * @description Tariffs paid and refunds of them, as sentences.
+             */
+            cash: components["schemas"]["RiskMeasure"][];
+            /** Costs */
+            costs: components["schemas"]["TariffCost"][];
+        };
+        /** RiskEffect */
+        RiskEffect: {
+            /**
+             * Effects
+             * @description Companies that name the risk and report their operating income.
+             */
+            effects: components["schemas"]["CompanyEffect"][];
+            /**
+             * Other Model
+             * @description Financials and real estate: their cash flows need another calculation.
+             */
+            other_model: number;
+            shock: components["schemas"]["RiskShock"];
+            /** Without Figures */
+            without_figures: number;
+        };
+        /** RisksState */
+        RisksState: {
+            /** Collection */
+            collection: string | null;
+            /**
+             * Companies
+             * @description Companies with a stored annual report and a known sector.
+             */
+            companies: number;
+            decisions: components["schemas"]["RiskDecisions"];
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Losses Companies
+             * @description Companies behind the candidate category; with none there is nothing to decide.
+             * @default 0
+             */
+            losses_companies: number;
+            /**
+             * Open Theses
+             * @description Per risk the theses that wait for a decision.
+             */
+            open_theses: {
+                [key: string]: number;
+            };
+            run: components["schemas"]["RiskRun"] | null;
+            scope: components["schemas"]["RiskScope"];
+            /** Sectors */
+            sectors: components["schemas"]["ScopeChoice"][];
+            /** Themes */
+            themes: components["schemas"]["ScopeChoice"][];
+            years_run: components["schemas"]["RiskRun"] | null;
+        };
+        /** ScopeChoice */
+        ScopeChoice: {
+            /** Companies */
+            companies: number;
+            /** Name */
+            name: string;
+            /** Value */
+            value: string;
+        };
+        /** ThesisDecisionIn */
+        ThesisDecisionIn: {
+            /**
+             * Choice
+             * @description null takes the decision back.
+             */
+            choice: ("research" | "watch") | null;
+        };
+        /** YearsIn */
+        YearsIn: {
+            /** Sector */
+            sector: string;
+        };
         /** AcknowledgedGap */
         AcknowledgedGap: {
             /** Item Id */
@@ -31622,6 +32023,485 @@ export interface components {
             title: string;
             /** Url */
             url?: string | null;
+        };
+        /** RiskCategory */
+        RiskCategory: {
+            /** About */
+            about: string;
+            /** Area */
+            area: string;
+            /** Key */
+            key: string;
+            /**
+             * Line
+             * @enum {string}
+             */
+            line: "price" | "volume" | "costs" | "capex" | "wacc" | "tax_rate" | "none";
+            /** Name */
+            name: string;
+        };
+        /** RiskCompany */
+        RiskCompany: {
+            /** At */
+            at: [
+                number,
+                number
+            ];
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Names */
+            names: number[];
+            /** Sector */
+            sector: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * RiskDecisions
+         * @description What people decided about the categories. It outlives every collection.
+         */
+        RiskDecisions: {
+            /**
+             * Losses
+             * @default open
+             * @enum {string}
+             */
+            losses: "open" | "left_out" | "added";
+            /** Names */
+            names: {
+                [key: string]: string;
+            };
+        };
+        /** RiskDetail */
+        RiskDetail: {
+            /** Measures */
+            measures: {
+                [key: string]: components["schemas"]["RiskMeasure"][];
+            };
+            /** Mentions */
+            mentions: components["schemas"]["RiskMention"][];
+            /** Wordings */
+            wordings: components["schemas"]["RiskWording"][];
+        };
+        /** RiskMeasure */
+        RiskMeasure: {
+            /** Company */
+            company: number;
+            /** Quote */
+            quote: string;
+        };
+        /** RiskMention */
+        RiskMention: {
+            /** Company */
+            company: number;
+            /** Heading */
+            heading: string;
+            /** Wordings */
+            wordings: number[];
+        };
+        /** RiskMoved */
+        RiskMoved: {
+            /** Company Id */
+            company_id: string;
+            /** Heading */
+            heading: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+        };
+        /** RiskRun */
+        RiskRun: {
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Started By */
+            started_by: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "failed";
+            /**
+             * Step
+             * @default
+             */
+            step: string;
+        };
+        /**
+         * RiskScope
+         * @description Whose annual reports are kept. ARP learns the wording of the categories from all stored reports in any case.
+         */
+        RiskScope: {
+            /**
+             * Kind
+             * @default all
+             * @enum {string}
+             */
+            kind: "all" | "sector" | "theme";
+            /**
+             * Value
+             * @description The sector, or the id of the theme.
+             * @default
+             */
+            value: string;
+        };
+        /**
+         * RiskTheses
+         * @description The theses about one risk.
+         */
+        RiskTheses: {
+            /** Left Out */
+            left_out: string[];
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            run: components["schemas"]["RiskRun"] | null;
+            /** Theses */
+            theses: components["schemas"]["RiskThesis"][];
+        };
+        /** RiskThesis */
+        RiskThesis: {
+            /** Acts On */
+            acts_on: string;
+            /** Choice */
+            choice: ("research" | "watch") | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Evidence */
+            evidence: components["schemas"]["ThesisEvidence"][];
+            /** Folder Id */
+            folder_id: string | null;
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "supported" | "partly" | "contradicted";
+            /** Why */
+            why: string;
+        };
+        /** RiskTrend */
+        RiskTrend: {
+            /** Added */
+            added: components["schemas"]["RiskMoved"][];
+            /** Counts */
+            counts: number[];
+            /** Dropped */
+            dropped: components["schemas"]["RiskMoved"][];
+        };
+        /** RiskWording */
+        RiskWording: {
+            /** Companies */
+            companies: number;
+            /** Heading */
+            heading: string;
+        };
+        /** RiskYears */
+        RiskYears: {
+            /** Companies */
+            companies: number;
+            /** Of */
+            of: number;
+            /** Repeated Pct */
+            repeated_pct: number;
+            /** Risks */
+            risks: {
+                [key: string]: components["schemas"]["RiskTrend"];
+            };
+            /** Sector */
+            sector: string;
+        };
+        /** RisksOverview */
+        RisksOverview: {
+            /** Areas */
+            areas: string[];
+            /** Categories */
+            categories: components["schemas"]["RiskCategory"][];
+            /** Companies */
+            companies: components["schemas"]["RiskCompany"][];
+            /** Losses */
+            losses: number;
+            /** Losses Companies */
+            losses_companies: number;
+            naming: components["schemas"]["CoNaming"] | null;
+            /** Nowhere */
+            nowhere: number;
+            /** Nowhere Examples */
+            nowhere_examples: string[];
+            /** Statements */
+            statements: number;
+            /** Uncertain */
+            uncertain: number;
+            /** Unread */
+            unread: number;
+            wording: components["schemas"]["Similarity"] | null;
+        };
+        /**
+         * RisksWork
+         * @description Where the work stands. `collection` is the finished one the screens show; a running one replaces it only when it is done.
+         */
+        RisksWork: {
+            /** Collection */
+            collection: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Losses Companies
+             * @description Companies behind the candidate category; with none there is nothing to decide.
+             * @default 0
+             */
+            losses_companies: number;
+            run: components["schemas"]["RiskRun"] | null;
+            scope: components["schemas"]["RiskScope"];
+            years_run: components["schemas"]["RiskRun"] | null;
+        };
+        /** ThesisEvidence */
+        ThesisEvidence: {
+            /** Company */
+            company: string;
+            /** Company Id */
+            company_id: string;
+            /** Quote */
+            quote: string;
+            /** Says */
+            says: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "for" | "against";
+            /** Url */
+            url: string;
+        };
+        /**
+         * RiskShock
+         * @description Percent of the line; interest and cost of capital in points.
+         */
+        RiskShock: {
+            /**
+             * Capex
+             * @default 0
+             */
+            capex: number;
+            /**
+             * Costs
+             * @default 0
+             */
+            costs: number;
+            /**
+             * Interest
+             * @default 0
+             */
+            interest: number;
+            /**
+             * Price
+             * @default 0
+             */
+            price: number;
+            /**
+             * Volume
+             * @default 0
+             */
+            volume: number;
+            /**
+             * Wacc
+             * @default 0
+             */
+            wacc: number;
+        };
+        /** CoNaming */
+        CoNaming: {
+            /** Both */
+            both: number[][];
+            /** By Chance */
+            by_chance: number[][];
+            /** Merges */
+            merges: [
+                number,
+                number,
+                number
+            ][];
+            /** Pairs */
+            pairs: number[][];
+            /** Positions */
+            positions: [
+                number,
+                number
+            ][];
+        };
+        /**
+         * Similarity
+         * @description Categories stand in the order of `KEYS`.
+         */
+        Similarity: {
+            /** Merges */
+            merges: [
+                number,
+                number,
+                number
+            ][];
+            /** Pairs */
+            pairs: number[][];
+            /** Positions */
+            positions: [
+                number,
+                number
+            ][];
+        };
+        /**
+         * TariffCost
+         * @description The stated cost beside the last reported year; the shares are fractions.
+         */
+        TariffCost: {
+            /** Company */
+            company: number;
+            /**
+             * Income Share
+             * @description Of the operating income before the cost; null with a loss or without the figure.
+             */
+            income_share: number | null;
+            /**
+             * Operating Income
+             * @description USD m, after the cost.
+             */
+            operating_income: number | null;
+            /** Quote */
+            quote: string;
+            /**
+             * Revenue Share
+             * @description How much higher prices would have to be to cover it.
+             */
+            revenue_share: number | null;
+            /** Usd M */
+            usd_m: number;
+            /** Year */
+            year: number | null;
+        };
+        /** RiskNamer */
+        RiskNamer: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Quote */
+            quote: string;
+            /** Sector */
+            sector: string;
+            /** Url */
+            url: string;
+        };
+        /** RiskNamers */
+        RiskNamers: {
+            /** Collected */
+            collected: number;
+            /** Companies */
+            companies: components["schemas"]["RiskNamer"][];
+        };
+        /** ThemeCompanyRisk */
+        ThemeCompanyRisk: {
+            /** Heading */
+            heading: string;
+            /** Key */
+            key: string;
+            /**
+             * Measure
+             * @description What the company says it does about it, as far as the rule found it.
+             */
+            measure: string | null;
+            /** Name */
+            name: string;
+            /** Named By */
+            named_by: number;
+        };
+        /** ThemeCompanyRisks */
+        ThemeCompanyRisks: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Risks */
+            risks: components["schemas"]["ThemeCompanyRisk"][];
+            /** Sector */
+            sector: string;
+            /** Url */
+            url: string;
+        };
+        /** ThemeRisks */
+        ThemeRisks: {
+            /**
+             * Collected
+             * @description Companies in the whole collection.
+             */
+            collected: number;
+            /** Companies */
+            companies: components["schemas"]["ThemeCompanyRisks"][];
+            /**
+             * Without Report
+             * @description Companies of the theme that are not in the collection.
+             */
+            without_report: number;
+        };
+        /** CompanyRiskValue */
+        CompanyRiskValue: {
+            /** After */
+            after: number | null;
+            /** Before */
+            before: number | null;
+            /** Folders */
+            folders: components["schemas"]["RiskFolder"][];
+            /**
+             * Steps
+             * @default []
+             */
+            steps: components["schemas"]["ValueStep"][];
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+        };
+        /**
+         * RiskFolder
+         * @description A research folder about a risk of the company, and why it does not count when it does not.
+         */
+        RiskFolder: {
+            /** Counted */
+            counted: boolean;
+            /** Folder Id */
+            folder_id: string;
+            /** Risk */
+            risk: string;
+            /** Title */
+            title: string;
+            /**
+             * Why Not
+             * @default
+             */
+            why_not: string;
+        };
+        /** ValueStep */
+        ValueStep: {
+            /** Cause */
+            cause: string;
+            /** Change */
+            change: number;
+            /** Folder Id */
+            folder_id: string;
         };
         /** Driver */
         Driver: {
@@ -51965,6 +52845,512 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["arp__db__company_ledger_models__CompanyList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_state_api_company_risks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RisksState"];
+                };
+            };
+        };
+    };
+    collect_api_company_risks_collect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskScope"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RisksWork"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_value_api_company_risks_companies__company_id__value_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyRiskValue"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_losses_api_company_risks_losses_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LossesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskDecisions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_namers_api_company_risks_namers_get: {
+        parameters: {
+            query: {
+                word: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskNamers"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_api_company_risks_names__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskDecisions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overview_api_company_risks_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RisksOverview"];
+                };
+            };
+        };
+    };
+    get_risk_api_company_risks_risks__key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_company_risk_api_company_risks_risks__key__companies__company_id__research_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderRef"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_effect_api_company_risks_risks__key__effect_get: {
+        parameters: {
+            query?: {
+                volume?: number;
+                price?: number;
+                costs?: number;
+                capex?: number;
+                interest?: number;
+                wacc?: number;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskEffect"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_theses_api_company_risks_risks__key__theses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskTheses"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_theses_api_company_risks_risks__key__theses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskTheses"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_thesis_api_company_risks_risks__key__theses__thesis_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                thesis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThesisDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskTheses"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reported_tariffs_api_company_risks_tariffs_reported_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportedTariffs"];
+                };
+            };
+        };
+    };
+    get_theme_risks_api_company_risks_themes__taxonomy_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeRisks"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_years_api_company_risks_years_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskYears"] | null;
+                };
+            };
+        };
+    };
+    compare_years_api_company_risks_years_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YearsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RisksWork"];
                 };
             };
             /** @description Validation Error */

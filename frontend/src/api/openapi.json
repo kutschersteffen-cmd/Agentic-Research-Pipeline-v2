@@ -6295,6 +6295,336 @@
     "title": "ExtractStarted",
     "type": "object"
    },
+   "CompanyEffect": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "integer"
+     },
+     "free_cash_flow": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Free Cash Flow"
+     },
+     "operating_income": {
+      "title": "Operating Income",
+      "type": "number"
+     },
+     "operating_income_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Operating Income Share"
+     },
+     "revenue": {
+      "title": "Revenue",
+      "type": "number"
+     },
+     "value_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Share"
+     }
+    },
+    "required": [
+     "revenue",
+     "operating_income",
+     "operating_income_share",
+     "free_cash_flow",
+     "value_share",
+     "company"
+    ],
+    "title": "CompanyEffect",
+    "type": "object"
+   },
+   "FolderRef": {
+    "properties": {
+     "folder_id": {
+      "title": "Folder Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "folder_id"
+    ],
+    "title": "FolderRef",
+    "type": "object"
+   },
+   "LossesIn": {
+    "additionalProperties": false,
+    "properties": {
+     "choice": {
+      "enum": [
+       "open",
+       "left_out",
+       "added"
+      ],
+      "title": "Choice",
+      "type": "string"
+     }
+    },
+    "required": [
+     "choice"
+    ],
+    "title": "LossesIn",
+    "type": "object"
+   },
+   "NameIn": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "description": "Empty brings the original name back.",
+      "maxLength": 60,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "NameIn",
+    "type": "object"
+   },
+   "ReportedTariffs": {
+    "properties": {
+     "cash": {
+      "description": "Tariffs paid and refunds of them, as sentences.",
+      "items": {
+       "$ref": "#/components/schemas/RiskMeasure"
+      },
+      "title": "Cash",
+      "type": "array"
+     },
+     "costs": {
+      "items": {
+       "$ref": "#/components/schemas/TariffCost"
+      },
+      "title": "Costs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "costs",
+     "cash"
+    ],
+    "title": "ReportedTariffs",
+    "type": "object"
+   },
+   "RiskEffect": {
+    "properties": {
+     "effects": {
+      "description": "Companies that name the risk and report their operating income.",
+      "items": {
+       "$ref": "#/components/schemas/CompanyEffect"
+      },
+      "title": "Effects",
+      "type": "array"
+     },
+     "other_model": {
+      "description": "Financials and real estate: their cash flows need another calculation.",
+      "title": "Other Model",
+      "type": "integer"
+     },
+     "shock": {
+      "$ref": "#/components/schemas/RiskShock"
+     },
+     "without_figures": {
+      "title": "Without Figures",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "shock",
+     "effects",
+     "without_figures",
+     "other_model"
+    ],
+    "title": "RiskEffect",
+    "type": "object"
+   },
+   "RisksState": {
+    "properties": {
+     "collection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Collection"
+     },
+     "companies": {
+      "description": "Companies with a stored annual report and a known sector.",
+      "title": "Companies",
+      "type": "integer"
+     },
+     "decisions": {
+      "$ref": "#/components/schemas/RiskDecisions"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     },
+     "losses_companies": {
+      "default": 0,
+      "description": "Companies behind the candidate category; with none there is nothing to decide.",
+      "title": "Losses Companies",
+      "type": "integer"
+     },
+     "open_theses": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "description": "Per risk the theses that wait for a decision.",
+      "title": "Open Theses",
+      "type": "object"
+     },
+     "run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RiskRun"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "scope": {
+      "$ref": "#/components/schemas/RiskScope"
+     },
+     "sectors": {
+      "items": {
+       "$ref": "#/components/schemas/ScopeChoice"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "themes": {
+      "items": {
+       "$ref": "#/components/schemas/ScopeChoice"
+      },
+      "title": "Themes",
+      "type": "array"
+     },
+     "years_run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RiskRun"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "collection",
+     "finished_at",
+     "scope",
+     "losses_companies",
+     "run",
+     "years_run",
+     "decisions",
+     "companies",
+     "sectors",
+     "themes",
+     "open_theses"
+    ],
+    "title": "RisksState",
+    "type": "object"
+   },
+   "ScopeChoice": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "value",
+     "name",
+     "companies"
+    ],
+    "title": "ScopeChoice",
+    "type": "object"
+   },
+   "ThesisDecisionIn": {
+    "additionalProperties": false,
+    "properties": {
+     "choice": {
+      "anyOf": [
+       {
+        "enum": [
+         "research",
+         "watch"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null takes the decision back.",
+      "title": "Choice"
+     }
+    },
+    "required": [
+     "choice"
+    ],
+    "title": "ThesisDecisionIn",
+    "type": "object"
+   },
+   "YearsIn": {
+    "additionalProperties": false,
+    "properties": {
+     "sector": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Sector",
+      "type": "string"
+     }
+    },
+    "required": [
+     "sector"
+    ],
+    "title": "YearsIn",
+    "type": "object"
+   },
    "AcknowledgedGap": {
     "properties": {
      "item_id": {
@@ -44751,6 +45081,1247 @@
      "quote"
     ],
     "title": "BomSource",
+    "type": "object"
+   },
+   "RiskCategory": {
+    "properties": {
+     "about": {
+      "title": "About",
+      "type": "string"
+     },
+     "area": {
+      "title": "Area",
+      "type": "string"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "line": {
+      "enum": [
+       "price",
+       "volume",
+       "costs",
+       "capex",
+       "wacc",
+       "tax_rate",
+       "none"
+      ],
+      "title": "Line",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "area",
+     "line",
+     "about"
+    ],
+    "title": "RiskCategory",
+    "type": "object"
+   },
+   "RiskCompany": {
+    "properties": {
+     "at": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "At",
+      "type": "array"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "names": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Names",
+      "type": "array"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "sector",
+     "url",
+     "names",
+     "at"
+    ],
+    "title": "RiskCompany",
+    "type": "object"
+   },
+   "RiskDecisions": {
+    "description": "What people decided about the categories. It outlives every collection.",
+    "properties": {
+     "losses": {
+      "default": "open",
+      "enum": [
+       "open",
+       "left_out",
+       "added"
+      ],
+      "title": "Losses",
+      "type": "string"
+     },
+     "names": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Names",
+      "type": "object"
+     }
+    },
+    "required": [
+     "names",
+     "losses"
+    ],
+    "title": "RiskDecisions",
+    "type": "object"
+   },
+   "RiskDetail": {
+    "properties": {
+     "measures": {
+      "additionalProperties": {
+       "items": {
+        "$ref": "#/components/schemas/RiskMeasure"
+       },
+       "type": "array"
+      },
+      "title": "Measures",
+      "type": "object"
+     },
+     "mentions": {
+      "items": {
+       "$ref": "#/components/schemas/RiskMention"
+      },
+      "title": "Mentions",
+      "type": "array"
+     },
+     "wordings": {
+      "items": {
+       "$ref": "#/components/schemas/RiskWording"
+      },
+      "title": "Wordings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "mentions",
+     "wordings",
+     "measures"
+    ],
+    "title": "RiskDetail",
+    "type": "object"
+   },
+   "RiskMeasure": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "integer"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company",
+     "quote"
+    ],
+    "title": "RiskMeasure",
+    "type": "object"
+   },
+   "RiskMention": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "integer"
+     },
+     "heading": {
+      "title": "Heading",
+      "type": "string"
+     },
+     "wordings": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Wordings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company",
+     "heading",
+     "wordings"
+    ],
+    "title": "RiskMention",
+    "type": "object"
+   },
+   "RiskMoved": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "heading": {
+      "title": "Heading",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "heading",
+     "url"
+    ],
+    "title": "RiskMoved",
+    "type": "object"
+   },
+   "RiskRun": {
+    "properties": {
+     "error": {
+      "default": "",
+      "title": "Error",
+      "type": "string"
+     },
+     "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+     },
+     "started_by": {
+      "title": "Started By",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "running",
+       "failed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "step": {
+      "default": "",
+      "title": "Step",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state",
+     "started_by",
+     "started_at"
+    ],
+    "title": "RiskRun",
+    "type": "object"
+   },
+   "RiskScope": {
+    "additionalProperties": false,
+    "description": "Whose annual reports are kept. ARP learns the wording of the categories from all stored reports in any case.",
+    "properties": {
+     "kind": {
+      "default": "all",
+      "enum": [
+       "all",
+       "sector",
+       "theme"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "value": {
+      "default": "",
+      "description": "The sector, or the id of the theme.",
+      "maxLength": 200,
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "title": "RiskScope",
+    "type": "object"
+   },
+   "RiskTheses": {
+    "description": "The theses about one risk.",
+    "properties": {
+     "left_out": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Left Out",
+      "type": "array"
+     },
+     "model": {
+      "default": "",
+      "title": "Model",
+      "type": "string"
+     },
+     "run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RiskRun"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "theses": {
+      "items": {
+       "$ref": "#/components/schemas/RiskThesis"
+      },
+      "title": "Theses",
+      "type": "array"
+     }
+    },
+    "required": [
+     "theses",
+     "left_out",
+     "model",
+     "run"
+    ],
+    "title": "RiskTheses",
+    "type": "object"
+   },
+   "RiskThesis": {
+    "properties": {
+     "acts_on": {
+      "title": "Acts On",
+      "type": "string"
+     },
+     "choice": {
+      "anyOf": [
+       {
+        "enum": [
+         "research",
+         "watch"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Choice"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "evidence": {
+      "items": {
+       "$ref": "#/components/schemas/ThesisEvidence"
+      },
+      "title": "Evidence",
+      "type": "array"
+     },
+     "folder_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Folder Id"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "verdict": {
+      "enum": [
+       "supported",
+       "partly",
+       "contradicted"
+      ],
+      "title": "Verdict",
+      "type": "string"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "verdict",
+     "why",
+     "acts_on",
+     "evidence",
+     "choice",
+     "decided_by",
+     "folder_id"
+    ],
+    "title": "RiskThesis",
+    "type": "object"
+   },
+   "RiskTrend": {
+    "properties": {
+     "added": {
+      "items": {
+       "$ref": "#/components/schemas/RiskMoved"
+      },
+      "title": "Added",
+      "type": "array"
+     },
+     "counts": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Counts",
+      "type": "array"
+     },
+     "dropped": {
+      "items": {
+       "$ref": "#/components/schemas/RiskMoved"
+      },
+      "title": "Dropped",
+      "type": "array"
+     }
+    },
+    "required": [
+     "counts",
+     "added",
+     "dropped"
+    ],
+    "title": "RiskTrend",
+    "type": "object"
+   },
+   "RiskWording": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "heading": {
+      "title": "Heading",
+      "type": "string"
+     }
+    },
+    "required": [
+     "heading",
+     "companies"
+    ],
+    "title": "RiskWording",
+    "type": "object"
+   },
+   "RiskYears": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "of": {
+      "title": "Of",
+      "type": "integer"
+     },
+     "repeated_pct": {
+      "title": "Repeated Pct",
+      "type": "integer"
+     },
+     "risks": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/RiskTrend"
+      },
+      "title": "Risks",
+      "type": "object"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     }
+    },
+    "required": [
+     "sector",
+     "companies",
+     "of",
+     "repeated_pct",
+     "risks"
+    ],
+    "title": "RiskYears",
+    "type": "object"
+   },
+   "RisksOverview": {
+    "properties": {
+     "areas": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Areas",
+      "type": "array"
+     },
+     "categories": {
+      "items": {
+       "$ref": "#/components/schemas/RiskCategory"
+      },
+      "title": "Categories",
+      "type": "array"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/RiskCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "losses": {
+      "title": "Losses",
+      "type": "integer"
+     },
+     "losses_companies": {
+      "title": "Losses Companies",
+      "type": "integer"
+     },
+     "naming": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CoNaming"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "nowhere": {
+      "title": "Nowhere",
+      "type": "integer"
+     },
+     "nowhere_examples": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Nowhere Examples",
+      "type": "array"
+     },
+     "statements": {
+      "title": "Statements",
+      "type": "integer"
+     },
+     "uncertain": {
+      "title": "Uncertain",
+      "type": "integer"
+     },
+     "unread": {
+      "title": "Unread",
+      "type": "integer"
+     },
+     "wording": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Similarity"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "categories",
+     "areas",
+     "companies",
+     "statements",
+     "unread",
+     "uncertain",
+     "nowhere",
+     "nowhere_examples",
+     "losses",
+     "losses_companies",
+     "wording",
+     "naming"
+    ],
+    "title": "RisksOverview",
+    "type": "object"
+   },
+   "RisksWork": {
+    "description": "Where the work stands. `collection` is the finished one the screens show; a running one replaces it only when it is done.",
+    "properties": {
+     "collection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Collection"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     },
+     "losses_companies": {
+      "default": 0,
+      "description": "Companies behind the candidate category; with none there is nothing to decide.",
+      "title": "Losses Companies",
+      "type": "integer"
+     },
+     "run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RiskRun"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "scope": {
+      "$ref": "#/components/schemas/RiskScope"
+     },
+     "years_run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RiskRun"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "collection",
+     "finished_at",
+     "scope",
+     "losses_companies",
+     "run",
+     "years_run"
+    ],
+    "title": "RisksWork",
+    "type": "object"
+   },
+   "ThesisEvidence": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "says": {
+      "title": "Says",
+      "type": "string"
+     },
+     "side": {
+      "enum": [
+       "for",
+       "against"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "side",
+     "company_id",
+     "company",
+     "url",
+     "says",
+     "quote"
+    ],
+    "title": "ThesisEvidence",
+    "type": "object"
+   },
+   "RiskShock": {
+    "additionalProperties": false,
+    "description": "Percent of the line; interest and cost of capital in points.",
+    "properties": {
+     "capex": {
+      "default": 0,
+      "maximum": 50.0,
+      "minimum": -50.0,
+      "title": "Capex",
+      "type": "number"
+     },
+     "costs": {
+      "default": 0,
+      "maximum": 50.0,
+      "minimum": -50.0,
+      "title": "Costs",
+      "type": "number"
+     },
+     "interest": {
+      "default": 0,
+      "maximum": 50.0,
+      "minimum": -50.0,
+      "title": "Interest",
+      "type": "number"
+     },
+     "price": {
+      "default": 0,
+      "maximum": 50.0,
+      "minimum": -50.0,
+      "title": "Price",
+      "type": "number"
+     },
+     "volume": {
+      "default": 0,
+      "maximum": 50.0,
+      "minimum": -50.0,
+      "title": "Volume",
+      "type": "number"
+     },
+     "wacc": {
+      "default": 0,
+      "maximum": 50.0,
+      "minimum": -50.0,
+      "title": "Wacc",
+      "type": "number"
+     }
+    },
+    "title": "RiskShock",
+    "type": "object"
+   },
+   "CoNaming": {
+    "properties": {
+     "both": {
+      "items": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "title": "Both",
+      "type": "array"
+     },
+     "by_chance": {
+      "items": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "title": "By Chance",
+      "type": "array"
+     },
+     "merges": {
+      "items": {
+       "maxItems": 3,
+       "minItems": 3,
+       "prefixItems": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "integer"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Merges",
+      "type": "array"
+     },
+     "pairs": {
+      "items": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "title": "Pairs",
+      "type": "array"
+     },
+     "positions": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Positions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "pairs",
+     "positions",
+     "merges",
+     "both",
+     "by_chance"
+    ],
+    "title": "CoNaming",
+    "type": "object"
+   },
+   "Similarity": {
+    "description": "Categories stand in the order of `KEYS`.",
+    "properties": {
+     "merges": {
+      "items": {
+       "maxItems": 3,
+       "minItems": 3,
+       "prefixItems": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "integer"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Merges",
+      "type": "array"
+     },
+     "pairs": {
+      "items": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "title": "Pairs",
+      "type": "array"
+     },
+     "positions": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Positions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "pairs",
+     "positions",
+     "merges"
+    ],
+    "title": "Similarity",
+    "type": "object"
+   },
+   "TariffCost": {
+    "description": "The stated cost beside the last reported year; the shares are fractions.",
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "integer"
+     },
+     "income_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of the operating income before the cost; null with a loss or without the figure.",
+      "title": "Income Share"
+     },
+     "operating_income": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "USD m, after the cost.",
+      "title": "Operating Income"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "revenue_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "How much higher prices would have to be to cover it.",
+      "title": "Revenue Share"
+     },
+     "usd_m": {
+      "title": "Usd M",
+      "type": "number"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "company",
+     "usd_m",
+     "quote",
+     "year",
+     "revenue_share",
+     "income_share",
+     "operating_income"
+    ],
+    "title": "TariffCost",
+    "type": "object"
+   },
+   "RiskNamer": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "sector",
+     "url",
+     "quote"
+    ],
+    "title": "RiskNamer",
+    "type": "object"
+   },
+   "RiskNamers": {
+    "properties": {
+     "collected": {
+      "title": "Collected",
+      "type": "integer"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/RiskNamer"
+      },
+      "title": "Companies",
+      "type": "array"
+     }
+    },
+    "required": [
+     "collected",
+     "companies"
+    ],
+    "title": "RiskNamers",
+    "type": "object"
+   },
+   "ThemeCompanyRisk": {
+    "properties": {
+     "heading": {
+      "title": "Heading",
+      "type": "string"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "measure": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the company says it does about it, as far as the rule found it.",
+      "title": "Measure"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "named_by": {
+      "title": "Named By",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "heading",
+     "named_by",
+     "measure"
+    ],
+    "title": "ThemeCompanyRisk",
+    "type": "object"
+   },
+   "ThemeCompanyRisks": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "risks": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeCompanyRisk"
+      },
+      "title": "Risks",
+      "type": "array"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "sector",
+     "url",
+     "risks"
+    ],
+    "title": "ThemeCompanyRisks",
+    "type": "object"
+   },
+   "ThemeRisks": {
+    "properties": {
+     "collected": {
+      "description": "Companies in the whole collection.",
+      "title": "Collected",
+      "type": "integer"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeCompanyRisks"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "without_report": {
+      "description": "Companies of the theme that are not in the collection.",
+      "title": "Without Report",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "collected",
+     "companies",
+     "without_report"
+    ],
+    "title": "ThemeRisks",
+    "type": "object"
+   },
+   "CompanyRiskValue": {
+    "properties": {
+     "after": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "After"
+     },
+     "before": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Before"
+     },
+     "folders": {
+      "items": {
+       "$ref": "#/components/schemas/RiskFolder"
+      },
+      "title": "Folders",
+      "type": "array"
+     },
+     "steps": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ValueStep"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "folders",
+     "unit",
+     "before",
+     "after",
+     "steps"
+    ],
+    "title": "CompanyRiskValue",
+    "type": "object"
+   },
+   "RiskFolder": {
+    "description": "A research folder about a risk of the company, and why it does not count when it does not.",
+    "properties": {
+     "counted": {
+      "title": "Counted",
+      "type": "boolean"
+     },
+     "folder_id": {
+      "title": "Folder Id",
+      "type": "string"
+     },
+     "risk": {
+      "title": "Risk",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "why_not": {
+      "default": "",
+      "title": "Why Not",
+      "type": "string"
+     }
+    },
+    "required": [
+     "folder_id",
+     "title",
+     "risk",
+     "counted"
+    ],
+    "title": "RiskFolder",
+    "type": "object"
+   },
+   "ValueStep": {
+    "properties": {
+     "cause": {
+      "title": "Cause",
+      "type": "string"
+     },
+     "change": {
+      "title": "Change",
+      "type": "number"
+     },
+     "folder_id": {
+      "title": "Folder Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "folder_id",
+     "cause",
+     "change"
+    ],
+    "title": "ValueStep",
     "type": "object"
    },
    "Driver": {
@@ -93337,6 +94908,763 @@
     "summary": "Get Company List",
     "tags": [
      "companies"
+    ]
+   }
+  },
+  "/api/company-risks": {
+   "get": {
+    "operationId": "get_state_api_company_risks_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RisksState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get State",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/collect": {
+   "post": {
+    "description": "Reads and sorts the risks in the background. It costs nothing; the finished collection replaces the one before.",
+    "operationId": "collect_api_company_risks_collect_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RiskScope"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RisksWork"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Collect",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/companies/{company_id}/value": {
+   "get": {
+    "description": "The research folders about risks of this company, and what the calculated ones do to its value together.",
+    "operationId": "get_company_value_api_company_risks_companies__company_id__value_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompanyRiskValue"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Company Value",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/losses": {
+   "put": {
+    "description": "Whether 'losses and swings in results' becomes a category. It counts from the next collection on.",
+    "operationId": "decide_losses_api_company_risks_losses_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LossesIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiskDecisions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Decide Losses",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/namers": {
+   "get": {
+    "description": "The companies whose risk section holds one of the words, each with the sentence.",
+    "operationId": "get_namers_api_company_risks_namers_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "word",
+      "required": true,
+      "schema": {
+       "items": {
+        "maxLength": 200,
+        "minLength": 2,
+        "type": "string"
+       },
+       "maxItems": 40,
+       "minItems": 1,
+       "title": "Word",
+       "type": "array"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiskNamers"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Namers",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/names/{key}": {
+   "put": {
+    "operationId": "rename_api_company_risks_names__key__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NameIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiskDecisions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Rename",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/overview": {
+   "get": {
+    "operationId": "get_overview_api_company_risks_overview_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RisksOverview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Overview",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/risks/{key}": {
+   "get": {
+    "operationId": "get_risk_api_company_risks_risks__key__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiskDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Risk",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/risks/{key}/companies/{company_id}/research": {
+   "post": {
+    "operationId": "research_company_risk_api_company_risks_risks__key__companies__company_id__research_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderRef"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Research Company Risk",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/risks/{key}/effect": {
+   "get": {
+    "description": "The same change for every company that names the risk. Without any change given, the one that fits the line of the risk.",
+    "operationId": "get_effect_api_company_risks_risks__key__effect_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "volume",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "maximum": 50,
+       "minimum": -50,
+       "title": "Volume",
+       "type": "number"
+      }
+     },
+     {
+      "in": "query",
+      "name": "price",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "maximum": 50,
+       "minimum": -50,
+       "title": "Price",
+       "type": "number"
+      }
+     },
+     {
+      "in": "query",
+      "name": "costs",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "maximum": 50,
+       "minimum": -50,
+       "title": "Costs",
+       "type": "number"
+      }
+     },
+     {
+      "in": "query",
+      "name": "capex",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "maximum": 50,
+       "minimum": -50,
+       "title": "Capex",
+       "type": "number"
+      }
+     },
+     {
+      "in": "query",
+      "name": "interest",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "maximum": 50,
+       "minimum": -50,
+       "title": "Interest",
+       "type": "number"
+      }
+     },
+     {
+      "in": "query",
+      "name": "wacc",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "maximum": 50,
+       "minimum": -50,
+       "title": "Wacc",
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiskEffect"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Effect",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/risks/{key}/theses": {
+   "get": {
+    "operationId": "get_theses_api_company_risks_risks__key__theses_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiskTheses"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Theses",
+    "tags": [
+     "company-risks"
+    ]
+   },
+   "post": {
+    "description": "The language model proposes theses from what the companies say. It costs money, so a person starts it.",
+    "operationId": "propose_theses_api_company_risks_risks__key__theses_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiskTheses"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Theses",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/risks/{key}/theses/{thesis_id}": {
+   "put": {
+    "description": "`research` opens a research folder for the thesis; `watch` only keeps it.",
+    "operationId": "decide_thesis_api_company_risks_risks__key__theses__thesis_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "thesis_id",
+      "required": true,
+      "schema": {
+       "title": "Thesis Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ThesisDecisionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiskTheses"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Decide Thesis",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/tariffs/reported": {
+   "get": {
+    "description": "What the companies state themselves, beside their last reported year.",
+    "operationId": "get_reported_tariffs_api_company_risks_tariffs_reported_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReportedTariffs"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Reported Tariffs",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/themes/{taxonomy_id}": {
+   "get": {
+    "operationId": "get_theme_risks_api_company_risks_themes__taxonomy_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeRisks"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Theme Risks",
+    "tags": [
+     "company-risks"
+    ]
+   }
+  },
+  "/api/company-risks/years": {
+   "get": {
+    "operationId": "get_years_api_company_risks_years_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/RiskYears"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Get Years Api Company Risks Years Get"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Years",
+    "tags": [
+     "company-risks"
+    ]
+   },
+   "post": {
+    "description": "Loads the two older annual reports of every company in the sector from the SEC, slowly, and compares them.",
+    "operationId": "compare_years_api_company_risks_years_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/YearsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RisksWork"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Compare Years",
+    "tags": [
+     "company-risks"
     ]
    }
   },

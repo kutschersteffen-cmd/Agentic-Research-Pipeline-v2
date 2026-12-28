@@ -62,6 +62,7 @@ import {
   EmergingThemesDetector,
   Drivers,
   DriverPage,
+  CompanyRisks,
   Research,
   ThemeLab,
 } from "./features/rd_lab";
@@ -89,6 +90,7 @@ const TABS = [
   { id: "engagements", label: "Engagements" },
   { id: "drivers", label: "Drivers" },
   { id: "research", label: "Research" },
+  { id: "risks", label: "Company risks" },
   { id: "library", label: "Data Library" },
   // Reached from company names elsewhere (#/companies/<ref>) and the palette; not in the sidebar.
   { id: "companies", label: "Company" },
@@ -465,6 +467,7 @@ function App() {
         {active === "engagements" && <Engagements sub={route.params[0]} rest={route.params.slice(1)} search={shown.search} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
         {active === "research" && <Research params={route.params} />}
+        {active === "risks" && <CompanyRisks params={route.params} />}
         {active === "library" && <DataLibrary params={route.params} />}
         {active === "companies" && (!route.params[0] ? <CompaniesPage /> : route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : route.params[1] === "stewardship" && route.params[2] ? <ContactPage companyRef={route.params[0]} contactId={route.params[2]} /> : <CompanyPage key={route.params[0]} companyRef={route.params[0]} tab={companyTabOf(route.params[1])} />)}
         {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={shown.search} />}

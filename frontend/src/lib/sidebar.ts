@@ -46,6 +46,7 @@ export const ARGUS_GROUPS: SidebarGroup[] = [
 /** Theme Lab: the overview and the five steps from a theme graph to approved ratings (Steffen 2026-12-22). */
 export const RD_LAB_GROUPS: SidebarGroup[] = [
   { title: "All themes", links: [["#/rdLab", "Themes & Radar"], ["#/research", "Research"]] },
+  { title: "Company risks", links: [["#/risks", "Collection"], ["#/risks/all", "All risks"], ["#/risks/similar", "Similar risks"], ["#/risks/sectors", "By sector"], ["#/risks/companies", "By company"]] },
   {
     title: "Theme",
     links: [
@@ -124,6 +125,7 @@ export function currentHref(hash: string, hrefs: string[]): string | null {
   if (tab === "transition" && second === "company") return "#/transition/plans"; // a company is opened from Plan Assessments
   if (tab === "backgroundAgents" && hrefs.includes("#/argus/runs")) return "#/argus/runs"; // Background Agents, reached by search, stands with Run history
   if (tab === "emergingThemes" && hrefs.includes("#/rdLab")) return "#/rdLab"; // the Theme Radar's signals, opened from Themes & Radar
+  if (tab === "risks" && hrefs.includes("#/risks/all")) hash = second === "risk" ? "#/risks/all" : second === "company" ? "#/risks/companies" : hash; // one risk, one company
   if (tab === "whatif" && !hrefs.includes("#/whatif") && hrefs.includes("#/proxybeacon")) return "#/proxybeacon"; // a view of Proxy Desk
   if (tab === "stewardiq" && second === "log") return null; // the pane's button leads there and marks itself
   if (tab === "stewardiq" && second === "reports" && hrefs.includes("#/stewardiq/reports/figures")) return "#/stewardiq/reports/figures"; // every tab of Reports

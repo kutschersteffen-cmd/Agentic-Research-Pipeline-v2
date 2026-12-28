@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from arp.domains.rd_lab.bom import import_boms, list_boms, parse_file, review_line, show_bom
 from arp.domains.rd_lab.bom_models import Bom, BomLine
+from arp.domains.rd_lab.company_risks import public as company_risks
 from arp.domains.rd_lab.drivers import (
     Driver,
     DriverDetail,
@@ -168,6 +169,7 @@ __all__ = [
     "DriverLinkReviewIn",
     "DriverPatch",
     "company_drivers",
+    "company_risks",
     "driver_trends",
     "create_driver",
     "driver_impact",
