@@ -6,6 +6,9 @@ import { AgentScreen } from "./AgentScreen";
 import { planFile } from "../src/features/agent/PlanView";
 import { RunTab } from "../src/components/argus/RunPanel";
 import type { Plan } from "../src/lib/plans";
+import { TurnCard } from "../src/components/TurnCard";
+import { buildTurnHtmlDocument, calculationFile } from "../src/lib/turnExport";
+import { turn as turnOf } from "./agentTurn";
 import type { RunManifest } from "../src/types";
 
 const PLAN = {
@@ -21,11 +24,13 @@ const TURN = { turn_id: "u1", thread_id: "t1", route: "read", status: "done", qu
   result: { rows: [{ name: "SAP", value: 1 }] }, narrative: "SAP has 1.", narrative_unverified: [], error: null, exploration_id: null, plan_id: null, desk_chat_id: null, desk_turn_id: null,
   refine_turn_id: null, skill: null, steps: [], earlier_reads: [] };
 
+let calculation: Record<string, unknown>;
 let turn: Record<string, unknown>;
 let files: { path: string; body: Record<string, unknown> }[];
 
 beforeEach(() => {
   turn = TURN;
+  calculation = CALC;
   files = [];
   vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
@@ -39,7 +44,7 @@ beforeEach(() => {
     }
     if (path === "/api/plans/p1") return json(PLAN);
     if (path === "/api/agent/turn-threads/t1") return json([turn]);
-    if (path.endsWith("/explorations/e1")) return json(CALC);
+    if (path.endsWith("/explorations/e1")) return json(calculation);
     return json([]);
   }));
   URL.createObjectURL = vi.fn(() => "blob:x");
@@ -85,6 +90,48 @@ describe("export of the agent's outputs", () => {
   it("a viewer exports an answer without being able to ask", async () => {
     render(<AgentScreen initial={{ kind: "chat", id: "t1" }} canAsk={false} />);
     expect(await exportWord()).toMatchObject({ question: "Average weight", checked: true });
+  });
+});
+
+describe("a calculation in the side chat", () => {
+  const SIDE = turnOf({ turn_id: "u2", route: "code", capability: null, question: "Average weight", exploration_id: "e1", narrative: "The average is 4.2.", narrative_unverified: [], result: [{ name: "SAP", weight: 4.2 }] });
+  const copy = () => { const writeText = vi.fn().mockResolvedValue(undefined); vi.stubGlobal("navigator", { clipboard: { writeText } }); return writeText; };
+
+  it("says in the file and in the copy that nobody has accepted it", async () => {
+    const writeText = copy();
+    render(<TurnCard turn={SIDE} />);
+    fireEvent.click(screen.getByRole("button", { name: "Word (.docx)" }));
+    await waitFor(() => expect(files).toHaveLength(1));
+    expect(files[0].body).toMatchObject({ checked: false, narrative: expect.stringMatching(/^\*\*Not accepted\.\*\*[\s\S]*4\.2\.$/) });
+    fireEvent.click(screen.getByRole("button", { name: "Copy brief" }));
+    await waitFor(() => expect(writeText.mock.calls[0]?.[0]).toContain("**Not accepted.**"));
+  });
+
+  it("carries no note once a person accepted it", async () => {
+    calculation = { ...CALC, accepted_at: "2026-12-24T10:00:00Z", accepted_by: "ada" };
+    render(<TurnCard turn={SIDE} />);
+    fireEvent.click(screen.getByRole("button", { name: "Word (.docx)" }));
+    await waitFor(() => expect(files).toHaveLength(1));
+    expect(files[0].body).toMatchObject({ checked: true, narrative: "The average is 4.2." });
+  });
+
+  it("a copy never says that the numbers are verified before a person accepted it", () => {
+    expect(buildTurnHtmlDocument(calculationFile(SIDE, false))).not.toContain("Numbers Verified");
+    expect(buildTurnHtmlDocument(calculationFile(SIDE, true))).toContain("Numbers Verified");
+    expect(buildTurnHtmlDocument(planFile(PLAN))).not.toContain("Numbers Verified");
+  });
+
+  it.each([[null, "not-accepted-exploration-u2.csv", "name,weight,accepted", "SAP,4.2,no"], ["2026-12-24T10:00:00Z", "exploration-u2.csv", "name,weight", "SAP,4.2"]])("its CSV, accepted at %s", async (accepted_at, name, head, row) => {
+    calculation = { ...CALC, accepted_at };
+    const saved: { name: string; blob?: Blob } = { name: "" };
+    URL.createObjectURL = vi.fn((b: Blob) => { saved.blob = b; return "blob:x"; }) as typeof URL.createObjectURL;
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { saved.name = this.download; });
+    render(<TurnCard turn={SIDE} />);
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    await waitFor(() => expect(saved.name).toBe(name));
+    const text = await new Promise<string>((done) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.readAsText(saved.blob!); });
+    const lines = text.trim().split(/\r?\n/);
+    expect(lines).toEqual([head, row]);
   });
 });
 

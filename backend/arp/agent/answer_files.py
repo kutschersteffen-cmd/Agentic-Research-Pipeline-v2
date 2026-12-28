@@ -34,7 +34,7 @@ from arp.agent.answer_export import (
     xml_safe,
 )
 from arp.agent.answer_records import add_to_slides, add_to_workbook
-from arp.agent.answer_words import Say, words_of
+from arp.agent.answer_words import Say, in_question_language, words_of
 from arp.agent.file_style import INK, INK_2, LINE, OFFICE_FONT, column_shares, mark_png, number_columns, rgb
 from arp.core.errors import NotConfigured
 from arp.db.strata_dataset import shown_ids
@@ -331,7 +331,7 @@ def render_answer(fmt: FileFormat, payload: dict[str, Any], *, allow_blocked: bo
     """What an agent made, as one file: `question` is the title, then come `narrative` and the tables of `result`. Raises
     `DisclosureBlockedError` before any file is built."""
     scan = checked_scan(payload, allow_blocked=allow_blocked)
-    payload = with_earlier_reads(payload)
+    payload = in_question_language(with_earlier_reads(payload))
     if fmt == "docx":
         from arp.agent.export_docx import render_turn_docx
 
