@@ -3,7 +3,6 @@
 import pytest
 from playwright.sync_api import expect
 
-from tests.e2e.test_app_smoke import from_more
 from tests.e2e.test_ui_polish_2 import URL, _open, page  # noqa: F401  (page is a fixture)
 
 pytestmark = [
@@ -25,9 +24,11 @@ def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: Themes & Radar, the Over
     for path in ("/#/rdLab", "/#/emergingThemes"):
         page.goto("about:blank")  # a hash-only goto keeps the old page
         _open(page, path)
-        links = page.locator(".wb-list a")
-        links.first.wait_for()
-        assert [t.split(",")[0].strip() for t in links.all_inner_texts()] == screens, path
+        rows = page.locator(".wb-list li")
+        rows.first.wait_for()
+        assert [t.strip() for t in rows.all_inner_texts()] == screens, path
+        # without a theme its other pages are out of reach, as the pages of an extraction are in Argus View
+        assert [t.strip() for t in page.locator(".wb-list li a").all_inner_texts()] == ["Themes & Radar", "Theme Graph"], path
 
 
 def test_current_screen_marks(page):  # noqa: F811  AC-4, AC-5, AC-6
@@ -61,7 +62,7 @@ def test_ask_panel(page, path, label, suggestions):  # noqa: F811  AC-9 to AC-12
 def test_overview_and_argus_keep_their_panels(page):  # noqa: F811  AC-8, AC-16
     _open(page, "/#/rdLab")  # the panel stays open across pages
     assert page.get_by_role("complementary", name="Context").count() == 0
-    from_more(page, "button", "Ask ARP")  # the header holds only the title since 2026-12-22, so the rail opens the Ask tab
+    page.keyboard.press("/")  # Agent ARP is the one entry of the rail since 2026-12-28; the key opens the chat beside the page
     panel = page.get_by_role("complementary", name="Context")
     panel.wait_for()
     assert panel.count() == 1

@@ -1,48 +1,70 @@
-import "../../styles/themeLabNav.css";
-import { PaneIcon } from "../../components/Icon";
-import { stateProps } from "../../lib/runningNow";
+import { PaneGroup, PaneRow } from "../../components/workbench/PaneRows";
+import type { WorkspaceState } from "../../lib/runningNow";
 import { useWorkspaceStates } from "../../lib/useInbox";
-import { STEPS, overviewHref, stepHref, type Address, type Step } from "./address";
-import { refOf, type ThemeState } from "./themeApi";
+import { isNotFound } from "../../lib/apiError";
+import { STEPS, graphHref, overviewHref, stepHref, type Address, type Step, type ThemeRef } from "./address";
+import { lastTheme } from "./lastTheme";
+import { refOf, useThemeState, type ThemeState } from "./themeApi";
 
-type Dot = "idle" | "done" | "run" | "warn" | "fail";
-const DOT_TEXT: Record<Dot, string> = { idle: "not started", done: "done", run: "running", warn: "waits for a person", fail: "failed" };
+interface StepState extends WorkspaceState {
+  /** The theme has got this far: the step has a link. */
+  reached: boolean;
+  /** Single things to decide there, shown as a number. */
+  count?: number;
+}
 
-const RUN_DOT: Record<string, Dot> = { pending: "run", running: "run", failed: "fail", cancelled: "warn" };
-
-function dots(t: ThemeState | null): Record<Step, Dot> {
-  const none: Record<Step, Dot> = { graph: "idle", activities: "idle", schema: "idle", companies: "idle", results: "idle" };
-  if (!t) return none;
-  const approved = t.status === "approved";
-  const run = RUN_DOT[t.run_status ?? ""];
+/** How far a theme is, step by step. A failed or stopped run waits for the person. */
+function stepStates(t: ThemeState | null): Record<Step, StepState> {
+  const building = t?.build.state === "running";
+  const approved = t?.status === "approved";
+  const drawn = !!t && t.boxes > 0 && !building;
+  const run = t?.run_status;
+  const going = run === "pending" || run === "running";
+  const broken = run === "failed" || run === "cancelled";
+  const unclear = t?.ratings.unclear ?? 0;
+  const toCheck = !!t?.run_id && !going && !broken && unclear === 0 && t.ratings.state !== "approved";
   return {
-    graph: t.build.state === "running" ? "run" : t.build.state === "failed" ? "fail" : t.boxes > 0 || approved ? "done" : "idle",
-    activities: approved ? "done" : t.boxes > 0 && t.build.state !== "running" ? "warn" : "idle",
-    schema: approved ? "done" : "idle",
-    companies: !approved || !t.run_id ? "idle" : run ?? (t.ratings.unclear || t.new_filings ? "warn" : "done"),
-    results: t.ratings.state === "approved" ? "done" : t.run_id && !run && !t.ratings.unclear ? "warn" : "idle",
+    graph: { reached: true, waiting: t?.build.state === "failed" ? 1 : 0, running: building ? 1 : 0 },
+    activities: { reached: drawn || approved, waiting: drawn && !approved ? t.boxes_open || 1 : 0, running: 0, count: approved ? 0 : t?.boxes_open },
+    schema: { reached: approved, waiting: 0, running: 0 },
+    companies: { reached: approved, waiting: broken ? 1 : t?.run_id && !going ? unclear + t.new_filings : 0, running: going ? 1 : 0, count: going ? 0 : unclear },
+    results: { reached: approved && !!t.run_id, waiting: toCheck ? 1 : 0, running: 0 },
   };
 }
 
-/** Theme Lab's left pane: Themes & Radar, and the five steps of the theme that is open. Theme Radar and Drivers show it without an address.
+/** What the pane shows of the theme `ref`: its steps once it is read, only links to them until then or when the read failed, nothing when it does not exist. */
+export const paneTheme = (ref: ThemeRef | null, { data, error }: { data?: ThemeState; error: unknown }) =>
+  ({ theme: (ref && data) ?? null, unread: ref && !data && !isNotFound(error) ? ref : null });
+
+/** The pane on a page of Theme Lab about all themes, such as Theme Radar: with the theme that was open last. */
+export function LastThemeNav(props: { onRadar?: boolean; onPick?: () => void }) {
+  const last = lastTheme();
+  return <ThemeLabNav {...props} {...paneTheme(last, useThemeState(last, "all themes"))} />;
+}
+
+/** Theme Lab's left pane: Themes & Radar, and the five steps of the theme that is open.
+ * A step the theme has not reached is shown without a link, unless it is the open page.
+ * `unread`: the theme that is open but not read yet, so nobody knows how far it is: every step has its link.
  * `onRadar`: the Theme Radar is open; it belongs to Themes & Radar, so that link is marked, but not as the open page. */
-export function ThemeLabNav({ address, theme = null, onRadar = false, onPick }: { address?: Address; onRadar?: boolean; theme?: ThemeState | null; onPick?: () => void }) {
-  const state = dots(theme);
+export function ThemeLabNav({ address, theme = null, unread = null, onRadar = false, onPick }: { address?: Address; onRadar?: boolean; theme?: ThemeState | null; unread?: ThemeRef | null; onPick?: () => void }) {
+  const steps = stepStates(theme);
   const stateOf = useWorkspaceStates();
+  const ref = theme ? refOf(theme) : unread;
+  const here = address?.screen;
   return (
     <nav className="wb-list" aria-label="Theme Lab" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick?.()}>
-      <div className="wb-list-body tb-nav">
+      <div className="wb-list-body">
         <h2 className="wb-name">Theme Lab</h2>
-        <h3>Workflow</h3>
-        <a href="#/rdLab" {...stateProps(stateOf("rdLab", "#/rdLab"))} aria-current={address?.screen === "start" ? "page" : onRadar || undefined}><PaneIcon page="Themes & Radar" />Themes &amp; Radar</a>
-        <h3>Theme Builder</h3>
-        <a href={overviewHref(theme && refOf(theme))} aria-current={address?.screen === "overview" ? "page" : undefined}><PaneIcon page="Overview" />Overview</a>
-        {STEPS.map(([step, label]) => (
-          <a key={step} href={stepHref(step, theme && refOf(theme))} aria-current={address?.screen === step ? "page" : undefined}>
-            <span className="tb-dot" data-state={state[step]} aria-hidden="true" />{label}
-            <span className="visually-hidden">, {DOT_TEXT[state[step]]}</span>
-          </a>
-        ))}
+        <PaneGroup title="All themes">
+          <PaneRow name="Themes & Radar" to="#/rdLab" state={stateOf("rdLab", "#/rdLab")} current={here === "start" ? "page" : onRadar && "true"} />
+        </PaneGroup>
+        <PaneGroup title="Theme" add={{ href: graphHref("choose"), label: "New theme graph" }}>
+          <PaneRow name="Overview" to={ref || here === "overview" ? overviewHref(ref) : null} current={here === "overview" && "page"} />
+          {STEPS.map(([step, label]) => {
+            const { reached, count, ...state } = steps[step];
+            return <PaneRow key={step} name={label} to={reached || unread || here === step ? stepHref(step, ref) : null} count={count || null} state={state} current={here === step && "page"} />;
+          })}
+        </PaneGroup>
       </div>
     </nav>
   );

@@ -293,17 +293,15 @@ def test_ledger_rwe(walk):
 
 
 def test_ask_turn(walk):
-    """Ask ARP from the rail with the router stand-in: question -> answer -> reload -> the chat is listed."""
+    """The chat beside a page with the router stand-in: question -> answer -> reload -> the chat is listed."""
     w = walk("ask-turn")
     page = w.page
     panel = "aside.ctx-panel, .ask-drawer, [role=dialog]"
 
     def ask():
-        if not w.phone:  # on a wide screen it is under More; the phone's bar shows it
-            page.get_by_role("button", name="More").click()
-        page.get_by_role("button", name="Ask ARP").first.click()
+        page.keyboard.press("/")
 
-    @w.step("open Ask ARP from the rail")
+    @w.step("open the chat with /")
     def _():
         w.go("#/home")
         ask()

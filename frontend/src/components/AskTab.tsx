@@ -23,7 +23,7 @@ export function AskTab({ chat }: { chat: AskChatState }) {
   return (
     <div className="ask-tab">
       <div className="ask-bar">
-        <p className="ask-tab-line"><AgentMark size={24} named working={chat.asking !== null} /> <span>Ask ARP</span></p>
+        <p className="ask-tab-line"><AgentMark size={24} named working={chat.asking !== null} /> <span>Agent ARP</span></p>
         <div className="ask-tabs">
           <button type="button" aria-pressed={view === "chat"} onClick={() => setView("chat")}>This chat</button>
           <button type="button" aria-pressed={view === "chats"} onClick={() => setView("chats")}>

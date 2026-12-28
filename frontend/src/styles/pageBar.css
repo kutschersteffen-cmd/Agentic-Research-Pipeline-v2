@@ -69,12 +69,11 @@ header:has(> .page-bar) { display: contents; }
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.ag-pd-left.wb-list > h2 { margin: 0; }
 /* The rail names the workspace, so its pane does not repeat the name. A phone has no rail and keeps it. */
 @media (min-width: 760px) {
   :is(.wb-list, .wb-list-body) > h2.wb-name { display: none; }
   :is(.wb-list, .wb-list-body):has(> h2.wb-name) { padding-top: 7px; }
-  h2.wb-name + h3, h2.wb-name + div > h3:first-child { margin-top: 6px; }
+  h2.wb-name + div > h3:first-child { margin-top: 6px; }
 }
 
 @media (max-width: 759px) {

@@ -3924,6 +3924,14 @@
       "title": "Also That Year",
       "default": []
      },
+     "as_reported": {
+      "items": {
+       "$ref": "#/components/schemas/ReportedValue"
+      },
+      "type": "array",
+      "title": "As Reported",
+      "default": []
+     },
      "portfolio_names": {
       "items": {
        "type": "string"
@@ -5372,6 +5380,52 @@
      "available"
     ],
     "title": "RelationSpec"
+   },
+   "ReportedValue": {
+    "properties": {
+     "company_id": {
+      "type": "string",
+      "title": "Company Id"
+     },
+     "company": {
+      "type": "string",
+      "title": "Company"
+     },
+     "column": {
+      "type": "string",
+      "title": "Column"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     }
+    },
+    "type": "object",
+    "required": [
+     "company_id",
+     "company",
+     "column",
+     "value",
+     "unit",
+     "period_end"
+    ],
+    "title": "ReportedValue",
+    "description": "A value in the currency of the company's own report, where the column shows it converted."
    },
    "ResolveEntitiesRequest": {
     "properties": {
