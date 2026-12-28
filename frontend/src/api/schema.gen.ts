@@ -462,6 +462,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/turns/{turn_id}/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Audit Trail */
+        get: operations["get_audit_trail_api_agent_turns__turn_id__audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/turns/{turn_id}/audit/repeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Repeat Audit Trail
+         * @description The reads of the answer again, on today's data; the answer and its trail stay as they are.
+         */
+        post: operations["repeat_audit_trail_api_agent_turns__turn_id__audit_repeat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/turns/{turn_id}/audit/{fmt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Audit Trail */
+        get: operations["download_audit_trail_api_agent_turns__turn_id__audit__fmt__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/turns/{turn_id}/propose": {
         parameters: {
             query?: never;
@@ -17304,6 +17358,238 @@ export interface components {
              */
             wide: boolean;
         };
+        /** FigureAgain */
+        FigureAgain: {
+            /** Label */
+            label: string;
+            /** Now */
+            now: number | null;
+            /** Then */
+            then: number | null;
+        };
+        /** RepeatedTrail */
+        RepeatedTrail: {
+            /** At */
+            at: string;
+            /** Steps */
+            steps: components["schemas"]["StepAgain"][];
+        };
+        /** StepAgain */
+        StepAgain: {
+            /**
+             * Changed
+             * @default []
+             */
+            changed: components["schemas"]["FigureAgain"][];
+            /** Error */
+            error?: string | null;
+            /** Rows Now */
+            rows_now: number;
+            /** Rows Then */
+            rows_then: number;
+            /** Same */
+            same: boolean;
+            /** Step */
+            step: number;
+            /** Title */
+            title: string;
+        };
+        /**
+         * AuditFigure
+         * @description A figure of a step with how it is calculated again: over the rows where column `where_column` holds `where_value`, the
+         *     sum (or `median`, or without a `numerator` the count) of a column, divided by `denominator`, times `factor`.
+         */
+        AuditFigure: {
+            /** Again */
+            again?: number | null;
+            /** Agrees */
+            agrees?: boolean | null;
+            /** Denominator */
+            denominator?: number | null;
+            /** Divisor */
+            divisor?: number | null;
+            /**
+             * Factor
+             * @default 1
+             */
+            factor: number;
+            /**
+             * How
+             * @default
+             */
+            how: string;
+            /** Label */
+            label: string;
+            /**
+             * Median
+             * @default false
+             */
+            median: boolean;
+            /** Numerator */
+            numerator?: number | null;
+            /** Shown */
+            shown: number | null;
+            /** Where Column */
+            where_column?: number | null;
+            /** Where Value */
+            where_value?: string | null;
+        };
+        /**
+         * AuditFormula
+         * @description A column calculated row by row: `share` a/b*100, `ratio` a/b, `product` a*b, `growth` (a/b-1)*100.
+         */
+        AuditFormula: {
+            /** A */
+            a: number;
+            /** Agrees */
+            agrees: boolean;
+            /** B */
+            b: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "share" | "ratio" | "product" | "growth";
+            /** Result */
+            result: number;
+        };
+        /**
+         * AuditNumber
+         * @description A number of the answer's text and where it stands in the data.
+         */
+        AuditNumber: {
+            /** Found */
+            found: string | null;
+            /** Number */
+            number: string;
+            /** Sentence */
+            sentence: string;
+        };
+        /** AuditStep */
+        AuditStep: {
+            /** At */
+            at?: string | null;
+            /**
+             * By
+             * @default rule
+             * @enum {string}
+             */
+            by: "person" | "rule" | "model" | "database" | "sandbox";
+            call?: components["schemas"]["ReadAgain"] | null;
+            /** Code */
+            code?: string | null;
+            /**
+             * Inputs
+             * @default []
+             */
+            inputs: components["schemas"]["arp__agent__audit_trail__Entry"][];
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Seconds */
+            seconds?: number | null;
+            /**
+             * Status
+             * @default done
+             * @enum {string}
+             */
+            status: "done" | "failed";
+            /**
+             * Tables
+             * @default []
+             */
+            tables: components["schemas"]["AuditTable"][];
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
+        /** AuditTable */
+        AuditTable: {
+            /** Columns */
+            columns: string[];
+            /**
+             * Figures
+             * @default []
+             */
+            figures: components["schemas"]["AuditFigure"][];
+            /**
+             * Formulas
+             * @default []
+             */
+            formulas: components["schemas"]["AuditFormula"][];
+            /** Rows */
+            rows: unknown[][];
+            /** Title */
+            title: string;
+            /** Total Rows */
+            total_rows: number;
+        };
+        /** AuditTrail */
+        AuditTrail: {
+            /** Answer */
+            answer?: string | null;
+            /** Asked At */
+            asked_at: string;
+            /** Asked By */
+            asked_by: string;
+            /**
+             * Checksum
+             * @default
+             */
+            checksum: string;
+            /**
+             * Complete
+             * @default true
+             */
+            complete: boolean;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "de";
+            /** Number */
+            number?: number | null;
+            /**
+             * Numbers
+             * @default []
+             */
+            numbers: components["schemas"]["AuditNumber"][];
+            /** Previous */
+            previous?: string | null;
+            /** Question */
+            question: string;
+            /** Steps */
+            steps: components["schemas"]["AuditStep"][];
+            /** Turn Id */
+            turn_id: string;
+            /**
+             * Versions
+             * @default []
+             */
+            versions: components["schemas"]["arp__agent__audit_trail__Entry"][];
+        };
+        /**
+         * ReadAgain
+         * @description The call of a read as it ran, for running it again on today's data (`audit_repeat`).
+         */
+        ReadAgain: {
+            /** Args */
+            args: {
+                [key: string]: unknown;
+            };
+            /** Capability */
+            capability: string;
+        };
+        /** Entry */
+        arp__agent__audit_trail__Entry: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
         /** PresentationIn */
         PresentationIn: {
             /** Datasets */
@@ -18150,6 +18436,17 @@ export interface components {
             updated_at: string;
             /** Workspace */
             workspace: string;
+        };
+        /** AuditView */
+        AuditView: {
+            /**
+             * Later
+             * @default []
+             */
+            later: components["schemas"]["arp__agent__audit_trail__Entry"][];
+            trail: components["schemas"]["AuditTrail"];
+            /** Unchanged */
+            unchanged: boolean | null;
         };
         /** AddCompanies */
         AddCompanies: {
@@ -20165,7 +20462,7 @@ export interface components {
             /** Result */
             result: string;
             /** Timeline */
-            timeline: components["schemas"]["Entry"][];
+            timeline: components["schemas"]["arp__api__routers__engagement_desk_case_studies__Entry"][];
             /** Timeline More */
             timeline_more: string | null;
         };
@@ -20177,15 +20474,6 @@ export interface components {
             cause: string;
             /** Version */
             version: number;
-        };
-        /** Entry */
-        Entry: {
-            /** Date */
-            date: string;
-            /** Detail */
-            detail?: string | null;
-            /** Text */
-            text: string;
         };
         /** Header */
         Header: {
@@ -20220,6 +20508,15 @@ export interface components {
             named: components["schemas"]["CaseStudyContent"];
             /** Version */
             version: number;
+        };
+        /** Entry */
+        arp__api__routers__engagement_desk_case_studies__Entry: {
+            /** Date */
+            date: string;
+            /** Detail */
+            detail?: string | null;
+            /** Text */
+            text: string;
         };
         /** AlreadyOpenOut */
         AlreadyOpenOut: {
@@ -48296,6 +48593,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentTurn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_audit_trail_api_agent_turns__turn_id__audit_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    repeat_audit_trail_api_agent_turns__turn_id__audit_repeat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepeatedTrail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_audit_trail_api_agent_turns__turn_id__audit__fmt__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fmt: "xlsx" | "docx" | "pdf" | "md" | "txt" | "json";
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

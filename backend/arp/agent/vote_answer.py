@@ -22,7 +22,7 @@ def _pct(value: float, german: bool) -> str:
     return f"{text.replace('.', ',')} %" if german else f"{text}%"
 
 
-_REASONS = {
+REASONS = {
     "independence": ("mangelnde Unabhängigkeit", "a lack of independence"), "overboarding": ("zu viele Mandate", "too many mandates"),
     "attendance": ("die Teilnahme an Sitzungen", "meeting attendance"), "gender_diversity": ("zu wenige Frauen im Board", "too few women on the board"),
     "voting_rights": ("ungleiche Stimmrechte", "unequal voting rights"),
@@ -69,7 +69,7 @@ def _who(candidates: dict[str, list[str]], german: bool) -> str:
 def _reason(summary: dict[str, Any], german: bool) -> list[str]:
     """An executive summary of one reason: how often it was given, by company, for whom, our rule and the years."""
     given, side = summary["reason"], 0 if german else 1
-    reason, of = _REASONS[given["reason"]][side], "von" if german else "of"
+    reason, of = REASONS[given["reason"]][side], "von" if german else "of"
     about = ", ".join(_SUBJECTS[s][side] for s in _SUBJECTS if s in given["subjects"])
     unsaid = given["without_published_reason"]
     if german:
@@ -95,7 +95,7 @@ def _ranked(given: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _tables(given: dict[str, Any], german: bool) -> list[dict[str, Any]]:
     """The reason by company and by year, as `answer_charts` draws them: with a reason, and naming this one."""
-    named = _REASONS[given["reason"]][0 if german else 1]
+    named = REASONS[given["reason"]][0 if german else 1]
     counted = ("Gegen das Management", "Stimmen", "Davon begründet") if german else ("Against management", "Votes", "With a reason")
     columns = [*counted, named[0].upper() + named[1:]]
 

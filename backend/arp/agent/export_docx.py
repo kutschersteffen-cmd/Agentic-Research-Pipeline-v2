@@ -40,7 +40,7 @@ from arp.agent.answer_words import Say, words_of
 from arp.agent.file_style import AMBER, FONT, GREEN, INK, INK_2, LINE, column_shares, embed_fonts, mark_png, number_columns, rgb
 from arp.compliance.disclosure_guard import DisclosureScanResult
 
-__all__ = ["DisclosureBlockedError", "render_turn_docx"]
+__all__ = ["DisclosureBlockedError", "add_cells", "add_heading", "new_document", "render_turn_docx"]
 
 _INLINE_RE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`)")
 _INK = RGBColor.from_string(rgb(INK))
@@ -71,13 +71,14 @@ def _add_inline_runs(paragraph, text: str, *, base_size: int = 10, color: RGBCol
         run.font.color.rgb = color
 
 
-def _add_cells(doc: Document, rows: list[list[str]]) -> None:
+def add_cells(doc: Document, rows: list[list[str]], inches: float = 6.9) -> None:
     """A table of the app: a quiet header, hairlines, numbers at the right."""
+    size = 9 if len(rows[0]) <= 8 else 7.5
     table = doc.add_table(rows=len(rows), cols=len(rows[0]))
     _lines(table, inside=True)
     numbers = number_columns(rows[1:]) if len(rows) > 1 else [False] * len(rows[0])
-    for column, share in zip(table.columns, column_shares(rows), strict=True):
-        column.width = int(Inches(6.9) * share)
+    for column, share in zip(table.columns, column_shares(rows, 95 * inches / 6.9 * 9 / size), strict=True):
+        column.width = int(Inches(inches) * share)
     for i, row in enumerate(rows):
         row_pr = table.rows[i]._tr.get_or_add_trPr()
         row_pr.append(OxmlElement("w:cantSplit"))
@@ -92,11 +93,11 @@ def _add_cells(doc: Document, rows: list[list[str]]) -> None:
                 place.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             run = place.add_run(text)
             run.bold = i == 0
-            run.font.size = Pt(9)
+            run.font.size = Pt(size)
             run.font.color.rgb = _INK
 
 
-def _add_heading(doc: Document, text: str):
+def add_heading(doc: Document, text: str):
     """A section title under a hairline."""
     p = doc.add_paragraph()
     p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(14), Pt(4)
@@ -133,11 +134,11 @@ def _add_chart(doc: Document, chart: dict[str, Any]) -> None:
 def _add_markdown_body(doc: Document, text: str, charts: dict[str, dict[str, Any]]) -> None:
     for line in markdown_tables(text):
         if isinstance(line, list):
-            _add_cells(doc, line)
+            add_cells(doc, line)
             continue
         heading = re.match(r"^#{1,3}\s+(.+)$", line)
         if heading:
-            _add_heading(doc, heading.group(1))
+            add_heading(doc, heading.group(1))
             if chart := charts.get(heading.group(1)):
                 _add_chart(doc, chart)
             continue
@@ -171,9 +172,9 @@ def _add_kpi_strip(doc: Document, kpis: list[tuple[str, str]]) -> None:
 
 
 def _add_data_table(doc: Document, title: str, rows: list[dict[str, Any]], say: Say) -> None:
-    _add_heading(doc, title)
+    add_heading(doc, title)
     cols = list(rows[0].keys())[:MAX_COLS]
-    _add_cells(doc, [[say(pretty(c)) for c in cols], *([format_value(c, row.get(c)) for c in cols] for row in rows[:MAX_ROWS])])
+    add_cells(doc, [[say(pretty(c)) for c in cols], *([format_value(c, row.get(c)) for c in cols] for row in rows[:MAX_ROWS])])
     if len(rows) > MAX_ROWS:
         p = doc.add_paragraph()
         r = p.add_run(shown_of(MAX_ROWS, len(rows), say))
@@ -194,13 +195,8 @@ def _add_footer(doc: Document, payload: dict[str, Any], scan: DisclosureScanResu
         rf.font.color.rgb = _INK_2
 
 
-def render_turn_docx(payload: dict[str, Any], *, allow_blocked: bool = False) -> bytes:
-    """Build a cleanly formatted executive Word (.docx) document from an AgentTurn payload."""
-    scan = checked_scan(payload, allow_blocked=allow_blocked)
-    result, say = payload.get("result"), words_of(payload)
-    figures = [(say(label), format_value(key, value)) for key, label, value in answer_figures(result)]
-    tables = paper_tables(result, company_names(result), say)[:MAX_TABLES]
-
+def new_document():
+    """An empty Word file with the margins and the font of ARP."""
     doc = Document()
     for sec in doc.sections:
         sec.top_margin = Inches(0.75)
@@ -211,7 +207,17 @@ def render_turn_docx(payload: dict[str, Any], *, allow_blocked: bool = False) ->
     for script in ("ascii", "hAnsi", "cs", "eastAsia"):
         fonts.set(qn(f"w:{script}"), FONT)
     embed_fonts(doc)
+    return doc
 
+
+def render_turn_docx(payload: dict[str, Any], *, allow_blocked: bool = False) -> bytes:
+    """Build a cleanly formatted executive Word (.docx) document from an AgentTurn payload."""
+    scan = checked_scan(payload, allow_blocked=allow_blocked)
+    result, say = payload.get("result"), words_of(payload)
+    figures = [(say(label), format_value(key, value)) for key, label, value in answer_figures(result)]
+    tables = paper_tables(result, company_names(result), say)[:MAX_TABLES]
+
+    doc = new_document()
     clean_q, fmt_label = clean_question(payload)
 
     eyebrow = doc.add_paragraph()
@@ -248,7 +254,7 @@ def render_turn_docx(payload: dict[str, Any], *, allow_blocked: bool = False) ->
         _add_markdown_body(doc, narrative_text(payload), charts_of(result))
     for title, rows in tables:
         _add_data_table(doc, title, rows, say)
-    add_to_docx(doc, payload, lambda text: _add_heading(doc, text), lambda rows: _add_cells(doc, rows))
+    add_to_docx(doc, payload, lambda text: add_heading(doc, text), lambda rows: add_cells(doc, rows))
     _add_footer(doc, payload, scan)
 
     buf = io.BytesIO()

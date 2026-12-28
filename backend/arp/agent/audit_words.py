@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from arp.agent.vote_answer import REASONS as ASKED_REASONS
+from arp.agent.vote_reason_names import NAMES as REASONS
+
 Pair = tuple[str, str]  # English, German
 
 METHODS: dict[str, Pair] = {
@@ -21,6 +24,8 @@ METHODS: dict[str, Pair] = {
     "compare_companies": ("Put the values of {in_scope} companies side by side, one source per company, and ranked the {matching} that have a value for {metric} and meet every limit.",
                           "Die Werte von {in_scope} Unternehmen nebeneinander gestellt, je Unternehmen aus einer Quelle, und die {matching} gereiht, die einen Wert für {metric} haben und jede Grenze einhalten."),
     "count_votes": ("Counted the votes in the table. 1 means yes, 0 means no.", "Die Stimmen in der Tabelle gezählt. 1 heißt ja, 0 heißt nein."),
+    "count_reasons": ("Matched the stored reason of each vote against management to our voting guidelines and counted each guideline. A vote with several reasons has several rows.",
+                      "Den gespeicherten Grund jeder Stimme gegen das Management unseren Abstimmungsrichtlinien zugeordnet und je Richtlinie gezählt. Eine Stimme mit mehreren Gründen hat mehrere Zeilen."),
 }  # fmt: skip
 LIST_ONLY: Pair = ("Listed the stored records as they are. Nothing was calculated.", "Die gespeicherten Einträge gelistet, wie sie sind. Es wurde nichts berechnet.")
 SEARCHED: Pair = ("Searched the text of the stored reports for these words. The best passages come first.",
@@ -48,7 +53,11 @@ LABELS: dict[str, Pair] = {
     "year": ("Year", "Jahr"), "meeting_date": ("Meeting date", "Datum der Versammlung"), "meeting_type": ("Meeting type", "Art der Versammlung"), "item": ("Item", "Nr."),
     "proposal": ("Proposal", "Vorschlag"), "subject": ("Subject", "Thema"), "management": ("Management recommends", "Management empfiehlt"), "vote": ("Vote", "Stimme"),
     "against_management": ("Against management", "Gegen das Management"), "with_reason": ("Reason stored", "Grund gespeichert"),
-    "with_published_reason": ("Reason stored", "Grund gespeichert"), "names_reason": ("Names the reason", "Nennt den Grund"), "items": ("Names the reason", "Nennt den Grund"),
+    "with_published_reason": ("With a reason", "Davon begründet"), "names_reason": ("Names the reason", "Nennt den Grund"),
+    "without_reason": ("No reason stored", "Kein Grund gespeichert"), "without_published_reason": ("No reason stored", "Kein Grund gespeichert"),
+    "no_reason": ("No reason stored", "Kein Grund gespeichert"), "no_section": ("Reason names none of our rules", "Grund nennt keine unserer Regeln"),
+    "counted_vote": ("Counts as a vote", "Zählt als Stimme"), "section": ("Section of our guidelines", "Abschnitt unserer Richtlinien"), "guideline": ("Reason", "Grund"),
+    "only_reason": ("Only reason", "Einziger Grund"), "group_guideline": ("Company and reason", "Unternehmen und Grund"),
     "votes": ("Votes", "Stimmen"), "rationale": ("Rationale", "Begründung"), "item_id": ("Record id", "Kennung"), "earlier value": ("Earlier value", "Früherer Wert"),
     "divisor": ("Divisor", "Teiler"), "period": ("period end", "Periodenende"), "document": ("Document", "Dokument"), "page": ("Page", "Seite"), "quote": ("Passage", "Textstelle"),
     "heading": ("Section", "Abschnitt"), "text": ("Passage", "Textstelle"),
@@ -70,6 +79,11 @@ TRUST: dict[str, Pair] = {
     "include_proxies": ("also estimates", "auch Schätzungen"), "include_simulated": ("also simulated values", "auch simulierte Werte"),
 }  # fmt: skip
 
+BY: dict[str, Pair] = {  # who worked in a step, so that facts, calculations and a model's text are told apart
+    "person": ("Person", "Mensch"), "rule": ("Fixed rule, no language model", "Feste Regel, kein Sprachmodell"), "model": ("Language model", "Sprachmodell"),
+    "database": ("Stored data and fixed arithmetic", "Gespeicherte Daten und feste Rechnung"), "sandbox": ("Program code in the sandbox", "Programmcode in der Sandbox"),
+}  # fmt: skip
+
 
 class Words:
     """Says a text in the language of the question."""
@@ -87,12 +101,29 @@ class Words:
         """A column or an argument; "value 1 unit" of a comparison keeps its number."""
         if key in LABELS:
             return self.pair(LABELS[key])
+        if key in REASONS:
+            return self.pair(REASONS[key])
+        if key in ASKED_REASONS:
+            words = ASKED_REASONS[key][not self.german]  # German first there
+            return words[0].upper() + words[1:]
         for side in ("earlier value", "divisor", "value"):
             if key.startswith(f"{side} ") and (rest := key[len(side) + 1 :].split(" "))[0].isdigit():
                 named = self.label(side) + (f" {rest[0]}" if rest[0] != "1" else "")
                 return f"{named}, {self.label(rest[1])}" if len(rest) > 1 else named
         plain = key.replace("_", " ").strip()
         return plain[:1].upper() + plain[1:]
+
+    def figure(self, label: str) -> str:
+        """The label of a figure, on its own or after a company, a year or a reason."""
+        about, _, what = label.rpartition(": ")
+        return f"{self.pair(REASONS[about]) if about in REASONS else about}: {self.label(what)}" if about else self.label(what)
+
+    def value(self, column: str, value: Any) -> Any:
+        """A cell; the reasons of a vote are stored as sections of our guidelines, alone or after a company."""
+        if column not in ("guideline", "group_guideline"):
+            return value
+        company, _, section = str(value).rpartition(": ")
+        return f"{company}: {self.label(section)}" if company else self.label(section)
 
     def method(self, key: str, facts: dict[str, Any]) -> str:
         return self.pair(METHODS[key]).format(**{k: v for k, v in facts.items() if v is not None} | {"metric": facts.get("metric") or ""})

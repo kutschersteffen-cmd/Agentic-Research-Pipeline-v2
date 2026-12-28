@@ -26,13 +26,13 @@ def number_columns(rows: list[list[str]]) -> list[bool]:
     return [i > 0 and any(c not in ("", "—") for c in column) and all(not c or _NUMBER_RE.match(c) for c in column) for i, column in enumerate(zip(*rows, strict=True))]
 
 
-def column_shares(rows: list[list[str]]) -> list[float]:
-    """The part of the table's width that each column gets: room for its longest word, and the rest of a page (about 95 characters) to
-    the columns with longer texts."""
+def column_shares(rows: list[list[str]], characters: float = 95) -> list[float]:
+    """The part of the table's width that each column gets: room for its longest word, and the rest of a line of so many
+    characters to the columns with longer texts."""
     columns = list(zip(*rows, strict=True))
     words = [max((len(word) for cell in column for word in cell.split()), default=0) + 5 for column in columns]
     wanted = [max(min(max(len(cell) for cell in column), 40) + 5 - word, 0) for column, word in zip(columns, words, strict=True)]
-    left = max(95 - sum(words), 0) / (sum(wanted) or 1)
+    left = max(characters - sum(words), 0) / (sum(wanted) or 1)
     room = [word + left * more for word, more in zip(words, wanted, strict=True)]
     return [r / sum(room) for r in room]
 

@@ -370,7 +370,8 @@ div > img, section > img { max-width: 100%; max-height: 190mm; }
 .pair section { flex: 1 1 0; min-width: 0; }
 .note, .foot { color: #455b6e; font-size: 8.5pt; margin: 2pt 0; }
 .end { margin-top: 14pt; padding-top: 6pt; border-top: 0.75pt solid #e9e8ea; }
-code { font-family: Consolas, monospace; }
+code, pre { font-family: Consolas, monospace; }
+pre { font-size: 8pt; white-space: pre-wrap; background: #f6f6f7; padding: 6pt; }
 """
 
 
@@ -386,7 +387,7 @@ def _inline_html(text: str) -> str:
     return "".join(parts)
 
 
-def _cells_html(rows: list[list[str]], text: Callable[[str], str] = _inline_html) -> str:
+def cells_html(rows: list[list[str]], text: Callable[[str], str] = _inline_html) -> str:
     """A table with its header row first; numbers stand at the right."""
     side = [' class="n"' if n else "" for n in (number_columns(rows[1:]) if len(rows) > 1 else [False] * len(rows[0]))]
     head, *body = ["".join(f"<{tag}{c}>{text(cell)}</{tag}>" for cell, c in zip(row, side, strict=True))
@@ -405,7 +406,7 @@ def _markdown_html(text: str, charts: dict[str, dict[str, Any]] | None = None) -
     out, in_list = [], False
     for line in markdown_tables(text):
         if isinstance(line, list):
-            out.append(("</ul>" if in_list else "") + _cells_html(line))
+            out.append(("</ul>" if in_list else "") + cells_html(line))
             in_list = False
             continue
         heading = re.match(r"^#{1,3}\s+(.+)$", line)
@@ -438,7 +439,7 @@ def shown_of(n: int, total: int, say: Say) -> str:
 
 def _table_html(title: str, rows: list[dict], say: Say) -> str:
     cols = list(rows[0])[:MAX_COLS]
-    table = _cells_html([[say(pretty(c)) for c in cols], *([format_value(c, row.get(c)) for c in cols] for row in rows[:MAX_ROWS])], html.escape)
+    table = cells_html([[say(pretty(c)) for c in cols], *([format_value(c, row.get(c)) for c in cols] for row in rows[:MAX_ROWS])], html.escape)
     note = f'<p class="note">{shown_of(MAX_ROWS, len(rows), say)}</p>' if len(rows) > MAX_ROWS else ""
     return f'<h2>{html.escape(title)}</h2>{table}{note}'
 
@@ -446,6 +447,11 @@ def _table_html(title: str, rows: list[dict], say: Say) -> str:
 def _font_faces() -> str:
     return "".join(f"@font-face {{ font-family: Geist; font-weight: {w}; src: url(data:font/ttf;base64,{base64.b64encode(font_file(w)).decode()}); }}"
                    for w in (400, 600))
+
+
+def page_html(body: str) -> str:
+    """An A4 page in the look of ARP."""
+    return f"<!doctype html><html><head><meta charset=\"utf-8\"><style>{_font_faces()}{_CSS}</style></head><body>{body}</body></html>"
 
 
 def answer_html(payload: dict[str, Any], names: dict[str, str], scan: DisclosureScanResult | None = None) -> str:
@@ -468,6 +474,6 @@ def answer_html(payload: dict[str, Any], names: dict[str, str], scan: Disclosure
         parts.append(_figures_html(figures, say))
     parts.append(_markdown_html(narrative_text(payload), charts_of(result)))
     parts += [_table_html(title, rows, say) for title, rows in paper_tables(result, names, say)[:MAX_TABLES]]
-    parts.append(as_html(payload, _cells_html))
+    parts.append(as_html(payload, cells_html))
     parts.append('<div class="end">' + "".join(f'<p class="foot">{html.escape(line)}</p>' for line in footer_lines(payload, scan)) + "</div>")
-    return f"<!doctype html><html><head><meta charset=\"utf-8\"><style>{_font_faces()}{_CSS}</style></head><body>{''.join(parts)}</body></html>"
+    return page_html("".join(parts))

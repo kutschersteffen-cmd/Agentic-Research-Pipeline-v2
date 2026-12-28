@@ -315,7 +315,7 @@ class PostgresStewardshipSource:
             if reason:
                 matched, given = _with_reason(matched, published, reason)
         if working.recording():
-            working.note(_votes_working(looked_at, published, matched, given))
+            _note_workings(looked_at, published, matched, given, reasons)
         summary = {**_summarize_votes(matched), "not_governance_count": left_out, "reason": given, "reasons": reasons}
         return {
             "summary": summary,
@@ -664,20 +664,52 @@ def _votes_working(rows: list[dict[str, Any]], published: dict[str, str | None],
     if given:
         rows = [r for r in rows if _subject(r) in given["subjects"]]
     columns = ["group", "year", "meeting_date", "meeting_type", "item", "proposal", "subject", "management", "vote", "against_management",
-               *(["with_reason", "names_reason"] if given else []), "rationale", "item_id"]
+               *(["with_reason", "without_reason", "names_reason"] if given else []), "rationale", "item_id"]
     body = []
     for r in rows:
         against, why = bool(r["against_management"]), (published.get(r["item_id"]) or "").strip()
         body.append([_company_name(r), (r["meeting_date"] or "")[:4], (r["meeting_date"] or "")[:10], r["meeting_type"], r["item_number"], r["description"],
                      _subject(r), r["management_recommendation"], r["vote"], int(against),
-                     *([int(against and bool(why)), int(r["item_id"] in names)] if given else []), why if len(why) <= 2000 else why[:2000] + "…", r["item_id"]])
+                     *([int(against and bool(why)), int(against and not why), int(r["item_id"] in names)] if given else []), why if len(why) <= 2000 else why[:2000] + "…", r["item_id"]])
     counted = given or {"votes": len(rows), "against_management": sum(bool(r["against_management"]) for r in rows)}
     keys = [("votes", None), ("against_management", "against_management"), *([("with_published_reason", "with_reason"), ("items", "names_reason")] if given else [])]
-    figures = [working.Figure(key, counted[key], column) for key, column in keys]
+
+    def told(key: str) -> str:
+        return given["reason"] if given and key == "items" else key
+
+    figures = [working.Figure(told(key), counted[key], column) for key, column in keys]
     if given:
-        figures += [working.Figure(f"{c['company']}: {key}", c[key], column, where=("group", c["company"])) for c in given["companies"] for key, column in keys]
-        figures += [working.Figure(f"{year}: {key}", c[key], column, where=("year", year)) for year, c in given["by_year"].items() for key, column in keys]
+        figures.append(working.Figure("without_published_reason", given["without_published_reason"], "without_reason"))
+        figures += [working.Figure(f"{c['company']}: {told(key)}", c[key], column, where=("group", c["company"])) for c in given["companies"] for key, column in keys]
+        figures += [working.Figure(f"{year}: {told(key)}", c[key], column, where=("year", year)) for year, c in given["by_year"].items() for key, column in keys]
     return working.Working("count_votes", columns, body, figures, facts={"reason": (given or {}).get("reason")})
+
+
+def _note_workings(rows: list[dict[str, Any]], published: dict[str, str | None], found: list[dict[str, Any]], given: dict[str, Any] | None, reasons: dict[str, Any] | None) -> None:
+    working.note(_votes_working(rows, published, found, given))
+    if reasons:
+        working.note(_reasons_working(rows, published, reasons))
+
+
+def _reasons_working(rows: list[dict[str, Any]], published: dict[str, str | None], reasons: dict[str, Any]) -> working.Working:
+    """One row for each reason of each vote against management, for the audit trail; `counted_vote` is 1 on the first row of a vote only."""
+    columns = ["group", "meeting_date", "item", "proposal", "counted_vote", "section", "guideline", "only_reason", "group_guideline", "item_id"]
+    body = []
+    for r in rows:
+        if not r["against_management"]:
+            continue
+        why, company = published.get(r["item_id"]), _company_name(r)
+        named = sorted(named_sections(why)) or ["no_section" if why else "no_reason"]
+        body += [[company, (r["meeting_date"] or "")[:10], r["item_number"], r["description"], int(i == 0), section if section in SECTIONS else None, section,
+                  int(len(named) == 1 and section in SECTIONS), f"{company}: {section}", r["item_id"]] for i, section in enumerate(named)]
+    figures = [working.Figure("against_management", reasons["against_management"], "counted_vote"),
+               working.Figure("no_reason", reasons["without_published_reason"], where=("guideline", "no_reason")),
+               working.Figure("no_section", reasons["without_section"], where=("guideline", "no_section"))]
+    for r in reasons["rows"]:
+        section = r["section"]
+        figures += [working.Figure(section, r["votes"], where=("guideline", section)), working.Figure(f"{section}: only_reason", r["alone"], "only_reason", where=("guideline", section)),
+                    *(working.Figure(f"{company}: {section}", r["companies"][company], where=("group_guideline", f"{company}: {section}")) for company in reasons["companies"])]
+    return working.Working("count_reasons", columns, body, figures)
 
 
 def _summarize_votes(rows: list[dict[str, Any]]) -> dict[str, Any]:

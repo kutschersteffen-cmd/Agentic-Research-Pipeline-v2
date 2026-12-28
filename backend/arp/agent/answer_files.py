@@ -56,7 +56,7 @@ def _sheet_name(title: str, taken: set[str]) -> str:
     return name
 
 
-def _set_cell(ws, row: int, col: int, value: Any) -> None:
+def set_cell(ws, row: int, col: int, value: Any) -> None:
     """Numbers stay numbers; a string is never read as a formula; a list of scalars is joined, a dict shows as `…`."""
     if value is not None and not isinstance(value, (str, int, float, bool)):
         value = format_value("", value)
@@ -131,11 +131,11 @@ def _fit_page(ws) -> None:
     ws.sheet_properties.pageSetUpPr.fitToPage = True
 
 
-def _add_sheet(wb: Workbook, title: str, header: list[str], rows: list[list[Any]]):
+def add_sheet(wb: Workbook, title: str, header: list[str], rows: list[list[Any]]):
     ws = wb.create_sheet(_sheet_name(title, set(wb.sheetnames)))
     for i, row in enumerate([header, *rows], 1):
         for j, value in enumerate(row, 1):
-            _set_cell(ws, i, j, value)
+            set_cell(ws, i, j, value)
     ws.sheet_view.showGridLines = False
     for j, values in enumerate(zip(header, *rows, strict=True), 1):
         longest = max(len(str(v)) for v in values if v is not None)
@@ -156,16 +156,16 @@ def render_turn_xlsx(payload: dict[str, Any]) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = say("Answer")
-    _set_cell(ws, 1, 1, clean_question(payload)[0])
-    _set_cell(ws, 2, 1, f"{say('Exported')} {today()}")
+    set_cell(ws, 1, 1, clean_question(payload)[0])
+    set_cell(ws, 2, 1, f"{say('Exported')} {today()}")
     row = 4
     for _, label, value in answer_figures(result):
-        _set_cell(ws, row, 1, say(label))
-        _set_cell(ws, row, 2, value)
+        set_cell(ws, row, 1, say(label))
+        set_cell(ws, row, 2, value)
         row += 1
     row += 1
     for line in _text_beside_charts(payload, charts):
-        _set_cell(ws, row, 1, line)
+        set_cell(ws, row, 1, line)
         row += 1
     ws.column_dimensions["A"].width = 100
     ws.column_dimensions["B"].width = 16
@@ -181,10 +181,10 @@ def render_turn_xlsx(payload: dict[str, Any]) -> bytes:
         label.border = value.border = _HAIRLINE
     ws["A1"].font, ws["A2"].font = _font(size=16, bold=True), _font(color=INK_2)
     for heading, chart in charts.items():
-        add_to_sheet(_add_sheet(wb, heading, chart["columns"], chart["rows"]), chart)
+        add_to_sheet(add_sheet(wb, heading, chart["columns"], chart["rows"]), chart)
     for title, header, rows in _excel_tables(result, say):
-        _add_sheet(wb, title, header, rows)
-    add_to_workbook(payload, partial(_add_sheet, wb))
+        add_sheet(wb, title, header, rows)
+    add_to_workbook(payload, partial(add_sheet, wb))
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()

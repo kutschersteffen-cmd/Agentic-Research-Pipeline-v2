@@ -278,7 +278,7 @@ function Answer({ turn: t, ...actions }: { turn: AgentTurn } & TurnActions) {
 
 /** A chat, oldest question first, with the question in flight at its end. The newest turn fills the view, so its question stands at the top
  * and the answer grows below it. */
-export function ChatView({ chat, ...actions }: { chat: AskChatState } & Actions) {
+export function ChatView({ chat, onAudit, ...actions }: { chat: AskChatState; /** Opens what ARP did for an answer, step by step. */ onAudit?: (turn: string) => void } & Actions) {
   const { turns, asking, error, streamStatus, streamReads, streamText } = chat;
   return (
     <>
@@ -286,6 +286,7 @@ export function ChatView({ chat, ...actions }: { chat: AskChatState } & Actions)
         <article key={t.turn_id} className="ag-turn">
           <Question text={t.question} />
           <Answer turn={t} {...actions} onTurn={chat.putTurn} />
+          {onAudit && t.status !== "running" && <p className="ag-audit-open"><button type="button" className="link-button" onClick={() => onAudit(t.turn_id)}>Audit trail</button></p>}
         </article>
       ))}
       {(asking !== null || error) && (

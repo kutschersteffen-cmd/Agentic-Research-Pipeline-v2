@@ -12,6 +12,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import BaseModel
@@ -174,7 +175,7 @@ async def _answered(ask: Ask, reads: list[dict[str, Any]], text: str | None, may
         return _done(reads, _nothing_held(ask, reads))
     results = [r["result"] for r in reads]
     wrong = await run_in_threadpool(answer_check.unsupported, text, results, ask.question)
-    ask.log.append({"kind": "write", "by": "model"})
+    ask.log.append({"kind": "write", "by": "model", "at": datetime.now(UTC).isoformat(timespec="seconds")})
     check = {"kind": "check", "wrong": [_told(w) for w in wrong], "rewritten": False}
     ask.log.append(check)
     if wrong and may_repair:
@@ -195,7 +196,7 @@ async def _answered(ask: Ask, reads: list[dict[str, Any]], text: str | None, may
 
 async def _read(call: ReadCall, routing: TurnRouting, ask: Ask) -> tuple[dict[str, Any], dict[str, Any]]:
     """One read of a step: its outcome and the record the turn keeps of it."""
-    started = time.monotonic()
+    started, at = time.monotonic(), datetime.now(UTC)
     refusal = ask.skill.refusal("read", call.capability) if ask.skill else None
     with working.recorded() as workings:
         outcome = failed(refusal) if refusal else await run_in_threadpool(
@@ -204,7 +205,7 @@ async def _read(call: ReadCall, routing: TurnRouting, ask: Ask) -> tuple[dict[st
     if call.capability == "query_votes" and outcome["status"] == "done" and (report := vote_answer.report(ask.question, result)):
         result = result | {"report": report}
     seconds = round(time.monotonic() - started, 1)
-    ask.log.append({"kind": "read", "capability": call.capability, "asked": call.args or {}, "used": outcome.get("args") or {}, "result": result,
+    ask.log.append({"kind": "read", "at": at.isoformat(timespec="seconds"), "capability": call.capability, "asked": call.args or {}, "used": outcome.get("args") or {}, "result": result,
                     "error": outcome.get("error"), "seconds": seconds, "reason": routing.reason, "workings": [working.as_document(w) for w in workings]})
     return outcome, {"capability": call.capability, "args": call.args or {}, "result": result, "seconds": seconds}
 
