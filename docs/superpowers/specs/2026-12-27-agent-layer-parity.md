@@ -96,5 +96,5 @@ Supersedes in `2026-12-22-one-ask-loop.md`: AC-4 (now AC-20) and AC-10 (an inven
 ## Changed existing tests
 
 - `test_agent_turns_pg.py`: the prompt's list of routes now contains `act`.
-- `test_agent_catalog.py`, `test_capabilities.py`, `test_sandbox_tools.py`, `test_semantic_openapi_sdk.py`: the pinned lists contain `query_companies`.
+- `test_agent_catalog.py`, `test_capabilities.py`, `test_drivers_impact.py`, `test_sandbox_tools.py`, `test_semantic_openapi_sdk.py`: the pinned lists contain `query_companies`.
 - No test was deleted or weakened.
