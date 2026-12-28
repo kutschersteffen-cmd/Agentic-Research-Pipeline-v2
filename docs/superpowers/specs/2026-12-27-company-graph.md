@@ -1,7 +1,7 @@
 # Company graph: groups and boards
 
-Status: Approved 2026-12-27 by the owner ("Starte den bau"), on the plan https://claude.ai/artifact/NBLrMgxDrFMMfYp5QPdxDB (German). On
-`research/evidence-platform` only; a merge to `main` is a separate decision.
+Status: Approved 2026-12-27 by the owner ("Starte den bau"), on the plan https://claude.ai/artifact/NBLrMgxDrFMMfYp5QPdxDB (German). Prepared
+for `main` on the owner's word of 2026-12-28.
 
 ## Goals
 
@@ -50,16 +50,16 @@ Code: `arp/domains/data_hub/company_graph/`. Not to be confused with the older `
 
 ## Acceptance
 
-| ID | Given / when | Then | Check |
+| ID | Given / when | Then (observable, exact) | Checked by |
 |---|---|---|---|
-| AC-1 | A 10-K whose Exhibit 21 lists subsidiaries in a table, in lines or as "name (place)" | each name and place once; no heading, footnote or table of former names | test |
-| AC-2 | No Exhibit 21, or one in an unknown form | nothing is stored and the reason is printed | test |
-| AC-3 | GLEIF answers in several pages | all active children are read | test |
-| AC-4 | A newer list without an entity, and the same entity in both sources | the dropped entity is not current; the shared one counts once | test |
-| AC-5 | The quarterly files in any order, also twice | the same people and roles | test |
-| AC-6 | Two people with one name; a person who left; a person silent for a year | two people; the others only with `include_former` | test |
-| AC-7 | A director of two companies; an unknown company id | the other company under `elsewhere` with its filing; the id under `unknown` | test |
-| AC-8 | A data set with addresses, deals and remarks | none of them is in the database or in what the reader returns | test |
-| AC-9 | `forget-person`, then every load again | the person is in no table and not in the change journal | test |
-| AC-10 | Two companies are merged | one board, no duplicate roles | test |
+| AC-1 | A 10-K whose Exhibit 21 lists subsidiaries in a table, in lines or as "name (place)" | each name and place once; no heading, footnote or table of former names | unit |
+| AC-2 | No Exhibit 21, or one in an unknown form | nothing is stored and the reason is printed | unit |
+| AC-3 | GLEIF answers in several pages | all active children are read | unit |
+| AC-4 | A newer list without an entity, and the same entity in both sources | the dropped entity is not current; the shared one counts once | holdout |
+| AC-5 | The quarterly files in any order, also twice | the same people and roles | holdout |
+| AC-6 | Two people with one name; a person who left; a person silent for a year | two people; the others only with `include_former` | holdout |
+| AC-7 | A director of two companies; an unknown company id | the other company under `elsewhere` with its filing; the id under `unknown` | holdout |
+| AC-8 | A data set with addresses, deals and remarks | none of them is in the database or in what the reader returns | holdout |
+| AC-9 | `forget-person`, then every load again | the person is in no table and not in the change journal | holdout |
+| AC-10 | Two companies are merged | one board, no duplicate roles | holdout |
 | AC-11 | 20 random companies | at least 95 % of the directors named are right, and at least 95 % of the real ones are named | evaluator |
