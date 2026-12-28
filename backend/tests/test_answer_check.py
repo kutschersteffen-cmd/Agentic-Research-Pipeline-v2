@@ -77,6 +77,9 @@ LOSSES = [{"rows": [{"company": "INTEL CORP", "Net income, USD million": -18756.
     ("Intel earned 18,756 USD million.", (18756,)),
     ("Boeing made a net loss of 18,756 USD million.", (18756,)),  # Intel's
     ("Ford lost 2,000 USD million, while Intel earned 18,756 USD million.", (2000, 18756)),
+    ("Ford made a net loss of 5,879 USD million.", (5879,)),  # a profit
+    ("Ford machte einen Nettoverlust von 5.879 USD.", (5.879,)),
+    ("Intel's net income was 18,756 USD million, no loss.", (18756,)),
 ])
 def test_a_possessive_names_the_company_and_a_loss_is_no_profit(text, numbers):
     assert [w.numbers for w in unsupported(text, LOSSES, "q")] == [numbers]
@@ -88,7 +91,18 @@ def test_a_possessive_names_the_company_and_a_loss_is_no_profit(text, numbers):
     "Intel made a net loss of 18,756 USD million in 2024, while Ford earned 5,879 USD million.",
     "Boeing lost 11.8 billion USD.", "Boeing verlor 11,8 Mrd. USD.", "Intel: −18,756 USD million.", "Intel: -$18,756 million.",
     "The largest net losses: Intel 18,756 and Boeing 11,817 USD million.", "Der Nettoverlust von Intel lag bei 18.756 Mio. USD.",
-    "Siemens' revenue fell by 5.2 %.",
+    "Siemens' revenue fell by 5.2 %.", "Siemens' revenue contracted by 5.2 %.", "Siemens' revenue was 5.2 % lower.",
+    "Intel is in the red with 18,756 USD million.", "Ford earned 5,879 USD million, no loss.",
 ])
 def test_a_loss_said_in_words_is_the_minus_the_data_holds(text):
     assert unsupported(text, LOSSES, "q") == []
+
+
+def test_a_loss_kept_without_a_minus_may_be_told_as_one():
+    reads = [{"label": "Ford", "net_loss_usd_m": 5879.0}]
+    assert unsupported("Ford made a net loss of 5,879 USD million.", reads, "q") == []
+
+
+def test_a_fall_to_a_figure_is_no_minus():
+    reads = [{"label": "Ford", "revenue": 383.0}, {"label": "Ford", "revenue": 391.0}]
+    assert unsupported("Ford's revenue fell from 391 to 383.", reads, "q") == []

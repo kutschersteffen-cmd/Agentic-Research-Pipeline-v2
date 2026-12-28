@@ -258,6 +258,8 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
         return wrong_call(f"{routing.capability} is not a read capability")
     args = dict(routing.args or {})
     fields = cap.input_model.model_fields
+    if unknown := sorted(k for k, v in args.items() if v is not None and k not in fields):  # left out silently, a filter would widen the answer
+        return wrong_call(f"{cap.id} has no argument {', '.join(unknown)}; it has {', '.join(fields)}")
     # a ranking asked on a company's page is over every company, so `query_companies` names its companies itself
     if context.get("company_id") and "company_ids" in fields and args.get("company_ids") is None and cap.id != "query_companies":
         args["company_ids"] = [read_company_id(context["company_id"])]

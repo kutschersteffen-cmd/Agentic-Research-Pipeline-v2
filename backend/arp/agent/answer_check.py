@@ -21,7 +21,13 @@ _HEADING = re.compile(r"^\s*#")
 _MINUS_SAID = re.compile(
     r"\b(?:loss|losses|lost|loses|losing|negative|deficit|minus|down|fell|falls?|fallen|declin\w*|decreas\w*|drop(?:s|ped)?|shrank|shrunk"
     r"|\w*verlust\w*|verlor\w*|verlier\w*|negativ\w*|\w*fehlbetrag\w*|\w*rückgang\w*|sank|sanken|gesunken|fiel|fielen|gefallen|schrumpf\w*"
-    r"|geschrumpft|zurückgegangen)\b", re.IGNORECASE)
+    r"|geschrumpft|zurückgegangen|in the red|rote[nr]? Zahlen|contract(?:s|ed|ing)|lower|less|niedriger|weniger)\b", re.IGNORECASE)
+_NO_LOSS = re.compile(r"\b(?:no|not a|without an?|without|kein\w*|ohne)\s+(?:\w+\s+)?(?:loss|losses|decline|\w*verlust\w*|\w*rückgang\w*)\b", re.IGNORECASE)
+# right before a number: the number itself is the loss, so it must be stored with a minus. "fell by" is not here: a
+# reduction may be stored without one ("target reduction 38.2 %")
+_IS_THE_MINUS = re.compile(
+    r"\b(?:(?:net|operating|a) loss of|\w*verlust von)\s+(?:(?:about|around|some|rund|etwa)\s+)?(?:USD |EUR |[$€£])?$", re.IGNORECASE)
+_KEPT_AS_LOSS = re.compile(r"loss|verlust", re.IGNORECASE)  # a field that holds losses without a minus
 _PLUS_SAID = re.compile(r"\b(?:earn\w*|profits?|gain\w*|rose|grew|increas\w*|verdien\w*|\w*gewinn\w*|stieg\w*|gestiegen|wuchs\w*|gewachsen)\b", re.IGNORECASE)
 _CLAUSE = re.compile(r"[,;:]\s|\b(?:while|whereas|but|and|während|aber|und)\b", re.IGNORECASE)
 _POSSESSIVE = re.compile(r"['’]s\b|(?<=s)['’](?!\w)", re.IGNORECASE)
@@ -127,9 +133,11 @@ def _alternate(names_at: list[int], sentence: str, numbers: list[tuple[str, floa
     return all(a != b for a, b in zip(order, order[1:], strict=False))
 
 
-def _as_meant(sentence: str, numbers: list[tuple[str, float]], known: Figures) -> list[str]:
+def _as_meant(sentence: str, numbers: list[tuple[str, float]], known: Figures, losses_without_minus: bool) -> list[str]:
     """The numbers of `sentence` as the data writes them: with a minus where the words say it ("a net loss of 18,756"), unless
-    the number's own clause says the opposite ("Ford earned 5,879")."""
+    the number's own clause says the opposite ("Ford earned 5,879"). A gain told as "a net loss of 5,879" gets the minus too,
+    and is then not in the data."""
+    sentence = _NO_LOSS.sub(lambda m: " " * len(m[0]), sentence)
     if not _MINUS_SAID.search(sentence):
         return [text for text, _ in numbers]
     out, at = [], 0
@@ -140,7 +148,8 @@ def _as_meant(sentence: str, numbers: list[tuple[str, float]], known: Figures) -
         if end := _CLAUSE.search(clause, len(text)):
             clause = clause[:end.start()]
         rises = _PLUS_SAID.search(clause) and not _MINUS_SAID.search(clause)
-        out.append(f"-{text}" if value > 0 and not rises and not known.missing(f"-{text}") else text)
+        is_minus = not losses_without_minus and _IS_THE_MINUS.search(sentence[:start])
+        out.append(f"-{text}" if value > 0 and (is_minus or not rises and not known.missing(f"-{text}")) else text)
     return out
 
 
@@ -160,10 +169,11 @@ def unsupported(text: str, results: list[Any], question: str) -> list[Unsupporte
     records = [(name, Figures(_flat(row))) for r in results for name, row in _rows(r)]
     names = _Names({name for name, _ in records if name})
     known = Figures([results, _list_lengths(results), [value for _, value in checked_numbers(question)]])
+    losses_without_minus = _MINUS_SAID.search(text) is not None and _KEPT_AS_LOSS.search(str(results)) is not None
     out = []
     for sentence in _sentences(text):
         numbers = checked_numbers(sentence)
-        meant = _as_meant(sentence, numbers, known)
+        meant = _as_meant(sentence, numbers, known, losses_without_minus)
         absent = [value for (_, value), text in zip(numbers, meant, strict=True) if known.missing(text)]
         if absent:
             out.append(Unsupported(sentence, tuple(absent), "not in the data"))

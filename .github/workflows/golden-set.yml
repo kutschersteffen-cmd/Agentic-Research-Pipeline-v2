@@ -97,7 +97,7 @@ jobs:
           BASE: ${{ github.base_ref }}
           PACK_TOKEN: ${{ secrets.DEMO_DATA_TOKEN || secrets.HOLDOUT_TOKEN }}
         run: |
-          if [ -n "$BASE" ] && git diff --quiet "origin/$BASE...HEAD" -- arp/agent arp/platform/agent tests/golden/ask_known.jsonl; then echo "run=false" >>"$GITHUB_OUTPUT"
+          if [ -n "$BASE" ] && git diff --quiet "origin/$BASE...HEAD" -- arp/agent arp/platform/agent arp/platform/semantic arp/core/company_names.py tests/golden/ask_known.jsonl; then echo "run=false" >>"$GITHUB_OUTPUT"
           elif [ -z "$PACK_TOKEN" ]; then echo "run=false" >>"$GITHUB_OUTPUT"; echo "::warning title=Known questions not run::DEMO_DATA_TOKEN or HOLDOUT_TOKEN is needed to fetch the demo pack."
           else echo "run=true" >>"$GITHUB_OUTPUT"; fi
 

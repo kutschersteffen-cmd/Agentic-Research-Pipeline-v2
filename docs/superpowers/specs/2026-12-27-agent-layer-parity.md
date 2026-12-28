@@ -35,7 +35,9 @@ Read from Palantir's documentation (Agent Studio tools, announcements of Decembe
    the figure of another, is written again once, else left out. The person
    sees which numbers were left out. This covers answers written from reads. Calculations keep the check they had: numbers are flagged, not removed.
    Years, numbers of the question and lengths of lists are not checked. A minus said in words ("a net loss of 18,756",
-   "fell by 5 %") counts as the minus the data holds. Limits: a sentence without a company name is checked for its numbers
+   "fell by 5 %") counts as the minus the data holds, and a gain told as "a net loss of 5,879" is left out. Limits: a gain told
+   with "fell by" is not noticed, because a reduction may be stored without a minus; a loss told only by brackets, "(18,756)", is
+   left out; a sentence without a company name is checked for its numbers
    only ("Its revenue was ..."), and one with several numbers beside fewer names does not say which number is whose.
 4. **Known questions** (`arp/agent/known_questions.py`): a question that consists of nothing but a stored figure, stored
    companies or a portfolio, a year and filler words is answered without a model. One unknown word, and the model gets it.
@@ -117,6 +119,8 @@ stand-ins every question goes to the router).
 | AC-28 | the demo pack | "What is Siemens' revenue?", click SIEMENS N AG, reload, open the chat | 85,116 USD million (2024) before and after the reload | holdout |
 | AC-29 | a question handed to documents or a plan | ask it | the same turn as before this change | unit |
 | AC-30 | the page of one company | the model asks `query_facts` without a company | that company's facts, as before | unit |
+| AC-43 | a read with an argument it does not have (`companies` for `query_companies`) | the model asks for it | the read is not run; the model gets the names of the arguments and one more try | unit |
+| AC-44 | the data holds a net income of +5,879 for Ford | the answer says "Ford made a net loss of 5,879 USD million." | the sentence is written again once, else left out | unit |
 
 Must not change: the hand-offs to documents, plan and code (AC-29) and `query_facts` (AC-30).
 
