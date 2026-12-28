@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_left, bisect_right
+from collections import Counter
 from dataclasses import dataclass
-from functools import cache
 
 from arp.agent.audit_model import AuditStep, AuditTable
 from arp.agent.audit_words import LABELS, REASONS, Words
@@ -17,11 +17,7 @@ _NOT = frozenset(["no", "none", "not", "kein", "keine", "keinen", "ohne"])
 _FILLERS = _NOT | frozenset(["a", "the", "of", "our", "das", "der", "die", "den", "ein", "eine", "einer", "unser", "unsere", "unserer", "davon"])
 _WORD = re.compile(r"[^\W_]+(?:[.'’][^\W_]+)*")
 _CLAUSE_END = re.compile(r"[.;](?=\s|$)")
-
-
-@cache
-def _name(text: str) -> tuple[str, ...]:
-    return tuple(core_words(text))
+_PART_END = re.compile(r"[.,;:](?=\s|$)|[()]")
 
 
 @dataclass(frozen=True)
@@ -53,10 +49,14 @@ class Places:
                         figures.append(_Place(abs(f.shown), n, None, f.label, frozenset(named), last))
                 cells += self._cells(n, table)
         self.groups = [sorted(g, key=lambda p: p.size) for g in (figures, cells)]
+        names = {name for group in self.groups for p in group for name in p.names}
+        short = {name: tuple(core_words(name)) for name in names}
+        shared = Counter(short.values())
+        # the words a text has to have: "Nucor" for "Nucor Corporation", but all of "Siemens AG" where "Siemens Limited" stands beside it
+        self.words = {name: key if shared[key] == 1 else tuple(words(name)) for name, key in short.items() if key}
         self.by_first: dict[str, set[str]] = {}
-        for name in {name for group in self.groups for p in group for name in p.names}:
-            if key := _name(name):
-                self.by_first.setdefault(key[0], set()).add(name)
+        for name, key in self.words.items():
+            self.by_first.setdefault(key[0], set()).add(name)
 
     def _cells(self, n: int, table: AuditTable) -> list[_Place]:
         """The values of a table; a yes or no (1 or 0) of a row that a figure counts is no place of a number."""
@@ -69,17 +69,27 @@ class Places:
                     out.append(_Place(abs(float(value)), n, r, column, frozenset(names or ([column] if len(table.rows) > 1 else [])), column))
         return out
 
-    def _at(self, value: float, slack: float, line: Line, position: int) -> str | None:
+    def _at(self, value: float, slack: float, line: Line, position: int, percent: bool) -> str | None:
         """Of the places with this value the one the text names. "3 of 5": the second number is the whole."""
-        needed = line.needed(position)
+        before, after, needed = line.names_at(position)
+        named = before | after
         whole = re.search(r"\b(?:of|von)\s+$", line.text[:position]) is not None
         part = re.match(r"\S+\s+(?:of|von)\s+\d", line.text[position:]) is not None
+
+        def fits(p: _Place) -> bool:
+            if whole and p.measure in after - before:  # "3 of 5 name a reason": the 5 are all, not those with the reason
+                return False
+            return p.names <= named and (needed in p.names if needed else not p.names)
+
+        def order(p: _Place) -> tuple:
+            wrong_side = (whole and p.measure == self.part) or (part and p.measure != self.part)
+            return percent != ("%" in p.measure), -sum(map(len, p.names)), wrong_side, not line.says(p.measure), p.step, p.row or 0
+
         for group in self.groups:
             low, high = bisect_left(group, value - slack, key=lambda p: p.size), bisect_right(group, value + slack, key=lambda p: p.size)
-            fits = [p for p in group[low:high] if p.names <= line.named.keys() and (needed in p.names if needed else not p.names)]
-            fits = fits or [p for p in group[low:high] if not p.names and line.says(p.measure)]
-            if fits:
-                best = min(fits, key=lambda p: (-sum(map(len, p.names)), (whole and p.measure == self.part) or (part and p.measure != self.part), not line.says(p.measure), p.step, p.row or 0))
+            found = [p for p in group[low:high] if fits(p)] or [p for p in group[low:high] if not p.names and line.says(p.measure)]
+            if found:
+                best = min(found, key=order)
                 return f"{self.say('Step', 'Schritt')} {best.step}, " + (f"{self.say('row', 'Zeile')} {best.row}, " if best.row else "") + best.label
         return None
 
@@ -91,7 +101,7 @@ class Places:
         scale = round(size / digits) if digits and size > digits * 10 else 1
         slack = 0.5 * 10**-decimals * scale + 1e-9
         stored_as = [1, *([1e6, 1e3, 1e9] if scale > 1 else []), *([100] if "%" in text else [])]  # in millions, thousands or billions; a fraction
-        return next((place for unit in stored_as if (place := self._at(size / unit, slack / unit, line, position))), None)
+        return next((place for unit in stored_as if (place := self._at(size / unit, slack / unit, line, position, "%" in text))), None)
 
 
 class Line:
@@ -104,13 +114,13 @@ class Line:
         self.named: dict[str, list[int]] = {}
         for i, (_, _, word) in enumerate(found):
             for name in places.by_first.get(word, ()):
-                key = _name(name)
+                key = places.words[name]
                 end = found[i + len(key) - 1][1] if tuple(self.words[i:i + len(key)]) == key else None
                 if end is not None and not re.match(r"-\d", text[end:]):  # "2025-05-01" names no year
                     self.named.setdefault(name, []).append(end)
         stops = [0, *(m.end() for m in _CLAUSE_END.finditer(text)), len(text) + 1]
         clauses = [[f for f in found if start <= f[0] < stop] for start, stop in zip(stops, stops[1:], strict=False)]
-        for name in {n for names in places.by_first.values() for n in names} & places.fixed - self.named.keys():
+        for name in places.words.keys() & places.fixed - self.named.keys():
             asked = [w for w in words(name) if w not in _FILLERS]  # "No stored reason" is "No reason stored"
             for clause in clauses if len(asked) > 1 else []:
                 ends = [next((e for _, e, w in clause if w.startswith(a)), None) for a in asked]
@@ -121,16 +131,17 @@ class Line:
     def says(self, label: str) -> bool:
         return all(any(w.startswith(a) for w in self.words) for a in words(label) if a not in _FILLERS)
 
-    def needed(self, position: int) -> str | None:
-        """The name a number belongs to: in its clause the last one before it, else the first one after it, else the last one of the line before it."""
+    def names_at(self, position: int) -> tuple[set[str], set[str], str | None]:
+        """For a number at this position: the names before it, those right after it in the same part of the sentence, and the one it
+        belongs to. That is the last one before it in its clause, else the first one after it, else the last one of the line before it."""
         first = max((m.end() for m in _CLAUSE_END.finditer(self.text, 0, position)), default=0)
-        stop = _CLAUSE_END.search(self.text, position)
+        stop = _PART_END.search(self.text, position)
         last = stop.start() if stop else len(self.text)
         ends = [(end, len(name), name) for name, where in self.named.items() for end in where]
         before = [e for e in ends if e[0] <= position]
-        if after := [(end, -length, name) for end, length, name in ends if position < end <= last]:
-            before = [e for e in before if e[0] >= first]
-        return max(before)[2] if before else min(after)[2] if after else None
+        after = [(end, -length, name) for end, length, name in ends if position < end <= last]
+        near = [e for e in before if e[0] >= first] if after else before
+        return {e[2] for e in before}, {e[2] for e in after}, max(near)[2] if near else min(after)[2] if after else None
 
 
 def _decimals(text: str) -> int:
