@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 import statistics
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
@@ -180,6 +181,10 @@ def _of_year(series: _Series, year: int) -> StoredFact | None:
     return next((series[p] for p in sorted((p for p in series if p), reverse=True) if fiscal_year_of(p) == year), None)
 
 
+def _newest(cells: Iterable[_Cell | None]) -> _Cell | None:
+    return max(filter(None, cells), key=lambda c: fiscal_year_of(c.period_end) if c.period_end else 0, default=None)  # the first of equals
+
+
 class _Columns:
     """The value of each requested column for a company."""
 
@@ -210,7 +215,8 @@ class _Columns:
         return series[newest]
 
     def cell(self, col: CompanyColumn, cid: str, values: dict[tuple[str, str], _Series]) -> _Cell | None:
-        """A company the person named shows its newest value however old it is, with the date; a ranking leaves old ones out."""
+        """The newest value of any source; of one year's values the preferred source's.
+        A company the person named shows its newest value however old it is, with the date; a ranking leaves old ones out."""
         found = self._first(col, cid, values)
         if found is not None:
             self.stale.discard(cid)  # one source was old, the next one is not
@@ -223,11 +229,10 @@ class _Columns:
 
     def _first(self, col: CompanyColumn, cid: str, values: dict[tuple[str, str], _Series]) -> _Cell | None:
         series = [values.get((cid, stored), {}) for stored in self.sources[col.metric]]
-        if col.divided_by:  # both figures from one source if any has both; emissions per revenue need two
-            cells = (self._ratio(s, col.divided_by, cid, values, one_source) for one_source in (True, False) for s in series)
-        else:
-            cells = (self._single(s, col.growth_years, cid) for s in series)
-        return next((c for c in cells if c is not None), None)
+        if not col.divided_by:
+            return _newest(self._single(s, col.growth_years, cid) for s in series)
+        # both figures from one source if any has both; emissions per revenue need two
+        return next(filter(None, (_newest(self._ratio(s, col.divided_by, cid, values, one_source) for s in series) for one_source in (True, False))), None)
 
     def _single(self, series: _Series, growth_years: int | None, cid: str) -> _Cell | None:
         now = self._current(series, cid)

@@ -291,3 +291,15 @@ def test_load_npx_links_new_meetings(pg, monkeypatch):
     with transaction(pg) as s:
         linked = {x.isin: x.company_uuid for x in s.query(VoteMeetingModel).all()}
     assert linked["JP3633400001"] == toyota.id and linked["US0378331005"] is None
+
+
+def test_a_group_name_counts_every_issuer_that_starts_with_it(client):
+    """"Toyota" names several registry companies: an issuer without a registry link must not drop out unseen. "Ford" names one."""
+    with transaction() as s:
+        for registered, issuers in ((("TOYOTA MOTOR CORP", "TOYOTA TSUSHO CORP"), ("Toyota Motor Corp.", "Toyota Tsusho Corp.", "Toyota Industries Corp.")),
+                                    (("FORD MOTOR CO",), ("Ford Motor Company", "Ford Otomotiv Sanayi AS"))):
+            companies = [_company(s, name) for name in registered]
+            for i, issuer in enumerate(issuers):
+                _item(s, _meeting(s, issuer, company=companies[i] if i < len(companies) else None))
+    found = {c["query"]: c["matched_issuers"] for c in _votes(client, companies=["Toyota", "Ford"])["scope"]["companies"]}
+    assert found == {"Toyota": ["Toyota Industries Corp.", "Toyota Motor Corp.", "Toyota Tsusho Corp."], "Ford": ["Ford Motor Company"]}

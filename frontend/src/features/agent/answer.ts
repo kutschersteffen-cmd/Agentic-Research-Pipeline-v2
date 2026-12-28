@@ -121,8 +121,15 @@ export function leftOut(result: unknown, narrative = ""): string[] {
 }
 
 /** Whether a text states a value, in English or German notation. */
-export const states = (narrative: string, value: unknown): boolean =>
-  typeof value === "number" && [value, Math.trunc(value)].some((v) => narrative.replace(/(?<=\d)[.,](?=\d)/g, "").includes(figureNumber(v).replace(/[.,]/g, "")));
+export function states(narrative: string, value: unknown): boolean {
+  if (typeof value !== "number") return false;
+  const size = Math.abs(value);
+  return (narrative.match(/\d+(?:[.,]\d+)*/g) ?? []).some((said) => {
+    if (size < 1000) return Number(said.replace(",", ".")) === Number(size.toFixed(2));
+    const whole = Number(said.replace(/[.,]\d{1,2}$/, "").replace(/[.,]/g, ""));
+    return whole === Math.round(size) || whole === Math.trunc(size);
+  });
+}
 
 /** The result of a calculation: a list with one text column and one number column. */
 function listFigure(result: unknown): Figure | null {
@@ -321,7 +328,11 @@ function figureCheck(narrative: string | null | undefined, unverified: number[])
 
 /** The question with the name the person picked in place of the one that can mean several. */
 export function withName(question: string, typed: string, name: string): string {
-  const at = question.toLowerCase().indexOf(typed.toLowerCase());
+  const word = typed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const places = [...question.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, "giu"))].map((m) => m.index);
+  const alone = (i: number) => !/^ [\p{Lu}\d]/u.test(question.slice(i + typed.length)); // not the start of "SIEMENS ENERGY N AG"
+  const asTyped = (i: number) => question.startsWith(typed, i);
+  const at = places.find((i) => alone(i) && asTyped(i)) ?? places.find(alone) ?? places.find(asTyped) ?? places[0] ?? -1;
   if (at < 0) return `${question} (${name})`;
   const rest = question.slice(at + typed.length);
   return question.slice(0, at) + name + (/^['’](?=\s)/.test(rest) ? `'s${rest.slice(1)}` : rest); // "Siemens' revenue"

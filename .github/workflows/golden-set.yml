@@ -64,6 +64,78 @@ permissions:
   contents: read
 
 jobs:
+  known-questions:  # spec agent-layer-parity, AC-1: answered without a model, so this one needs no API key
+    name: Known questions (no model)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: arp
+          POSTGRES_PASSWORD: arp
+          POSTGRES_DB: arp_ask
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      ARP_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_ask
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Decide whether the change touches the known questions
+        id: scope
+        env:
+          BASE: ${{ github.base_ref }}
+          PACK_TOKEN: ${{ secrets.DEMO_DATA_TOKEN || secrets.HOLDOUT_TOKEN }}
+        run: |
+          if [ -n "$BASE" ] && git diff --quiet "origin/$BASE...HEAD" -- arp/agent arp/platform/agent tests/golden/ask_known.jsonl; then echo "run=false" >>"$GITHUB_OUTPUT"
+          elif [ -z "$PACK_TOKEN" ]; then echo "run=false" >>"$GITHUB_OUTPUT"; echo "::warning title=Known questions not run::DEMO_DATA_TOKEN or HOLDOUT_TOKEN is needed to fetch the demo pack."
+          else echo "run=true" >>"$GITHUB_OUTPUT"; fi
+
+      - name: Set up Python
+        if: steps.scope.outputs.run == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install backend package
+        if: steps.scope.outputs.run == 'true'
+        run: pip install -e ".[all,postgres]"
+
+      - name: Fetch the demo pack
+        if: steps.scope.outputs.run == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: kutschersteffen-cmd/arp-demo-data
+          token: ${{ secrets.DEMO_DATA_TOKEN || secrets.HOLDOUT_TOKEN }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            parts
+            reassemble.py
+            SHA256SUMS
+          path: .demo-data
+
+      - name: Import the demo pack and ask
+        if: steps.scope.outputs.run == 'true'
+        run: |
+          set -eo pipefail
+          python "$GITHUB_WORKSPACE/.demo-data/reassemble.py"
+          psql postgresql://arp:arp@localhost:5432/arp_ask -qc "create extension if not exists vector"
+          python scripts/demo_pack.py import "$GITHUB_WORKSPACE/.demo-data/arpv2-demo-pack.tar.gz"
+          arp agent ask-golden --cases tests/golden/ask_known.jsonl --min-pass 6 --budgets | tee -a "$GITHUB_STEP_SUMMARY"
+
   golden-set:
     name: Golden set (real model)
     runs-on: ubuntu-latest
@@ -216,7 +288,6 @@ jobs:
           set -eo pipefail
           arp agent ask-golden --cases tests/golden/ask.jsonl --min-pass 30 --budgets | tee -a "$GITHUB_STEP_SUMMARY"
           if [ -f tests/golden/ask_loop.jsonl ]; then
-            arp agent ask-golden --cases tests/golden/ask_known.jsonl --min-pass 6 --budgets | tee -a "$GITHUB_STEP_SUMMARY"
             arp agent ask-golden --cases tests/golden/ask_loop.jsonl --min-pass 12 --budgets | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 

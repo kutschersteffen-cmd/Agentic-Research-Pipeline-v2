@@ -11,7 +11,9 @@ from arp.agent.read_args import ReadArgError
 from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import AggregationPolicy, MetricDef
 
-COMPANIES = {"apple": "A", "microsoft": "M", "bmw": "B", "johnson & johnson": "J", "siemens ag": "S", "procter & gamble": "P"}
+COMPANIES = {"apple": "A", "microsoft": "M", "bmw": "B", "johnson & johnson": "J", "siemens ag": "S", "procter & gamble": "P",
+             "exxon": "X", "low": "L", "german": "G"}
+REGISTERED = {"A": "Apple Inc.", "M": "Microsoft Corp.", "B": "BMW", "X": "EXXONMOBIL HOLDINGS CORP", "L": "LOWES COMPANIES INC", "G": "GERMAN AMERICAN BANCORP"}
 PORTFOLIOS = [("portfolio_dax", "DAX"), ("portfolio_sp500", "SP500 (United States)")]
 
 
@@ -27,7 +29,9 @@ def stored(monkeypatch):
     provider = [MetricDef(field_id=f"prov:sec:{n}", name=n, unit="USD million", aggregation_policy=AggregationPolicy.NON_ADDITIVE,
                           source_kind="provider") for n in ("Revenue", "Net income", "R&D")]
     monkeypatch.setattr(known_questions, "company_id", company)
-    monkeypatch.setattr(registry, "_adapters", {"MetricSource": SimpleNamespace(list_metrics=lambda: provider, overlays=list)})
+    monkeypatch.setattr(registry, "_adapters", {
+        "MetricSource": SimpleNamespace(list_metrics=lambda: provider, overlays=list),
+        "EntityResolver": SimpleNamespace(describe=lambda ids: {i: SimpleNamespace(name=REGISTERED[i]) for i in ids})})
 
 
 def args(question):
@@ -50,6 +54,7 @@ def revenue(*ids, **more):
     ("Which DAX companies have the highest revenue?", revenue(portfolio_ids=["portfolio_dax"])),
     ("Top 5 S&P 500 companies by revenue", revenue(portfolio_ids=["portfolio_sp500"])),
     ("Die 5 größten Unternehmen im DAX nach Umsatz", revenue(portfolio_ids=["portfolio_dax"])),
+    ("What is Exxon's revenue?", revenue("X")), ("What is LOW's revenue?", revenue("L")),
     ("Johnson & Johnson's R&D", ("query_companies", {"columns": [{"metric": "R&D"}], "company_ids": ["J"]})),
     ("Top 10 DAX holdings", ("aggregate_holdings", {"portfolio_ids": ["portfolio_dax"], "metric_id": "portfolio_weight_pct",
                                                     "group_by": "company_id", "top_n": 10})),
@@ -62,6 +67,7 @@ def test_a_common_question_becomes_its_read(question, want):
 
 @pytest.mark.parametrize("question", [
     "What is its revenue?", "total revenue",  # no company is named
+    "German revenue", "What is the low revenue?", "Low revenue",  # a word, not GERMAN AMERICAN BANCORP or the ticker of LOWES
     "Why did Apple's revenue fall?", "What was Apple's revenue in Q3 2025?", "Apple's revenue growth",  # more than the figure
     "What is the revenue of the largest DAX company?", "Compare Apple and its peers by revenue",
     "Which DAX companies have the lowest revenue?", "Which banks in the DAX have the highest revenue?",

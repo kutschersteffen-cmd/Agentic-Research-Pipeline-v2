@@ -969,7 +969,7 @@
       ]
     },
     "flat": true,
-    "max_sql": 83
+    "max_sql": 80
   },
   "POST /api/semantic/query/aggregate-holdings": {
     "body": {
@@ -977,7 +977,7 @@
       "metric_id": "open_engagements"
     },
     "flat": true,
-    "max_sql": 22
+    "max_sql": 21
   },
   "POST /api/semantic/query/facts": {
     "body": {

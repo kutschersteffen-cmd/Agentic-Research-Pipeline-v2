@@ -4,11 +4,12 @@ reaches the person; the tables of the reads are shown either way."""
 from __future__ import annotations
 
 import re
+from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
-from arp.agent.narrative_check import checked_numbers, unverified_numbers
+from arp.agent.narrative_check import Figures, checked_numbers
 from arp.core.company_names import distinctive_words, words
 
 _NAME_KEYS = ("company_name", "company", "label", "name", "key")
@@ -16,6 +17,14 @@ _SENTENCES = re.compile(r"(?<=[.!?])\s+(?=[A-ZÄÖÜ*•-])|(?<=[)%]\.)\s+(?=\d)
 _NOT_AN_END = re.compile(r"\b(?:Mrd|Mio|Tsd|Inc|Corp|Co|Ltd|Nr|No|St|Dr|bzw|ca|vs|approx|z\.\s?B|U\.S)\.$")  # "99,5 Mrd. EUR", "Apple Inc. had"
 _IN_TURN = re.compile(r"\b(?:respectively|jeweils|beziehungsweise|bzw)\b", re.IGNORECASE)
 _HEADING = re.compile(r"^\s*#")
+# "a net loss of 18,756" and "revenue fell by 5 %" say in words the minus the data holds
+_MINUS_SAID = re.compile(
+    r"\b(?:loss|losses|lost|loses|losing|negative|deficit|minus|down|fell|falls?|fallen|declin\w*|decreas\w*|drop(?:s|ped)?|shrank|shrunk"
+    r"|\w*verlust\w*|verlor\w*|verlier\w*|negativ\w*|\w*fehlbetrag\w*|\w*rückgang\w*|sank|sanken|gesunken|fiel|fielen|gefallen|schrumpf\w*"
+    r"|geschrumpft|zurückgegangen)\b", re.IGNORECASE)
+_PLUS_SAID = re.compile(r"\b(?:earn\w*|profits?|gain\w*|rose|grew|increas\w*|verdien\w*|\w*gewinn\w*|stieg\w*|gestiegen|wuchs\w*|gewachsen)\b", re.IGNORECASE)
+_CLAUSE = re.compile(r"[,;:]\s|\b(?:while|whereas|but|and|während|aber|und)\b", re.IGNORECASE)
+_POSSESSIVE = re.compile(r"['’]s\b|(?<=s)['’](?!\w)", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -63,20 +72,32 @@ def _list_lengths(value: Any) -> list[int]:
     return [len(value), *(n for v in value for n in _list_lengths(v))] if isinstance(value, list) else []
 
 
+def _spellings(token: str) -> list[set[str]]:
+    """The words of a token, each with what it may be without a genitive: "SAP's", "Siemens'", "BMWs"; but "McDonald's" is a name."""
+    whole, plain = words(token), words(_POSSESSIVE.sub("", token))
+    found = [{w} for w in whole]
+    if found and len(plain) == len(whole):
+        found[-1] |= {plain[-1]} | ({whole[-1][:-1]} if whole[-1].endswith("s") and len(whole[-1]) > 3 else set())
+    return found
+
+
 class _Names:
     """The names in the reads, each found in a text by the words that set it apart from the others."""
 
     def __init__(self, names: set[str]) -> None:
-        self._words = {name: found for name in names if (found := distinctive_words(name, names))}
+        alike: defaultdict[str, list[str]] = defaultdict(list)  # only names with the same first word can be mixed up
+        for name in names:
+            alike[next(iter(words(name)), "")].append(name)
+        self._words = {name: found for group in alike.values() for name in group if (found := distinctive_words(name, group))}
 
     def in_order(self, text: str) -> list[tuple[int, str]]:
         """The names the text mentions with their places, in order; one mention names the longest fitting name."""
         # "The bank" does not name BANK OF AMERICA: a name starts with a capital or a digit
-        tokens = [(w, not token[0].islower(), token.start()) for token in re.finditer(r"\S+", text) for w in words(token[0])]
+        tokens = [(w, not token[0].islower(), token.start()) for token in re.finditer(r"\S+", text) for w in _spellings(token[0])]
         said = [w for w, *_ in tokens]
         out, i = [], 0
         while i < len(said):
-            hits = [(len(w), name) for name, w in self._words.items() if tokens[i][1] and said[i:i + len(w)] == w]
+            hits = [(len(w), name) for name, w in self._words.items() if tokens[i][1] and len(w) <= len(said) - i and all(x in s for x, s in zip(w, said[i:], strict=False))]
             if hits:
                 longest = max(n for n, _ in hits)
                 out.append((tokens[i][2], min(name for n, name in hits if n == longest)))
@@ -86,9 +107,9 @@ class _Names:
         return out
 
 
-def _belongs(number_text: str, names: list[str], records: list[tuple[str | None, dict[str, Any]]]) -> bool:
+def _belongs(number_text: str, names: list[str], records: list[tuple[str | None, Figures]]) -> bool:
     """Some record of one of `names`, or a record without a name (a total), holds the number."""
-    holders = [name for name, row in records if not unverified_numbers(number_text, row)]
+    holders = [name for name, figures in records if not figures.missing(number_text)]
     return not holders or any(h is None or h in names for h in holders)
 
 
@@ -106,29 +127,47 @@ def _alternate(names_at: list[int], sentence: str, numbers: list[tuple[str, floa
     return all(a != b for a, b in zip(order, order[1:], strict=False))
 
 
-def _misplaced(sentence: str, names: _Names, records: list[tuple[str | None, dict[str, Any]]]) -> list[float]:
+def _as_meant(sentence: str, numbers: list[tuple[str, float]], known: Figures) -> list[str]:
+    """The numbers of `sentence` as the data writes them: with a minus where the words say it ("a net loss of 18,756"), unless
+    the number's own clause says the opposite ("Ford earned 5,879")."""
+    if not _MINUS_SAID.search(sentence):
+        return [text for text, _ in numbers]
+    out, at = [], 0
+    for text, value in numbers:
+        start = max(sentence.find(text.rstrip("%").rstrip(), at), at)
+        at = start + 1
+        clause = sentence[max((m.end() for m in _CLAUSE.finditer(sentence, 0, start)), default=0):]
+        if end := _CLAUSE.search(clause, len(text)):
+            clause = clause[:end.start()]
+        rises = _PLUS_SAID.search(clause) and not _MINUS_SAID.search(clause)
+        out.append(f"-{text}" if value > 0 and not rises and not known.missing(f"-{text}") else text)
+    return out
+
+
+def _misplaced(sentence: str, numbers: list[tuple[str, float]], meant: list[str], names: _Names, records: list[tuple[str | None, Figures]]) -> list[float]:
     """The sentence's numbers that the reads hold only for companies it does not say them of."""
     mentions = names.in_order(sentence)
     said = [name for _, name in mentions]
-    numbers = checked_numbers(sentence)
     if not said or not numbers:
         return []
     paired = len(said) == len(numbers) and (_IN_TURN.search(sentence) or _alternate([at for at, _ in mentions], sentence, numbers))
-    return [value for i, (text, value) in enumerate(numbers) if not _belongs(text, [said[i]] if paired else said, records)]
+    return [value for i, (_, value) in enumerate(numbers) if not _belongs(meant[i], [said[i]] if paired else said, records)]
 
 
 def unsupported(text: str, results: list[Any], question: str) -> list[Unsupported]:
     """The sentences of `text` that the reads do not bear out. A number from the question ("top 10") and the length of a
     list in a read ("the 7 companies") are known too."""
-    records = [(name, _flat(row)) for r in results for name, row in _rows(r)]
+    records = [(name, Figures(_flat(row))) for r in results for name, row in _rows(r)]
     names = _Names({name for name, _ in records if name})
-    known = [results, _list_lengths(results), [value for _, value in checked_numbers(question)]]
+    known = Figures([results, _list_lengths(results), [value for _, value in checked_numbers(question)]])
     out = []
     for sentence in _sentences(text):
-        absent = unverified_numbers(sentence, known)
+        numbers = checked_numbers(sentence)
+        meant = _as_meant(sentence, numbers, known)
+        absent = [value for (_, value), text in zip(numbers, meant, strict=True) if known.missing(text)]
         if absent:
             out.append(Unsupported(sentence, tuple(absent), "not in the data"))
-        elif wrong := _misplaced(sentence, names, records):
+        elif wrong := _misplaced(sentence, numbers, meant, names, records):
             out.append(Unsupported(sentence, tuple(wrong), "the data holds it for another company"))
     return out
 

@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import REGCONFIG
 
 from arp.core.company_names import NameFit, best_fits, fit
 from arp.db.index_state import current_parser
-from arp.db.models import RfpLibraryEntry
+from arp.db.models import Company, RfpLibraryEntry
 from arp.db.postgres_models import (
     DocumentChunkModel,
     DocumentSectionModel,
@@ -246,7 +246,8 @@ class PostgresStewardshipSource:
             by_name: dict[str, list[VoteMeetingModel]] = {q: [] for q, _ in name_scopes or []}
             meetings: dict[str, VoteMeetingModel] = {}
             stored = s.scalars(mq.order_by(VoteMeetingModel.meeting_date.desc())).all()
-            issuers = {q: _named_issuers(stored, q, ids) for q, ids in name_scopes or []}
+            registered = {str(i): n for i, n in s.execute(select(Company.id, Company.name).where(Company.id.in_({i for _, ids in name_scopes or [] for i in ids})))}
+            issuers = {q: _named_issuers(stored, q, [registered[i] for i in ids if i in registered]) for q, ids in name_scopes or []}
             for m in stored:
                 named = [q for q, ids in name_scopes or [] if str(m.company_uuid) in ids or m.issuer_name in issuers[q]]
                 for q in named:
@@ -490,12 +491,15 @@ def _empty_votes_result() -> dict[str, Any]:
     }
 
 
-def _named_issuers(meetings: Sequence[VoteMeetingModel], name: str, company_uuids: list[str]) -> set[str]:
-    """The issuer names that hold the typed name as whole words and fit it best. When the registry knows the name, only
-    the bare name counts: "Apple Hospitality REIT" is another company."""
+def _named_issuers(meetings: Sequence[VoteMeetingModel], name: str, registered: list[str]) -> set[str]:
+    """The issuer names that hold the typed name as whole words and fit it best. When it is the name of a `registered`
+    company, only the bare name counts: "Apple Hospitality REIT" is another company. "Toyota" is the start of several
+    registered names, so every issuer that starts with it counts, linked to the registry or not."""
     word = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
     held = {m.issuer_name: m.issuer_name for m in meetings if m.issuer_name and word.search(m.issuer_name)}
-    return {i for i in best_fits(name, held) if not company_uuids or fit(name, i) <= NameFit.REGISTERED_SHARE}
+    group = len(registered) > 1 and all(fit(name, r) == NameFit.LEADING_WORDS for r in registered)
+    loosest = NameFit.LETTERS if not registered else NameFit.LEADING_WORDS if group else NameFit.REGISTERED_SHARE
+    return {i for i in best_fits(name, held) if fit(name, i) <= loosest}
 
 
 def _name_scope(name: str, meetings: list[VoteMeetingModel], names: dict[str, str | None]) -> dict[str, Any]:

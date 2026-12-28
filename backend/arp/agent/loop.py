@@ -167,16 +167,16 @@ async def _answered(ask: Ask, reads: list[dict[str, Any]], text: str | None, may
     if not text:
         return _done(reads, _nothing_held(ask, reads))
     results = [r["result"] for r in reads]
-    wrong = answer_check.unsupported(text, results, ask.question)
+    wrong = await run_in_threadpool(answer_check.unsupported, text, results, ask.question)
     if wrong and may_repair:
         again = await _next(ask, reads, None, "\n" + answer_check.repair_request(text, wrong))
         if again is not None and again.route == "answer" and (again.text or "").strip():
             text = again.text.strip()
-            wrong = answer_check.unsupported(text, results, ask.question)
+            wrong = await run_in_threadpool(answer_check.unsupported, text, results, ask.question)
     checked = answer_check.without(text, wrong)
     text = await _guarded(checked, ask)
     if text != checked:  # the rewrite is the model's too
-        wrong += (late := answer_check.unsupported(text, results, ask.question))
+        wrong += (late := await run_in_threadpool(answer_check.unsupported, text, results, ask.question))
         text = answer_check.without(text, late)
     return _done(reads, text or None, [n for w in wrong for n in w.numbers])
 

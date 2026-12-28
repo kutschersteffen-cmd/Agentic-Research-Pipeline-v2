@@ -199,3 +199,10 @@ def test_a_year_that_ends_early_in_the_next_one_is_shown_beside_the_asked_year(a
     out = ask(facts, columns=[{"metric": "Revenue"}], company_ids=[A, B], fiscal_year=YEAR - 1)
     assert [(o.company, o.value, o.period_end) for o in out.also_that_year] == [("Alpha", 95, f"{YEAR}-02-02")]  # B's year ends in December
     assert ask(facts, columns=[{"metric": "Revenue"}], company_ids=[A]).also_that_year == []
+
+
+def test_the_newest_year_wins_over_the_preferred_source_and_one_year_keeps_that_source(ask):
+    facts = [fact(A, "prov:a_sec:revenue", 90, YEAR - 1), fact(A, "prov:b_other:revenue", 60, YEAR),
+             fact(B, "prov:a_sec:revenue", 70), fact(B, "prov:b_other:revenue", 71)]
+    rows = ask(facts, columns=[{"metric": "Revenue"}], company_ids=[A, B]).rows
+    assert {r["company"]: r[next(k for k in r if k.startswith("Revenue"))] for r in rows} == {"Alpha": 60, "Beta": 70}

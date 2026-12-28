@@ -109,7 +109,16 @@ _ORDINARY = frozenset(
      "next", "sector", "value", "revenue", "net", "data", "green", "industrial", "industries", "financial", "digital", "advanced", "applied",
      "consolidated", "universal", "summit", "core", "central", "pacific", "atlantic", "china", "india", "japan", "germany", "america", "europe",
      "us", "uk", "eu", "deutsche", "swiss", "royal", "union", "allied", "federal", "real", "trade", "old", "great", "super", "smart", "clean",
-     "solar", "gas", "oil", "steel", "gold", "silver", "technology", "holding", "group", "in", "on", "at", "as", "we", "it", "all", "one", "two"])
+     "solar", "gas", "oil", "steel", "gold", "silver", "technology", "holding", "group", "in", "on", "at", "as", "we", "it", "all", "one", "two",
+     "german", "french", "british", "italian", "spanish", "dutch", "swedish", "danish", "norwegian", "austrian", "belgian", "chinese", "japanese",
+     "indian", "korean", "canadian", "mexican", "brazilian", "australian", "russian", "asian", "african", "arab", "israeli", "turkish", "nordic",
+     "france", "italy", "spain", "canada", "mexico", "brazil", "australia", "korea", "taiwan", "asia", "africa", "israel", "sweden", "norway",
+     "denmark", "finland", "austria", "belgium", "netherlands", "switzerland", "poland", "turkey", "ireland", "singapore"])
+
+
+def is_ordinary(word: str) -> bool:
+    """A word that a sentence uses without meaning the company it begins: "German revenue"."""
+    return word in _ORDINARY
 
 
 def distinctive_words(name: str, others: Iterable[str]) -> list[str]:

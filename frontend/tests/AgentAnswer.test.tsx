@@ -163,10 +163,13 @@ test("a comparison says how many companies it covers, once", () => {
 test("a figure counts as said only when the text holds it", () => {
   assert.ok(states("Apple Inc.: Revenue 478,834 USD million.", 478834) && states("Umsatz 478.834 Mio. USD", 478834) && states("It is 20.33%.", 20.329));
   assert.ok(!states("Not read: No company matches \"Zzyzx\".", 478834));
+  assert.ok(!states("The figure for fiscal year 2025 is in the table.", 5.2) && states("It is 5.20%.", 5.2) && states("Es sind 85.115,92 Mio. USD", 85115.92));
 });
 
 test("the name the person picks replaces the one that can mean several", () => {
   assert.equal(withName("What is Siemens' revenue?", "Siemens", "SIEMENS ENERGY"), "What is SIEMENS ENERGY's revenue?");
   assert.equal(withName("Compare merck and Pfizer", "Merck", "MERCK & CO INC"), "Compare MERCK & CO INC and Pfizer");
+  const both = withName("Compare the revenue of Siemens Energy and Siemens", "Siemens Energy", "SIEMENS ENERGY N AG");
+  assert.equal(withName(both, "Siemens", "SIEMENS N AG"), "Compare the revenue of SIEMENS ENERGY N AG and SIEMENS N AG");
   assert.equal(withName("Its revenue?", "Tata", "TATA STEEL"), "Its revenue? (TATA STEEL)");
 });

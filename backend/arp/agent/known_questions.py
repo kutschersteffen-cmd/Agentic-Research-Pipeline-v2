@@ -11,7 +11,7 @@ from typing import Any
 
 from arp.agent.read_args import ReadArgError, company_id
 from arp.agent.router import TurnRouting
-from arp.core.company_names import words
+from arp.core.company_names import NameFit, alias_isin, fit, is_ordinary, words
 from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import MetricDef, merge_catalog, provider_figures
 
@@ -103,17 +103,32 @@ class _Forms:
                 yield {re.sub(r"_\d+$", "", k): v for k, v in found.groupdict().items() if v}
 
 
+def _is_meant(name: str, question: str, registered: Sequence[str]) -> bool:
+    """Whether one word of a question means the company it leads to, and not itself: "service revenue" is no question about
+    SERVICENOW, "low revenue" none about the ticker LOW. A capital says so only inside the question."""
+    if is_ordinary(name):
+        return False
+    best = min(fit(name, r) for r in registered)
+    typed = re.search(rf"(?<!\w){re.escape(name)}", question, re.IGNORECASE)
+    if best <= NameFit.REGISTERED_SHARE or alias_isin(name) or typed is None or typed[0].isupper():
+        return True
+    return best < NameFit.LETTERS and typed.start() > 0 and typed[0][0].isupper()
+
+
 def _company(name: str, question: str) -> str | None:
     """The one company, or the name as typed when it begins the names of several: the read then asks which one. None when
-    the name is a description ("the largest DAX company"), a pronoun or unknown."""
+    the name is a description ("the largest DAX company"), a pronoun, an ordinary word ("oil revenue") or unknown."""
     said = name.split()
     if len(said) > MAX_COMPANY_WORDS or (said[-1] in _NO_NAME and not (len(said) > 1 and said[-1] in _IN_NAMES)):
         return None
     for spelling in dict.fromkeys((name, name.replace(" and ", " & "))):  # "Johnson & Johnson"
         try:
-            return company_id(spelling)
+            found = company_id(spelling)
+            if len(said) > 1 or _is_meant(name, question, [registry.get("EntityResolver").describe([found])[found].name]):
+                return found
         except ReadArgError as exc:
-            if exc.choice and sum(words(n)[:len(said)] == said for n in exc.choice["names"]) > 1:
+            if exc.choice and sum(words(n)[:len(said)] == said for n in exc.choice["names"]) > 1 \
+                    and (len(said) > 1 or _is_meant(name, question, exc.choice["names"])):
                 typed = re.search(re.escape(name), question, re.IGNORECASE)
                 return typed[0] if typed else name
     return None

@@ -60,3 +60,35 @@ def test_a_swap_said_in_turn_is_found():
 def test_an_abbreviation_does_not_end_a_sentence():
     text = "RWE hatte 99,5 Mrd. EUR im Jahr 2025. BASF folgt."
     assert without(text, unsupported(text, READS, "q")) == "BASF folgt."
+
+
+LOSSES = [{"rows": [{"company": "INTEL CORP", "Net income, USD million": -18756.0}, {"company": "FORD MOTOR", "Net income, USD million": 5879.0},
+                    {"company": "BOEING", "Net income, USD million": -11817.0}, {"company": "SAP", "Revenue, USD million": 41560.0},
+                    {"company": "BMW", "Revenue, USD million": 153770.0}, {"company": "SIEMENS N AG", "Revenue growth": -5.2},
+                    {"company": "MCDONALD'S CORP", "Revenue, USD million": 26885.0}]}]
+
+
+@pytest.mark.parametrize("text, numbers", [
+    ("SAP's revenue was 153,770 USD million.", (153770,)),
+    ("BMW’s revenue was 41,560 USD million.", (41560,)),
+    ("BMWs Umsatz betrug 41.560 Mio. USD.", (41_560_000,)),
+    ("Siemens' revenue was 41,560 USD million.", (41560,)),
+    ("McDonald's had 41,560 USD million.", (41560,)),
+    ("Intel earned 18,756 USD million.", (18756,)),
+    ("Boeing made a net loss of 18,756 USD million.", (18756,)),  # Intel's
+    ("Ford lost 2,000 USD million, while Intel earned 18,756 USD million.", (2000, 18756)),
+])
+def test_a_possessive_names_the_company_and_a_loss_is_no_profit(text, numbers):
+    assert [w.numbers for w in unsupported(text, LOSSES, "q")] == [numbers]
+
+
+@pytest.mark.parametrize("text", [
+    "SAP's revenue was 41,560 USD million, BMW's 153,770 USD million.",
+    "McDonald's revenue was 26,885 USD million.", "McDonald's' revenue was 26,885 USD million.",
+    "Intel made a net loss of 18,756 USD million in 2024, while Ford earned 5,879 USD million.",
+    "Boeing lost 11.8 billion USD.", "Boeing verlor 11,8 Mrd. USD.", "Intel: −18,756 USD million.", "Intel: -$18,756 million.",
+    "The largest net losses: Intel 18,756 and Boeing 11,817 USD million.", "Der Nettoverlust von Intel lag bei 18.756 Mio. USD.",
+    "Siemens' revenue fell by 5.2 %.",
+])
+def test_a_loss_said_in_words_is_the_minus_the_data_holds(text):
+    assert unsupported(text, LOSSES, "q") == []

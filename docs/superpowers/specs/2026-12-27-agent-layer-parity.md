@@ -34,11 +34,14 @@ Read from Palantir's documentation (Agent Studio tools, announcements of Decembe
 3. **Figure check** (`arp/agent/answer_check.py`): a sentence whose number no read holds, or that gives one company
    the figure of another, is written again once, else left out. The person
    sees which numbers were left out. This covers answers written from reads. Calculations keep the check they had: numbers are flagged, not removed.
-   Years, numbers of the question and lengths of lists are not checked.
+   Years, numbers of the question and lengths of lists are not checked. A minus said in words ("a net loss of 18,756",
+   "fell by 5 %") counts as the minus the data holds. Limits: a sentence without a company name is checked for its numbers
+   only ("Its revenue was ..."), and one with several numbers beside fewer names does not say which number is whose.
 4. **Known questions** (`arp/agent/known_questions.py`): a question that consists of nothing but a stored figure, stored
    companies or a portfolio, a year and filler words is answered without a model. One unknown word, and the model gets it.
    The router with regular expressions that slice 2 of one-ask-loop deleted guessed from keywords inside any sentence;
-   this one has to account for every word. Switch: `ARP_AGENT_KNOWN_QUESTIONS=false`.
+   this one has to account for every word. One word counts as a company only when the company goes by it, or when it is
+   written as a name inside the question: "German revenue" and "low revenue" go to the model. Switch: `ARP_AGENT_KNOWN_QUESTIONS=false`.
 5. **Changes in the chat** (`arp/agent/proposals.py`): the model fills a form, the person sees it and sends it, a second
    person approves it in the Inbox (only the dev sign-in without a token approves its own). Nothing is written before that. The executor checks company, restriction and the
    replaced value again. The router model's output for such a turn is the only model call of that turn:
@@ -50,7 +53,8 @@ Read from Palantir's documentation (Agent Studio tools, announcements of Decembe
    stateless protocol revision 2026-07-28 and the older `initialize` handshake.
 
 7. **Votes** (`arp/agent/vote_answer.py`): a typed company name means the issuers it fits best, so "Apple" no longer
-   brings in Apple Hospitality REIT (this replaces "every issuer that holds the word" of ask-voting-answers). In our own
+   brings in Apple Hospitality REIT; a name that begins several registered companies ("Toyota") means every issuer that
+   starts with it (this replaces "every issuer that holds the word" of ask-voting-answers). In our own
    votes "governance" leaves out shareholder proposals on other matters, which the loader files under shareholder rights
    for want of a better category (`vote_labels.is_governance_proposal`), and says how many. The text is written from the
    counts, without a model, unless the model itself goes on after the read.
@@ -87,6 +91,11 @@ stand-ins every question goes to the router).
 | AC-35 | our votes at one company: "Report on Use of Artificial Intelligence", "Require Independent Board Chair" (both shareholder proposals) and "Ratify Ernst & Young LLP as Auditors" | `query_votes` with category "governance" | `total_items` 2 and `not_governance_count` 1 | unit |
 | AC-36 | the demo pack | "Wie wir abgestimmt haben bei Apple, meta, alphabet und Microsoft bzgl governance issues" | 103 of 170 items against management, one line per company, "Nicht mitgezählt: 39" | golden |
 | AC-37 | HOME DEPOT with share buybacks of 7,951 for the year to 2024-01-28 and 649 for the year to 2025-02-02 | the buybacks of 2024 | both figures, each with the end of its year | unit |
+| AC-38 | SAP with 41,560 and BMW with 153,770 | the model writes "SAP's revenue was 153,770" | the sentence is left out, as in AC-11 | unit |
+| AC-39 | Intel with a net income of -18,756, Ford with 5,879 | "Intel made a net loss of 18,756, while Ford earned 5,879" | shown; "Intel earned 18,756" is left out | unit |
+| AC-40 | a preferred source with a value for 2024, another source with one for 2025 | the figure without a year | the value of 2025 | unit |
+| AC-41 | "Siemens Energy and Siemens" both ask back | pick SIEMENS ENERGY N AG, then SIEMENS N AG | the question names both picked companies | unit |
+| AC-42 | issuers Toyota Motor, Toyota Tsusho (registered) and Toyota Industries (not registered) | `query_votes` with companies ["Toyota"] | all three in `matched_issuers` | unit |
 | AC-10 | the page of one company | the model asks `query_companies` without companies | every company is compared | unit |
 | AC-11 | reads with RWE 38.2 % and BASF 32.4 % | the model writes "BASF has 38.2 %", and again when asked once more | the sentence is missing; `narrative_unverified` is `[38.2]` | unit |
 | AC-22 | as AC-11 | the second answer is right | it is shown; `narrative_unverified` is `[]` | unit |
@@ -112,7 +121,8 @@ stand-ins every question goes to the router).
 Must not change: the hand-offs to documents, plan and code (AC-29) and `query_facts` (AC-30).
 
 Supersedes in `2026-12-22-one-ask-loop.md`: AC-4 (now AC-20) and AC-10 (an invented number now costs a second call and its sentence, AC-11).
-Supersedes in `ask-voting-answers`: AC-11, the part that "Apple" also matches Apple Hospitality REIT (now AC-34); Pineapple Corp stays out as before.
+Supersedes in `agent-turn-router`: AC-17 and AC-18, the prompt's list of routes (it now holds `act`).
+Supersedes in `ask-voting-answers`: AC-32 (a vote read now always carries a text, design point 7) and AC-11, the part that "Apple" also matches Apple Hospitality REIT (now AC-34); Pineapple Corp stays out as before.
 
 ## Changed existing tests
 
