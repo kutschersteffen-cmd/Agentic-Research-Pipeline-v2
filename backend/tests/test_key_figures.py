@@ -125,11 +125,12 @@ def test_a_figure_from_another_source_only_is_not_called_missing(store):
     assert (why.reason, why.figure) == ("other_source", "Net debt")
 
 
-def test_an_old_gap_is_no_reason_for_a_missing_growth(store):  # it is missing because 2024 was a loss
-    store(_facts(A, ALPHA), _facts(A, ALPHA | {"net_income": -50}, BEFORE), _facts(A, {"total_assets": 900}, 2023))
+@pytest.mark.parametrize(("before", "reason"), [({"net_income": -50}, "not_positive"), ({}, "missing")])
+def test_a_growth_without_a_start_says_so(store, before, reason):
+    store(_facts(A, ALPHA), _facts(A, ALPHA | before if before else {"total_assets": 900}, BEFORE), _facts(A, {"total_assets": 900}, 2023))
     assert _ask("net_margin")[0]["Nucor"] == 9
     out = query_companies(QueryCompaniesRequest(columns=[{"metric": "net_margin", "growth_years": 1}], company_ids=[A]), WHO)
-    assert out.rows == [] and out.why_no_value == {}
+    assert out.rows == [] and (out.why_no_value["Nucor"].reason, out.why_no_value["Nucor"].figure) == (reason, "Net margin 2024")
 
 
 @pytest.mark.parametrize(("figure", "change", "why"), [

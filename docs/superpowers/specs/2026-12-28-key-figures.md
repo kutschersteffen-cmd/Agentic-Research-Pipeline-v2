@@ -71,7 +71,7 @@ the tax rate is a fraction; outside 0 to 50 % the figure has no value.
     the start year, of a key figure over or under a stored figure also that one. A figure of an earlier year than the newest one shown carries its
     year: "Equity 2024".
   - `why_no_value`: {company name: {`reason`, `figure`}} for the companies listed in `companies_without_value`, unless the
-    key figure itself has a value and only the growth or ratio has none. `figure` is the name of the
+    key figure itself has a value and only the ratio has none; for a growth without a positive start `figure` is that start: "Net margin 2024". `figure` is the name of the
     missing figure or of the divisor: "Equity"; for an average that is too small "average Equity"; for invested capital "Equity + Total debt".
 - `POST /api/semantic/query/facts`: a key figure id gives one row per fiscal year.
 - `GET /api/semantic/metrics`: the 20 are listed with `source_kind` "formula" and their `formula`.
@@ -89,22 +89,26 @@ the tax rate is a fraction; outside 0 to 50 % the figure has no value.
 `arp db companies load-sec` also loads income before tax, interest expense, total debt and net debt. Rules, in `sec_debt.py` and
 `sec_tags.py`:
 
-- **Total debt** adds long-term debt and the short-term part once, by what the tags say they cover. Operating leases are not debt. In this order:
-  1. Long-term debt due after one year is tagged, and `DebtCurrent` too: the sum of both. But when the part due within one year and borrowings are
-     both tagged and `DebtCurrent` differs by more than 5 % from their sum and from the borrowings alone, there is no figure.
-  2. Long-term debt due after one year plus the part due within one year plus borrowings, whichever of the last two are tagged; used when the
-     part due within one year is tagged or no long-term debt with its current part is.
-  3. Long-term debt with its current part, plus borrowings.
-     No figure when `DebtCurrent` is above 5 % of it and neither the part due within one year, nor the borrowings, nor their sum is within 5 % of
-     `DebtCurrent`: the tag may leave out the part due (Tesla).
-  4. `DebtLongtermAndShorttermCombinedAmount`.
-  In rules 1 and 2: a `DebtCurrent` more than 5 % below the part due within one year is ignored when no borrowings are tagged (Dollar Tree). No figure when
-  - neither `DebtCurrent` nor the part due is tagged and the maturity table names more than 5 % of the total for the next twelve months (Caterpillar);
-  - long-term debt with its current part is tagged more than 5 % above long-term debt plus the part due (plus `DebtCurrent` where the part due is
-    not tagged) (Lyft);
-  - the part due and borrowings are tagged, and long-term debt plus the part due is more than 5 % above long-term debt with its current part: the part
-    due may hold the borrowings (Parker-Hannifin).
-  Only short-term debt tagged is no figure. Debt more than 1 % above all liabilities is no figure.
+- **Total debt** adds long-term debt and the short-term part once, by what the tags say they cover. Operating leases are not debt. Where a figure has
+  several tags the first that is not zero counts; for the part due within one year the larger one. "Part due" is that part, "whole" is long-term debt
+  with its current part. In this order:
+  1. Long-term debt due after one year is tagged, and `DebtCurrent` or the part due, or no whole is: that debt plus `DebtCurrent`, else plus the part due and
+     borrowings, whichever are tagged. The whole is ignored when it is more than 5 % below the debt due after one year (Arthur J. Gallagher).
+  2. The whole, plus borrowings.
+  3. `DebtLongtermAndShorttermCombinedAmount`.
+  Borrowings within 1 % of the part due are the same line tagged twice and count once (Intercontinental Exchange). A `DebtCurrent` more than 5 % below
+  the part due is ignored when no borrowings are tagged (Dollar Tree). There is **no figure** when
+  - the part due and borrowings are both tagged and `DebtCurrent` differs by more than 5 % from their sum and from the borrowings alone;
+  - in rule 1 neither `DebtCurrent` nor the part due is tagged and the maturity table names more than 5 % of the total for the next twelve months (Caterpillar);
+  - in rule 1 the whole is more than 5 % above the debt due after one year plus the part due (plus `DebtCurrent` where the part due is not tagged) (Lyft);
+  - in rule 1 the part due and borrowings are tagged, and the debt due after one year plus the part due is more than 5 % above the whole: the part due may
+    hold the borrowings (Parker-Hannifin);
+  - in rule 2 the part due, the next twelve months of the maturity table or `DebtCurrent` less borrowings is more than 5 % of the whole, unless every total the
+    notes give (the maturity table when all six lines are tagged, `DebtInstrumentCarryingAmount`) is within 5 % of the whole and nearer to it than to
+    the whole plus that part (Tesla, Adobe);
+  - `DebtLongtermAndShorttermCombinedAmount` is more than 5 % above the result, or the full maturity table more than 20 %;
+  - no short-term debt is tagged, and `NotesPayableCurrent` or `NotesPayable` is between 5 % and half of the result and not the part due (Consolidated Edison);
+  - only short-term debt is tagged, or the debt is more than 1 % above all liabilities.
 - **Net debt** is total debt less cash and short-term investments. It may be negative. When the filing holds securities and does not tag how
   many are short-term (NVIDIA), there is no figure.
 - **Interest expense**: a negative one is no figure. Below 0.2 % of total debt it is no figure (TSMC tags the interest on its leases only). IFRS
@@ -112,7 +116,7 @@ the tax rate is a fraction; outside 0 to 50 % the figure has no value.
 - Interest, income before tax and the two parts of depreciation never add a fiscal year: a year counts when another figure states it.
 - **Depreciation and amortization**: a filer that tags the two parts and no total gets their sum (Nucor).
 
-Where two tags stand for one figure, the first that is tagged counts (borrowings: `ShortTermBorrowings`, else `CommercialPaper`). us-gaap tags:
+Where two tags stand for one figure, the first that is tagged counts, for debt and short-term investments the first that is not zero. us-gaap tags:
 
 | Figure | Tags |
 |---|---|
@@ -121,7 +125,7 @@ Where two tags stand for one figure, the first that is tagged counts (borrowings
 | Long-term debt due after one year | `LongTermDebtNoncurrent`, `LongTermDebtAndCapitalLeaseObligations` |
 | … due within one year | `LongTermDebtCurrent`, `LongTermDebtAndCapitalLeaseObligationsCurrent` |
 | Long-term debt with its current part | `LongTermDebt`, `LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities` |
-| Maturities of the next twelve months | `LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths` (a check only) |
+| Checks only: maturity table; loans; notes | `LongTermDebtMaturitiesRepaymentsOfPrincipal` + `InNextTwelveMonths`, `InYearTwo`, `InYearThree`, `InYearFour`, `InYearFive`, `AfterYearFive`; `DebtInstrumentCarryingAmount`; `NotesPayableCurrent`, `NotesPayable` |
 | Short-term debt: borrowings; in total | `ShortTermBorrowings`, `CommercialPaper`; `DebtCurrent` |
 | All debt, used when no long-term debt is tagged | `DebtLongtermAndShorttermCombinedAmount` |
 | Short-term investments | `ShortTermInvestments`, `MarketableSecuritiesCurrent`, `AvailableForSaleSecuritiesDebtSecuritiesCurrent`, `DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent`, `OtherShortTermInvestments` |
@@ -137,8 +141,8 @@ ifrs-full tags: income before tax `ProfitLossBeforeTax`; interest expense `Inter
 depreciation change there.
 
 This replaces decision 4 of `sec-company-data` for net debt: the loaded net debt takes the place of the imported one, and where the tags
-give none, the imported one stays. A dry run over 4,140 filers gave a value for 2024 or later to 3,609 (income before tax), 2,571
-(interest expense), 2,495 (total debt) and 2,171 (net debt); it changes the imported net debt of 272 companies.
+give none, the imported one stays. A dry run over 4,140 filers gave a value for 2024 or later to 3,609 (income before tax), 2,572
+(interest expense), 2,403 (total debt) and 2,092 (net debt); it changes the imported net debt of 267 companies.
 
 The load of real data is not part of the merge. It has a dry run whose differences the owner sees and approves first.
 
@@ -187,11 +191,18 @@ in `companies_without_value`. Wherever a stored figure is asked, a second compan
 | AC-48 | `LongTermDebtNoncurrent` 24, `LongTermDebtCurrent` 10, `DebtCurrent` 0, `LongTermDebt` 34 | → Total debt | 34 | holdout |
 | AC-49 | `LongTermDebtNoncurrent` 307, `ShortTermBorrowings` 55, `LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths` 71 | → Total debt | no value | holdout |
 | AC-50 | `LongTermDebtNoncurrent` 57, `LongTermDebtCurrent` 4, `LongTermDebt` 100 | → Total debt | no value | holdout |
-| AC-51 | `LongTermDebtNoncurrent` 68, `LongTermDebtCurrent` 18, `CommercialPaper` 10, `DebtCurrent` 7, `LongTermDebt` 75 | → Total debt | no value | holdout |
+| AC-51 | `LongTermDebtNoncurrent` 68, `LongTermDebtCurrent` 18, `CommercialPaper` 10, `LongTermDebt` 75 | → Total debt | no value | holdout |
+| AC-56 | `LongTermDebtNoncurrent` 173, `LongTermDebtCurrent` 30, `ShortTermBorrowings` 30, `LongTermDebt` 203 | → Total debt | 203 | holdout |
+| AC-57 | `LongTermDebtNoncurrent` 127, `LongTermDebt` 2, `DebtCurrent` 4 | → Total debt | 131 | holdout |
+| AC-58 | `LongTermDebtNoncurrent` 38, `LongTermDebtCurrent` 0, `LongTermDebtAndCapitalLeaseObligationsCurrent` 12 | → Total debt | 50 | holdout |
+| AC-59 | `LongTermDebt` 41, `LongTermDebtCurrent` 15, `DebtCurrent` 15, `DebtInstrumentCarryingAmount` 56 | → Total debt | no value | holdout |
+| AC-60 | as AC-59 with `DebtInstrumentCarryingAmount` 41 | → Total debt | 41 | holdout |
+| AC-61 | `LongTermDebtNoncurrent` 80, `LongTermDebtCurrent` 10, `DebtLongtermAndShorttermCombinedAmount` 100 | → Total debt | no value | holdout |
+| AC-62 | `LongTermDebtNoncurrent` 80, `LongTermDebtCurrent` 10, `NotesPayable` 8 | → Total debt | no value | holdout |
 | AC-52 | the base company with interest expense 30 for 2024 and none for 2025, operating income 90 for 2024 | `columns` EBIT margin and interest cover | `inputs`: Operating income 150, Revenue 1,000, "Operating income 2024" 90, "Interest expense 2024" 30 | holdout |
 | AC-53 | as AC-13 | `net_margin` with `growth_years` 1 | `inputs`: Net income 90, Revenue 1,000, "Net income 2024" 50, "Revenue 2024" 1,000 | holdout |
 | AC-54 | the base company without cash and with an imported net debt of 100 for 2025 | → `leverage` | no value; reason "other_source", figure "Net debt" | holdout |
-| AC-55 | net income 90 for 2025 and -50 for 2024, revenue 1,000 each, total assets only for 2023 | `net_margin` with `growth_years` 1 | no value; `why_no_value` is {} | unit |
+| AC-55 | net income 90 for 2025 and -50 for 2024, revenue 1,000 each, total assets only for 2023 | `net_margin` with `growth_years` 1 | no value; reason "not_positive", figure "Net margin 2024" | unit |
 | AC-33 | `LongTermDebt` 90, `Liabilities` 80 | → Total debt | no value | holdout |
 | AC-18 | `LongTermDebt` 90, `CashAndCashEquivalentsAtCarryingValue` 40, `MarketableSecuritiesCurrent` 70 | → Net debt | -20 | holdout |
 | AC-19 | `LongTermDebt` 90, `CashAndCashEquivalentsAtCarryingValue` 40, `AssetsCurrent` 100, `AvailableForSaleSecuritiesDebtSecurities` 50; no imported net debt | → Net debt | no value | holdout |

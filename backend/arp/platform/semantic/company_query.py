@@ -434,15 +434,20 @@ def _inputs(req: QueryCompaniesRequest, cols: _Columns, worked_out: KeyFigureVal
 
 def _why_no_value(req: QueryCompaniesRequest, cols: _Columns, why_not: dict[tuple[str, str], dict[int, NoValue]], values: dict[tuple[str, str], _Series],
                   names: dict[str, str]) -> dict[str, NoValue]:
-    """The reason of the asked fiscal year, else of the newest one. A key figure that has a value for that year or a later one is not the reason."""
+    """The reason of the asked fiscal year, else of the newest one. A key figure that has a value for that year or a later one is not the reason,
+    but the value its growth starts from may be."""
     column, out = req.columns[req.sort_column], {}
     for cid, name in names.items():
-        for figure in (f for n in (column.metric, column.divided_by) if n for f in cols.sources[n]):
-            reasons = why_not.get((cid, figure)) or {}
+        for figure in (f for n in (column.metric, column.divided_by) if n for f in cols.sources[n] if f in BY_ID):
+            reasons, series = why_not.get((cid, figure)) or {}, values.get((cid, figure), {})
             year = req.fiscal_year or max(reasons, default=0)
-            newest_value = max((fiscal_year_of(p) for p in values.get((cid, figure), ()) if p), default=0)
+            newest_value = max((fiscal_year_of(p) for p in series if p), default=0)
             if year in reasons and (req.fiscal_year or newest_value < year):
                 out.setdefault(name, reasons[year])
+            elif column.growth_years and series:
+                start = (req.fiscal_year or newest_value) - column.growth_years
+                reason = "not_positive" if _of_year(series, start) else "missing"
+                out.setdefault(name, NoValue(reason=reason, figure=f"{cols.labels[column.metric]} {start}"))
     return out
 
 

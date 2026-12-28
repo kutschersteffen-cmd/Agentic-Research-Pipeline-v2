@@ -27,7 +27,12 @@ def _found(metric, balances, flows=()):
     ({"LongTermDebt": 90, "LongTermDebtNoncurrent": 80}, 90),  # the total holds the part due within a year
     ({"DebtLongtermAndShorttermCombinedAmount": 95}, 95),
     ({"LongTermDebtNoncurrent": 24, "LongTermDebtCurrent": 10, "DebtCurrent": 0, "LongTermDebt": 34}, 34),  # Dollar Tree
-    ({"LongTermDebt": 90, "LongTermDebtCurrent": 10, "DebtCurrent": 15, "ShortTermBorrowings": 5}, 95),
+    ({"LongTermDebt": 90, "LongTermDebtCurrent": 10, "ShortTermBorrowings": 5, "DebtInstrumentCarryingAmount": 91}, 95),  # the notes show it is in
+    ({"LongTermDebtNoncurrent": 173, "LongTermDebtCurrent": 30, "ShortTermBorrowings": 30, "LongTermDebt": 203}, 203),  # Intercontinental Exchange
+    ({"LongTermDebtNoncurrent": 127, "LongTermDebt": 2, "DebtCurrent": 4}, 131),  # Arthur J. Gallagher: one small loan
+    ({"LongTermDebtNoncurrent": 38, "LongTermDebtCurrent": 0, "LongTermDebtAndCapitalLeaseObligationsCurrent": 12}, 50),  # Domino's
+    ({"LongTermDebtNoncurrent": 80, "LongTermDebtCurrent": 10, "ShortTermBorrowings": 0, "CommercialPaper": 5}, 95),
+    ({"LongTermDebtNoncurrent": 80, "LongTermDebtCurrent": 10, "NotesPayable": 85}, 90),  # Lowe's: all its notes
     ({"LongTermDebtNoncurrent": 80, "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths": 4}, 80),
     ({"ShortTermBorrowings": 5}, None),  # how much is due later is not said
     ({}, None),
@@ -46,8 +51,14 @@ def test_short_term_debt_that_contradicts_its_parts_gives_no_total():
     ({"LongTermDebtNoncurrent": 307, "ShortTermBorrowings": 55, "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths": 71},
      "Only the notes say how much long-term debt is due within a year"),  # Caterpillar
     ({"LongTermDebtNoncurrent": 57, "LongTermDebtCurrent": 4, "LongTermDebt": 100}, "Long-term debt is more than the sum of its parts"),  # Lyft
-    ({"LongTermDebtNoncurrent": 68, "LongTermDebtCurrent": 18, "CommercialPaper": 10, "DebtCurrent": 7, "LongTermDebt": 75},
+    ({"LongTermDebtNoncurrent": 68, "LongTermDebtCurrent": 18, "CommercialPaper": 10, "LongTermDebt": 75},
      "The part due within a year may hold the borrowings"),  # Parker-Hannifin
+    ({"LongTermDebt": 41, "LongTermDebtCurrent": 15, "DebtCurrent": 15, "DebtInstrumentCarryingAmount": 56},
+     "Whether long-term debt holds the part due within a year is not said"),  # Adobe
+    ({"LongTermDebtNoncurrent": 80, "LongTermDebtCurrent": 10, "DebtLongtermAndShorttermCombinedAmount": 100}, "Another tag for all debt states more"),
+    ({"LongTermDebtNoncurrent": 80, "LongTermDebtCurrent": 10} | {f"LongTermDebtMaturitiesRepaymentsOfPrincipal{y}": 20 for y in
+      ("InNextTwelveMonths", "InYearTwo", "InYearThree", "InYearFour", "InYearFive", "AfterYearFive")}, "The maturity table adds up to more"),
+    ({"LongTermDebtNoncurrent": 80, "LongTermDebtCurrent": 10, "NotesPayable": 8}, "Notes payable may be further short-term debt"),  # Con Edison
 ])  # fmt: skip
 def test_debt_that_is_not_fully_said_gives_no_total(tags, note):
     assert total_debt("us-gaap", tags.get) == (None, (), note)
