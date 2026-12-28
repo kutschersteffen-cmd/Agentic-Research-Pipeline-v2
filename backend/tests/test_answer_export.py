@@ -427,3 +427,44 @@ def test_without_the_reporting_extra_word_keeps_the_table(client, report, monkey
     assert got.status_code == 200
     doc = Document(io.BytesIO(got.content))
     assert len(doc.inline_shapes) == 1 and any(t.rows[0].cells[0].text == "Unternehmen" for t in doc.tables)
+
+
+def _word(client, body) -> str:
+    doc = Document(io.BytesIO(_export(client, "docx", body).content))
+    return "\n".join([p.text for p in doc.paragraphs] + [c.text for t in doc.tables for row in t.rows for c in row.cells])
+
+
+PLAN = {"route": "plan", "checked": False, "narrative": "Two steps. Each one builds on the steps before.\n\nNobody has approved this plan yet.", "result": {"steps": [
+    {"step": 1, "task": "Find the documents", "settings": "Companies: RWE, E.ON. Document types: annual report", "state": "Planned"},
+    {"step": 2, "task": "Extract the values", "settings": "Schema: Emissions", "state": "Planned"}]}}
+
+
+def test_a_plan_is_written_in_the_language_of_its_question(client):  # spec agent-exports, AC-15
+    german = _word(client, {**PLAN, "question": "Wie hoch sind die Emissionen von RWE und E.ON?"})
+    for text in ("Zwei Schritte. Jeder baut auf den vorherigen auf.", "Diesen Plan hat noch niemand freigegeben.", "Schritte", "Aufgabe", "Einstellungen", "Stand",
+                 "Dokumente finden", "Werte extrahieren", "Unternehmen: RWE, E.ON. Dokumentarten: annual report", "Geplant"):
+        assert text in german
+    assert not any(word in german for word in ("Nobody", "Planned", "Extract", "Companies"))
+    english = _word(client, {**PLAN, "question": "Emissions of RWE and E.ON"})
+    assert "Nobody has approved this plan yet." in english and "Planned" in english and "Companies: RWE, E.ON." in english
+
+
+@pytest.mark.parametrize(("said", "german"), [
+    ("One step.", "Ein Schritt."), ("Approved by ada.", "Freigegeben von ada."), ("The plan was stopped.", "Der Plan wurde gestoppt."),
+    ("ARP changed the steps as you asked: “only RWE”. Please check them again.", "ARP hat die Schritte wie gewünscht geändert: „only RWE“. Bitte prüfe sie noch einmal."),
+    ("Approved. Step 1 of 3 is running. You can leave this page, the plan goes on.", "Freigegeben. Schritt 1 von 3 läuft."),
+    ("Step 2 of 3 waits for your review.", "Schritt 2 von 3 wartet auf deine Prüfung."), ("The plan is done. Each step links to its result.", "Der Plan ist fertig."),
+    ("The plan stopped at step 2. The finished steps are kept.", "Der Plan hat bei Schritt 2 angehalten. Die fertigen Schritte bleiben erhalten."),
+    ("A sentence of a person.", "A sentence of a person."),
+])
+def test_the_line_above_a_plan_in_german(said, german):
+    from arp.agent.answer_words import in_question_language
+
+    assert in_question_language({"question": "Wie hoch ist das Gewicht?", "checked": False, "narrative": said})["narrative"] == german
+
+
+def test_an_unaccepted_calculation_says_so_in_german(client):  # spec agent-exports, AC-15
+    note = "**Not accepted.** ARP wrote its own code for this result, and nobody has reviewed it."
+    text = _word(client, {"question": "Wie hoch ist das Gewicht?", "route": "code", "checked": False, "narrative": f"{note}\n\nEs sind 4,2 %.", "result": {"average": 4.2}})
+    assert "Nicht angenommen." in text and "Es sind 4,2 %." in text
+    assert "Not accepted" not in text and "Zahlen geprüft" not in text

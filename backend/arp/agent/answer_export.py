@@ -335,7 +335,7 @@ def footer_lines(payload: dict[str, Any], scan: DisclosureScanResult | None = No
         meta.append(f"{say('Capability')}: {payload['capability']}")
     if payload.get("reason"):
         meta.append(f"{say('Reason')}: {say(payload['reason'])}")
-    lines = [" · ".join(meta)]
+    lines = [" · ".join(meta)] if payload.get("route") != "run" else []  # a run's file names the run itself
     result = payload.get("result")
     if isinstance(result, dict):
         notes = []

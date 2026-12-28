@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { scanTurnDisclosure } from "../lib/disclosureGuard";
-import { companyTable, copyTurnToClipboard, downloadTurnFile, plainRows, tableColumns } from "../lib/turnExport";
+import { calculationFile, companyTable, copyTurnToClipboard, downloadTurnFile, isAccepted, plainRows, tableColumns } from "../lib/turnExport";
 import type { TurnFileFormat } from "../lib/turnExport";
 import type { AgentTurn, EarlierRead } from "../types";
 import { Icon } from "./Icon";
@@ -210,10 +210,15 @@ function ComplianceFootnote({ found }: { found: Row }) {
   );
 }
 
-function RowTable({ rows: raw, csvName }: { rows: Row[]; csvName: string }) {
+/** `calculation` is the id of the calculation that made the rows: until a person accepted it, the CSV says so in its name and in a column. */
+function RowTable({ rows: raw, csvName, calculation }: { rows: Row[]; csvName: string; calculation?: string | null }) {
   const rows = plainRows(raw);
   if (rows.length === 0) return <p className="muted">No rows.</p>;
   const columns = tableColumns(rows, COLUMNS_SHOWN);
+  async function saveCsv() {
+    if (!calculation || await isAccepted(calculation)) downloadCsv(columns, rows, csvName);
+    else downloadCsv([...columns, "accepted"], rows.map((r) => ({ ...r, accepted: "no" })), `not-accepted-${csvName}`);
+  }
   return (
     <>
       <div className="table-wrap">
@@ -228,7 +233,7 @@ function RowTable({ rows: raw, csvName }: { rows: Row[]; csvName: string }) {
       </div>
       <div className="ask-table-foot">
         {rows.length > ROWS_SHOWN ? <p className="muted">{`+${rows.length - ROWS_SHOWN} more`}</p> : <span />}
-        <button type="button" className="ask-csv-btn" onClick={() => downloadCsv(columns, rows, csvName)}><Icon name="Download" />
+        <button type="button" className="ask-csv-btn" onClick={() => void saveCsv()}><Icon name="Download" />
           Export CSV
         </button>
       </div>
@@ -238,10 +243,11 @@ function RowTable({ rows: raw, csvName }: { rows: Row[]; csvName: string }) {
 
 /** What a typed read returned (spec agent-panel D3): its `answer_text`, else its first list as a table, else its scalars.
  * A model-written `narrative` comes first; a `query_votes` read shows its scope and four fixed tiles (spec ask-voting-answers). */
-export function ReadResult({ result, csvName, turn, capability, quiet, written }: {
+export function ReadResult({ result, csvName, turn, capability, quiet, written, calculation }: {
   result: unknown; csvName: string; turn?: AgentTurn; capability?: string; quiet?: boolean;
   /** The caller shows the written answer itself, so the read's own `answer_text` is left out. */
   written?: boolean;
+  calculation?: string | null;
 }) {
   const whole = isRow(result) ? result : {};
   const found = companyTable(whole);
@@ -288,7 +294,7 @@ export function ReadResult({ result, csvName, turn, capability, quiet, written }
       {head}
       {!report && tiles}
       <Warnings found={whole} />
-      {!(votes && rows.length === 0) && (report ? <ReportVotes report={report} rows={rows} total={Number(found.total_matching)} naming={isRow(found.summary) && isRow(found.summary.reason)} /> : <RowTable rows={rows} csvName={csvName} />)}
+      {!(votes && rows.length === 0) && (report ? <ReportVotes report={report} rows={rows} total={Number(found.total_matching)} naming={isRow(found.summary) && isRow(found.summary.reason)} /> : <RowTable rows={rows} csvName={csvName} calculation={calculation} />)}
       <ComplianceFootnote found={found} />
     </>
   );
@@ -305,7 +311,7 @@ function CodeResult({ turn: t, exploration }: { turn: AgentTurn; exploration: Re
     return (
       <div className="ask-code-result">
         <p>Explored with code.</p>
-        {hasListResult && <RowTable rows={t.result as Row[]} csvName={csvName} />}
+        {hasListResult && <RowTable rows={t.result as Row[]} csvName={csvName} calculation={t.exploration_id} />}
         {exploration}
       </div>
     );
@@ -320,8 +326,8 @@ function CodeResult({ turn: t, exploration }: { turn: AgentTurn; exploration: Re
         )}
       </div>
       <RichText text={narrative} />
-      {hasListResult && <RowTable rows={t.result as Row[]} csvName={csvName} />}
-      {!hasListResult && hasObjResult && <ReadResult result={t.result} csvName={csvName} />}
+      {hasListResult && <RowTable rows={t.result as Row[]} csvName={csvName} calculation={t.exploration_id} />}
+      {!hasListResult && hasObjResult && <ReadResult result={t.result} csvName={csvName} calculation={t.exploration_id} />}
       {exploration}
     </div>
   );
@@ -391,9 +397,11 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
     || (isRowList(turn.result) && turn.result.length > 0);
   if (turn.status !== "done" || (turn.route !== "read" && turn.route !== "code") || !hasContent) return null;
 
+  const toShare = async () => (turn.exploration_id ? calculationFile(turn, await isAccepted(turn.exploration_id)) : turn);
+
   async function onCopy() {
     setExportErr(null);
-    await copyTurnToClipboard(turn);
+    await copyTurnToClipboard(await toShare());
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
@@ -402,7 +410,7 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
     setExportErr(null);
     setExporting(fmt);
     try {
-      await downloadTurnFile(turn, fmt);
+      await downloadTurnFile(await toShare(), fmt);
     } catch (e) {
       setExportErr(apiMessage(e));
     } finally {

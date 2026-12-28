@@ -2,11 +2,24 @@
  * - Rich HTML + Markdown clipboard copy (pastes cleanly into Outlook, Word, Teams)
  * - Word, PowerPoint, Excel and PDF downloads via POST /api/agent/turns/export/{fmt}
  * - CSV export for tabular results */
-import { API_BASE, fetchFile, saveBlob } from "../api/client";
+import { api, API_BASE, fetchFile, saveBlob } from "../api/client";
 import type { AgentTurn } from "../types";
+import { canAccept } from "./agent";
 import { scanTurnDisclosure } from "./disclosureGuard";
 
 type Row = Record<string, unknown>;
+/** `checked`: false where nobody checked the figures of the text against data, so that a file or a copy does not say so. */
+export type TurnFile = AgentTurn & { checked?: boolean };
+
+/** The result of a calculation as it may leave ARP: until a person accepted it, its first line says so and nothing calls it checked. */
+export const calculationFile = (turn: AgentTurn, accepted: boolean): TurnFile => (accepted ? turn : {
+  ...turn, checked: false,
+  narrative: ["**Not accepted.** ARP wrote its own code for this result, and nobody has reviewed it.", turn.narrative].filter(Boolean).join("\n\n"),
+});
+
+/** Whether a person accepted a calculation. When that cannot be read, it counts as not accepted. */
+export const isAccepted = (explorationId: string): Promise<boolean> => api.getExploration(explorationId).then((e) => !canAccept(e), () => false);
+
 const FORMAT_RE = /\s*\[Output format:\s*([^\]]+)\]\s*$/;
 const MAX_EXPORT_COLS = 8;
 
@@ -191,7 +204,7 @@ export function buildTurnMarkdown(turn: AgentTurn): string {
   return lines.join("\n").trim();
 }
 
-export function buildTurnHtmlDocument(turn: AgentTurn): string {
+export function buildTurnHtmlDocument(turn: TurnFile): string {
   const { text, format } = cleanQuestion(turn.question);
   const today = new Date().toISOString().slice(0, 10);
   const kpis = extractKpis(turn.result);
@@ -200,7 +213,7 @@ export function buildTurnHtmlDocument(turn: AgentTurn): string {
     || (isRow(turn.result) && typeof turn.result.answer_text === "string" ? turn.result.answer_text.trim() : "");
   const unverified = turn.narrative_unverified ?? [];
   const badges: string[] = [];
-  if (turn.narrative) badges.push(unverified.length === 0 ? "Numbers Verified" : `Check Figures: ${unverified.join(", ")}`);
+  if (turn.narrative && turn.checked !== false) badges.push(unverified.length === 0 ? "Numbers Verified" : `Check Figures: ${unverified.join(", ")}`);
   if (isRow(turn.result) && turn.result.audience === "external") badges.push("External-Safe");
 
   const kpiHtml = kpis.length
@@ -245,7 +258,7 @@ export function buildTurnHtmlDocument(turn: AgentTurn): string {
 }
 
 /** Copy rich HTML + Markdown fallback to clipboard so pasting into Outlook, Word, or Teams keeps full layout. */
-export async function copyTurnToClipboard(turn: AgentTurn): Promise<"rich" | "text"> {
+export async function copyTurnToClipboard(turn: TurnFile): Promise<"rich" | "text"> {
   const md = buildTurnMarkdown(turn);
   const html = buildTurnHtmlDocument(turn);
   if (typeof navigator !== "undefined" && navigator.clipboard && typeof ClipboardItem !== "undefined" && typeof navigator.clipboard.write === "function") {
@@ -266,9 +279,6 @@ export async function copyTurnToClipboard(turn: AgentTurn): Promise<"rich" | "te
   }
   return "text";
 }
-
-/** `checked`: false where nobody checked the figures of the text against data, so that the file does not say so. */
-export type TurnFile = AgentTurn & { checked?: boolean };
 
 /** Posts the turn to an export route and saves the file under `name` (the server's own file name is not used). */
 async function saveTurnFile(url: string, name: string, turn: TurnFile, records?: unknown[]): Promise<void> {
