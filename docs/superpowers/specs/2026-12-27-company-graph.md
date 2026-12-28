@@ -31,10 +31,14 @@ Code: `arp/domains/data_hub/company_graph/`. Not to be confused with the older `
   `load-gleif-subsidiaries` asks GLEIF. The newest list of a source counts; an entity both name is shown once. A list in an unknown form is
   reported, never half read.
 - People: `arp db graph load-insiders <quarter>_form345.zip`, SEC's quarterly data set of Forms 3, 4 and 5. Only two tables and nine
-  columns of it are read. Funds and firms that report as director are left out by their name.
+  columns of it are read. Funds and firms that report as director are left out by their name; the load prints those names, because a person
+  can be called Bank or Holding.
 - Current is who the newest filing names in a role, unless it says the person left or is more than a year older than the newest filing loaded.
 - `arp db graph forget-person <SEC number>` deletes the person, their roles and the copies in the change journal, and blocks the number.
-  Answers that Ask ARP saved earlier are not searched.
+  It does not reach answers that Ask ARP saved, the reads and audit trails behind them (written once, with checksums), exported files and
+  backups. The command says so; the data protection officer has to know it before people are loaded.
+- `scripts/demo_pack.py export` refuses a database that names people, in these tables, the change journal or a stored read or audit trail: a
+  package goes to a public repository.
 - Read: `query_company_graph` (`/api/semantic/query/company-graph`), also for the agent. Its `caveats` say what the sources leave out.
 
 ## Measured on 2026-12-27
@@ -63,4 +67,6 @@ Code: `arp/domains/data_hub/company_graph/`. Not to be confused with the older `
 | AC-8 | A data set with addresses, deals and remarks | none of them is in the database or in what the reader returns | holdout |
 | AC-9 | `forget-person`, then every load again | the person is in no table and not in the change journal | holdout |
 | AC-10 | Two companies are merged | one board, no duplicate roles | holdout |
+| AC-12 | A fund that reports as director | not stored; the load prints its name | unit |
+| AC-13 | A database that holds a person, a blocked number or a stored read of the graph | `demo_pack.py export` ends with 1, "FAIL people", no file | unit |
 | AC-11 | 20 random companies | at least 95 % of the directors named are right, and at least 95 % of the real ones are named | evaluator |

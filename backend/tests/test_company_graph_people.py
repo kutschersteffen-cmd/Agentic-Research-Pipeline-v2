@@ -191,6 +191,11 @@ def test_directors_and_officers_whatever_the_load_order(companies, tmp_path, ord
     assert {r["title"] for p in former for r in p["roles"] if r["role"] == "officer"} == {"President and CEO", "Chief Financial Officer", ""}
 
 
+def test_who_is_left_out_as_a_firm_is_printed(companies, tmp_path):  # AC-12
+    out = _load(_two_quarters(tmp_path)[0])
+    assert "left out as funds or firms (1): Sample Growth Fund II, L.P." in out
+
+
 def test_a_shared_director_and_one_silent_for_a_year(companies, tmp_path):  # AC-6, AC-7
     _load(_zip(tmp_path / "q.zip", [
         ("0-26-1", "02-FEB-2026", "30-JAN-2026", "0", "1", [("11", "Muster Erika", "Director", "")]),
@@ -213,7 +218,7 @@ def test_nothing_but_name_number_role_and_source_is_stored(companies, pg, tmp_pa
         stored = " ".join(str(row) for t in ("people", "person_roles") for row in s.execute(text(f"SELECT * FROM {t}")))
     assert "Muster Erika" in stored
     assert not [secret for secret in SECRETS if secret in stored]
-    assert not [f for f in read_insider_zip(path, {"0000000001"}) if any(secret in str(f) for secret in SECRETS)]
+    assert not [f for f in read_insider_zip(path, {"0000000001"}).people if any(secret in str(f) for secret in SECRETS)]
 
 
 def test_a_deleted_person_stays_away(companies, pg, tmp_path):  # AC-9
@@ -228,7 +233,7 @@ def test_a_deleted_person_stays_away(companies, pg, tmp_path):  # AC-9
         s.execute(text("UPDATE person_roles SET title = title"))
         assert s.scalar(text("SELECT count(*) FROM change_journal")) == 5
     result = CliRunner().invoke(db_app, ["graph", "forget-person", "11"])
-    assert result.stdout == "deleted and blocked\n"
+    assert result.stdout.startswith("deleted and blocked\n") and "audit trails" in result.stdout
     _load(files[1])
     _load(files[0])
     with transaction(pg) as s:

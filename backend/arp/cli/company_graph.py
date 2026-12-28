@@ -102,8 +102,11 @@ def load_insiders(files: list[Path] = typer.Argument(..., exists=True, dir_okay=
     for path in files:
         with transaction(require_dsn(get_settings())) as session:
             issuers = company_graph.issuers_by_cik(session)
-            people, roles = company_graph.store_roles(session, company_graph.read_insider_zip(path, issuers.keys()), issuers)
+            found = company_graph.read_insider_zip(path, issuers.keys())
+            people, roles = company_graph.store_roles(session, found.people, issuers)
         typer.echo(f"{path.name}: {people} people, {roles} roles")
+        if found.firms:
+            typer.echo(f"left out as funds or firms ({len(found.firms)}): {'; '.join(found.firms)}")
 
 
 @graph_app.command("forget-person")
@@ -117,3 +120,4 @@ def forget(sec_number: str) -> None:
     with transaction(require_dsn(get_settings())) as session:
         found = company_graph.forget_person(session, sec_number)
     typer.echo("deleted and blocked" if found else "not stored; blocked for later loads")
+    typer.echo("Not reached: answers Ask ARP saved, the reads and audit trails behind them, exported files and backups. They may still hold the name.")

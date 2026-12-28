@@ -54,8 +54,13 @@ def _roles(relationship: str, title: str) -> tuple[tuple[str, str], ...]:
     return tuple(roles)
 
 
-def read_insider_zip(path: Path, issuer_ciks: Collection[str]) -> list[Filing]:
-    """Every person who filed as director or officer of one of `issuer_ciks` (10 digits). Ten percent owners are left out."""
+class InsiderFilings(NamedTuple):
+    people: list[Filing]
+    firms: list[str]  # names left out as a fund or firm; a person called "Bank" is among them, so the load prints the names
+
+
+def read_insider_zip(path: Path, issuer_ciks: Collection[str]) -> InsiderFilings:
+    """Everybody who filed as director or officer of one of `issuer_ciks` (10 digits). Ten percent owners are left out."""
     with ZipFile(path) as archive:
         submissions = {
             s["ACCESSION_NUMBER"]: s
@@ -67,7 +72,8 @@ def read_insider_zip(path: Path, issuer_ciks: Collection[str]) -> list[Filing]:
                        ("ACCESSION_NUMBER", "RPTOWNERCIK", "RPTOWNERNAME", "RPTOWNER_RELATIONSHIP", "RPTOWNER_TITLE")):
             if o["ACCESSION_NUMBER"] in submissions:
                 owners.setdefault(o["ACCESSION_NUMBER"], []).append(o)
-    return [filing for accession, group in owners.items() for filing in _filings(submissions[accession], group)]
+    filings = [filing for accession, group in owners.items() for filing in _filings(submissions[accession], group)]
+    return InsiderFilings([f for f in filings if not _FIRM.search(f.name)], sorted({f.name for f in filings if _FIRM.search(f.name)}))
 
 
 def _filings(submission: dict[str, str], owners: list[dict[str, str]]) -> Iterator[Filing]:
@@ -78,5 +84,5 @@ def _filings(submission: dict[str, str], owners: list[dict[str, str]]) -> Iterat
     url = f"https://www.sec.gov/Archives/edgar/data/{int(issuer)}/{accession.replace('-', '')}/{accession}-index.htm"
     for o in owners:
         roles = _roles(o["RPTOWNER_RELATIONSHIP"], o["RPTOWNER_TITLE"])
-        if roles and not _FIRM.search(o["RPTOWNERNAME"]):
+        if roles:
             yield Filing(o["RPTOWNERCIK"].zfill(10), o["RPTOWNERNAME"], issuer, roles, on, left, url)

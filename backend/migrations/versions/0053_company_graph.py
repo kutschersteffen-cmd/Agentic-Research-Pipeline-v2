@@ -1,7 +1,7 @@
 """Company graph: subsidiaries of registry companies, and the directors and officers their SEC filings name.
 
 Four new tables (spec company-graph): `group_entities`, `people`, `person_roles` and `blocked_people`. No existing table changes.
-Idempotent. Imports nothing from `arp`. The downgrade drops the four tables.
+Idempotent. Imports nothing from `arp`. The downgrade drops the four tables and their rows in the change journal, which name people.
 
 Revision ID: 0053_company_graph
 Revises: 0052_table_changes
@@ -78,5 +78,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute(sa.text("DELETE FROM change_journal WHERE table_name IN ('group_entities', 'people', 'person_roles', 'blocked_people')"))
     for table in ("person_roles", "people", "blocked_people", "group_entities"):
         op.drop_table(table, if_exists=True)

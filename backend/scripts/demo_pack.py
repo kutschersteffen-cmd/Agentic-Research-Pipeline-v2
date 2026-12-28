@@ -49,6 +49,11 @@ SIMULATED_DATASET = Path(__file__).resolve().parents[2] / "data" / "simulated" /
 OBSERVATION_FILES = ("datapoints", "observations_latest.json")
 # Tables the checks count; a demo needs rows in each
 COUNTS = ("companies", "runs", "run_results", "review_items", "review_decisions", "documents")
+# Rows that name directors and officers of the company graph. A package goes to a public repository, so it may hold none of them
+# (spec company-graph); an answer or read of Ask ARP that used the graph names them too.
+PEOPLE = """select (select count(*) from people) + (select count(*) from blocked_people)
+    + (select count(*) from change_journal where table_name in ('people', 'person_roles', 'blocked_people'))
+    + (select count(*) from app_documents where namespace in ('sandbox_reads', 'agent_audit') and payload::text ~ 'query_company_graph|sec_number')"""
 INTERRUPTED = "Interrupted: still running when the demo pack was exported."
 
 
@@ -91,6 +96,9 @@ def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
     dsn = settings.postgres_dsn
     if pyodide is not None and not pyodide.is_file():
         print(f"FAIL pyodide: {pyodide} is not a file")
+        return 1
+    if (rows := _psql(dsn, PEOPLE)) != "0":
+        print(f"FAIL people: {rows} rows name people from SEC filings. A package is public: prepare it in a database without `arp db graph load-insiders`")
         return 1
 
     with tempfile.TemporaryDirectory() as tmp:

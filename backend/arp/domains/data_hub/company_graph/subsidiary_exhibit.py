@@ -48,9 +48,9 @@ def _lines(cell: Tag) -> list[str]:
 
 
 def _pair(name: str, place: str) -> Row | None:
-    if _HEADING.search(place) or _HEADING.search(name) and not place or not _PLACE.match(place) or len(name) < 2:
-        return None
-    return (name, place) if _LETTER.search(name) else None
+    is_place = _PLACE.match(place) and not _HEADING.search(place)
+    is_name = len(name) >= 2 and _LETTER.search(name)
+    return (name, place) if is_place and is_name else None
 
 
 def _split(line: str) -> Row | None:
