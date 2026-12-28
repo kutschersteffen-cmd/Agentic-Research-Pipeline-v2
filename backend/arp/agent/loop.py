@@ -11,7 +11,7 @@ import re
 import time
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
@@ -206,7 +206,7 @@ async def _read(call: ReadCall, routing: TurnRouting, ask: Ask) -> tuple[dict[st
         result = result | {"report": report}
     seconds = round(time.monotonic() - started, 1)
     ask.log.append({"kind": "read", "at": at.isoformat(timespec="seconds"), "capability": call.capability, "asked": call.args or {}, "used": outcome.get("args") or {}, "result": result,
-                    "error": outcome.get("error"), "seconds": seconds, "reason": routing.reason, "workings": [working.as_document(w) for w in workings]})
+                    "error": outcome.get("error"), "seconds": seconds, "reason": routing.reason, "workings": [asdict(w) for w in workings]})
     return outcome, {"capability": call.capability, "args": call.args or {}, "result": result, "seconds": seconds}
 
 

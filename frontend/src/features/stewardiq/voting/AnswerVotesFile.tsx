@@ -30,6 +30,10 @@ function germanTable({ subtitle, columns, rows }: Table): Table {
   return { subtitle: germanText(subtitle), columns: kept.map((i) => columns[i]), rows: rows.map((row) => kept.map((i) => cell(row[i]))) };
 }
 
+const SOURCE = {
+  en: "The data of the Proxy Desk when this file was made. It is not part of the audit trail of the answer.",
+  de: "Daten des Proxy Desk zum Zeitpunkt dieser Datei. Sie gehören nicht zum Audit Trail der Antwort.",
+};
 const LINES_ONLY = { ...FIRST_LOOK, as: "lines" as const }; // the reasons stand in the table
 
 function Drawn({ data: { votes, names, records }, language, format, onDrawn, onFailed }: Props & { data: Records }) {
@@ -45,7 +49,7 @@ function Drawn({ data: { votes, names, records }, language, format, onDrawn, onF
     }));
   });
   const done = (sheets: Sheet[]) => onDrawn(records.map(({ company, selected }, i) => ({
-    company: company.name, lead: say(leadOf(votes, selected, company, undefined)),
+    company: company.name, lead: `${say(leadOf(votes, selected, company, undefined))} ${SOURCE[language]}`,
     sheets: sheets.slice(i * widgets.length, (i + 1) * widgets.length).map(({ title, subtitle, columns, rows, png }, j) => ({ title, png, wide: widgets[j].size > 3, ...(inGermanWords ? germanTable({ subtitle, columns, rows }) : { subtitle, columns, rows }) })),
   })));
   return <InFileContext.Provider value={true}><FileStage parts={parts} palette="App" format={format} words={inGermanWords ? inGerman : undefined} onDrawn={done} onFailed={onFailed} /></InFileContext.Provider>;

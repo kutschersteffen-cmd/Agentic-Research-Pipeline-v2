@@ -5,6 +5,7 @@ signs the call in, so this router is mounted without the app's `authorize` depen
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -58,5 +59,5 @@ async def call_tool(capability_id: str, request: Request) -> Any:
         raise HTTPException(exc.status, exc.message) from None
     except Exception as exc:  # noqa: BLE001 - the code sees why its call failed, never a stack trace
         raise HTTPException(502, f"{capability_id} failed: {type(exc).__name__}") from exc
-    await run_in_threadpool(sandbox.record_result, call_id, result, [working.as_document(w) for w in workings])
+    await run_in_threadpool(sandbox.record_result, call_id, result, [asdict(w) for w in workings])
     return JSONResponse(result)

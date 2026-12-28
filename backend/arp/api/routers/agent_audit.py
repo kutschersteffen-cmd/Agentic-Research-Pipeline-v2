@@ -8,8 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from arp.agent import audit_files, audit_records, audit_repeat, audit_trail
-from arp.agent.audit_trail import AuditStep, AuditTrail, Entry
+from arp.agent import audit_chain, audit_files, audit_records, audit_repeat, audit_trail
+from arp.agent.audit_model import AuditStep, AuditTrail, Entry
 from arp.agent.audit_words import Words
 from arp.agent.explorations import ExplorationStore
 from arp.agent.router import TurnStore
@@ -24,7 +24,8 @@ router = APIRouter(prefix="/api/agent", tags=["agent"])
 
 class AuditView(BaseModel):
     trail: AuditTrail
-    unchanged: bool | None  # its checksum still fits; None: this trail is built from the turn and was not stored
+    unchanged: bool | None  # as it was stored, by its checksum, its own values and the trail after it; None: built from the turn, not stored
+    missing: bool = False  # not stored although ARP stored trails at that time: taken out, or storing it failed
     later: list[Entry] = []  # what people decided about the answer since
 
 
@@ -54,10 +55,11 @@ def _view(turn_id: str, turns: TurnStore, principal: Principal) -> AuditView:
     if (work := turn.get("assignment")) and work["decided_at"]:
         label = say("Approved by", "Freigegeben von") if work["state"] == "approved" else say("Sent back by", "Zurückgegeben von")
         later.append(Entry(label=label, value=", ".join(filter(None, (work["decided_by"], work["decided_at"], work["decision_note"])))))
-    if (trail := audit_trail.stored(turns.dsn, turn_id)) is not None:
-        return AuditView(trail=trail, unchanged=trail.checksum == audit_trail.checksum(trail), later=later)
+    if (kept := audit_chain.stored(turns.dsn, turn_id)) is not None:
+        return AuditView(trail=kept[0], unchanged=kept[1], later=later)
     runs = audit_trail.code_turns(exploration, turns.dsn) if exploration else None
-    return AuditView(trail=audit_trail.from_turn(turn, runs, _records(turn, turns, principal, say)), unchanged=None, later=later)
+    trail = audit_trail.from_turn(turn, runs, _records(turn, turns, principal, say))
+    return AuditView(trail=trail, unchanged=None, missing=not trail.complete and audit_chain.should_be_there(turns.dsn, turn["created_at"]), later=later)
 
 
 @router.get("/turns/{turn_id}/audit", response_model=AuditView)
@@ -69,7 +71,8 @@ def get_audit_trail(turn_id: str, turns: TurnStore = Depends(turn_store), princi
 def download_audit_trail(fmt: Literal["xlsx", "docx", "pdf", "md", "txt", "json"], turn_id: str, turns: TurnStore = Depends(turn_store),
                          principal: Principal = Depends(current_user)) -> Response:
     make, media = audit_files.MAKE[fmt]
-    return Response(make(_view(turn_id, turns, principal).trail), media_type=media, headers={"Content-Disposition": f'attachment; filename="arp-audit-trail.{fmt}"'})
+    view = _view(turn_id, turns, principal)
+    return Response(make(view.trail, audit_files.remark(view.trail, changed=view.unchanged is False, missing=view.missing)), media_type=media, headers={"Content-Disposition": f'attachment; filename="arp-audit-trail.{fmt}"'})
 
 
 @router.post("/turns/{turn_id}/audit/repeat", response_model=audit_repeat.RepeatedTrail)

@@ -288,7 +288,7 @@ export function ReadResult({ result, csvName, turn, capability, quiet, written }
       {head}
       {!report && tiles}
       <Warnings found={whole} />
-      {!(votes && rows.length === 0) && (report ? <ReportVotes report={report} rows={rows} total={Number(found.total_matching)} /> : <RowTable rows={rows} csvName={csvName} />)}
+      {!(votes && rows.length === 0) && (report ? <ReportVotes report={report} rows={rows} total={Number(found.total_matching)} naming={isRow(found.summary) && isRow(found.summary.reason)} /> : <RowTable rows={rows} csvName={csvName} />)}
       <ComplianceFootnote found={found} />
     </>
   );

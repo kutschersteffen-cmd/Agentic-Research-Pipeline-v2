@@ -2,12 +2,14 @@
 The stored trail stays as it is; nothing here is stored."""
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import BaseModel
 
-from arp.agent.audit_trail import AuditStep, AuditTrail, read_step
+from arp.agent.audit_model import AuditStep, AuditTrail
+from arp.agent.audit_trail import read_step
 from arp.agent.audit_words import Words
 from arp.agent.router import TurnRouting, run_read
 from arp.core.auth import Principal
@@ -51,7 +53,7 @@ def _again(n: int, step: AuditStep, say: Words, who: Principal) -> StepAgain:
     result = outcome.get("result")
     now = AuditStep.model_validate(shown_json(read_step(
         {"capability": call.capability, "asked": call.args, "used": {}, "result": result.model_dump(mode="json") if isinstance(result, BaseModel) else result, "error": outcome.get("error"), "seconds": None,
-         "workings": [working.as_document(w) for w in workings]}, say).model_dump(mode="json")))
+         "workings": [asdict(w) for w in workings]}, say).model_dump(mode="json")))
     before, after = _figures(step), _figures(now)
     changed = [FigureAgain(label=key[1], then=before.get(key), now=after.get(key)) for key in dict.fromkeys([*before, *after]) if before.get(key) != after.get(key)]
     return StepAgain(step=n, title=step.title, same=not changed and not outcome.get("error") and _values(step) == _values(now), changed=changed,

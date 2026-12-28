@@ -24,6 +24,7 @@ export function AnswerVotes({ companies }: { companies: string[] }) {
   if (!record) return null;
   return (
     <section className="va va-record" aria-label="Voting record by company">
+      <p className="wg-note">Today’s data from the Proxy Desk. It is not part of the audit trail of this answer.</p>
       {data.records.length > 1 && (
         <div className="seg va-pages" role="group" aria-label="Company">
           {data.records.map((r, i) => <button key={r.company.key} type="button" aria-pressed={i === picked} onClick={() => setPicked(i)}>{r.company.name}</button>)}

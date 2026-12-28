@@ -17419,42 +17419,6 @@ export interface components {
              */
             state: "to_approve" | "approved" | "sent_back";
         };
-        /** FigureAgain */
-        FigureAgain: {
-            /** Label */
-            label: string;
-            /** Now */
-            now: number | null;
-            /** Then */
-            then: number | null;
-        };
-        /** RepeatedTrail */
-        RepeatedTrail: {
-            /** At */
-            at: string;
-            /** Steps */
-            steps: components["schemas"]["StepAgain"][];
-        };
-        /** StepAgain */
-        StepAgain: {
-            /**
-             * Changed
-             * @default []
-             */
-            changed: components["schemas"]["FigureAgain"][];
-            /** Error */
-            error?: string | null;
-            /** Rows Now */
-            rows_now: number;
-            /** Rows Then */
-            rows_then: number;
-            /** Same */
-            same: boolean;
-            /** Step */
-            step: number;
-            /** Title */
-            title: string;
-        };
         /**
          * AuditFigure
          * @description A figure of a step with how it is calculated again: over the rows where column `where_column` holds `where_value`, the
@@ -17502,7 +17466,10 @@ export interface components {
         AuditFormula: {
             /** A */
             a: number;
-            /** Agrees */
+            /**
+             * Agrees
+             * @default true
+             */
             agrees: boolean;
             /** B */
             b: number;
@@ -17543,7 +17510,7 @@ export interface components {
              * Inputs
              * @default []
              */
-            inputs: components["schemas"]["arp__agent__audit_trail__Entry"][];
+            inputs: components["schemas"]["arp__agent__audit_model__Entry"][];
             /**
              * Notes
              * @default []
@@ -17630,7 +17597,7 @@ export interface components {
              * Versions
              * @default []
              */
-            versions: components["schemas"]["arp__agent__audit_trail__Entry"][];
+            versions: components["schemas"]["arp__agent__audit_model__Entry"][];
         };
         /**
          * ReadAgain
@@ -17645,11 +17612,47 @@ export interface components {
             capability: string;
         };
         /** Entry */
-        arp__agent__audit_trail__Entry: {
+        arp__agent__audit_model__Entry: {
             /** Label */
             label: string;
             /** Value */
             value: string;
+        };
+        /** FigureAgain */
+        FigureAgain: {
+            /** Label */
+            label: string;
+            /** Now */
+            now: number | null;
+            /** Then */
+            then: number | null;
+        };
+        /** RepeatedTrail */
+        RepeatedTrail: {
+            /** At */
+            at: string;
+            /** Steps */
+            steps: components["schemas"]["StepAgain"][];
+        };
+        /** StepAgain */
+        StepAgain: {
+            /**
+             * Changed
+             * @default []
+             */
+            changed: components["schemas"]["FigureAgain"][];
+            /** Error */
+            error?: string | null;
+            /** Rows Now */
+            rows_now: number;
+            /** Rows Then */
+            rows_then: number;
+            /** Same */
+            same: boolean;
+            /** Step */
+            step: number;
+            /** Title */
+            title: string;
         };
         /** PresentationIn */
         PresentationIn: {
@@ -18511,7 +18514,12 @@ export interface components {
              * Later
              * @default []
              */
-            later: components["schemas"]["arp__agent__audit_trail__Entry"][];
+            later: components["schemas"]["arp__agent__audit_model__Entry"][];
+            /**
+             * Missing
+             * @default false
+             */
+            missing: boolean;
             trail: components["schemas"]["AuditTrail"];
             /** Unchanged */
             unchanged: boolean | null;

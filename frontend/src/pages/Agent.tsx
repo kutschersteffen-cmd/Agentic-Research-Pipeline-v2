@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { AgentBoard } from "../components/AgentBoard";
@@ -309,7 +310,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     : threadTitle(cleanQuestion(chat.turns[0]?.question ?? chat.asking ?? chat.error?.question ?? making?.brief ?? "").text) || (chatId !== null ? "Chat" : "New chat");
 
   const conversation = opened ? <SourceView key={opened.key} source={opened} onBack={() => setOpened(null)} />
-    : audited ? <AuditTrailView key={audited} turn={audited} onBack={() => setAudited(null)} />
+    : audited ? <AuditTrailView key={audited} turn={audited} onBack={() => { flushSync(() => setAudited(null)); window.document.getElementById(`audit-${audited}`)?.focus({ preventScroll: true }); }} />
     : loadError ? <p className="error-text" role="alert">{askErrorText(loadError)}</p>
     : document === "rfp" ? <RfpAnswers projectId={rfp} refine={refine} onQuestion={setQuestion} focusQuestion={Number(query.get("question")) || null} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
     : document === "reports" ? <StandardReports onSelection={setPageSel} />

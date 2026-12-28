@@ -9,12 +9,12 @@ from arp.agent.vote_summary import language
 
 PROPOSALS_IN_TEXT = 4
 REASONS_SHOWN = 15
-_SUBJECTS = {  # as `vote_labels.vote_subject` names them, in the order of the text
+SUBJECTS = {  # as `vote_labels.vote_subject` names them, in the order of the text
     "elections": ("Wahl der Direktoren", "director elections"), "pay": ("Vergütung", "pay"), "auditor": ("Abschlussprüfer", "auditor"),
     "capital": ("Kapital", "capital"), "shareholder_proposals": ("Aktionärsanträge", "shareholder proposals"), "other": ("Sonstiges", "other"),
 }  # fmt: skip
 
-_CATEGORIES = {"governance": ("Governance", "Governance"), "say-on-pay": _SUBJECTS["pay"], "director elections": ("der Wahl der Direktoren", "director elections")}
+_CATEGORIES = {"governance": ("Governance", "Governance"), "say-on-pay": SUBJECTS["pay"], "director elections": ("der Wahl der Direktoren", "director elections")}
 
 
 def _pct(value: float, german: bool) -> str:
@@ -70,7 +70,7 @@ def _reason(summary: dict[str, Any], german: bool) -> list[str]:
     """An executive summary of one reason: how often it was given, by company, for whom, our rule and the years."""
     given, side = summary["reason"], 0 if german else 1
     reason, of = REASONS[given["reason"]][side], "von" if german else "of"
-    about = ", ".join(_SUBJECTS[s][side] for s in _SUBJECTS if s in given["subjects"])
+    about = ", ".join(SUBJECTS[s][side] for s in SUBJECTS if s in given["subjects"])
     unsaid = given["without_published_reason"]
     if german:
         said = f"**{given['items']} von {given['with_published_reason']} begründeten Stimmen gegen das Management nennen {reason} als Grund** (Thema: {about})."
@@ -196,7 +196,7 @@ def _companies(summary: dict[str, Any], german: bool) -> list[str]:
     for company, found in subjects.items():
         against, items = (sum(r[key] for r in found.values()) for key in ("against_management", "items"))
         parts = [f"{names[0 if german else 1]} {found[s]['against_management']} {of} {found[s]['items']}"
-                 for s, names in _SUBJECTS.items() if s in found]
+                 for s, names in SUBJECTS.items() if s in found]
         lines.append(f"- **{company}**: {against} {of} {items} {'gegen das Management' if german else 'against management'} ({', '.join(parts)})")
     return lines
 

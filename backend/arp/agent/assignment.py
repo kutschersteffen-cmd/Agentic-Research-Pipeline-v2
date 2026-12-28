@@ -6,7 +6,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 from typing import Any, Literal
 
@@ -138,7 +138,7 @@ class _Work:
         result = found.model_dump(mode="json") if isinstance(found, BaseModel) else found
         seconds = round(time.monotonic() - started, 1)
         self.log.append({"kind": "read", "capability": capability, "asked": args, "used": outcome.get("args") or {}, "result": result,
-                         "error": outcome.get("error"), "seconds": seconds, "workings": [working.as_document(w) for w in workings]})
+                         "error": outcome.get("error"), "seconds": seconds, "workings": [asdict(w) for w in workings]})
         if outcome["status"] != "done":
             return None
         if keep:

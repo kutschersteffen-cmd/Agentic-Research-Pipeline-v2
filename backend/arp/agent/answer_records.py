@@ -134,7 +134,10 @@ def _value(value: Any) -> tuple[Any, str]:
 
 def add_to_workbook(payload: dict[str, Any], add_sheet) -> None:
     """One sheet per chart: every row, with the chart to the right."""
-    for record in records_of(payload):
+    records = records_of(payload)
+    if records:
+        add_sheet("Proxy Desk", ["Proxy Desk", ""], [[r.company, r.lead] for r in records])
+    for record in records:
         for sheet in record.sheets:
             short = record.company.split(" ")[0]
             ws = add_sheet(f"{short}, {sheet.title}", sheet.columns, sheet.rows)

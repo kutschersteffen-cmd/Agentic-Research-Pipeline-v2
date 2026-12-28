@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from arp.agent.vote_answer import REASONS as ASKED_REASONS
+from arp.agent.vote_answer import SUBJECTS
 from arp.agent.vote_reason_names import NAMES as REASONS
 
 Pair = tuple[str, str]  # English, German
@@ -57,6 +58,9 @@ LABELS: dict[str, Pair] = {
     "with_published_reason": ("With a reason", "Davon begründet"), "names_reason": ("Names the reason", "Nennt den Grund"),
     "without_reason": ("No reason stored", "Kein Grund gespeichert"), "without_published_reason": ("No reason stored", "Kein Grund gespeichert"),
     "no_reason": ("No reason stored", "Kein Grund gespeichert"), "no_section": ("Reason names none of our rules", "Grund nennt keine unserer Regeln"),
+    "against_share": ("Share against management, %", "Anteil gegen das Management, %"), "meetings": ("Meetings", "Hauptversammlungen"),
+    "first_of_meeting": ("First vote of its meeting", "Erste Stimme der Versammlung"), "group_subject": ("Company and subject", "Unternehmen und Thema"),
+    "part_board": ("Board", "Board"), "part_committees": ("Committees", "Ausschüsse"), "part_chair_and_ceo": ("Combined chair and CEO", "Chair und CEO in einer Person"),
     "counted_vote": ("Counts as a vote", "Zählt als Stimme"), "section": ("Section of our guidelines", "Abschnitt unserer Richtlinien"), "guideline": ("Reason", "Grund"),
     "only_reason": ("Only reason", "Einziger Grund"), "group_guideline": ("Company and reason", "Unternehmen und Grund"),
     "votes": ("Votes", "Stimmen"), "rationale": ("Rationale", "Begründung"), "item_id": ("Record id", "Kennung"), "earlier value": ("Earlier value", "Früherer Wert"),
@@ -117,10 +121,20 @@ class Words:
     def figure(self, label: str) -> str:
         """The label of a figure, on its own or after a company, a year or a reason."""
         about, _, what = label.rpartition(": ")
-        return f"{self.pair(REASONS[about]) if about in REASONS else about}: {self.label(what)}" if about else self.label(what)
+        return f"{self.pair(REASONS[about]) if about in REASONS else self._subject(about)}: {self.label(what)}" if about else self.label(what)
+
+    def _subject(self, text: str) -> str:
+        """A subject of votes, alone or after a company, else the text as it is."""
+        company, _, subject = text.rpartition(": ")
+        if subject not in SUBJECTS:
+            return text
+        said = SUBJECTS[subject][not self.german]  # German first there
+        return f"{company}: {said[0].upper()}{said[1:]}" if company else said[0].upper() + said[1:]
 
     def value(self, column: str, value: Any) -> Any:
         """A cell; the reasons of a vote are stored as sections of our guidelines, alone or after a company."""
+        if column in ("subject", "group_subject"):
+            return self._subject(str(value))
         if column not in ("guideline", "group_guideline"):
             return value
         company, _, section = str(value).rpartition(": ")

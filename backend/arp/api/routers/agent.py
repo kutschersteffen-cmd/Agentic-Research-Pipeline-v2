@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from arp import ask
-from arp.agent import audit_trail, known_questions, loop, proposals, quant_loop, turn_run
+from arp.agent import audit_chain, known_questions, loop, proposals, quant_loop, turn_run
 from arp.agent.answer_records import MOST_COMPANIES, CompanyRecord
 from arp.agent.assignment import Assignment
 from arp.agent.assignment import resolve as resolve_assignment
@@ -581,7 +581,7 @@ def _store_answered(turns: TurnStore, turn: dict, steps: list[dict[str, Any]], r
     """Stores the turn and, for a read, its audit trail; the other routes keep records of their own (`audit_records`)."""
     turns.add(turn, principal.user_id, context)
     if turn["route"] == "read":
-        audit_trail.keep(turns.dsn, turn, steps, user_id=principal.user_id, context=context, trust_floor=req.trust_floor, model=settings.agent_router_model,
+        audit_chain.keep(turns.dsn, turn, steps, user_id=principal.user_id, context=context, trust_floor=req.trust_floor, model=settings.agent_router_model,
                          asked_at=steps[0]["at"], instructions=system_prompt(req.context.document is not None, _turn_skill(req)))
 
 
