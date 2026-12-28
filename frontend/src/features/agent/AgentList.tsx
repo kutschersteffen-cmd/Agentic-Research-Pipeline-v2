@@ -1,5 +1,5 @@
 import { LineIcon } from "../../components/LineIcon";
-import { Icon, PageIcon } from "../../components/Icon";
+import { Icon, PaneIcon } from "../../components/Icon";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { usePresentations } from "../../components/PresentThread";
@@ -39,7 +39,7 @@ export function AgentList({ hash, search, chat, onPick }: { hash: string; search
   // An RFP's changes stand on its own page.
   const hrefOf = (r: (typeof rows)[number]) => (r.kind === "refine" && r.id.startsWith("rfp/") ? `#/agent?mode=rfp&project=${r.id.slice(4)}` : agentHref({ kind: r.kind, id: r.id }));
   const failed = [inbox, rfps, chats, plans, asks, explorations].some((q) => q.isError) || refines.error || presentations.error;
-  const link = (href: string, text: string, on: boolean) => <li><a href={href} aria-current={on ? "page" : undefined}><PageIcon page={text} /><span>{text}</span></a></li>;
+  const link = (href: string, text: string, on: boolean) => <li><a href={href} aria-current={on ? "page" : undefined}><PaneIcon page={text} /><span>{text}</span></a></li>;
 
   return (
     <aside className="wb-list ag-list" aria-label="Agent ARP" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
