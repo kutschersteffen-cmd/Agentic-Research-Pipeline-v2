@@ -12216,6 +12216,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/semantic/query/valuation-figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Figures To Value A Company
+         * @description The `figures` of value_company for one company and fiscal year, worked out from its stored figures. What is not stored or misleads is
+         *     in `missing` with the reason, never estimated.
+         */
+        post: operations["valuation_figures"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/semantic/query/value-company": {
         parameters: {
             query?: never;
@@ -31605,7 +31626,7 @@ export interface components {
              * Metric
              * @enum {string}
              */
-            metric: "revenue" | "gross_profit" | "sga" | "rnd" | "depreciation" | "operating_income" | "income_tax" | "net_income" | "eps_diluted" | "diluted_shares" | "operating_cash_flow" | "capex" | "free_cash_flow" | "investing_cash_flow" | "financing_cash_flow" | "dividends" | "buybacks" | "stock_compensation" | "total_assets" | "current_assets" | "cash" | "goodwill" | "total_liabilities" | "current_liabilities" | "long_term_debt" | "equity" | "income_before_tax" | "interest_expense" | "total_debt" | "net_debt";
+            metric: "revenue" | "gross_profit" | "sga" | "rnd" | "depreciation" | "operating_income" | "income_tax" | "net_income" | "eps_diluted" | "diluted_shares" | "operating_cash_flow" | "capex" | "free_cash_flow" | "investing_cash_flow" | "financing_cash_flow" | "dividends" | "buybacks" | "stock_compensation" | "total_assets" | "current_assets" | "cash" | "goodwill" | "total_liabilities" | "current_liabilities" | "long_term_debt" | "equity" | "income_before_tax" | "interest_expense" | "total_debt" | "short_term_debt" | "net_debt";
             /** Note */
             note?: string | null;
             /** Period End */
@@ -40360,6 +40381,56 @@ export interface components {
          * @enum {string}
          */
         TrustTier: "published" | "approved" | "auto_accepted" | "xbrl" | "provider" | "pending_review" | "held" | "estimated_proxy" | "simulated" | "exploratory";
+        /** StoredFigure */
+        StoredFigure: {
+            /** Figure */
+            figure: string;
+            /** Period End */
+            period_end: string;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number;
+        };
+        /** ValuationFiguresRequest */
+        ValuationFiguresRequest: {
+            /** Company Id */
+            company_id: string;
+            /**
+             * Fiscal Year
+             * @description The year the fiscal year ends in; left out, the newest one.
+             */
+            fiscal_year?: number | null;
+        };
+        /** ValuationFiguresResponse */
+        ValuationFiguresResponse: {
+            /** Company */
+            company: string;
+            /**
+             * Figures
+             * @default {}
+             */
+            figures: {
+                [key: string]: number | string;
+            };
+            /**
+             * Missing
+             * @default []
+             */
+            missing: string[];
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Period End */
+            period_end?: string | null;
+            /**
+             * Stored
+             * @default []
+             */
+            stored: components["schemas"]["StoredFigure"][];
+        };
         /** MonthlyRunResult */
         MonthlyRunResult: {
             /**
@@ -53725,7 +53796,7 @@ export interface operations {
     get_sec_figures_api_companies__ref__sec_figures_get: {
         parameters: {
             query?: {
-                metric?: ("revenue" | "gross_profit" | "sga" | "rnd" | "depreciation" | "operating_income" | "income_tax" | "net_income" | "eps_diluted" | "diluted_shares" | "operating_cash_flow" | "capex" | "free_cash_flow" | "investing_cash_flow" | "financing_cash_flow" | "dividends" | "buybacks" | "stock_compensation" | "total_assets" | "current_assets" | "cash" | "goodwill" | "total_liabilities" | "current_liabilities" | "long_term_debt" | "equity" | "income_before_tax" | "interest_expense" | "total_debt" | "net_debt")[];
+                metric?: ("revenue" | "gross_profit" | "sga" | "rnd" | "depreciation" | "operating_income" | "income_tax" | "net_income" | "eps_diluted" | "diluted_shares" | "operating_cash_flow" | "capex" | "free_cash_flow" | "investing_cash_flow" | "financing_cash_flow" | "dividends" | "buybacks" | "stock_compensation" | "total_assets" | "current_assets" | "cash" | "goodwill" | "total_liabilities" | "current_liabilities" | "long_term_debt" | "equity" | "income_before_tax" | "interest_expense" | "total_debt" | "short_term_debt" | "net_debt")[];
                 year?: number[];
                 period?: "annual" | "quarter";
             };
@@ -70384,6 +70455,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TraverseRelationsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    valuation_figures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValuationFiguresRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValuationFiguresResponse"];
                 };
             };
             /** @description Validation Error */

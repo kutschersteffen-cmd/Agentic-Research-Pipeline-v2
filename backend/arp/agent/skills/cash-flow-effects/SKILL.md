@@ -2,10 +2,11 @@
 name: cash-flow-effects
 description: Turn a shock, a rule or an ESG fact into a change on one cash flow line, and that into a change of company value.
 routes: read, code, documents
-capabilities: resolve_entities, search_metrics, query_facts, search_sections, ontology_context, traverse_relations, value_company
+capabilities: resolve_entities, search_metrics, query_facts, search_sections, ontology_context, traverse_relations, valuation_figures, value_company
 triggers: effect on cash flow, effect on cash flows, impact on company value, pass-through, cost pass-through, Auswirkung auf den Cashflow, Wirkung auf den Cashflow, Kostenweitergabe
 ---
-Put every effect on one line first. Only then calculate, with `value_company` and its `effects`.
+Put every effect on one line first. Only then calculate, with `value_company` and its `effects`. Take the `figures` from `valuation_figures` and name what it lists as `missing`.
+Filings do not state material_cost or energy_cost. For an effect on one of them ask the person for that cost, or take it from the annual report with its page, and take it off other_cost.
 
 | What happens | Line | Check next |
 |---|---|---|

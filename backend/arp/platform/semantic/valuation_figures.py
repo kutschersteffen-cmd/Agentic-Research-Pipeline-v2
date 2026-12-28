@@ -23,7 +23,7 @@ _NAMES = {k: STORED[k] for k in ("revenue", "operating_income", "depreciation", 
                                  "current_liabilities", "total_debt", "net_debt", "interest_expense")} | {"short_term_debt": "Short-term debt", "shares": "Diluted shares"}  # fmt: skip
 _NEEDS = {  # input of the valuation -> the stored figures behind it
     "other_cost": ("revenue", "operating_income", "depreciation"), "depreciation": ("depreciation",), "capex": ("capex",),
-    "working_capital": ("current_assets", "current_liabilities", "total_debt", "short_term_debt", "net_debt"),
+    "working_capital": ("current_assets", "total_debt", "net_debt", "current_liabilities", "short_term_debt"),
     "tax_rate_pct": ("income_tax", "income_before_tax"), "net_debt": ("net_debt",), "shares": ("shares",),
 }  # fmt: skip
 
@@ -51,15 +51,16 @@ class ValuationFiguresResponse(BaseModel):
 
 def valuation_figures(req: ValuationFiguresRequest, who: Principal) -> ValuationFiguresResponse:
     uuids, _ = _company_refs([req.company_id])
-    if not uuids:
+    known = registry.get("EntityResolver").describe(uuids)
+    if not known:
         raise SemanticQueryError(f"unknown company: {req.company_id}")
+    company = known[uuids[0]].name
     keys = {name: key for key, name in _NAMES.items()}
     fields = {m.field_id: keys[m.name] for m in _catalog() if m.source_kind == "provider" and m.name in keys}
     facts = _whole_company(_Picked(_gather(uuids, fields, period_end=None, as_of=None), DEFAULT_TRUST_FLOOR, who).rows)
     by_year: dict[int, dict[str, dict[str, StoredFact]]] = defaultdict(lambda: defaultdict(dict))  # year -> source -> figure
     for f in sorted((f for f in facts if f.period_end), key=lambda f: f.period_end):
         by_year[fiscal_year_of(f.period_end)][f.source or ""][fields[f.field_id]] = f
-    company = registry.get("EntityResolver").describe(uuids)[uuids[0]].name
     years = [y for y, sources in by_year.items() if req.fiscal_year in (None, y) and any("revenue" in s for s in sources.values())]
     if not years:
         return ValuationFiguresResponse(company=company, missing=["revenue: not stored"])

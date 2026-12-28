@@ -28,8 +28,8 @@ from arp.platform.agent.catalog import Capability
 from arp.platform.semantic import company_query as cq
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
-from arp.platform.semantic.valuation_figures import ValuationFiguresRequest, valuation_figures
 from arp.platform.semantic.key_figures import KEY_FIGURES
+from arp.platform.semantic.valuation_figures import ValuationFiguresRequest, valuation_figures
 from arp.retrieval.section_search import SearchSectionsRequest, search_sections
 
 

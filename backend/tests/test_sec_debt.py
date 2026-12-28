@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from arp.domains.data_hub.sec_debt import short_term_investments, total_debt
+from arp.domains.data_hub.sec_debt import short_term_debt, short_term_investments, total_debt
 from arp.domains.data_hub.sec_figures import figures
 
 Y25 = {"start": "2025-01-01", "end": "2025-12-31"}
@@ -128,3 +128,23 @@ def test_a_note_on_depreciation_or_interest_adds_no_fiscal_year():  # reAlpha 20
     tags = {"Revenues": ("2025-01-01", "2025-12-31", 300)} | {t: ("2023-09-01", "2024-08-31", 5) for t in ("Depreciation", "InterestExpense")}
     concepts = {t: {"units": {"USD": [{"start": s, "end": e, "val": v} | FILED]}} for t, (s, e, v) in tags.items()}
     assert [f.fiscal_year for f in figures({"cik": 1, "facts": {"us-gaap": concepts}}, ["revenue"])] == [2025]
+
+
+@pytest.mark.parametrize(("tags", "short"), [
+    ({"LongTermDebtNoncurrent": 80, "LongTermDebtCurrent": 10, "CommercialPaper": 5}, 15),
+    ({"LongTermDebtAndCapitalLeaseObligations": 80, "DebtCurrent": 15}, 15),
+    ({"LongTermDebt": 90, "LongTermDebtNoncurrent": 80}, 10),
+    ({"LongTermDebtNoncurrent": 80}, 0),
+    ({"LongTermDebt": 90, "LongTermDebtCurrent": 10, "ShortTermBorrowings": 5}, 15),
+    ({"LongTermDebt": 90}, None),  # how much of it is due within a year is not said
+    ({}, None),
+])  # fmt: skip
+def test_short_term_debt_is_the_part_due_within_a_year(tags, short):
+    assert short_term_debt("us-gaap", tags.get, total_debt("us-gaap", tags.get)).value == short
+
+
+def test_ifrs_short_term_debt():
+    tags = {"Borrowings": 95, "LongtermBorrowings": 80}
+    assert short_term_debt("ifrs-full", tags.get, total_debt("ifrs-full", tags.get)).value == 15
+    figure = _found("short_term_debt", DEBT)
+    assert (figure.value, figure.tag) == (10, "us-gaap:LongTermDebtNoncurrent + LongTermDebtCurrent")
