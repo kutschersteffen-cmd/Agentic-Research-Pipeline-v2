@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import arp.domains.data_hub.company_graph as company_graph
 import arp.domains.data_hub.filing_reads as filing_reads
 import arp.domains.data_hub.sec_library as sec_library
 import arp.domains.data_hub.sec_load as sec_load
@@ -10,6 +11,7 @@ from arp.db.origin_facts import copies_of, origin_facts
 from arp.domains.data_hub.backbone import CodeView, DuplicateCode, MissingFile, import_backbone
 from arp.domains.data_hub.backbone import lookup as lookup_backbone_code
 from arp.domains.data_hub.changes import merge_companies, merge_preview, undo_change
+from arp.domains.data_hub.company_graph import CompanyGraphRequest, CompanyGraphResponse, PostgresCompanyGraphSource
 from arp.domains.data_hub.library import collections as library_collections
 from arp.domains.data_hub.library import document as library_document
 from arp.domains.data_hub.library import hidden as library_hidden
@@ -76,6 +78,8 @@ __all__ = [
     "DOMAIN_NAME",
     "ClimateFactors",
     "CodeView",
+    "CompanyGraphRequest",
+    "CompanyGraphResponse",
     "DuplicateCode",
     "DataHubOperationsSource",
     "HeldCompany",
@@ -86,6 +90,7 @@ __all__ = [
     "PortfolioHoldingsSource",
     "PostgresPortfolioStore",
     "PostgresActionStore",
+    "PostgresCompanyGraphSource",
     "PostgresEntityResolver",
     "PostgresFactSource",
     "PostgresMetricSource",
@@ -118,6 +123,7 @@ __all__ = [
     "portfolio_facts",
     "portfolio_labels",
     "portfolio_summary",
+    "company_graph",
     "register_default_action_executors",
     "security_master",
     "security_master_companies",

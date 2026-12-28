@@ -11,7 +11,7 @@ from arp.orchestration.plan_api import steps
 from arp.orchestration.plan_planner import SYSTEM, step_schemas
 from tests.plan_fixtures import plan, ref, step, universe
 
-SANDBOX = ["aggregate_holdings", "describe_ontology", "driver_impact", "ontology_context", "query_companies", "query_facts",
+SANDBOX = ["aggregate_holdings", "describe_ontology", "driver_impact", "ontology_context", "query_companies", "query_company_graph", "query_facts",
            "query_operations",
            "query_stewardship", "query_stewardship_brief", "query_stewardship_policy", "query_theme_graph", "query_themes",
            "query_voice_ledger", "query_votes", "resolve_entities", "search_metrics", "search_sections", "traverse_relations", "valuation_figures", "value_company"]
@@ -24,9 +24,9 @@ def test_route_orders_sandbox_then_plan():  # AC-66 (was AC-11, AC-12)
     assert resp.status_code == 200
     body = resp.json()
     assert [c["id"] for c in body] == SANDBOX + PLAN + ["list_filings", "query_transition_plan", "read_annual_report"]  # agent-turn-router AC-1, agent-reads-filings AC-6
-    assert all(c["lane"] == "sandbox" and c["effect"] == "read" and c["domain"] == "platform" for c in body[:20])
-    assert all(c["lane"] == "plan" and c["effect"] == "run" for c in body[20:26])
-    assert all(c["lane"] == "router" for c in body[26:])
+    assert all(c["lane"] == "sandbox" and c["effect"] == "read" and c["domain"] == "platform" for c in body[:21])
+    assert all(c["lane"] == "plan" and c["effect"] == "run" for c in body[21:27])
+    assert all(c["lane"] == "router" for c in body[27:])
     ext = next(c for c in body if c["id"] == "extraction")
     assert ext["input_schema"]["required"] == ["universe_run_id", "schema_id"]
     facts = next(c for c in body if c["id"] == "query_facts")

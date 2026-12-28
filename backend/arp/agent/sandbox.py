@@ -204,6 +204,7 @@ PRIMITIVES = {
     "search_sections": lambda args, _p: search_sections(args),
     "valuation_figures": valuation_figures,
     "value_company": lambda args, _p: value_company(args),
+    "query_company_graph": lambda args, _p: registry.get("CompanyGraphSource").query_company_graph(args),
 }
 _UNPROCESSABLE = (InvalidAggregationError, qe.UnresolvedEntityReference, qe.UnknownMetricError,
                   qe.SemanticQueryError)
