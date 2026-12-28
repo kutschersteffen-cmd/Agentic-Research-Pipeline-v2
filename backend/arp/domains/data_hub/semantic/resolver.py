@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import unicodedata
 from collections import defaultdict
+from functools import lru_cache
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -19,6 +20,7 @@ from arp.db.session import transaction
 from arp.platform.semantic.ports import CompanyInfo, NameHit
 
 
+@lru_cache(maxsize=65_536)  # every company name is compared on each question
 def name_key(text: str) -> str:
     """NFKD, case-folded, accents dropped, letters and digits only ("Nestlé S.A." and "nestle sa" agree)."""
     return "".join(c for c in unicodedata.normalize("NFKD", text.casefold()) if c.isalnum())
@@ -131,6 +133,12 @@ class PostgresEntityResolver:
         ids = [u for c in company_uuids if (u := _uuid(c)) is not None]
         with transaction(self.dsn) as s:
             return describe_companies(s, ids)
+
+    def companies(self) -> list[CompanyInfo]:
+        C = m.Company
+        with transaction(self.dsn) as s:
+            rows = s.execute(select(C.id, C.name, C.country, C.sector, C.is_restricted).where(not_merged_away())).all()
+        return [CompanyInfo(str(cid), name, country, sector, bool(restricted)) for cid, name, country, sector, restricted in rows]
 
     def restricted(self, company_uuids: list[str]) -> list[str]:
         wanted = {u for c in company_uuids if (u := _uuid(c)) is not None}

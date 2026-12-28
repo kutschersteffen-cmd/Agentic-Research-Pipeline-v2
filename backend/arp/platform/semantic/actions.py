@@ -24,6 +24,7 @@ from arp.platform.semantic.ontology import EntityKind
 class ActionKind(StrEnum):
     PROPOSE_FACT_CORRECTION = "propose_fact_correction"
     PROPOSE_ENGAGEMENT_COMMITMENT = "propose_engagement_commitment"
+    PROPOSE_ENGAGEMENT_CHANGE = "propose_engagement_change"
     PROPOSE_TAXONOMY_EDIT = "propose_taxonomy_edit"
     PROPOSE_REVIEW_RESOLUTION = "propose_review_resolution"
     PROPOSE_ALERT_ACKNOWLEDGEMENT = "propose_alert_acknowledgement"

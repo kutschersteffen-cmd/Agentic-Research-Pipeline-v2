@@ -85,6 +85,9 @@ class Settings(BaseSettings):
         default="gemini-4-hydrogen",
         description="Ultra-fast Gemini model (google-genai) used for low-latency (<3s) agent turn routing.",
     )
+    agent_known_questions: bool = Field(
+        default=True, description="Answer common questions (a figure of a company, a ranking, a portfolio's holdings) without a model call.",
+    )
     gemini_thinking_level: Literal["minimal", "low", "medium", "high"] = Field(
         default="low",
         description="Default Gemini thinking level for non-verifier calls (minimal, low, medium, high).",

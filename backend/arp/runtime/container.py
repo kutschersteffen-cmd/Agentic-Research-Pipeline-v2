@@ -20,6 +20,7 @@ from arp.platform.hooks import (
     register_rfp_figures,
     register_theme_tracker,
 )
+from arp.platform.semantic.actions import ActionKind, register_action_executor
 from arp.platform.semantic.registry import register_semantic_adapters
 from arp.platform.trace import register_trace_recorder
 from arp.runtime.job_kinds import register_job_kinds
@@ -78,6 +79,7 @@ def wire() -> None:
         ActionStore=data_hub.PostgresActionStore(),
     )
     data_hub.register_default_action_executors()
+    register_action_executor(ActionKind.PROPOSE_ENGAGEMENT_CHANGE, stewardiq.record_engagement_change)
     if not _capabilities_registered:
         register_capabilities(*PLATFORM_CAPABILITIES)
         set_skills(load_skills())

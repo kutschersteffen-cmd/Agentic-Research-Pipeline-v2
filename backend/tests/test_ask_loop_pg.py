@@ -3,13 +3,15 @@ keep a later step from writing. The model and the reads are scripted: what runs 
 `POST /api/agent/turns`."""
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from arp.agent import loop
+from arp.agent import loop, router
 from arp.agent.explorations import ExplorationStore
-from arp.agent.router import TurnRouting, TurnStore, failed, wrong_call
+from arp.agent.router import ReadCall, TurnRouting, TurnStore, failed, wrong_call
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, settings_dep
 from arp.api.routers import agent
@@ -298,3 +300,109 @@ def test_a_turn_stores_the_earlier_reads_in_its_body(client, llm, reads, pg):
     with Session(get_engine(pg)) as s:
         body = s.scalars(select(AgentTurnModel.body).where(AgentTurnModel.turn_id == turn["turn_id"])).one()
     assert [r["capability"] for r in body["earlier_reads"]] == ["query_facts"]
+
+
+def test_reads_of_one_step_run_at_the_same_time(client, llm, reads, monkeypatch):  # agent-layer-parity
+    import threading
+
+    both = threading.Barrier(2, timeout=5)  # passes only when two reads are inside at once
+
+    def run_read(routing, *_rest):
+        both.wait()
+        return {"status": "done", "result": reads.outcomes[routing.capability]["result"]}
+
+    monkeypatch.setattr(loop, "run_read", run_read)
+    step = read(more=True)
+    step.more_reads = [ReadCall(capability="query_stewardship"), ReadCall(capability="query_facts")]  # its own read again counts once
+    llm.steps = [step, answer("Both read.")]
+    turn = ask(client)
+    assert ([s["capability"] for s in turn["steps"]], turn["narrative"], len(llm.calls)) == (["query_facts", "query_stewardship"], "Both read.", 2)
+
+
+def test_one_failed_read_of_a_step_keeps_the_others(client, llm, reads):
+    reads.outcomes["query_stewardship"] = failed('No company matches "Zzyzx".')
+    step = read(more=True)
+    step.more_reads = [ReadCall(capability="query_stewardship")]
+    llm.steps = [step, answer("never asked")]
+    turn = ask(client)
+    assert (turn["status"], turn["capability"], turn["narrative"]) == ("done", "query_facts", 'Not read: No company matches "Zzyzx".')
+
+
+def test_a_wrong_figure_is_written_again_once(client, llm, reads):
+    llm.steps = [read(more=True), answer("Emissions were 12345."), answer("Emissions were 3.")]
+    turn = ask(client)
+    assert (turn["narrative"], turn["narrative_unverified"], len(llm.calls)) == ("Emissions were 3.", [], 3)
+    assert '"Emissions were 12345.": 12345 (not in the data)' in llm.calls[2][1]
+
+
+def test_a_figure_that_stays_wrong_is_left_out(client, llm, reads):
+    llm.steps = [read(more=True), answer("Scope 1 was 3. Emissions were 12345.")]
+    turn = ask(client)
+    assert (turn["narrative"], turn["narrative_unverified"]) == ("Scope 1 was 3.", [12345.0])
+    llm.calls.clear()
+    llm.steps = [read(more=True), answer("Emissions were 12345.")]
+    turn = ask(client)
+    assert (turn["status"], turn["narrative"], len(turn["result"]["rows"])) == ("done", None, 3)
+
+
+EMPTY = {"rows": [], "columns": [{"key": "Revenue, USD million", "unit": "USD million"}], "companies_in_scope": 1,
+         "companies_matching": 0, "companies_with_value": 0, "companies_without_value": ["RWE AG"]}
+
+
+def test_a_figure_that_is_not_stored_is_looked_for_once_more(client, llm, reads):
+    reads.outcomes["query_companies"] = {"status": "done", "result": EMPTY}
+    llm.steps = [read("query_companies"), read(), answer("The report gives 3.")]
+    assert ask(client)["narrative"] == "The report gives 3."
+    assert reads.seen == ["query_companies", "query_facts"]
+
+
+def test_a_figure_that_is_not_stored_is_said_when_the_model_fails(client, llm, reads):
+    reads.outcomes["query_companies"] = {"status": "done", "result": EMPTY}
+    llm.steps = [read("query_companies", company_ids=["RWE"]), RuntimeError("down")]
+    assert ask(client)["narrative"] == "No value is stored for RWE AG."
+
+
+def test_a_name_that_means_several_offers_its_names(client, llm, reads):
+    choice = {"typed": "Siemens", "names": ["SIEMENS N AG", "SIEMENS ENERGY N AG"]}
+    reads.outcomes["query_companies"] = {**failed('Which company do you mean by "Siemens"?'), "choice": choice}
+    llm.steps = [read("query_companies")]
+    turn = ask(client)
+    assert (turn["status"], turn["choice"], len(llm.calls)) == ("failed", choice, 1)
+
+
+def test_a_figure_the_disclosure_rewrite_changes_is_left_out(client, llm, reads, monkeypatch):
+    async def rewritten(text, _ask):
+        return text.replace("3 years", "7 years")
+
+    monkeypatch.setattr(loop, "_guarded", rewritten)
+    llm.steps = [read(more=True), answer("We hold 3 years. The trend is down.")]
+    turn = ask(client)
+    assert (turn["narrative"], turn["narrative_unverified"]) == ("The trend is down.", [7.0])
+
+
+def test_a_ranking_on_a_company_page_covers_every_company(monkeypatch):
+    seen = []
+    caps = [SimpleNamespace(id=i, input_model=SimpleNamespace(model_fields={"company_ids": None}, model_validate=seen.append), handler=lambda *_: {},
+                            effect="read") for i in ("query_companies", "query_facts")]
+    monkeypatch.setattr(router, "catalog", lambda: caps)
+    monkeypatch.setattr(router, "_is_read", lambda _cap: True)
+    monkeypatch.setattr(router, "read_company_id", lambda value: value)
+    monkeypatch.setattr(router, "resolve_read_args", lambda _id, args, _who: args)
+    for cap in caps:
+        router.run_read(ReadCall(capability=cap.id, args={}), {"company_id": "apple"}, "accepted", None)
+    assert seen == [{}, {"company_ids": ["apple"]}]
+
+
+def test_a_figure_that_no_read_holds_is_never_an_empty_answer(client, llm, reads):
+    reads.outcomes["query_companies"] = {"status": "done", "result": EMPTY}
+    reads.outcomes["search_sections"] = {"status": "done", "result": {"hits": [], "match": "any"}}
+    llm.steps = [read("query_companies", company_ids=["RWE"]), read("search_sections"), answer("")]
+    assert ask(client)["narrative"] == "No value is stored for RWE AG."
+    assert "every stored source" in llm.calls[1][1] and "every stored source" not in llm.calls[2][1]
+
+
+def test_a_missing_figure_is_said_at_the_step_limit(client, llm, reads):
+    reads.outcomes["query_companies"] = {"status": "done", "result": EMPTY}
+    reads.outcomes["search_sections"] = {"status": "done", "result": {"hits": [], "match": "any"}}
+    llm.steps = [read("query_companies", company_ids=["RWE"]), read("search_sections", more=True)]  # the model never stops reading
+    assert ask(client)["narrative"] == "No value is stored for RWE AG."

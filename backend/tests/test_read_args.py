@@ -2,6 +2,8 @@
 the router prompt's `Portfolios:` and `Themes:` lines, and enum arguments in the capability lines."""
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from arp.agent import read_args
@@ -103,6 +105,15 @@ def test_a_company_name_resolves_to_its_uuid_or_says_why_not(pg):  # AC-6, AC-8,
     with pytest.raises(ReadArgError) as several:
         companies("Siemens Energy")
     assert str(several.value) == 'Which company do you mean by "Siemens Energy"? SIEMENS ENERGY N AG, SIEMENS ENERGY INDIA LTD'
+
+
+def test_one_known_word_does_not_make_two_companies_one(pg):  # "Eli Lilly and Pfizer" must not become Pfizer alone
+    _company("ELI LILLY", "LLY")
+    pfizer = _company("PFIZER", "PFE")
+    assert companies("Pfizer") == [pfizer]
+    for typed in ("Eli Lilly & Pfizer", "Eli Lilly and Pfizer and please", "Foobar Pfizer"):
+        with pytest.raises(ReadArgError):
+            companies(typed)
 
 
 def test_a_company_name_that_is_a_whole_word_of_one_candidate_wins(pg):  # AC-7
@@ -208,3 +219,39 @@ def test_the_router_prompt_says_names_work_and_shows_enum_values():  # AC-14, AC
 def test_the_router_prompt_names_the_holdings_filters(later):
     assert ('"filters":{"type":"object","keys":["portfolio_id","company_id","sector","country","currency","asset_class"],'
             '"values":"string or list of strings"}') in system_prompt(False, later=later)
+
+
+def test_a_short_name_never_becomes_another_company(pg):
+    apple, eon = _company("Apple Inc.", "AAPL"), _company("E.ON SE", "EOAN")
+    for name, uid in (("Apple Hospitality REIT, Inc.", "APLE"), ("EON Resources Inc.", "EONR"), ("Equus Total Return, Inc.", "EQS"),
+                      ("DELTA AIR LINES", "DAL"), ("DELTA ELECTRONICS", "DELTA_TW")):
+        _company(name, uid)
+    assert companies("Apple", "EON", "apple inc") == [apple, eon, apple]
+    with pytest.raises(ReadArgError, match='Which company do you mean by "Total"[?] Equus Total Return'):
+        companies("Total")
+    with pytest.raises(ReadArgError, match='Which company do you mean by "Delta"[?] DELTA AIR LINES, DELTA ELECTRONICS'):
+        companies("Delta")
+
+
+def test_two_companies_of_one_name_ask_unless_the_legal_form_is_typed(pg):
+    german, _indian = _company("SIEMENS N AG", "SIE"), _company("SIEMENS LTD", "SIEM_IN")
+    for name, uid in (("PORSCHE AUTOMOBIL HOLDING PREF", "PAH3"), ("DR ING HC F PORSCHE PRF AG", "P911")):
+        _company(name, uid)
+    assert companies("Siemens AG") == [german]
+    for name in ("Siemens", "Porsche"):
+        with pytest.raises(ReadArgError, match=f'Which company do you mean by "{name}"'):
+            companies(name)
+
+
+def test_a_typed_legal_form_is_not_dropped_when_one_company_is_left(pg):
+    _company("MERCK & CO INC", "MRK")
+    with pytest.raises(ReadArgError, match='Which company do you mean by "Merck KGaA"[?] MERCK & CO INC'):
+        companies("Merck KGaA")
+
+
+def test_a_company_found_by_its_securitys_name_is_offered(monkeypatch):
+    hit = SimpleNamespace(id="m", name="Meta Platforms Inc", match_reason="security name")
+    monkeypatch.setattr(read_args, "resolve_entities", lambda _req: SimpleNamespace(status="ambiguous", candidates=[hit]))
+    with pytest.raises(ReadArgError) as asked:
+        read_args.company_id("Instagram")
+    assert asked.value.choice == {"typed": "Instagram", "names": ["Meta Platforms Inc"]}

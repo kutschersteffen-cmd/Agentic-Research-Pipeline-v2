@@ -11,12 +11,13 @@ from sqlalchemy import select
 
 from arp.config import Settings
 from arp.core.auth import Principal
+from arp.core.company_names import NameFit, alias_isin, fit, has_legal_form, other_legal_form, words
 from arp.db.postgres_models import PortfolioModel
 from arp.db.session import transaction
 from arp.db.strata_dataset import shown_ids, stored_args
 from arp.platform.agent.catalog import catalog
 from arp.platform.semantic import registry
-from arp.platform.semantic.metrics import MetricDef, merge_catalog, search_catalog
+from arp.platform.semantic.metrics import MetricDef, merge_catalog, metrics_named, search_catalog
 from arp.platform.semantic.query_engine import (
     ResolveEntitiesRequest,
     SearchMetricsRequest,
@@ -36,12 +37,19 @@ _WORDS = re.compile(r"[A-Za-z0-9]+")
 _PORTFOLIO_ID_ARGS = ("portfolio_ids", "portfolio_id")
 
 
+_OTHER_NAMES = ("security name", "stewardship name")  # the company goes by a name that is not the registry's
+
+
 class ReadArgError(ValueError):
     """A name in a read's arguments that matches nothing, or too much; the message is the turn's `error`."""
 
+    def __init__(self, message: str, *, typed: str = "", choices: Sequence[str] = ()) -> None:
+        super().__init__(message)
+        self.choice = {"typed": typed, "names": list(choices)} if choices else None  # what the person can pick from
 
-def _norm(text: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+def _ask_which(label: str, typed: str, names: list[str]) -> ReadArgError:
+    return ReadArgError(f'Which {label} do you mean by "{typed}"? {", ".join(names)}', typed=typed, choices=names)
 
 
 def _whole_words(value: str, name: str) -> bool:
@@ -56,31 +64,15 @@ def _registered_metrics() -> list[MetricDef]:
     return search_catalog(merge_catalog(source.list_metrics(), source.overlays()))
 
 
-def _metric_matches(value: str, metrics: list[MetricDef]) -> list[MetricDef]:
-    key = _norm(value)
-    return [m for m in metrics if key in (_norm(m.field_id), _norm(m.name), *(_norm(s) for s in m.synonyms))]
-
-
 def _metric_field_ids(values: list[str], metrics: list[MetricDef]) -> list[str]:
-    """Each value's metric (a `field_id` as it is, a name or synonym by `_norm`) followed by the metrics of the same
-    name, in the given order and without duplicates; a value nothing matches stays as given."""
-    known = {m.field_id: m for m in metrics}
-    out: list[str] = []
-    for value in values:
-        direct = [known[value]] if value in known else _metric_matches(value, metrics)
-        if not direct:
-            found = [value]
-        else:
-            names = {_norm(d.name) for d in direct}
-            found = [m.field_id for m in direct] + [m.field_id for m in metrics if _norm(m.name) in names]
-        out += [f for f in dict.fromkeys(found) if f not in out]
-    return out
+    """The ids of every metric the values name, in the given order; a value nothing matches stays as given."""
+    return list(dict.fromkeys(i for v in values for i in ([m.field_id for m in metrics_named(v, metrics)] or [v])))
 
 
 def _metric_id(value: str, metrics: list[MetricDef]) -> str:
     if any(m.field_id == value for m in metrics):
         return value
-    found = _metric_matches(value, metrics)
+    found = metrics_named(value, metrics)
     if len(found) == 1:
         return found[0].field_id
     builtin = [m for m in found if m.source_kind == "builtin"]
@@ -116,16 +108,54 @@ def _entity_id(value: str, kind: str, label: str) -> str:
     whole = [c for c in candidates if _whole_words(value, c.name)]
     if len(whole) == 1:
         return whole[0].id
-    names = ", ".join(c.name for c in candidates[:SIMILAR_LIMIT])
-    raise ReadArgError(f'Which {label} do you mean by "{value}"? {names}')
+    raise _ask_which(label, value, [c.name for c in candidates[:SIMILAR_LIMIT]])
 
 
-def _company_id(value: str) -> str:
+def company_id(value: str) -> str:
+    """The company a name means: an exact name or identifier, the only one whose name is the typed one without its legal
+    form, or the only one whose name starts with it. Anything else asks, with the best fitting names first."""
     try:
         check_company_ids([value])
         return value
     except UnresolvedEntityReference:
-        return _entity_id(value, "company", "company")
+        pass
+    if not value.strip():
+        raise ReadArgError(f'No company matches "{value}".')
+    alias = alias_isin(value)
+    found = resolve_entities(ResolveEntitiesRequest(query=f"ISIN:{alias}" if alias else value, kind="company", limit=_LOOKUP_LIMIT))
+    one_word = found.status == "not_found" and _WORDS.search(value) is not None
+    if one_word:  # accents and umlauts written out differently
+        found = resolve_entities(ResolveEntitiesRequest(query=_longest_word(value), kind="company", limit=_LOOKUP_LIMIT))
+    typed_id = [c for c in found.candidates if c.match_reason.startswith("identifier")]
+    if found.status == "exact" and (alias or not typed_id) and not one_word:
+        return found.candidates[0].id
+    fits = {c.id: fit(value, c.name) for c in found.candidates}
+    settled = _settled(value, {c.id: c.name for c in found.candidates}, fits)
+    if settled:
+        return settled
+    if found.status == "exact" and not one_word:  # one word of "Eli Lilly & Pfizer" is not the company
+        return found.candidates[0].id
+    near = sorted((c for c in found.candidates if fits[c.id] < NameFit.LETTERS or (c.match_reason in _OTHER_NAMES and not one_word)), key=lambda c: fits[c.id])
+    if not near:
+        raise ReadArgError(f'No company matches "{value}".')
+    raise _ask_which("company", value, [c.name for c in near[:SIMILAR_LIMIT]])
+
+
+def _settled(value: str, names: dict[str, str], fits: dict[str, NameFit]) -> str | None:
+    """The one company `value` can mean, None when the person has to choose."""
+    levels = {level: [i for i, f in fits.items() if f == level] for level in NameFit}
+    best = levels[NameFit.LEGAL_NAME]
+    if levels[NameFit.REGISTERED_SHARE]:
+        best = best + levels[NameFit.REGISTERED_SHARE] + levels[NameFit.LEADING_WORDS]
+    elif not best and not levels[NameFit.INNER_WORDS]:  # "Porsche": PORSCHE AUTOMOBIL HOLDING or DR ING HC F PORSCHE
+        best = levels[NameFit.LEADING_WORDS]
+    if len(best) > 1 and has_legal_form(value):  # a typed legal form decides: "Siemens AG" is not SIEMENS LTD
+        best = [i for i in best if fits[i] < NameFit.LEADING_WORDS and set(words(value)) <= set(words(names[i]))]
+    return best[0] if len(best) == 1 and not other_legal_form(value, names[best[0]]) else None
+
+
+def _longest_word(value: str) -> str:
+    return max(words(value), key=len)
 
 
 def _portfolio_id(value: str) -> str:
@@ -147,7 +177,7 @@ def resolve_read_args(capability_id: str, args: dict[str, Any], _principal: Prin
     fields = cap.input_model.model_fields if cap else {}
     out = stored_args(args)
     if "company_ids" in fields:
-        _each(out, "company_ids", _company_id)
+        _each(out, "company_ids", company_id)
     for key in _PORTFOLIO_ID_ARGS:
         if key in fields:
             _each(out, key, _portfolio_id)
@@ -155,7 +185,7 @@ def resolve_read_args(capability_id: str, args: dict[str, Any], _principal: Prin
         _each(out, "taxonomy_id", lambda v: _entity_id(v, "taxonomy", "theme"))
     if capability_id == "aggregate_holdings" and isinstance(out.get("filters"), dict):
         out["filters"] = dict(out["filters"])
-        _each(out["filters"], "company_id", _company_id)
+        _each(out["filters"], "company_id", company_id)
         _each(out["filters"], "portfolio_id", _portfolio_id)
     if "field_ids" in fields and isinstance(out.get("field_ids"), list) and all(isinstance(v, str) for v in out["field_ids"]):
         out["field_ids"] = _metric_field_ids(out["field_ids"], _registered_metrics())
