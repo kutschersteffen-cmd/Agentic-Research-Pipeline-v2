@@ -28,8 +28,8 @@ from arp.schemas.reporting import (
     SectionLayoutHint,
     TableSpec,
 )
+from arp.stewardship.house import house_universe
 from arp.stewardship.monitoring import OPEN
-from arp.stewardship.sample import load_sample
 
 
 def _w(s: str | None) -> str:
@@ -42,7 +42,7 @@ def client_report(
     records: list[EngagementRecord],
 ) -> dict:
     """Compile a deterministic stewardship summary from the house universe and live engagement records."""
-    sample = load_sample()
+    sample = house_universe()
     open_issues = [(r, i) for r in records for i in r.issues if i.status in OPEN]
     closed_issues = [(r, i) for r in records for i in r.issues if i.status not in OPEN]
     by_theme = Counter(_w(i.theme) for _, i in open_issues)

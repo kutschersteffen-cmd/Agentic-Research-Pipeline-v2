@@ -12,8 +12,8 @@ from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.extraction.pipeline import load_run_schema
 from arp.grounding import _page_for_offset
-from arp.job_runtime.history import RunHistory
-from arp.job_runtime.review_queue import ItemState, blind_for, effective_decisions, item_states, public_decision
+from arp.job_runtime.history import last_decided_before
+from arp.job_runtime.review_queue import ItemState, blind_for, effective_decisions, public_decision, states_of_run
 from arp.review.items import get_item
 from arp.schemas.common import new_id
 from arp.schemas.datapoints import CheckResult, is_failing
@@ -149,7 +149,7 @@ def _visible(s: ItemState, principal: Principal, *, high_risk: bool) -> tuple[li
 
 
 def _state(run_store: RunStore, run_id: str, item_key: str) -> ItemState:
-    return item_states(run_store, run_id).get(item_key) or ItemState()
+    return states_of_run(run_store, run_id).get(item_key) or ItemState()
 
 
 def visible_history(run_store: RunStore, run_id: str, item_key: str, principal: Principal, *, high_risk: bool) -> list[dict]:
@@ -199,8 +199,7 @@ def _published(run_store: RunStore, run_id: str, item: ReviewItem) -> dict | Non
     if item.kind not in _FIELD_KINDS:
         return None
     key = item.payload["item_key"] if item.kind is ReviewItemKind.RESTATEMENT_CANDIDATE else item.item_key
-    # ponytail: full RunHistory scan per bundle; cache per run once review traffic shows it
-    p = RunHistory.load(run_store, exclude_run_id=run_id).last_decided(key)
+    p = last_decided_before(run_store, run_id, key)
     return {"value": p.value, "run_id": p.run_id, "decided_by": p.decided_by} if p else None
 
 

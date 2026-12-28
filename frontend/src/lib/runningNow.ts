@@ -1,6 +1,6 @@
 import type { RunManifest } from "../types";
-import { isToday } from "./inbox";
-import { WORKSPACES } from "./processes";
+import { isToday, type InboxTask } from "./inbox";
+import { WORKSPACES, type WorkspaceId } from "./processes";
 import { decisionRunType, progressUnit, runTypeLabel } from "./runs";
 
 // What Home's "Runs today" shows of a run.
@@ -10,6 +10,35 @@ const DATA_HUB_RUNS = ["identity", "discovery"];
 
 /** The workspace a run belongs to, by its run type, as in the Inbox; undefined for a type no workspace lists. */
 export const workspaceOf = (run: RunManifest) => WORKSPACES.find((w) => (w.id === "dataHub" ? DATA_HUB_RUNS : w.runTypes).includes(decisionRunType(run)));
+
+export type WorkspaceState = { waiting: number; running: number };
+
+/** The pages that have tasks of their own, and per workspace the page that shows its runs and every other task. Data Hub has none: its
+ * identity and discovery runs open in Argus View, so they colour only the workspace. */
+const TASK_PAGES = ["#/argus/review", "#/proxybeacon", "#/stewardship/review", "#/transitionBarrier", "#/release", "#/dataHub"];
+const RUN_PAGE: Partial<Record<WorkspaceId, string>> = {
+  argus: "#/argus/runs", rdLab: "#/rdLab", stewardiq: "#/stewardship/review", transitionIntel: "#/transitionBarrier",
+};
+function pageOf(id: WorkspaceId, task: InboxTask): string | undefined {
+  if (task.id.startsWith("items:security:")) return "#/securityMaster";
+  const path = task.href.split("?")[0];
+  return TASK_PAGES.find((page) => path === page || path.startsWith(page + "/")) ?? RUN_PAGE[id];
+}
+
+/** What waits for the person in a workspace (Inbox tasks) and how many of its runs go now; with `page`, only what that page shows. */
+export function workspaceState(id: WorkspaceId, tasks: InboxTask[], runs: RunManifest[], page?: string): WorkspaceState {
+  const { name } = WORKSPACES.find((w) => w.id === id)!;
+  return {
+    waiting: tasks.filter((t) => t.workspace === name && (!page || page === pageOf(id, t))).length,
+    running: page && page !== RUN_PAGE[id] ? 0 : runs.filter((r) => r.status === "running" && workspaceOf(r)?.id === id).length,
+  };
+}
+
+/** The colour and the tooltip of a link in the navigation: amber when something waits for the person, else blue while a run goes. */
+export const stateProps = ({ waiting, running }: WorkspaceState) => ({
+  "data-state": waiting > 0 ? "waiting" : running > 0 ? "running" : undefined,
+  title: [waiting > 0 && `${waiting} waiting for you`, running > 0 && `${running} running`].filter(Boolean).join(", ") || undefined,
+});
 
 /** The runs that go now, newest first, then the ones that finished today. */
 export function runsToday(runs: RunManifest[]): RunManifest[] {

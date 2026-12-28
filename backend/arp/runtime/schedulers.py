@@ -14,6 +14,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
 from arp.discovery.scheduler import DiscoveryScheduler
 from arp.discovery.site_finder import WebSearchClient, build_web_search_client
+from arp.domains.argus.green_bonds.report_search import ReportSearchScheduler
 from arp.domains.data_hub.public import scheduled_esg_pull
 from arp.emerging_themes.scheduler import EmergingThemesScheduler, LightScanScheduler
 from arp.emerging_themes.signal_store import SignalStore
@@ -138,3 +139,10 @@ def get_publishing_scheduler() -> PublishingScheduler:
 @lru_cache
 def get_review_analytics_scheduler() -> ReviewAnalyticsScheduler:
     return ReviewAnalyticsScheduler(get_settings(), get_run_store(), config_store=_schedule_store())
+
+
+@lru_cache
+def get_green_bond_search_scheduler() -> ReportSearchScheduler:
+    settings = get_settings()
+    return ReportSearchScheduler(
+        settings.discovery_state_dir / "green-bonds", get_web_search_client(), config_store=_schedule_store(), poll_seconds=settings.schedule_poll_seconds)

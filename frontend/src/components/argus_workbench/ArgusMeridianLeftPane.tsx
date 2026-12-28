@@ -1,8 +1,11 @@
-import { LineIcon } from "../LineIcon";
+import { PageIcon, PaneIcon } from "../Icon";
 import { useQuery } from "@tanstack/react-query";
 import { flowStepOf } from "../../lib/argusFlow";
 import { PROJECT_IDS, PROJECT_NAMES, projectHref, projectsQuery } from "../../lib/argusProjects";
+import { useRuns } from "../../lib/hubData";
+import { stateProps, type WorkspaceState } from "../../lib/runningNow";
 import { ARGUS_SCREENS, currentHref } from "../../lib/sidebar";
+import { useWorkspaceStates } from "../../lib/useInbox";
 import { useOpenValues } from "../../lib/useOpenValues";
 import { SETUP_PAGES, extractionPages } from "../workbench/flowSteps";
 
@@ -37,12 +40,13 @@ function extractionPage(parts: string[], extraction: string): string | null {
   return third && extraction === `run:${decodeURIComponent(third)}` ? RUN_PAGES[second] ?? null : null;
 }
 
-function Row({ to, name, count, current }: { to: string | null; name: string; count?: number | null; current: boolean }) {
-  if (!to) return <li><span className="ag-nav-off"><span>{name}</span></span></li>;
+/** A row with a count gets no tooltip: the count is of values, the tooltip of tasks. */
+function Row({ to, name, count, current, sub = false, state }: { to: string | null; name: string; count?: number | null; current: boolean; sub?: boolean; state?: WorkspaceState }) {
+  if (!to) return <li><span className="ag-nav-off"><span><PageIcon page={name} />{name}</span></span></li>;
   return (
     <li>
-      <a className="ag-nav-link" href={to} aria-current={current ? "page" : undefined}>
-        <span>{name}</span>
+      <a className="ag-nav-link" href={to} {...(state && stateProps(state))} {...(count != null && { title: undefined })} aria-current={current ? "page" : undefined}>
+        <span>{!sub && <PaneIcon page={name} />}{name}</span>
         {count ? <>{" "}<span className="ag-nav-count">{count.toLocaleString("en-US")}</span></> : null}
       </a>
     </li>
@@ -65,10 +69,13 @@ export function ArgusMeridianLeftPane({ hash, flowId, inboxCount, extraction, on
   const projectRows = projects ?? PROJECT_IDS.map((id) => ({ project_id: id, name: PROJECT_NAMES[id], open_review: 0 }));
   // The same list the extraction's Review page shows, so both say the same number: what waits for a second person is not counted.
   const open = useOpenValues(runId);
+  const stateOf = useWorkspaceStates();
+  const going = useRuns().runs?.some((r) => r.run_id === runId && r.status === "running");
+  const pageState = (page: string): WorkspaceState => ({ waiting: page === "Review" ? open ?? 0 : 0, running: page === "Progress" && going ? 1 : 0 });
 
   return (
     <aside className="wb-list ag-pd-left" aria-label="Argus View" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
-      <h2><LineIcon name="Argus View" size={16} />Argus View</h2>
+      <h2 className="wb-name">Argus View</h2>
       <nav aria-label="Argus View screens">
         <div className="ag-nav-group" role="group" aria-label="Extraction">
           <div className="ag-nav-label">
@@ -77,14 +84,14 @@ export function ArgusMeridianLeftPane({ hash, flowId, inboxCount, extraction, on
           </div>
           <ul>
             <Row to="#/argus" name="Overview" current={shared === "#/argus"} />
-            {extractionPages(flowId, runId).map((p) => <Row key={p.label} to={p.href} name={p.label} count={p.label === "Review" ? open : null} current={here === p.label} />)}
+            {extractionPages(flowId, runId).map((p) => <Row key={p.label} to={p.href} name={p.label} count={p.label === "Review" ? open : null} current={here === p.label} state={pageState(p.label)} />)}
           </ul>
         </div>
 
         <div className="ag-nav-group" role="group" aria-label="All extractions">
           <div className="ag-nav-label">All extractions</div>
           <ul>
-            {ALL_EXTRACTIONS.map(([to, name]) => <Row key={to} to={to} name={name} count={to === "#/argus/review" ? inboxCount : null} current={shared === to} />)}
+            {ALL_EXTRACTIONS.map(([to, name]) => <Row key={to} to={to} name={name} count={to === "#/argus/review" ? inboxCount : null} current={shared === to} state={stateOf("argus", to)} />)}
           </ul>
         </div>
 
@@ -93,8 +100,8 @@ export function ArgusMeridianLeftPane({ hash, flowId, inboxCount, extraction, on
             <span>Projects</span>
             <a href="#/argus/projects/new" aria-label="New project" aria-current={onProject === "new" ? "page" : undefined}>New</a>
           </div>
-          <ul>
-            {projectRows.map((p) => <Row key={p.project_id} to={projectHref(p.project_id)} name={p.name} count={p.open_review} current={onProject === p.project_id} />)}
+          <ul className="wb-sub">
+            {projectRows.map((p) => <Row key={p.project_id} to={projectHref(p.project_id)} name={p.name} count={p.open_review} current={onProject === p.project_id} sub />)}
           </ul>
         </div>
       </nav>

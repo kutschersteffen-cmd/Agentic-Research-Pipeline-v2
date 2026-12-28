@@ -35,7 +35,9 @@ def _open(page, path, width=1440, height=900):
 
 def _account(page):
     """The account popover of the rail (the user menu of the top bar is gone)."""
-    page.get_by_role("button", name="Account").click()
+    from tests.e2e.test_app_smoke import from_more
+
+    from_more(page, "button", "Account")
     return page.get_by_role("group", name="Account")
 
 

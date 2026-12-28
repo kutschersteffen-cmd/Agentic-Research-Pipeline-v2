@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
+from arp.db import table_versions
 from arp.domains.stewardiq.tracker.outlook import CalendarRead, Event, Person
 from arp.domains.stewardiq.tracker.store import TrackerStore
 from tests.test_company_360 import get, own_meeting, promise, started  # noqa: F401
@@ -90,6 +91,7 @@ def _statements(client) -> tuple[int, list]:  # noqa: F811
     def count(conn, cursor, statement, *_):
         seen.append(statement)
 
+    table_versions.forget()  # both counts start with nothing kept
     event.listen(Engine, "before_cursor_execute", count)
     try:
         answer = needs(client)

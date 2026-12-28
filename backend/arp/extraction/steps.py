@@ -143,9 +143,9 @@ PROFILES["transition_plan"] = PROFILES["custom"]  # the preset runs the field pi
 
 
 def _graph(profile: str):
-    from arp.extraction.field_graph import _COMPILED_GRAPH
+    from arp.extraction.field_graph import compiled_graph
 
-    return _COMPILED_GRAPH.get_graph()
+    return compiled_graph().get_graph()
 
 
 PRE_STEPS = ("identity", "content_search", "document_mgmt", "parse_index")

@@ -8,11 +8,20 @@ import logging
 from dataclasses import dataclass
 
 from pydantic import BaseModel, Field
+from pydantic.json_schema import SkipJsonSchema
 
 from arp.config import Settings
 from arp.extraction.extractor_agent import format_evidence
 from arp.extraction.field_graph import document_evidence
-from arp.extraction.page_evidence import image_option, passages_wanted, ranked_pages, with_images
+from arp.extraction.page_evidence import (
+    image_option,
+    passages_wanted,
+    ranked_pages,
+    with_images,
+    with_picture_pages,
+    with_wide_reading,
+    with_worded_pages,
+)
 from arp.planning.doc_routing import same_kind
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocumentChunk, SourceDocument
@@ -22,7 +31,9 @@ from arp.schemas.object_types import ObjectType
 logger = logging.getLogger(__name__)
 
 MAX_UNPAGED_PASSAGES = 24  # of all documents without pages together
+MAX_BLOCKS = 30  # of one call
 MAX_ANSWER_TOKENS = 32_768  # a long list of facts, each with its quote
+READING_SECONDS = 240  # a list too long for one answer: reading each half of the pages is faster than waiting longer
 
 
 class Answers(BaseModel):
@@ -31,6 +42,10 @@ class Answers(BaseModel):
     gas: str | None = None
     per: str | None = None
     s2: str | None = None
+    share: str | None = None
+    timing: str | None = None
+    effect: str | None = None
+    span: str | None = None
 
 
 class FactDraft(BaseModel):
@@ -41,6 +56,7 @@ class FactDraft(BaseModel):
     page: int | None = Field(default=None, description="The `page` of the block the quote is from.")
     quote: str = Field(default="", description="Verbatim substring of the evidence, at most 30 words.")
     answers: Answers | None = None
+    because: SkipJsonSchema[dict[str, str]] = Field(default_factory=dict)  # distinction -> the words a later answer rests on (`read_again.py`)
 
 
 class ObjectDraft(BaseModel):
@@ -93,13 +109,18 @@ class Reading:
 
 
 def object_evidence(object_type: ObjectType, documents: list[SourceDocument], settings: Settings) -> list[DocumentChunk]:
-    """The pages the search finds for the object type, with their images, then the best passages of documents without
+    """The pages the search finds for the object type and the picture pages near them, with their images, then the best passages of documents without
     pages; whatever `evidence_reading` says. Blocking."""
     wanted = [d for d in documents if not object_type.doc_types or any(same_kind(d.doc_type, t) for t in object_type.doc_types)]
     paged = [d for d in wanted if d.page_breaks]
     unpaged = [d for d in wanted if not d.page_breaks]
     pages = settings.model_copy(update={"evidence_max_pages": object_type.max_pages})
     found = ranked_pages(_search(object_type, paged, pages, passages_wanted(pages)), paged, pages)
+    if object_type.page_units and object_type.page_words:
+        found = with_worded_pages(found, paged, object_type.page_units, object_type.page_words)
+    elif object_type.read_wide:
+        found = with_wide_reading(found, paged)
+    found = with_picture_pages(found, paged)
     return with_images([*found, *_search(object_type, unpaged, settings, MAX_UNPAGED_PASSAGES)], wanted)
 
 
@@ -111,7 +132,7 @@ def _search(object_type: ObjectType, documents: list[SourceDocument], settings: 
                              queries=tuple(others), esrs_refs=tuple(object_type.standard_refs), spread=True, best_first=True)
 
 
-def _feature(field: FieldDefinition) -> str:
+def feature(field: FieldDefinition) -> str:
     kind = field.data_type.value + (f" in {field.unit}" if field.unit else "")
     asked = "; ".join(f"{key}: {', '.join(answers)}" for key, answers in field.distinguish.items())
     return "\n".join(line for line in (
@@ -127,7 +148,7 @@ def _prompt(question: ObjectQuestion, evidence: list[DocumentChunk]) -> str:
     return "\n\n".join([
         f"Company: {question.company_name}",
         f"Object type: {t.name}\n{t.description}",
-        "Features:\n" + "\n".join(_feature(f) for f in question.fields),
+        "Features:\n" + "\n".join(feature(f) for f in question.fields),
         year,
         f"Known objects: {', '.join(question.known) or 'none'}",
         f"Evidence:\n{format_evidence(evidence, header=('page', 'doc_type', 'section', 'unit_note'))}"])
@@ -136,7 +157,13 @@ def _prompt(question: ObjectQuestion, evidence: list[DocumentChunk]) -> str:
 async def read_objects(
     question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[ObjectReading] = ObjectReading,
 ) -> Reading:
-    """One reading of the evidence. When the call fails or its answer never fits, each half of the evidence is read once."""
+    """One reading of the evidence, in parts when it is long: a model skips lines when it reads a whole annual report at once."""
+    parts = await asyncio.gather(*(_read_part(question, evidence[i:i + MAX_BLOCKS], llm, answer) for i in range(0, len(evidence), MAX_BLOCKS)))
+    return Reading([o for p in parts for o in p.objects], [u for p in parts for u in p.usages], failed=sum(p.failed for p in parts))
+
+
+async def _read_part(question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[ObjectReading]) -> Reading:
+    """When the call fails or its answer never fits, each half of the part is read once."""
     whole = await _read(question, evidence, llm, answer)
     if whole:
         return Reading(whole[0].objects, [whole[1]])
@@ -150,8 +177,9 @@ async def _read(
     question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[ObjectReading]
 ) -> tuple[ObjectReading, LLMUsage] | None:
     try:
-        return await llm.complete_structured(system=_SYSTEM, prompt=_prompt(question, evidence), output_model=answer,
-                                             max_tokens=MAX_ANSWER_TOKENS, **image_option(evidence))
+        async with asyncio.timeout(READING_SECONDS):
+            return await llm.complete_structured(system=_SYSTEM, prompt=_prompt(question, evidence), output_model=answer,
+                                                 max_tokens=MAX_ANSWER_TOKENS, **image_option(evidence))
     except Exception:  # noqa: BLE001 -- any failure: the caller reads less at once, then reports the fields as failed
         # shortcut: the failed call's token usage is not counted (the error carries none), as in the field graph
         logger.warning("reading %s of %s failed on %d blocks", question.object_type.type_id, question.company_name,

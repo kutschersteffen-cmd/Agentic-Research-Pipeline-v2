@@ -8,6 +8,7 @@ import { AppEntry } from "../src/App";
 import { api } from "../src/api/client";
 import { createQueryClient } from "../src/lib/queryClient";
 import * as reviewer from "../src/lib/reviewer";
+import { inMore } from "./more";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 const field = { field_id: "capex", name: "Capex", description: "", data_type: "number", extraction_instructions: "Read the capex table", required: false, source_doc_types: [], seed_keywords: [], version: 1, status: "draft" };
@@ -54,17 +55,15 @@ describe("the workspace Left Panel navigation (AC-66)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeTruthy();
     const pane = screen.getByRole("complementary", { name });
     expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual(links);
-    // Toggle Left Panel and collapse/expand Nav Rail
-    const leftToggle = screen.getByRole("button", { name: "Workspace pane" });
-    fireEvent.click(leftToggle);
+    // More on the rail hides the pane and brings it back
+    const toggleLeft = () => fireEvent.click(inMore("Workspace pane"));
+    toggleLeft();
     expect(screen.queryByRole("complementary", { name })).toBeNull();
-    fireEvent.click(leftToggle);
+    toggleLeft();
     expect(screen.getByRole("complementary", { name })).toBeTruthy();
     expect(screen.queryByRole("separator", { name: /navigation rail|workspace pane/ })).toBeNull(); // the panes on the left have a fixed width
-    const collapseBtn = screen.getByRole("button", { name: "Collapse sidebar" });
-    fireEvent.click(collapseBtn);
-    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+    expect(inMore("Workspace pane").getAttribute("aria-pressed")).toBe("true"); // the switch says that the pane shows
+    expect(screen.queryByRole("button", { name: /(Collapse|Expand) sidebar/ })).toBeNull(); // the rail is narrow already
   });
 });
 

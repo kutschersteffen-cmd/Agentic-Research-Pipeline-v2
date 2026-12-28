@@ -5,11 +5,13 @@ import { errorDetail } from "../lib/barrier";
 import { cellText } from "../lib/argusLedger";
 import { effectiveSettings } from "../lib/argusProfiles";
 import { useAppSettings } from "../lib/appSettings";
-import { CHECK_KEYS, SETTING_ROWS, latestCalibrationQuery, projectApi, projectHref, projectKeys, projectResultsQuery, rulesChange, settingText, type DryCell, type DryRow, type DryRun, type DryRunStart, type DryRunVariantBody, type ProposalChange } from "../lib/argusProjects";
+import { SETTING_ROWS, latestCalibrationQuery, projectApi, projectHref, projectKeys, projectResultsQuery, rulesChange, settingText, type DryCell, type DryRow, type DryRun, type DryRunStart, type DryRunVariantBody, type ProposalChange } from "../lib/argusProjects";
+import { VERDICTS, foundShare, gainText, rightShare, verdictReason } from "../lib/accuracy";
+import { changeLines } from "../features/argus/projects/changeLines";
 import { lacking, Missing } from "../features/argus/projects/Missing";
 import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { useListSearch } from "../lib/useListSearch";
-import type { ArgusProfileOverrides, DataPointSchema, Project, Proposal } from "../types";
+import type { ArgusProfileOverrides, DataPointSchema, Gain, Project, Proposal } from "../types";
 import { AlwaysReviewed, PickChips, SchemaChecks } from "./ArgusProjectRules";
 import { SettingControl } from "./ArgusProjectSettings";
 import { Icon } from "../components/Icon";
@@ -86,13 +88,14 @@ function DryRunRows({ rows, onlyDiffs }: { rows: DryRow[]; onlyDiffs: boolean })
   );
 }
 
-/** Cost and counts of the two variants. */
+/** Cost and counts of the two variants, and what they got right where people checked values. */
 function VariantFigures({ variants }: { variants: DryRun["variants"] }) {
+  const measured = !!variants.A.measured && !!variants.B.measured;
   return (
     <div className="wb-scroll" role="region" aria-label="Cost and counts" tabIndex={0}>
       <table className="plain-table aprj-variants">
         <thead>
-          <tr><th scope="col">Variant</th><th scope="col">Cost</th><th scope="col">Values</th><th scope="col">To review</th><th scope="col">Failed</th></tr>
+          <tr><th scope="col">Variant</th><th scope="col">Cost</th><th scope="col">Values</th><th scope="col">To review</th><th scope="col">Failed</th>{measured && <><th scope="col">Checked values found</th><th scope="col">Right</th></>}</tr>
         </thead>
         <tbody>
           {(["A", "B"] as const).map((n) => (
@@ -102,6 +105,7 @@ function VariantFigures({ variants }: { variants: DryRun["variants"] }) {
               <td className="mono">{variants[n].counts?.values ?? 0}</td>
               <td className="mono">{variants[n].counts?.review ?? 0}</td>
               <td className="mono">{variants[n].counts?.failed ?? 0}</td>
+              {measured && <><td className="mono">{foundShare(variants[n].measured!.learning)}</td><td className="mono">{rightShare(variants[n].measured!.learning)}</td></>}
             </tr>
           ))}
         </tbody>
@@ -110,24 +114,40 @@ function VariantFigures({ variants }: { variants: DryRun["variants"] }) {
   );
 }
 
-/** What a proposal would change, one line per changed key or review rule. */
-function changeLines(p: Proposal, nameOf: (fieldId: string) => string): string[] {
-  const change = p.change as ProposalChange;
-  const rules = Object.entries(change.rules?.fields ?? {}).flatMap(([fid, c]) =>
-    Object.entries(c.check_config ?? {}).map(([key, v]) => `${nameOf(fid)}: ${CHECK_KEYS.find((k) => k.key === key)?.label ?? key} ${v === null ? "empty" : String(v)}`));
-  const review = change.review;
-  return review ? [...rules, `Sample of automatically accepted values ${review.sample_pct} %`, `Always reviewed: ${review.always_review_fields.map(nameOf).join(", ") || "no field"}`] : rules;
+/** Whether the candidate is really better: the checked values on which the two setups differ, and how likely luck explains them. */
+function GainResult({ gain }: { gain: Gain }) {
+  return (
+    <section aria-labelledby="aprj-wb-gain">
+      <h3 id="aprj-wb-gain" className="aprj-sub">Is it really better?</h3>
+      <p><strong>{VERDICTS[gain.verdict]}.</strong> {gainText(gain)}, of {gain.values} checked values.</p>
+      <p className="muted">{verdictReason(gain)} Values set aside for the final check are not counted.</p>
+    </section>
+  );
 }
+
+/** What a candidate does that only changes the review rules: both setups read alike, so only who looks at the values differs. */
+function ReviewResult({ variants: { A, B } }: Pick<DryRun, "variants">) {
+  return (
+    <section aria-labelledby="aprj-wb-gain">
+      <h3 id="aprj-wb-gain" className="aprj-sub">What changes in the review?</h3>
+      <p>{`Values that go to a person: ${B.counts?.review ?? 0}, now ${A.counts?.review ?? 0}.`}{A.measured && B.measured && ` Wrong values no person would see: ${B.measured.learning.sure_wrong}, now ${A.measured.learning.sure_wrong}.`}</p>
+      <p className="muted">Only the rules for what goes to a person change. They do not make ARP read more values right, so there is no verdict on that.</p>
+    </section>
+  );
+}
+
+/** A plain "Adopt" only where nothing speaks against it. */
+const mayAdopt = ({ gain, variants: { A, B } }: DryRun) => (gain ? gain.verdict === "better" : (B.measured?.learning.sure_wrong ?? 0) <= (A.measured?.learning.sure_wrong ?? 0));
 
 /** The candidate of a dry run that starts from a proposal of the calibration analysis, in place of the candidate's own controls. */
 function ProposalCandidate({ proposal, nameOf, projectId }: { proposal: Proposal; nameOf: (fieldId: string) => string; projectId: string }) {
   return (
     <section aria-labelledby="aprj-wb-candidate">
       <h2 id="aprj-wb-candidate" className="aprj-sub">Candidate</h2>
-      <p>From the analysis: <strong>{nameOf(proposal.field_id)}: {proposal.sentence}</strong></p>
+      <p>From the analysis: <strong>{proposal.field_id ? nameOf(proposal.field_id) : "Tools"}: {proposal.sentence}</strong></p>
       <ul className="aprj-prop-change">
         {proposal.evidence.map((line, n) => <li key={n} className="muted">{line}</li>)}
-        {changeLines(proposal, nameOf).map((line) => <li key={line}>{line}</li>)}
+        {changeLines(proposal.change as ProposalChange, nameOf).map((line) => <li key={line}>{line}</li>)}
       </ul>
       <a className="aprj-prop-own" href={projectHref(projectId, "workbench")}>Use my own changes instead</a>
     </section>
@@ -310,10 +330,12 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
         <section ref={resultRef} aria-labelledby="aprj-wb-result">
           <h2 id="aprj-wb-result" className="aprj-sub">Result</h2>
           <VariantFigures variants={dry.data.variants} />
+          {dry.data.gain && <GainResult gain={dry.data.gain} />}
+          {dry.data.review_only && <ReviewResult variants={dry.data.variants} />}
           <label className="aprj-only"><input type="checkbox" checked={onlyDiffs} onChange={(e) => setOnlyDiffs(e.target.checked)} /> Only rows that differ</label>
           <DryRunRows rows={dry.data.rows} onlyDiffs={onlyDiffs} />
           <div className="row-actions aprj-save">
-            {canEdit && <button type="button" className="primary-button" disabled={adopt.isPending || adopted || stale} aria-busy={adopt.isPending} onClick={() => adopt.mutate()}>Adopt candidate</button>}
+            {canEdit && <button type="button" className="primary-button" disabled={adopt.isPending || adopted || stale} aria-busy={adopt.isPending} onClick={() => adopt.mutate()}>{mayAdopt(dry.data) ? "Adopt candidate" : "Adopt anyway"}</button>}
             {stale && !adopted && <span className="muted" role="status">The candidate changed since this dry run. Run it again to adopt it.</span>}
             {adopted && <span className="muted" role="status">Adopted. The project now uses the candidate. <a href={projectHref(id, "setup")}>See Setup</a>.</span>}
             {adopt.isError && <span className="error-text" role="alert">{errorDetail(adopt.error)}</span>}

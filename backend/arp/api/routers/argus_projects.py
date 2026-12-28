@@ -30,6 +30,9 @@ from arp.domains.argus.projects import (
     bonds,
     calibration,
     datasets,
+    final_check,
+    findings,
+    measure,
     readiness,
     reviewed,
     rules,
@@ -40,6 +43,7 @@ from arp.domains.argus.projects import (
     store,
     theme_views,
     themes,
+    tries,
 )
 from arp.domains.argus.projects import results as project_results
 from arp.domains.argus.projects.documents import StoredDocument, register_upload
@@ -386,10 +390,63 @@ async def create_project_flow(
 
 @router.post("/{project_id}/calibration", status_code=202)
 async def start_calibration(
-    project_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst")),
+    project_id: str, body: calibration.CalibrationStart | None = None, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst")),
 ) -> calibration.CalibrationStarted:
-    """Reads the project's reviewed runs and proposes rule changes (no model call); poll `GET .../calibration/{id}`."""
-    return await asyncio.to_thread(calibration.start, project_id, settings)
+    """Reads the project's reviewed runs and checked values and proposes changes; a model is asked only with `wording`. Poll
+    `GET .../calibration/{id}`."""
+    return await asyncio.to_thread(lambda: calibration.start(project_id, settings, wording=body is not None and body.wording))
+
+
+@router.get("/{project_id}/findings", dependencies=[Depends(current_user)])
+async def get_findings(project_id: str, settings: Settings = Depends(settings_dep)) -> findings.FindingsBook:
+    """What the project's errors taught: each kind of error, the strategy against it and the rules learned."""
+    return await asyncio.to_thread(findings.get, project_id, settings)
+
+
+@router.put("/{project_id}/findings/rules/{rule_id}")
+async def put_learned_rule(
+    project_id: str, rule_id: str, body: findings.RuleSwitch, settings: Settings = Depends(settings_dep),
+    user: Principal = Depends(require_role("analyst")),
+) -> findings.FindingsBook:
+    """Turns a learned rule off or on again; it holds from the next run."""
+    return await asyncio.to_thread(findings.switch, project_id, rule_id, body.active, user.user_id, settings)
+
+
+@router.get("/{project_id}/tries", dependencies=[Depends(current_user)])
+async def get_tries(project_id: str, run_store: RunStore = Depends(get_run_store), settings: Settings = Depends(settings_dep)) -> tries.Tries:
+    """Every dry run of the project with what was expected of it and what came out."""
+    return tries.Tries(tries=await asyncio.to_thread(tries.log, project_id, settings, run_store))
+
+
+@router.get("/{project_id}/final-check", dependencies=[Depends(current_user)])
+async def get_final_check(
+    project_id: str, run_store: RunStore = Depends(get_run_store), settings: Settings = Depends(settings_dep),
+) -> final_check.FinalCheck:
+    """How many checked values are set aside and what earlier openings showed."""
+    return await asyncio.to_thread(final_check.get, project_id, settings, run_store)
+
+
+@router.post("/{project_id}/final-check")
+async def open_final_check(
+    project_id: str, run_store: RunStore = Depends(get_run_store), settings: Settings = Depends(settings_dep),
+    user: Principal = Depends(require_role("analyst")),
+) -> final_check.FinalCheck:
+    """Measures the newest run on the values set aside; the opening is kept."""
+    return await asyncio.to_thread(final_check.open_check, project_id, user.user_id, settings, run_store)
+
+
+@router.get("/{project_id}/checked-values", dependencies=[Depends(current_user)])
+async def get_checked_values(project_id: str, settings: Settings = Depends(settings_dep)) -> measure.CheckedValues:
+    """The values people looked up in the reports, which the project's runs are measured against."""
+    return await asyncio.to_thread(lambda: measure.saved_values(store.get_project(project_id).project_id, settings))
+
+
+@router.put("/{project_id}/checked-values")
+async def put_checked_values(
+    project_id: str, body: measure.CheckedValues, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst")),
+) -> measure.CheckedValues:
+    """Replaces the project's checked values."""
+    return await asyncio.to_thread(measure.save_values, project_id, body, settings)
 
 
 @router.get("/{project_id}/calibration/latest", dependencies=[Depends(current_user)])
@@ -398,9 +455,11 @@ async def latest_calibration(project_id: str, settings: Settings = Depends(setti
 
 
 @router.get("/{project_id}/calibration/status", dependencies=[Depends(current_user)])
-async def get_calibration_status(project_id: str, run_store: RunStore = Depends(get_run_store)) -> reviewed.CalibrationStatus:
+async def get_calibration_status(
+    project_id: str, run_store: RunStore = Depends(get_run_store), settings: Settings = Depends(settings_dep),
+) -> reviewed.CalibrationStatus:
     """Whether enough values are reviewed for an analysis, and what share of each run's values went to a person."""
-    return await asyncio.to_thread(lambda: reviewed.calibration_status(store.get_project(project_id), run_store))
+    return await asyncio.to_thread(lambda: reviewed.calibration_status(store.get_project(project_id), run_store, settings))
 
 
 @router.get("/{project_id}/calibration/{calibration_id}", dependencies=[Depends(current_user)])

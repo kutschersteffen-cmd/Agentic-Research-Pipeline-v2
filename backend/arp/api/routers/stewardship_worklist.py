@@ -23,7 +23,7 @@ from arp.schemas.worklist import (
 )
 from arp.stewardship import worklist
 from arp.stewardship.config_store import StreamStore
-from arp.stewardship.house import house_build
+from arp.stewardship.house import house_build, house_universe
 from arp.stewardship.programmes import ProgrammeLog, UnknownProgramme
 from arp.stewardship.sample import load_sample
 from arp.storage.portfolio_store_factory import build_portfolio_store
@@ -71,7 +71,7 @@ def get_worklist(
 
 
 def _names() -> dict[str, str]:
-    return {i["issuer_id"]: i["name"] for i in load_sample()["issuers"]}
+    return {i["issuer_id"]: i["name"] for i in house_universe()["issuers"]}
 
 
 def _programme_call(fn, *args):

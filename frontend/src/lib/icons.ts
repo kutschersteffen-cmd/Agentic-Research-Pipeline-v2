@@ -29,14 +29,36 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-/** The icon of a page, by the name its tab or button shows; the left panes show words only. A name that is not here gets no icon. */
+/** The icon of a page, by the name its pane or tab shows. A name that is not here gets no icon; the level under a page in a left pane has none (`.wb-sub`). */
 export const PAGE_ICONS: Partial<Record<string, IconName>> = {
-  Overview: "Overview", Review: "Review", Results: "Results",
-  Documents: "Document", Setup: "Settings", Workbench: "Source", Runs: "History", Calibration: "Check",
-  Holdings: "Results", "Sectors & regions": "Portfolio", ESG: "ESG",
+  Overview: "Overview", Companies: "Company", "Extraction Profile": "Settings", Check: "Check", Progress: "Progress", Review: "Review", Results: "Results", Inspector: "Source",
+  "Open reviews": "Review", "Run history": "History", "Research Desk": "Research", Documents: "Document", Setup: "Settings", Workbench: "Source", Runs: "History", Calibration: "Check",
+  "Themes & Radar": "Theme", Research: "Research",
+  Portfolios: "Portfolio", "Portfolio Analytics": "Analytics", "Alerts & Rules": "Alert", Holdings: "Results", "Sectors & regions": "Portfolio", ESG: "ESG",
   "Financed emissions": "Emissions", Exclusions: "Exclude", "Engagement & alerts": "Alert",
+  Today: "Date", Engagements: "Engagement", Reports: "Report", Standards: "Standard", "Proxy Desk": "Vote",
+  "Review Queue": "Review", Settings: "Settings",
+  "Reference Library": "Report", "Schema Workbench": "Settings", "Transition Barriers": "Exclude", "Plan Assessments": "Transition", Benchmarks: "Target",
+  "Outlook & Tracker": "Meeting", "VOICE influence": "Voice", Feeds: "Refresh", "Security Master": "Security", Release: "Approve", "Data Library": "Report",
   Ledger: "Results", Filings: "Document", Transition: "Transition", Stewardship: "Engagement", "Log engagement": "Note", "Start engagement": "Start", "Use in RFP Q&A": "Letter", "Extract missing values": "Source", "Export fact sheet": "Download", Export: "Download",
+  "All companies": "Company", Presentations: "Analytics", "RFP answers": "Letter", "Standard reports": "Report", "Background agents": "Refresh",
 };
+
+/** The pages of each left pane, from the top down. A page takes its colour from its place, so neighbours always differ. */
+const PANE_PAGES = [
+  ["Overview", "Companies", "Extraction Profile", "Check", "Progress", "Review", "Results", "Inspector", "Open reviews", "Run history", "Research Desk"],
+  ["Overview", "Themes & Radar", "Research"],
+  ["Today", "Companies", "Engagements", "VOICE influence", "Outlook & Tracker", "Reports", "Standards", "Proxy Desk", "Review Queue", "Settings"],
+  ["Reference Library", "Schema Workbench", "Transition Barriers", "Plan Assessments", "Benchmarks"],
+  ["Overview", "Feeds", "Security Master", "Release", "Data Library"],
+  ["Portfolios", "Portfolio Analytics", "Alerts & Rules"],
+  ["All companies"],
+  ["Presentations", "RFP answers", "Standard reports", "Background agents"],
+];
+const HUES = ["violet", "sea", "plum", "moss", "slate"];
+const PAGE_HUES = new Map(PANE_PAGES.flatMap((pages) => pages.map((page, i) => [page, HUES[i % HUES.length]] as const)));
+/** The colour of a page's icon in a left pane, as a CSS variable. */
+export const pageColor = (page: string): string | undefined => PAGE_HUES.has(page) ? `var(--page-${PAGE_HUES.get(page)})` : undefined;
 
 /** The kind of a run, by its type. */
 export const RUN_ICONS: Partial<Record<string, IconName>> = {

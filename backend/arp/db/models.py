@@ -674,6 +674,8 @@ class CompanyFact(Base):
             postgresql_where=text("valid_to IS NULL"),
             postgresql_nulls_not_distinct=True,  # theme/vote facts have no period_end
         ),
+        Index("ix_company_facts_counted", "field_id", "company_id", "canonical_unit",
+              postgresql_where=text("valid_to IS NULL AND status IN ('auto_accepted', 'approved', 'edited')")),
     )
 
     id: Mapped[int] = _id()
@@ -1074,5 +1076,18 @@ Index("ix_company_facts_decision_id", CompanyFact.decision_id)
 
 
 import arp.db.agent_models  # noqa: E402,F401  (registers the explorations and agent board tables on Base)
+import arp.db.green_bond_models  # noqa: E402,F401  (registers the Green Bonds tables on Base)
 import arp.db.plan_models  # noqa: E402,F401  (registers the research plan tables on Base)
 import arp.db.trace_models  # noqa: E402,F401  (registers the run trace and scheduled run tables on Base)
+
+
+class TableChange(Base):
+    """A counter of the committed writes to one table; the rows of a table add up to its version (`arp/db/table_versions.py`).
+    Written by the trigger `trg_table_changed`."""
+
+    __tablename__ = "table_changes"
+    __table_args__ = (Index("ix_table_changes_table", "table_name", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    table_name: Mapped[str] = mapped_column(Text)
+    changes: Mapped[int] = mapped_column(BigInteger)

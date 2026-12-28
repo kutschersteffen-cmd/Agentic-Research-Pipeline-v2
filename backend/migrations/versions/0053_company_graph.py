@@ -3,8 +3,8 @@
 Four new tables (spec company-graph): `group_entities`, `people`, `person_roles` and `blocked_people`. No existing table changes.
 Idempotent. Imports nothing from `arp`. The downgrade drops the four tables.
 
-Revision ID: 0050_company_graph
-Revises: 0049_voice_fir_grid
+Revision ID: 0053_company_graph
+Revises: 0052_table_changes
 Create Date: 2026-12-27
 """
 
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql as pg
 
-revision: str = "0050_company_graph"
-down_revision: str | Sequence[str] | None = "0049_voice_fir_grid"
+revision: str = "0053_company_graph"
+down_revision: str | Sequence[str] | None = "0052_table_changes"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -74,6 +74,7 @@ def upgrade() -> None:
     )
     for table in _TABLES:
         op.execute(sa.text(f"SELECT arp_journal_table('{table}')"))
+        op.execute(sa.text(f"SELECT arp_count_changes('{table}')"))
 
 
 def downgrade() -> None:

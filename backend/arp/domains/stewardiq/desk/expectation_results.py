@@ -13,6 +13,9 @@ from sqlalchemy.orm import Session
 
 from arp.core.gics import sector_name
 from arp.db.company_view import _primary_citations
+from arp.db.engine import dsn_of
+from arp.db.session import transaction
+from arp.db.table_versions import kept
 from arp.domains.data_hub.public import HeldOn, origin_facts
 from arp.domains.stewardiq.company_stewardship import OPEN_ENGAGEMENT
 from arp.domains.stewardiq.desk.expectations import ExpectationIn, FactRule, RecordedCheck, StoredExpectation
@@ -92,9 +95,15 @@ class Counts(NamedTuple):
 
 
 def facts(session: Session) -> list[FactOut]:
+    return _facts(dsn_of(session))
+
+
+@kept
+def _facts(dsn: str) -> list[FactOut]:
     """Every fact a rule can use, those with the most published values first. A project's copy of a field counts as the field.
     A name that is only a key gives way to the description."""
-    rows = _rows(session, """
+    with transaction(dsn) as session:
+        rows = _rows(session, """
         WITH newest AS (
             SELECT DISTINCT ON (d.field_id) d.field_id, d.data_type, d.unit, d.definition ->> 'source_field_id' AS origin,
                    CASE WHEN d.name ~ '[_:]' THEN COALESCE(NULLIF(d.definition ->> 'description', ''), d.name) ELSE d.name END AS name

@@ -71,6 +71,14 @@ export type ProjectResults = Served<S["ProjectResults"]>;
 export type Calibration = Served<S["Calibration"]>;
 export type CalibrationStarted = Served<S["CalibrationStarted"]>;
 export type Proposal = Served<S["Proposal"]>;
+export type Measured = Served<S["Measured"]>;
+export type OpenError = Served<S["OpenError"]>;
+/** The findings book of a project: its kinds of error, the strategies and the learned rules. */
+export type FindingsBook = Served<S["FindingsBook"]>;
+/** What was tried on a project, and whether each candidate was better than luck explains. */
+export type Gain = Served<S["Gain"]>;
+export type Try = Served<S["Try"]>;
+export type FinalCheck = Served<S["FinalCheck"]>;
 export type ProjectPatch = S["ProjectPatch"];
 export type DryRunRequest = S["DryRunRequest"];
 // `require_ready` is left out of the answer while it was never set.

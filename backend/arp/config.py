@@ -734,10 +734,17 @@ class Settings(BaseSettings):
         "companies at once, plus a few API requests.",
     )
     postgres_max_overflow: int = Field(
-        default=10,
+        default=6,
         description="Extra connections beyond postgres_pool_size under load (to_thread's worker threads, the API's "
-        "thread pool). (ARP_API_WORKERS + 1) x (pool_size + max_overflow) must stay under max_connections - 3: the API "
-        "processes plus `arp worker run` against Postgres' default 100 (4 workers x 40 hit 99 and failed).",
+        "thread pool). (ARP_API_WORKERS + 1) x (pool_size + max_overflow + 8 for kept values) should stay under max_connections - 3: "
+        "the API processes plus `arp worker run`. Postgres' default of 100 is enough for 3 API workers with every connection in use; "
+        "4 workers with 120 clients took 90 (4 workers x 40 hit 99 and failed).",
+    )
+
+    warm_up: bool = Field(
+        default=True,
+        description="The API makes the values behind its first screens right after start-up, in the background, so that the first reader "
+        "does not wait for them.",
     )
 
     blob_store_dir: Path = Field(

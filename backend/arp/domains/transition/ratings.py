@@ -18,8 +18,9 @@ from arp.config import get_settings
 from arp.core.csv_safe import csv_text
 from arp.db import models as m
 from arp.db.json_document_repo import JsonDocumentRepo
-from arp.db.session import require_dsn
+from arp.db.session import require_dsn, transaction
 from arp.db.strata_dataset import shown_ids
+from arp.db.table_versions import kept
 from arp.domains.transition.argus_values import COUNTED, argus_companies, citations, refs_of
 from arp.domains.transition.ratings_engine import Definition2, evaluate, metrics_of, sorted_bands
 from arp.domains.transition.scorecards import (
@@ -61,9 +62,14 @@ def _entry(field_id: str, d: m.FieldDefinition, companies: int) -> dict:
 
 
 def fields() -> list[dict]:
+    return _fields(require_dsn(get_settings()))
+
+
+@kept
+def _fields(dsn: str) -> list[dict]:
     """Every live Argus field of a metric data type that has a counted current fact, with how many companies have one."""
     fact, definition = m.CompanyFact, m.FieldDefinition
-    with tx() as s:
+    with transaction(dsn) as s:
         counts = dict(s.execute(
             select(fact.field_id, func.count(func.distinct(fact.company_id)))
             .where(fact.valid_to.is_(None), fact.status.in_(COUNTED)).group_by(fact.field_id)).all())
