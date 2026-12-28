@@ -70,7 +70,8 @@ def test_another_dollar_named_in_the_quote_is_not_overruled():
 
 def test_other_signs_and_no_sign():
     assert _typed(COVER_10K, quote="Net sales € 39,968").canonical_unit == "EUR"
-    assert _typed(COVER_10K, quote="Net sales HK$ 39,968").canonical_unit is None
+    assert _typed(COVER_10K, quote="Net sales HK$ 39,968").canonical_unit == "HKD"
+    assert _typed(COVER_10K, quote="Net sales R$ 39,968").canonical_unit is None  # a sign the table does not know
     tv = _typed(COVER_10K, quote="Net sales 39,968 $ 42,964")  # the sign belongs to the other number
     assert (tv.canonical_value, tv.canonical_unit, tv.reasons) == (39_968_000_000, None, [])
 

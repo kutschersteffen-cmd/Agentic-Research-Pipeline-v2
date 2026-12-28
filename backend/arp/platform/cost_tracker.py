@@ -82,5 +82,6 @@ def combine_usage(*usages: LLMUsage) -> LLMUsage:
         cache_read_tokens=sum(u.cache_read_tokens for u in live),
         cache_creation_tokens=sum(u.cache_creation_tokens for u in live),
         cached=all(u.cached for u in usages) if usages else False,
+        partly_cached=any(u.cached or u.partly_cached for u in usages),
         batch=any(u.batch for u in live),
     )
