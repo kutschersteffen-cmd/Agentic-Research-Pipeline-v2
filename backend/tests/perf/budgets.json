@@ -930,31 +930,6 @@
     "flat": true,
     "max_sql": 2
   },
-  "GET /api/value-chain/codes": {
-    "flat": true,
-    "max_sql": 0
-  },
-  "GET /api/value-chain/exposure": {
-    "skip": "value-chain graph not built"
-  },
-  "GET /api/value-chain/nodes": {
-    "skip": "value-chain graph not built"
-  },
-  "GET /api/value-chain/recipes": {
-    "skip": "value-chain graph not built"
-  },
-  "GET /api/value-chain/routes": {
-    "skip": "value-chain graph not built"
-  },
-  "GET /api/value-chain/shock/price": {
-    "skip": "value-chain graph not built"
-  },
-  "GET /api/value-chain/shock/quantity": {
-    "skip": "value-chain graph not built"
-  },
-  "GET /api/value-chain/status": {
-    "skip": "value-chain graph not built"
-  },
   "GET /api/waiting": {
     "flat": true,
     "max_sql": 7

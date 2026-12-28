@@ -511,11 +511,7 @@ class Settings(BaseSettings):
         default=0.3, description="Structural exposure share above which a no-direct-evidence company is flagged."
     )
     value_chain_dir: Path | None = Field(
-        default=None, description="Directory written by arp io build-full; unset disables the Value Chain Explorer and the indirect-exposure tier."
-    )
-    value_chain_recipes_dir: Path = Field(
-        default=REPO_ROOT / "data" / "value_chain_recipes",
-        description="Product recipes of the revenue-routes screen, one JSON file each; read on every request.",
+        default=None, description="Directory written by arp io build-full; unset disables FLOWS_TO and the indirect-exposure tier."
     )
 
     # Standards mapping (NACE/NAICS/SIC/GICS). Each resolves independently
