@@ -171,7 +171,7 @@ def company_report(dsn: str, ref: str, today: date, holdings=None, one_page: boo
         if company_id is None:
             raise HTTPException(404, "Unknown company.")
         row = session.get(m.Company, company_id)
-        all_facts = view.facts(session, company_id, limit=_MAX_FACTS)
+        all_facts = view.facts(session, company_id, limit=_MAX_FACTS, doubtful=False)
         simulated = _simulated_ids(session, company_id)
         in_review = [f for f in all_facts if f.fact_id not in simulated and f.status in _NOT_SHOWN]
         shown = [f for f in all_facts if f.fact_id not in simulated and f.status not in _NOT_SHOWN]

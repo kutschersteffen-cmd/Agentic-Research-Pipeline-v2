@@ -377,3 +377,27 @@ def test_an_imported_net_debt_stays_where_the_filing_tags_no_debt(desk):  # spec
     desk.sec(alpha=_statements({k: v for k, v in BASE[0].items() if "Debt" not in k}, BASE[1]))
     desk.run("load-sec")
     assert desk.shown("net_debt")[2025] == (700, "SEC XBRL filings")
+
+
+def test_an_imported_operating_income_the_company_does_not_report_is_not_shown(desk):
+    """The import puts the pre-tax profit there; without SEC company facts there is nothing to tell it by, and it stays."""
+    from arp.domains.data_hub.semantic.facts import PostgresFactSource
+
+    data = copy.deepcopy(DATASET) | {"generated_at": "2026-12-20T08:00:00Z", "companies": []}
+    data["msci_world"]["constituents"] = [_constituent(1, "Alpha", {"fy": 2025, "rev_m": 2436, "op_m": 300}), _constituent(2, "Beta", {"fy": 2025, "rev_m": 9000, "op_m": 400})]
+    desk.import_(data)
+    desk.run("load-sec", "--company", "ISIN:US0000000001")
+
+    def read():
+        with transaction() as s:
+            field = s.scalar(select(m.CompanyFact.field_id).where(m.CompanyFact.field_id.like("%operating_income")).limit(1))
+        found = PostgresFactSource(store=object()).facts(None, [field], period_end="2025-12-31", as_of=None, include_citations=False, limit=10)
+        return sorted(f.canonical_value or f.value for f in found)
+
+    assert desk.shown("operating_income", 1) == {} and [v for v, _ in desk.shown("operating_income", 2).values()] == [400]
+    assert read() == [400]
+    with transaction() as s:  # the stored value is untouched
+        assert s.scalar(select(func.count()).select_from(m.CompanyFact).where(m.CompanyFact.field_id.like("%operating_income"), m.CompanyFact.valid_to.is_(None))) == 2
+    desk.sec(alpha=_sec({**ALPHA, ("op", "2025-12-31"): 350}))
+    desk.run("load-sec", "--company", "ISIN:US0000000001")
+    assert [v for v, _ in desk.shown("operating_income", 1).values()] == [350]

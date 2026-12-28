@@ -231,3 +231,14 @@ def test_a_missing_input_is_named(store):
     store(_facts(A, {k: v for k, v in ALPHA.items() if k != "interest_expense"}))
     out = _ask("interest_cover")[1].model_dump(mode="json")
     assert sentence("Interest cover of Nucor", {"company_ids": [A]}, out).startswith("No value for Nucor (Interest expense is not stored).")
+
+
+def test_a_worked_out_amount_grows_as_in_the_currency_of_the_report(store):
+    """EBITDA of 200 million euros in both years, while the euro rose from 1.00 to 1.20 dollars."""
+    parts = {"operating_income": 150, "depreciation": 50}
+    store(*([replace(f, fx_rate=rate, reported_currency="EUR") for f in _facts(A, {k: v * rate for k, v in parts.items()}, year)] for year, rate in ((NOW, 1.2), (BEFORE, 1.0))))
+    out = query_companies(QueryCompaniesRequest(columns=[{"metric": "EBITDA"}, {"metric": "EBITDA", "growth_years": 1}], company_ids=[A]), WHO)
+    assert (out.rows[0]["EBITDA, USD million"], out.rows[0]["EBITDA growth, 1 year, %"]) == (pytest.approx(240), pytest.approx(0))
+    assert [(v.value, v.unit) for v in out.as_reported] == [(200, "EUR million")]
+    store([replace(f, fx_rate=rate, reported_currency="EUR") for f, rate in zip(_facts(A, parts), (1.2, 1.1), strict=True)])
+    assert _ask("ebitda")[1].as_reported == []  # parts converted at two rates have no value in euros to state

@@ -38240,6 +38240,11 @@ export interface components {
              * @default []
              */
             also_that_year: components["schemas"]["OtherYear"][];
+            /**
+             * As Reported
+             * @default []
+             */
+            as_reported: components["schemas"]["ReportedValue"][];
             /** Columns */
             columns: components["schemas"]["ColumnInfo"][];
             /** Companies In Scope */
@@ -38318,6 +38323,24 @@ export interface components {
              * @enum {string}
              */
             reason: "missing" | "other_source" | "not_positive" | "too_small" | "out_of_range" | "different_units";
+        };
+        /**
+         * ReportedValue
+         * @description A value in the currency of the company's own report, where the column shows it converted.
+         */
+        ReportedValue: {
+            /** Column */
+            column: string;
+            /** Company */
+            company: string;
+            /** Company Id */
+            company_id: string;
+            /** Period End */
+            period_end: string | null;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number;
         };
         /**
          * AggregationPolicy

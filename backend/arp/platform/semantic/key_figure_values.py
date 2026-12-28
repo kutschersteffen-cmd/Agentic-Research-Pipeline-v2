@@ -102,8 +102,10 @@ class _Calculation:
         unit = figure.unit or units.pop()
         value *= 100 if unit == "%" else 1
         now = max((f for f in used if fiscal_year_of(f.period_end) == self.year), key=lambda f: f.period_end)
+        rates = {(f.fx_rate, f.reported_currency) for f in used}
+        rate, currency = rates.pop() if len(rates) == 1 else (None, None)  # EBITDA converts back to the reported currency at the rate of its parts
         return replace(now, field_id=figure.id, value=value, unit=unit, canonical_value=value, canonical_unit=unit, observation_id=None, citations=(),
-                       tier=weakest(f.tier for f in used))
+                       tier=weakest(f.tier for f in used), fx_rate=rate, reported_currency=currency)
 
     def value(self, figure: KeyFigure, year: int) -> float:
         if figure.only_if:
