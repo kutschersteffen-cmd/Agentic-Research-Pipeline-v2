@@ -3,8 +3,6 @@
 # ruff: noqa: F811 - the fixtures come from the slice-1 module and are used by name
 from __future__ import annotations
 
-import copy
-
 import pytest
 from sqlalchemy import update
 
@@ -197,31 +195,6 @@ def test_preview_skips_the_weight_sums_and_is_open_to_viewers(api, f_facts):  # 
     assert preview(api, bad, VIEWER)["X"]["score"] is not None
 
 
-def test_what_if_replaces_values_and_recomputes_ranks(api, f_facts):  # AC-22, AC-23, AC-64
-    rid = saved(api, base())
-    url = f"/api/ratings/{rid}/versions/1/what-if"
-    y = preview(api, base())["Y"]["issuer_ref"]
-    res = api.as_(VIEWER).post(url, json={"issuer_ref": y, "values": {"f_pct": 50}})
-    assert (res.status_code, res.json()["score"], res.json()["letter"]) == (200, 91, "AAA")
-    bad = api.post(url, json={"issuer_ref": y, "values": {"f_zz": 1}})
-    assert (bad.status_code, bad.json()["detail"]) == (422, "field f_zz is not a metric or rule field of this rating")
-    assert api.post(url, json={"issuer_ref": "nobody", "values": {}}).status_code == 404
-    assert preview(api, base())["Y"]["score"] == 74  # what-if stores nothing
-
-
-def test_diff_lists_companies_whose_letter_changed(api, f_facts):  # AC-24
-    rid = saved(api, base())
-    api.as_(APPROVER).post(f"/api/ratings/{rid}/versions/1/ratify")
-    better = copy.deepcopy(base())
-    better["pillars"][0]["themes"][0]["metrics"][0]["rule"] = {"type": "scale", "bands": [
-        {"op": ">=", "value": 30, "score": 3}, {"op": ">=", "value": 10, "score": 2}, {"op": ">", "value": 0, "score": 1}]}
-    api.as_(ANALYST).post(f"/api/ratings/{rid}/versions", json=body(better))
-    y = preview(api, base())["Y"]["issuer_ref"]
-    res = api.get(f"/api/ratings/{rid}/versions/2/diff", params={"against": 1})
-    assert res.json() == {"against": 1, "changed": [
-        {"issuer_ref": y, "company": "Co Y", "from": "AA", "to": "AAA", "score_from": 74, "score_to": 91}]}
-
-
 def test_by_company_lists_only_the_latest_ratified_version(api, f_facts):  # AC-25
     rid = saved(api, base())
     api.as_(APPROVER).post(f"/api/ratings/{rid}/versions/1/ratify")
@@ -260,4 +233,3 @@ def test_only_a_primary_citation_is_shown(api, facts, pg):  # #254 follow-up: no
     with transaction(pg) as s:
         s.execute(update(m.ValueCitation).values(role=m.CitationRole.CORROBORATING))
     assert citation() is None
-

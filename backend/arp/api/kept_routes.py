@@ -46,8 +46,6 @@ _FROM_THE_DATABASE = """
 /api/data-hub/points/no_esg/companies.csv
 /api/data-hub/state
 /api/data-hub/states
-/api/design-studio/analytics-views
-/api/discovery/runs/{run_id}/results
 /api/drivers
 /api/drivers/{driver_id}
 /api/drivers/{driver_id}/impact
@@ -69,9 +67,7 @@ _FROM_THE_DATABASE = """
 /api/engagement/desk/voice/file
 /api/engagement/desk/votes-to-check
 /api/engagement/records
-/api/extraction/presets
 /api/extraction/runs/{run_id}/companies
-/api/extraction/runs/{run_id}/green-summary
 /api/extraction/runs/{run_id}/results
 /api/extraction/runs/{run_id}/results/summary
 /api/extraction/runs/{run_id}/review-decisions
@@ -79,14 +75,12 @@ _FROM_THE_DATABASE = """
 /api/extraction/schemas
 /api/extraction/schemas/overview
 /api/extraction/schemas/{schema_id}
-/api/extraction/schemas/{schema_id}/reference-cases
 /api/extraction/schemas/{schema_id}/runs
 /api/extraction/schemas/{schema_id}/source
 /api/extraction/schemas/{schema_id}/versions
 /api/extraction/schemas/{schema_id}/versions/{version}/trial-sample
 /api/feeds
 /api/holdings/holders
-/api/identity/runs/{run_id}/results
 /api/inbox
 /api/inbox/done
 /api/issues
@@ -108,7 +102,6 @@ _FROM_THE_DATABASE = """
 /api/ratings/{rating_id}
 /api/ratings/{rating_id}/versions/{version}/results
 /api/ratings/{rating_id}/versions/{version}/results.csv
-/api/review/check-effectiveness
 /api/review/items
 /api/review/items/summary
 /api/rfp/documents
@@ -191,8 +184,6 @@ _FROM_THE_DATABASE = """
 /api/theme-builder/themes/{taxonomy_id}/{version}/ratings
 /api/theme-builder/themes/{taxonomy_id}/{version}/run
 /api/theme-builder/themes/{taxonomy_id}/{version}/schema
-/api/theme-catalog
-/api/theme-catalog/gaps
 /api/theme-graph/{taxonomy_id}/{version}
 /api/theme-graph/{taxonomy_id}/{version}/codes
 /api/theme-tracking

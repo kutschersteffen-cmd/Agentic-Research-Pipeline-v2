@@ -11,7 +11,6 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from arp.api.deps import Limit, Offset, get_document_content_store, settings_dep
-from arp.api.saved_universe import UNREADABLE, require_saved_universe
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
 from arp.db.companies import universe_key
@@ -21,9 +20,8 @@ from arp.db.session import require_dsn, transaction
 from arp.ingestion.parsing import DEFAULT_CHUNK_CHARS, DEFAULT_OVERLAP_CHARS, chunk_document
 from arp.ingestion.pdf_page import FULL_SCALE, THUMB_SCALE, find_boxes, render_page
 from arp.retrieval.index import sections_of_document
-from arp.schemas.common import CompanyRef, DocType, SourceDocument
-from arp.storage.document_store import DocumentContentStore, files_on_disk
-from arp.universe import load_company_universe
+from arp.schemas.common import DocType, SourceDocument
+from arp.storage.document_store import DocumentContentStore
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 
@@ -82,47 +80,6 @@ async def upload_document(
         dest_path = dest_dir / f"{Path(safe_name).stem}-{n}{Path(safe_name).suffix}"
     dest_path.write_bytes(data)
     return {"path": str(dest_path)}
-
-
-class ReadinessRequest(BaseModel):
-    companies: list[CompanyRef] | None = None
-    universe_path: str | None = None
-
-
-@router.post("/readiness")
-def document_readiness(
-    req: ReadinessRequest,
-    settings: Settings = Depends(settings_dep),
-    store: DocumentContentStore = Depends(get_document_content_store),
-) -> dict:
-    """Splits a company list into `ready` (documents already on disk or
-    registered, so identity resolution and discovery can be skipped) and
-    `onboard`. Read-only."""
-    companies = req.companies
-    if not companies and req.universe_path:
-        path = require_saved_universe(req.universe_path, settings)
-        try:
-            companies = load_company_universe(path)
-        except ValueError as exc:  # unsupported type, bad JSON, or rows that fail CompanyRef validation
-            raise HTTPException(400, f"Universe file could not be read: {exc}") from exc
-        except Exception as exc:  # noqa: BLE001 - any other unreadable file is the caller's 400
-            raise HTTPException(400, UNREADABLE) from exc
-    if not companies:
-        raise HTTPException(400, "Provide either `companies` or `universe_path`.")
-    stored = store.readiness_by_company([c.company_id for c in companies])
-    empty = {"registered": 0, "parsed": 0, "doc_types": [], "last_seen_at": None}
-    readiness: dict[str, dict] = {}
-    ready, onboard = [], []
-    for c in companies:
-        r = {**empty, **stored.get(c.company_id, {}), "on_disk": files_on_disk(settings.documents_dir, c.company_id)}
-        r["ready"] = r["on_disk"] + r["registered"] > 0
-        readiness[c.company_id] = r
-        row = c.model_dump(mode="json")
-        if r["ready"]:
-            ready.append({**row, "readiness": r})
-        else:
-            onboard.append(row)
-    return {"ready": ready, "onboard": onboard, "readiness": readiness}
 
 
 class DocumentSectionOut(BaseModel):

@@ -482,11 +482,9 @@ etc. in `Settings`, defaulting to the MSCI-style 50%/20%/5% bands) — so
 `CompanyMatch.exposure_estimate` means the same thing regardless of which
 path produced it.
 
-CLI: `arp revenue-catalogue suggest-mapping <taxonomy_ref> <catalogue.csv>
---out mapping.json` (review the draft, then) `arp theme run --taxonomy
-<ref> --universe <csv> --revenue-catalogue <catalogue.csv>
---catalogue-mapping mapping.json`. API: `POST /api/revenue-catalogue/
-suggest-mapping`, then `revenue_catalogue_path`/`catalogue_mapping` on
+CLI: `arp theme run --taxonomy <ref> --universe <csv> --revenue-catalogue
+<catalogue.csv> --catalogue-mapping mapping.json`, with a mapping file you
+wrote and reviewed. API: `revenue_catalogue_path`/`catalogue_mapping` on
 `POST /api/themes/runs`.
 
 ## R&D-spend + news-mention exposure (Method C) for pre-revenue activities
@@ -816,11 +814,10 @@ needs more reliable results than a free HTML-scrape search provides.
    The research step points the user at candidate funds to download from.
    The same holdings CSV parser also backs two other things: building a
    reusable company universe straight from a fund's constituents
-   (`load_universe_from_holdings`, `POST /api/universe/from-holdings`,
-   `arp universe from-holdings`) instead of a hand-written list, and
+   (`load_universe_from_holdings`, `arp universe from-holdings`) instead of a hand-written list, and
    computing deterministic **holdings overlap** across two or more funds
    (`taxonomy_sources/overlap.py::compute_holdings_overlap`,
-   `POST /api/etf-overlap`, `arp universe overlap`) -- which tickers are
+   `arp universe overlap`) -- which tickers are
    common core holdings, and a weight-adjusted pairwise overlap percentage
    when weight data is available (falling back to a ticker-count ratio
    otherwise). Overlap is pure set/weight math, no LLM, the same

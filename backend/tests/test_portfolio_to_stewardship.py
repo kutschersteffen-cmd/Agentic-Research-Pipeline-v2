@@ -4,7 +4,9 @@ monitoring triggers."""
 
 from __future__ import annotations
 
+import asyncio
 import json
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -14,6 +16,7 @@ from fastapi.testclient import TestClient
 from arp.api.deps import get_portfolio_store, settings_dep
 from arp.api.routers import portfolio as portfolio_router
 from arp.config import Settings
+from arp.portfolio.mock_data import generate_demo_dataset
 from arp.schemas.portfolio_monitoring import Alert, AlertCategory, AlertStatus
 from arp.stewardship import monitoring
 from arp.stewardship.sample import load_sample
@@ -32,7 +35,7 @@ def test_held_companies_become_a_universe(tmp_path, pg):
     client = TestClient(app)
     assert client.post("/api/portfolio/universe", json={}).status_code == 404  # nothing held yet
 
-    client.post("/api/portfolio/demo/seed")
+    asyncio.run(generate_demo_dataset(store, today=date.today()))
     portfolio_id = client.get("/api/portfolio/portfolios").json()[0]["portfolio_id"]
     res = client.post("/api/portfolio/universe", json={"portfolio_ids": [portfolio_id]})
     assert res.status_code == 200, res.text

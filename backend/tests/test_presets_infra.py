@@ -84,9 +84,7 @@ def _client(tmp_path, role):
     return TestClient(app)
 
 
-def test_presets_endpoint_and_install_requires_analyst(pg, tmp_path, dummy):
-    listed = _client(tmp_path, "viewer").get("/api/extraction/presets").json()
-    assert {"preset_id": "dummy", "name": "Dummy", "field_count": 1} in listed
+def test_installing_a_preset_requires_an_analyst(pg, tmp_path, dummy):
     url = "/api/extraction/presets/dummy/install"
     assert _client(tmp_path, "viewer").post(url).status_code == 403
     ok = _client(tmp_path, "analyst").post(url)

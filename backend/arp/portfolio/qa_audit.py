@@ -8,7 +8,7 @@ import threading
 
 from arp.config import Settings
 from arp.core.auth import Principal
-from arp.core.jsonl_io import append_jsonl, read_jsonl
+from arp.core.jsonl_io import append_jsonl
 from arp.schemas.common import now_iso
 
 logger = logging.getLogger(__name__)
@@ -33,8 +33,3 @@ def record_answer(
             append_jsonl(_path(settings), row)
     except Exception:  # an audit-write failure must neither crash nor mask the answer
         logger.exception("qa audit write failed")
-
-
-def list_audit(settings: Settings, *, limit: int = 200) -> list[dict]:
-    rows = read_jsonl(_path(settings))[::-1][:limit]
-    return [{k: v for k, v in r.items() if k != "user_id"} for r in rows]

@@ -18,7 +18,6 @@ from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.projects import store
 from arp.domains.argus.projects.model import ProjectPatch, ReviewRules
-from arp.extraction.reference_cases import add_case
 from arp.job_runtime.job_manager import JobManager
 from arp.retrieval.sections import CHUNKER_VERSION
 from arp.schemas.datapoints import (
@@ -30,6 +29,7 @@ from arp.schemas.datapoints import (
     FieldStatus,
     SchemaRef,
 )
+from tests.reference_case_setup import add_case
 
 ROLE = {"role": "analyst"}
 PROJECT = "esg"
@@ -260,7 +260,7 @@ def test_always_reviewed_fields_must_be_fields_of_the_schema(env):
 def test_a_reference_case_shows_which_variant_matches_it(env):  # AC-68
     ids = env.project("c1", "c2", "c3")
     settings = Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=env.store.runs_dir)
-    add_case(settings, SCHEMA, company_id=ids[0], field_id="f1", value=90, period_end=None, note=None)
+    add_case(settings.postgres_dsn, SCHEMA, ids[0], "f1", 90)
     wid = env.start(ids, rules={"fields": {"f1": {"auto_accept_min": 0.5}}})["workbench_id"]
     runs = env.runs(wid)
     env.finish(runs["A"], {i: [_row("f1", 90)] for i in ids})

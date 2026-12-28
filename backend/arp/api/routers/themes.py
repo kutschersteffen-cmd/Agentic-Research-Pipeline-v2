@@ -54,7 +54,7 @@ class RunRequest(BaseModel):
         ),
     )
     revenue_catalogue_path: str | None = Field(
-        default=None, description="Server-side path to a structured revenue/capex catalogue CSV (see POST /api/revenue-catalogue/suggest-mapping)."
+        default=None, description="Server-side path to a structured revenue/capex catalogue CSV."
     )
     catalogue_mapping: list[ActivityCatalogueMapping] | None = Field(
         default=None, description="The reviewed activity->catalogue-label mapping. Required alongside revenue_catalogue_path."

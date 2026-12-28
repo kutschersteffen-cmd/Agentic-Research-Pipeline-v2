@@ -12,7 +12,6 @@ from arp.db.runs import RunStore
 from arp.extraction.steps import StepSettings
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema
-from tests.postgres_helpers import replace_results
 
 SCHEMA = DataPointSchema.model_validate({"schema_id": "s", "name": "s", "fields": []})
 
@@ -125,68 +124,6 @@ def _finished_run(store, calls, monkeypatch, **body):
     asyncio.run(extraction.start_extraction(req, settings=Settings(), run_store=store))
     JobManager(store).finish_run(run_id)
     return run_id
-
-
-def _restart(store, run_id, **body):
-    return asyncio.run(
-        extraction.restart_run(run_id, extraction.RestartRequest(**body), settings=Settings(), run_store=store)
-    )
-
-
-def test_restart_from_a_step_reruns_one_company_with_fresh_steps(calls, tmp_path, monkeypatch, pg):
-    store = RunStore(pg, tmp_path)
-    run_id = _finished_run(store, calls, monkeypatch)
-    replace_results(store, run_id, [{"company_id": "c1", "name": "Acme"}])
-    companies = extraction.get_run_companies(run_id, run_store=store)["companies"]
-    assert [(c["company_id"], c["status"]) for c in companies] == [("c1", "done"), ("c2", "waiting")]
-    calls.clear()
-
-    _restart(store, run_id, from_step="verify", company_ids=["c2"])
-    (_, req, kwargs), = calls
-    assert [c.company_id for c in req.companies] == ["c2"]
-    assert kwargs["settings"].llm_model == "model-b"  # the run's own step settings carry over
-    assert kwargs["settings"].llm_verifier_cache_refresh is True and kwargs["settings"].llm_cache_refresh is False
-    restarted = json.loads((store.run_dir(run_id) / "restarted_from.json").read_text())
-    assert restarted == {"run_id": run_id, "step": "verify", "company_count": 1}
-
-
-def test_restart_refuses_a_running_run_or_an_unknown_step(calls, tmp_path, monkeypatch, pg):
-    from arp.job_runtime.job_manager import JobManager
-
-    store = RunStore(pg, tmp_path)
-    run_id = _finished_run(store, calls, monkeypatch)
-    with pytest.raises(HTTPException) as err:
-        _restart(store, run_id, from_step="answer")  # unknown step
-    assert err.value.status_code == 400
-    running = JobManager(store).create_run("extraction", {}, 1).run_id
-    with pytest.raises(HTTPException) as err:
-        _restart(store, running, from_step="verify")
-    assert err.value.status_code == 409
-
-
-def test_restart_of_a_pre_gate_custom_run_runs_as_trial(calls, tmp_path, monkeypatch, pg):
-    # A start_request saved before the release gate has no `trial`: that run was ungated,
-    # so its restart runs as a trial rather than being refused for draft fields.
-    from arp.job_runtime.job_manager import JobManager
-
-    store = RunStore(pg, tmp_path)
-    run_id = JobManager(store).create_run("extraction", {}, 1).run_id
-    JobManager(store).finish_run(run_id)
-    saved = {
-        "profile": "custom",
-        "datapoint_schema": {"schema_id": "s", "name": "s", "fields": []},
-        "companies": [{"company_id": "c1", "name": "Acme"}],
-    }
-    store.put_input(run_id, "start_request", saved)
-    _restart(store, run_id, from_step="extract")
-    (_, req, _), = calls
-    assert req.trial is True
-
-    calls.clear()  # a saved request that says trial=false stays gated
-    store.put_input(run_id, "start_request", {**saved, "trial": False})
-    _restart(store, run_id, from_step="extract")
-    (_, req, _), = calls
-    assert req.trial is False
 
 
 # --- transition_plan runs on the installed preset (spec 2026-10-21-retire-transition-plan-pipeline-design, section 1) ---
@@ -323,19 +260,3 @@ def test_a_preset_is_readable_without_saving_it(api):
     assert len(r.json()["fields"]) == 72  # 64 questions + 8 helpers
     assert api.get("/api/extraction/presets/no_such_preset").status_code == 404
     assert SchemaRegistry(api.pg).list_index() == []
-
-
-def test_restart_of_an_argus_run_keeps_its_kept_documents(calls, tmp_path, monkeypatch, pg):
-    from arp.ingestion.registry import ONLY_DOCUMENTS
-    from arp.job_runtime.job_manager import JobManager
-
-    store = RunStore(pg, tmp_path)
-    run_id = _finished_run(store, calls, monkeypatch)
-    store.put_input(run_id, ONLY_DOCUMENTS, {"c1": ["k1"]})
-    calls.clear()
-    new_id = JobManager(store).create_run("extraction", {}, 1).run_id
-    monkeypatch.setattr(extraction, "_create_run", lambda req, settings, run_store, principal: (new_id, req.companies))
-    started = _restart(store, run_id, from_step="verify")
-    # the kept files are stored with the new run before its job is queued, so its job reads only them
-    assert started["run_id"] == new_id
-    assert store.get_input(new_id, ONLY_DOCUMENTS) == {"c1": ["k1"]}

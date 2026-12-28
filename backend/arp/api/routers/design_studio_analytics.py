@@ -1,33 +1,27 @@
 """Design Studio, Portfolio analytics (spec design-studio-redesign, slice 3): any catalog metric over the holdings of the
-picked portfolios, grouped, plus a monthly series and saved views. Reads go through `aggregate_holdings`, so the grant
+picked portfolios, grouped, plus a monthly series. Reads go through `aggregate_holdings`, so the grant
 `holdings_reader` and the trust floor are the semantic layer's."""
 
 from __future__ import annotations
 
 import calendar
-import uuid
 from datetime import UTC, date, datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel, Field, field_validator, model_validator
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
 
 from arp.api.auth import current_user
-from arp.api.deps import get_portfolio_store, settings_dep
+from arp.api.deps import get_portfolio_store
 from arp.api.routers.semantic import _run, list_metrics
-from arp.config import Settings
 from arp.core.auth import Principal
-from arp.db.json_document_repo import JsonDocumentRepo
-from arp.db.session import require_dsn
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 router = APIRouter(prefix="/api/design-studio", tags=["design-studio"])
 
-VIEWS_NAMESPACE = "design_studio_analytics_views"
 GroupBy = Literal["company_id", "sector", "country", "portfolio_id", "asset_class"]
-Show = Literal["table", "bars", "scatter", "series"]
 MetricIds = Field(min_length=1, max_length=6)
 _UNRESOLVED = "(unresolved)"
 
@@ -77,42 +71,6 @@ class SeriesResponse(BaseModel):
     unit: str | None
     labels: dict[str, str]
     points: list[SeriesPoint]
-
-
-class ViewIn(BaseModel):
-    name: str
-    metric_ids: list[str] = MetricIds
-    group_by: GroupBy
-    show: Show
-
-    @field_validator("name")
-    @classmethod
-    def _name(cls, v: str) -> str:
-        if not v.strip():
-            raise ValueError("name must not be blank")
-        return v.strip()
-
-    @model_validator(mode="after")
-    def _metric_count(self) -> ViewIn:
-        needed = {"scatter": 2, "series": 1}.get(self.show)
-        if needed is not None and len(self.metric_ids) != needed:
-            raise ValueError(f"{self.show} needs exactly {needed} measure(s)")
-        return self
-
-
-class AnalyticsView(ViewIn):
-    view_id: str
-    author: str | None
-    created_at: str | None
-
-
-class AnalyticsViewList(BaseModel):
-    views: list[AnalyticsView]
-
-
-BUILT_IN_VIEW = AnalyticsView(
-    view_id="standard", name="Financed emissions", metric_ids=["financed_emissions_pcaf", "waci", "portfolio_weight_pct"],
-    group_by="company_id", show="table", author=None, created_at=None)
 
 
 def _aggregate(user: Principal, metric_id: str, portfolio_ids: list[str] | None, group_by: str, as_of: str | None):
@@ -189,40 +147,3 @@ def analytics_series(
         points.append(SeriesPoint(as_of=as_of, values={pid: found.get(pid) for pid in labels}))
     unit = next((m.unit for m in list_metrics(include_retired=True) if m.field_id == req.metric_id), None)
     return SeriesResponse(metric_id=req.metric_id, unit=unit, labels=labels, points=points)
-
-
-def _views(settings: Settings) -> JsonDocumentRepo:
-    return JsonDocumentRepo(require_dsn(settings), VIEWS_NAMESPACE)
-
-
-@router.get("/analytics-views", response_model=AnalyticsViewList)
-def list_views(settings: Settings = Depends(settings_dep)) -> AnalyticsViewList:
-    saved = [AnalyticsView.model_validate(doc) for _, doc in _views(settings).list_items()]
-    return AnalyticsViewList(views=[BUILT_IN_VIEW, *sorted(saved, key=lambda v: v.name.casefold())])
-
-
-@router.post("/analytics-views", response_model=AnalyticsView, status_code=201)
-def create_view(
-    body: ViewIn, user: Principal = Depends(current_user), settings: Settings = Depends(settings_dep),
-) -> AnalyticsView:
-    taken = {v.name.casefold() for v in list_views(settings).views}
-    if body.name.casefold() in taken:
-        raise HTTPException(409, "A view with this name exists.")
-    view = AnalyticsView(**body.model_dump(), view_id=f"aview_{uuid.uuid4().hex[:12]}", author=user.user_id,
-                         created_at=datetime.now(UTC).isoformat(timespec="microseconds"))
-    _views(settings).put(view.view_id, view.model_dump())
-    return view
-
-
-@router.delete("/analytics-views/{view_id}", status_code=204)
-def delete_view(view_id: str, user: Principal = Depends(current_user), settings: Settings = Depends(settings_dep)) -> Response:
-    if view_id == BUILT_IN_VIEW.view_id:
-        raise HTTPException(409, "The built-in view cannot be deleted.")
-    repo = _views(settings)
-    doc = repo.get(view_id)
-    if doc is None:
-        raise HTTPException(404, "Unknown view.")
-    if doc["author"] != user.user_id:
-        raise HTTPException(403, "Only the author can delete this view.")
-    repo.delete(view_id)
-    return Response(status_code=204)

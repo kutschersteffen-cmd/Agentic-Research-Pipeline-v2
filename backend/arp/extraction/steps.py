@@ -183,17 +183,3 @@ def pipeline_shape(profile: str, settings: Settings) -> dict:
         "defaults": StepSettings.effective(settings).model_dump(),
         "modes": {name: m.model_dump(exclude_none=True) for name, m in MODES.items()},
     }
-
-
-def restart_overrides(step: str) -> dict:
-    """The settings a restart from `step` runs with: caches are skipped from
-    that step on, so it and every later step recompute while the earlier
-    ones replay. Grounding and the company record need nothing skipped --
-    they rerun on every run from the (cached) model answers."""
-    if step in ("start", *PRE_STEPS, "item", "try_tagged", "gather_evidence"):
-        return {"document_cache_enabled": False, "llm_cache_refresh": True}
-    if step in ("extract", "answer"):
-        return {"llm_cache_refresh": True}
-    if step in ("verify", "adjudicate"):
-        return {"llm_verifier_cache_refresh": True}
-    return {}

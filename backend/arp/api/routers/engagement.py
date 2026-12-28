@@ -15,14 +15,7 @@ from arp.db.models import Company
 from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq import war_room
 from arp.domains.stewardiq.agents.reporting_agent import compile_report
-from arp.domains.stewardiq.agents.triggers import (
-    ControversySignal,
-    StaticControversySource,
-    run_trigger_screen,
-    scan_for_stalled_issues,
-)
 from arp.domains.stewardiq.desk.engagements import open_on_named_theme
-from arp.schemas.common import CompanyRef
 from arp.schemas.engagement import Contact, EscalationStage, IssueSeverity, IssueStatus, TriggerSource
 from arp.storage.postgres_engagement_store import PostgresEngagementStore as EngagementStore
 
@@ -162,29 +155,6 @@ def escalate_issue(
     if issue.status in (IssueStatus.RESOLVED, IssueStatus.CLOSED):
         raise HTTPException(409, "A resolved or closed issue cannot be escalated.")
     return store.set_escalation_stage(company_id, issue_id, req.stage, principal.name, req.reason).model_dump(mode="json")
-
-
-class TriggerScanRequest(BaseModel):
-    companies: list[CompanyRef]
-    signals: list[ControversySignal]
-
-
-@router.post("/trigger-scan")
-async def trigger_scan(req: TriggerScanRequest, store: EngagementStore = Depends(get_engagement_store)) -> dict:
-    """Runs the trigger & detection layer against a caller-supplied
-    controversy signal set (no real data-provider integration is wired up
-    yet -- see docs/ENGAGEMENT_VOTING_ARCHITECTURE.md #8) plus an SLA sweep
-    over existing issues."""
-    source = StaticControversySource(req.signals)
-    events = await run_trigger_screen(req.companies, source, store)
-    settings = settings_dep()
-    events += scan_for_stalled_issues(store, settings.engagement_sla_days)
-    listed = {c.company_id for c in req.companies}
-    unlisted = [s.company_id for s in req.signals if s.company_id not in listed]
-    return {
-        "events": [e.model_dump(mode="json") for e in events],
-        "unlisted_signals": {"count": len(unlisted), "company_ids": sorted(set(unlisted))},
-    }
 
 
 @router.get("/report")

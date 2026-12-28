@@ -4,10 +4,10 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy import select
 
-from arp.api.deps import get_portfolio_store, get_run_store
+from arp.api.deps import get_run_store
 from arp.api.routers.companies import _resolve
 from arp.db import company_view as view
 from arp.db import models as m
@@ -15,15 +15,8 @@ from arp.db.documents import get_document
 from arp.db.session import transaction
 from arp.presets import transition_plan_actions as plan
 from arp.presets.transition_capex import BOOLEAN_FIELDS, FIELD_IDS
-from arp.schemas.common import CompanyRef, DocType
+from arp.schemas.common import DocType
 from arp.schemas.transition_alignment import (
-    BenchmarkOut,
-    BenchmarksOut,
-    KpiDefOut,
-    RedlineDef,
-    RndTestDef,
-    ScenarioGroupOut,
-    SectorBenchmarksOut,
     TransitionOut,
 )
 from arp.transition_alignment.actions import Cell, CellLookup, _first, score_plan
@@ -33,7 +26,7 @@ from arp.transition_alignment.delivery_kpis import score_delivery_kpis
 from arp.transition_alignment.flags import score_flags
 from arp.transition_barrier import dataset
 from arp.transition_barrier.ratings import Ratings
-from arp.transition_data.benchmarks import citation, kpi_prefixes, load_benchmarks, range_text, sector_for_isic
+from arp.transition_data.benchmarks import load_benchmarks, sector_for_isic
 from arp.transition_data.render import fmt_number
 from arp.transition_data.rule_book import load_rule_book
 
@@ -41,53 +34,6 @@ router = APIRouter(prefix="/api", tags=["transition-alignment"])
 
 _COUNTED = {m.FactStatus.APPROVED, m.FactStatus.AUTO_ACCEPTED, m.FactStatus.EDITED}
 _BOOLS = {"true": True, "yes": True, "false": False, "no": False}
-
-
-@router.get("/transition-alignment/benchmarks", response_model=BenchmarksOut)
-def get_benchmarks() -> BenchmarksOut:
-    b = load_benchmarks()
-    return BenchmarksOut(
-        version=b.version,
-        licence_note=b.licence_note,
-        sectors=[
-            SectorBenchmarksOut(
-                sector=name,
-                isic_prefixes=s.isic_prefixes,
-                capex=BenchmarkOut(
-                    value=s.capex.value,
-                    unit=s.capex.unit,
-                    method=s.capex.method,
-                    citation=citation(s.capex.source),
-                    url=s.capex.source.url,
-                    licence=s.capex.licence,
-                ),
-                rnd_tests=[
-                    RndTestDef(
-                        **t.model_dump(include={"id", "label", "numerator", "denominator", "value", "unit"}),
-                        citation=citation(t.source),
-                    )
-                    for t in s.rnd_tests
-                ],
-                redlines=[RedlineDef(id=r.id, label=r.label, fact=r.fact, citation=citation(r.source)) for r in s.redlines],
-                delivery_kpis=[
-                    KpiDefOut(
-                        id=k.id,
-                        label=k.label,
-                        field_id=k.field_id,
-                        isic_prefixes=kpi_prefixes(s, k),
-                        range_text=range_text(k.points),
-                        levers=k.levers,
-                        cite=k.cite,
-                    )
-                    for k in s.delivery_kpis
-                ],
-            )
-            for name, s in b.sectors.items()
-        ],
-        scenario_prices=[
-            ScenarioGroupOut(group=g.group, citation=citation(g.source), prices=g.prices) for g in b.scenario_prices
-        ],
-    )
 
 
 def _decimal(v) -> Decimal | None:
@@ -247,12 +193,3 @@ def get_company_transition(ref: str, run_store=Depends(get_run_store)) -> Transi
     kpis, kpis_note = score_delivery_kpis(b.sectors[sector], isic, kpi_facts, scored.actions, date.today().year)
     return TransitionOut(in_scope=True, reason=None, sector=sector, capex=capex, **versions, **dict(scored), **delivery,
                          flags=flags, flags_header=flags_header, delivery_kpis=kpis, delivery_kpis_note=kpis_note)
-
-
-@router.get("/transition-alignment/sectors/{sector}/companies", response_model=list[CompanyRef])
-def get_sector_companies(sector: str, store=Depends(get_portfolio_store)) -> list[CompanyRef]:
-    """R11: the in-scope portfolio companies of a sector, for a run of the presets via POST /api/extraction/start."""
-    b = load_benchmarks()
-    if sector not in b.sectors:
-        raise HTTPException(404, f"Unknown sector: {sector}")
-    return [c for c in store.list_companies() if sector_for_isic(b, c.isic_code) == sector]

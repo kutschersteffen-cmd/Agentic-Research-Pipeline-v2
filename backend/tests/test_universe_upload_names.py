@@ -21,21 +21,18 @@ def client(tmp_path):
     return TestClient(app)
 
 
-def _post(client, route: str, name: str) -> str:
-    """Uploads a one-company file called holdings.csv; `/upload` wants a universe file, the others a holdings export."""
-    body = f"company_id,name\n{name},{name}\n" if route == "upload" else f"ticker,name\n{name},{name}\n"
-    r = client.post(f"/api/universe/{route}", files={"file": ("holdings.csv", body, "text/plain")})
+def _post(client, name: str) -> str:
+    """Uploads a one-company universe file called holdings.csv."""
+    r = client.post("/api/universe/upload", files={"file": ("holdings.csv", f"company_id,name\n{name},{name}\n", "text/plain")})
     assert r.status_code == 200, r.text
     return r.json()["path"]
 
 
-@pytest.mark.parametrize("route", ["upload", "raw-upload", "from-holdings"])
-def test_same_file_name_other_content_keeps_the_first_path(client, route):
-    first, second = _post(client, route, "Apple"), _post(client, route, "Shell")
+def test_same_file_name_other_content_keeps_the_first_path(client):
+    first, second = _post(client, "Apple"), _post(client, "Shell")
     assert first != second
     assert "Apple" in Path(first).read_text() and "Shell" in Path(second).read_text()
 
 
-@pytest.mark.parametrize("route", ["upload", "raw-upload", "from-holdings"])
-def test_same_file_twice_is_one_file(client, route):
-    assert _post(client, route, "Apple") == _post(client, route, "Apple")
+def test_same_file_twice_is_one_file(client):
+    assert _post(client, "Apple") == _post(client, "Apple")
