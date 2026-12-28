@@ -544,6 +544,13 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/research-folders": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/research-folders/filing-year": {
+    "skip": "reads SEC's servers"
+  },
   "GET /api/review/analytics": {
     "flat": true,
     "max_sql": 11,
