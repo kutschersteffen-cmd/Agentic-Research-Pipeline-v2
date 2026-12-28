@@ -90,7 +90,7 @@ def _formula(result: dict[str, Any], german: bool) -> str:
     text = f"\n\n{'Formel' if german else 'Formula'}: {'; '.join(formulas)}."
     if result["companies_in_scope"] != 1 or not inputs:
         return text
-    used = [f"{i['figure']} {counted(_number(i['value'], german), INPUT + i['figure'])}" for i in inputs]
+    used = [f"{i['figure']} {counted(shown_number(i['value'], german), INPUT + i['figure'])}" for i in inputs]
     units = [_unit(i["unit"] or "", german) for i in inputs]
     if len(set(units)) == 1:
         return f"{text} {'Eingesetzt, in' if german else 'With, in'} {units[0]}: {'; '.join(used)}."
