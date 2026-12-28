@@ -14,7 +14,6 @@ from arp.platform.llm.base import LLMUsage
 from arp.research.indirect_exposure.company_mapper import company_nace_sectors
 from arp.research.indirect_exposure.exposure import compute_indirect_exposure
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
-from arp.research.indirect_exposure.migrate import icio_sectors
 from arp.research.pipeline import _match_company, run_thematic_universe
 from arp.research.revenue_exposure.resolver import is_sector_relevant
 from arp.research.value_chain.links import classify_unlinked, company_nace
@@ -23,6 +22,7 @@ from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 from arp.storage.issuer_sectors import IssuerSectorStore
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+from tests.icio_sectors import icio_sectors
 from tests.io_tier_fixture import write_fixture_v
 from tests.test_io_tier import _round, runner
 from tests.test_research_pipeline import _FixedDocSource, _settings

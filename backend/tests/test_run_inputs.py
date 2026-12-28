@@ -258,19 +258,6 @@ def test_init_postgres_copies_the_old_run_files(tmp_path, monkeypatch, pg):
     assert store.get_input(run_id, "only_documents") == {"c1": ["k1"]}
 
 
-def test_migrate_exiobase_converts_a_runs_theme(run_store):
-    from arp.research.indirect_exposure import migrate
-
-    run_id = JobManager(run_store).create_run("theme", {}, 1).run_id
-    run_store.put_input(run_id, "theme", {"name": "T", "description": "", "activities": [
-        {"name": "n", "in_scope_description": "i", "out_of_scope_description": "o", "core_isic_codes": ["C20"]}]})
-    plan = migrate.plan_all([], run_store=run_store)
-    assert [line for line, _ in plan] == [f"run {run_id} theme"]
-    for _, write in plan:
-        write()
-    assert "core_isic_codes" not in run_store.get_input(run_id, "theme")["activities"][0]
-
-
 def test_a_theme_run_without_its_theme_says_so(tmp_path, run_store):
     import asyncio
 

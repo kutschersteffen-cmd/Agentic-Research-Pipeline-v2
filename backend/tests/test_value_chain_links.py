@@ -10,13 +10,13 @@ from arp.api.main import app
 from arp.cli import app as cli_app
 from arp.platform.llm.base import LLMUsage
 from arp.research.indirect_exposure.factory import load_model, sectors
-from arp.research.indirect_exposure.migrate import icio_sectors as S
 from arp.research.value_chain.build import build_full
 from arp.research.value_chain.links import LinkError, classify_unlinked, company_source, new_rule, validate_rule
 from arp.research.value_chain.model import load_value_chain
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+from tests.icio_sectors import icio_sectors as S
 from tests.io_tier_fixture import write_fixture_v
 
 COPPER, NICKEL = "Mining of copper ores and concentrates", "Mining of nickel ores and concentrates"

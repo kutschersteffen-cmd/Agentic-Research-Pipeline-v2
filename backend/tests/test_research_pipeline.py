@@ -11,7 +11,6 @@ from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.job_manager import JobManager
 from arp.orchestration.resume import resume_run
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
-from arp.research.indirect_exposure.migrate import icio_sectors
 from arp.research.matcher_agents import AdjudicatorOutput
 from arp.research.pipeline import _match_company, create_theme_run
 from arp.research.rd_exposure.resolver import RDResolverContext
@@ -20,6 +19,7 @@ from arp.schemas.common import Citation, CompanyRef, DocType, JobStatus, SourceD
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping, CatalogueDataPoint
 from arp.schemas.thematic import ActivityDefinition, AgentOpinion, ExposureEstimate, LifecycleStage, MatchVerdict, ThemeDefinition
+from tests.icio_sectors import icio_sectors
 from tests.postgres_helpers import forget_companies, replace_results
 from tests.taxonomy_schema_helpers import registered_schema, released_schema
 
