@@ -404,5 +404,5 @@ def test_a_figure_that_no_read_holds_is_never_an_empty_answer(client, llm, reads
 def test_a_missing_figure_is_said_at_the_step_limit(client, llm, reads):
     reads.outcomes["query_companies"] = {"status": "done", "result": EMPTY}
     reads.outcomes["search_sections"] = {"status": "done", "result": {"hits": [], "match": "any"}}
-    llm.steps = [read("query_companies", company_ids=["RWE"]), read("search_sections")]  # the model never stops reading
+    llm.steps = [read("query_companies", company_ids=["RWE"]), read("search_sections", more=True)]  # the model never stops reading
     assert ask(client)["narrative"] == "No value is stored for RWE AG."

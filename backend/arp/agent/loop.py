@@ -234,13 +234,13 @@ async def run(first: TurnRouting, ask: Ask) -> dict[str, Any]:
             error = "; ".join(b["error"] for b in broken)
             if not all(b.get("retry") for b in broken) or retried or calls >= MAX_STEPS:
                 choice = next((b["choice"] for b in broken if b.get("choice")), None)
-                return _stopped(reads, error, f"Not read: {error}") | ({"choice": choice} if choice else {})
+                return _stopped(reads, error, _nothing_held(ask, reads) or f"Not read: {error}") | ({"choice": choice} if choice else {})
             retried = True
         else:
             error = None
             more = routing.then_continue or _BRIEF.search(ask.question) is not None or _found_nothing(reads)
             if calls >= MAX_STEPS:
-                return _done(reads, f"Incomplete: step limit reached ({MAX_STEPS})" if more else _nothing_held(ask, reads))
+                return _done(reads, _nothing_held(ask, reads) or (f"Incomplete: step limit reached ({MAX_STEPS})" if more else None))
             if not more and len(reads) == 1:  # one table answers; a question that took several reads gets words too
                 return _done(reads, _own_words(ask, reads[0]))
         if ask.on_read:

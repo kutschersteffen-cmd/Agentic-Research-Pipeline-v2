@@ -1,6 +1,6 @@
 # Agent layer: right figures, fast, on par with Palantir
 
-Status: built on the feature branch `claude/project-thread-msteo8`, not on `main`. No run with a paid model yet.
+Status: built; the owner released it for `main` by PR on 2026-12-28. Measured with a paid model the same day (60 questions).
 
 ## Goal
 
@@ -45,6 +45,15 @@ Read from Palantir's documentation (Agent Studio tools, announcements of Decembe
 6. **MCP** (`arp/api/routers/mcp.py`): the read capabilities as tools, for the signed-in user with their rights. Current
    stateless protocol revision 2026-07-28 and the older `initialize` handshake.
 
+7. **Votes** (`arp/agent/vote_answer.py`): a typed company name means the issuers it fits best, so "Apple" no longer
+   brings in Apple Hospitality REIT (this replaces "every issuer that holds the word" of ask-voting-answers). In our own
+   votes "governance" leaves out shareholder proposals on other matters, which the loader files under shareholder rights
+   for want of a better category (`vote_labels.is_governance_proposal`), and says how many. The text is written from the
+   counts, without a model, unless the model itself goes on after the read.
+8. **Bounds** of `query_companies` count in ones, as people say them. A bound that can only have been meant in the stored
+   unit is refused, and the answer repeats the condition it applied. A bound in another currency is not converted; the
+   answer says so.
+
 No new table and no migration. No new dependency.
 
 ## Not in this spec
@@ -67,6 +76,12 @@ stand-ins every question goes to the router).
 | AC-7 | a company with two sources, one older than 2.5 years | rank by the figure | the current value is used and the company is not counted as old | unit |
 | AC-8 | a company whose value is in JPY among USD values | compare them | it is not ranked; the answer names it with its unit | unit |
 | AC-9 | values 100, 200 and 300 in USD million | rank those with `above` 250000000 (bounds count in ones; a bound of 250 is refused with "give the bound in ones") | `companies_with_value` 3, `companies_matching` 1, and the text says both | unit |
+| AC-31 | 28 of 40 DAX companies with revenue in USD million, 9 above 50 billion | the model asks with `above` 50000000000 | `companies_matching` 9; the text starts "**9 companies** with Revenue above 50 billion USD." | unit |
+| AC-32 | ELI LILLY and PFIZER stored | "Net income of Eli Lilly and Pfizer, please." | both companies, never one of them alone | unit |
+| AC-33 | a figure no read holds, and no words from the model | ask for it | "No value is stored for <company>.", never an empty answer | unit |
+| AC-34 | votes at Apple Inc. and Apple Hospitality REIT | `query_votes` with companies ["Apple"] | `matched_issuers` is `["Apple Inc."]` | unit |
+| AC-35 | our votes at one company: "Report on Use of Artificial Intelligence", "Require Independent Board Chair" (both shareholder proposals) and "Ratify Ernst & Young LLP as Auditors" | `query_votes` with category "governance" | `total_items` 2 and `not_governance_count` 1 | unit |
+| AC-36 | the demo pack | "Wie wir abgestimmt haben bei Apple, meta, alphabet und Microsoft bzgl governance issues" | 103 of 170 items against management, one line per company, "Nicht mitgezählt: 39" | golden |
 | AC-10 | the page of one company | the model asks `query_companies` without companies | every company is compared | unit |
 | AC-11 | reads with RWE 38.2 % and BASF 32.4 % | the model writes "BASF has 38.2 %", and again when asked once more | the sentence is missing; `narrative_unverified` is `[38.2]` | unit |
 | AC-22 | as AC-11 | the second answer is right | it is shown; `narrative_unverified` is `[]` | unit |
@@ -84,7 +99,7 @@ stand-ins every question goes to the router).
 | AC-18 | a grouped comparison | "revenue by sector" | a table with companies, median and total per sector and the sentence "<n> of <m> companies have a value and were compared.", on screen and in the export | unit |
 | AC-19 | 1440 px dark and 390 px light | ranking, choice, table, groups, change | no overlap, no console error, no failed request | evaluator |
 | AC-21 | the demo pack, signed in as `t_approver1`, then `t_approver2`; a model or a stand-in that returns the form; RWE has one open engagement | approver 1 asks "Set the next step for RWE: call the chair about the capex plan by 15 January 2027", presses "Send for approval"; approver 2 approves it in the Inbox | the chat shows the change, then "Open in the Inbox"; after the approval and a reload, RWE's engagement shows the next step with its date | holdout |
-| AC-20 | a paid model released by the owner | `arp agent ask-golden --cases tests/golden/ask_loop.jsonl --min-pass 11 --budgets` | exits 0 (12 cases) | golden |
+| AC-20 | a paid model released by the owner | `arp agent ask-golden --cases tests/golden/ask_loop.jsonl --min-pass 12 --budgets` | exits 0 (13 cases) | golden |
 | AC-28 | the demo pack | "What is Siemens' revenue?", click SIEMENS N AG, reload, open the chat | 85,116 USD million (2024) before and after the reload | holdout |
 | AC-29 | a question handed to documents or a plan | ask it | the same turn as before this change | unit |
 | AC-30 | the page of one company | the model asks `query_facts` without a company | that company's facts, as before | unit |
@@ -92,9 +107,11 @@ stand-ins every question goes to the router).
 Must not change: the hand-offs to documents, plan and code (AC-29) and `query_facts` (AC-30).
 
 Supersedes in `2026-12-22-one-ask-loop.md`: AC-4 (now AC-20) and AC-10 (an invented number now costs a second call and its sentence, AC-11).
+Supersedes in `ask-voting-answers`: AC-11, the part that "Apple" also matches Apple Hospitality REIT (now AC-34); Pineapple Corp stays out as before.
 
 ## Changed existing tests
 
 - `test_agent_turns_pg.py`: the prompt's list of routes now contains `act`.
 - `test_agent_catalog.py`, `test_capabilities.py`, `test_drivers_impact.py`, `test_sandbox_tools.py`, `test_semantic_openapi_sdk.py`: the pinned lists contain `query_companies`.
+- `test_vote_scope_pg.py`: "Apple" matches Apple Inc. alone; the test had pinned Apple Hospitality REIT beside it, the fault AC-34 corrects.
 - No test was deleted or weakened.
