@@ -4174,46 +4174,6 @@
     "title": "FromDesk",
     "type": "object"
    },
-   "ItemAssistOut": {
-    "properties": {
-     "definition": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Definition"
-     },
-     "message": {
-      "title": "Message",
-      "type": "string"
-     },
-     "suggestion": {
-      "enum": [
-       "Approve",
-       "Correct",
-       "Reject"
-      ],
-      "title": "Suggestion",
-      "type": "string"
-     },
-     "template": {
-      "title": "Template",
-      "type": "string"
-     }
-    },
-    "required": [
-     "definition",
-     "suggestion",
-     "message",
-     "template"
-    ],
-    "title": "ItemAssistOut",
-    "type": "object"
-   },
    "ItemPassagesOut": {
     "properties": {
      "company_id": {
@@ -8192,37 +8152,6 @@
     "title": "PassageSummary",
     "type": "object"
    },
-   "ReadinessRequest": {
-    "properties": {
-     "companies": {
-      "anyOf": [
-       {
-        "items": {
-         "$ref": "#/components/schemas/CompanyRef"
-        },
-        "type": "array"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Companies"
-     },
-     "universe_path": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Universe Path"
-     }
-    },
-    "title": "ReadinessRequest",
-    "type": "object"
-   },
    "NoteReject": {
     "properties": {
      "reason": {
@@ -10443,35 +10372,6 @@
      }
     },
     "title": "ReleaseRequest",
-    "type": "object"
-   },
-   "RestartRequest": {
-    "properties": {
-     "company_ids": {
-      "anyOf": [
-       {
-        "items": {
-         "type": "string"
-        },
-        "type": "array"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Only these companies; all of the run's when left out.",
-      "title": "Company Ids"
-     },
-     "from_step": {
-      "description": "A node id from /pipeline: steps before it are reused, it and those after run afresh.",
-      "title": "From Step",
-      "type": "string"
-     }
-    },
-    "required": [
-     "from_step"
-    ],
-    "title": "RestartRequest",
     "type": "object"
    },
    "SchemaOverviewRow": {
@@ -13012,52 +12912,6 @@
      "last_checkpoint_at"
     ],
     "title": "RunFailure",
-    "type": "object"
-   },
-   "ReferenceCaseRequest": {
-    "properties": {
-     "company_id": {
-      "description": "Registry company id (`companies.id`).",
-      "minLength": 1,
-      "title": "Company Id",
-      "type": "string"
-     },
-     "field_id": {
-      "minLength": 1,
-      "title": "Field Id",
-      "type": "string"
-     },
-     "note": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Note"
-     },
-     "period_end": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Period End"
-     },
-     "value": {
-      "title": "Value"
-     }
-    },
-    "required": [
-     "company_id",
-     "field_id"
-    ],
-    "title": "ReferenceCaseRequest",
     "type": "object"
    },
    "DescriptionDraft": {
@@ -58159,52 +58013,6 @@
     "title": "FormulaDraft",
     "type": "object"
    },
-   "ModelRole": {
-    "properties": {
-     "default": {
-      "title": "Default",
-      "type": "string"
-     },
-     "independent_of": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Independent Of",
-      "type": "array"
-     },
-     "inputs": {
-      "title": "Inputs",
-      "type": "string"
-     },
-     "note": {
-      "title": "Note",
-      "type": "string"
-     },
-     "role": {
-      "title": "Role",
-      "type": "string"
-     },
-     "setting": {
-      "title": "Setting",
-      "type": "string"
-     },
-     "stage": {
-      "title": "Stage",
-      "type": "string"
-     }
-    },
-    "required": [
-     "role",
-     "stage",
-     "setting",
-     "default",
-     "inputs",
-     "independent_of",
-     "note"
-    ],
-    "title": "ModelRole",
-    "type": "object"
-   },
    "RunFieldRules": {
     "description": "One field's rules in full, not as changes.",
     "properties": {
@@ -86117,32 +85925,6 @@
     ]
    }
   },
-  "/api/argus/model-roles": {
-   "get": {
-    "description": "The model roles of an extraction run and the model each would use now.",
-    "operationId": "list_model_roles_api_argus_model_roles_get",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "items": {
-          "$ref": "#/components/schemas/ModelRole"
-         },
-         "title": "Response List Model Roles Api Argus Model Roles Get",
-         "type": "array"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "List Model Roles",
-    "tags": [
-     "argus"
-    ]
-   }
-  },
   "/api/argus/overview": {
    "get": {
     "description": "What the Argus Overview shows in one call. Review items are left out: listing them reads every run's files.",
@@ -89385,58 +89167,6 @@
      }
     },
     "summary": "Run Assist",
-    "tags": [
-     "argus"
-    ]
-   }
-  },
-  "/api/argus/runs/{run_id}/items/{item_key}/assist": {
-   "post": {
-    "description": "The Ask ARP card on an open value's Detail page: the field's definition, the decision the evidence points to\nand a sentence about it (the model's, the template when it cannot answer).",
-    "operationId": "item_assist_api_argus_runs__run_id__items__item_key__assist_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "run_id",
-      "required": true,
-      "schema": {
-       "title": "Run Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "item_key",
-      "required": true,
-      "schema": {
-       "title": "Item Key",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ItemAssistOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Item Assist",
     "tags": [
      "argus"
     ]
@@ -96281,74 +96011,6 @@
     ]
    }
   },
-  "/api/discovery/runs/{run_id}/results": {
-   "get": {
-    "operationId": "get_discovery_results_api_discovery_runs__run_id__results_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "run_id",
-      "required": true,
-      "schema": {
-       "title": "Run Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "query",
-      "name": "offset",
-      "required": false,
-      "schema": {
-       "default": 0,
-       "maximum": 10000000,
-       "minimum": 0,
-       "title": "Offset",
-       "type": "integer"
-      }
-     },
-     {
-      "in": "query",
-      "name": "limit",
-      "required": false,
-      "schema": {
-       "default": 200,
-       "maximum": 10000,
-       "minimum": 0,
-       "title": "Limit",
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Get Discovery Results Api Discovery Runs  Run Id  Results Get",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Discovery Results",
-    "tags": [
-     "discovery"
-    ]
-   }
-  },
   "/api/discovery/schedule": {
    "get": {
     "operationId": "get_schedule_api_discovery_schedule_get",
@@ -96552,50 +96214,6 @@
      }
     },
     "summary": "Get Cached Document Passages",
-    "tags": [
-     "documents"
-    ]
-   }
-  },
-  "/api/documents/readiness": {
-   "post": {
-    "description": "Splits a company list into `ready` (documents already on disk or\nregistered, so identity resolution and discovery can be skipped) and\n`onboard`. Read-only.",
-    "operationId": "document_readiness_api_documents_readiness_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/ReadinessRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Document Readiness Api Documents Readiness Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Document Readiness",
     "tags": [
      "documents"
     ]
@@ -104151,51 +103769,6 @@
     ]
    }
   },
-  "/api/extraction/companies/{company_id}/results": {
-   "get": {
-    "description": "The company-centric complement to /runs/{run_id}/results -- every\nresult this company has ever had across every extraction run, not just\none run's, for the Data Library's \"By company\" view.",
-    "operationId": "get_extraction_results_for_company_api_extraction_companies__company_id__results_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "company_id",
-      "required": true,
-      "schema": {
-       "title": "Company Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Get Extraction Results For Company Api Extraction Companies  Company Id  Results Get",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Extraction Results For Company",
-    "tags": [
-     "extraction"
-    ]
-   }
-  },
   "/api/extraction/fields/{field_id}/versions/{version}/first-audit": {
    "post": {
     "operationId": "first_audit_api_extraction_fields__field_id__versions__version__first_audit_post",
@@ -104387,33 +103960,6 @@
      }
     },
     "summary": "Get Pipeline",
-    "tags": [
-     "extraction"
-    ]
-   }
-  },
-  "/api/extraction/presets": {
-   "get": {
-    "description": "The bundled presets in `PRESETS` order, then the published ones.",
-    "operationId": "list_presets_api_extraction_presets_get",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "items": {
-          "additionalProperties": true,
-          "type": "object"
-         },
-         "title": "Response List Presets Api Extraction Presets Get",
-         "type": "array"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "List Presets",
     "tags": [
      "extraction"
     ]
@@ -104769,122 +104315,6 @@
      }
     },
     "summary": "Cosign Extraction Review",
-    "tags": [
-     "extraction"
-    ]
-   }
-  },
-  "/api/extraction/runs/{run_id}/green-summary": {
-   "get": {
-    "description": "Per company, metric and period of a sch_green_lowcarbon run: green total, EU-aligned part,\nshare and green beyond the Taxonomy (negative values are flagged, never clipped). With\n`eu_taxonomy_run_id` (a sch_eu_taxonomy run) the reported aligned amount fills in where the green run has none.",
-    "operationId": "get_green_summary_api_extraction_runs__run_id__green_summary_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "run_id",
-      "required": true,
-      "schema": {
-       "title": "Run Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "query",
-      "name": "eu_taxonomy_run_id",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Eu Taxonomy Run Id"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Get Green Summary Api Extraction Runs  Run Id  Green Summary Get",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Green Summary",
-    "tags": [
-     "extraction"
-    ]
-   }
-  },
-  "/api/extraction/runs/{run_id}/restart": {
-   "post": {
-    "description": "Starts the run again from one of its steps, as a new run with the\nsame inputs and step settings. What comes before the step is reused\nfrom the document and LLM caches; the step and everything after it run\nafresh (see arp.extraction.steps.restart_overrides).",
-    "operationId": "restart_run_api_extraction_runs__run_id__restart_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "run_id",
-      "required": true,
-      "schema": {
-       "title": "Run Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/RestartRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Restart Run Api Extraction Runs  Run Id  Restart Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Restart Run",
     "tags": [
      "extraction"
     ]
@@ -105798,106 +105228,6 @@
      }
     },
     "summary": "Save Draft",
-    "tags": [
-     "extraction"
-    ]
-   }
-  },
-  "/api/extraction/schemas/{schema_id}/reference-cases": {
-   "get": {
-    "description": "Values two reviewers agreed on in the schema's real runs, then the cases analysts added.",
-    "operationId": "get_reference_cases_api_extraction_schemas__schema_id__reference_cases_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "schema_id",
-      "required": true,
-      "schema": {
-       "title": "Schema Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "items": {
-          "additionalProperties": true,
-          "type": "object"
-         },
-         "title": "Response Get Reference Cases Api Extraction Schemas  Schema Id  Reference Cases Get",
-         "type": "array"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Reference Cases",
-    "tags": [
-     "extraction"
-    ]
-   },
-   "post": {
-    "operationId": "post_reference_case_api_extraction_schemas__schema_id__reference_cases_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "schema_id",
-      "required": true,
-      "schema": {
-       "title": "Schema Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/ReferenceCaseRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Post Reference Case Api Extraction Schemas  Schema Id  Reference Cases Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Reference Case",
     "tags": [
      "extraction"
     ]
@@ -106843,7 +106173,7 @@
   },
   "/api/identity/runs": {
    "post": {
-    "description": "Resolves real-world identity (website/CIK) for a list of company\nnames -- a separate enrichment run from document discovery. See\narp/discovery/identity_pipeline.py's docstring for why this is kept\nseparate: the LLM cost of resolving a company is paid once, ever, not\nonce per discovery run. Feed the result of GET .../enriched-universe\ninto the *existing* POST /api/discovery/runs as an ordinary universe.",
+    "description": "Resolves real-world identity (website/CIK) for a list of company\nnames -- a separate enrichment run from document discovery. See\narp/discovery/identity_pipeline.py's docstring for why this is kept\nseparate: the LLM cost of resolving a company is paid once, ever, not\nonce per discovery run. `arp identity enriched-universe` exports the\nresult as an ordinary universe for `arp discover run --universe`.",
     "operationId": "start_identity_run_api_identity_runs_post",
     "requestBody": {
      "content": {
@@ -106880,119 +106210,6 @@
      }
     },
     "summary": "Start Identity Run",
-    "tags": [
-     "identity"
-    ]
-   }
-  },
-  "/api/identity/runs/{run_id}/enriched-universe": {
-   "get": {
-    "description": "The point of this run type: a normal company universe (website/cik\nfilled in), merging resolved-and-clean companies with anything a human\napproved/edited in the review queue. Feed straight into\nPOST /api/discovery/runs as `companies`.",
-    "operationId": "get_enriched_universe_api_identity_runs__run_id__enriched_universe_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "run_id",
-      "required": true,
-      "schema": {
-       "title": "Run Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Get Enriched Universe Api Identity Runs  Run Id  Enriched Universe Get",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Enriched Universe",
-    "tags": [
-     "identity"
-    ]
-   }
-  },
-  "/api/identity/runs/{run_id}/results": {
-   "get": {
-    "operationId": "get_identity_results_api_identity_runs__run_id__results_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "run_id",
-      "required": true,
-      "schema": {
-       "title": "Run Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "query",
-      "name": "offset",
-      "required": false,
-      "schema": {
-       "default": 0,
-       "maximum": 10000000,
-       "minimum": 0,
-       "title": "Offset",
-       "type": "integer"
-      }
-     },
-     {
-      "in": "query",
-      "name": "limit",
-      "required": false,
-      "schema": {
-       "default": 200,
-       "maximum": 10000,
-       "minimum": 0,
-       "title": "Limit",
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Get Identity Results Api Identity Runs  Run Id  Results Get",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Identity Results",
     "tags": [
      "identity"
     ]
@@ -112144,29 +111361,6 @@
     ]
    }
   },
-  "/api/review/check-effectiveness": {
-   "get": {
-    "operationId": "get_check_effectiveness_api_review_check_effectiveness_get",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Get Check Effectiveness Api Review Check Effectiveness Get",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "Get Check Effectiveness",
-    "tags": [
-     "review"
-    ]
-   }
-  },
   "/api/review/items": {
    "get": {
     "operationId": "list_review_items_api_review_items_get",
@@ -113485,51 +112679,6 @@
      }
     },
     "summary": "List Runs",
-    "tags": [
-     "runs"
-    ]
-   }
-  },
-  "/api/runs/known-companies": {
-   "get": {
-    "description": "Powers the Data Library's \"By company\" picker -- only meaningful for\nrun types whose result rows are keyed by company_id (extraction,\nfinancials); registered here (not on those routers) so it's not\nduplicated per run type, and here because /api/runs is already the\ncross-run-type home (list_runs, export, etc).",
-    "operationId": "get_known_companies_api_runs_known_companies_get",
-    "parameters": [
-     {
-      "in": "query",
-      "name": "run_type",
-      "required": true,
-      "schema": {
-       "title": "Run Type",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Get Known Companies Api Runs Known Companies Get",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Known Companies",
     "tags": [
      "runs"
     ]

@@ -1411,26 +1411,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/argus/model-roles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Model Roles
-         * @description The model roles of an extraction run and the model each would use now.
-         */
-        get: operations["list_model_roles_api_argus_model_roles_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/argus/overview": {
         parameters: {
             query?: never;
@@ -2569,27 +2549,6 @@ export interface paths {
          * @description The Ask ARP card of the Review page: step 5's card for this run's open values.
          */
         post: operations["run_assist_api_argus_runs__run_id__assist_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/argus/runs/{run_id}/items/{item_key}/assist": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Item Assist
-         * @description The Ask ARP card on an open value's Detail page: the field's definition, the decision the evidence points to
-         *     and a sentence about it (the model's, the template when it cannot answer).
-         */
-        post: operations["item_assist_api_argus_runs__run_id__items__item_key__assist_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4927,23 +4886,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/discovery/runs/{run_id}/results": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Discovery Results */
-        get: operations["get_discovery_results_api_discovery_runs__run_id__results_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/discovery/schedule": {
         parameters: {
             query?: never;
@@ -5020,28 +4962,6 @@ export interface paths {
         get: operations["get_cached_document_passages_api_documents_cache__row_id__passages_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/documents/readiness": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Document Readiness
-         * @description Splits a company list into `ready` (documents already on disk or
-         *     registered, so identity resolution and discovery can be skipped) and
-         *     `onboard`. Read-only.
-         */
-        post: operations["document_readiness_api_documents_readiness_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7538,28 +7458,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/extraction/companies/{company_id}/results": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Extraction Results For Company
-         * @description The company-centric complement to /runs/{run_id}/results -- every
-         *     result this company has ever had across every extraction run, not just
-         *     one run's, for the Data Library's "By company" view.
-         */
-        get: operations["get_extraction_results_for_company_api_extraction_companies__company_id__results_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/extraction/fields/{field_id}/versions/{version}/first-audit": {
         parameters: {
             query?: never;
@@ -7624,26 +7522,6 @@ export interface paths {
          *     each node exposes, and the app's current values for them.
          */
         get: operations["get_pipeline_api_extraction_pipeline_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/extraction/presets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Presets
-         * @description The bundled presets in `PRESETS` order, then the published ones.
-         */
-        get: operations["list_presets_api_extraction_presets_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7799,51 +7677,6 @@ export interface paths {
         put?: never;
         /** Cosign Extraction Review */
         post: operations["cosign_extraction_review_api_extraction_runs__run_id__cosign_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/extraction/runs/{run_id}/green-summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Green Summary
-         * @description Per company, metric and period of a sch_green_lowcarbon run: green total, EU-aligned part,
-         *     share and green beyond the Taxonomy (negative values are flagged, never clipped). With
-         *     `eu_taxonomy_run_id` (a sch_eu_taxonomy run) the reported aligned amount fills in where the green run has none.
-         */
-        get: operations["get_green_summary_api_extraction_runs__run_id__green_summary_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/extraction/runs/{run_id}/restart": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Restart Run
-         * @description Starts the run again from one of its steps, as a new run with the
-         *     same inputs and step settings. What comes before the step is reused
-         *     from the document and LLM caches; the step and everything after it run
-         *     afresh (see arp.extraction.steps.restart_overrides).
-         */
-        post: operations["restart_run_api_extraction_runs__run_id__restart_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8204,27 +8037,6 @@ export interface paths {
          */
         put: operations["save_draft_api_extraction_schemas__schema_id__draft_put"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/extraction/schemas/{schema_id}/reference-cases": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Reference Cases
-         * @description Values two reviewers agreed on in the schema's real runs, then the cases analysts added.
-         */
-        get: operations["get_reference_cases_api_extraction_schemas__schema_id__reference_cases_get"];
-        put?: never;
-        /** Post Reference Case */
-        post: operations["post_reference_case_api_extraction_schemas__schema_id__reference_cases_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8612,50 +8424,10 @@ export interface paths {
          *     names -- a separate enrichment run from document discovery. See
          *     arp/discovery/identity_pipeline.py's docstring for why this is kept
          *     separate: the LLM cost of resolving a company is paid once, ever, not
-         *     once per discovery run. Feed the result of GET .../enriched-universe
-         *     into the *existing* POST /api/discovery/runs as an ordinary universe.
+         *     once per discovery run. `arp identity enriched-universe` exports the
+         *     result as an ordinary universe for `arp discover run --universe`.
          */
         post: operations["start_identity_run_api_identity_runs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/identity/runs/{run_id}/enriched-universe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Enriched Universe
-         * @description The point of this run type: a normal company universe (website/cik
-         *     filled in), merging resolved-and-clean companies with anything a human
-         *     approved/edited in the review queue. Feed straight into
-         *     POST /api/discovery/runs as `companies`.
-         */
-        get: operations["get_enriched_universe_api_identity_runs__run_id__enriched_universe_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/identity/runs/{run_id}/results": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Identity Results */
-        get: operations["get_identity_results_api_identity_runs__run_id__results_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10560,23 +10332,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/review/check-effectiveness": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Check Effectiveness */
-        get: operations["get_check_effectiveness_api_review_check_effectiveness_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/review/items": {
         parameters: {
             query?: never;
@@ -11047,30 +10802,6 @@ export interface paths {
         };
         /** List Runs */
         get: operations["list_runs_api_runs_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/runs/known-companies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Known Companies
-         * @description Powers the Data Library's "By company" picker -- only meaningful for
-         *     run types whose result rows are keyed by company_id (extraction,
-         *     financials); registered here (not on those routers) so it's not
-         *     duplicated per run type, and here because /api/runs is already the
-         *     cross-run-type home (list_runs, export, etc).
-         */
-        get: operations["get_known_companies_api_runs_known_companies_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17816,20 +17547,6 @@ export interface components {
             /** Fields */
             fields: components["schemas"]["DeskField"][];
         };
-        /** ItemAssistOut */
-        ItemAssistOut: {
-            /** Definition */
-            definition: string | null;
-            /** Message */
-            message: string;
-            /**
-             * Suggestion
-             * @enum {string}
-             */
-            suggestion: "Approve" | "Correct" | "Reject";
-            /** Template */
-            template: string;
-        };
         /** ItemPassagesOut */
         ItemPassagesOut: {
             /** Company Id */
@@ -19150,13 +18867,6 @@ export interface components {
             /** Short */
             short: number;
         };
-        /** ReadinessRequest */
-        ReadinessRequest: {
-            /** Companies */
-            companies?: components["schemas"]["CompanyRef"][] | null;
-            /** Universe Path */
-            universe_path?: string | null;
-        };
         /** NoteReject */
         NoteReject: {
             /** Reason */
@@ -19874,19 +19584,6 @@ export interface components {
         ReleaseRequest: {
             /** @description The version as the page shows it; 409 when other content is stored. */
             expected?: components["schemas"]["DataPointSchema"] | null;
-        };
-        /** RestartRequest */
-        RestartRequest: {
-            /**
-             * Company Ids
-             * @description Only these companies; all of the run's when left out.
-             */
-            company_ids?: string[] | null;
-            /**
-             * From Step
-             * @description A node id from /pipeline: steps before it are reused, it and those after run afresh.
-             */
-            from_step: string;
         };
         /** SchemaOverviewRow */
         SchemaOverviewRow: {
@@ -20786,22 +20483,6 @@ export interface components {
             status: components["schemas"]["JobStatus"];
             /** Traceback */
             traceback: string | null;
-        };
-        /** ReferenceCaseRequest */
-        ReferenceCaseRequest: {
-            /**
-             * Company Id
-             * @description Registry company id (`companies.id`).
-             */
-            company_id: string;
-            /** Field Id */
-            field_id: string;
-            /** Note */
-            note?: string | null;
-            /** Period End */
-            period_end?: string | null;
-            /** Value */
-            value?: unknown;
         };
         /** DescriptionDraft */
         DescriptionDraft: {
@@ -35785,23 +35466,6 @@ export interface components {
             /** Sectors */
             sectors?: string[];
         };
-        /** ModelRole */
-        ModelRole: {
-            /** Default */
-            default: string;
-            /** Independent Of */
-            independent_of: string[];
-            /** Inputs */
-            inputs: string;
-            /** Note */
-            note: string;
-            /** Role */
-            role: string;
-            /** Setting */
-            setting: string;
-            /** Stage */
-            stage: string;
-        };
         /**
          * RunFieldRules
          * @description One field's rules in full, not as changes.
@@ -47460,26 +47124,6 @@ export interface operations {
             };
         };
     };
-    list_model_roles_api_argus_model_roles_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelRole"][];
-                };
-            };
-        };
-    };
     argus_overview_api_argus_overview_get: {
         parameters: {
             query?: never;
@@ -49600,38 +49244,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    item_assist_api_argus_runs__run_id__items__item_key__assist_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-                item_key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ItemAssistOut"];
                 };
             };
             /** @description Validation Error */
@@ -53915,42 +53527,6 @@ export interface operations {
             };
         };
     };
-    get_discovery_results_api_discovery_runs__run_id__results_get: {
-        parameters: {
-            query?: {
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_schedule_api_discovery_schedule_get: {
         parameters: {
             query?: never;
@@ -54089,41 +53665,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentPassages"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    document_readiness_api_documents_readiness_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReadinessRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
             /** @description Validation Error */
@@ -59254,39 +58795,6 @@ export interface operations {
             };
         };
     };
-    get_extraction_results_for_company_api_extraction_companies__company_id__results_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                company_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     first_audit_api_extraction_fields__field_id__versions__version__first_audit_post: {
         parameters: {
             query?: never;
@@ -59418,28 +58926,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_presets_api_extraction_presets_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
                 };
             };
         };
@@ -59687,78 +59173,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CosignRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_green_summary_api_extraction_runs__run_id__green_summary_get: {
-        parameters: {
-            query?: {
-                eu_taxonomy_run_id?: string | null;
-            };
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    restart_run_api_extraction_runs__run_id__restart_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RestartRequest"];
             };
         };
         responses: {
@@ -60373,76 +59787,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataPointSchema"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_reference_cases_api_extraction_schemas__schema_id__reference_cases_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                schema_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_reference_case_api_extraction_schemas__schema_id__reference_cases_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                schema_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReferenceCaseRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
             /** @description Validation Error */
@@ -61073,75 +60417,6 @@ export interface operations {
                 "application/json": components["schemas"]["IdentityRunRequest"];
             };
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_enriched_universe_api_identity_runs__run_id__enriched_universe_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_identity_results_api_identity_runs__run_id__results_get: {
-        parameters: {
-            query?: {
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -64696,28 +63971,6 @@ export interface operations {
             };
         };
     };
-    get_check_effectiveness_api_review_check_effectiveness_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
     list_review_items_api_review_items_get: {
         parameters: {
             query?: {
@@ -65571,39 +64824,6 @@ export interface operations {
         parameters: {
             query?: {
                 run_type?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_known_companies_api_runs_known_companies_get: {
-        parameters: {
-            query: {
-                run_type: string;
             };
             header?: never;
             path?: never;

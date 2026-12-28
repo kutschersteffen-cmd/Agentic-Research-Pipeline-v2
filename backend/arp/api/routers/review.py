@@ -7,7 +7,6 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_document_content_store, get_run_store, settings_dep
-from arp.checks.effectiveness import effectiveness
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError
 from arp.db.runs import RunStore
@@ -34,11 +33,6 @@ def list_review_items(
 def review_items_summary(run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user)) -> dict:
     """The open items counted by kind, and the runs with open values, without the items: what the Inbox badge needs."""
     return open_item_summary(run_store, principal)
-
-
-@router.get("/check-effectiveness", dependencies=[Depends(require_role("approver"))])
-def get_check_effectiveness(run_store: RunStore = Depends(get_run_store)) -> dict:
-    return {"checks": [asdict(s) for s in effectiveness(run_store)]}
 
 
 @router.get("/quality", dependencies=[Depends(require_role("approver"))])

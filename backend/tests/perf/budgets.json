@@ -82,10 +82,6 @@
     "flat": true,
     "max_sql": 1
   },
-  "GET /api/argus/model-roles": {
-    "flat": true,
-    "max_sql": 0
-  },
   "GET /api/argus/overview": {
     "flat": true,
     "max_sql": 4
@@ -364,10 +360,6 @@
       "profile": "custom"
     }
   },
-  "GET /api/extraction/presets": {
-    "flat": true,
-    "max_sql": 1
-  },
   "GET /api/extraction/schema-drafts": {
     "flat": true,
     "max_sql": 1
@@ -551,10 +543,6 @@
       "month": "2026-09"
     }
   },
-  "GET /api/review/check-effectiveness": {
-    "flat": true,
-    "max_sql": 41
-  },
   "GET /api/review/items": {
     "class": "page",
     "flat": true,
@@ -590,13 +578,6 @@
   "GET /api/runs": {
     "flat": true,
     "max_sql": 1
-  },
-  "GET /api/runs/known-companies": {
-    "flat": true,
-    "max_sql": 1,
-    "query": {
-      "run_type": "extraction"
-    }
   },
   "GET /api/search": {
     "flat": true,

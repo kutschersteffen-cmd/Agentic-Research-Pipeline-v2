@@ -10,7 +10,7 @@ from arp.api.main import app
 from arp.schemas.common import RunManifest
 
 RUN = "ext_bad_input"
-PAGED = ["extraction", "themes", "discovery", "calibration", "taxonomy-researcher", "transition-plan", "identity"]
+PAGED = ["extraction", "themes", "calibration", "taxonomy-researcher", "transition-plan"]
 
 
 @pytest.fixture

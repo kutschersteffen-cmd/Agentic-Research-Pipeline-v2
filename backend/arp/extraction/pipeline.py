@@ -605,7 +605,7 @@ async def _extract_company(
         d.period_plan = plan_periods(d, fiscal_year_end=company.fiscal_year_end, recorded=recorded)
     planned_periods = union_planned(kept)
     run_settings = input_settings(settings)
-    # A cache refresh (set by "Restart from here") asks for fresh answers: never reuse then.
+    # A cache refresh asks for fresh answers: never reuse then.
     reuse = history is not None and not (settings.llm_cache_refresh or settings.llm_verifier_cache_refresh)
 
     facts = await _load_fact_source(company, to_extract, kept, xbrl_source, settings)

@@ -22,19 +22,15 @@ from arp.api.saved_universe import load_saved_universe
 from arp.argus.profiles import RunParams
 from arp.argus.start_request import StartRequest
 from arp.config import Settings
-from arp.core.fixed_model import refuse_latest
-from arp.db.company_view import results_by_company
 from arp.db.fields import SchemaRegistry, SchemaVersionConflict
 from arp.db.runs import RunStore
-from arp.db.session import transaction
 from arp.db.trace_models import RUN_INPUT_NAMES
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.extraction.pipeline import create_extraction_run
 from arp.extraction.run_outputs import RunOutput, page_field
 from arp.extraction.run_rules import RunRules
 from arp.extraction.schema_builder import RuleSuggestions, draft_schema, suggest_rules
-from arp.extraction.steps import MODES, ExtractionProfile, StepSettings, pipeline_shape, restart_overrides
-from arp.ingestion.registry import KEPT_NAMES, ONLY_DOCUMENTS
+from arp.extraction.steps import MODES, ExtractionProfile, StepSettings, pipeline_shape
 from arp.job_runtime.batches import batch_runs, cancel_batch
 from arp.job_runtime.job_manager import BATCH_SLOT, BatchSlot, JobManager
 from arp.job_runtime.jobs import enqueue_new_run
@@ -42,7 +38,6 @@ from arp.job_runtime.review_queue import effective_decisions, item_states, publi
 from arp.job_runtime.step_tally import step_counts
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.platform.hooks import get_preset_provider
-from arp.presets.green import green_summary
 from arp.presets.registry import PRESETS, install_preset
 from arp.presets.transition_capex import SCHEMA_ID as TRANSITION_CAPEX_SCHEMA_ID
 from arp.presets.transition_delivery_kpis import SCHEMA_ID as TRANSITION_DELIVERY_KPIS_SCHEMA_ID
@@ -171,13 +166,6 @@ def _preset(preset_id: str) -> DataPointSchema:
     if (published := _published().get(preset_id)) is not None:
         return published
     raise HTTPException(404, "Preset not found")
-
-
-@router.get("/presets")
-def list_presets() -> list[dict]:
-    """The bundled presets in `PRESETS` order, then the published ones."""
-    schemas = [(pid, build()) for pid, build in PRESETS.items()] + list(_published().items())
-    return [{"preset_id": pid, "name": s.name, "field_count": len(s.fields)} for pid, s in schemas]
 
 
 @router.get("/presets/{preset_id}", response_model=DataPointSchema)
@@ -434,7 +422,6 @@ def get_run_steps(run_id: str, company_id: str | None = None, run_store: RunStor
         "live": live,
         "settings": StepSettings.model_construct(**settings) if settings else None,  # as stored: today's rules are for new runs
         "restarted_from": json.loads(restarted) if restarted else None,
-        "restartable": run_store.get_input(run_id, "start_request") is not None,
     }
 
 
@@ -464,55 +451,6 @@ def run_companies(run_store: RunStore, run_id: str, results: list[dict], errors:
         cid = row["company_id"]
         row["status"] = "done" if cid in done else "review" if cid in review else "failed" if cid in failed else "waiting"
     return rows
-
-
-class RestartRequest(BaseModel):
-    from_step: str = Field(description="A node id from /pipeline: steps before it are reused, it and those after run afresh.")
-    company_ids: list[str] | None = Field(default=None, description="Only these companies; all of the run's when left out.")
-
-
-@router.post("/runs/{run_id}/restart")
-async def restart_run(
-    run_id: str,
-    req: RestartRequest,
-    settings: Settings = Depends(settings_dep),
-    run_store: RunStore = Depends(get_run_store),
-    principal: Principal = Depends(current_user),
-) -> dict:
-    """Starts the run again from one of its steps, as a new run with the
-    same inputs and step settings. What comes before the step is reused
-    from the document and LLM caches; the step and everything after it run
-    afresh (see arp.extraction.steps.restart_overrides)."""
-    manifest = _manifest_or_404(run_store, run_id)
-    if manifest.run_type == "transition_plan":  # its pipeline is gone; preset runs are "extraction" runs
-        raise HTTPException(400, "Transition-plan runs can no longer be restarted: start a new transition-plan assessment.")
-    if manifest.status in ("running", "pending"):
-        raise HTTPException(409, "Stop the run first, or wait for it to finish.")
-    saved = run_store.get_input(run_id, "start_request")
-    if saved is None:
-        raise HTTPException(400, "This run was not started from the Extraction screen, so there is nothing to restart it from.")
-    refuse_latest((saved.get("step_settings") or {}).values())
-    original = StartRequest.model_validate(saved)
-    if "trial" not in original.model_fields_set:  # saved before the release gate existed: it ran ungated
-        original = original.model_copy(update={"trial": True})
-    if req.from_step not in {n["id"] for n in pipeline_shape(original.profile, settings)["nodes"]}:
-        raise HTTPException(400, f"`{req.from_step}` is not a step of the {original.profile} pipeline.")
-    companies = original.companies or []
-    if req.company_ids is not None:
-        wanted = set(req.company_ids)
-        companies = [c for c in companies if c.company_id in wanted]
-        if not companies:
-            raise HTTPException(400, "None of those companies are in this run.")
-
-    overrides = restart_overrides(req.from_step)
-    run_settings = (original.step_settings or StepSettings()).apply(settings).model_copy(update=overrides)
-    old_dir = run_store.run_dir(run_id)
-    files = {"restarted_from.json": json.dumps({"run_id": run_id, "step": req.from_step, "company_count": len(companies)})}
-    if (only := run_store.get_input(run_id, ONLY_DOCUMENTS)) is not None:  # an Argus run's kept files (and their names) carry over
-        files[ONLY_DOCUMENTS] = only
-    if (old_dir / KEPT_NAMES).is_file():
-        files[KEPT_NAMES] = (old_dir / KEPT_NAMES).read_text()
-    return await _dispatch(original.model_copy(update={"companies": companies}), run_settings, run_store, principal, files)
 
 
 SLIM_FIELD_KEYS = (
@@ -571,37 +509,6 @@ def get_extraction_results_summary(run_id: str, run_store: RunStore = Depends(ge
     summary = run_store.results_summary(run_id) | {"field_names": run_field_names(run_store, run_id)}
     object_fields = run_object_fields(run_store, run_id)
     return summary | {"object_fields": object_fields} if object_fields else summary
-
-
-@router.get("/runs/{run_id}/green-summary")
-def get_green_summary(
-    run_id: str, eu_taxonomy_run_id: str | None = None, run_store: RunStore = Depends(get_run_store)
-) -> dict:
-    """Per company, metric and period of a sch_green_lowcarbon run: green total, EU-aligned part,
-    share and green beyond the Taxonomy (negative values are flagged, never clipped). With
-    `eu_taxonomy_run_id` (a sch_eu_taxonomy run) the reported aligned amount fills in where the green run has none."""
-    _manifest_or_404(run_store, run_id)
-    rows = run_store.read_results(run_id)
-    eu: dict = {}
-    if eu_taxonomy_run_id:
-        _manifest_or_404(run_store, eu_taxonomy_run_id)
-        eu = {r.get("company_id"): r.get("fields", []) for r in run_store.read_results(eu_taxonomy_run_id)}
-    return {"rows": [{"company_id": r.get("company_id"), "name": r.get("name"), **s.model_dump()}
-                     for r in rows for s in green_summary(r.get("fields", []), eu.get(r.get("company_id")))]}
-
-
-@router.get("/companies/{company_id}/results")
-def get_extraction_results_for_company(company_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
-    """The company-centric complement to /runs/{run_id}/results -- every
-    result this company has ever had across every extraction run, not just
-    one run's, for the Data Library's "By company" view."""
-    with transaction() as s:
-        rows = results_by_company(s, "extraction", company_id)
-    for r in rows:
-        for f in r.get("fields", []):
-            f.setdefault("corrections", [])  # rows stored before auto-corrections
-    names = {run_id: run_field_names(run_store, run_id) for run_id in {r["run_id"] for r in rows if r.get("run_id")}}
-    return {"results": [r | {"field_names": names[r["run_id"]]} if names.get(r.get("run_id")) else r for r in rows]}
 
 
 @router.get("/runs/{run_id}/review-decisions")

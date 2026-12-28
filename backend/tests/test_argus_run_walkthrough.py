@@ -53,5 +53,5 @@ def test_a_run_of_another_type_is_404(client):
     rs = app.dependency_overrides[get_run_store]()
     rs.save_manifest(RunManifest(run_id="t1", run_type="theme", created_at="2026-11-30T10:00:00+00:00"))
     rs.append_result("t1", {"theme_id": "x"})
-    for path in ("argus/runs/t1/walkthrough", "identity/runs/t1/enriched-universe", "emerging-themes/runs/t1/candidates"):
+    for path in ("argus/runs/t1/walkthrough", "emerging-themes/runs/t1/candidates"):
         assert client.get(f"/api/{path}").status_code == 404, path

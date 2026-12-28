@@ -19,11 +19,13 @@ from arp.db.fields import SchemaRegistry
 from arp.db.postgres_models import DocumentChunkModel, DocumentSectionModel
 from arp.db.runs import RunStore
 from arp.db.session import transaction
+from arp.extraction.reference_cases import reference_cases
 from arp.extraction.schema_trials import filed_under
 from arp.job_runtime.job_manager import JobManager
 from arp.retrieval.sections import CHUNKER_VERSION
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema, DocumentRouting, FieldDataType, FieldDefinition
+from tests.reference_case_setup import add_case
 
 ROLE = {"role": "analyst"}
 
@@ -218,12 +220,12 @@ def test_two_agreeing_reviewers_make_a_case(api):  # AC-89, AC-111
     e1 = _seed(dsn, "e1", "Energy", "10-K")
     run = _run(store, e1, decisions=_both("correct", "41"))  # the review screen sends text; the field is a number
     store.put_input(run, "schema", registry.get("sch_a").model_dump(mode="json"))
-    assert c.get(f"{BASE}/reference-cases").json() == [
+    assert reference_cases(Settings(postgres_dsn=dsn), store, "sch_a") == [
         {"company_id": e1, "field_id": "f", "period_end": None, "value": 41, "source": "second_review", "run_id": run,
          "schema_version": 1, "note": None}]
     store.append_result(run, {"company_id": "E1", "fields": []})  # a record without fields adds nothing
     approved = _run(store, e1, decisions=_both("approve"))
-    assert [(x["run_id"], x["value"]) for x in c.get(f"{BASE}/reference-cases").json()] == [(run, 41), (approved, 12)]
+    assert [(x["run_id"], x["value"]) for x in reference_cases(Settings(postgres_dsn=dsn), store, "sch_a")] == [(run, 41), (approved, 12)]
 
 
 def test_trial_runs_unfinished_reviews_and_rejections_are_no_cases(api):  # AC-90, AC-91, AC-112
@@ -234,22 +236,7 @@ def test_trial_runs_unfinished_reviews_and_rejections_are_no_cases(api):  # AC-9
     _run(store, e1, decisions=_both("correct", 41)[:1])
     _run(store, e1, decisions=_both("reject"))
     _run(store, e1, schema="sch_ab", decisions=_both("correct", 41))
-    assert c.get(f"{BASE}/reference-cases").json() == []
-
-
-def test_analysts_add_cases_for_fields_of_the_schema(api):  # AC-92, AC-93, AC-134
-    c, store, registry, dsn = api
-    registry.save(DataPointSchema(schema_id="sch_a", name="Alpha", fields=[_field("f")]))
-    e1 = _seed(dsn, "e1", "Energy", "10-K")
-    _run(store, e1, decisions=_both("correct", 41))
-    bad = c.post(f"{BASE}/reference-cases", json={"company_id": e1, "field_id": "zz", "value": 1})
-    assert (bad.status_code, bad.json()["detail"]) == (400, "Field zz is not in schema sch_a.")
-    assert c.post("/api/extraction/schemas/nope/reference-cases", json={"company_id": e1, "field_id": "f", "value": 1}).status_code == 404
-    ROLE["role"] = "viewer"
-    assert c.post(f"{BASE}/reference-cases", json={"company_id": e1, "field_id": "f", "value": 1}).status_code == 403
-    ROLE["role"] = "analyst"
-    assert c.post(f"{BASE}/reference-cases", json={"company_id": "u1", "field_id": "f", "value": 7}).status_code == 200
-    assert [(x["source"], x["company_id"], x["value"]) for x in c.get(f"{BASE}/reference-cases").json()] == [("second_review", e1, 41), ("analyst", "u1", 7)]
+    assert reference_cases(Settings(postgres_dsn=dsn), store, "sch_a") == []
 
 
 def test_runs_of_a_schema_newest_first_without_a_prefix_clash(api):  # AC-96
@@ -267,8 +254,8 @@ def test_check_report_compares_the_reference_cases(api):  # AC-115
     c, store, registry, dsn = api
     _two_versions(registry)
     e1 = _seed(dsn, "e1", "Energy", "10-K")
-    c.post(f"{BASE}/reference-cases", json={"company_id": e1, "field_id": "f1", "value": 12})
-    c.post(f"{BASE}/reference-cases", json={"company_id": "elsewhere", "field_id": "f1", "value": 1})
+    add_case(dsn, "sch_a", e1, "f1", 12)
+    add_case(dsn, "sch_a", "elsewhere", "f1", 1)
     body = c.post(f"{BASE}/versions/2/trials", json={"companies": [e1]}).json()
     store.append_result(body["run_id"], {**_result("E1", "f1"), "fields": [{**_result("E1", "f1")["fields"][0], "value": 11}]})
     JobManager(store).finish_run(body["run_id"])
