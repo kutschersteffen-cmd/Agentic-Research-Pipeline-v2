@@ -16,9 +16,12 @@ from arp.db.company_merge import merged_into, not_merged_away
 from arp.db.company_view import named_by_people
 from arp.db.models import Company, DataChange, IdScheme
 from arp.db.postgres_models import SecurityModel
+from arp.db.session import transaction
+from arp.db.table_versions import kept
 from arp.domains.data_hub.master.suggest import KnownCompany, MatchSuggestion, Suggester
 from arp.domains.data_hub.states import matching
 from arp.domains.data_hub.states.held import HeldSecurity, held_securities
+from arp.domains.data_hub.states.picture import picture_now
 
 MATCH, SET_ASIDE = "match", "set_aside"
 CASH_ID = "_CURRENCY"  # a cash line's security id starts with it, the currency follows
@@ -63,8 +66,14 @@ class ToMatch(BaseModel):
     set_aside: list[AsideSecurity]  # set aside by a person
 
 
-def list_to_match(session: Session) -> ToMatch:
-    held = held_securities(session)
+@kept
+def read_to_match(dsn: str) -> ToMatch:
+    held = picture_now(dsn).securities_to_match
+    with transaction(dsn) as session:
+        return _to_match(session, held)
+
+
+def _to_match(session: Session, held: list[HeldSecurity]) -> ToMatch:
     open_ones = [s for s in held if s.unmatched]
     suggester = Suggester(known_companies(session), held) if open_ones else None
     cash = [s for s in held if s.set_aside and s.asset_class == "cash"]

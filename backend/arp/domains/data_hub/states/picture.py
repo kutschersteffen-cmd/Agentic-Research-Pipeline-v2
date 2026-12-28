@@ -11,6 +11,8 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from arp.db.models import Company
+from arp.db.session import transaction
+from arp.db.table_versions import kept
 from arp.domains.data_hub.states.companies import CompanyFinder, Registry
 from arp.domains.data_hub.states.held import (
     HeldSecurity,
@@ -22,7 +24,7 @@ from arp.domains.data_hub.states.held import (
     with_loads,
 )
 from arp.domains.data_hub.states.matching import kept_apart, merge_aliases
-from arp.domains.data_hub.states.store import Load, State, loads_of
+from arp.domains.data_hub.states.store import Load, State, loads_of, state_with
 from arp.domains.data_hub.states.twins import twins
 from arp.portfolio.climate.esg_intake import FIELD_IDS
 
@@ -58,6 +60,11 @@ class Picture:
     def securities_in_use(self) -> list[HeldSecurity]:
         return securities_in(self.in_use, self.finder_in_use)
 
+    @property
+    def securities_to_match(self) -> list[HeldSecurity]:
+        """As `held.held_securities`: those the new state's files hold, without a new state those in use."""
+        return self.securities_loaded if self.state else self.securities_in_use
+
     @cached_property
     def securities_after(self) -> list[HeldSecurity]:
         return securities_in(self.after, self.finder)
@@ -72,6 +79,13 @@ class Picture:
                     if any(field in row for field in FIELD_IDS):
                         after[self.registry.of_text_id(row["company_id"]).key] = True
         return after
+
+
+@kept
+def picture_now(dsn: str) -> Picture:
+    """What is in use and what the new state adds, for reading: every caller gets the same one, so nobody may change it."""
+    with transaction(dsn) as session:
+        return read_picture(session, state_with(session, "collecting"))
 
 
 def read_picture(session: Session, state: State | None) -> Picture:

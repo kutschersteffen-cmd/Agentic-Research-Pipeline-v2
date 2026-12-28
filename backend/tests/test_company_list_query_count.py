@@ -9,6 +9,7 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import event
 
+from arp.db import table_versions
 from arp.db.engine import get_engine
 from arp.schemas.common import CompanyRef
 from arp.storage.issuer_sectors import IssuerSectorStore, apply_master_all
@@ -39,6 +40,7 @@ def test_postgres_list_companies_reads_the_sector_master_once(pg, tmp_path):
     def count(conn, cursor, statement, parameters, context, executemany):  # noqa: ARG001
         statements.append(statement)
 
+    table_versions.tables_among(pg, [])  # which tables there are is read once per process
     event.listen(engine, "before_cursor_execute", count)
     try:
         listed = store.list_companies()

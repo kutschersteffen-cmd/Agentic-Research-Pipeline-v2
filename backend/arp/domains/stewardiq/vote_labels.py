@@ -86,6 +86,7 @@ def topic(text: str) -> str | None:
     return next((name for name, words in _TOPICS if words.search(text)), None)
 
 
+@lru_cache(maxsize=100_000)
 def issue(text: str | None) -> str:
     """The item without brackets, years and roles, so that the same item is found at the next meeting."""
     text = re.sub(r" \([^)]*\)", "", text or "")
@@ -106,6 +107,11 @@ def _folded(guideline: str) -> str:
 
 def area(text: str, categories: list[str], proponent: str | None) -> str:
     """The subject of an item from its type alone."""
+    return _area(text, tuple(categories), proponent)
+
+
+@lru_cache(maxsize=100_000)
+def _area(text: str, categories: tuple[str, ...], proponent: str | None) -> str:
     low, shareholder = text.lower(), (proponent or "").lower() == "shareholder"
     if "one-vote" in low or "recapitalization plan" in low:
         return "capital.one_share_one_vote"
@@ -120,7 +126,7 @@ def area(text: str, categories: list[str], proponent: str | None) -> str:
             return "capital.share_buybacks"
         if "stock plan" in low:
             return "pay"
-    kind, _ = classify(text, categories, proponent)
+    kind, _ = classify(text, list(categories), proponent)
     return _folded(_KIND_AREAS.get(kind) or ("gov.shareholder_proposals" if shareholder else "general.default_management"))
 
 

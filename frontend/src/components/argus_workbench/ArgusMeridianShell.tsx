@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { isActive, newestFirst } from "../../lib/runTrace";
@@ -75,9 +75,7 @@ export function ArgusMeridianShell({ hash, search, inboxCount, onPick, children 
         />
       </LeftPane>
       <div className="ag-pd-main">
-        <Suspense fallback={<p className="muted loading" role="status">Loading…</p>}>
-          {children}
-        </Suspense>
+        {children}
       </div>
     </div>
   );

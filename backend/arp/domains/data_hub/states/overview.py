@@ -13,7 +13,7 @@ from arp.domains.data_hub.states import views
 from arp.domains.data_hub.states.feeds import FeedFacts, coming_up, feed_rows
 from arp.domains.data_hub.states.held import Snapshot, values_by_owner
 from arp.domains.data_hub.states.loads import history, load_view
-from arp.domains.data_hub.states.picture import Picture, read_picture
+from arp.domains.data_hub.states.picture import Picture, picture_now, read_picture
 from arp.domains.data_hub.states.points import Points, accepted_view, companies_without_esg, counted, split_points
 from arp.domains.data_hub.states.store import (
     SENT,
@@ -27,7 +27,6 @@ from arp.domains.data_hub.states.store import (
     read_states,
     state_date,
     state_name,
-    state_with,
 )
 
 
@@ -36,7 +35,7 @@ def read_overview(settings: Settings, today: date) -> views.HubOverview:
         every_state, heads = read_states(session), load_heads(session)
         states = {state.status: state for state in every_state if state.status != "earlier"}
         new, waiting = states.get("collecting"), next((states[s] for s in SENT if s in states), None)
-        picture = read_picture(session, new)
+        picture = picture_now(settings.postgres_dsn)
         points = split_points(picture, new.accepted if new else accepted_between(session))
         loads = history(session, every_state, heads)
         before = counts_of(picture.in_use, picture, after=False)
@@ -51,8 +50,7 @@ def read_overview(settings: Settings, today: date) -> views.HubOverview:
 
 
 def read_companies_without_esg(dsn: str) -> list[views.CompanyWithoutEsg]:
-    with transaction(dsn) as session:
-        return companies_without_esg(read_picture(session, state_with(session, "collecting")))
+    return companies_without_esg(picture_now(dsn))
 
 
 def read_released_states(dsn: str) -> views.HubStates:
