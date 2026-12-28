@@ -11,12 +11,13 @@ from arp.core import nace
 from arp.db.runs import RunStore
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.platform.llm.base import LLMUsage
+from arp.research.indirect_exposure.company_mapper import company_nace_sectors
 from arp.research.indirect_exposure.exposure import compute_indirect_exposure
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
 from arp.research.indirect_exposure.migrate import icio_sectors
 from arp.research.pipeline import _match_company, run_thematic_universe
 from arp.research.revenue_exposure.resolver import is_sector_relevant
-from arp.research.value_chain.links import classify_unlinked, company_nace, company_nace_sectors
+from arp.research.value_chain.links import classify_unlinked, company_nace
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
@@ -25,7 +26,20 @@ from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.io_tier_fixture import write_fixture_v
 from tests.test_io_tier import _round, runner
 from tests.test_research_pipeline import _FixedDocSource, _settings
-from tests.test_value_chain_links_nace import N
+
+N = {
+    "nc": {"country": "CN", "nace_code": "07.29"},
+    "nw": {"country": "DE", "nace_code": "35.11"},
+    "nr": {"country": "DE", "nace_code": "35.12", "nace_rev": "2.1"},
+    "nf": {"country": "DE", "nace_code": "35.11", "nace_rev": "2.1"},
+    "ni": {"country": "CN", "isic_code": "2710"},
+    "nm": {"country": "CN", "nace_code": "27.11", "isic_code": "C27"},
+    "nd": {"country": "CN", "nace_code": "27"},
+    "nu": {"nace_code": "07.29"},
+    "ng": {"country": "CN", "gics_code": "20104010"},
+    "nj": {"country": "CN", "isic_code": "0710"},
+    "ns": {"country": "CN", "nace_code": "27.11"},
+}
 
 pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 

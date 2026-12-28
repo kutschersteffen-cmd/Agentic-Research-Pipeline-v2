@@ -5,6 +5,7 @@ from arp.extraction.extractor_agent import ExtractionDraft
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.research.indirect_exposure.company_mapper import company_nace_sectors
 from arp.research.revenue_exposure.resolver import (
     RevenueResolverContext,
     band_exposure,
@@ -14,7 +15,6 @@ from arp.research.revenue_exposure.resolver import (
     resolve_from_catalogue,
 )
 from arp.research.taxonomy_schema import field_id_for
-from arp.research.value_chain.links import company_nace_sectors
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping, CatalogueDataPoint
 from arp.schemas.thematic import ActivityDefinition, ExposureEstimate

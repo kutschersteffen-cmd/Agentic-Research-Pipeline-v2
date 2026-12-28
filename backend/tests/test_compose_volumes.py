@@ -1,5 +1,5 @@
 """docker-compose.yml: every directory the app creates at startup, and the ones it writes to later (desk uploads,
-review quality and analytics, value-chain recipes, scorecards), is a volume that the backend and the worker share,
+review quality and analytics, scorecards), is a volume that the backend and the worker share,
 and the image creates its mount point (audit B4-04)."""
 
 from pathlib import Path
@@ -12,7 +12,7 @@ from arp.config import REPO_ROOT, Settings
 COMPOSE = yaml.safe_load((REPO_ROOT / "docker-compose.yml").read_text())
 DOCKERFILE = (REPO_ROOT / "backend" / "Dockerfile").read_text()
 # Written at runtime, not made at startup. Their field defaults are read, because the tests redirect some of them.
-WRITTEN_LATER = ("desk_uploads_dir", "review_quality_dir", "review_analytics_dir", "value_chain_recipes_dir", "scorecards_dir")
+WRITTEN_LATER = ("desk_uploads_dir", "review_quality_dir", "review_analytics_dir", "scorecards_dir")
 
 
 def _mounts(service: str) -> dict[str, str]:

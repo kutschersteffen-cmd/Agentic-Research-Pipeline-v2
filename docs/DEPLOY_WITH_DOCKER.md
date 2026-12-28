@@ -38,7 +38,7 @@ images and builds nothing. Upgrade with the same four commands.
 
 Older compose files kept `stewardship_streams/` (policy versions, the four-eyes activation log, drafts, selection logs), `reports/`,
 `report_templates/`, `report_images/`, `data/publish/`, `data/desk_uploads/`, `data/xbrl/`,
-`data/review_quality/`, `data/review_analytics/`, `data/value_chain_recipes/`, `scorecards/` and the
+`data/review_quality/`, `data/review_analytics/`, `scorecards/` and the
 `backend/.*_state` directories inside the container. The first `up` with the new file recreates `backend` and
 `worker` with empty named volumes there. Before it, copy what you want to keep out of the running container, and
 copy it back afterwards:

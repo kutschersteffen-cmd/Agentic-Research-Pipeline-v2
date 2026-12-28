@@ -174,8 +174,7 @@ def test_ac48_http_exception_unchanged(client, caplog):
 _400 = [
     ("arp.universe", "UniverseRejected"), ("arp.core.safe_path", "UnsafeIdentifierError"),
     ("arp.net_safety", "UnsafeURLError"),
-    ("arp.research.value_chain.model", "ShockError"), ("arp.research.value_chain.model", "UnknownMaterial"),
-    ("arp.research.value_chain.links", "LinkError"), ("arp.research.value_chain.revenue", "RecipeError"),
+    ("arp.research.value_chain.links", "LinkError"),
     ("arp.research.taxonomy_schema", "ThemeRunRefused"), ("arp.research.exposure_layers", "LayerSettingsError"),
     ("arp.orchestration.resume", "NotResumable"),
     ("arp.orchestration.plan_planner", "PlanRejected"),

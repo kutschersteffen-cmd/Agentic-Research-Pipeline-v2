@@ -151,8 +151,7 @@ the same browser act as the dev approver.
    file's) and tokens shorter than 24 characters, and stops at start-up with a message that names the user.
    `config/users.json` is gitignored; `ARP_USERS_FILE` points
    elsewhere. Holdings weights and amounts (the stewardship worklist, the portfolio
-   monitor, mandates, the holders list, the value-chain portfolio views, and the
-   agent's holdings queries) also need the grant `"roles": ["holdings_reader"]` on the
+   monitor, mandates, the holders list, and the agent's holdings queries) also need the grant `"roles": ["holdings_reader"]` on the
    user; without it those screens answer 403 and say so. Dev mode users have every grant.
 2. Set `ARP_AUTH_MODE=local` in `backend/.env` (Docker: in the `backend`
    service's `environment:` in `docker-compose.yml`, and remove
@@ -248,7 +247,7 @@ sector` — only `company_id`/`name` are required.
 
 ### Input-output (EXIOBASE) data
 
-The indirect exposure tier and the portfolio footprint read a prebuilt EXIOBASE 3.11.2 (2022, ixi) table, not committed to the repo.
+The indirect exposure tier and the agent's supply-chain relation `FLOWS_TO` read a prebuilt EXIOBASE 3.11.2 (2022, ixi) table, not committed to the repo.
 Download the archive from Zenodo record 23039074, build it once, then point the backend at the output:
 
 ```bash
@@ -260,7 +259,7 @@ export ARP_VALUE_CHAIN_DIR=$HOME/value-chain-data   # the build prints this line
 
 The build prints `7987 nodes (163 sectors × 49 regions) -> <dir>` and then `ARP_VALUE_CHAIN_DIR=<dir>`. `--out` must be
 missing, empty or an earlier `build-full` output; the build replaces an earlier output once it succeeds
-and refuses any other non-empty directory. The backend reads `ARP_VALUE_CHAIN_DIR` per request; unset, the screen says
+and refuses any other non-empty directory. The backend reads `ARP_VALUE_CHAIN_DIR` per request; unset, the agent answers
 "value chain not built". The output is about 1.5 GB of derived data: keep it outside the repo (as above) and out of git.
 
 ## Precision controls
