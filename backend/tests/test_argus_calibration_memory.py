@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import text
 
 from arp.config import Settings
+from arp.db.fields import SchemaRegistry
 from arp.db.session import transaction
 from arp.domains.argus.projects import store, workbench
 from arp.domains.argus.projects.gain import chance_of, gain_of
@@ -13,8 +14,9 @@ from arp.domains.argus.projects.model import ReviewRules
 from arp.domains.argus.projects.yardstick import CheckedFact, Finding
 from arp.extraction.reference_cases import add_case
 from arp.runtime import job_handlers
+from arp.schemas.datapoints import CheckConfig
 from tests import test_argus_calibration_checked as checked
-from tests.test_argus_workbench import ROLE
+from tests.test_argus_workbench import ROLE, _fail, _field
 from tests.test_argus_yardstick import _advice, _Model
 
 env, _project_errors = checked.env, checked._project_errors
@@ -265,17 +267,54 @@ def test_nothing_is_learned_from_a_company_set_aside(env):
 # --- who would have looked at a wrong value --------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(("params", "reasons", "without_review"), [
-    ({}, [], 1), ({}, ["first_audit_pending"], 1), ({}, ["project_sample"], 0), ({}, ["check:range.max"], 0),
-    ({"project_review": {"sample_pct": 0, "always_review_fields": ["f1"]}}, ["first_audit_pending"], 0)])  # the audit hides the rule
-def test_a_wrong_value_the_review_rules_sent_to_a_person_is_not_without_review(env, params, reasons, without_review):
+ALWAYS, SAMPLED = {"sample_pct": 0, "always_review_fields": ["f1"]}, {"sample_pct": 100, "always_review_fields": []}
+
+
+@pytest.mark.parametrize(("review", "row", "without_review"), [
+    (None, {"route": "auto_accept", "route_reasons": []}, 1), (None, {"route_reasons": ["first_audit_pending"]}, 1),
+    (ALWAYS, {"route_reasons": ["project_always_review"]}, 0), (SAMPLED, {"route_reasons": ["project_sample"]}, 0),
+    (ALWAYS, {"route_reasons": ["first_audit_pending"]}, 0),  # the open audit hides the rule
+    (None, {"checks": [_fail()], "route_reasons": ["check:range.max"]}, 0)])
+def test_a_wrong_value_that_went_to_a_person_is_not_without_review(env, review, row, without_review):
     a, b, c = env.project("c1", "c2", "c3", fields=MONEY)
     _save(env, [_not_in_the_report(a), {**_not_in_the_report(c), "held_out": True}])
-    row = {**WRONG, "route": "review" if reasons else "auto_accept", "route_reasons": reasons}
-    _run(env, {a: [row], c: [row]}, project_rev=store.get_project(PROJECT).rev, **params)
+    _run(env, {i: [{**WRONG, **row}] for i in (a, c)}, project_rev=store.get_project(PROJECT).rev, **({"project_review": review} if review else {}))
     result = env.client.post(f"{BASE}/final-check").json()["openings"][0]["result"]
     assert (result["wrong"], result["sure_wrong"]) == (1, without_review)
     assert _analyse(env)["measured"]["learning"]["sure_wrong"] == without_review
+
+
+@pytest.mark.parametrize(("review", "without_review"), [(None, 1), (ALWAYS, 0)])
+def test_a_computed_value_of_a_new_version_counts_as_reviewed_only_when_an_input_is(env, review, without_review):
+    kinds = [_field(i, data_type="currency_amount", unit="EUR") for i in ("f1", "f2")]
+    a, b, c = env.project("c1", "c2", "c3", fields=[*kinds, _field("f3", data_type="currency_amount", unit="EUR",
+                                                                 computed_from={"formula": "sum", "inputs": ["f1", "f2"]})])
+    _save(env, [{**_not_in_the_report(c), "field_id": "f3", "held_out": True}])
+    inputs = [{**_money(v, canonical=v * 1e6), "field_id": i, "field_name": i} for i, v in (("f1", 70), ("f2", 7))]
+    used = [{"field_id": r["field_id"], "period_end": r["period_end"], "value": r["value"]} for r in inputs]
+    made = {**WRONG, "field_id": "f3", "field_name": "f3", "computed_used": used, "route_reasons": ["unreleased_version", "input_not_accepted"]}
+    _run(env, {c: [*inputs, made]}, project_rev=store.get_project(PROJECT).rev, **({"project_review": review} if review else {}))
+    result = env.client.post(f"{BASE}/final-check").json()["openings"][0]["result"]
+    assert (result["wrong"], result["sure_wrong"]) == (1, without_review)
+
+
+def test_a_right_value_picked_by_a_review_rule_is_not_called_unsure(env, monkeypatch):
+    ids = env.project("c1", "c2", "c3", fields=MONEY)
+    _save(env, [_value(i, v) for i in ids for v in AMOUNTS])
+    model = _Model(_advice("Every row counts."))
+    monkeypatch.setattr(job_handlers, "build_verifier_llm_client", lambda settings: model)
+    _run(env, dict.fromkeys(ids, ROWS), project_review=SAMPLED)
+    assert _analyse(env, wording=True)["measured"]["causes"] == {} and model.prompts == []
+
+
+def test_the_workbench_counts_wrong_values_without_review_while_the_first_audit_is_open(env, monkeypatch):
+    monkeypatch.setattr(SchemaRegistry, "record_first_audit", lambda *a, **k: None)
+    ids = env.project("c1", "c2", "c3", fields=MONEY)
+    store.update_project(PROJECT, "u-1", review=ReviewRules(always_review_fields=["f1"]))
+    _save(env, [*(_value(i, v) for i in ids for v in AMOUNTS), *map(_not_in_the_report, ids)])
+    change = {"settings": {"parser": "hybrid"}, "review": {"sample_pct": 0, "always_review_fields": []}}
+    gain = env.get(_dry_run(env, ids, change, [*ROWS[:4], WRONG], [*ROWS, WRONG]))["gain"]
+    assert (gain["verdict"], gain["more_sure_wrong"]) == ("worse", 3)
 
 
 def test_a_refused_value_of_a_company_the_candidate_could_not_read_is_no_gain(env):
@@ -293,3 +332,11 @@ def test_a_wider_check_alone_gets_no_verdict(env, config, review_only):
     _save(env, [_value(i, v) for i in ids for v in AMOUNTS])
     got = env.get(_dry_run(env, ids, {"rules": {"fields": {"f1": {"check_config": config}}}}, ROWS, ROWS))
     assert (got["review_only"], got["gain"] is None) == (review_only, review_only)
+
+
+def test_a_limit_that_applies_during_extraction_changes_what_is_read(env):
+    limited = _field("f1", data_type="currency_amount", unit="EUR", check_config=CheckConfig(min_value=0, max_value=5e6), during_extraction=["range"])
+    ids = env.project("c1", "c2", "c3", fields=[limited, _field("f2")])
+    _save(env, [_value(i, v) for i in ids for v in AMOUNTS])
+    got = env.get(_dry_run(env, ids, {"rules": {"fields": {"f1": {"check_config": {"max_value": 9e6}}}}}, ROWS[:4], ROWS))
+    assert (got["review_only"], got["gain"]["verdict"]) == (False, "better")

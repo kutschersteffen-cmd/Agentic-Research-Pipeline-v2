@@ -13,7 +13,6 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from arp.extraction.project_review import NOT_APPLICABLE
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
 
 REL_TOL = 0.005  # a value printed once rounded and once in full is the same value
@@ -115,13 +114,9 @@ def answers_of(row: dict) -> dict[str, str]:
     return dict(q.split("=", 1) for q in row.get("qualifiers") or [] if "=" in q)
 
 
-# Reasons of a stored route that say nothing about the value: a new version sends every row to a person.
-SAYS_NOTHING = {"unreleased_version", "first_audit_pending", NOT_APPLICABLE}
-
-
 def is_sure(row: dict) -> bool:
-    """Both readings agree, the quote holds the value, no check failed and no review rule picked it: the row needs no person."""
-    return not row.get("review_reasons") and set(row.get("route_reasons") or []) <= SAYS_NOTHING
+    """Nobody would look at the value: see `judged_rows`; of a row that was not judged, what the two readings left open."""
+    return not row.get("to_person", row.get("review_reasons"))
 
 
 def shown(value: object, unit: str | None) -> str:
@@ -248,7 +243,7 @@ def _field(rows: list[tuple[int, dict]], facts: list[CheckedFact], pages: set[in
         sure = is_sure(row)
         if verdict == "ok" or (fact is None and _repeats(row, matched)):
             tally = tally.add(Tally(right=1, sure_right=sure))
-            if fact and not sure:
+            if fact and row.get("review_reasons"):  # not: picked by a review rule of the project
                 findings.append(Finding(cause="unsure", company_id=fact.company_id, field_id=fact.field_id, fact_id=fact.fact_id,
                                         expected=shown(fact.value, fact.unit), read=shown(row.get("value"), row.get("unit")),
                                         detail=(row.get("verifier_notes") or "")[:200]))

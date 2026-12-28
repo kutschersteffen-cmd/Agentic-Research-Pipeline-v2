@@ -18,15 +18,15 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.domains.argus.projects import store
+from arp.domains.argus.projects.judged import judged_rows
 from arp.domains.argus.projects.store import Conflict, Invalid
 from arp.domains.argus.projects.yardstick import CheckedFact, Comparison, Finding, Tally, answers_of, compare
-from arp.extraction.project_review import NOT_APPLICABLE, apply_project_review
 from arp.job_runtime.review_queue import effective_decisions
 from arp.normalise.units import convert
 from arp.retrieval.content_store_factory import content_store_for
 from arp.review.context import page_window
 from arp.schemas.common import JobStatus
-from arp.schemas.datapoints import DataPointSchema, FieldDefinition, RouteKind
+from arp.schemas.datapoints import DataPointSchema, FieldDefinition
 from arp.schemas.review import results_field_key
 
 NAMESPACE = "argus_checked_values"
@@ -128,31 +128,24 @@ def registry_ids(run_store: RunStore, run_id: str) -> dict[str, str]:
     return {c.company_id: str(c.entity_id) for c in run_store.load_companies(run_id) or [] if c.entity_id}
 
 
-def _with_review_rules(record: dict, review: dict | None, run_id: str) -> dict:
-    """The record with the run's own review rules on every row. The run asked them only for a value nothing else sent to a
-    person, so a new field version hides them."""
-    def reasons(row: dict) -> list[str]:
-        _, rule = apply_project_review(RouteKind.AUTO_ACCEPT, None, review=review or {}, run_id=run_id, company_id=record["company_id"],
-                                       field_id=row["field_id"], found=row.get("value") is not None)
-        kept = row.get("route_reasons") or []
-        return kept if rule is None or rule in kept or NOT_APPLICABLE in kept else [*kept, rule]
-
-    return {**record, "fields": [{**row, "route_reasons": reasons(row)} for row in record.get("fields") or []]}
-
-
 class RunRead:
     """One finished run as the comparison needs it, keyed by registry company id: its rows, and what it was shown."""
 
     def __init__(self, run_id: str, run_store: RunStore, settings: Settings) -> None:
         ids = registry_ids(run_store, run_id)
         self.run_id = run_id
-        manifest = run_store.load_manifest(run_id)
-        review = manifest.params.get("project_review") if manifest else None
-        self.records = {ids.get(r["company_id"], r["company_id"]): _with_review_rules(r, review, run_id) for r in run_store.read_results(run_id)}
+        self.records = {ids.get(r["company_id"], r["company_id"]): r for r in run_store.read_results(run_id)}
         self.names = {i: r.get("name") or "" for i, r in self.records.items()}
         self._run_store = run_store
         self._content = content_store_for(settings)
         self._documents: dict[str, Any] = {}
+
+    def judge(self, schema: DataPointSchema, rules: tuple[dict | None, str] | None = None) -> None:
+        """Puts `judged_rows` in place of the stored ones. `rules`: (review rules, seed of the sample), by default the run's own."""
+        if rules is None:
+            manifest = self._run_store.load_manifest(self.run_id)
+            rules = (manifest.params.get("project_review") if manifest else None, self.run_id)
+        self.records = {i: {**r, "fields": judged_rows(schema, r, *rules)} for i, r in self.records.items()}
 
     def traces(self, company_ids: Iterable[str]) -> dict[str, dict]:
         return {i: self._run_store.read_trace(self.run_id, self.records[i]["company_id"]) or {} for i in company_ids}
@@ -199,13 +192,11 @@ def _seconds(manifest: Any) -> float:
 
 def measure(
     run_id: str, schema: DataPointSchema, facts: list[CheckedFact], run_store: RunStore, settings: Settings,
-    rows_of: Callable[[dict], list[dict]] | None = None,
+    rules: tuple[dict | None, str] | None = None,
 ) -> tuple[Measured, list[Finding], RunRead]:
-    """(the counts, the errors of the learning values, the run as read). `rows_of`: a record's rows as they are to be judged, in
-    place of the stored ones."""
+    """(the counts, the errors of the learning values, the run as read). `rules`: see `RunRead.judge`."""
     read = RunRead(run_id, run_store, settings)
-    if rows_of:
-        read.records = {i: {**r, "fields": rows_of(r)} for i, r in read.records.items()}
+    read.judge(schema, rules)
     learning = [f for f in facts if not f.held_out]
     found = compared(read, schema, learning)
     manifest = run_store.load_manifest(run_id)
