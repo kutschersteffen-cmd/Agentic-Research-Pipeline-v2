@@ -42932,7 +42932,11 @@
        "total_liabilities",
        "current_liabilities",
        "long_term_debt",
-       "equity"
+       "equity",
+       "income_before_tax",
+       "interest_expense",
+       "total_debt",
+       "net_debt"
       ],
       "title": "Metric",
       "type": "string"
@@ -63482,6 +63486,47 @@
     "title": "CompanyGroup",
     "type": "object"
    },
+   "KeyFigureInput": {
+    "description": "A stored figure that went into a key figure.",
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "figure": {
+      "title": "Figure",
+      "type": "string"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company",
+     "figure",
+     "value",
+     "unit",
+     "period_end"
+    ],
+    "title": "KeyFigureInput",
+    "type": "object"
+   },
    "OtherYear": {
     "description": "A year that ends in January to May has two names: Home Depot calls the one to February 2025 its fiscal 2024.",
     "properties": {
@@ -63699,6 +63744,14 @@
       "title": "Companies Without Value",
       "type": "array"
      },
+     "formulas": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Formulas",
+      "type": "array"
+     },
      "grouped_by": {
       "anyOf": [
        {
@@ -63727,6 +63780,14 @@
        }
       ],
       "title": "Groups"
+     },
+     "inputs": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/KeyFigureInput"
+      },
+      "title": "Inputs",
+      "type": "array"
      },
      "notes": {
       "default": [],
@@ -63767,6 +63828,14 @@
       "default": "",
       "title": "Sorted By",
       "type": "string"
+     },
+     "why_no_value": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/NoValue"
+      },
+      "default": {},
+      "title": "Why No Value",
+      "type": "object"
      }
     },
     "required": [
@@ -63824,6 +63893,33 @@
      "period_end"
     ],
     "title": "ReportedValue",
+    "type": "object"
+   },
+   "NoValue": {
+    "description": "Why a key figure has no value: which figure is missing, stored only from another source than the rest, zero or less, tiny beside\ntotal assets, or outside the range the formula is made for; or the inputs are stored in different units.",
+    "properties": {
+     "figure": {
+      "default": "",
+      "title": "Figure",
+      "type": "string"
+     },
+     "reason": {
+      "enum": [
+       "missing",
+       "other_source",
+       "not_positive",
+       "too_small",
+       "out_of_range",
+       "different_units"
+      ],
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "NoValue",
     "type": "object"
    },
    "AggregationPolicy": {
@@ -63887,6 +63983,17 @@
       "title": "Field Id",
       "type": "string"
      },
+     "formula": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Formula"
+     },
      "name": {
       "title": "Name",
       "type": "string"
@@ -63939,7 +64046,8 @@
        "builtin",
        "extracted",
        "provider",
-       "preset"
+       "preset",
+       "formula"
       ],
       "title": "Source Kind",
       "type": "string"
@@ -97044,7 +97152,11 @@
          "total_liabilities",
          "current_liabilities",
          "long_term_debt",
-         "equity"
+         "equity",
+         "income_before_tax",
+         "interest_expense",
+         "total_debt",
+         "net_debt"
         ],
         "type": "string"
        },
