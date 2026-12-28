@@ -1,4 +1,4 @@
-"""The 22 capabilities registered by `wire()`: 15 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
+"""The 23 capabilities registered by `wire()`: 16 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
 
 Sandbox lane (effect `read`): the zero-LLM semantic primitives (spec agent-semantic-layer-ontology), each the
 `agent-semantic` route of the same `operation_id`; its `handler` runs what that route runs (spec agent-turn-router D1).
@@ -28,6 +28,7 @@ from arp.platform.agent.catalog import Capability
 from arp.platform.semantic import company_query as cq
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
+from arp.platform.semantic.valuation_figures import ValuationFiguresRequest, valuation_figures
 from arp.platform.semantic.key_figures import KEY_FIGURES
 from arp.retrieval.section_search import SearchSectionsRequest, search_sections
 
@@ -130,6 +131,9 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           qe.QueryStewardshipBriefRequest, "QueryStewardshipBriefResponse", qe.query_stewardship_brief),
     _read("query_operations", "Data Hub open issues, output catalog or feed freshness.", qe.QueryOperationsRequest,
           "QueryOperationsResponse", lambda req, _who: qe.query_operations(req)),
+    _read("valuation_figures",
+          "The cash flow figures `value_company` starts from, for one company and fiscal year, from its stored figures; what is missing is named.",
+          ValuationFiguresRequest, "ValuationFiguresResponse", valuation_figures),
     _read("value_company",
           "Company value from given cash flow figures, before and after effects on price, volume, costs, investment, tax or wacc. "
           "Its inputs are nested: use route code.",

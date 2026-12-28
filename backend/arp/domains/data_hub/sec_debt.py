@@ -1,4 +1,4 @@
-"""Total debt and net debt from the tags of one balance sheet (spec key-figures). Filers tag debt in many ways, so the parts are added only
+"""Total debt, its short-term part and net debt from the tags of one balance sheet (spec key-figures). Filers tag debt in many ways, so the parts are added only
 where the tags say what they cover; anything else gives no figure and a reason, never an estimate. Operating leases are not debt: under US
 GAAP their rent is an operating cost."""
 
@@ -173,6 +173,20 @@ def _ifrs_parts(value: Value) -> Amount:
         return _sum(long, (_IFRS_SHORT_TOTAL, short))
     borrowed, due = ((t, v) if (v := value(t)) is not None else None for t in _IFRS_SHORT)
     return _sum(long, borrowed, None if _one_line(due, borrowed) else due)
+
+
+def short_term_debt(taxonomy: str, value: Value, debt: Amount) -> Amount:
+    """The part of `debt` due within a year: what is left without the long-term part, else what is tagged as short-term."""
+    ifrs = taxonomy == "ifrs-full"
+    if debt.value is None:
+        return Amount(None)
+    if long := _first(value, _IFRS_LONG if ifrs else _LONG):
+        short = debt.value - long[1]
+        return Amount(short, tuple(dict.fromkeys((*debt.tags, long[0])))) if short >= 0 else Amount(None, note="Long-term debt is more than total debt")
+    if (short := value(total := _IFRS_SHORT_TOTAL if ifrs else _SHORT_TOTAL)) is not None:
+        return Amount(short, (total,))
+    due = _first(value, _IFRS_SHORT[1:] if ifrs else _DUE)
+    return _sum(due, _first(value, _IFRS_SHORT[:1] if ifrs else _BORROWED_SHORT)) if due else Amount(None)
 
 
 def short_term_investments(taxonomy: str, value: Value, current_assets: float | None) -> Amount:

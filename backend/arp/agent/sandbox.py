@@ -30,6 +30,7 @@ from arp.platform.semantic import openapi_sdk, registry
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic.company_query import query_companies
 from arp.platform.semantic.metrics import InvalidAggregationError
+from arp.platform.semantic.valuation_figures import valuation_figures
 from arp.retrieval.section_search import search_sections
 
 CALL_LIMIT = 50
@@ -186,6 +187,7 @@ PRIMITIVES = {
     "ontology_context": lambda args, _p: qe.ontology_context(args, registry.get("ThemeSource")),
     "driver_impact": lambda args, _p: qe.driver_impact(args, registry.get("ThemeSource")),
     "search_sections": lambda args, _p: search_sections(args),
+    "valuation_figures": valuation_figures,
     "value_company": lambda args, _p: value_company(args),
 }
 _UNPROCESSABLE = (InvalidAggregationError, qe.UnresolvedEntityReference, qe.UnknownMetricError,

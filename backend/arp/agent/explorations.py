@@ -162,7 +162,7 @@ SDK rules:
 - `traverse_relations`: only `SUPPLIES_TO`, `PPA_SUPPLIES_TO`, `PARENT_OF` and `FLOWS_TO` can be traversed. Read holdings, sectors and themes with
   `aggregate_holdings`, `resolve_entities` and `query_themes`.
 - `value_company`: every discounted cash flow, wacc and effect on value goes through it, never through own formulas. It reads
-  nothing: pass the company's `figures`. Rates are 0 to 100. A 422 names the input that is missing or contradicts another.
+  nothing: pass the `figures` that `valuation_figures` gives for `company_id` and name every entry of its `missing`. Rates are 0 to 100. A 422 names the input that is missing or contradicts another.
 - `query_operations`: every issue it returns is open. An issue row has `source` (`check`, `feed`, `security_master`),
   `severity` (`block` or `warn`), `title`, `detail`, `subject` and `ref`; `subject` is the company name for `check`
   issues, which also carry `run_id`.
