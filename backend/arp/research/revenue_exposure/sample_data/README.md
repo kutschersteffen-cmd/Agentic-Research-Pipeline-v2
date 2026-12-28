@@ -2,7 +2,7 @@
 
 `catalogue_sample.csv` is **entirely synthetic test fixture data** -- three
 fictional companies (ACME, GLOBALGRID, SUNCELL) with made-up revenue/capex
-line items, written purely to exercise `catalogue.py`/`mapping.py`/
+line items, written purely to exercise `catalogue.py`/
 `resolver.py`'s code paths in tests and a CLI demo. It is not sourced from,
 or intended to resemble, any real company or vendor dataset.
 

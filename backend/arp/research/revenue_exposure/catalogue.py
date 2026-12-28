@@ -38,17 +38,6 @@ def load_catalogue(path: Path) -> list[CatalogueDataPoint]:
     return points
 
 
-def distinct_labels(catalogue: list[CatalogueDataPoint], metric: RevenueCapexMetric) -> list[str]:
-    """The closed list of category/segment labels used for `metric` across
-    the whole catalogue -- what the mapping-suggestion LLM call selects
-    from, and what a returned label is validated against."""
-    seen: dict[str, None] = {}
-    for point in catalogue:
-        if point.metric == metric and point.label != _TOTAL_LABELS.get(metric):
-            seen.setdefault(point.label, None)
-    return list(seen)
-
-
 def by_company(catalogue: list[CatalogueDataPoint]) -> dict[str, list[CatalogueDataPoint]]:
     grouped: dict[str, list[CatalogueDataPoint]] = {}
     for point in catalogue:
