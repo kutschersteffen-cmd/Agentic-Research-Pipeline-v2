@@ -111,7 +111,7 @@ def default_class(key: str) -> str:
 
 
 class Meter:
-    """Counts the SQL statements of every engine in the process."""
+    """Counts the SQL statements of every engine in the process, without those that ask whether a kept value is still current."""
 
     def __init__(self) -> None:
         from sqlalchemy import event
@@ -120,8 +120,8 @@ class Meter:
         self.statements = 0
         event.listen(Engine, "before_cursor_execute", self._count)
 
-    def _count(self, *_args) -> None:
-        self.statements += 1
+    def _count(self, _conn, _cursor, statement: str, *_args) -> None:
+        self.statements += not any(name in statement for name in ("table_changes", "pg_trigger", "pg_class"))
 
 
 class Caller:
@@ -147,7 +147,13 @@ class Caller:
         return status, (time.perf_counter() - started) * 1000, self.meter.statements, size
 
     def warm(self, key: str, entry: dict) -> tuple[int, float, int, int]:
+        """The second call, made anew: a kept answer (`arp.api.kept_answers`) would hide what the route reads."""
+        from arp.api import kept_answers
+        from arp.db import table_versions
+
         self.call(key, entry)
+        kept_answers.forget()
+        table_versions.forget()
         return self.call(key, entry)
 
 
