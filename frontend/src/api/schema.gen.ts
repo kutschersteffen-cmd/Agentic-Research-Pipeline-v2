@@ -38308,23 +38308,6 @@ export interface components {
             };
         };
         /**
-         * NoValue
-         * @description Why a key figure has no value: which figure is missing, stored only from another source than the rest, zero or less, tiny beside
-         *     total assets, or outside the range the formula is made for; or the inputs are stored in different units.
-         */
-        NoValue: {
-            /**
-             * Figure
-             * @default
-             */
-            figure: string;
-            /**
-             * Reason
-             * @enum {string}
-             */
-            reason: "missing" | "other_source" | "not_positive" | "too_small" | "out_of_range" | "different_units";
-        };
-        /**
          * ReportedValue
          * @description A value in the currency of the company's own report, where the column shows it converted.
          */
@@ -38341,6 +38324,23 @@ export interface components {
             unit: string;
             /** Value */
             value: number;
+        };
+        /**
+         * NoValue
+         * @description Why a key figure has no value: which figure is missing, stored only from another source than the rest, zero or less, tiny beside
+         *     total assets, or outside the range the formula is made for; or the inputs are stored in different units.
+         */
+        NoValue: {
+            /**
+             * Figure
+             * @default
+             */
+            figure: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "missing" | "other_source" | "not_positive" | "too_small" | "out_of_range" | "different_units";
         };
         /**
          * AggregationPolicy
