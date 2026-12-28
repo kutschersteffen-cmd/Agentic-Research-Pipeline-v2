@@ -28,7 +28,7 @@ describe("Company facts page", () => {
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
     const fact = { fact_id: 7, field_id: "Revenue", kind: "extracted", status: "approved", value: 5, unit: "EUR", period_end: "2025-12-31", basis: "annual", valid_from: "2026-01-01T00:00:00Z", source_name: "Run r1", source_kind: "extraction", citations: 1 };
     const trail = { fact_id: 7, company_id: "c1", field_id: "Revenue", period_end: "2025-12-31", basis: "annual", versions: [{
-      fact_id: 7, status: "approved", valid_from: "2026-01-01T00:00:00Z", valid_to: null, superseded_by: null, value: 5, decisions: [], load: null,
+      fact_id: 7, status: "approved", valid_from: "2026-01-01T00:00:00Z", valid_to: null, superseded_by: null, value: 5, calls: [], calls_state: "none", decisions: [], published: [], load: null,
       observation: { id: 1, source_kind: "extraction", value: 5, unit: "EUR", run_id: "r1", confidence: 0.9, route: null },
       citations: [{ title: "Report", page: 3, role: "primary", grounded: true, quote: "GAMMA-QUOTE-3", source_filename: null, source_url: null, company_id: "c1", doc_type: "annual_report" }],
     }] };

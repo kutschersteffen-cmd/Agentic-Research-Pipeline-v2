@@ -29971,6 +29971,23 @@
    },
    "FactVersion": {
     "properties": {
+     "calls": {
+      "items": {
+       "$ref": "#/components/schemas/CallOut"
+      },
+      "title": "Calls",
+      "type": "array"
+     },
+     "calls_state": {
+      "enum": [
+       "linked",
+       "not_recorded",
+       "same_as_newer",
+       "none"
+      ],
+      "title": "Calls State",
+      "type": "string"
+     },
      "citations": {
       "items": {
        "$ref": "#/components/schemas/CitationOut"
@@ -30001,6 +30018,13 @@
      },
      "observation": {
       "$ref": "#/components/schemas/ObservationOut"
+     },
+     "published": {
+      "items": {
+       "$ref": "#/components/schemas/PublishedOut"
+      },
+      "title": "Published",
+      "type": "array"
      },
      "status": {
       "$ref": "#/components/schemas/FactStatus"
@@ -30046,8 +30070,11 @@
      "superseded_by",
      "observation",
      "citations",
+     "calls",
+     "calls_state",
      "load",
-     "decisions"
+     "decisions",
+     "published"
     ],
     "title": "FactVersion",
     "type": "object"
@@ -30381,6 +30408,92 @@
      "comment"
     ],
     "title": "DecisionOut",
+    "type": "object"
+   },
+   "CallOut": {
+    "properties": {
+     "available": {
+      "title": "Available",
+      "type": "boolean"
+     },
+     "call_id": {
+      "title": "Call Id",
+      "type": "integer"
+     },
+     "called_at": {
+      "format": "date-time",
+      "title": "Called At",
+      "type": "string"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "prompt_version": {
+      "title": "Prompt Version",
+      "type": "string"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "call_id",
+     "role",
+     "model",
+     "prompt_version",
+     "called_at",
+     "available"
+    ],
+    "title": "CallOut",
+    "type": "object"
+   },
+   "PublishedOut": {
+    "properties": {
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "string"
+     },
+     "release_id": {
+      "title": "Release Id",
+      "type": "string"
+     },
+     "restored": {
+      "title": "Restored",
+      "type": "boolean"
+     },
+     "valid_from": {
+      "format": "date-time",
+      "title": "Valid From",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "withdrawn_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Withdrawn At"
+     }
+    },
+    "required": [
+     "fact_id",
+     "version",
+     "release_id",
+     "valid_from",
+     "restored",
+     "withdrawn_at"
+    ],
+    "title": "PublishedOut",
     "type": "object"
    },
    "CitationRole": {
