@@ -17,14 +17,21 @@ from arp.domains.rd_lab.theme_builder.store import BuilderStore
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.activity_generator import build_theme, build_theme_industry_anchored
 from arp.research.indirect_exposure.factory import NO_MODEL, resolve_indirect_exposure_model
-from arp.research.stock_inference import RETIRED, retired_message
 from arp.research.taxonomy_schema import build_taxonomy_schema, bump_changed_fields, schema_id_for
 from arp.research.taxonomy_sources.authority import build_theme_from_authority_sources
 from arp.research.taxonomy_sources.compare import compare_taxonomies, merge_taxonomies
 from arp.research.taxonomy_sources.news_mining import build_theme_from_news_and_transcripts
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema
-from arp.schemas.taxonomy import DerivationMethod, Taxonomy, TaxonomyComparison, TaxonomyRef, TaxonomyStatus
+from arp.schemas.taxonomy import (
+    RETIRED,
+    DerivationMethod,
+    Taxonomy,
+    TaxonomyComparison,
+    TaxonomyRef,
+    TaxonomyStatus,
+    retired_message,
+)
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE, ThemeDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
 

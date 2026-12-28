@@ -1,6 +1,5 @@
 """Slice 2 of the spec page-reading-fact-vocabulary: `evidence_reading` "pages" sends whole pages as text and image."""
 
-import asyncio
 from pathlib import Path
 
 import pytest
@@ -211,21 +210,6 @@ async def test_a_run_with_pages_does_not_reuse_one_with_passages(fake_llm, tmp_p
 
 def test_list_fields_of_the_plan_preset_read_passages(pdf_doc):  # AC-22a
     assert plan_evidence([_field()], pdf_doc, _pages()) == plan_evidence([_field()], pdf_doc, _pages(evidence_reading="passages"))
-
-
-async def test_a_theme_run_reads_passages(pdf_doc):  # AC-22a
-    from arp.research.stock_inference.profile import profile_stock
-    from arp.research.stock_inference.schemas import InferStock
-
-    seen = []
-
-    async def extract(*_, settings, **__):
-        seen.append(settings.evidence_reading)
-        raise RuntimeError("enough")
-
-    await profile_stock(InferStock(company_id="c1", name="Acme"), documents=[pdf_doc], registry=None, llm=None,
-                        verifier_llm=None, settings=_pages(), field_limit=asyncio.Semaphore(1), extract=extract)
-    assert seen == ["passages"]
 
 
 def _passage(doc_id: str, page: int, start: int) -> DocumentChunk:

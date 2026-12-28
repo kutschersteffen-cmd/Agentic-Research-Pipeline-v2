@@ -11,16 +11,13 @@ from arp.cli import runs as runs_cli
 from arp.db.run_files_import import import_run_files
 from arp.db.session import transaction
 from arp.db.trace_models import RunLog
-from arp.research.stock_inference.run import dump
-from arp.research.stock_inference.schemas import InferRun, Selection
 from arp.research.theme_trend import find_run
 from arp.review.quality import _recent_timings
 from arp.schemas.common import RunManifest
 
 
 def _infer(run_id: str, taxonomy_id: str) -> dict:
-    return dump(InferRun(run_id=run_id, stage="drafted", name="f", extractor_model="m", verifier_model="v",
-                         taxonomy_id=taxonomy_id, mapping=[], selection=Selection(method="sample", cutoff_reason="all")))
+    return {"run_id": run_id, "stage": "drafted", "taxonomy_id": taxonomy_id, "mapping": []}
 
 
 def test_restatements_events_and_snapshots_round_trip(run_store):

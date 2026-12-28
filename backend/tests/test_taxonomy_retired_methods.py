@@ -18,7 +18,7 @@ METHODS = ("empirical", "etf_index_holdings")
 
 
 def _msg(m: str) -> str:
-    return f"--method {m} is replaced by 'arp taxonomy infer start --stocks <file>'."
+    return f"--method {m} is no longer available; choose another method."
 
 
 @pytest.mark.parametrize("m", METHODS)

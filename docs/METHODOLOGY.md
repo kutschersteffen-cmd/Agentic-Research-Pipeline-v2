@@ -434,15 +434,10 @@ value, unit, period, as_pct_of_total`) — a vendor's revenue-by-product-line
 feed, or a company's own internal segment database, in whatever export
 format is available. Nothing about this catalogue is fetched or fabricated;
 same "bring your own data" posture as every other external dataset in this
-system. Before it can be used, `mapping.py::suggest_catalogue_mapping`
-proposes which catalogue labels correspond to which taxonomy activity — one
-structured call per (activity, metric) against the catalogue's closed label
-list, with a required rationale and hallucinated-label filtering, the same
-discipline as `standards_mapping/gics.py::classify_gics`. This mapping is a
-**reviewable draft, never auto-applied** — `resolver.py::
-resolve_from_catalogue` only ever computes against the confirmed mapping
-the caller passes in, and is pure arithmetic (a row either matches a
-confirmed label or it doesn't).
+system. A person says in a mapping file which catalogue labels correspond to
+which taxonomy activity — `resolver.py::resolve_from_catalogue` only ever
+computes against the confirmed mapping the caller passes in, and is pure
+arithmetic (a row either matches a confirmed label or it doesn't).
 
 **Path 2 — extraction from disclosures.** When the catalogue has no data
 for a company x activity x metric, `resolver.py::resolve_from_extraction`
@@ -750,9 +745,7 @@ query phrasings per type: "{theme} official taxonomy classification",
 fund", ...) and returns a `SourceCandidate` list -- name, URL, snippet --
 for the user to read and choose from. **Nothing is fetched or used
 automatically here**; discovery only proposes, selection is a separate,
-explicit step (`--authority-url` / `authority_urls`, or downloading a
-selected fund's holdings export and passing it to
-`arp taxonomy infer start --stocks <file>`).
+explicit step (`--authority-url` / `authority_urls`).
 
 Authority candidates are then scored and explained
 (`taxonomy_sources/discovery.py::rank_authority_sources`): one structured
