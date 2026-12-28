@@ -1488,43 +1488,6 @@ export interface RowError {
 }
 
 // Universe workbench (wire format mirrors backend arp/api/routers/universe_workbench.py)
-interface WorkbenchMapping {
-  status: "mapped" | "ambiguous" | "unmapped" | "no_identifier";
-  issuer_key: string | null;
-  key_scheme: string | null;
-  identifiers: Partial<Record<"LEI" | "CIK" | "ISIN", string[]>>;
-  candidates: string[];
-}
-
-interface WorkbenchRoute {
-  market: "sec" | "esef" | null;
-  status: "routed" | "no_source" | "unrouted";
-  basis: string | null;
-  detail: string;
-}
-
-interface WorkbenchAvailability {
-  identity: { run_id: string; verdict: string; resolved_cik: string | null; resolved_website: string | null } | null;
-  documents: { registered: number; parsed: number; on_disk: number; doc_types: string[]; last_seen_at: string | null };
-  extraction: { runs: number; run_types: string[]; last_run_id: string | null; last_run_at: string | null };
-  xbrl: { key: string; market: string; fact_count: number; fetched_at: string; report: boolean } | null;
-}
-
-interface WorkbenchRow {
-  company: CompanyRef;
-  mapping: WorkbenchMapping;
-  route: WorkbenchRoute;
-  availability: WorkbenchAvailability | null; // null when requested with availability: false
-}
-
-export interface WorkbenchResponse {
-  rows: WorkbenchRow[];
-  counts: {
-    routes: { sec: number; esef: number; no_source: number; unrouted: number };
-    mapping: { mapped: number; ambiguous: number; unmapped: number; no_identifier: number };
-  };
-}
-
 // One-company view (backend arp/db/company_view.py)
 export type CompanyFactStatus = "auto_accepted" | "approved" | "edited" | "pending_review" | "held";
 

@@ -83,14 +83,10 @@ def test_an_edited_value_without_canonical_keeps_its_value(api, two_companies): 
     assert preview(api, one("f_num", RANK))["Co A"]["indicators"]["f_num"]["value"] == 40
 
 
-def test_what_if_and_fields_unit(api, two_companies):  # AC-4b, AC-4c
+def test_preview_reads_the_canonical_value_and_fields_carry_a_unit(api, two_companies):  # AC-4b, AC-4c
     pg, rs = two_companies
     put(pg, rs, "A", "f_num", 2.0, canonical=2e9)
-    rid = api.as_(ANALYST).post("/api/ratings", json={"name": "R", "definition": one("f_num", RANK)}).json()["scorecard_id"]
-    ref = api.as_(ANALYST).get(f"/api/ratings/{rid}/versions/1/results").json()["companies"][0]["issuer_ref"]
-    res = api.as_(ANALYST).post(f"/api/ratings/{rid}/versions/1/what-if", json={"issuer_ref": ref, "values": {}})
-    assert res.status_code == 200, res.text
-    assert res.json()["indicators"]["f_num"]["value"] == 2e9
+    assert preview(api, one("f_num", RANK))["Co A"]["indicators"]["f_num"]["value"] == 2e9
     fields = {f["field_id"]: f for f in api.get("/api/ratings/fields").json()}
     assert fields["f_num"]["unit"] is None  # base._fields defines f_num without a unit; the key is what the rule reads
 

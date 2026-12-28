@@ -13,7 +13,6 @@ from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 APPROVER = Principal(user_id="u_secret", name="Ann", role="approver", roles=["holdings_reader"])
-ANALYST = Principal(user_id="u_an", name="Al", role="analyst", roles=["holdings_reader"])
 RESOLVABLE = _ParsedQuestion(resolvable=True, security_filter={"company_id": "bmw"})
 
 
@@ -101,21 +100,7 @@ def test_vintage_holds_holdings_as_of(tmp_path, pg):
     assert _rows(s)[0]["vintage"] == {"holdings_as_of": "2026-01-01"}
 
 
-def test_resolvable_recorded_and_limit_validated(tmp_path, pg):
+def test_resolvable_recorded(tmp_path, pg):
     c, s = _app(pg, tmp_path, _LLM(RESOLVABLE))
     c.post("/api/portfolio/ask", json={"question": "a"})
     assert _rows(s)[0]["resolvable"] is True
-    assert c.get("/api/portfolio/qa-audit?limit=0").status_code == 422
-    assert c.get("/api/portfolio/qa-audit?limit=1001").status_code == 422
-
-
-def test_audit_endpoint_approver_only_and_no_user_id(tmp_path, pg):
-    c, s = _app(pg, tmp_path, _LLM(RESOLVABLE, RESOLVABLE))
-    c.post("/api/portfolio/ask", json={"question": "first"})
-    c.post("/api/portfolio/ask", json={"question": "second"})
-    assert _rows(s)[0]["user_id"] == "u_secret"
-    got = c.get("/api/portfolio/qa-audit").json()
-    assert [r["question"] for r in got] == ["second", "first"]
-    assert all("user_id" not in r and r["user_name"] == "Ann" for r in got)
-    c2, _ = _app(pg, tmp_path, _LLM(), principal=ANALYST)
-    assert c2.get("/api/portfolio/qa-audit").status_code == 403

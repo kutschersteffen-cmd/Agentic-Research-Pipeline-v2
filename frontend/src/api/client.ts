@@ -23,7 +23,6 @@ import type {
   RunReviewSuggestions,
   ReviewSuggestion,
   CompanyRating,
-  WorkbenchResponse,
   InteractionType,
   OutreachDraft,
   StyleFlag,
@@ -608,8 +607,6 @@ export const api = {
   getCachedDocumentPassages: (rowId: number) => request<DocumentPassages>(`/api/documents/cache/${rowId}/passages`),
 
   // Discovery
-  startDiscoveryRun: (body: unknown) =>
-    request<{ run_id: string; company_count: number }>("/api/discovery/runs", { method: "POST", body: JSON.stringify(body) }),
 
   // Taxonomy Researcher (standing agent)
   startTaxonomyResearcherRun: (body: unknown) =>
@@ -749,8 +746,6 @@ export const api = {
   addFlowCompanies: (flowId: string, body: { universe_path?: string; list_id?: string; company_ids?: string[]; company?: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string } }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies`, { method: "POST", body: JSON.stringify(body) }),
 
-  universeWorkbench: (body: { companies?: unknown[]; universe_path?: string; availability?: boolean }) =>
-    request<WorkbenchResponse>("/api/universe/workbench", { method: "POST", body: JSON.stringify(body) }),
   uploadAuthorityDocument: (file: File) => {
     const form = new FormData();
     form.append("file", file);
@@ -805,11 +800,6 @@ export const api = {
     request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(shown.schema_id)}/versions/${shown.version ?? 1}/release`, { method: "POST", body: JSON.stringify({ expected: shown }) }),
 
   // Universe builder
-  rawUpload: (file: File) => {
-    const form = new FormData();
-    form.append("file", file);
-    return request<{ path: string }>("/api/universe/raw-upload", { method: "POST", headers: {}, body: form });
-  },
 
   // Engagement (stewardship)
   getStewardPolicy: (policyId: StewardPolicyId) =>
@@ -843,7 +833,6 @@ export const api = {
     request<ProgrammeDetail>(`/api/stewardship/programmes/${encodeURIComponent(programmeId)}/members`, jsonBody("POST", { add })),
   createPortfolioGroup: (body: { name: string; kind: "portfolios" | "companies"; members: string[] }) =>
     request<PortfolioGroup>("/api/portfolio/groups", jsonBody("POST", body)),
-  getSimulatedSchema: () => request<DataPointSchema>("/api/climate/simulated-schema"),
   listVotingMeetings: (q: { status: "open" | "all"; company_uuid?: string }) =>
     request<MeetingRow[]>(`/api/stewardship/voting/meetings${buildQuery(q)}`),
   getVotingMeeting: (meetingId: string) => request<MeetingDetail>(`/api/stewardship/voting/meetings/${encodeURIComponent(meetingId)}`),

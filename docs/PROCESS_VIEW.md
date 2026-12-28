@@ -70,7 +70,7 @@ amounts) get a pointer instead of a guess.
 | **Research a strategy** | Per paper or idea | Strategy Replication → Decision Studio → Index Construction → Reports | Tested out of sample, compared with alternatives, and built as an index if it holds |
 | **Map securities to issuers** | When the security master or a holding changes | Load security master → Map holdings → Unmatched → Data Library | Every held security mapped to exactly one internal issuer by the security master, and nothing mapped any other way |
 
-**Argus · Universe** (`#/argusUniverse`, `POST /api/universe/workbench`) is the first step of both Argus processes.
+**Argus · Universe** (`#/argusUniverse`) is the first step of both Argus processes.
 The user uploads or picks a saved universe; the page maps every company through the security master (exact LEI,
 ISIN or CIK only), suggests an XBRL source (SEC or ESEF, or `no_source` / `unrouted` with the reason) and shows what
 the tool already holds: identity result, documents, extraction runs and XBRL files. Companies are ticked (or the whole

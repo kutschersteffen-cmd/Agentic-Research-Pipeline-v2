@@ -27,7 +27,6 @@ from arp.api.deps import (
 from arp.api.routers import extraction
 from arp.api.routers.argus_profiles import profile_store
 from arp.api.routers.desk import recent_chats
-from arp.api.routers.universe_workbench import MAX_COMPANIES
 from arp.argus import assist as assist_cards
 from arp.argus.assist import AssistAction
 from arp.argus.assist_step_three import draft_fields, profile_advice, read_results
@@ -79,6 +78,8 @@ from arp.walkthrough.view import build_walkthrough
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/argus", tags=["argus"])
+
+MAX_COMPANIES = 10_000  # per list
 
 
 class DiscoveryStatus(BaseModel):

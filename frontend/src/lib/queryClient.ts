@@ -10,7 +10,6 @@ export const queryKeys = {
   agentLists: ["agent", "lists"] as const, // every list of the Agent page's left pane
   agentPlan: (id: string) => ["agent", "plan", id] as const,
   exploration: (id: string) => ["agent", "exploration", id] as const,
-  simulatedSchema: ["climate", "simulated-schema"] as const,
   runProgress: (runId: string) => ["run", runId, "progress"] as const,
 };
 

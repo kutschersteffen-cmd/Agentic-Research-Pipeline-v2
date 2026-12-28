@@ -20,8 +20,8 @@ format for real use.
 value, unit, period, as_pct_of_total` -- one row per line item.
 
 - `label` is the catalogue's own category/segment/product name --
-  `arp revenue-catalogue suggest-mapping` proposes which labels correspond
-  to which taxonomy activity; nothing is matched by exact-string convention.
+  a reviewed mapping file says which labels correspond to which taxonomy
+  activity; nothing is matched by exact-string convention.
 - A `label="Total Revenue"` / `label="Total CapEx"` row per company is the
   denominator used to compute a share for rows that give an absolute
   `value` instead of `as_pct_of_total` directly (see `GLOBALGRID`'s rows for

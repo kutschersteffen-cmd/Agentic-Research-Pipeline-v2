@@ -6799,97 +6799,6 @@
     "title": "AnalyticsRow",
     "type": "object"
    },
-   "AnalyticsView": {
-    "properties": {
-     "author": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Author"
-     },
-     "created_at": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Created At"
-     },
-     "group_by": {
-      "enum": [
-       "company_id",
-       "sector",
-       "country",
-       "portfolio_id",
-       "asset_class"
-      ],
-      "title": "Group By",
-      "type": "string"
-     },
-     "metric_ids": {
-      "items": {
-       "type": "string"
-      },
-      "maxItems": 6,
-      "minItems": 1,
-      "title": "Metric Ids",
-      "type": "array"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "show": {
-      "enum": [
-       "table",
-       "bars",
-       "scatter",
-       "series"
-      ],
-      "title": "Show",
-      "type": "string"
-     },
-     "view_id": {
-      "title": "View Id",
-      "type": "string"
-     }
-    },
-    "required": [
-     "name",
-     "metric_ids",
-     "group_by",
-     "show",
-     "view_id",
-     "author",
-     "created_at"
-    ],
-    "title": "AnalyticsView",
-    "type": "object"
-   },
-   "AnalyticsViewList": {
-    "properties": {
-     "views": {
-      "items": {
-       "$ref": "#/components/schemas/AnalyticsView"
-      },
-      "title": "Views",
-      "type": "array"
-     }
-    },
-    "required": [
-     "views"
-    ],
-    "title": "AnalyticsViewList",
-    "type": "object"
-   },
    "SeriesPoint": {
     "properties": {
      "as_of": {
@@ -7003,52 +6912,6 @@
      "points"
     ],
     "title": "SeriesResponse",
-    "type": "object"
-   },
-   "ViewIn": {
-    "properties": {
-     "group_by": {
-      "enum": [
-       "company_id",
-       "sector",
-       "country",
-       "portfolio_id",
-       "asset_class"
-      ],
-      "title": "Group By",
-      "type": "string"
-     },
-     "metric_ids": {
-      "items": {
-       "type": "string"
-      },
-      "maxItems": 6,
-      "minItems": 1,
-      "title": "Metric Ids",
-      "type": "array"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "show": {
-      "enum": [
-       "table",
-       "bars",
-       "scatter",
-       "series"
-      ],
-      "title": "Show",
-      "type": "string"
-     }
-    },
-    "required": [
-     "name",
-     "metric_ids",
-     "group_by",
-     "show"
-    ],
-    "title": "ViewIn",
     "type": "object"
    },
    "HandoffRequest": {
@@ -7902,51 +7765,6 @@
     "title": "DeskUploadSaveIn",
     "type": "object"
    },
-   "DiscoveryRunRequest": {
-    "properties": {
-     "companies": {
-      "anyOf": [
-       {
-        "items": {
-         "$ref": "#/components/schemas/CompanyRef"
-        },
-        "type": "array"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Companies"
-     },
-     "doc_types": {
-      "anyOf": [
-       {
-        "items": {
-         "$ref": "#/components/schemas/DocType"
-        },
-        "type": "array"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Doc Types"
-     },
-     "universe_path": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Universe Path"
-     }
-    },
-    "title": "DiscoveryRunRequest",
-    "type": "object"
-   },
    "DocumentPassages": {
     "properties": {
      "chunk_chars": {
@@ -8754,30 +8572,6 @@
      "engagement_id"
     ],
     "title": "StartedEngagement",
-    "type": "object"
-   },
-   "TriggerScanRequest": {
-    "properties": {
-     "companies": {
-      "items": {
-       "$ref": "#/components/schemas/CompanyRef"
-      },
-      "title": "Companies",
-      "type": "array"
-     },
-     "signals": {
-      "items": {
-       "$ref": "#/components/schemas/ControversySignal"
-      },
-      "title": "Signals",
-      "type": "array"
-     }
-    },
-    "required": [
-     "companies",
-     "signals"
-    ],
-    "title": "TriggerScanRequest",
     "type": "object"
    },
    "AddCompany": {
@@ -10710,23 +10504,6 @@
     "title": "IdentityRunRequest",
     "type": "object"
    },
-   "OverlapRequest": {
-    "properties": {
-     "funds": {
-      "additionalProperties": {
-       "type": "string"
-      },
-      "description": "fund display name -> server-side holdings CSV path (see POST /api/universe/raw-upload).",
-      "title": "Funds",
-      "type": "object"
-     }
-    },
-    "required": [
-     "funds"
-    ],
-    "title": "OverlapRequest",
-    "type": "object"
-   },
    "DraftRequest": {
     "properties": {
      "brief": {
@@ -10749,30 +10526,6 @@
      "brief"
     ],
     "title": "DraftRequest",
-    "type": "object"
-   },
-   "InstantiateRequest": {
-    "properties": {
-     "source": {
-      "title": "Source",
-      "type": "string"
-     },
-     "version": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Version"
-     }
-    },
-    "required": [
-     "source"
-    ],
-    "title": "InstantiateRequest",
     "type": "object"
    },
    "ReviseRequest": {
@@ -11776,51 +11529,6 @@
      "turn_id"
     ],
     "title": "RefineTurnStarted",
-    "type": "object"
-   },
-   "SuggestMappingRequest": {
-    "properties": {
-     "catalogue_path": {
-      "title": "Catalogue Path",
-      "type": "string"
-     },
-     "taxonomy_id": {
-      "title": "Taxonomy Id",
-      "type": "string"
-     },
-     "taxonomy_version": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Taxonomy Version"
-     }
-    },
-    "required": [
-     "taxonomy_id",
-     "catalogue_path"
-    ],
-    "title": "SuggestMappingRequest",
-    "type": "object"
-   },
-   "SuggestMappingResponse": {
-    "properties": {
-     "mappings": {
-      "items": {
-       "$ref": "#/components/schemas/ActivityCatalogueMapping"
-      },
-      "title": "Mappings",
-      "type": "array"
-     }
-    },
-    "required": [
-     "mappings"
-    ],
-    "title": "SuggestMappingResponse",
     "type": "object"
    },
    "ExampleResult": {
@@ -13661,19 +13369,6 @@
      "cik"
     ],
     "title": "SecStoredFilings",
-    "type": "object"
-   },
-   "SmartSearchRequest": {
-    "properties": {
-     "question": {
-      "title": "Question",
-      "type": "string"
-     }
-    },
-    "required": [
-     "question"
-    ],
-    "title": "SmartSearchRequest",
     "type": "object"
    },
    "ReportInfo": {
@@ -23514,190 +23209,6 @@
     "title": "SendBackIn",
     "type": "object"
    },
-   "CatalogCandidate": {
-    "properties": {
-     "candidate_id": {
-      "title": "Candidate Id",
-      "type": "string"
-     },
-     "created_at": {
-      "title": "Created At",
-      "type": "string"
-     },
-     "description": {
-      "title": "Description",
-      "type": "string"
-     },
-     "error": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Error"
-     },
-     "merged_into": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Merged Into"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "sources": {
-      "items": {
-       "$ref": "#/components/schemas/CatalogSource"
-      },
-      "title": "Sources",
-      "type": "array"
-     },
-     "status": {
-      "$ref": "#/components/schemas/CatalogStatus"
-     },
-     "taxonomy_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Taxonomy Id"
-     },
-     "tracked": {
-      "default": false,
-      "title": "Tracked",
-      "type": "boolean"
-     },
-     "wikidata_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Wikidata Id"
-     }
-    },
-    "required": [
-     "candidate_id",
-     "name",
-     "description",
-     "wikidata_id",
-     "sources",
-     "status",
-     "taxonomy_id",
-     "merged_into",
-     "error",
-     "created_at"
-    ],
-    "title": "CatalogCandidate",
-    "type": "object"
-   },
-   "CatalogCandidateList": {
-    "properties": {
-     "candidates": {
-      "items": {
-       "$ref": "#/components/schemas/CatalogCandidate"
-      },
-      "title": "Candidates",
-      "type": "array"
-     }
-    },
-    "required": [
-     "candidates"
-    ],
-    "title": "CatalogCandidateList",
-    "type": "object"
-   },
-   "CatalogSource": {
-    "properties": {
-     "source": {
-      "title": "Source",
-      "type": "string"
-     },
-     "url": {
-      "title": "Url",
-      "type": "string"
-     }
-    },
-    "required": [
-     "source",
-     "url"
-    ],
-    "title": "CatalogSource",
-    "type": "object"
-   },
-   "CatalogStatus": {
-    "enum": [
-     "candidate",
-     "drafted",
-     "failed",
-     "merged"
-    ],
-    "title": "CatalogStatus",
-    "type": "string"
-   },
-   "SectorGapReport": {
-    "properties": {
-     "covered": {
-      "title": "Covered",
-      "type": "integer"
-     },
-     "total": {
-      "title": "Total",
-      "type": "integer"
-     },
-     "uncovered": {
-      "items": {
-       "$ref": "#/components/schemas/UncoveredSector"
-      },
-      "title": "Uncovered",
-      "type": "array"
-     }
-    },
-    "required": [
-     "uncovered",
-     "covered",
-     "total"
-    ],
-    "title": "SectorGapReport",
-    "type": "object"
-   },
-   "UncoveredSector": {
-    "properties": {
-     "nace2_codes": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Nace2 Codes",
-      "type": "array"
-     },
-     "sector": {
-      "title": "Sector",
-      "type": "string"
-     }
-    },
-    "required": [
-     "sector",
-     "nace2_codes"
-    ],
-    "title": "UncoveredSector",
-    "type": "object"
-   },
    "ActivityTrend": {
     "properties": {
      "activity_id": {
@@ -24073,7 +23584,7 @@
         "type": "null"
        }
       ],
-      "description": "Server-side path to a structured revenue/capex catalogue CSV (see POST /api/revenue-catalogue/suggest-mapping).",
+      "description": "Server-side path to a structured revenue/capex catalogue CSV.",
       "title": "Revenue Catalogue Path"
      },
      "schema_version": {
@@ -24671,74 +24182,6 @@
      "theme"
     ],
     "title": "NewProject",
-    "type": "object"
-   },
-   "FromCompaniesRequest": {
-    "properties": {
-     "base_path": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Base Path"
-     },
-     "companies": {
-      "items": {
-       "$ref": "#/components/schemas/CompanyRef"
-      },
-      "title": "Companies",
-      "type": "array"
-     },
-     "name": {
-      "default": "derived",
-      "title": "Name",
-      "type": "string"
-     }
-    },
-    "required": [
-     "companies"
-    ],
-    "title": "FromCompaniesRequest",
-    "type": "object"
-   },
-   "WorkbenchRequest": {
-    "properties": {
-     "availability": {
-      "default": true,
-      "title": "Availability",
-      "type": "boolean"
-     },
-     "companies": {
-      "anyOf": [
-       {
-        "items": {
-         "$ref": "#/components/schemas/CompanyRef"
-        },
-        "type": "array"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Companies"
-     },
-     "universe_path": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Universe Path"
-     }
-    },
-    "title": "WorkbenchRequest",
     "type": "object"
    },
    "AssistAction": {
@@ -47521,33 +46964,6 @@
      "sources"
     ],
     "title": "UniverseSourcesResponse",
-    "type": "object"
-   },
-   "ControversySignal": {
-    "properties": {
-     "company_id": {
-      "title": "Company Id",
-      "type": "string"
-     },
-     "detail": {
-      "default": "",
-      "title": "Detail",
-      "type": "string"
-     },
-     "severity": {
-      "$ref": "#/components/schemas/IssueSeverity",
-      "default": "medium"
-     },
-     "theme": {
-      "title": "Theme",
-      "type": "string"
-     }
-    },
-    "required": [
-     "company_id",
-     "theme"
-    ],
-    "title": "ControversySignal",
     "type": "object"
    },
    "AnswerIn": {
@@ -74467,62 +73883,6 @@
     "title": "TaxonomyResearcherScheduleConfig",
     "type": "object"
    },
-   "HoldingsOverlapResult": {
-    "description": "Deterministic overlap analysis across two or more funds' holdings --\nno LLM involved, pure set/weight computation.",
-    "properties": {
-     "core_tickers": {
-      "description": "Tickers present in every fund.",
-      "items": {
-       "type": "string"
-      },
-      "title": "Core Tickers",
-      "type": "array"
-     },
-     "fund_names": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Fund Names",
-      "type": "array"
-     },
-     "pairwise_overlap_pct": {
-      "additionalProperties": {
-       "type": "number"
-      },
-      "description": "'fund_a|fund_b' -> weight-adjusted overlap percentage between that pair.",
-      "title": "Pairwise Overlap Pct",
-      "type": "object"
-     },
-     "ticker_presence": {
-      "additionalProperties": {
-       "items": {
-        "type": "string"
-       },
-       "type": "array"
-      },
-      "description": "ticker -> list of fund names holding it.",
-      "title": "Ticker Presence",
-      "type": "object"
-     },
-     "union_tickers": {
-      "description": "Tickers present in at least one fund.",
-      "items": {
-       "type": "string"
-      },
-      "title": "Union Tickers",
-      "type": "array"
-     }
-    },
-    "required": [
-     "fund_names",
-     "core_tickers",
-     "union_tickers",
-     "ticker_presence",
-     "pairwise_overlap_pct"
-    ],
-    "title": "HoldingsOverlapResult",
-    "type": "object"
-   },
    "SourceCandidate": {
     "description": "One result of the source-discovery research step -- a named external\nreference the user can choose to ground a taxonomy derivation in.\nPresented for selection, never used automatically.",
     "properties": {
@@ -75844,40 +75204,6 @@
     "title": "BenchmarkOut",
     "type": "object"
    },
-   "BenchmarksOut": {
-    "properties": {
-     "licence_note": {
-      "title": "Licence Note",
-      "type": "string"
-     },
-     "scenario_prices": {
-      "items": {
-       "$ref": "#/components/schemas/ScenarioGroupOut"
-      },
-      "title": "Scenario Prices",
-      "type": "array"
-     },
-     "sectors": {
-      "items": {
-       "$ref": "#/components/schemas/SectorBenchmarksOut"
-      },
-      "title": "Sectors",
-      "type": "array"
-     },
-     "version": {
-      "title": "Version",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "version",
-     "licence_note",
-     "sectors",
-     "scenario_prices"
-    ],
-    "title": "BenchmarksOut",
-    "type": "object"
-   },
    "CapexOut": {
     "properties": {
      "amounts": {
@@ -76241,55 +75567,6 @@
     "title": "FlagOut",
     "type": "object"
    },
-   "KpiDefOut": {
-    "properties": {
-     "cite": {
-      "title": "Cite",
-      "type": "string"
-     },
-     "field_id": {
-      "title": "Field Id",
-      "type": "string"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "isic_prefixes": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Isic Prefixes",
-      "type": "array"
-     },
-     "label": {
-      "title": "Label",
-      "type": "string"
-     },
-     "levers": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Levers",
-      "type": "array"
-     },
-     "range_text": {
-      "title": "Range Text",
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "label",
-     "field_id",
-     "isic_prefixes",
-     "range_text",
-     "levers",
-     "cite"
-    ],
-    "title": "KpiDefOut",
-    "type": "object"
-   },
    "KpiOut": {
     "properties": {
      "action_keys": {
@@ -76521,34 +75798,6 @@
     "title": "PhaseoutOut",
     "type": "object"
    },
-   "RedlineDef": {
-    "properties": {
-     "citation": {
-      "title": "Citation",
-      "type": "string"
-     },
-     "fact": {
-      "title": "Fact",
-      "type": "string"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "label": {
-      "title": "Label",
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "label",
-     "fact",
-     "citation"
-    ],
-    "title": "RedlineDef",
-    "type": "object"
-   },
    "RedlineOut": {
     "properties": {
      "citation": {
@@ -76702,75 +75951,6 @@
     "title": "RndResultOut",
     "type": "object"
    },
-   "RndTestDef": {
-    "properties": {
-     "citation": {
-      "title": "Citation",
-      "type": "string"
-     },
-     "denominator": {
-      "title": "Denominator",
-      "type": "string"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "label": {
-      "title": "Label",
-      "type": "string"
-     },
-     "numerator": {
-      "title": "Numerator",
-      "type": "string"
-     },
-     "unit": {
-      "title": "Unit",
-      "type": "string"
-     },
-     "value": {
-      "title": "Value",
-      "type": "number"
-     }
-    },
-    "required": [
-     "id",
-     "label",
-     "numerator",
-     "denominator",
-     "value",
-     "unit",
-     "citation"
-    ],
-    "title": "RndTestDef",
-    "type": "object"
-   },
-   "ScenarioGroupOut": {
-    "properties": {
-     "citation": {
-      "title": "Citation",
-      "type": "string"
-     },
-     "group": {
-      "title": "Group",
-      "type": "string"
-     },
-     "prices": {
-      "additionalProperties": {
-       "type": "number"
-      },
-      "title": "Prices",
-      "type": "object"
-     }
-    },
-    "required": [
-     "group",
-     "citation",
-     "prices"
-    ],
-    "title": "ScenarioGroupOut",
-    "type": "object"
-   },
    "ScenarioOut": {
     "properties": {
      "assumption": {
@@ -76842,55 +76022,6 @@
      "reason"
     ],
     "title": "ScenarioOut",
-    "type": "object"
-   },
-   "SectorBenchmarksOut": {
-    "properties": {
-     "capex": {
-      "$ref": "#/components/schemas/BenchmarkOut"
-     },
-     "delivery_kpis": {
-      "items": {
-       "$ref": "#/components/schemas/KpiDefOut"
-      },
-      "title": "Delivery Kpis",
-      "type": "array"
-     },
-     "isic_prefixes": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Isic Prefixes",
-      "type": "array"
-     },
-     "redlines": {
-      "items": {
-       "$ref": "#/components/schemas/RedlineDef"
-      },
-      "title": "Redlines",
-      "type": "array"
-     },
-     "rnd_tests": {
-      "items": {
-       "$ref": "#/components/schemas/RndTestDef"
-      },
-      "title": "Rnd Tests",
-      "type": "array"
-     },
-     "sector": {
-      "title": "Sector",
-      "type": "string"
-     }
-    },
-    "required": [
-     "sector",
-     "isic_prefixes",
-     "capex",
-     "rnd_tests",
-     "redlines",
-     "delivery_kpis"
-    ],
-    "title": "SectorBenchmarksOut",
     "type": "object"
    },
    "ShareOut": {
@@ -81825,21 +80956,6 @@
     "title": "Body_post_upload_api_desk_chats__chat_id__uploads_post",
     "type": "object"
    },
-   "Body_raw_upload_api_universe_raw_upload_post": {
-    "properties": {
-     "file": {
-      "contentMediaType": "application/octet-stream",
-      "format": "binary",
-      "title": "File",
-      "type": "string"
-     }
-    },
-    "required": [
-     "file"
-    ],
-    "title": "Body_raw_upload_api_universe_raw_upload_post",
-    "type": "object"
-   },
    "Body_read_meeting_file_api_engagement_desk_meetings_text_post": {
     "properties": {
      "file": {
@@ -81894,21 +81010,6 @@
      "file"
     ],
     "title": "Body_resolve_company_file_api_argus_projects__project_id__setup_resolve_post",
-    "type": "object"
-   },
-   "Body_universe_from_holdings_api_universe_from_holdings_post": {
-    "properties": {
-     "file": {
-      "contentMediaType": "application/octet-stream",
-      "format": "binary",
-      "title": "File",
-      "type": "string"
-     }
-    },
-    "required": [
-     "file"
-    ],
-    "title": "Body_universe_from_holdings_api_universe_from_holdings_post",
     "type": "object"
    },
    "Body_upload_api_authority_taxonomy_uploads_post": {
@@ -90841,28 +89942,6 @@
     ]
    }
   },
-  "/api/climate/simulated-schema": {
-   "get": {
-    "description": "The fields of the SIMULATED ESG dataset (not real ESG data).",
-    "operationId": "simulated_schema_api_climate_simulated_schema_get",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/DataPointSchema"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "Simulated Schema",
-    "tags": [
-     "climate"
-    ]
-   }
-  },
   "/api/companies": {
    "get": {
     "operationId": "search_companies_api_companies_get",
@@ -94778,101 +93857,6 @@
     ]
    }
   },
-  "/api/design-studio/analytics-views": {
-   "get": {
-    "operationId": "list_views_api_design_studio_analytics_views_get",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/AnalyticsViewList"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "List Views",
-    "tags": [
-     "design-studio"
-    ]
-   },
-   "post": {
-    "operationId": "create_view_api_design_studio_analytics_views_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/ViewIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "201": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/AnalyticsView"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Create View",
-    "tags": [
-     "design-studio"
-    ]
-   }
-  },
-  "/api/design-studio/analytics-views/{view_id}": {
-   "delete": {
-    "operationId": "delete_view_api_design_studio_analytics_views__view_id__delete",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "view_id",
-      "required": true,
-      "schema": {
-       "title": "View Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "204": {
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Delete View",
-    "tags": [
-     "design-studio"
-    ]
-   }
-  },
   "/api/design-studio/analytics/series": {
    "post": {
     "operationId": "analytics_series_api_design_studio_analytics_series_post",
@@ -95962,50 +94946,6 @@
      }
     },
     "summary": "Get Discovery Events",
-    "tags": [
-     "discovery"
-    ]
-   }
-  },
-  "/api/discovery/runs": {
-   "post": {
-    "description": "Manual trigger: 'search now' for new/updated investor-disclosure\ndocuments across the given (or referenced) company universe. Uses the\nexact same pipeline the automatic schedule uses.",
-    "operationId": "start_discovery_run_api_discovery_runs_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/DiscoveryRunRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Start Discovery Run Api Discovery Runs Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Start Discovery Run",
     "tags": [
      "discovery"
     ]
@@ -103595,91 +102535,6 @@
     ]
    }
   },
-  "/api/engagement/trigger-scan": {
-   "post": {
-    "description": "Runs the trigger & detection layer against a caller-supplied\ncontroversy signal set (no real data-provider integration is wired up\nyet -- see docs/ENGAGEMENT_VOTING_ARCHITECTURE.md #8) plus an SLA sweep\nover existing issues.",
-    "operationId": "trigger_scan_api_engagement_trigger_scan_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/TriggerScanRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Trigger Scan Api Engagement Trigger Scan Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Trigger Scan",
-    "tags": [
-     "engagement"
-    ]
-   }
-  },
-  "/api/etf-overlap": {
-   "post": {
-    "operationId": "compute_overlap_api_etf_overlap_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/OverlapRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HoldingsOverlapResult"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Compute Overlap",
-    "tags": [
-     "overlap"
-    ]
-   }
-  },
   "/api/extraction/batches": {
    "post": {
     "description": "Splits one start request into sub-runs of at most `batch_size` companies, in request order. All are\ncreated and queued now (`pending`); they run one after another, each started when the one before has ended.",
@@ -106659,121 +105514,6 @@
     ]
    }
   },
-  "/api/plan-templates/{name}": {
-   "get": {
-    "operationId": "get_template_api_plan_templates__name__get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "name",
-      "required": true,
-      "schema": {
-       "title": "Name",
-       "type": "string"
-      }
-     },
-     {
-      "in": "query",
-      "name": "version",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "integer"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Version"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Get Template Api Plan Templates  Name  Get",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Template",
-    "tags": [
-     "plans"
-    ]
-   }
-  },
-  "/api/plan-templates/{name}/instantiate": {
-   "post": {
-    "description": "A draft plan from the template, with `source` in every `universe_build` step; it runs only after approval.",
-    "operationId": "instantiate_template_api_plan_templates__name__instantiate_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "name",
-      "required": true,
-      "schema": {
-       "title": "Name",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/InstantiateRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Instantiate Template Api Plan Templates  Name  Instantiate Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Instantiate Template",
-    "tags": [
-     "plans"
-    ]
-   }
-  },
   "/api/plans": {
    "get": {
     "operationId": "list_plans_api_plans_get",
@@ -107287,30 +106027,6 @@
      }
     },
     "summary": "List Companies",
-    "tags": [
-     "portfolio"
-    ]
-   }
-  },
-  "/api/portfolio/demo/seed": {
-   "post": {
-    "description": "Seeds the built-in illustrative multi-portfolio demo dataset -- see\n`arp.portfolio.mock_data` for exactly what it contains. Safe to call\nrepeatedly: seeding is deterministic and snapshot-overwriting per\ndate, so re-seeding always reproduces the same dataset.",
-    "operationId": "seed_demo_dataset_api_portfolio_demo_seed_post",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Seed Demo Dataset Api Portfolio Demo Seed Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "Seed Demo Dataset",
     "tags": [
      "portfolio"
     ]
@@ -108284,56 +107000,6 @@
      }
     },
     "summary": "Positions",
-    "tags": [
-     "portfolio"
-    ]
-   }
-  },
-  "/api/portfolio/qa-audit": {
-   "get": {
-    "operationId": "qa_audit_log_api_portfolio_qa_audit_get",
-    "parameters": [
-     {
-      "in": "query",
-      "name": "limit",
-      "required": false,
-      "schema": {
-       "default": 200,
-       "maximum": 1000,
-       "minimum": 1,
-       "title": "Limit",
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "items": {
-          "additionalProperties": true,
-          "type": "object"
-         },
-         "title": "Response Qa Audit Log Api Portfolio Qa Audit Get",
-         "type": "array"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Qa Audit Log",
     "tags": [
      "portfolio"
     ]
@@ -109314,68 +107980,6 @@
     ]
    }
   },
-  "/api/ratings/{rating_id}/versions/{version}/diff": {
-   "get": {
-    "operationId": "diff_api_ratings__rating_id__versions__version__diff_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "rating_id",
-      "required": true,
-      "schema": {
-       "title": "Rating Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "version",
-      "required": true,
-      "schema": {
-       "title": "Version",
-       "type": "integer"
-      }
-     },
-     {
-      "in": "query",
-      "name": "against",
-      "required": true,
-      "schema": {
-       "title": "Against",
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Diff Api Ratings  Rating Id  Versions  Version  Diff Get",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Diff",
-    "tags": [
-     "ratings"
-    ]
-   }
-  },
   "/api/ratings/{rating_id}/versions/{version}/overrides": {
    "post": {
     "operationId": "propose_override_api_ratings__rating_id__versions__version__overrides_post",
@@ -109725,71 +108329,6 @@
      }
     },
     "summary": "Results Csv",
-    "tags": [
-     "ratings"
-    ]
-   }
-  },
-  "/api/ratings/{rating_id}/versions/{version}/what-if": {
-   "post": {
-    "operationId": "what_if_api_ratings__rating_id__versions__version__what_if_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "rating_id",
-      "required": true,
-      "schema": {
-       "title": "Rating Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "version",
-      "required": true,
-      "schema": {
-       "title": "Version",
-       "type": "integer"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "additionalProperties": true,
-        "title": "Body",
-        "type": "object"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response What If Api Ratings  Rating Id  Versions  Version  What If Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "What If",
     "tags": [
      "ratings"
     ]
@@ -110482,47 +109021,6 @@
      }
     },
     "summary": "Upload Template",
-    "tags": [
-     "reporting"
-    ]
-   }
-  },
-  "/api/reports/templates/{template_id}/preview.png": {
-   "get": {
-    "description": "The template's frame drawn on a blank slide; 404 when the template can't frame a house deck.",
-    "operationId": "template_preview_api_reports_templates__template_id__preview_png_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "template_id",
-      "required": true,
-      "schema": {
-       "title": "Template Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {}
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Template Preview",
     "tags": [
      "reporting"
     ]
@@ -111271,48 +109769,6 @@
     "summary": "Approve Storyline",
     "tags": [
      "reporting"
-    ]
-   }
-  },
-  "/api/revenue-catalogue/suggest-mapping": {
-   "post": {
-    "description": "Proposes which catalogue labels represent each taxonomy activity's\nrevenue/capex -- a reviewable draft, never applied automatically. Pass\nthe (edited, confirmed) result back as `catalogue_mapping` on\nPOST /api/themes/runs alongside `revenue_catalogue_path`.",
-    "operationId": "suggest_mapping_api_revenue_catalogue_suggest_mapping_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/SuggestMappingRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SuggestMappingResponse"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Suggest Mapping",
-    "tags": [
-     "revenue-catalogue"
     ]
    }
   },
@@ -114949,48 +113405,6 @@
     "summary": "Query Votes",
     "tags": [
      "agent-semantic"
-    ]
-   }
-  },
-  "/api/smart-search": {
-   "post": {
-    "description": "A plain-language question becomes a filter over issues, outputs or feeds (the model's only job); code applies it.\nEvery call leaves an audit row, like Ask the Portfolio.",
-    "operationId": "post_smart_search_api_smart_search_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/SmartSearchRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SearchAnswer"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Smart Search",
-    "tags": [
-     "smart-search"
     ]
    }
   },
@@ -124469,76 +122883,6 @@
     ]
    }
   },
-  "/api/theme-catalog": {
-   "get": {
-    "operationId": "list_candidates_api_theme_catalog_get",
-    "parameters": [
-     {
-      "in": "query",
-      "name": "status",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "$ref": "#/components/schemas/CatalogStatus"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Status"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/CatalogCandidateList"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "List Candidates",
-    "tags": [
-     "theme-catalog"
-    ]
-   }
-  },
-  "/api/theme-catalog/gaps": {
-   "get": {
-    "operationId": "sector_gaps_api_theme_catalog_gaps_get",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SectorGapReport"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "Sector Gaps",
-    "tags": [
-     "theme-catalog"
-    ]
-   }
-  },
   "/api/theme-graph/{taxonomy_id}/{version}": {
    "get": {
     "description": "The graph of a version; one that never had a graph answers 200 with empty lists (the other routes answer 404 `no graph`).",
@@ -125406,74 +123750,6 @@
     "summary": "Get Theme Risk",
     "tags": [
      "themes"
-    ]
-   }
-  },
-  "/api/transition-alignment/benchmarks": {
-   "get": {
-    "operationId": "get_benchmarks_api_transition_alignment_benchmarks_get",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/BenchmarksOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "Get Benchmarks",
-    "tags": [
-     "transition-alignment"
-    ]
-   }
-  },
-  "/api/transition-alignment/sectors/{sector}/companies": {
-   "get": {
-    "description": "R11: the in-scope portfolio companies of a sector, for a run of the presets via POST /api/extraction/start.",
-    "operationId": "get_sector_companies_api_transition_alignment_sectors__sector__companies_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "sector",
-      "required": true,
-      "schema": {
-       "title": "Sector",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "items": {
-          "$ref": "#/components/schemas/CompanyRef"
-         },
-         "title": "Response Get Sector Companies Api Transition Alignment Sectors  Sector  Companies Get",
-         "type": "array"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Sector Companies",
-    "tags": [
-     "transition-alignment"
     ]
    }
   },
@@ -128000,138 +126276,6 @@
     ]
    }
   },
-  "/api/universe/from-companies": {
-   "post": {
-    "description": "Saves an already-in-hand company list (e.g. the matched companies\nfrom a completed thematic run, filtered down to a verdict/exposure\nsubset in the UI) as a reusable universe file -- the bridge from a\nthematic screen's results straight into a new run (extraction, another\ntheme run) without re-uploading or hand-editing a CSV.",
-    "operationId": "universe_from_companies_api_universe_from_companies_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/FromCompaniesRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Universe From Companies Api Universe From Companies Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Universe From Companies",
-    "tags": [
-     "universe"
-    ]
-   }
-  },
-  "/api/universe/from-holdings": {
-   "post": {
-    "description": "Builds a company universe from a fund/index holdings export --\nthe Universe Builder's path for constructing a universe from a\nsector or index fund's constituents (found via the same fund-discovery\nsearch the ETF-holdings taxonomy method uses) instead of a hand-\nwritten list. Reuses the holdings CSV parser's ticker/name/sector\ncolumn-variant handling, then persists the normalized result as a\nproper universe file so it's immediately usable as `universe_path`\nanywhere else in the app.",
-    "operationId": "universe_from_holdings_api_universe_from_holdings_post",
-    "requestBody": {
-     "content": {
-      "multipart/form-data": {
-       "schema": {
-        "$ref": "#/components/schemas/Body_universe_from_holdings_api_universe_from_holdings_post"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Universe From Holdings Api Universe From Holdings Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Universe From Holdings",
-    "tags": [
-     "universe"
-    ]
-   }
-  },
-  "/api/universe/raw-upload": {
-   "post": {
-    "description": "Saves an arbitrary file (a fund/index holdings export, in whatever\nformat the provider gives it) and returns its server-side path,\nwithout attempting to parse it as anything -- the path can then be\npassed to POST /api/etf-overlap.",
-    "operationId": "raw_upload_api_universe_raw_upload_post",
-    "requestBody": {
-     "content": {
-      "multipart/form-data": {
-       "schema": {
-        "$ref": "#/components/schemas/Body_raw_upload_api_universe_raw_upload_post"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Raw Upload Api Universe Raw Upload Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Raw Upload",
-    "tags": [
-     "universe"
-    ]
-   }
-  },
   "/api/universe/upload": {
    "post": {
     "description": "Uploads a company universe CSV/JSON (company_id, name, ticker,\nwebsite, cik, country, sector) and returns its server-side path plus a\nparse summary, so subsequent run-creation calls can reference a large\nuniverse (up to 4000+ companies) by path instead of inlining it in\nevery request body.",
@@ -128171,49 +126315,6 @@
      }
     },
     "summary": "Upload Universe",
-    "tags": [
-     "universe"
-    ]
-   }
-  },
-  "/api/universe/workbench": {
-   "post": {
-    "operationId": "workbench_api_universe_workbench_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/WorkbenchRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Workbench Api Universe Workbench Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Workbench",
     "tags": [
      "universe"
     ]

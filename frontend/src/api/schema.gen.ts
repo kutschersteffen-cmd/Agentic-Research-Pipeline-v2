@@ -3072,26 +3072,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/climate/simulated-schema": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Simulated Schema
-         * @description The fields of the SIMULATED ESG dataset (not real ESG data).
-         */
-        get: operations["simulated_schema_api_climate_simulated_schema_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/companies": {
         parameters: {
             query?: never;
@@ -4466,41 +4446,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/design-studio/analytics-views": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Views */
-        get: operations["list_views_api_design_studio_analytics_views_get"];
-        put?: never;
-        /** Create View */
-        post: operations["create_view_api_design_studio_analytics_views_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/design-studio/analytics-views/{view_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete View */
-        delete: operations["delete_view_api_design_studio_analytics_views__view_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/design-studio/analytics/series": {
         parameters: {
             query?: never;
@@ -4858,28 +4803,6 @@ export interface paths {
         get: operations["get_discovery_events_api_discovery_events_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/discovery/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start Discovery Run
-         * @description Manual trigger: 'search now' for new/updated investor-disclosure
-         *     documents across the given (or referenced) company universe. Uses the
-         *     exact same pipeline the automatic schedule uses.
-         */
-        post: operations["start_discovery_run_api_discovery_runs_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7377,46 +7300,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/engagement/trigger-scan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Trigger Scan
-         * @description Runs the trigger & detection layer against a caller-supplied
-         *     controversy signal set (no real data-provider integration is wired up
-         *     yet -- see docs/ENGAGEMENT_VOTING_ARCHITECTURE.md #8) plus an SLA sweep
-         *     over existing issues.
-         */
-        post: operations["trigger_scan_api_engagement_trigger_scan_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/etf-overlap": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Compute Overlap */
-        post: operations["compute_overlap_api_etf_overlap_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/extraction/batches": {
         parameters: {
             query?: never;
@@ -8682,43 +8565,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/plan-templates/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Template */
-        get: operations["get_template_api_plan_templates__name__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/plan-templates/{name}/instantiate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Instantiate Template
-         * @description A draft plan from the template, with `source` in every `universe_build` step; it runs only after approval.
-         */
-        post: operations["instantiate_template_api_plan_templates__name__instantiate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/plans": {
         parameters: {
             query?: never;
@@ -8903,29 +8749,6 @@ export interface paths {
         get: operations["list_companies_api_portfolio_companies_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/portfolio/demo/seed": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Seed Demo Dataset
-         * @description Seeds the built-in illustrative multi-portfolio demo dataset -- see
-         *     `arp.portfolio.mock_data` for exactly what it contains. Safe to call
-         *     repeatedly: seeding is deterministic and snapshot-overwriting per
-         *     date, so re-seeding always reproduces the same dataset.
-         */
-        post: operations["seed_demo_dataset_api_portfolio_demo_seed_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9292,23 +9115,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/portfolio/qa-audit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Qa Audit Log */
-        get: operations["qa_audit_log_api_portfolio_qa_audit_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/portfolio/summary": {
         parameters: {
             query?: never;
@@ -9605,23 +9411,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/ratings/{rating_id}/versions/{version}/diff": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Diff */
-        get: operations["diff_api_ratings__rating_id__versions__version__diff_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/ratings/{rating_id}/versions/{version}/overrides": {
         parameters: {
             query?: never;
@@ -9721,23 +9510,6 @@ export interface paths {
         get: operations["results_csv_api_ratings__rating_id__versions__version__results_csv_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ratings/{rating_id}/versions/{version}/what-if": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** What If */
-        post: operations["what_if_api_ratings__rating_id__versions__version__what_if_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10017,26 +9789,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/reports/templates/{template_id}/preview.png": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Template Preview
-         * @description The template's frame drawn on a blank slide; 404 when the template can't frame a house deck.
-         */
-        get: operations["template_preview_api_reports_templates__template_id__preview_png_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/reports/{report_id}": {
         parameters: {
             query?: never;
@@ -10286,29 +10038,6 @@ export interface paths {
          *     409 once approved, unless the last build failed before a deck existed (then this retries it).
          */
         post: operations["approve_storyline_api_reports__report_id__storyline_approve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/revenue-catalogue/suggest-mapping": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Suggest Mapping
-         * @description Proposes which catalogue labels represent each taxonomy activity's
-         *     revenue/capex -- a reviewable draft, never applied automatically. Pass
-         *     the (edited, confirmed) result back as `catalogue_mapping` on
-         *     POST /api/themes/runs alongside `revenue_catalogue_path`.
-         */
-        post: operations["suggest_mapping_api_revenue_catalogue_suggest_mapping_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11751,27 +11480,6 @@ export interface paths {
          * @description Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals.
          */
         post: operations["query_votes"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/smart-search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Smart Search
-         * @description A plain-language question becomes a filter over issues, outputs or feeds (the model's only job); code applies it.
-         *     Every call leaves an audit row, like Ask the Portfolio.
-         */
-        post: operations["post_smart_search_api_smart_search_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14711,40 +14419,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/theme-catalog": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Candidates */
-        get: operations["list_candidates_api_theme_catalog_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/theme-catalog/gaps": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Sector Gaps */
-        get: operations["sector_gaps_api_theme_catalog_gaps_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/theme-graph/{taxonomy_id}/{version}": {
         parameters: {
             query?: never;
@@ -14982,43 +14656,6 @@ export interface paths {
          * @description The risk assessments of a risk theme run (`POST /api/themes/risk-runs`), with a count per label.
          */
         get: operations["get_theme_risk_api_themes_runs__run_id__risk_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/transition-alignment/benchmarks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Benchmarks */
-        get: operations["get_benchmarks_api_transition_alignment_benchmarks_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/transition-alignment/sectors/{sector}/companies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Sector Companies
-         * @description R11: the in-scope portfolio companies of a sector, for a run of the presets via POST /api/extraction/start.
-         */
-        get: operations["get_sector_companies_api_transition_alignment_sectors__sector__companies_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15911,80 +15548,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/universe/from-companies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Universe From Companies
-         * @description Saves an already-in-hand company list (e.g. the matched companies
-         *     from a completed thematic run, filtered down to a verdict/exposure
-         *     subset in the UI) as a reusable universe file -- the bridge from a
-         *     thematic screen's results straight into a new run (extraction, another
-         *     theme run) without re-uploading or hand-editing a CSV.
-         */
-        post: operations["universe_from_companies_api_universe_from_companies_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/universe/from-holdings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Universe From Holdings
-         * @description Builds a company universe from a fund/index holdings export --
-         *     the Universe Builder's path for constructing a universe from a
-         *     sector or index fund's constituents (found via the same fund-discovery
-         *     search the ETF-holdings taxonomy method uses) instead of a hand-
-         *     written list. Reuses the holdings CSV parser's ticker/name/sector
-         *     column-variant handling, then persists the normalized result as a
-         *     proper universe file so it's immediately usable as `universe_path`
-         *     anywhere else in the app.
-         */
-        post: operations["universe_from_holdings_api_universe_from_holdings_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/universe/raw-upload": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Raw Upload
-         * @description Saves an arbitrary file (a fund/index holdings export, in whatever
-         *     format the provider gives it) and returns its server-side path,
-         *     without attempting to parse it as anything -- the path can then be
-         *     passed to POST /api/etf-overlap.
-         */
-        post: operations["raw_upload_api_universe_raw_upload_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/universe/upload": {
         parameters: {
             query?: never;
@@ -16003,23 +15566,6 @@ export interface paths {
          *     every request body.
          */
         post: operations["upload_universe_api_universe_upload_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/universe/workbench": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Workbench */
-        post: operations["workbench_api_universe_workbench_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18417,34 +17963,6 @@ export interface components {
                 [key: string]: number | null;
             };
         };
-        /** AnalyticsView */
-        AnalyticsView: {
-            /** Author */
-            author: string | null;
-            /** Created At */
-            created_at: string | null;
-            /**
-             * Group By
-             * @enum {string}
-             */
-            group_by: "company_id" | "sector" | "country" | "portfolio_id" | "asset_class";
-            /** Metric Ids */
-            metric_ids: string[];
-            /** Name */
-            name: string;
-            /**
-             * Show
-             * @enum {string}
-             */
-            show: "table" | "bars" | "scatter" | "series";
-            /** View Id */
-            view_id: string;
-        };
-        /** AnalyticsViewList */
-        AnalyticsViewList: {
-            /** Views */
-            views: components["schemas"]["AnalyticsView"][];
-        };
         /** SeriesPoint */
         SeriesPoint: {
             /** As Of */
@@ -18480,23 +17998,6 @@ export interface components {
             points: components["schemas"]["SeriesPoint"][];
             /** Unit */
             unit: string | null;
-        };
-        /** ViewIn */
-        ViewIn: {
-            /**
-             * Group By
-             * @enum {string}
-             */
-            group_by: "company_id" | "sector" | "country" | "portfolio_id" | "asset_class";
-            /** Metric Ids */
-            metric_ids: string[];
-            /** Name */
-            name: string;
-            /**
-             * Show
-             * @enum {string}
-             */
-            show: "table" | "bars" | "scatter" | "series";
         };
         /** HandoffRequest */
         HandoffRequest: {
@@ -18795,15 +18296,6 @@ export interface components {
             /** @default other */
             doc_type: components["schemas"]["DocType"];
         };
-        /** DiscoveryRunRequest */
-        DiscoveryRunRequest: {
-            /** Companies */
-            companies?: components["schemas"]["CompanyRef"][] | null;
-            /** Doc Types */
-            doc_types?: components["schemas"]["DocType"][] | null;
-            /** Universe Path */
-            universe_path?: string | null;
-        };
         /** DocumentPassages */
         DocumentPassages: {
             /** Chunk Chars */
@@ -19065,13 +18557,6 @@ export interface components {
         StartedEngagement: {
             /** Engagement Id */
             engagement_id: string;
-        };
-        /** TriggerScanRequest */
-        TriggerScanRequest: {
-            /** Companies */
-            companies: components["schemas"]["CompanyRef"][];
-            /** Signals */
-            signals: components["schemas"]["ControversySignal"][];
         };
         /** AddCompany */
         AddCompany: {
@@ -19712,29 +19197,12 @@ export interface components {
             /** Universe Path */
             universe_path?: string | null;
         };
-        /** OverlapRequest */
-        OverlapRequest: {
-            /**
-             * Funds
-             * @description fund display name -> server-side holdings CSV path (see POST /api/universe/raw-upload).
-             */
-            funds: {
-                [key: string]: string;
-            };
-        };
         /** DraftRequest */
         DraftRequest: {
             /** Brief */
             brief: string;
             /** Source Ask Id */
             source_ask_id?: string | null;
-        };
-        /** InstantiateRequest */
-        InstantiateRequest: {
-            /** Source */
-            source: string;
-            /** Version */
-            version?: number | null;
         };
         /** ReviseRequest */
         ReviseRequest: {
@@ -20123,20 +19591,6 @@ export interface components {
         RefineTurnStarted: {
             /** Turn Id */
             turn_id: number;
-        };
-        /** SuggestMappingRequest */
-        SuggestMappingRequest: {
-            /** Catalogue Path */
-            catalogue_path: string;
-            /** Taxonomy Id */
-            taxonomy_id: string;
-            /** Taxonomy Version */
-            taxonomy_version?: number | null;
-        };
-        /** SuggestMappingResponse */
-        SuggestMappingResponse: {
-            /** Mappings */
-            mappings: components["schemas"]["ActivityCatalogueMapping"][];
         };
         /** ExampleResult */
         ExampleResult: {
@@ -20739,11 +20193,6 @@ export interface components {
             /** Since */
             since?: string | null;
             vote_on_pay?: components["schemas"]["VoteOnPay"] | null;
-        };
-        /** SmartSearchRequest */
-        SmartSearchRequest: {
-            /** Question */
-            question: string;
         };
         /** ReportInfo */
         ReportInfo: {
@@ -23696,66 +23145,6 @@ export interface components {
             /** Submission */
             submission: string;
         };
-        /** CatalogCandidate */
-        CatalogCandidate: {
-            /** Candidate Id */
-            candidate_id: string;
-            /** Created At */
-            created_at: string;
-            /** Description */
-            description: string;
-            /** Error */
-            error: string | null;
-            /** Merged Into */
-            merged_into: string | null;
-            /** Name */
-            name: string;
-            /** Sources */
-            sources: components["schemas"]["CatalogSource"][];
-            status: components["schemas"]["CatalogStatus"];
-            /** Taxonomy Id */
-            taxonomy_id: string | null;
-            /**
-             * Tracked
-             * @default false
-             */
-            tracked: boolean;
-            /** Wikidata Id */
-            wikidata_id: string | null;
-        };
-        /** CatalogCandidateList */
-        CatalogCandidateList: {
-            /** Candidates */
-            candidates: components["schemas"]["CatalogCandidate"][];
-        };
-        /** CatalogSource */
-        CatalogSource: {
-            /** Source */
-            source: string;
-            /** Url */
-            url: string;
-        };
-        /**
-         * CatalogStatus
-         * @enum {string}
-         */
-        CatalogStatus: "candidate" | "drafted" | "failed" | "merged";
-        /** SectorGapReport */
-        SectorGapReport: {
-            /** Covered */
-            covered: number;
-            /** Total */
-            total: number;
-            /** Uncovered */
-            uncovered: components["schemas"]["UncoveredSector"][];
-        };
-        /** UncoveredSector */
-        UncoveredSector: {
-            /** Nace2 Codes */
-            nace2_codes: string[];
-            /** Sector */
-            sector: string;
-        };
         /** ActivityTrend */
         ActivityTrend: {
             /** Activity Id */
@@ -23910,7 +23299,7 @@ export interface components {
             field_request_budget: number;
             /**
              * Revenue Catalogue Path
-             * @description Server-side path to a structured revenue/capex catalogue CSV (see POST /api/revenue-catalogue/suggest-mapping).
+             * @description Server-side path to a structured revenue/capex catalogue CSV.
              */
             revenue_catalogue_path?: string | null;
             /**
@@ -24098,30 +23487,6 @@ export interface components {
              * @enum {string}
              */
             theme: "climate_transition" | "nature_tnfd" | "custom";
-        };
-        /** FromCompaniesRequest */
-        FromCompaniesRequest: {
-            /** Base Path */
-            base_path?: string | null;
-            /** Companies */
-            companies: components["schemas"]["CompanyRef"][];
-            /**
-             * Name
-             * @default derived
-             */
-            name: string;
-        };
-        /** WorkbenchRequest */
-        WorkbenchRequest: {
-            /**
-             * Availability
-             * @default true
-             */
-            availability: boolean;
-            /** Companies */
-            companies?: components["schemas"]["CompanyRef"][] | null;
-            /** Universe Path */
-            universe_path?: string | null;
         };
         /** AssistAction */
         AssistAction: {
@@ -31984,20 +31349,6 @@ export interface components {
         UniverseSourcesResponse: {
             /** Sources */
             sources: components["schemas"]["UniverseSourceEntry"][];
-        };
-        /** ControversySignal */
-        ControversySignal: {
-            /** Company Id */
-            company_id: string;
-            /**
-             * Detail
-             * @default
-             */
-            detail: string;
-            /** @default medium */
-            severity: components["schemas"]["IssueSeverity"];
-            /** Theme */
-            theme: string;
         };
         /** AnswerIn */
         AnswerIn: {
@@ -41897,39 +41248,6 @@ export interface components {
             taxonomy_ids?: string[] | null;
         };
         /**
-         * HoldingsOverlapResult
-         * @description Deterministic overlap analysis across two or more funds' holdings --
-         *     no LLM involved, pure set/weight computation.
-         */
-        HoldingsOverlapResult: {
-            /**
-             * Core Tickers
-             * @description Tickers present in every fund.
-             */
-            core_tickers: string[];
-            /** Fund Names */
-            fund_names: string[];
-            /**
-             * Pairwise Overlap Pct
-             * @description 'fund_a|fund_b' -> weight-adjusted overlap percentage between that pair.
-             */
-            pairwise_overlap_pct: {
-                [key: string]: number;
-            };
-            /**
-             * Ticker Presence
-             * @description ticker -> list of fund names holding it.
-             */
-            ticker_presence: {
-                [key: string]: string[];
-            };
-            /**
-             * Union Tickers
-             * @description Tickers present in at least one fund.
-             */
-            union_tickers: string[];
-        };
-        /**
          * SourceCandidate
          * @description One result of the source-discovery research step -- a named external
          *     reference the user can choose to ground a taxonomy derivation in.
@@ -42451,17 +41769,6 @@ export interface components {
             /** Value */
             value: number;
         };
-        /** BenchmarksOut */
-        BenchmarksOut: {
-            /** Licence Note */
-            licence_note: string;
-            /** Scenario Prices */
-            scenario_prices: components["schemas"]["ScenarioGroupOut"][];
-            /** Sectors */
-            sectors: components["schemas"]["SectorBenchmarksOut"][];
-            /** Version */
-            version: number;
-        };
         /** CapexOut */
         CapexOut: {
             /** Amounts */
@@ -42549,23 +41856,6 @@ export interface components {
             /** Title */
             title: string;
         };
-        /** KpiDefOut */
-        KpiDefOut: {
-            /** Cite */
-            cite: string;
-            /** Field Id */
-            field_id: string;
-            /** Id */
-            id: string;
-            /** Isic Prefixes */
-            isic_prefixes: string[];
-            /** Label */
-            label: string;
-            /** Levers */
-            levers: string[];
-            /** Range Text */
-            range_text: string;
-        };
         /** KpiOut */
         KpiOut: {
             /** Action Keys */
@@ -42618,17 +41908,6 @@ export interface components {
             /** Year */
             year: number | null;
         };
-        /** RedlineDef */
-        RedlineDef: {
-            /** Citation */
-            citation: string;
-            /** Fact */
-            fact: string;
-            /** Id */
-            id: string;
-            /** Label */
-            label: string;
-        };
         /** RedlineOut */
         RedlineOut: {
             /** Citation */
@@ -42670,34 +41949,6 @@ export interface components {
             /** Used */
             used: number | null;
         };
-        /** RndTestDef */
-        RndTestDef: {
-            /** Citation */
-            citation: string;
-            /** Denominator */
-            denominator: string;
-            /** Id */
-            id: string;
-            /** Label */
-            label: string;
-            /** Numerator */
-            numerator: string;
-            /** Unit */
-            unit: string;
-            /** Value */
-            value: number;
-        };
-        /** ScenarioGroupOut */
-        ScenarioGroupOut: {
-            /** Citation */
-            citation: string;
-            /** Group */
-            group: string;
-            /** Prices */
-            prices: {
-                [key: string]: number;
-            };
-        };
         /** ScenarioOut */
         ScenarioOut: {
             /** Assumption */
@@ -42712,20 +41963,6 @@ export interface components {
             scenario: string | null;
             /** Year */
             year: number | null;
-        };
-        /** SectorBenchmarksOut */
-        SectorBenchmarksOut: {
-            capex: components["schemas"]["BenchmarkOut"];
-            /** Delivery Kpis */
-            delivery_kpis: components["schemas"]["KpiDefOut"][];
-            /** Isic Prefixes */
-            isic_prefixes: string[];
-            /** Redlines */
-            redlines: components["schemas"]["RedlineDef"][];
-            /** Rnd Tests */
-            rnd_tests: components["schemas"]["RndTestDef"][];
-            /** Sector */
-            sector: string;
         };
         /** ShareOut */
         ShareOut: {
@@ -44404,14 +43641,6 @@ export interface components {
              */
             file: string;
         };
-        /** Body_raw_upload_api_universe_raw_upload_post */
-        Body_raw_upload_api_universe_raw_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
-            file: string;
-        };
         /** Body_read_meeting_file_api_engagement_desk_meetings_text_post */
         Body_read_meeting_file_api_engagement_desk_meetings_text_post: {
             /**
@@ -44432,14 +43661,6 @@ export interface components {
         };
         /** Body_resolve_company_file_api_argus_projects__project_id__setup_resolve_post */
         Body_resolve_company_file_api_argus_projects__project_id__setup_resolve_post: {
-            /**
-             * File
-             * Format: binary
-             */
-            file: string;
-        };
-        /** Body_universe_from_holdings_api_universe_from_holdings_post */
-        Body_universe_from_holdings_api_universe_from_holdings_post: {
             /**
              * File
              * Format: binary
@@ -50365,26 +49586,6 @@ export interface operations {
             };
         };
     };
-    simulated_schema_api_climate_simulated_schema_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DataPointSchema"];
-                };
-            };
-        };
-    };
     search_companies_api_companies_get: {
         parameters: {
             query?: {
@@ -52702,88 +51903,6 @@ export interface operations {
             };
         };
     };
-    list_views_api_design_studio_analytics_views_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnalyticsViewList"];
-                };
-            };
-        };
-    };
-    create_view_api_design_studio_analytics_views_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ViewIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnalyticsView"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_view_api_design_studio_analytics_views__view_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                view_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     analytics_series_api_design_studio_analytics_series_post: {
         parameters: {
             query?: never;
@@ -53469,41 +52588,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    start_discovery_run_api_discovery_runs_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DiscoveryRunRequest"];
-            };
-        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -58659,74 +57743,6 @@ export interface operations {
             };
         };
     };
-    trigger_scan_api_engagement_trigger_scan_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TriggerScanRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    compute_overlap_api_etf_overlap_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OverlapRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HoldingsOverlapResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     start_extraction_batch_api_extraction_batches_post: {
         parameters: {
             query?: never;
@@ -60793,78 +59809,6 @@ export interface operations {
             };
         };
     };
-    get_template_api_plan_templates__name__get: {
-        parameters: {
-            query?: {
-                version?: number | null;
-            };
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    instantiate_template_api_plan_templates__name__instantiate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InstantiateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_plans_api_plans_get: {
         parameters: {
             query?: never;
@@ -61247,28 +60191,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompanyRef"][];
-                };
-            };
-        };
-    };
-    seed_demo_dataset_api_portfolio_demo_seed_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
         };
@@ -61905,39 +60827,6 @@ export interface operations {
             };
         };
     };
-    qa_audit_log_api_portfolio_qa_audit_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     summary_api_portfolio_summary_get: {
         parameters: {
             query?: never;
@@ -62559,42 +61448,6 @@ export interface operations {
             };
         };
     };
-    diff_api_ratings__rating_id__versions__version__diff_get: {
-        parameters: {
-            query: {
-                against: number;
-            };
-            header?: never;
-            path: {
-                rating_id: string;
-                version: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     propose_override_api_ratings__rating_id__versions__version__overrides_post: {
         parameters: {
             query?: never;
@@ -62794,46 +61647,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    what_if_api_ratings__rating_id__versions__version__what_if_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                rating_id: string;
-                version: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
             /** @description Validation Error */
@@ -63332,37 +62145,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    template_preview_api_reports_templates__template_id__preview_png_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -63892,39 +62674,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    suggest_mapping_api_revenue_catalogue_suggest_mapping_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SuggestMappingRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SuggestMappingResponse"];
                 };
             };
             /** @description Validation Error */
@@ -66404,39 +65153,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueryVotesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_smart_search_api_smart_search_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SmartSearchRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SearchAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -72306,57 +71022,6 @@ export interface operations {
             };
         };
     };
-    list_candidates_api_theme_catalog_get: {
-        parameters: {
-            query?: {
-                status?: components["schemas"]["CatalogStatus"] | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogCandidateList"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sector_gaps_api_theme_catalog_gaps_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SectorGapReport"];
-                };
-            };
-        };
-    };
     read_api_theme_graph__taxonomy_id___version__get: {
         parameters: {
             query?: never;
@@ -72851,57 +71516,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskResults"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_benchmarks_api_transition_alignment_benchmarks_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BenchmarksOut"];
-                };
-            };
-        };
-    };
-    get_sector_companies_api_transition_alignment_sectors__sector__companies_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sector: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompanyRef"][];
                 };
             };
             /** @description Validation Error */
@@ -74594,111 +73208,6 @@ export interface operations {
             };
         };
     };
-    universe_from_companies_api_universe_from_companies_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FromCompaniesRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    universe_from_holdings_api_universe_from_holdings_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_universe_from_holdings_api_universe_from_holdings_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    raw_upload_api_universe_raw_upload_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_raw_upload_api_universe_raw_upload_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     upload_universe_api_universe_upload_post: {
         parameters: {
             query?: never;
@@ -74709,41 +73218,6 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_upload_universe_api_universe_upload_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    workbench_api_universe_workbench_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkbenchRequest"];
             };
         };
         responses: {

@@ -139,10 +139,6 @@
     "flat": true,
     "max_sql": 0
   },
-  "GET /api/climate/simulated-schema": {
-    "flat": true,
-    "max_sql": 0
-  },
   "GET /api/companies": {
     "flat": true,
     "max_sql": 2
@@ -210,10 +206,6 @@
   "GET /api/data-hub/states": {
     "flat": true,
     "max_sql": 2
-  },
-  "GET /api/design-studio/analytics-views": {
-    "flat": true,
-    "max_sql": 1
   },
   "GET /api/design-studio/reference-library": {
     "flat": true,
@@ -481,10 +473,6 @@
     "query": {
       "portfolio_id": "all"
     }
-  },
-  "GET /api/portfolio/qa-audit": {
-    "flat": true,
-    "max_sql": 0
   },
   "GET /api/portfolio/summary": {
     "class": "page",
@@ -837,21 +825,9 @@
     "flat": true,
     "max_sql": 4
   },
-  "GET /api/theme-catalog": {
-    "flat": true,
-    "max_sql": 1
-  },
-  "GET /api/theme-catalog/gaps": {
-    "flat": true,
-    "max_sql": 1
-  },
   "GET /api/theme-tracking": {
     "flat": true,
     "max_sql": 2
-  },
-  "GET /api/transition-alignment/benchmarks": {
-    "flat": true,
-    "max_sql": 0
   },
   "GET /api/transition-barrier/criteria": {
     "flat": true,

@@ -84,23 +84,19 @@ class PlanStore:
 
     def create(self, brief: str, script: str, previous_scripts: list[dict] | None = None,
                check: StepCheck | None = None, planner_cost_usd: float = 0.0,
-               template: tuple[str, int] | None = None, source_ask_id: str | None = None,
-               source_exploration_id: str | None = None) -> str:
+               source_ask_id: str | None = None, source_exploration_id: str | None = None) -> str:
         """`script` is the plan JSON (plan_spec). Raises ValueError with the checker's errors when it is rejected.
         `previous_scripts` stores the plan as already re-planned (the demo plan), at the version after them. `check`
         adds errors from the dry run.
-        `planner_cost_usd` is what the planner's calls for this draft cost. `template` is the (name, version) the
-        script was instantiated from. `source_ask_id` is the ask it was drafted from, `source_exploration_id` the
-        accepted exploration."""
+        `planner_cost_usd` is what the planner's calls for this draft cost. `source_ask_id` is the ask it was
+        drafted from, `source_exploration_id` the accepted exploration."""
         steps = plan_spec.dry_run(script, check)
         plan_id = new_id("plan")
         history = previous_scripts or []
-        template_name, template_version = template or (None, None)
         with Session(self.engine) as s, s.begin():
             s.add(ResearchPlan(id=plan_id, brief=brief, script=script, dry_run=steps, status="draft",
                                created_at=datetime.now(UTC), version=len(history) + 1, previous_scripts=history,
-                               planner_cost_usd=_usd(planner_cost_usd), template_name=template_name,
-                               template_version=template_version, source_ask_id=source_ask_id,
+                               planner_cost_usd=_usd(planner_cost_usd), source_ask_id=source_ask_id,
                                source_exploration_id=source_exploration_id))
         return plan_id
 
@@ -303,13 +299,3 @@ class PlanStore:
             if row is None:
                 raise TemplateNotFound(name)
             return _row(row)
-
-    def instantiate(self, name: str, source: str, version: int | None = None,
-                    check: StepCheck | None = None) -> str:
-        """A draft plan from the template with `source` in every `universe_build` step. Raises TemplateNotFound,
-        RetiredPlanFormat for a template from before declarative plans, and ValueError when the source cannot be
-        replaced or the checker rejects the result."""
-        tpl = self.template(name, version)
-        script = plan_spec.with_source(tpl["script"], source)
-        return self.create(f"From template {name} v{tpl['version']} with source {source}", script,
-                           check=check, template=(name, tpl["version"]))

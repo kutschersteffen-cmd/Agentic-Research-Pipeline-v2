@@ -75,7 +75,6 @@ from arp.api.routers import (
     inbox,
     mcp,
     outputs,
-    overlap,
     plans,
     portfolio,
     portfolio_workspace,
@@ -86,7 +85,6 @@ from arp.api.routers import (
     rd_lab_workspace,
     refine,
     reporting,
-    revenue_catalogue,
     review,
     rfp,
     rule_formulas,
@@ -109,7 +107,6 @@ from arp.api.routers import (
     taxonomies,
     taxonomy_researcher,
     theme_builder,
-    theme_catalog,
     theme_graph,
     theme_tracking,
     themes,
@@ -118,7 +115,6 @@ from arp.api.routers import (
     transition_plan,
     transition_projects,
     universe,
-    universe_workbench,
     waiting,
     walkthrough,
 )
@@ -228,7 +224,6 @@ app.include_router(schema_versions.router, dependencies=[Depends(authorize)])
 app.include_router(documents.router, dependencies=[Depends(authorize)])
 app.include_router(discovery.router, dependencies=[Depends(authorize)])
 app.include_router(plans.router, dependencies=[Depends(authorize)])
-app.include_router(plans.templates_router, dependencies=[Depends(authorize)])
 app.include_router(agent_board.router, dependencies=[Depends(authorize)])
 app.include_router(capabilities.router, dependencies=[Depends(authorize)])
 app.include_router(mcp.router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
@@ -247,7 +242,6 @@ app.include_router(run_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_schedules.router, dependencies=[Depends(authorize)])
 app.include_router(design_studio.router, dependencies=[Depends(authorize)])
 app.include_router(universe.router, dependencies=[Depends(authorize)])
-app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
 app.include_router(argus_project_meetings.router, dependencies=[Depends(authorize)])
@@ -258,7 +252,6 @@ app.include_router(argus_saved.router, dependencies=[Depends(authorize)])
 app.include_router(benchmarks.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
 app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
-app.include_router(theme_catalog.router, dependencies=[Depends(authorize)])
 app.include_router(theme_tracking.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
 app.include_router(theme_builder.router, dependencies=[Depends(authorize)])
@@ -268,8 +261,6 @@ app.include_router(drivers.company_router, dependencies=[Depends(authorize)])
 app.include_router(design_studio_analytics.router, dependencies=[Depends(authorize)])
 app.include_router(design_studio_send.router, dependencies=[Depends(authorize)])
 app.include_router(bom.router, dependencies=[Depends(authorize)])
-app.include_router(overlap.router, dependencies=[Depends(authorize)])
-app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
 app.include_router(company_stewardship.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk.router, dependencies=[Depends(authorize)])
@@ -290,7 +281,7 @@ app.include_router(transition_plan.router, dependencies=[Depends(authorize)])
 app.include_router(transition_barrier.router, dependencies=[Depends(authorize)])
 app.include_router(transition_alignment.router, dependencies=[Depends(authorize)])
 app.include_router(transition_projects.router, dependencies=[Depends(authorize)])
-app.include_router(ratings.router, dependencies=[Depends(current_user)])  # own role checks: preview and what-if are open to viewers
+app.include_router(ratings.router, dependencies=[Depends(current_user)])  # own role checks: preview is open to viewers
 app.include_router(rfp.router, dependencies=[Depends(authorize)])
 app.include_router(refine.router, dependencies=[Depends(current_user)])  # own role check: a viewer's 403 names the page
 app.include_router(desk.router)  # every endpoint requires an analyst
@@ -320,7 +311,6 @@ app.include_router(security_master.router, dependencies=[Depends(authorize)])
 app.include_router(outputs.router, dependencies=[Depends(authorize)])
 app.include_router(security_master.feeds_router, dependencies=[Depends(authorize)])
 app.include_router(security_master.issues_router, dependencies=[Depends(authorize)])
-app.include_router(security_master.search_router, dependencies=[Depends(authorize)])
 app.include_router(ask.router, dependencies=[Depends(authorize)])
 
 

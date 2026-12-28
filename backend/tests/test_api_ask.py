@@ -9,6 +9,7 @@ from arp.api.deps import get_llm_client, get_portfolio_store, get_run_store, set
 from arp.api.main import app
 from arp.ask import NONE_TEXT, AskRouting
 from arp.config import Settings
+from arp.core.jsonl_io import read_jsonl
 from arp.db.models import CompanyFact, ReviewDecision, Run
 from arp.db.session import transaction
 from arp.portfolio.qa_agent import _ParsedQuestion
@@ -16,7 +17,7 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.smart_search import SearchFilter
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
-from tests.conftest import PRINCIPAL, FakeLLMClient
+from tests.conftest import FakeLLMClient
 from tests.test_ask_transition_plan import old_run
 
 BMW_Q = "What is the exposure to BMW in our portfolio?"
@@ -63,8 +64,8 @@ def ask(env, question, history=None, **kw):
 
 
 def audit(env) -> list[dict]:
-    """Audit rows in call order (the endpoint lists newest first)."""
-    return env["client"].get("/api/portfolio/qa-audit").json()[::-1]
+    """Audit rows in call order."""
+    return read_jsonl(env["settings"].portfolios_dir / "qa_audit.jsonl")
 
 
 def turn(i=0):
@@ -90,18 +91,18 @@ def test_portfolio_question_needs_the_holdings_grant(env):  # B3-02: the answer 
     script(env, AskRouting=[routing("portfolio", BMW_Q)])
     r = ask(env, BMW_Q, [])
     assert (r.status_code, r.json()) == (403, {"detail": "Requires role 'holdings_reader'"})
-    app.dependency_overrides[current_user] = lambda: PRINCIPAL  # the audit log is an approver's
     assert [a["endpoint"] for a in audit(env)] == ["ask.portfolio"] and "holdings_reader" in audit(env)[0]["error"]
 
 
-def test_smart_search_question_matches_smart_search(env):  # AC-2
+def test_smart_search_question_lists_the_feeds(env):  # AC-2
     f = SearchFilter(target="feeds", behind=True)
-    script(env, AskRouting=[routing("smart_search", "Which feeds are behind?")], SearchFilter=[f, f])
+    script(env, AskRouting=[routing("smart_search", "Which feeds are behind?")], SearchFilter=[f])
     r = ask(env, "Which feeds are behind?", [])
-    expected = env["client"].post("/api/smart-search", json={"question": "Which feeds are behind?"}).json()
     assert r.status_code == 200, r.text
-    assert r.json()["tool"] == "smart_search" and r.json()["smart_search"] == expected
-    assert r.json()["answer_text"] == expected["answer_text"]
+    body = r.json()
+    assert body["tool"] == "smart_search" and body["smart_search"]["filter"] == f.model_dump()
+    assert body["smart_search"]["rows"] and all(row["stale"] for row in body["smart_search"]["rows"])
+    assert body["answer_text"] == body["smart_search"]["answer_text"]
 
 
 def test_none_tool_text(env):  # AC-19

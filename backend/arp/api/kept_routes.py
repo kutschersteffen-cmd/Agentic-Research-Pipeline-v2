@@ -46,7 +46,6 @@ _FROM_THE_DATABASE = """
 /api/data-hub/points/no_esg/companies.csv
 /api/data-hub/state
 /api/data-hub/states
-/api/design-studio/analytics-views
 /api/drivers
 /api/drivers/{driver_id}
 /api/drivers/{driver_id}/impact
@@ -185,8 +184,6 @@ _FROM_THE_DATABASE = """
 /api/theme-builder/themes/{taxonomy_id}/{version}/ratings
 /api/theme-builder/themes/{taxonomy_id}/{version}/run
 /api/theme-builder/themes/{taxonomy_id}/{version}/schema
-/api/theme-catalog
-/api/theme-catalog/gaps
 /api/theme-graph/{taxonomy_id}/{version}
 /api/theme-graph/{taxonomy_id}/{version}/codes
 /api/theme-tracking
