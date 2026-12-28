@@ -118,7 +118,7 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           lambda req, _who: qe.driver_impact(req, registry.get("ThemeSource"))),
     _read("query_stewardship", "StewardIQ engagements with objectives, commitments, activities, transitions and portfolio coverage.",
           qe.QueryStewardshipRequest, "QueryStewardshipResponse", qe.query_stewardship),
-    _read("query_votes", "Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals. Pass company names the question names in `companies`; a proxy season is a calendar year; `category` matches part of an N-PX vote category such as `SAY-ON-PAY`, `ENVIRONMENT OR CLIMATE`, `DIRECTOR ELECTIONS`; `governance` covers elections, pay, audit, capital and shareholder rights.",
+    _read("query_votes", "Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals. Pass company names the question names in `companies`; a proxy season is a calendar year; `category` matches part of an N-PX vote category such as `SAY-ON-PAY`, `ENVIRONMENT OR CLIMATE`, `DIRECTOR ELECTIONS`; `governance` covers elections, pay, audit, capital and shareholder rights; `reason` keeps the votes against management whose published reason is `independence` (of the board or its committees), `overboarding`, `attendance`, `gender_diversity` or `voting_rights`.",
           qe.QueryVotesRequest, "QueryVotesResponse", qe.query_votes),
     _read("query_voice_ledger", "FIR VOICE Layer A ledger with external/internal_audit reporting gate enforcement and assessments.",
           qe.QueryVoiceLedgerRequest, "QueryVoiceLedgerResponse", qe.query_voice_ledger),

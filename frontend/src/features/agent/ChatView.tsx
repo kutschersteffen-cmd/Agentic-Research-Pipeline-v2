@@ -1,8 +1,9 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
 import { ReadResult, ReadSection, RichText } from "../../components/TurnCard";
+import { reportOf, type Report } from "../../lib/report";
 import { askErrorText } from "../../lib/askError";
 import { canAccept } from "../../lib/agent";
 import { queryKeys } from "../../lib/queryClient";
@@ -13,6 +14,7 @@ import { AnswerFigure, CompaniesTable } from "./AnswerFigure";
 import { cleanQuestion, dataRows, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, leftOut, longDate, readsOf, singleValue, sourcesOf, states, unsaidFormulas, withName } from "./answer";
 import { DisclosureNote, ExportMenu } from "./ExportMenu";
 import { Icon } from "../../components/Icon";
+import { AnswerVotes } from "../stewardiq";
 
 /** Where an answer can go next: a presentation or a research plan about the same question. */
 export type NextStep = { mode: "Present" | "Plan"; question: string; explorationId?: string };
@@ -51,9 +53,9 @@ function Cites({ count, onCite }: { count: number; onCite: (i: number) => void }
 }
 
 /** The written answer with the numbers of its sources. */
-function Written({ text, sources, onCite }: { text: string | null | undefined; sources: number; onCite: (i: number) => void }) {
+function Written({ text, sources, onCite, report }: { text: string | null | undefined; report?: Report | null; sources: number; onCite: (i: number) => void }) {
   const cites = <Cites count={sources} onCite={onCite} />;
-  if (text?.trim()) return <RichText text={text} end={cites} />;
+  if (text?.trim()) return <RichText text={text} end={cites} report={report} />;
   return sources > 0 ? <p>{sources === 1 ? "Source" : "Sources"} {cites}</p> : null;
 }
 
@@ -172,6 +174,7 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
   const narrative = t.narrative?.trim() || null;
   const figures = figuresOf(reads);
   const files = exportedTurn(t);
+  const report = reads.map((r) => reportOf(r.result)).findLast(Boolean);
   const chart = figures.findLastIndex((f) => f !== null); // the last series read is the one the answer is about
   const exportAt = chart >= 0 ? chart : null;
   const unsaid = (names: string[] = []) => names.filter((n) => !narrative?.includes(n));
@@ -179,7 +182,7 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
   const left = !unverified.some((n) => narrative?.replace(/,/g, "").includes(String(n))); // answers stored before 28 December 2026 still hold them
   return (
     <>
-      <Written text={narrative} sources={sourcesOf(reads).length} onCite={(i) => onCite(t.turn_id, i)} />
+      <Written text={narrative} report={report} sources={sourcesOf(reads).length} onCite={(i) => onCite(t.turn_id, i)} />
       <CheckFigures numbers={unverified} left={left} />
       <DisclosureNote turn={t} />
       {reads.map((r, i) => {
@@ -197,6 +200,7 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
         if (single) return <p key={i} className="ag-result"><small>{single.label}</small> {single.value}</p>;
         return <div key={i} className="ag-read"><ReadResult result={r.result} capability={r.capability} csvName={`${r.capability}-${t.turn_id.slice(0, 8)}.csv`} written={narrative !== null} /></div>;
       })}
+      {!!report?.companies?.length && <Suspense fallback={<p className="ag-lead loading" role="status">Loading votes…</p>}><AnswerVotes companies={report.companies} /></Suspense>}
       {t.choice && <Choose question={t.question} choice={t.choice} onPick={canAsk ? onRetry : undefined} />}
       {canAsk && <NextRow question={cleanQuestion(t.question).text} onNext={onNext}>{exportAt === null && <ExportMenu turn={t} />}</NextRow>}
     </>
@@ -276,7 +280,7 @@ function Answer({ turn: t, ...actions }: { turn: AgentTurn } & TurnActions) {
 
 /** A chat, oldest question first, with the question in flight at its end. The newest turn fills the view, so its question stands at the top
  * and the answer grows below it. */
-export function ChatView({ chat, ...actions }: { chat: AskChatState } & Actions) {
+export function ChatView({ chat, onAudit, ...actions }: { chat: AskChatState; /** Opens what ARP did for an answer, step by step. */ onAudit?: (turn: string) => void } & Actions) {
   const { turns, asking, error, streamStatus, streamReads, streamText } = chat;
   return (
     <>
@@ -284,6 +288,7 @@ export function ChatView({ chat, ...actions }: { chat: AskChatState } & Actions)
         <article key={t.turn_id} className="ag-turn">
           <Question text={t.question} />
           <Answer turn={t} {...actions} onTurn={chat.putTurn} />
+          {onAudit && t.status !== "running" && <p className="ag-audit-open"><button type="button" id={`audit-${t.turn_id}`} className="link-button" onClick={() => onAudit(t.turn_id)}>Audit trail</button></p>}
         </article>
       ))}
       {(asking !== null || error) && (

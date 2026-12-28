@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from functools import lru_cache
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import Row, select
 
 from arp.db import models as m
 from arp.db.session import transaction
@@ -62,25 +62,26 @@ class PostgresMetricSource:
 
     def list_metrics(self, *, include_retired: bool = False) -> list[MetricDef]:
         with transaction(self.dsn) as s:
-            rows = s.execute(
-                select(m.Field, m.FieldDefinition)
+            f, d = m.Field, m.FieldDefinition
+            rows = s.execute(  # table columns, not ORM objects: over 1,000 fields on every question
+                select(f.field_id, f.kind, f.retired_at, d.name, d.data_type, d.unit, d.definition, d.released_at)
                 .join(m.FieldDefinition, m.FieldDefinition.field_id == m.Field.field_id)
                 .order_by(m.Field.field_id, m.FieldDefinition.version)
             ).all()
             codes: dict[str, list[str]] = defaultdict(list)
             for c in s.scalars(select(m.ProviderMetricCode)):
                 codes[c.field_id].append(c.provider_code)
-            newest: dict[str, tuple[m.Field, m.FieldDefinition]] = {}
-            for f, d in rows:  # ascending version: the last eligible one wins
-                if d.released_at is not None or f.kind == m.FieldKind.PROVIDER:
-                    newest[f.field_id] = (f, d)
+            newest: dict[str, Row] = {}
+            for r in rows:  # ascending version: the last eligible one wins
+                if r.released_at is not None or r.kind == m.FieldKind.PROVIDER:
+                    newest[r.field_id] = r
             metrics = [
                 metric_from_definition(
-                    f.field_id, d.name, d.data_type, d.unit, d.definition or {}, source_kind=str(f.kind.value),
-                    provider_codes=codes.get(f.field_id, ()), retired=f.retired_at is not None,
+                    r.field_id, r.name, r.data_type, r.unit, r.definition or {}, source_kind=str(r.kind.value),
+                    provider_codes=codes.get(r.field_id, ()), retired=r.retired_at is not None,
                 )
-                for f, d in newest.values()
-                if include_retired or f.retired_at is None
+                for r in newest.values()
+                if include_retired or r.retired_at is None
             ]
             known = set(newest)  # emitted or retired; a saved but unreleased field is still listed as preset
         return metrics + [p for p in _preset_metrics() if p.field_id not in known]

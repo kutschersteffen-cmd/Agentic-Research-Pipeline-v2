@@ -42,6 +42,7 @@ Read from Palantir's documentation (Agent Studio tools, announcements of Decembe
    only ("Its revenue was ..."), and one with several numbers beside fewer names does not say which number is whose.
 4. **Known questions** (`arp/agent/known_questions.py`): a question that consists of nothing but a stored figure, stored
    companies or a portfolio, a year and filler words is answered without a model. One unknown word, and the model gets it.
+   So is "how did we vote at X and Y", with or without a year and one of governance, pay and director elections.
    The router with regular expressions that slice 2 of one-ask-loop deleted guessed from keywords inside any sentence;
    this one has to account for every word. One word counts as a company only when the company goes by it, or when it is
    written as a name inside the question: "German revenue" and "low revenue" go to the model. Switch: `ARP_AGENT_KNOWN_QUESTIONS=false`.
@@ -70,6 +71,11 @@ No new table and no migration. No new dependency.
 ## Not in this spec
 
 A screen on which people build agents; writes over MCP; other actions than the two; free text over documents without a model.
+
+**A question about one reason is answered as an executive summary** ("Write an executive summary of our votes at Apple and Nvidia
+on board independence"), in the language of the question or the one it asks for ("auf Deutsch"). The sections by company and by year
+are charts of the shared widget set in the chat, with a table one click away. Word and PDF show the chart above its table, Excel
+and PowerPoint get a native chart, and Excel also the reason of every vote in full. Proposals and reasons stay in their own words.
 
 ## Acceptance
 

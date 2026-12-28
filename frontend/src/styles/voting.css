@@ -186,8 +186,23 @@
 @media (max-width: 759px) { .va-inline { width: 100%; } .va-inline select { flex: 1 1 120px; } }
 
 /* Widgets drawn for a file, beside the visible page. */
+/* The voting record below an answer (AnswerVotes.tsx). */
+.va-record { container-type: inline-size; margin: 24px 0; padding-top: 16px; border-top: 1px solid var(--arp-line); }
+.va-record .va-pages { flex-wrap: wrap; margin-bottom: 20px; }
+:root:root .va-record .va-company h2 { font-size: 20px; }
+.va-record .va-company { margin-bottom: 8px; padding-bottom: 0; border-bottom: 0; } /* the first widget brings its line */
+.va-record .va-company p.va-lead { font-size: 15px; }
+.va-record-widgets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.va-record-more { margin: 24px 0 0; }
+@container (min-width: 760px) {
+  .va-record-widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .va-record-widgets > [data-wide] { grid-column: 1 / -1; }
+}
 .va-file { position: fixed; top: 0; left: -10000px; }
 .va-file-chart { width: 640px; background: #fff; color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); }
 .va-file-chart[data-wide] { width: 1000px; }
+.va-file-chart[data-wide][data-broad] { width: 1400px; }
+.va-file-chart svg { overflow: visible; } /* words of another language may be a little longer than they were measured */
+.va-file-chart:not([data-wide]) { box-sizing: border-box; width: 660px; padding-right: 20px; }
 .va-file-chart :is(.va-timeline, .va-timeline-body, .va-cards, .va-cards-list) { overflow: visible; max-height: none; }
 .va-file-chart :is(.wg-note, .va-say) { display: none; } /* they stand in the text of the file */

@@ -1,7 +1,7 @@
 """Executive Word (.docx) exporter for ARP Agent turns (`POST /api/agent/turns/export/docx`).
 
-Produces a cleanly laid-out, shareable brief with title, metadata strip, KPI summary cards,
-formatted narrative (headings, bullets, bold runs), styled data table, and provenance / VOICE
+Produces a brief in the look of the app (`file_style`) with title, metadata strip, key figures,
+formatted narrative (headings, bullets, bold runs), data tables, and provenance / VOICE
 compliance footer. Zero LLM calls."""
 from __future__ import annotations
 
@@ -10,53 +10,49 @@ import re
 from typing import Any
 
 from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
 from docx.shared import Inches, Pt, RGBColor
 
+from arp.agent.answer_charts import charts_of, legend, picture
 from arp.agent.answer_export import (
     MAX_COLS,
     MAX_ROWS,
     MAX_TABLES,
     DisclosureBlockedError,
     answer_figures,
-    answer_tables,
     badges,
     checked_scan,
     clean_question,
     company_names,
     footer_lines,
     format_value,
+    markdown_tables,
     narrative_text,
+    paper_tables,
     pretty,
+    shown_of,
     today,
 )
+from arp.agent.answer_records import add_to_docx
+from arp.agent.answer_words import Say, words_of
+from arp.agent.file_style import AMBER, FONT, GREEN, INK, INK_2, LINE, column_shares, embed_fonts, mark_png, number_columns, rgb
 from arp.compliance.disclosure_guard import DisclosureScanResult
 
-__all__ = ["DisclosureBlockedError", "render_turn_docx"]
+__all__ = ["DisclosureBlockedError", "add_cells", "add_heading", "new_document", "render_turn_docx"]
 
 _INLINE_RE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`)")
-_NAVY = RGBColor(0x0F, 0x2B, 0x46)
-_SLATE = RGBColor(0x47, 0x55, 0x69)
-_INK = RGBColor(0x1E, 0x29, 0x3B)
+_INK = RGBColor.from_string(rgb(INK))
+_INK_2 = RGBColor.from_string(rgb(INK_2))
 
 
-def _shade_cell(cell, fill_hex: str) -> None:
-    tc_pr = cell._tc.get_or_add_tcPr()
-    tc_pr.append(parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>'))
-
-
-def _set_table_borders(table) -> None:
-    tbl_pr = table._tbl.tblPr
-    borders = parse_xml(
-        f'<w:tblBorders {nsdecls("w")}>'
-        '<w:top w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>'
-        '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>'
-        '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="E2E8F0"/>'
-        '<w:left w:val="none"/><w:right w:val="none"/><w:insideV w:val="none"/>'
-        "</w:tblBorders>"
-    )
-    tbl_pr.append(borders)
+def _lines(table, *, inside: bool) -> None:
+    """Hairlines above and below, and between the rows; no frame, no fill (DESIGN.md, Table and Key figures)."""
+    line = f'w:val="single" w:sz="4" w:space="0" w:color="{rgb(LINE)}"'
+    between = f"<w:insideH {line}/>" if inside else '<w:insideH w:val="none"/>'
+    table._tbl.tblPr.append(parse_xml(
+        f'<w:tblBorders {nsdecls("w")}><w:top {line}/><w:left w:val="none"/><w:bottom {line}/><w:right w:val="none"/>{between}<w:insideV w:val="none"/></w:tblBorders>'))
 
 
 def _add_inline_runs(paragraph, text: str, *, base_size: int = 10, color: RGBColor = _INK) -> None:
@@ -75,20 +71,76 @@ def _add_inline_runs(paragraph, text: str, *, base_size: int = 10, color: RGBCol
         run.font.color.rgb = color
 
 
-def _add_markdown_body(doc: Document, text: str) -> None:
-    for raw in text.strip().splitlines():
-        line = raw.strip()
-        if not line:
+def add_cells(doc: Document, rows: list[list[str]], inches: float = 6.9) -> None:
+    """A table of the app: a quiet header, hairlines, numbers at the right."""
+    size = 9 if len(rows[0]) <= 8 else 7.5
+    table = doc.add_table(rows=len(rows), cols=len(rows[0]))
+    _lines(table, inside=True)
+    numbers = number_columns(rows[1:]) if len(rows) > 1 else [False] * len(rows[0])
+    for column, share in zip(table.columns, column_shares(rows, 95 * inches / 6.9 * 9 / size), strict=True):
+        column.width = int(Inches(inches) * share)
+    for i, row in enumerate(rows):
+        row_pr = table.rows[i]._tr.get_or_add_trPr()
+        row_pr.append(OxmlElement("w:cantSplit"))
+        if i == 0:
+            row_pr.append(OxmlElement("w:tblHeader"))  # again on every page
+        for cell, column, text, number in zip(table.rows[i].cells, table.columns, row, numbers, strict=True):
+            cell.width = column.width
+            place = cell.paragraphs[0]
+            place.paragraph_format.space_before = place.paragraph_format.space_after = Pt(3)
+            place.paragraph_format.keep_with_next = i == 0  # no header alone at the foot of a page
+            if number:
+                place.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            run = place.add_run(text)
+            run.bold = i == 0
+            run.font.size = Pt(size)
+            run.font.color.rgb = _INK
+
+
+def add_heading(doc: Document, text: str):
+    """A section title under a hairline."""
+    p = doc.add_paragraph()
+    p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(14), Pt(4)
+    p.paragraph_format.keep_with_next = True
+    _hairline(p, "top")
+    run = p.add_run(text)
+    run.bold = True
+    run.font.size = Pt(12)
+    run.font.color.rgb = _INK
+    return p
+
+
+def _hairline(p, side: str) -> None:
+    p._p.get_or_add_pPr().append(parse_xml(f'<w:pBdr {nsdecls("w")}><w:{side} w:val="single" w:sz="4" w:space="6" w:color="{rgb(LINE)}"/></w:pBdr>'))
+
+
+def _add_chart(doc: Document, chart: dict[str, Any]) -> None:
+    if (png := picture(chart)) is None:
+        return
+    place = doc.add_paragraph()
+    place.paragraph_format.space_after = Pt(2)
+    place.paragraph_format.keep_with_next = True
+    place.add_run().add_picture(io.BytesIO(png), width=Inches(6.9))
+    names = doc.add_paragraph()
+    names.paragraph_format.space_after = Pt(6)
+    names.paragraph_format.keep_with_next = True
+    for name, color in legend(chart):
+        for text, tint in (("■ ", RGBColor.from_string(rgb(color))), (f"{name}    ", _INK_2)):
+            run = names.add_run(text)
+            run.font.size = Pt(8.5)
+            run.font.color.rgb = tint
+
+
+def _add_markdown_body(doc: Document, text: str, charts: dict[str, dict[str, Any]]) -> None:
+    for line in markdown_tables(text):
+        if isinstance(line, list):
+            add_cells(doc, line)
             continue
         heading = re.match(r"^#{1,3}\s+(.+)$", line)
         if heading:
-            p = doc.add_paragraph()
-            p.paragraph_format.space_before = Pt(10)
-            p.paragraph_format.space_after = Pt(3)
-            run = p.add_run(heading.group(1))
-            run.bold = True
-            run.font.size = Pt(12)
-            run.font.color.rgb = _NAVY
+            add_heading(doc, heading.group(1))
+            if chart := charts.get(heading.group(1)):
+                _add_chart(doc, chart)
             continue
         bullet = re.match(r"^(?:[-*]|\d+\.)\s+(.+)$", line)
         if bullet:
@@ -102,135 +154,107 @@ def _add_markdown_body(doc: Document, text: str) -> None:
 
 
 def _add_kpi_strip(doc: Document, kpis: list[tuple[str, str]]) -> None:
+    """The key figures in one row between two hairlines, each under its label."""
     if not kpis:
         return
     table = doc.add_table(rows=2, cols=len(kpis))
-    _set_table_borders(table)
+    _lines(table, inside=False)
     for idx, (label, value) in enumerate(kpis):
-        c0, c1 = table.rows[0].cells[idx], table.rows[1].cells[idx]
-        _shade_cell(c0, "F1F5F9")
-        _shade_cell(c1, "F8FAFC")
-        r0 = c0.paragraphs[0].add_run(label)
-        r0.font.size = Pt(8)
-        r0.font.color.rgb = _SLATE
-        r1 = c1.paragraphs[0].add_run(value)
-        r1.bold = True
-        r1.font.size = Pt(12)
-        r1.font.color.rgb = _NAVY
+        for row, text, size, color, bold in ((0, label, 9, _INK_2, False), (1, value, 15, _INK, True)):
+            place = table.rows[row].cells[idx].paragraphs[0]
+            place.paragraph_format.space_before = Pt(0 if row else 4)
+            place.paragraph_format.space_after = Pt(4 if row else 0)
+            run = place.add_run(text)
+            run.bold = bold
+            run.font.size = Pt(size)
+            run.font.color.rgb = color
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 
-def _add_data_table(doc: Document, title: str, rows: list[dict[str, Any]]) -> None:
-    heading = doc.add_paragraph()
-    heading.paragraph_format.space_before = Pt(8)
-    heading.paragraph_format.space_after = Pt(3)
-    heading.paragraph_format.keep_with_next = True
-    rh = heading.add_run(title)
-    rh.bold = True
-    rh.font.size = Pt(10.5)
-    rh.font.color.rgb = _NAVY
+def _add_data_table(doc: Document, title: str, rows: list[dict[str, Any]], say: Say) -> None:
+    add_heading(doc, title)
     cols = list(rows[0].keys())[:MAX_COLS]
-    shown = rows[:MAX_ROWS]
-    table = doc.add_table(rows=len(shown) + 1, cols=len(cols))
-    _set_table_borders(table)
-    for j, col in enumerate(cols):
-        cell = table.rows[0].cells[j]
-        _shade_cell(cell, "0F2B46")
-        run = cell.paragraphs[0].add_run(pretty(col))
-        run.bold = True
-        run.font.size = Pt(8.5)
-        run.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
-    for i, row in enumerate(shown):
-        tr = table.rows[i + 1]
-        for j, col in enumerate(cols):
-            cell = tr.cells[j]
-            if i % 2 == 1:
-                _shade_cell(cell, "F8FAFC")
-            run = cell.paragraphs[0].add_run(format_value(col, row.get(col)))
-            run.font.size = Pt(8.5)
-            run.font.color.rgb = _INK
+    add_cells(doc, [[say(pretty(c)) for c in cols], *([format_value(c, row.get(c)) for c in cols] for row in rows[:MAX_ROWS])])
     if len(rows) > MAX_ROWS:
         p = doc.add_paragraph()
-        r = p.add_run(f"Showing first {MAX_ROWS} of {len(rows)} rows.")
+        r = p.add_run(shown_of(MAX_ROWS, len(rows), say))
         r.italic = True
         r.font.size = Pt(8.5)
-        r.font.color.rgb = _SLATE
-
-
-def _add_divider(doc: Document) -> None:
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(4)
-    p.paragraph_format.space_after = Pt(6)
-    p_pr = p._p.get_or_add_pPr()
-    p_bdr = OxmlElement("w:pBdr")
-    bottom = OxmlElement("w:bottom")
-    bottom.set(qn("w:val"), "single")
-    bottom.set(qn("w:sz"), "6")
-    bottom.set(qn("w:space"), "1")
-    bottom.set(qn("w:color"), "CBD5E1")
-    p_bdr.append(bottom)
-    p_pr.append(p_bdr)
+        r.font.color.rgb = _INK_2
 
 
 def _add_footer(doc: Document, payload: dict[str, Any], scan: DisclosureScanResult | None = None) -> None:
-    _add_divider(doc)
-    for line in footer_lines(payload, scan):
+    for i, line in enumerate(footer_lines(payload, scan)):
         fp = doc.add_paragraph()
+        if i == 0:
+            fp.paragraph_format.space_before = Pt(14)
+            _hairline(fp, "top")
         fp.paragraph_format.space_after = Pt(2)
         rf = fp.add_run(line)
         rf.font.size = Pt(8)
-        rf.font.color.rgb = _SLATE
+        rf.font.color.rgb = _INK_2
 
 
-def render_turn_docx(payload: dict[str, Any], *, allow_blocked: bool = False) -> bytes:
-    """Build a cleanly formatted executive Word (.docx) document from an AgentTurn payload."""
-    scan = checked_scan(payload, allow_blocked=allow_blocked)
-    result = payload.get("result")
-    figures = [(label, format_value(key, value)) for key, label, value in answer_figures(result)]
-    tables = answer_tables(result, company_names(result))[:MAX_TABLES]
-
+def new_document():
+    """An empty Word file with the margins and the font of ARP."""
     doc = Document()
     for sec in doc.sections:
         sec.top_margin = Inches(0.75)
         sec.bottom_margin = Inches(0.75)
         sec.left_margin = Inches(0.8)
         sec.right_margin = Inches(0.8)
-    doc.styles["Normal"].font.name = "Calibri"
+    fonts = doc.styles["Normal"].element.get_or_add_rPr().get_or_add_rFonts()
+    for script in ("ascii", "hAnsi", "cs", "eastAsia"):
+        fonts.set(qn(f"w:{script}"), FONT)
+    embed_fonts(doc)
+    return doc
 
+
+def render_turn_docx(payload: dict[str, Any], *, allow_blocked: bool = False) -> bytes:
+    """Build a cleanly formatted executive Word (.docx) document from an AgentTurn payload."""
+    scan = checked_scan(payload, allow_blocked=allow_blocked)
+    result, say = payload.get("result"), words_of(payload)
+    figures = [(say(label), format_value(key, value)) for key, label, value in answer_figures(result)]
+    tables = paper_tables(result, company_names(result), say)[:MAX_TABLES]
+
+    doc = new_document()
     clean_q, fmt_label = clean_question(payload)
 
     eyebrow = doc.add_paragraph()
     eyebrow.paragraph_format.space_after = Pt(2)
-    tags = ["ARP v2 Research & Stewardship Brief", today()]
+    tags = [say("ARP v2 Research & Stewardship Brief"), today()]
     if fmt_label:
         tags.append(fmt_label)
     if payload.get("skill"):
         tags.append(f"Skill: {payload['skill']}")
-    r_eye = eyebrow.add_run("  ·  ".join(tags))
+    eyebrow.add_run().add_picture(io.BytesIO(mark_png()), height=Pt(12))
+    r_eye = eyebrow.add_run("  " + "  ·  ".join(tags))
     r_eye.font.size = Pt(8.5)
-    r_eye.font.color.rgb = _SLATE
+    r_eye.font.color.rgb = _INK_2
 
     title_p = doc.add_paragraph()
     title_p.paragraph_format.space_after = Pt(4)
     r_title = title_p.add_run(clean_q)
     r_title.bold = True
-    r_title.font.size = Pt(16)
-    r_title.font.color.rgb = _NAVY
+    r_title.font.size = Pt(18)
+    r_title.font.color.rgb = _INK
 
     if badges(payload):
         bp = doc.add_paragraph()
         bp.paragraph_format.space_after = Pt(4)
-        rb = bp.add_run("  |  ".join(badges(payload)))
-        rb.bold = True
-        rb.font.size = Pt(9)
-        rb.font.color.rgb = _NAVY
+        for i, badge in enumerate(badges(payload)):
+            checked = i > 0 or not payload.get("narrative_unverified")
+            for text, color in (("■ ", GREEN if checked else AMBER), (f"{badge}    ", INK_2)):
+                rb = bp.add_run(text)
+                rb.font.size = Pt(9)
+                rb.font.color.rgb = RGBColor.from_string(rgb(color))
 
-    _add_divider(doc)
     _add_kpi_strip(doc, figures)
     if narrative_text(payload):
-        _add_markdown_body(doc, narrative_text(payload))
+        _add_markdown_body(doc, narrative_text(payload), charts_of(result))
     for title, rows in tables:
-        _add_data_table(doc, title, rows)
+        _add_data_table(doc, title, rows, say)
+    add_to_docx(doc, payload, lambda text: add_heading(doc, text), lambda rows: add_cells(doc, rows))
     _add_footer(doc, payload, scan)
 
     buf = io.BytesIO()
