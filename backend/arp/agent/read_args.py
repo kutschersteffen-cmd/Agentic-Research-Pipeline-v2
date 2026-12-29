@@ -78,6 +78,9 @@ def _metric_id(value: str, metrics: list[MetricDef]) -> str:
     builtin = [m for m in found if m.source_kind == "builtin"]
     if len(found) > 1 and len(builtin) == 1:
         return builtin[0].field_id
+    plain = [m for m in found if not m.object_type]  # a whole-company question does not read the values of objects
+    if len(found) > 1 and len(plain) == 1:
+        return plain[0].field_id
     if found:
         raise ReadArgError(f'Several metrics are called "{value}": {", ".join(shown_ids(m.field_id) for m in found)}')
     return value

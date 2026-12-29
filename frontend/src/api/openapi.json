@@ -65264,6 +65264,17 @@
       ],
       "title": "Numerator Field Id"
      },
+     "object_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Object Type"
+     },
      "provider_codes": {
       "default": [],
       "items": {
