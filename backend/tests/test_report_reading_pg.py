@@ -72,15 +72,32 @@ def test_a_file_that_is_gone_or_refused_ends_the_job_quietly(client, flow, setti
 
 def test_reports_are_read_one_after_the_other(settings, monkeypatch):  # noqa: F811
     wire()
-    seconds = iter([100, 101])
-    monkeypatch.setattr(report_reading.time, "time", lambda: next(seconds))
-    for name in ("a.pdf", "b.pdf"):
-        report_reading.queue(settings.documents_dir / name, settings)
-    first, second = _jobs(settings.postgres_dsn)
-    with get_engine(settings.postgres_dsn).begin() as conn:
-        conn.execute(text("UPDATE jobs SET status = 'running', lease_expires_at = now() + interval '1 hour' WHERE id = :id"), {"id": first.id})
-    asyncio.run(run_now(settings, [second.id]))
-    assert _jobs(settings.postgres_dsn)[1].status == "queued"
+    running, most = [], []
+
+    def read(path, _settings):
+        running.append(path)
+        most.append(len(running))
+        time.sleep(0.05)
+        running.remove(path)
+
+    monkeypatch.setattr(report_reading, "read", read)
+    for i in range(6):  # within one second
+        report_reading.queue(settings.documents_dir / f"{i}.pdf", settings)
+    jobs = _jobs(settings.postgres_dsn)
+
+    async def all_at_once():
+        for _ in jobs:
+            await asyncio.gather(*(run_now(settings, [job.id]) for job in jobs))
+
+    asyncio.run(all_at_once())
+    assert most == [1] * 6 and {j.status for j in _jobs(settings.postgres_dsn)} == {"done"}
+
+
+def test_an_upload_stands_when_its_reading_cannot_be_queued(client, flow, settings, tmp_path, monkeypatch):  # noqa: F811
+    fid, key = flow
+    monkeypatch.setattr(report_reading, "enqueue", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("no database")))
+    kept = up(client, fid, key, "ar.pdf", pdf(tmp_path, "Apple Annual Report 2025"))
+    assert [(f["filename"], f["state"]) for f in kept["files"]] == [("ar.pdf", "kept")]
 
 
 def test_two_readers_of_one_file_parse_it_once(settings, tmp_path):  # noqa: F811

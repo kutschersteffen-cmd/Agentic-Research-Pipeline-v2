@@ -283,7 +283,7 @@ _CLAIM = text("""
         WHERE j.status = 'queued' AND j.kind = ANY(CAST(:kinds AS text[]))
           AND (CAST(:only AS bigint) IS NULL OR j.id = CAST(:only AS bigint))
           AND (j.batch_id IS NULL OR NOT EXISTS (
-                SELECT 1 FROM jobs b WHERE b.batch_id = j.batch_id AND b.batch_index < j.batch_index
+                SELECT 1 FROM jobs b WHERE b.batch_id = j.batch_id AND (b.batch_index, b.id) < (j.batch_index, j.id)
                 AND b.status IN ('queued', 'running')))
         ORDER BY j.created_at, j.id LIMIT 1 FOR UPDATE SKIP LOCKED)
     RETURNING id, kind, params, run_id, attempts

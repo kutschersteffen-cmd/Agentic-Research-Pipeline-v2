@@ -4,7 +4,7 @@ A run does the same work itself for a file that is not read yet, so a failed or 
 
 from __future__ import annotations
 
-import time
+import logging
 from pathlib import Path
 
 from arp.config import Settings
@@ -16,12 +16,16 @@ from arp.retrieval.content_store_factory import content_store_for
 from arp.retrieval.index import index_documents
 
 JOB = "report_read"
+logger = logging.getLogger(__name__)
 
 
 def queue(path: Path, settings: Settings) -> None:
-    """Reports are read one after the other (jobs of one batch run in the order of their index; those of one second may
-    overlap), so that many uploads at once leave the worker's other slots free for runs."""
-    enqueue(require_dsn(settings), JOB, {"path": str(path), "settings": settings_patch(settings)}, batch_id=JOB, batch_index=int(time.time()))
+    """Reports are read one after the other (all are one batch, whose jobs run in the order they came), so that many uploads
+    at once leave the worker's other slots free for runs. The file is stored already, so a queue that fails is only logged."""
+    try:
+        enqueue(require_dsn(settings), JOB, {"path": str(path), "settings": settings_patch(settings)}, batch_id=JOB, batch_index=0)
+    except Exception:  # noqa: BLE001 - see above: the first run reads the file itself
+        logger.exception("Could not queue the reading of %s", path.name)
 
 
 def read(path: Path, settings: Settings) -> None:
