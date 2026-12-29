@@ -2,15 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Annotated
-
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel
 
 from arp.argus.flows import ArgusFlow, FlowSettings, SchemaChoice
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.schemas.common import now_iso
-
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60, pattern=r"^[^/\\]+$")]
 
 
 class SavedProfile(BaseModel):

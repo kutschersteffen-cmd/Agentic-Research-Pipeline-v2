@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from arp.db.runs import RunStore
+from arp.domains.rd_lab.theme_builder.applied import AppliedStore
 from arp.domains.rd_lab.theme_builder.companies import new_filing_count
 from arp.domains.rd_lab.theme_builder.ratings import (
     CompanyRating,
@@ -140,15 +141,18 @@ def shown_versions(taxonomies: TaxonomyStore) -> list[Taxonomy]:
     return shown
 
 
-def all_themes(taxonomies: TaxonomyStore, builder: BuilderStore, workspaces: ThemeWorkspaceStore, run_store: RunStore) -> list[ThemeState]:
+def all_themes(
+    taxonomies: TaxonomyStore, builder: BuilderStore, workspaces: ThemeWorkspaceStore, run_store: RunStore, applied: AppliedStore,
+) -> list[ThemeState]:
     """Every theme, the ones with work first: drafts someone started and approved themes, then by name."""
-    records, boxes, runs = builder.all(), box_counts(), run_store.list_runs("theme")
+    records, boxes, runs, lists = builder.all(), box_counts(), run_store.list_runs("theme"), applied.all()
     states = []
     for taxonomy in shown_versions(taxonomies):
         key = builder_key(taxonomy.taxonomy_id, taxonomy.version)
         mine = runs_of(runs, taxonomy.taxonomy_id, taxonomy.version)
-        workspace = workspaces.get(key)
+        workspace, applied_list = workspaces.get(key), lists.get(key)
         states.append(theme_state(
             taxonomy, records.get(key) or BuilderRecord(), boxes.get((taxonomy.taxonomy_id, taxonomy.version), (0, 0)),
-            mine[0] if mine else None, ratings_now(run_store, mine, workspace), workspace))
+            mine[0] if mine else None,
+            ratings_now(run_store, mine, workspace, applied_list.left_out() if applied_list else ()), workspace))
     return sorted(states, key=lambda s: (s.status != "approved" and not s.boxes, s.name.casefold(), s.version))
