@@ -205,7 +205,7 @@ def test_a_very_small_business_counts_when_a_new_run_reads_its_revenue(standins)
 
 
 def test_the_golden_set_reads_stored_passages_and_counts_what_went_wrong(standins):  # AC-31, with a stand-in model
-    from arp.golden_set.company_reading import ReadingCase, run_company_reading
+    from arp.domains.rd_lab.theme_builder.reading_golden import ReadingCase, run_company_reading
 
     case = ReadingCase.model_validate({"company": "X Co", "theme": THEME.model_dump(mode="json"), "level": "High",
                                        "passages": [{"passage_id": "p1", "text": TEXT, "page": 1}]})

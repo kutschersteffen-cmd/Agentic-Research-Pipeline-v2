@@ -288,7 +288,7 @@ def golden_set_company_reading(
     cases: Path = typer.Option(..., "--cases", exists=True, dir_okay=False, help="One JSON object per line: company, theme, passages (passage_id, text, page) and level."),
 ) -> None:
     """Reads the stored passages of each case with the real models and compares the level with the person's. By hand only; it costs money."""
-    from arp.golden_set.company_reading import load_cases, run_company_reading
+    from arp.domains.rd_lab.theme_builder.reading_golden import load_cases, run_company_reading
 
     settings = get_settings()
     llm, verifier = build_llm_client(settings), build_verifier_llm_client(settings)
