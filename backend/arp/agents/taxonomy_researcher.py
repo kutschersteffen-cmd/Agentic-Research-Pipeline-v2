@@ -18,6 +18,9 @@ from arp.schemas.taxonomy_researcher import TaxonomyResearcherScheduleConfig, Ta
 from arp.schemas.thematic import ThemeDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
 
+MIN_AUTHORITY_SCORE = 0.6  # minimum LLM-assessed authority_score for a discovered source to feed a proposal
+MAX_SOURCES = 3  # top-N ranked authority-source candidates used per taxonomy scanned
+
 logger = logging.getLogger(__name__)
 
 
@@ -51,8 +54,8 @@ async def research_taxonomy(
 
     ranked, _usage = await rank_authority_sources(taxonomy.name, candidates, llm)
     top_urls = [
-        c.url for c in ranked[: settings.taxonomy_researcher_max_sources]
-        if (c.authority_score or 0.0) >= settings.taxonomy_researcher_min_authority_score
+        c.url for c in ranked[:MAX_SOURCES]
+        if (c.authority_score or 0.0) >= MIN_AUTHORITY_SCORE
     ]
     if not top_urls:
         return TaxonomyResearchFinding(
@@ -202,7 +205,6 @@ class TaxonomyResearcherScheduler(IntervalScheduler):
     def _default_config(self) -> TaxonomyResearcherScheduleConfig:
         return TaxonomyResearcherScheduleConfig(
             enabled=self.settings.taxonomy_researcher_schedule_enabled,
-            interval_hours=self.settings.taxonomy_researcher_schedule_interval_hours,
         )
 
     async def _run(self, config: TaxonomyResearcherScheduleConfig) -> None:

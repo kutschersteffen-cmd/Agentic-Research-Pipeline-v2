@@ -166,7 +166,6 @@ class Settings(BaseSettings):
         default=None, description="Written by `arp golden-set calibrate`; defaults to scorecards_dir/confidence_calibration.json."
     )
     portfolios_dir: Path = Field(default=REPO_ROOT / "portfolios")
-    qa_audit_path: Path | None = Field(default=None, description="Q&A audit log; defaults to portfolios_dir/qa_audit.jsonl.")
     documents_dir: Path = Field(default=REPO_ROOT / "data" / "documents")
     xbrl_dir: Path = Field(default=REPO_ROOT / "data" / "xbrl")
     vds_customer_id: int | None = Field(
@@ -218,7 +217,6 @@ class Settings(BaseSettings):
     app_url: str | None = Field(default=None, description="Where people open ARP; the reminders link to it.")
     publishing_schedule_enabled: bool = Field(default=False)  # daily re-ground sample
     publish_state_dir: Path = REPO_ROOT / "data" / "publish"
-    reground_sample_size: int = Field(default=20, ge=0)
     max_upload_bytes: int = Field(default=100_000_000, description="Largest manual document upload accepted, in bytes.")
     max_download_bytes: int = Field(default=200_000_000, description="Largest single document a crawl or discovery download keeps, in bytes.")
     max_request_bytes: int = Field(default=250_000_000, description="Largest multipart/form-data request accepted, in bytes (whole body).")
@@ -236,7 +234,6 @@ class Settings(BaseSettings):
     argus_bench_documents_dir: Path | None = Field(default=None, description="Where a profile test finds the case documents; default: documents/ beside the cases file.")
     argus_bench_labels: Path | None = Field(default=None, description="RecordGoldenCase JSON (`golden-set export-labels`): adds extraction accuracy and cost to a profile test.")
     discovery_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".discovery_state")
-    vote_monitoring_window_days: int = Field(default=365, description="Days a vote stays in the monitoring window.")
     stewardship_streams_dir: Path = Field(default=REPO_ROOT / "stewardship_streams", description="Stewardship process page: one JSON file per client stream (envisioned policy, review decisions, built policy).")
     reports_dir: Path = Field(default=REPO_ROOT / "reports", description="Presentation/Reporting Tool: one directory per generated report (manifest, request, plan, rendered output file).")
     report_templates_dir: Path = Field(default=REPO_ROOT / "report_templates", description="Presentation/Reporting Tool: ingested .pptx template style profiles + the original template file each is cloned from.")
@@ -342,7 +339,6 @@ class Settings(BaseSettings):
         "citations still use the chunk text (arp/retrieval/index_text.py).",
     )
     tree_summary_model: str = Field(default="gemini-4-hydrogen", description="Fast Gemini model for the document tree's summaries.")
-    tree_leaf_chars: int = Field(default=6000, description="Characters of a leaf's text sent for its summary.")
     rerank_enabled: bool = Field(
         default=False,
         description="Reorders the top rerank_candidates retrieved chunks per extraction field with a local "
@@ -429,9 +425,6 @@ class Settings(BaseSettings):
         "help answer a field before extraction. Turn on only after `arp golden-set run --gate on` passes.",
     )
     evidence_gate_model: str = Field(default="gemini-4-hydrogen", description="Fast Gemini model the evidence gate asks.")
-    evidence_gate_min_keep: int = Field(default=3, ge=0, description="Top-ranked passages the gate always keeps.")
-    evidence_gate_breaker: int = Field(default=3, ge=1, description="Gate failures in a row that switch it off for the run.")
-    evidence_gate_timeout_s: float = Field(default=20.0, gt=0, description="Seconds before a gate call counts as failed.")
     extraction_group_size: int = Field(
         default=0, ge=0,
         description="Opt-in: extract this many non-high-risk fields per model call, over their merged evidence (at most "
@@ -479,10 +472,6 @@ class Settings(BaseSettings):
         description="Sent as X-Sandbox-Secret on every call to sandbox_url; the sandbox requires it when it has the same "
         "ARP_SANDBOX_SHARED_SECRET. Required when auth_mode is 'local'.",
     )
-    known_answer_rate: float = Field(
-        default=0.05, ge=0.0, le=1.0,
-        description="Known-answer items seeded per open review item when `golden-set seed-known-answers` gets no --count.",
-    )
 
     # Engagement & voting stewardship module
     # SEC EDGAR requires a descriptive User-Agent identifying the requester.
@@ -498,7 +487,6 @@ class Settings(BaseSettings):
         "revenue/CapEx catalogue cascade (which needs a user-supplied file). Segment-level figures and CapEx/R&D "
         "descriptions still always go through the LLM pipeline -- XBRL tagging isn't standardized enough for those.",
     )
-    xbrl_facts_ttl_hours: float = Field(default=24.0 * 7, description="companyfacts cache TTL -- lower churn than the filings-list cache.")
     esef_enabled: bool = Field(
         default=True,
         description="Fetch the latest ESEF (European iXBRL) annual report of each company with an LEI from esef_index_url. "
@@ -513,9 +501,6 @@ class Settings(BaseSettings):
 
     # Indirect (input-output) exposure tier. Off unless value_chain_dir is set
     # (or a run asks for the bundled sample); see docs/METHODOLOGY.md.
-    indirect_exposure_review_threshold: float = Field(
-        default=0.3, description="Structural exposure share above which a no-direct-evidence company is flagged."
-    )
     value_chain_dir: Path | None = Field(
         default=None, description="Directory written by arp io build-full; unset disables FLOWS_TO and the indirect-exposure tier."
     )
@@ -536,13 +521,10 @@ class Settings(BaseSettings):
     # Revenue/CapEx exposure resolution (catalogue -> extraction -> qualitative
     # debate cascade). Thresholds mirror MSCI's published revenue-share bands.
     revenue_exposure_pure_play_threshold: float = Field(default=0.5)
-    revenue_exposure_significant_threshold: float = Field(default=0.2)
     revenue_exposure_minor_threshold: float = Field(default=0.05)
     theme_revenue_share_enabled: bool = Field(default=False, description="Theme runs read XBRL segment revenue as reported/modelled shares.")
     revenue_share_modelled_low_factor: float = Field(default=0.3)
     revenue_share_modelled_high_factor: float = Field(default=0.5)
-    sector_activity_min_pct: float = Field(
-        default=10, description="A NACE class counts as an activity of a company (`CompanyRef.activity_codes`) from this share of its published group revenue.")
 
 
     # Theme exposure layers (arp/research/exposure_layers.py): S = w1*L1 + w2*L2 + w3*L3.
@@ -576,8 +558,6 @@ class Settings(BaseSettings):
     # Web discovery
     discovery_user_agent: str = Field(default="ARP-DiscoveryBot/0.1 (+research use; respects robots.txt)")
     discovery_webhook_url: str | None = Field(default=None)
-    discovery_max_crawl_depth: int = Field(default=2)
-    discovery_max_pages_per_company: int = Field(default=40)
     discovery_request_delay_seconds: float = Field(default=1.0)
     discovery_schedule_enabled: bool = Field(default=False)
     discovery_schedule_interval_hours: float = Field(default=24.0)
@@ -595,9 +575,6 @@ class Settings(BaseSettings):
     # extra (pip install -e ".[emerging_themes]").
     emerging_themes_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".emerging_themes_state")
     emerging_themes_schedule_enabled: bool = Field(default=False)
-    emerging_themes_schedule_interval_hours: float = Field(
-        default=168.0, description="Weekly by default -- matches the lineage-tracking window the Detect layer links periods across."
-    )
     emerging_themes_schedule_universe_path: Path | None = Field(default=None)
     emerging_themes_lookback_days: int = Field(default=14, description="How far back each Ingest pass looks for new mentions.")
     emerging_themes_full_scan_max_items: int = Field(
@@ -618,11 +595,7 @@ class Settings(BaseSettings):
         "corporate action (capex/hiring/orders/capacity/partnership), not just a mention, before it can become a "
         "candidate -- the 'talk vs. walk' gate.",
     )
-    emerging_themes_cluster_stability_reruns: int = Field(
-        default=3, description="Reseeded UMAP/HDBSCAN reruns for the pre-LLM cluster-stability gate; a cluster must survive most of them."
-    )
     emerging_themes_min_cluster_size: int = Field(default=3, description="HDBSCAN min_cluster_size.")
-    emerging_themes_gdelt_max_records: int = Field(default=75, description="Per-query cap on GDELT DOC 2.0 API results.")
     theme_tracking_max_role_calls: int = Field(
         default=100, ge=0,
         description="Company role calls per tracked week (a live run tracks two weeks); the most mentioned theme-company pairs first, 0 means none.",
@@ -656,27 +629,9 @@ class Settings(BaseSettings):
     # for a human to act on.
     taxonomy_researcher_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".taxonomy_researcher_state")
     taxonomy_researcher_schedule_enabled: bool = Field(default=False)
-    taxonomy_researcher_schedule_interval_hours: float = Field(default=168.0, description="Weekly by default -- taxonomies don't need daily rescanning.")
-    taxonomy_researcher_min_authority_score: float = Field(
-        default=0.6, description="Minimum LLM-assessed authority_score for a discovered source to feed a proposal."
-    )
-    taxonomy_researcher_max_sources: int = Field(
-        default=3, description="Top-N ranked authority-source candidates used per taxonomy scanned."
-    )
 
     calibration_agent_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".calibration_state")
     calibration_agent_schedule_enabled: bool = Field(default=False)
-    calibration_agent_schedule_interval_hours: float = Field(default=24.0)
-
-    # Agentic company identity resolution (arp/discovery/identity_*.py) --
-    # a separate enrichment run, not part of the discovery crawl above.
-    identity_resolution_confidence_threshold: float = Field(
-        default=0.7,
-        description="Stricter than the general confidence_review_threshold: a wrong identity match is coherently "
-        "wrong (well-cited documents about the wrong company) with no downstream mechanical check, unlike a "
-        "citation grounding.py can catch.",
-    )
-    identity_resolution_max_search_results: int = Field(default=5)
 
     # Portfolio risk & exposure monitoring
 
@@ -687,10 +642,6 @@ class Settings(BaseSettings):
     # auto-resolves anything.
     portfolio_monitoring_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".portfolio_monitoring_state")
     portfolio_monitoring_schedule_enabled: bool = Field(default=False)
-    portfolio_monitoring_schedule_interval_hours: float = Field(default=6.0)
-    portfolio_monitoring_news_min_severity: str = Field(
-        default="medium", description="Minimum NewsRiskFlag.severity that opens a news_controversy alert."
-    )
 
     # Transition Barrier Assessment (arp/transition_barrier/). The 105-cell
     # matrix itself is bundled static data and always readable; only the

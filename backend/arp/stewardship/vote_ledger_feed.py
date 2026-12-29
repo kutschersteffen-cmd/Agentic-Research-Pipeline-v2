@@ -14,6 +14,8 @@ from arp.db.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeeting
 from arp.db.session import transaction
 from arp.stewardship.npx_load import SOURCE as FILING_SOURCE
 
+VOTE_WINDOW_DAYS = 365  # days a vote stays in the monitoring window
+
 DEMO_SOURCES = ("mock_voice_seed", FILING_SOURCE, "cockpit_demo")
 HOUSE_SOURCE = "vds"  # the votes of our own funds (loaded by arp.domains.stewardiq.vds_load)
 
@@ -22,7 +24,7 @@ def ledger_rows_for_settings(settings, house_issuers: list[dict] | None = None, 
     """`ledger_rows` using the DSN and vote monitoring window from `settings`."""
     from arp.db.session import require_dsn
 
-    return ledger_rows(require_dsn(settings), settings.vote_monitoring_window_days, house_issuers, held_isins)
+    return ledger_rows(require_dsn(settings), VOTE_WINDOW_DAYS, house_issuers, held_isins)
 
 
 def ledger_rows(dsn: str, window_days: int, house_issuers: list[dict] | None = None, held_isins: dict | None = None) -> list[dict]:

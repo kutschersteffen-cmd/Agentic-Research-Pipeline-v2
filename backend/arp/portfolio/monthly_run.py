@@ -75,7 +75,7 @@ def run_month(
     # ESG for month M usually arrives after M ends: date observation lookups to the latest OK ESG load, not the month end
     obs_as_of = max(month_end(month), latest_load(store, "esg", esg_provider, month).at[:10])
     raised = evaluate_threshold_rules(store, as_of=month_end(month))
-    raised += evaluate_news_triggers(store, min_severity=settings.portfolio_monitoring_news_min_severity)
+    raised += evaluate_news_triggers(store)
     live = [a for a in list_alerts(store) if a.status in LIVE]
     held: dict[str, str] = {}
     sample = from_portfolio(store, as_of=obs_as_of, held_isins_out=held)

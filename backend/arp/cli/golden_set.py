@@ -35,6 +35,9 @@ from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.golden_set import FactCase, FactReport, TaggedReport
 from arp.schemas.review import ReviewDecision
 
+# Known-answer items seeded per open review item when `golden-set seed-known-answers` gets no --count.
+KNOWN_ANSWER_RATE = 0.05
+
 golden_set_app = typer.Typer(help="Golden-set regression testing for the extraction pipeline -- run before every prompt/model change reaches a real batch.")
 
 exposure_app = typer.Typer(help="Exposure golden sets (activity / risk labels) under tests/golden/exposure/<set_id>/.")
@@ -333,7 +336,7 @@ def golden_set_run_roles(
 @golden_set_app.command("seed-known-answers")
 def golden_set_seed_known_answers(
     count: int = typer.Option(
-        None, "--count", min=1, help="Items to seed. Defaults to known_answer_rate times the open review items (at least 1)."
+        None, "--count", min=1, help="Items to seed. Defaults to KNOWN_ANSWER_RATE times the open review items (at least 1)."
     ),
     seed: int = typer.Option(None, "--seed", help="Random seed, for a repeatable choice of cases."),
 ) -> None:
@@ -344,7 +347,7 @@ def golden_set_seed_known_answers(
     run_store = _run_store()
     if count is None:
         system = Principal(user_id="system", name="system", role="approver")
-        count = max(1, round(settings.known_answer_rate * len(list_open_items(run_store, system))))
+        count = max(1, round(KNOWN_ANSWER_RATE * len(list_open_items(run_store, system))))
     run_id = seed_known_answers(run_store, settings, count=count, seed=seed)
     typer.echo(f"Seeded {count} known-answer item(s) in trial run {run_id}.")
 

@@ -36,6 +36,8 @@ from arp.schemas.thematic import (
     MatchVerdict,
 )
 
+INDIRECT_EXPOSURE_REVIEW_THRESHOLD = 0.3  # structural exposure share above which a no-direct-evidence company is flagged
+
 logger = logging.getLogger(__name__)
 
 
@@ -283,7 +285,7 @@ def _structural_flag(state: MatchState) -> bool:
     return bool(
         indirect
         and max(indirect.upstream_exposure, indirect.downstream_exposure)
-        >= state["settings"].indirect_exposure_review_threshold
+        >= INDIRECT_EXPOSURE_REVIEW_THRESHOLD
     )
 
 

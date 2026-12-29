@@ -82,8 +82,6 @@ async def _discover_for_company(
     if homepage:
         crawl_config = CrawlConfig(
             user_agent=settings.discovery_user_agent,
-            max_depth=settings.discovery_max_crawl_depth,
-            max_pages=settings.discovery_max_pages_per_company,
             request_delay_seconds=settings.discovery_request_delay_seconds,
             expected_year=expected_year,
         )

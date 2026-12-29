@@ -23,6 +23,8 @@ from arp.schemas.revenue_exposure import (
 from arp.schemas.thematic import ActivityDefinition, ExposureEstimate
 from arp.storage.xbrl_store import XbrlStore
 
+SIGNIFICANT_SHARE = 0.2
+
 
 def is_sector_relevant(company_sectors: set[str], core_sectors: list[str]) -> bool:
     """Whether an activity is plausible for a company: their EXIOBASE
@@ -39,7 +41,7 @@ def is_sector_relevant(company_sectors: set[str], core_sectors: list[str]) -> bo
 def band_exposure(revenue_pct: float, settings: Settings) -> ExposureEstimate:
     if revenue_pct >= settings.revenue_exposure_pure_play_threshold:
         return ExposureEstimate.PURE_PLAY
-    if revenue_pct >= settings.revenue_exposure_significant_threshold:
+    if revenue_pct >= SIGNIFICANT_SHARE:
         return ExposureEstimate.SIGNIFICANT
     return ExposureEstimate.MINOR if revenue_pct > 0 else ExposureEstimate.NONE  # a very small business still counts, if the report proves it
 
