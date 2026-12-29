@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Literal, Required, TypedDict
+from typing import Literal, Required
 
 from pydantic import BaseModel, Field
+from typing_extensions import TypedDict  # pydantic takes the one of `typing` only from Python 3.12 on
 
 from arp.schemas.common import now_iso
 
