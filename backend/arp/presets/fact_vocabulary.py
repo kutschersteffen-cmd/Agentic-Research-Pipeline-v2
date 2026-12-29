@@ -15,6 +15,7 @@ CEMENT_SCHEMA_ID = "sch_facts_cement"
 PAY_SCHEMA_ID = "sch_facts_pay"
 GREEN_BONDS_SCHEMA_ID = "sch_facts_green_bonds"
 ESG_GENERAL_SCHEMA_ID = "sch_facts_esg_general"
+ESG_SECTOR_SCHEMA_ID = "sch_facts_esg_sector"
 
 _DATA = Path(__file__).parent / "data"
 
@@ -33,6 +34,10 @@ def build_green_bond_facts_schema() -> DataPointSchema:
 
 def build_esg_general_facts_schema() -> DataPointSchema:
     return _schema("facts_esg_general.json")
+
+
+def build_esg_sector_facts_schema() -> DataPointSchema:
+    return _schema("facts_esg_sector.json")
 
 
 def _schema(file_name: str) -> DataPointSchema:

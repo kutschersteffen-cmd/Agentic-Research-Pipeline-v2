@@ -49,11 +49,11 @@ def test_the_preset_is_served_with_its_object_types_fields_and_rules(tmp_path): 
     assert {r["kind"] for r in rules} == {"formula"}
 
 
-def test_the_preset_list_keeps_the_earlier_presets_and_ends_with_the_new_one():  # AC-19
+def test_the_preset_list_keeps_the_earlier_presets_and_adds_the_new_one():  # AC-19
     out = CliRunner().invoke(extract_app, ["presets", "list"]).output.splitlines()
     ids = [line.split("\t")[0] for line in out]
     assert ids == list(PRESETS) and ids[ids.index("sch_facts_green_bonds") + 1] == "sch_facts_esg_general"
-    assert out[-1] == "sch_facts_esg_general\tESG general facts\t238 fields"
+    assert "sch_facts_esg_general\tESG general facts\t238 fields" in out
 
 
 def test_a_company_in_cement_is_asked_everything():  # AC-21
