@@ -1,6 +1,6 @@
 # Theme Lab: revenue share, risks, opportunities and management per company
 
-Status: draft, waits for the owner's approval
+Status: Approved 2026-12-29 (owner tapped "Freigeben und bauen" on the card showing this spec at 63b036fd)
 Slug: `theme-company-reading`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency.
 Size: `M`, two slices, one PR each: 1 backend, 2 screens and export. Each PR says `Spec: theme-company-reading`;
