@@ -129,7 +129,7 @@ def test_a_collection_has_a_block_for_each_segment_other_amount_and_the_profile(
     assert (evidence.blocks[0].source.doc_id, evidence.blocks[0].source.doc_year) == ("ar", 2025)
     assert evidence.blocks[3].source.model_dump() == {"doc_id": "ar", "doc_year": 2025, "page": 3}
     assert [b.amount and b.amount.value for b in evidence.blocks] == [880, 120, 40, None]
-    assert evidence.group_revenue.value == 1000 and len(evidence.fits) == 4 * 15 and set(evidence.activity_hashes) == {f.activity for f in evidence.fits}
+    assert evidence.group_revenue.value == 1000 and len(evidence.fits) == 4 * 22 and set(evidence.activity_hashes) == {f.activity for f in evidence.fits}
     assert {f.entailment for f in evidence.fits} == {0.1}
 
 
@@ -321,7 +321,7 @@ def test_published_revenue_makes_items(world):  # AC-14, AC-15, AC-69
     evidence = world.collect()
     assert sorted((i.activity, i.effect, i.share_high_pct, i.doc_year) for i in evidence.items) == [
         ("carbon_intensive_power", "for", 10, 2025), ("gas", "open", 10, 2025), ("oil", "open", 10, 2025),
-        ("thermal_coal", "open", 10, 2025), ("tobacco", "against", 0, 2025)]
+        ("thermal_coal", "open", 10, 2025), ("tobacco", "against", 0, 2025), ("tobacco_trade", "against", 0, 2025)]
 
 
 def test_a_new_collection_keeps_a_rejection(world):

@@ -61,11 +61,11 @@ def _share(amount: Amount | None, group: Amount | None) -> float | None:
 
 
 def _published_effect(revenue: PublishedRevenue, meaning: Meaning) -> Effect:
-    """Only a high value of 0 of an id as wide as the activity denies it."""
+    """Only a high value of 0 of an id that holds the whole activity denies it."""
     top = revenue.high or revenue.low
     if top and top.value:
-        return "open" if meaning == "covers" else "for"
-    return "against" if revenue.high and meaning == "proves" else "neutral"
+        return "for" if meaning in ("proves", "proves_part") else "open"
+    return "against" if revenue.high and meaning in ("proves", "includes") else "neutral"
 
 
 def published_items(revenue: list[PublishedRevenue], activities: list[Activity], group: Amount | None, year: int) -> list[Item]:

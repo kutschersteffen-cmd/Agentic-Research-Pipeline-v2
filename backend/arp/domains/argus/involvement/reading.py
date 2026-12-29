@@ -13,7 +13,7 @@ from arp.grounding import is_grounded
 from arp.platform.llm.base import LLMClient
 from arp.schemas.common import DocumentChunk
 
-_FIT_TOKENS = 16384  # up to some ten blocks times fifteen activities
+_FIT_TOKENS = 32768  # up to some fifteen blocks times twenty-two activities
 
 
 def grounded(quote: str | None, text: str) -> bool:
@@ -84,6 +84,7 @@ an activity, by their ids, with one of:
 Rules:
 - Use only the text of the block and the definition of the activity, not what you know about the company.
 - Own use and minority stakes are not sales. Silence is never a denial.
+- Making a product and trading products somebody else made are separate activities: judge each by its own definition.
 - `quote` is an EXACT, VERBATIM substring of the block's text."""
 
 _STRENGTH: tuple[Answer, ...] = ("stated", "denied", "possible", "unlikely")
@@ -139,6 +140,7 @@ You sort passages from a company's documents by what they say about ONE business
 - denied: the passage says the company does not do the activity.
 - mention: anything else, such as a market report, a law, a supplier, a customer, a minority stake or another meaning of the word.
 Rules:
+- Making a product and trading products somebody else made are separate activities. A passage about the other one is a mention.
 - Judge only what the passage says. Leave a passage out when it does not let you decide.
 - `quote` is the EXACT, VERBATIM substring of the passage that shows it."""
 

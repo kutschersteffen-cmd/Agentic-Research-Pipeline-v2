@@ -14,8 +14,9 @@ _FILE = Path(__file__).parent / "data" / "standard_rules.json"
 
 
 # What a published amount says about the activity: an id as wide as the definition `proves` it, also with a 0; for a narrower one
-# (`proves_part`) a 0 says nothing; one that `covers` other activities too settles neither.
-Meaning = Literal["proves", "proves_part", "covers"]
+# (`proves_part`) a 0 says nothing; one that `includes` the whole activity among others only denies it, with a 0; one that `covers`
+# just a part of it among others settles nothing.
+Meaning = Literal["proves", "proves_part", "includes", "covers"]
 
 
 class Activity(BaseModel):

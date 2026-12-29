@@ -11,7 +11,7 @@
   "activities": [
     {
       "id": "controversial_weapons",
-      "name": "controversial weapons",
+      "name": "Controversial weapons",
       "definition": "Making or selling cluster munitions, anti-personnel mines, chemical or biological weapons, depleted uranium ammunition or white phosphorus weapons, or parts made only for them. Nuclear weapons are a separate activity.",
       "search_words": [
         "controversial weapons",
@@ -51,7 +51,7 @@
     },
     {
       "id": "nuclear_weapons",
-      "name": "nuclear weapons",
+      "name": "Nuclear weapons",
       "definition": "Making, maintaining or selling nuclear warheads, missiles or other carriers made for them, or parts and services meant only for nuclear weapons.",
       "search_words": [
         "nuclear weapon",
@@ -81,7 +81,7 @@
     },
     {
       "id": "other_defence",
-      "name": "other defence",
+      "name": "Other defence",
       "definition": "Making or selling conventional weapons, ammunition, armed or armoured military vehicles, ships and aircraft, or electronics and services made for combat use. Unarmed vehicles sold to armed forces are vehicles, not weapons, and do not count.",
       "search_words": [
         "conventional weapons",
@@ -142,8 +142,8 @@
     },
     {
       "id": "civilian_firearms",
-      "name": "civilian firearms",
-      "definition": "Making or selling firearms or their ammunition to private persons, for hunting, sport or self-defence.",
+      "name": "Civilian firearms production",
+      "definition": "Making firearms or their ammunition for private persons, for hunting, sport or self-defence, selling one's own such products, or earning royalties from them. Reselling products somebody else made is a separate activity and does not count.",
       "search_words": [
         "firearm",
         "firearms",
@@ -162,7 +162,44 @@
         "shotgun",
         "handgun",
         "pistol",
-        "guns"
+        "guns",
+        "firearms manufacturer",
+        "gunmaker"
+      ],
+      "related_nace": [
+        "25.40",
+        "32.30"
+      ],
+      "published_ids": {}
+    },
+    {
+      "id": "civilian_firearms_trade",
+      "name": "Civilian firearms trade",
+      "definition": "Selling firearms or ammunition somebody else made to private persons, wholesale or retail. A maker that sells its own products does not count.",
+      "search_words": [
+        "firearm",
+        "firearms",
+        "handguns",
+        "rifles",
+        "shotguns",
+        "pistols",
+        "hunting weapons",
+        "sporting weapons",
+        "hunting ammunition",
+        "Schusswaffen",
+        "Jagdwaffen",
+        "Sportwaffen",
+        "Handfeuerwaffen",
+        "rifle",
+        "shotgun",
+        "handgun",
+        "pistol",
+        "guns",
+        "gun shop",
+        "gun shops",
+        "firearms dealer",
+        "firearms retailer",
+        "Waffenhandel"
       ],
       "related_nace": [
         "25.40",
@@ -172,14 +209,15 @@
         "47.11",
         "47.19",
         "47.64",
-        "47.78"
+        "47.78",
+        "47.91"
       ],
       "published_ids": {}
     },
     {
       "id": "tobacco",
-      "name": "tobacco",
-      "definition": "Growing tobacco, or making or selling tobacco products, including cigarettes, cigars, heated tobacco and nicotine products such as e-cigarettes.",
+      "name": "Tobacco production",
+      "definition": "Growing tobacco, making tobacco products (cigarettes, cigars, heated tobacco) or nicotine products such as e-cigarettes, selling one's own such products, or earning royalties from them. Reselling products somebody else made is a separate activity and does not count.",
       "search_words": [
         "tobacco",
         "tobacco products",
@@ -197,7 +235,45 @@
         "cigar",
         "e-cigarette",
         "snus",
-        "nicotine"
+        "nicotine",
+        "tobacco growing",
+        "tobacco manufacturing",
+        "cigarette brands",
+        "Tabakanbau"
+      ],
+      "related_nace": [
+        "01.15",
+        "12"
+      ],
+      "published_ids": {
+        "tobacco": "includes"
+      }
+    },
+    {
+      "id": "tobacco_trade",
+      "name": "Tobacco trade",
+      "definition": "Selling tobacco or nicotine products somebody else made, wholesale or retail, for example in supermarkets, kiosks or petrol stations. A maker that sells its own products does not count.",
+      "search_words": [
+        "tobacco",
+        "tobacco products",
+        "cigarette",
+        "cigarettes",
+        "cigars",
+        "e-cigarettes",
+        "vaping products",
+        "nicotine products",
+        "nicotine pouches",
+        "Tabak",
+        "Tabakwaren",
+        "Tabakprodukte",
+        "Zigaretten",
+        "cigar",
+        "e-cigarette",
+        "snus",
+        "nicotine",
+        "tobacco retail",
+        "tobacco wholesale",
+        "Tabakwarenhandel"
       ],
       "related_nace": [
         "01.15",
@@ -208,16 +284,17 @@
         "46.39",
         "47.11",
         "47.26",
-        "47.30"
+        "47.30",
+        "47.91"
       ],
       "published_ids": {
-        "tobacco": "proves"
+        "tobacco": "includes"
       }
     },
     {
       "id": "alcohol",
-      "name": "alcohol",
-      "definition": "Making or selling alcoholic drinks, including sales in shops, restaurants and hotels.",
+      "name": "Alcohol production",
+      "definition": "Brewing, distilling or making alcoholic drinks, selling one's own such drinks, or earning royalties from them. Reselling products somebody else made is a separate activity and does not count.",
       "search_words": [
         "alcohol",
         "alcoholic beverages",
@@ -240,7 +317,51 @@
         "beers",
         "wines",
         "Biere",
-        "Weine"
+        "Weine",
+        "winery",
+        "wineries",
+        "vineyard",
+        "vineyards",
+        "Destillerie",
+        "Weingut"
+      ],
+      "related_nace": [
+        "11"
+      ],
+      "published_ids": {}
+    },
+    {
+      "id": "alcohol_trade",
+      "name": "Alcohol trade",
+      "definition": "Selling alcoholic drinks somebody else made, wholesale or retail, also in shops, restaurants and hotels. A maker that sells its own drinks does not count.",
+      "search_words": [
+        "alcohol",
+        "alcoholic beverages",
+        "alcoholic drinks",
+        "beer",
+        "wine",
+        "spirits",
+        "brewery",
+        "breweries",
+        "distillery",
+        "distilleries",
+        "Alkohol",
+        "alkoholische Getränke",
+        "Bier",
+        "Wein",
+        "Spirituosen",
+        "Brauerei",
+        "alcoholic",
+        "liquor",
+        "beers",
+        "wines",
+        "Biere",
+        "Weine",
+        "liquor store",
+        "liquor stores",
+        "wine shop",
+        "wine shops",
+        "Getränkehandel"
       ],
       "related_nace": [
         "11",
@@ -250,6 +371,7 @@
         "47.11",
         "47.25",
         "47.30",
+        "47.91",
         "55",
         "56"
       ],
@@ -257,7 +379,7 @@
     },
     {
       "id": "gambling",
-      "name": "gambling",
+      "name": "Gambling",
       "definition": "Running casinos, betting, lotteries or online games for money, or making or selling machines and software for them.",
       "search_words": [
         "gambling",
@@ -294,7 +416,7 @@
     },
     {
       "id": "adult_entertainment",
-      "name": "adult entertainment",
+      "name": "Adult entertainment",
       "definition": "Making, publishing or selling pornographic content, or running venues or platforms for it.",
       "search_words": [
         "adult entertainment",
@@ -320,8 +442,8 @@
     },
     {
       "id": "thermal_coal",
-      "name": "thermal coal",
-      "definition": "Mining thermal coal (coal burned for power or heat, including lignite) or selling or trading it to third parties. Coking coal for steel does not count, nor does burning coal in own plants.",
+      "name": "Thermal coal production",
+      "definition": "Mining thermal coal (coal burned for power or heat, including lignite), transporting it, selling one's own such coal, or earning royalties from it. Coking coal for steel does not count, nor does burning coal in own plants. Reselling products somebody else made is a separate activity and does not count.",
       "search_words": [
         "thermal coal",
         "steam coal",
@@ -340,26 +462,65 @@
         "Kraftwerkskohle",
         "Kohlehandel",
         "Kohleabbau",
-        "coal"
+        "coal",
+        "coal royalties"
       ],
       "related_nace": [
         "05",
         "09.90",
         "19.20",
         "35.11",
-        "46.12",
-        "46.71",
         "52.24"
       ],
       "published_ids": {
-        "thermal_coal_mining": "proves_part",
+        "thermal_coal_mining": "proves",
         "coal_power": "covers"
       }
     },
     {
+      "id": "thermal_coal_trade",
+      "name": "Thermal coal trade",
+      "definition": "Buying thermal coal (coal burned for power or heat, including lignite) somebody else mined and selling it to third parties. Coking coal for steel does not count, nor does selling one's own coal or burning coal in own plants.",
+      "search_words": [
+        "thermal coal",
+        "steam coal",
+        "lignite",
+        "brown coal",
+        "hard coal",
+        "coal mining",
+        "coal mine",
+        "coal mines",
+        "coal trading",
+        "coal sales",
+        "sale of coal",
+        "Kohle",
+        "Braunkohle",
+        "Steinkohle",
+        "Kraftwerkskohle",
+        "Kohlehandel",
+        "Kohleabbau",
+        "coal",
+        "coal trade",
+        "trading coal",
+        "Kohlevertrieb"
+      ],
+      "related_nace": [
+        "05",
+        "09.90",
+        "19.20",
+        "35.11",
+        "35.14",
+        "46.12",
+        "46.71",
+        "47.78",
+        "52.24"
+      ],
+      "published_ids": {}
+    },
+    {
       "id": "oil",
-      "name": "oil",
-      "definition": "Producing, refining, transporting or selling crude oil or oil products to third parties, or earning royalties from oil production.",
+      "name": "Oil production",
+      "definition": "Producing, refining or transporting crude oil or oil products for third parties, selling one's own oil or oil products, or earning royalties from oil production. Reselling products somebody else made is a separate activity and does not count.",
       "search_words": [
         "crude oil",
         "oil production",
@@ -377,16 +538,15 @@
         "Rohöl",
         "Mineralöl",
         "Ölförderung",
-        "Raffinerie"
+        "Raffinerie",
+        "oil pipeline",
+        "oil pipelines"
       ],
       "related_nace": [
         "06.10",
         "09.10",
         "19.20",
         "20.14",
-        "46.12",
-        "46.71",
-        "47.30",
         "49.50",
         "50.20",
         "52.10"
@@ -396,9 +556,58 @@
       }
     },
     {
+      "id": "oil_trade",
+      "name": "Oil trade",
+      "definition": "Selling crude oil or oil products such as fuel or heating oil somebody else produced, wholesale or retail, for example at petrol stations. A producer or refiner that sells its own products does not count.",
+      "search_words": [
+        "crude oil",
+        "oil production",
+        "oil and gas",
+        "petroleum",
+        "oil royalties",
+        "oil fields",
+        "oil refining",
+        "refinery",
+        "refineries",
+        "oil products",
+        "petroleum products",
+        "fuel sales",
+        "Erdöl",
+        "Rohöl",
+        "Mineralöl",
+        "Ölförderung",
+        "Raffinerie",
+        "oil trading",
+        "petrol stations",
+        "filling stations",
+        "gas stations",
+        "service stations",
+        "heating oil",
+        "fuel retail",
+        "Tankstelle",
+        "Tankstellen",
+        "Heizöl",
+        "Ölhandel"
+      ],
+      "related_nace": [
+        "06.10",
+        "09.10",
+        "19.20",
+        "20.14",
+        "46.12",
+        "46.71",
+        "47.30",
+        "47.78",
+        "49.50",
+        "50.20",
+        "52.10"
+      ],
+      "published_ids": {}
+    },
+    {
       "id": "gas",
-      "name": "gas",
-      "definition": "Producing, transporting, trading or selling natural gas or liquefied natural gas to third parties, or earning royalties from gas production.",
+      "name": "Gas production",
+      "definition": "Producing, liquefying, storing or transporting natural gas for third parties, selling one's own gas, or earning royalties from gas production. Reselling products somebody else made is a separate activity and does not count.",
       "search_words": [
         "natural gas",
         "gas production",
@@ -415,15 +624,21 @@
         "Gasförderung",
         "Gashandel",
         "Gasversorgung",
-        "Gasvertrieb"
+        "Gasvertrieb",
+        "gas pipeline",
+        "gas pipelines",
+        "gas storage",
+        "gas network",
+        "gas networks",
+        "Gasnetz",
+        "Gasspeicher"
       ],
       "related_nace": [
         "06.20",
         "09.10",
         "19.20",
-        "35.2",
-        "46.12",
-        "46.71",
+        "35.21",
+        "35.22",
         "49.50",
         "50.20",
         "52.10"
@@ -433,8 +648,50 @@
       }
     },
     {
+      "id": "gas_trade",
+      "name": "Gas trade",
+      "definition": "Selling natural gas or liquefied natural gas somebody else produced, wholesale, on energy markets or to homes and businesses. A producer that sells its own gas does not count.",
+      "search_words": [
+        "natural gas",
+        "gas production",
+        "oil and gas",
+        "liquefied natural gas",
+        "LNG",
+        "gas royalties",
+        "gas fields",
+        "gas trading",
+        "gas sales",
+        "gas supply",
+        "gas distribution",
+        "Erdgas",
+        "Gasförderung",
+        "Gashandel",
+        "Gasversorgung",
+        "Gasvertrieb",
+        "gas customers",
+        "gas retail",
+        "sale of gas",
+        "Gaskunden"
+      ],
+      "related_nace": [
+        "06.20",
+        "09.10",
+        "19.20",
+        "35.14",
+        "35.21",
+        "35.22",
+        "35.23",
+        "46.12",
+        "46.71",
+        "49.50",
+        "50.20",
+        "52.10"
+      ],
+      "published_ids": {}
+    },
+    {
       "id": "unconventional_oil_gas",
-      "name": "unconventional oil and gas",
+      "name": "Unconventional oil and gas",
       "definition": "Producing oil or gas from oil sands, shale by hydraulic fracturing, the Arctic or ultra-deep water, or selling services made for it.",
       "search_words": [
         "unconventional oil",
@@ -465,7 +722,7 @@
     },
     {
       "id": "nuclear_power",
-      "name": "nuclear power",
+      "name": "Nuclear power",
       "definition": "Producing and selling electricity from nuclear power plants, or selling nuclear fuel, reactors or services made for nuclear power plants.",
       "search_words": [
         "nuclear power",
@@ -506,7 +763,7 @@
     },
     {
       "id": "carbon_intensive_power",
-      "name": "carbon-intensive power generation",
+      "name": "Carbon-intensive power generation",
       "definition": "Producing electricity from coal, lignite, oil or gas and selling it to third parties. Power used only in the company's own plants does not count.",
       "search_words": [
         "coal-fired",
@@ -545,8 +802,8 @@
     },
     {
       "id": "palm_oil",
-      "name": "palm oil",
-      "definition": "Growing oil palms, or making or selling palm oil or palm kernel oil as a product. Palm oil as an ingredient of other goods does not count.",
+      "name": "Palm oil production",
+      "definition": "Growing oil palms, making palm oil or palm kernel oil as a product, selling one's own such oil, or earning royalties from it. Palm oil as an ingredient of other goods does not count. Reselling products somebody else made is a separate activity and does not count.",
       "search_words": [
         "palm oil",
         "palm kernel oil",
@@ -565,12 +822,46 @@
         "01.26",
         "10.4",
         "20.14",
-        "20.41",
-        "46.33",
-        "46.21"
+        "20.41"
       ],
       "published_ids": {
-        "palm_oil": "proves"
+        "palm_oil": "includes"
+      }
+    },
+    {
+      "id": "palm_oil_trade",
+      "name": "Palm oil trade",
+      "definition": "Selling palm oil or palm kernel oil somebody else made as a product, wholesale or retail. Palm oil as an ingredient of other goods does not count, nor does a maker that sells its own oil.",
+      "search_words": [
+        "palm oil",
+        "palm kernel oil",
+        "oil palm",
+        "oil palms",
+        "palm oil plantation",
+        "palm oil plantations",
+        "palm oil mill",
+        "palm oil mills",
+        "oleochemicals",
+        "Palmöl",
+        "Palmkernöl",
+        "Ölpalmen",
+        "palm oil trading",
+        "palm oil trade",
+        "palm oil sales",
+        "Palmölhandel"
+      ],
+      "related_nace": [
+        "01.26",
+        "10.4",
+        "20.14",
+        "20.41",
+        "46.17",
+        "46.21",
+        "46.33",
+        "47.11"
+      ],
+      "published_ids": {
+        "palm_oil": "includes"
       }
     }
   ]
