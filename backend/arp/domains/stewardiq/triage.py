@@ -12,6 +12,7 @@ from typing import Literal
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from arp.core.auth import is_author
 from arp.domains.stewardiq.rbac import check_approval
 
 Status = Literal["pending", "ratified", "all"]
@@ -137,7 +138,7 @@ def ratify(session: Session, item_id: str, *, user_id: str, role: str, comment: 
     approver = check_approval(authors=authors, approver_id=user_id, approver_role=role, action=cat.action, approves_own=approves_own)
     if not row["pending"]:
         raise AlreadyRatified(item_id)
-    own = approver in {a.strip().lower() for a in authors}  # stored, so the row says when its author approved it
+    own = is_author(approver, authors)  # stored, so the row says when its author approved it
     params = {"raw_id": row["raw_id"], "who": user_id, "own": own}
     if cat.prefix == "voice":
         note = comment if comment.strip() else "Approved via Triage Inbox"

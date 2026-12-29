@@ -19,6 +19,7 @@ from sqlalchemy import select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from arp.core.auth import is_author
 from arp.core.nace import nace_revision_rows
 from arp.db.models import BackboneCode
 from arp.db.postgres_models import ThemeGraphNodeModel, ThemeNodeCodeModel
@@ -162,7 +163,7 @@ def review_code(taxonomy: Taxonomy, body: CodeReviewIn, reviewer: str, approves_
         row = session.get(ThemeNodeCodeModel, body.code_id, with_for_update=True)
         if row is None or (row.taxonomy_id, row.taxonomy_version) != (taxonomy.taxonomy_id, taxonomy.version):
             raise NotFound("unknown code link")
-        own = row.proposed_by == reviewer
+        own = is_author(reviewer, [row.proposed_by])
         if own and not approves_own:
             raise Conflict("a proposer cannot review their own code")
         _check_transition(row.status, body.decision)

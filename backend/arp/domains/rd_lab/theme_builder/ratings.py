@@ -14,6 +14,7 @@ from urllib.parse import quote
 
 from pydantic import BaseModel
 
+from arp.core.auth import is_author, needs_second_person
 from arp.db.runs import RunStore
 from arp.domains.rd_lab.governance import (
     ExportRow,
@@ -223,7 +224,7 @@ def _require_submission(workspace: ThemeWorkspace, submission: str | None) -> No
 
 def approve_ratings(workspaces: ThemeWorkspaceStore, snapshots, taxonomy: Taxonomy, user: str, submission: str, approves_own: bool = False) -> None:
     workspace = workspace_of(workspaces, taxonomy)
-    if workspace.submitted_by == user and not approves_own:
+    if needs_second_person(user, [workspace.submitted_by], approves_own):
         raise GovernanceError("You submitted these ratings. Another person has to approve them.", 403)
     _require_submission(workspace, submission)
     ratify_workspace(workspaces, snapshots, workspace.taxonomy_id, RatifyWorkspaceRequest(
@@ -234,10 +235,9 @@ def return_ratings(workspaces: ThemeWorkspaceStore, builder: BuilderStore, taxon
     """Back to draft: the submitter takes the ratings back (no `reason`), or the second person sends them back with a reason."""
     workspace = workspace_of(workspaces, taxonomy)
     _require_submission(workspace, submission if reason is not None else submission_of(workspace))
-    mine = workspace.submitted_by == user
-    if reason is None and not mine:
+    if reason is None and workspace.submitted_by != user:
         raise GovernanceError("Only the person who submitted the ratings can take them back.", 403)
-    if reason is not None and mine:
+    if reason is not None and is_author(user, [workspace.submitted_by]):
         raise GovernanceError("You submitted these ratings. Another person has to check them.", 403)
     return_to_draft(workspaces, workspace, actor=user)
     builder.change(taxonomy.taxonomy_id, taxonomy.version, lambda r: setattr(r, "ratings_reason", reason))

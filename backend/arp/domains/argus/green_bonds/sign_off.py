@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from arp.core.auth import needs_second_person
 from arp.db.green_bond_models import BondTerms, ImpactCalculation, ImpactDocument, ImpactPoolBond
 from arp.domains.argus.green_bonds.behind_report import parts, shown_one_by_one, sums_to_confirm
 from arp.domains.argus.green_bonds.bond_checks import BondCheck, ChecksOfBond, ChecksOfList, Link, checks, excluded
@@ -139,7 +140,7 @@ def release(session: Session, calculation_id: uuid.UUID, by: str, approves_own: 
         raise NotFound("ARP has no such calculation.")
     if row.released_by:
         raise Conflict(f"{row.released_by} has already released this result.")
-    if row.saved_by == by and not approves_own:
+    if needs_second_person(by, [row.saved_by], approves_own):
         raise Conflict("Somebody else has to release a result you saved yourself.")
     if missing := missing_for_release(session, row):
         raise Invalid(". ".join(missing) + ".")

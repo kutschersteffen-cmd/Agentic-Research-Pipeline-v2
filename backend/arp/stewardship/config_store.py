@@ -20,6 +20,7 @@ from pathlib import Path
 from sqlalchemy import func, insert, select, text
 from sqlalchemy.orm import Session
 
+from arp.core.auth import needs_second_person
 from arp.db.engine import get_engine
 from arp.db.postgres_models import StwPolicyActivationModel as Activation
 from arp.db.postgres_models import StwPolicyVersionModel as Version
@@ -214,7 +215,7 @@ class PolicyStore:
             created_by = s.scalar(select(Version.created_by).where(Version.policy_id == policy_id, Version.version == version))
             if version < 0 or (version > 0 and created_by is None):  # no such version: nothing goes in the log
                 raise KeyError(f"{policy_id} v{version}")
-            if version > 0 and not approves_own and created_by.strip().lower() == approved_by.strip().lower():
+            if version > 0 and needs_second_person(approved_by, [created_by], approves_own):
                 raise ValueError("Four-eyes rule: a version must be activated by someone other than the person who saved it")
             if version > 0 and policy_id == "voting_guidelines":
                 content = s.scalar(select(Version.content).where(Version.policy_id == policy_id, Version.version == version))
