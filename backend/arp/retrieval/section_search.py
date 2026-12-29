@@ -8,11 +8,11 @@ desk-retrieval-quality)."""
 from __future__ import annotations
 
 import math
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, Field
 from sqlalchemy import Numeric, Select, case, cast, func, literal, select
-from sqlalchemy.dialects.postgresql import REGCONFIG
+from sqlalchemy.dialects.postgresql import REGCONFIG, aggregate_order_by
 from sqlalchemy.orm import Session
 
 from arp.config import get_settings
@@ -82,6 +82,10 @@ def _tsquery(text: str):
     return func.to_tsquery(cast("simple", REGCONFIG), text)
 
 
+def _syntax_query(text: str):
+    return func.websearch_to_tsquery(cast("simple", REGCONFIG), text)
+
+
 def _rows(s: Session, where: list, query, limit: int, score=None):
     rank = func.round(cast(func.ts_rank_cd(Chunk.tsv, query), Numeric), 6)
     stmt = (select(Chunk, Section.heading, Section.heading_path, rank.label("rank"))
@@ -100,29 +104,66 @@ def _rarity_score(s: Session, where: list, clauses: list):
                 for c, n in zip(clauses, counts[1:], strict=True) if n), literal(0))
 
 
+def _current() -> list:
+    """The chunks a search may return: newest chunker, a document's current parser, no chat-only upload."""
+    return [Chunk.chunker_version == CHUNKER_VERSION, current_parser(Chunk), ~Chunk.company_id.startswith(CHAT_ONLY_PREFIX, autoescape=True)]
+
+
+def _scope(s: Session, req: SearchSectionsRequest, without_docs: Select | None) -> tuple[list | None, list[str]]:
+    """The conditions of the request without its words, and the company ids that name no company. No conditions when none of
+    the requested companies exists."""
+    where, unmapped = _current(), []
+    if req.company_ids:
+        resolved = {raw: _canonical(s, raw) for raw in req.company_ids}
+        unmapped = [raw for raw, cid in resolved.items() if cid is None]
+        company_filter = [cid for cid in resolved.values() if cid is not None]
+        if not company_filter:
+            return None, unmapped
+        where.append(Chunk.company_id.in_(company_filter))
+    if without_docs is not None:
+        where.append(Chunk.doc_id.not_in(without_docs))
+    if req.doc_types:
+        where.append(Chunk.doc_type.in_([str(t) for t in req.doc_types]))
+    return where, unmapped
+
+
+def count_sections(req: SearchSectionsRequest, without_docs: Select | None = None) -> int:
+    """How many chunks hold the request's words, whatever its `limit`: every word of a plain query, or the web-search syntax."""
+    check_company_ids(req.company_ids or [])
+    words = _plain_words(req.query)
+    query = _syntax_query(req.query) if words is None else _tsquery(" & ".join(_clause(w) for w in words))
+    with transaction(get_settings().postgres_dsn) as s:
+        where, _ = _scope(s, req, without_docs)
+        if where is None:
+            return 0
+        return s.scalar(select(func.count()).select_from(Chunk).join(Section, Section.section_id == Chunk.section_id)
+                        .where(*where, Chunk.tsv.op("@@")(query)))
+
+
+class IndexedDocument(NamedTuple):
+    parser_version: str  # the reading the search looks through
+    head: str
+
+
+def indexed_documents(company_id: str, *, head_chars: int = 3000) -> dict[str, IndexedDocument]:
+    """doc_id -> the reading and the text of its first `head_chars`, for each document of the company that `search_sections` looks through."""
+    head = func.string_agg(Chunk.text, aggregate_order_by(literal(" "), Chunk.char_start)).filter(Chunk.char_start < head_chars)
+    with transaction(get_settings().postgres_dsn) as s:
+        rows = s.execute(select(Chunk.doc_id, func.max(Chunk.parser_version), head)
+                         .where(*_current(), Chunk.company_id == company_id).group_by(Chunk.doc_id))
+        return {doc_id: IndexedDocument(version, text or "") for doc_id, version, text in rows}
+
+
 def search_sections(req: SearchSectionsRequest, *, without_docs: Select | None = None) -> SearchSectionsResponse:
     """`without_docs`: a select of the document ids to leave out (the Data Library's hidden documents)."""
     check_company_ids(req.company_ids or [])
     with transaction(get_settings().postgres_dsn) as s:
-        unmapped: list[str] = []
-        company_filter: list[str] | None = None
         words = _plain_words(req.query)
-        if req.company_ids:
-            resolved = {raw: _canonical(s, raw) for raw in req.company_ids}
-            unmapped = [raw for raw, cid in resolved.items() if cid is None]
-            company_filter = [cid for cid in resolved.values() if cid is not None]
-            if not company_filter:
-                return SearchSectionsResponse(hits=[], unmapped_ids=unmapped, match="syntax" if words is None else "all")
-        where = [Chunk.chunker_version == CHUNKER_VERSION, current_parser(Chunk),
-                 ~Chunk.company_id.startswith(CHAT_ONLY_PREFIX, autoescape=True)]
-        if without_docs is not None:
-            where.append(Chunk.doc_id.not_in(without_docs))
-        if company_filter is not None:
-            where.append(Chunk.company_id.in_(company_filter))
-        if req.doc_types:
-            where.append(Chunk.doc_type.in_([str(t) for t in req.doc_types]))
+        where, unmapped = _scope(s, req, without_docs)
+        if where is None:
+            return SearchSectionsResponse(hits=[], unmapped_ids=unmapped, match="syntax" if words is None else "all")
         if words is None:
-            match, rows = "syntax", _rows(s, where, func.websearch_to_tsquery(cast("simple", REGCONFIG), req.query), req.limit)
+            match, rows = "syntax", _rows(s, where, _syntax_query(req.query), req.limit)
         else:
             clauses = [_clause(w) for w in words]
             match, rows = "all", _rows(s, where, _tsquery(" & ".join(clauses)), req.limit)

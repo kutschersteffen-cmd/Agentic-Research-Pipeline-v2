@@ -74,6 +74,7 @@ from arp.api.routers import (
     holdings,
     identity,
     inbox,
+    involvement,
     mcp,
     outputs,
     plans,
@@ -214,6 +215,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=COMPRESS_LEV
 app.include_router(themes.router, dependencies=[Depends(authorize)])
 app.include_router(companies.router, dependencies=[Depends(authorize)])
 app.include_router(company_gaps.router, dependencies=[Depends(authorize)])
+app.include_router(involvement.router, dependencies=[Depends(authorize)])
 app.include_router(company_ledger.router, dependencies=[Depends(authorize)])
 app.include_router(sec_data.router, dependencies=[Depends(authorize)])
 app.include_router(extraction.router, dependencies=[Depends(authorize)])

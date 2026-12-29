@@ -12,6 +12,7 @@ from contextlib import suppress
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import PurePath
+from uuid import UUID
 
 from arp.agent import assignment, audit_chain, audit_trail, turn_run
 from arp.agent import router as agent_turns
@@ -32,6 +33,7 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
 from arp.domains.argus.green_bonds import report_search
+from arp.domains.argus.involvement import collect as involvement
 from arp.domains.argus.projects import analysis, calibration
 from arp.domains.data_hub import public as data_hub
 from arp.domains.data_hub.public import library_intake
@@ -588,6 +590,12 @@ async def company_risks(params: dict) -> None:
 
 def company_risks_gave_up(params: dict, error: str) -> None:
     company_risks_run.gave_up(require_dsn(restore_settings(params.get("settings") or {})), params["task"])
+
+
+async def involvement_collect(params: dict) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    tools = involvement.Tools(settings=settings, llm=build_llm_client(settings), store=content_store_for(settings))
+    await involvement.collect(UUID(params["company_id"]), tools)
 
 
 async def research_watch(params: dict) -> None:

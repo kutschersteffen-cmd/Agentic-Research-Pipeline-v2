@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from arp.config import get_settings
 from arp.db.runs import RunStore
 from arp.domains.argus.green_bonds import report_search
+from arp.domains.argus.involvement import collect as involvement
 from arp.domains.data_hub import public as data_hub
 from arp.domains.data_hub.public import library_intake
 from arp.domains.rd_lab.company_risks import run as company_risks_run
@@ -48,6 +49,7 @@ VOTE_FILINGS_TIMEOUT_S = 40 * 60
 VOTE_ANALYSIS_TIMEOUT_S = 15 * 60
 PROJECT_CALIBRATION_TIMEOUT_S = 15 * 60  # reads the decisions of a project's runs; at most one model call per object type
 REPORT_SEARCH_TIMEOUT_S = 60 * 60  # one question to the search engine for each issuer, with a pause between them
+INVOLVEMENT_TIMEOUT_S = 60 * 60  # two model calls and one per activity with passages
 TRACKER_CHECK_TIMEOUT_S = 15 * 60  # one reading of Outlook and Aladdin; the hourly check comes anyway
 DATA_STATE_TIMEOUT_S = 30 * 60  # writes a released data state in one transaction
 _registered = False
@@ -179,5 +181,6 @@ def register_job_kinds() -> None:
     register_kind(JobKind("vote_filings", job_handlers.vote_filings, timeout_s=VOTE_FILINGS_TIMEOUT_S, on_fail=job_handlers.vote_filings_gave_up))
     register_kind(JobKind("vote_analysis", job_handlers.vote_analysis, timeout_s=VOTE_ANALYSIS_TIMEOUT_S, on_fail=job_handlers.vote_analysis_gave_up))
     register_kind(JobKind(report_search.JOB, job_handlers.green_bond_report_search, timeout_s=REPORT_SEARCH_TIMEOUT_S))
+    register_kind(JobKind(involvement.JOB, job_handlers.involvement_collect, timeout_s=INVOLVEMENT_TIMEOUT_S))
     register_kind(JobKind("tracker_check", job_handlers.tracker_check, timeout_s=TRACKER_CHECK_TIMEOUT_S))
     _registered = True
