@@ -22,9 +22,11 @@ _PERIOD_END = re.compile(rf"(?:\bperiod |ESEF annual report \()({_DATE})")  # ho
 _Y = r"(?<!\d)(?P<year>20\d\d)(?:\s?/\s?(?P<second>(?:20)?\d\d))?(?!\d)"
 _YEAR = re.compile(_Y)
 _YEAR_ENDED = re.compile(r"\byear ended [^.;]{0,20}?20\d\d", re.I)
-_REPORT = r"(?:report|bericht|accounts|form 10-k)"
-_REPORT_ON = (re.compile(rf"{_REPORT}\s+(?:for\s+)?(?:(?:the\s+)?(?:fiscal|financial)\s+(?:year\s+)?)?{_Y}", re.I),  # "Annual Report 2024"
-              re.compile(rf"{_Y}\s+(?:\w+\s+){{0,2}}\w*{_REPORT}", re.I))  # "2024 Annual Report"
+# "Annual Report 2024" and "2024 Annual Report"; the kind is needed because "report" is a verb too ("Since 2012 we report ...")
+_KIND = r"(?:annual|integrated|sustainability|financial|non-financial|combined|management|group|interim|half-year|quarterly|esg|climate)"
+_REPORT = rf"(?:(?:{_KIND}\s+(?:and\s+)?)+(?:report|accounts)|\w+bericht|form 10-k)\b"
+_REPORT_ON = (re.compile(rf"{_REPORT}\s+(?:and\s+accounts\s+)?(?:for\s+)?(?:(?:the\s+)?(?:fiscal|financial)\s+(?:year\s+)?)?{_Y}", re.I),
+              re.compile(rf"{_Y}\s+{_REPORT}", re.I))
 
 
 @dataclass(frozen=True)

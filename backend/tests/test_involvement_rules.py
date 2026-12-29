@@ -52,15 +52,23 @@ def test_only_unlikely_is_changed_by_the_signals():
     assert judged(answer="denied", nace=["92.00"], entailment=1.0) == ("denied", None)
 
 
-def test_the_fifteen_activities_use_every_published_id():
-    assert len(BY_ID) == 15
+def test_the_activities_use_every_published_id():
     meaning = {(p, a.id): how for a in RULES.activities for p, how in a.published_ids.items()}
     assert {p for p, _ in meaning} == set(ACTIVITIES)
-    assert {k: v for k, v in meaning.items() if v == "covers"} == {
-        ("coal_power", "thermal_coal"): "covers", ("oil_gas_production", "oil"): "covers", ("oil_gas_production", "gas"): "covers"}
-    assert {p for (p, _), v in meaning.items() if v == "proves"} == {"tobacco", "gambling", "palm_oil", "controversial_weapons", "conventional_weapons"}
-    assert {p for (p, _), v in meaning.items() if v == "proves_part"} == {"thermal_coal_mining", "coal_power", "nuclear_power", "unconventional_oil_gas"}
+    assert {how: {k for k, v in meaning.items() if v == how} for how in meaning.values()} == {
+        "covers": {("coal_power", "thermal_coal"), ("oil_gas_production", "oil"), ("oil_gas_production", "gas")},
+        "includes": {(p, a) for p in ("tobacco", "palm_oil") for a in (p, f"{p}_trade")},
+        "proves": {("thermal_coal_mining", "thermal_coal"), ("gambling", "gambling"), ("controversial_weapons", "controversial_weapons"),
+                   ("conventional_weapons", "other_defence")},
+        "proves_part": {("coal_power", "carbon_intensive_power"), ("nuclear_power", "nuclear_power"), ("unconventional_oil_gas", "unconventional_oil_gas")}}
     assert all(a.definition and a.search_words and len(a.search_words) == len(set(a.search_words)) for a in RULES.activities)
+
+
+def test_seven_products_have_an_activity_for_making_and_one_for_trading():  # AC-80
+    trade = {i.removesuffix("_trade") for i in BY_ID if i.endswith("_trade")}
+    assert len(BY_ID) == len(RULES.activities) == 22
+    assert trade == {"tobacco", "alcohol", "civilian_firearms", "thermal_coal", "oil", "gas", "palm_oil"} <= set(BY_ID)
+    assert (BY_ID["tobacco"].name, BY_ID["tobacco_trade"].name) == ("Tobacco production", "Tobacco trade")
 
 
 # --- the model's answers --------------------------------------------------------------------------------------------
@@ -117,17 +125,25 @@ def test_oil_and_gas_revenue_proves_neither():  # AC-14
 
 
 def test_a_zero_amount_speaks_against_the_activity():  # AC-15
-    assert _published("tobacco", (0,), (0,)) == [("tobacco", "against", 0, 0)]
+    assert _published("tobacco", (0,), (0,)) == [("tobacco", "against", 0, 0), ("tobacco_trade", "against", 0, 0)]
+
+
+def test_tobacco_revenue_does_not_say_who_made_it():  # AC-78
+    assert _published("tobacco", (100,), (100,)) == [("tobacco", "open", 10, 10), ("tobacco_trade", "open", 10, 10)]
+
+
+def test_no_coal_mining_says_nothing_about_coal_trade():  # AC-79
+    assert _published("thermal_coal_mining", (0,), (0,)) == [("thermal_coal", "against", 0, 0)]
 
 
 def test_a_zero_of_an_id_that_is_not_as_wide_as_the_activity_says_nothing_about_it():
     assert _published("oil_gas_production", (0,), (0,)) == [("gas", "neutral", 0, 0), ("oil", "neutral", 0, 0)]
-    assert _published("thermal_coal_mining", (0,), (0,)) == [("thermal_coal", "neutral", 0, 0)]  # it may still trade coal
-    assert _published("thermal_coal_mining", (100,), (100,)) == [("thermal_coal", "for", 10, 10)]
+    assert _published("nuclear_power", (0,), (0,)) == [("nuclear_power", "neutral", 0, 0)]  # it may still sell fuel or reactors
+    assert _published("nuclear_power", (100,), (100,)) == [("nuclear_power", "for", 10, 10)]
 
 
 def test_a_low_of_zero_without_a_high_denies_nothing():
-    assert _published("tobacco", (0,), None) == [("tobacco", "neutral", 0, 0)]
+    assert _published("gambling", (0,), None) == [("gambling", "neutral", 0, 0)]
 
 
 def test_coal_power_proves_power_generation_and_leaves_thermal_coal_open():  # AC-69
@@ -135,8 +151,8 @@ def test_coal_power_proves_power_generation_and_leaves_thermal_coal_open():  # A
 
 
 def test_a_share_needs_the_same_unit_and_group_revenue():
-    assert _published("tobacco", (5,), None) == [("tobacco", "for", 0.5, 0.5)]
-    assert _published("tobacco", (5,), (5,), group=None) == [("tobacco", "for", None, None)]
+    assert _published("gambling", (5,), None) == [("gambling", "for", 0.5, 0.5)]
+    assert _published("gambling", (5,), (5,), group=None) == [("gambling", "for", None, None)]
 
 
 # --- the year of a document -----------------------------------------------------------------------------------------
@@ -150,7 +166,10 @@ def test_a_share_needs_the_same_unit_and_group_revenue():
     ("Acme 10-K (2026-02-14)", "Form 10-K for the fiscal year ended January 3, 2026", 2025),
     ("report.pdf", "Acme Annual\nReport 2024", 2024), ("report.pdf", "Acme 2024 Annual Report", 2024), ("report.pdf", "Geschäftsbericht 2023/24", 2024),
     ("Annual report 2024/2025", "", 2025), ("Climate strategy 2030", "", None), ("Report 2025, targets 2099", "", 2025),
-    ("Product page", "Since 2012 we sell lignite. © 2019", None), ("Page", "Our plan for 2030", None), ("Page", "Annual Report 2099", None),
+    ("Product page", "Since 2012 we sell lignite. © 2019", None), ("Page", "Our plan for 2030", None),
+    ("Page", "Since 2012 we report growing sales of lignite", None), ("Page", "We report 2019 sales of lignite", None),
+    ("report.pdf", "Annual Report and Accounts 2024", 2024), ("report.pdf", "Integrated Annual Report for the financial year 2024", 2024),
+    ("Page", "Annual Report 2099", None),
     ("Page", "Annual Report 2023, Annual Report 2024", None), ("report.pdf", "Acme", None)])
 def test_the_year_is_the_one_reported_on_never_the_filing_date(title, text, expected):
     assert document_year(title, text) == expected

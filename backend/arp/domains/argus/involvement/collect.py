@@ -146,7 +146,7 @@ async def _blocks(company_id: UUID, name: str, facts: Published, tools: Tools) -
 def _with_entailment(fits: list[Fit], blocks: list[Block], activities: list[Activity]) -> list[Fit]:
     """The fits with the local model's entailment score; left empty without the `models` extra."""
     texts = {b.id: b.text for b in blocks if b.text}
-    names = {a.id: a.name for a in activities}
+    names = {a.id: a.name.lower() for a in activities}
     try:
         scores, _ = local_models.classify(list(texts.values()), list(names.values()), _HYPOTHESIS)
     except ImportError:
