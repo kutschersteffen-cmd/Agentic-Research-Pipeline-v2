@@ -158,3 +158,31 @@
   .ibx-steps button { width: 44px; }
   .ibx-choice label { padding-block: 11px; }
 }
+
+/* Several parts approved at once: a tick before each line, the button to hold below the list. */
+.ibx-with-tick { display: flex; align-items: center; gap: 10px; }
+.ibx-tick { flex: none; margin: 0; }
+.ibx-tick:disabled { opacity: 0.35; }
+.ibx-collect { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; }
+.ibx-collect p { margin: 0; color: var(--arp-ink2); font-size: 14px; }
+.ibx-collect .ui-hold { min-width: 180px; margin: 0; }
+.ibx-collect .rv-error { flex-basis: 100%; color: var(--arp-red); }
+
+/* The list by time: a heading for each group */
+.inbox-table .ibx-when th { height: 34px; padding: 10px 8px 4px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink3); font-size: 13px; font-weight: 500; text-align: left; vertical-align: bottom; }
+.inbox-table tr.ibx-when, .inbox-table tr.ibx-when:hover { background: none; cursor: default; }
+/* The new value beside the old one */
+.ibx-change { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin: 0 0 12px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); }
+.ibx-change > div { padding: 8px 12px; }
+.ibx-change > div + div { border-left: 1px solid var(--arp-line); }
+.ibx-change dt { color: var(--arp-ink2); font-size: 13px; }
+.ibx-change dd { margin: 2px 0 0; font-size: 16px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ibx-change del { color: var(--arp-ink2); text-decoration-thickness: 1px; }
+.ibx-change ins { font-weight: 600; text-decoration: none; }
+/* Ask ARP, inside the part */
+.ibx-ask { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--arp-line); }
+.ibx-ask > div { margin-bottom: 12px; }
+.ibx-asked { width: fit-content; max-width: 90%; margin: 0 0 8px; padding: 6px 12px; border-radius: var(--r-lg); background: var(--arp-sel); }
+.ibx-ask-line { display: flex; align-items: stretch; gap: 8px; }
+.ibx-ask-line > input { flex: 1; min-width: 0; height: auto; margin: 0; }
+.ibx-ask-line > button { flex: none; margin: 0; }

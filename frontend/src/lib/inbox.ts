@@ -55,7 +55,7 @@ export const openText = ({ open, unit }: Pick<InboxTask, "open" | "unit">): stri
 /** A due date (a day without a time) as `29 Dec`, the same day in every time zone. */
 export const dueText = (due: string | null | undefined): string => (due ? dayMonth(`${due}T00:00`) : "");
 
-export const isToday = (iso: string): boolean => dateText(iso) === dateText(new Date());
+export const isToday = (iso: string, now = new Date()): boolean => dateText(iso) === dateText(now);
 
 /** The task or part is not there any more. */
 export const isGone = (err: unknown): boolean => (err as Error).message.startsWith("404:");

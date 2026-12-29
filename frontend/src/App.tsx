@@ -9,7 +9,7 @@ import { projectKeys } from "./lib/argusProjects";
 import { workspaceOfProcess } from "./lib/processes";
 import { CommandPalette } from "./components/CommandPalette";
 import { KeyShortcuts } from "./components/KeyShortcuts";
-import { paletteItems, runItem, type PaletteItem } from "./lib/commandPalette";
+import { paletteItems, runItem, taskItem, type PaletteItem } from "./lib/commandPalette";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { dropRadar } from "./lib/useRadar";
 import { agentParams, agentSelection, ctrlJTarget } from "./lib/agent";
@@ -25,6 +25,7 @@ import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
 import { AgentList } from "./features/agent/AgentList";
+import { inboxQuery } from "./lib/inbox";
 import { useInboxCount, useOpenValues, useWorkspaceStates } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
@@ -258,6 +259,7 @@ function App() {
   const stateOf = useWorkspaceStates();
   const watch = useRunWatch(useRuns().runs, `#${location.pathname}${location.search}`);
   const inboxCount = inbox.failed ? "?" : inbox.count || null; // a count nobody received is unknown, never zero: the badge goes and a neutral mark stands there
+  const inboxTasks = useQuery(inboxQuery).data?.you;
   const openValues = useOpenValues(active === "argus");
   const recentRunsData = useQuery({ ...runListQuery, select: newestRuns }).data;
   const recentRuns = useMemo(() => recentRunsData ?? [], [recentRunsData]);
@@ -414,7 +416,7 @@ function App() {
       <KeyShortcuts pageKeys={pageKeys} />
       {paletteOpen && (
         <CommandPalette
-          items={paletteItems(PALETTE_ITEMS, recentRuns.map(runItem))}
+          items={paletteItems(PALETTE_ITEMS, recentRuns.map(runItem), (inboxTasks ?? []).map(taskItem))}
           onClose={() => setPaletteOpen(false)}
           onAsk={canAsk ? (onAgent ? askAgent : chat.askNow) : undefined}
           keys={[...pageKeys, ASK_KEY]}

@@ -136,3 +136,8 @@ td .ui-avatar { width: 24px; height: 24px; }
 /* What the filters of a list leave out */
 .ui-hidden { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 0; padding: 4px 4px 4px 12px; border: 1px solid var(--arp-line); border-radius: var(--r-md, 8px); color: var(--arp-ink2); font-size: 14px; }
 .ui-hidden > button { flex: none; margin: 0; }
+
+/* How far something is */
+.ui-ring { flex: none; fill: none; stroke: var(--arp-segEdge); stroke-width: 2; }
+.ui-ring circle + circle { stroke: var(--arp-run); transition: stroke-dashoffset var(--dur-slow) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .ui-ring circle + circle { transition: none; } }
