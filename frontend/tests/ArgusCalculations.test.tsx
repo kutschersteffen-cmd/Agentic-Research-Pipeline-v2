@@ -6,7 +6,7 @@ import { PanelHost } from "./PanelHost";
 import { SETUP } from "./projectSetup";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
-import { calcHref, gapText, numberText, printedText, stateText, unknownName, valueText, yearOf, type CalcResult } from "../src/lib/argusCalculations";
+import { calcHref, gapText, whenStepEnds, numberText, printedText, stateText, unknownName, valueText, yearOf, type CalcResult } from "../src/lib/argusCalculations";
 import { Calculations } from "../src/features/argus/calculations/Calculations";
 import type { ArgusProfileOverrides, Project } from "../src/types";
 
@@ -197,5 +197,26 @@ describe("a project that cannot calculate", () => {
   it("says what is missing", () => {
     render(<QueryClientProvider client={createQueryClient()}><Calculations project={{ ...project, universe: [] }} calculationId={undefined} companyId={undefined} search="" /></QueryClientProvider>);
     expect(screen.getByText("This project has no companies yet.")).toBeTruthy();
+  });
+});
+
+describe("after a release", () => {
+  it("makes the project's pages ask again once the step has ended, not before", async () => {
+    vi.useFakeTimers();
+    try {
+      const answers = [true, true, false];
+      vi.stubGlobal("fetch", vi.fn(async () => json({ year: 2025, last_run_at: null, running: answers.shift() ?? false, calculations: [] })));
+      const queryClient = createQueryClient();
+      queryClient.setQueryData(["argus", "projects", "esg", "results"], { rows: [] });
+      whenStepEnds(queryClient, "esg");
+      await vi.advanceTimersByTimeAsync(0);
+      expect(queryClient.getQueryState(["argus", "projects", "esg", "results"])?.isInvalidated).toBe(false); // still running
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(queryClient.getQueryState(["argus", "projects", "esg", "results"])?.isInvalidated).toBe(false);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(queryClient.getQueryState(["argus", "projects", "esg", "results"])?.isInvalidated).toBe(true); // ended
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

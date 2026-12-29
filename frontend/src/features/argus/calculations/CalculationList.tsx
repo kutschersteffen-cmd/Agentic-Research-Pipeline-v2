@@ -5,7 +5,7 @@ import { LoadError } from "../../../components/LoadError";
 import { Select } from "../../../components/ui/Select";
 import { Modal } from "../../../components/ui/Modal";
 import { activatable } from "../../../lib/activatable";
-import { calcApi, calcHref, calcKeys, calcListQuery, type CalculationLine } from "../../../lib/argusCalculations";
+import { whenStepEnds, calcApi, calcHref, calcKeys, calcListQuery, type CalculationLine } from "../../../lib/argusCalculations";
 import { errorDetail } from "../../../lib/barrier";
 import { when } from "../../../lib/runs";
 import type { Project } from "../../../types";
@@ -67,7 +67,7 @@ export function CalculationList({ project }: { project: Project }) {
   const queryClient = useQueryClient();
   const list = useQuery({ ...calcListQuery(id), refetchInterval: (q) => (q.state.data?.running ? 2000 : false) });
   const [making, setMaking] = useState(false);
-  const run = useMutation({ mutationFn: () => calcApi.run(id), onSuccess: () => void queryClient.invalidateQueries({ queryKey: calcKeys.all(id) }) });
+  const run = useMutation({ mutationFn: () => calcApi.run(id), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: calcKeys.all(id) }); whenStepEnds(queryClient, id); } });
   const companies = project.universe.length;
   const lines = list.data?.calculations ?? [];
   return (

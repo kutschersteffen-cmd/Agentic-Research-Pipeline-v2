@@ -7,9 +7,9 @@ import { ProposedTag } from "../../../components/ProposedTag";
 import { LoadError } from "../../../components/LoadError";
 import { Select } from "../../../components/ui/Select";
 import {
-  MAX_WAYS, calcApi, calcHref, calcKeys, calcListQuery, calcQuery, numberText, sameBody, unknownName, valueText, yearOf, type CalcResult, type CalculationBody,
+  MAX_WAYS, whenStepEnds, calcApi, calcHref, calcKeys, calcListQuery, calcQuery, numberText, sameBody, unknownName, valueText, yearOf, type CalcResult, type CalculationBody,
 } from "../../../lib/argusCalculations";
-import { projectHref, projectKeys, projectResultsQuery } from "../../../lib/argusProjects";
+import { projectApi, projectHref, projectKeys } from "../../../lib/argusProjects";
 import { errorDetail } from "../../../lib/barrier";
 import { useDebounced } from "../../../lib/useDebounced";
 import type { Problem } from "../../transition/workbench/formulaForm";
@@ -45,7 +45,8 @@ export function Editor({ project, calculationId, companyId, search }: { project:
   const companies = project.universe.length;
   const calc = useQuery(calcQuery(id, calculationId));
   const list = useQuery(calcListQuery(id));
-  const names = useQuery(projectResultsQuery(id));
+  // Only for the company names, under a key of its own: the Results page's copy of the same answer is not the editor's to refresh.
+  const names = useQuery({ queryKey: [...calcKeys.all(id), "names"], queryFn: () => projectApi.results(id), staleTime: 60_000 });
   const { fields } = useProjectFields(project);
   const defs = useMemo(() => fields.map((f) => f.field), [fields]);
 
@@ -86,7 +87,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
   const save = useMutation({ mutationFn: () => calcApi.saveDraft(id, calculationId, view!.rev, body), onSuccess: put });
   const release = useMutation({
     mutationFn: async () => calcApi.release(id, calculationId, unsaved ? (await calcApi.saveDraft(id, calculationId, view!.rev, body)).rev : view!.rev),
-    onSuccess: async () => { await put(); void queryClient.invalidateQueries({ queryKey: projectKeys.one(id) }); },
+    onSuccess: async () => { await put(); void queryClient.invalidateQueries({ queryKey: projectKeys.one(id) }); whenStepEnds(queryClient, id); },
     onError: () => void queryClient.invalidateQueries({ queryKey: calcKeys.one(id, calculationId) }),
   });
   const discard = useMutation({ mutationFn: async () => (view!.draft ? calcApi.saveDraft(id, calculationId, view!.rev, null) : view!), onSuccess: put });

@@ -1,6 +1,7 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { S } from "../types";
+import { projectKeys } from "./argusProjects";
 
 // The calculations of an Argus project (spec calculation-workbench, slice 3): formulas that fill a field from the values the extraction read.
 
@@ -42,6 +43,15 @@ export const calcKeys = {
 export const calcListQuery = (id: string, running = false) =>
   queryOptions({ queryKey: [...calcKeys.all(id), "list"], queryFn: () => calcApi.list(id), staleTime: 0, refetchInterval: running ? 2000 : false });
 export const calcQuery = (id: string, calculationId: string) => queryOptions({ queryKey: calcKeys.one(id, calculationId), queryFn: () => calcApi.get(id, calculationId), staleTime: 0 });
+
+/** The step runs in the worker, after the answer of a release or of `Run calculations`. Once it has ended, what the project's pages hold (Results, the matrix)
+ * is stale: it was read while the step was still running. This follows the step without a page, so it also works after the person moved on. */
+export function whenStepEnds(queryClient: QueryClient, id: string, tries = 0) {
+  void queryClient.fetchQuery({ ...calcListQuery(id), staleTime: 0 }).then(
+    (list) => (list.running && tries < 90 ? void setTimeout(() => whenStepEnds(queryClient, id, tries + 1), 2000) : queryClient.invalidateQueries({ queryKey: projectKeys.one(id) })),
+    () => queryClient.invalidateQueries({ queryKey: projectKeys.one(id) }),
+  );
+}
 
 /** `#/argus/projects/<id>/calculations[/<calculation id>[/<company id>]][?year=<y>]` */
 export const calcHref = (projectId: string, calculationId?: string, companyId?: string, year?: number | null) =>
