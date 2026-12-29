@@ -34,7 +34,7 @@ def after_run_or_decision(run_store: RunStore, run_id: str, settings: Settings |
 
     manifest = run_store.load_manifest(run_id)
     project_id = manifest.params.get("project_id") if manifest else None
-    if project_id and not manifest.params.get("workbench_id"):
+    if project_id and not manifest.params.get("workbench_id") and store.has_released(project_id):  # no job for a project that calculates nothing
         queue(project_id, settings or get_settings())
 
 

@@ -22,7 +22,7 @@ class CalculationModel(Base):
     )
 
     calculation_id: Mapped[str] = mapped_column(Text, primary_key=True)
-    project_id: Mapped[str] = mapped_column(ForeignKey("projects.project_id"))
+    project_id: Mapped[str] = mapped_column(Text)
     field_id: Mapped[str] = mapped_column(Text)
     addon_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     name: Mapped[str] = mapped_column(Text)

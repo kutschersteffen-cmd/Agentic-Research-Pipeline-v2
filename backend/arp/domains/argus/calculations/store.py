@@ -57,6 +57,13 @@ def _live(session, project_id: str, calculation_id: str, *, lock: bool = False) 
     return found
 
 
+def has_released(project_id: str) -> bool:
+    """Whether the project has a calculation a person released and did not remove."""
+    with transaction() as session:
+        return session.scalar(select(CalculationModel.calculation_id).where(
+            CalculationModel.project_id == project_id, CalculationModel.released_version.is_not(None), CalculationModel.removed_at.is_(None)).limit(1)) is not None
+
+
 def list_rows(project_id: str) -> list[Row]:
     with transaction() as session:
         rows = session.scalars(select(CalculationModel).where(

@@ -29,7 +29,7 @@ def upgrade() -> None:
     op.create_table(
         "calculations",
         sa.Column("calculation_id", sa.Text, primary_key=True),
-        sa.Column("project_id", sa.Text, sa.ForeignKey("projects.project_id"), nullable=False),
+        sa.Column("project_id", sa.Text, nullable=False),
         sa.Column("field_id", sa.Text, nullable=False),
         sa.Column("addon_id", sa.Text),
         sa.Column("name", sa.Text, nullable=False),
@@ -94,6 +94,7 @@ def upgrade() -> None:
     op.create_index("uq_jobs_queued_calculations", "jobs", [sa.text("(params->>'project_id')")], unique=True,
                     postgresql_where=sa.text("kind = 'project_calculations' AND status = 'queued'"), if_not_exists=True)
     for table in _TABLES:
+        op.execute(sa.text(f"SELECT arp_journal_table('{table}')"))
         op.execute(sa.text(f"SELECT arp_count_changes('{table}')"))
 
 
