@@ -110,7 +110,7 @@ def test_every_route_has_one_navigation(page, width, height):
         assert page.locator(".app-topbar, .start-topbar, .app-sidebar, .app-phonebar").count() == 0, path
         box = page.locator("nav.wb-rail").bounding_box()
         if width > 760:
-            assert abs(box["width"] - 84) <= 1 and box["x"] == 0, path
+            assert abs(box["width"] - 52) <= 1 and box["x"] == 0, path
         else:
             assert box["y"] >= height - 57 and abs(box["height"] - 56) <= 1, path
             assert page.evaluate("() => document.documentElement.scrollWidth") == width, path
@@ -178,9 +178,9 @@ def _long_badge(route):  # 100 tasks for the person
 
 @pytest.mark.parametrize("width", [761, 800, 900])
 def test_rail_never_overlaps_the_page(page, width):
-    # Review fix of the top bar, now for the 84 px rail: it, the list pane and the page never share pixels, nothing scrolls sideways.
+    # Review fix of the top bar, now for the 52 px rail: it, the list pane and the page never share pixels, nothing scrolls sideways.
     page.route("**/api/inbox", _long_badge)
     _open(page, "/#/stewardiq", width, 700)
     rail, pane, main = page.locator("nav.wb-rail").bounding_box(), page.locator("aside.wb-list").bounding_box(), page.locator("main").bounding_box()
-    assert rail["width"] == 84 and rail["x"] + rail["width"] <= pane["x"] + 1 and pane["x"] + pane["width"] <= main["x"] + 1
+    assert rail["width"] == 52 and rail["x"] + rail["width"] <= pane["x"] + 1 and pane["x"] + pane["width"] <= main["x"] + 1
     assert page.evaluate("() => document.documentElement.scrollWidth") <= width
