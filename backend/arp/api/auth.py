@@ -100,6 +100,8 @@ def _read_users(path: Path) -> dict[str, Principal]:
         raise NotConfigured(f"Users file {path} has a blank or duplicate token or a duplicate user_id.")
     if any(t.lower().startswith(EXAMPLE_TOKEN_PREFIX) for t in tokens):  # B3-08: the repo's example file is public
         raise NotConfigured(f"Users file {path} still has a token from config/users.example.json; give every user a long random token.")
+    if not all(i.strip() for i in ids):  # a blank id is nobody, so the second-person rule could not hold it
+        raise NotConfigured(f"Users file {path} has a blank user_id.")
     if any(i.strip().lower() == "model" for i in ids):  # four-eyes compares ids case- and space-insensitively
         raise NotConfigured(f"Users file {path}: user id 'model' is reserved.")
     return {u.token.strip(): Principal(**u.model_dump(exclude={"token", "approves_own"})) for u in users}
