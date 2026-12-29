@@ -3433,6 +3433,14 @@
       "title": "Doc Types",
       "type": "array"
      },
+     "earlier_discovery_runs": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Earlier Discovery Runs",
+      "type": "array"
+     },
      "field_rules": {
       "additionalProperties": {
        "additionalProperties": true,
@@ -3549,6 +3557,14 @@
        }
       ],
       "title": "Project Review"
+     },
+     "register_notes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/FlowRegisterNote"
+      },
+      "title": "Register Notes",
+      "type": "array"
      },
      "repeat": {
       "additionalProperties": {
@@ -4126,6 +4142,75 @@
      }
     },
     "title": "FlowPatch",
+    "type": "object"
+   },
+   "FlowRegisterNote": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "doc_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The report type; None when the note is about the register as a whole.",
+      "title": "Doc Type"
+     },
+     "link": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Where the register lists the report, when it could not be loaded.",
+      "title": "Link"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "register": {
+      "description": "fr, br, jp or kr.",
+      "enum": [
+       "fr",
+       "br",
+       "jp",
+       "kr"
+      ],
+      "title": "Register",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "loaded",
+       "listed",
+       "none",
+       "not_mapped",
+       "needs_key",
+       "key_refused",
+       "limit",
+       "unavailable"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "register",
+     "state",
+     "message",
+     "company_id"
+    ],
+    "title": "FlowRegisterNote",
     "type": "object"
    },
    "FlowRules": {
@@ -25601,6 +25686,14 @@
        "$ref": "#/components/schemas/DocType"
       },
       "title": "Doc Types",
+      "type": "array"
+     },
+     "earlier_discovery_runs": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Earlier Discovery Runs",
       "type": "array"
      },
      "field_rules": {
