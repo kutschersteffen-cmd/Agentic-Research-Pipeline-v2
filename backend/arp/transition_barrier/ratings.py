@@ -9,7 +9,7 @@ from functools import cached_property
 from arp.db.runs import RunStore
 from arp.job_runtime.review_queue import FINAL_STATES, item_states
 from arp.schemas.common import JobStatus
-from arp.schemas.transition_barrier import BarrierScore
+from arp.schemas.transition_barrier import BarrierHistoryEntry, BarrierScore
 from arp.transition_barrier import RUN_TYPE, store
 from arp.transition_barrier.engine import Result, cell_evidence, cell_source
 from arp.transition_data.data_files import data_dir, load_criteria, load_scores
@@ -21,6 +21,14 @@ _FINISHED = {JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED}
 class CellView(BarrierScore):
     ratified_at: str | None = None
     result: Result | None = None  # the ratified result
+
+
+class BarrierCell(BarrierScore):
+    """The current rating, the latest derivation (ratified or not) and everything that happened to the cell."""
+
+    latest_result: Result | None
+    history: list[BarrierHistoryEntry]
+    refresh_enabled: bool
 
 
 def item_key(code: str, region: str) -> str:
@@ -92,7 +100,7 @@ class Ratings:
                "ratified_by": row["user_id"], "ratified_at": decided_at, "result": result, "flags": flags}
         )
 
-    def history(self, code: str, region: str) -> list[dict]:
+    def history(self, code: str, region: str) -> list[BarrierHistoryEntry]:
         """Everything that happened to the cell, oldest first."""
         key = item_key(code, region)
         bundled = self._bundled[(code, region)]
@@ -101,7 +109,7 @@ class Ratings:
         choices = store.cell_choices(code, region)
         chosen = {int(c["fact_id"][1:]) for c in choices if c["fact_id"].startswith("x")}  # extracted values
         labels = store.fact_labels(facts, registry) | store.extraction_labels(chosen)
-        out = [{"at": bundled.last_verified, "by": None, "kind": "rating", "rating": bundled.rating.value, "basis": "hand_rated"}]
+        out: list[BarrierHistoryEntry] = [{"at": bundled.last_verified, "by": None, "kind": "rating", "rating": bundled.rating.value, "basis": "hand_rated"}]
         out += [
             {"at": _iso(f["entered_at"]), "by": f["entered_by"], "kind": "fact", "fact": f["fact"], "value": labels[str(f["id"])]}
             for f in facts

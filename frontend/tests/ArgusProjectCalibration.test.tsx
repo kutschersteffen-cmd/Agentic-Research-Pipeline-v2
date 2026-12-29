@@ -167,7 +167,7 @@ describe("the Calibration page", () => {
     mount(world({ latest: calibration([]) }));
     const nav = await screen.findByRole("navigation", { name: "ESG pages" });
     const labels = within(nav).getAllByRole("link").map((a) => a.textContent);
-    expect(labels).toEqual(["Overview", "Setup", "Workbench", "Runs", "Review", "Results", "Calibration"]);
+    expect(labels).toEqual(["Overview", "Setup", "Workbench", "Runs", "Review", "Calculations", "Results", "Calibration"]);
   });
 });
 

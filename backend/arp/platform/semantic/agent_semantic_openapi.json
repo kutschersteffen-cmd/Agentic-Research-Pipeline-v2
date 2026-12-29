@@ -3722,6 +3722,17 @@
        }
       ],
       "title": "Formula"
+     },
+     "object_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Object Type"
      }
     },
     "type": "object",
