@@ -20,15 +20,15 @@ function Marks({ escalated, vote }: { escalated: boolean; vote: boolean }) {
 }
 
 /** `data-none` marks a cell without a value: a phone has no column heads, so the bare dash is left out there. */
-function OpenCells({ row: e }: { row: Row }) {
+function OpenCells({ row: e, has }: { row: Row; has: (column: string) => boolean }) {
   const due = e.next_step?.due ?? null;
   return (
     <>
       <td className="dk-wide">{e.theme}</td>
       <td data-none={e.step ? undefined : ""}>{e.step ? <StageDots stage={e.step} /> : "—"}</td>
-      <td className="dk-of" data-none={e.no_reply_days !== null || e.next_step ? undefined : ""}>{e.no_reply_days !== null ? <span className="dk-amber">No reply for {e.no_reply_days} days</span> : e.next_step?.text ?? "—"}</td>
-      <td className={isLate(due) ? "dk-amber dk-day" : "dk-day"} data-none={due ? undefined : ""}>{due ? dayMonth(due) : "—"}</td>
-      <td className="dk-wide dk-who-leads">{e.lead || "—"}</td>
+      {has("Next step") && <td className="dk-of" data-none={e.no_reply_days !== null || e.next_step ? undefined : ""}>{e.no_reply_days !== null ? <span className="dk-amber">No reply for {e.no_reply_days} days</span> : e.next_step?.text ?? "—"}</td>}
+      {has("Due") && <td className={isLate(due) ? "dk-amber dk-day" : "dk-day"} data-none={due ? undefined : ""}>{due ? dayMonth(due) : "—"}</td>}
+      {has("Lead") && <td className="dk-wide dk-who-leads">{e.lead || "—"}</td>}
     </>
   );
 }
@@ -48,6 +48,13 @@ const COLUMNS: Record<State, string[]> = {
   closed: ["Company", "Goal", "Result", "Our part", "Closed on"],
 };
 
+/** What a column needs to be worth its room: one row with a value. A column that is not named here always shows. */
+const FILLED: Partial<Record<string, (e: Row) => boolean>> = {
+  "Next step": (e) => e.no_reply_days !== null || !!e.next_step,
+  Due: (e) => !!e.next_step?.due,
+  Lead: (e) => !!e.lead,
+};
+
 /** The tabs `Open` and `Closed` of `#/engagements`; a click opens the page of an engagement. */
 export function EngagementList({ state, rows }: { state: State; rows: Row[] }) {
   const [leads, setLeads] = useState<Leads>("all");
@@ -59,7 +66,8 @@ export function EngagementList({ state, rows }: { state: State; rows: Row[] }) {
   const escalated = (e: Row) => e.escalation.length > 0;
   const votes = (e: Row) => toCheck?.has(e.engagement_id) ?? false;
   const picked = show === "all" ? led : led.filter(show === "escalated" ? escalated : votes);
-  const { shown, search } = useListSearch(picked, (e) => [e.company, goalText(e), e.theme, e.lead, e.step].join(" "), "Search engagements");
+  const has = (column: string) => rows.some(FILLED[column] ?? (() => true)); // of all rows, so that no filter moves the columns
+  const { shown, search } = useListSearch(picked, (e) => [e.company, goalText(e), e.theme, e.lead, e.step].join(" "), "Search this list");
   return (
     <>
       <div className="pf-filters dk-bar">
@@ -73,13 +81,13 @@ export function EngagementList({ state, rows }: { state: State; rows: Row[] }) {
         : picked.length === 0 ? <p className="muted">{show !== "all" ? "None." : leads === "mine" ? "None that you lead." : "None yet."}</p> : (
         <div className="scroll-box" tabIndex={0} role="region" aria-label="Engagements">
           <table className="co-table dk-table" data-list={state}>
-            <thead><tr>{COLUMNS[state].map((name) => <th key={name} scope="col" className={state === "open" && (name === "Theme" || name === "Lead") ? "dk-wide" : undefined}>{name}</th>)}</tr></thead>
+            <thead><tr>{COLUMNS[state].filter(has).map((name) => <th key={name} scope="col" className={state === "open" && (name === "Theme" || name === "Lead") ? "dk-wide" : undefined}>{name}</th>)}</tr></thead>
             <tbody>
               {shown.map((e) => (
                 <tr key={e.engagement_id} onClick={(event) => { if (!(event.target as HTMLElement).closest("a")) void navigate(engagementPath(e.engagement_id).slice(1)); }}>
                   <td><a href={engagementPath(e.engagement_id)}>{e.company}</a></td>
                   <td className="dk-of dk-goal-cell">{goalText(e)}<Marks escalated={state === "open" && escalated(e)} vote={votes(e)} /></td>
-                  {state === "open" ? <OpenCells row={e} /> : <ClosedCells row={e} />}
+                  {state === "open" ? <OpenCells row={e} has={has} /> : <ClosedCells row={e} />}
                 </tr>
               ))}
             </tbody>

@@ -604,7 +604,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
       {read && mode !== "overview" && <section className="gb-stream" aria-label="Engine stream" data-testid="glasbox-engine-drawer">
         <button type="button" className="gb-stream-toggle" aria-label="Engine stream" aria-expanded={streamOpen} onClick={() => setStreamOpen((v) => !v)}>
           <span>Log</span>
-          <span>{streamEntries.length} events · {streamOpen ? "Hide ▾" : "Show ▸"}</span>
+          <span>{streamEntries.length} events · {streamOpen ? "Hide" : "Show"}<Icon name="Deeper" /></span>
         </button>
         {streamOpen && streamList}
       </section>}
