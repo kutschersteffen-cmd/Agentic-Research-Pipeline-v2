@@ -740,6 +740,20 @@ describe("step 5, Results", () => {
     await press("Undo");
     await waitFor(() => expect(calls.at(-1)?.body).toMatchObject({ rating: "High" }));
   });
+  it("offers an Unclear company no preselected level and never \"Unclear\", and saves a level with a reason", async () => {
+    answers[`GET ${T}/ratings`] = [{ ...RATING, rating: "Unclear" as const }];
+    answers[`POST ${T}/ratings/a/correction`] = finished();
+    open("#/rdLab/results/t1/1");
+    await press("Source for Alpha");
+    await press("Correct rating");
+    const box = (await screen.findByLabelText("New exposure")) as HTMLSelectElement;
+    expect([box.value, [...box.options].map((o) => o.text)]).toEqual(["", ["Choose a level", "Pure play", "Significant", "Minor", "None"]]);
+    type("Why?", "Report states 60 percent");
+    expect(isOff(await button("Save correction"))).toBe(true);
+    fireEvent.change(box, { target: { value: "High" } });
+    await press("Save correction");
+    expect(await sent(`POST ${T}/ratings/a/correction`)).toEqual({ rating: "High", reason: "Report states 60 percent", non_public: false });
+  });
   it("saves the exposed companies as a universe: three boxes with counts, None and undecided left out, locked with nothing ticked (AC-76, AC-77, AC-80)", async () => {
     answers[`GET ${T}/ratings`] = [...rows.slice(0, 2), { ...RATING, company_id: "m", name: "Mu", rating: "Medium" as const }, { ...RATING, company_id: "n", name: "Nu", rating: "None" as const }, { ...RATING, company_id: "o", name: "Omicron", decision: "open" as const }];
     answers["POST /api/design-studio/universe"] = { path: "runs/_universes/x.json", company_count: 2, skipped: [] };

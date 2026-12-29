@@ -175,12 +175,10 @@ function SourcePanel({ row, reading, onCorrect, onClose }: { row: CompanyRating;
           {exposure}
         </>
       ) : <ReadingPanel row={row} reading={reading.data} error={reading.error} exposure={exposure} />}
-      {onCorrect && <div className="tb-actions"><button type="button" className="secondary" onClick={onCorrect}>{isUnclear(row) ? "Choose" : <><Icon name="Edit" />Correct rating</>}</button></div>}
+      {onCorrect && <div className="tb-actions"><button type="button" className="secondary" onClick={onCorrect}><Icon name="Edit" />Correct rating</button></div>}
     </SidePanel>
   );
 }
-
-const BAND = { High: " (50 % of revenue or more)", Medium: " (20 % to below 50 %)", Low: " (below 20 %)", None: "" } as const;
 
 /** Correct the exposure of a company; for an unclear one nothing is chosen at the start, and the reason and the sum are at hand. */
 function CorrectPanel({ row, reading, busy, error, onSave, onClose }: { row: CompanyRating; reading: CompanyReading | null | undefined; busy: boolean; error: unknown; onSave: (c: Omit<Correction, "id">) => void; onClose: () => void }) {
@@ -193,8 +191,8 @@ function CorrectPanel({ row, reading, busy, error, onSave, onClose }: { row: Com
       {unclear && reading && <p>{whyUnclear(reading)}</p>}
       <Field label="New exposure">
         <select value={rating} onChange={(e) => setRating(e.target.value as Tier | "")}>
-          {unclear && <option value="">Choose one</option>}
-          {TIERS.map((t) => <option key={t} value={t}>{EXPOSURE[t]}{BAND[t]}</option>)}
+          {unclear && <option value="" disabled>Choose a level</option>}
+          {TIERS.map((t) => <option key={t} value={t}>{EXPOSURE[t]}</option>)}
         </select>
       </Field>
       <Field label="Why?"><textarea rows={4} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} /></Field>
