@@ -295,10 +295,14 @@ def test_the_segment_note_is_read_by_its_heading(world):
     assert prompt.index(note) < prompt.index(chapter) < prompt.index("# Table")
 
 
-def test_a_heading_is_found_for_a_name_a_table_broke_into_lines():
-    text = "# 2.1 Africa-Mediterranean-Western Asia\nCement and concrete for the markets of the region.\n# Europe\nCement for homes.\n"
+@pytest.mark.parametrize(("heading", "name"), [
+    ("2.1 Africa-Mediterranean-Western Asia", "Africa- \x07Mediterranean- \x07Western Asia"),  # a table broke the name into lines
+    ("Supply &amp; Trading", "Supply & Trading"),
+])
+def test_a_heading_is_found_however_the_name_was_read(heading, name):
+    text = f"# {heading}\nCement and concrete for the markets of the region.\n# Europe\nCement for homes.\n"
     report = SourceDocument(doc_id="ar", company_id="acme", doc_type="annual_report", title="Annual report 2025", full_text=text)
-    (found,) = involvement._headed_sections(report, ["Africa- \x07Mediterranean- \x07Western Asia"])
+    (found,) = involvement._headed_sections(report, [name])
     assert "for the markets of the region" in found.text
 
 
@@ -328,6 +332,11 @@ _ROW = "| ESRS 2 SBM-1 | Involvement in activities related to tobacco | {} |"
     (_ROW.format("not material"), "Involvement in activities related to tobacco", "neutral"),  # the row says it, the quote does not
     (_ROW.format("nicht wesentlich"), "related to tobacco", "neutral"),
     ("Our revenue from tobacco is not material.", "revenue from tobacco is not material", "open"),  # it may well have some
+    ("Under ESRS 2 SBM-1, our revenue from tobacco is not material.", "our revenue from tobacco is not material", "open"),
+    ("Under ESRS 2 SBM-1, our revenue from tobacco is not material.", "Under ESRS 2 SBM-1, our revenue from tobacco is not material", "open"),
+    ("We have no material revenue from tobacco.", "We have no material revenue from tobacco", "open"),
+    ("Sales of tobacco are negligible.", "Sales of tobacco are negligible", "open"),
+    ("Mit Tabak (tobacco) erzielen wir keine wesentlichen Umsätze.", "erzielen wir keine wesentlichen Umsätze", "open"),
     ("We do not make tobacco. Biodiversity is not material.", "We do not make tobacco", "against"),
 ])
 def test_not_material_is_no_denial_whatever_the_model_says(world, text, quote, effect):
