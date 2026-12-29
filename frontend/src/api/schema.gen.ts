@@ -44521,9 +44521,7 @@ export interface components {
             /** Region */
             region: string;
             /** Values */
-            values: {
-                [key: string]: unknown;
-            }[];
+            values: components["schemas"]["BarrierValue"][];
         };
         /** BenchmarkOut */
         BenchmarkOut: {
@@ -44903,6 +44901,17 @@ export interface components {
             sector: string;
             /** Unit */
             unit: string;
+        };
+        /** BarrierRefreshCoverage */
+        BarrierRefreshCoverage: {
+            /** Automatable */
+            automatable: number;
+            /** Enabled Patterns */
+            enabled_patterns: string[];
+            /** Manual */
+            manual: number;
+            /** Total Sources */
+            total_sources: number;
         };
         /**
          * BarrierScore
@@ -46170,6 +46179,218 @@ export interface components {
             reason: "fetch failed" | "no text extracted";
             /** Source Id */
             source_id: string;
+        };
+        /** ConditionResult */
+        ConditionResult: {
+            /**
+             * Clause
+             * @default
+             */
+            clause: string;
+            /** Fact */
+            fact: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "pass" | "fail" | "unknown" | "mixed";
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /** LevelResult */
+        LevelResult: {
+            /**
+             * Conditions
+             * @default []
+             */
+            conditions: components["schemas"]["ConditionResult"][];
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "pass" | "fail" | "unknown" | "mixed";
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /** Result */
+        Result: {
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /**
+             * Levels
+             * @default {}
+             */
+            levels: {
+                [key: string]: components["schemas"]["LevelResult"];
+            };
+            /**
+             * Missing Facts
+             * @default []
+             */
+            missing_facts: string[];
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /**
+             * Open Params
+             * @default []
+             */
+            open_params: string[];
+            /**
+             * Rating
+             * @enum {string}
+             */
+            rating: "H" | "M" | "L" | "not_rated" | "conflict";
+            /** Rule Book Version */
+            rule_book_version: number;
+            /** Run Id */
+            run_id: string;
+            /** Snapshot */
+            snapshot: {
+                [key: string]: unknown;
+            };
+            /**
+             * Values
+             * @default []
+             */
+            values: components["schemas"]["BarrierValue"][];
+        };
+        /**
+         * BarrierCell
+         * @description The current rating, the latest derivation (ratified or not) and everything that happened to the cell.
+         */
+        BarrierCell: {
+            /**
+             * Basis
+             * @default hand_rated
+             * @enum {string}
+             */
+            basis: "hand_rated" | "derived";
+            category: components["schemas"]["Pillar"];
+            /** Code */
+            code: string;
+            confidence: components["schemas"]["Confidence"];
+            /** Criterion */
+            criterion: string;
+            /**
+             * Evidence
+             * @description The prose justification for this rating, with the figures it rests on.
+             */
+            evidence: string;
+            /**
+             * Flags
+             * @description Reasons to doubt the rating, e.g. 'Not re-derived: missing ...'.
+             * @default []
+             */
+            flags: string[];
+            /** History */
+            history: components["schemas"]["BarrierHistoryEntry"][];
+            /**
+             * Last Verified
+             * @description ISO date this cell was last checked against its sources. Drives staleness, not confidence.
+             */
+            last_verified: string;
+            latest_result: components["schemas"]["Result"] | null;
+            /**
+             * Ratified By
+             * @description user_id of the person whose decision made the derived rating current; null when hand-rated.
+             */
+            ratified_by?: string | null;
+            rating: components["schemas"]["Rating"];
+            /** Refresh Enabled */
+            refresh_enabled: boolean;
+            region: components["schemas"]["Region"];
+            /** Sector */
+            sector: string;
+            /**
+             * Source
+             * @description Free-text source attribution as recorded by the analyst; not a registry key.
+             */
+            source: string;
+        };
+        /** BarrierHistoryEntry */
+        BarrierHistoryEntry: {
+            /** At */
+            at: string;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis?: "hand_rated" | "derived";
+            /** By */
+            by: string | null;
+            /** Decision */
+            decision?: string;
+            /** Fact */
+            fact?: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "rating" | "fact" | "choice" | "decision";
+            /** Rating */
+            rating?: string;
+            /** Reason */
+            reason?: string;
+            /** Run Id */
+            run_id?: string;
+            /** Value */
+            value?: string;
+        };
+        /**
+         * BarrierValue
+         * @description One value a rating rests on, as the cell and the company's transition section serve it.
+         */
+        BarrierValue: {
+            confidence?: components["schemas"]["Confidence"];
+            /** Counted */
+            counted?: boolean;
+            /** Document */
+            document?: string | null;
+            /** Document Id */
+            document_id?: number | null;
+            /** Entered By */
+            entered_by?: string | null;
+            /** Extracted */
+            extracted?: string | null;
+            /** Fact */
+            fact?: string;
+            /** Id */
+            id?: string;
+            /** Locator */
+            locator?: string | null;
+            /** Machine Checked */
+            machine_checked?: boolean;
+            /** Page */
+            page?: number | null;
+            /** Quote */
+            quote?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Shown */
+            shown?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Value */
+            value?: number | boolean | string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -75973,9 +76194,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["BarrierCell"];
                 };
             };
             /** @description Validation Error */
@@ -76221,9 +76440,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["BarrierRefreshCoverage"];
                 };
             };
         };

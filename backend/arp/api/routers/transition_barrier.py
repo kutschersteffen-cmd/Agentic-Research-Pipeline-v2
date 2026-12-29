@@ -13,6 +13,7 @@ from arp.db.runs import RunStore
 from arp.job_runtime.jobs import enqueue_other
 from arp.schemas.transition_barrier import (
     BarrierCriterion,
+    BarrierRefreshCoverage,
     BarrierScore,
     Pillar,
     Region,
@@ -36,7 +37,7 @@ from arp.transition_barrier.derivation import (
     create_derivation_run,
 )
 from arp.transition_barrier.facts import FactRefused, UploadMeta, check_fact
-from arp.transition_barrier.ratings import Ratings
+from arp.transition_barrier.ratings import BarrierCell, Ratings
 from arp.transition_barrier.refresh.pipeline import (
     RefreshDisabledError,
     create_refresh_run,
@@ -123,7 +124,7 @@ def get_staleness(settings: Settings = Depends(settings_dep)) -> StalenessReport
     return build_staleness_report(threshold_days=settings.transition_barrier_staleness_days)
 
 
-@router.get("/refresh/coverage")
+@router.get("/refresh/coverage", response_model=BarrierRefreshCoverage)
 def get_refresh_coverage() -> dict:
     """How much of the registry the refresh pipeline can actually automate --
     an honest inventory, including the sources that remain manual.
@@ -286,14 +287,13 @@ def start_derivation(
 @router.get("/cells/{code}/{region}")
 def get_cell(
     code: str, region: str, run_store: RunStore = Depends(get_run_store), settings: Settings = Depends(settings_dep)
-) -> dict:
+) -> BarrierCell:
     """The cell's current rating, and the latest derivation result for it (which may not be ratified)."""
     _cell(code, region)
     book = Ratings(run_store)
-    latest = book.latest(code, region)
-    return {
-        **book.cell(code, region).model_dump(mode="json", exclude={"result", "ratified_at"}),
-        "history": book.history(code, region),
-        "latest_result": latest and latest.model_dump(mode="json"),
-        "refresh_enabled": settings.transition_barrier_refresh_enabled,
-    }
+    return BarrierCell(
+        **book.cell(code, region).model_dump(exclude={"result", "ratified_at"}),
+        history=book.history(code, region),
+        latest_result=book.latest(code, region),
+        refresh_enabled=settings.transition_barrier_refresh_enabled,
+    )

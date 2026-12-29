@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, Required
 
 from pydantic import BaseModel, Field
+from typing_extensions import TypedDict  # pydantic takes the one of `typing` only from Python 3.12 on
 
 from arp.schemas.common import now_iso
 
@@ -132,6 +133,48 @@ class BarrierScore(BaseModel):
     basis: Literal["hand_rated", "derived"] = "hand_rated"
     ratified_by: str | None = Field(default=None, description="user_id of the person whose decision made the derived rating current; null when hand-rated.")
     flags: list[str] = Field(default=[], description="Reasons to doubt the rating, e.g. 'Not re-derived: missing ...'.")
+
+
+class BarrierValue(TypedDict, total=False):
+    """One value a rating rests on, as the cell and the company's transition section serve it."""
+
+    id: str
+    fact: str
+    value: int | float | bool | str | None
+    unit: str | None
+    shown: str | None
+    extracted: str | None
+    document: str | None
+    document_id: int | None
+    page: int | None
+    locator: str | None
+    confidence: Confidence
+    machine_checked: bool
+    counted: bool
+    reason: str | None
+    entered_by: str | None
+    quote: str | None
+    url: str | None
+
+
+class BarrierHistoryEntry(TypedDict, total=False):
+    at: Required[str]
+    by: Required[str | None]
+    kind: Required[Literal["rating", "fact", "choice", "decision"]]
+    rating: str
+    basis: Literal["hand_rated", "derived"]
+    fact: str
+    value: str
+    reason: str
+    decision: str
+    run_id: str
+
+
+class BarrierRefreshCoverage(BaseModel):
+    total_sources: int
+    automatable: int
+    manual: int
+    enabled_patterns: list[str]
 
 
 class RegistrySource(BaseModel):
