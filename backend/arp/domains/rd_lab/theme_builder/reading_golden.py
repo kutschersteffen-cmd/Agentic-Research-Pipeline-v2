@@ -97,7 +97,8 @@ def _quotes(stored: StoredReading) -> list[Proven]:
 def _result(case: ReadingCase, stored: StoredReading, cost: float, settings: Settings) -> CaseResult:
     quotes = _quotes(stored)
     items = len(stored.draft.risks) + len(stored.draft.opportunities)
-    accepted = sum(c.supported for c in stored.check.items)
+    drafted = {("risk", i) for i in range(len(stored.draft.risks))} | {("opportunity", i) for i in range(len(stored.draft.opportunities))}
+    accepted = len({(c.kind, c.index) for c in stored.check.items if c.supported} & drafted)  # per draft item, as the reading shows them
     return CaseResult(
         company=case.company, expected=case.level, got=level_of(*share_range(stored.draft, stored.check), settings), quotes=len(quotes),
         quotes_found=sum(q.found for q in quotes), items=items, items_accepted=accepted, cost_usd=cost)

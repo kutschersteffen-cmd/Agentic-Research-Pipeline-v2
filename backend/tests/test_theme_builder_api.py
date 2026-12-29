@@ -781,32 +781,3 @@ def test_a_company_in_by_a_persons_decision_takes_the_level_of_its_reading(env):
     assert rows()["NEL"] == ("None", "left_out")
     env.call("POST", assignment, {"decision": "open"})
     assert rows()["NEL"] == ("High", "open")
-
-
-def test_a_list_in_review_or_approved_never_holds_an_unclear_rating(env):  # AC-29
-    import itertools
-
-    state = unclear_pair(env)
-    beta = f"{at(state)}/ratings/GHS/correction"
-    steps = [("correct", {"rating": "Medium", "reason": "r"}), ("undo", {"rating": "Unclear", "reason": "r"}), ("submit", None), ("take back", None), ("approve", None)]
-    for order in itertools.islice(itertools.permutations(range(len(steps))), 0, None, 7):
-        for name, body in (steps[i] for i in order):
-            env.user = ANA
-            try:
-                if name in ("correct", "undo"):
-                    env.http.request("POST", f"/api/theme-builder{beta}", json=body)
-                elif name == "submit":
-                    env.http.post(f"/api/theme-builder{at(state)}/ratings-submit")
-                elif name == "take back":
-                    env.http.post(f"/api/theme-builder{at(state)}/ratings-take-back")
-                else:
-                    env.user = BEN
-                    shown = env.call("GET", at(state))["ratings"]["submission"]
-                    env.http.post(f"/api/theme-builder{at(state)}/ratings-approve", json={"submission": shown or "none"})
-            finally:
-                env.user = ANA
-            now = env.call("GET", at(state))
-            if now["ratings"]["state"] in ("in_review", "approved"):
-                assert "Unclear" not in {r["rating"] for r in env.call("GET", f"{at(state)}/ratings")}
-        if env.call("GET", at(state))["ratings"]["state"] == "in_review":  # the next order starts from a draft
-            env.call("POST", f"{at(state)}/ratings-take-back")

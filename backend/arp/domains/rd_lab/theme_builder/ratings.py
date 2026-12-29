@@ -37,6 +37,7 @@ from arp.domains.rd_lab.theme_builder.reading import level, shares, stored_readi
 from arp.domains.rd_lab.theme_builder.store import BuilderRecord, BuilderStore, builder_key
 from arp.domains.rd_lab.workspace_store import ThemeWorkspace, ThemeWorkspaceStore
 from arp.job_runtime.review_queue import ESTIMATE_OF_TIER, decided_results
+from arp.research.company_reading import Level, StoredReading
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.schemas.taxonomy import Taxonomy
 
@@ -117,31 +118,36 @@ def _decision(matches: list[dict]) -> Decision | None:
     return "left_out" if all(d == "reject" for d in decided) else "belongs"
 
 
-def _reading_counts(matches: list[dict], decision: Decision | None, reading: dict | None) -> dict:
-    """What the company's reading adds to its rating: its level when the company is in the theme, and the numbers to show.
-    A company a person left out, or a match a reviewer edited, keeps the rating the matches give."""
-    stored = stored_reading(reading)
-    if stored is None:
+def _in_matches(matches: list[dict], decision: Decision | None) -> list[dict]:
+    """The matches that put the company in the theme: the ones that include it, and the unclear ones a person has to decide."""
+    return [m for m in matches if m["verdict"] == "include" or (decision in ("open", "belongs") and m.get("flagged_for_review"))]
+
+
+def _reading_level(matches: list[dict], decision: Decision | None, reading: StoredReading | None) -> Level | None:
+    """The level of the company's reading, when it counts: the company is in the theme, no person left it out and no reviewer edited a match."""
+    if reading is None or decision == "left_out" or any(m.get("review_decision") == "edit" for m in matches):
+        return None
+    return level(reading) if _in_matches(matches, decision) else None
+
+
+def _reading_numbers(reading: StoredReading | None) -> dict:
+    if reading is None:
         return {}
-    low, high = shares(stored)
-    shown = view(stored)
-    counts = {"share_low": low, "share_high": high, "risks": len(shown.risks), "opportunities": len(shown.opportunities)}
-    is_in = decision in ("open", "belongs") or any(m["verdict"] == "include" for m in matches)
-    if decision != "left_out" and is_in and not any(m.get("review_decision") == "edit" for m in matches):
-        counts["rating"] = level(stored)
-    return counts
+    low, high = shares(reading)
+    shown = view(reading)
+    return {"share_low": low, "share_high": high, "risks": len(shown.risks), "opportunities": len(shown.opportunities)}
 
 
 def _rating(run: RunManifest, matches: list[dict], reading: dict | None = None) -> CompanyRating:
     """The best activity's rating, or the level of the company's reading. A company a person left out has none, whatever its other activities say."""
-    best = max(matches, key=lambda m: (_RANK[_tier(m)], m["confidence"]))
-    decision = _decision(matches)
-    read = _reading_counts(matches, decision, reading)
+    decision, stored = _decision(matches), stored_reading(reading)
+    read_level = _reading_level(matches, decision, stored)
+    best = max(_in_matches(matches, decision) if read_level else matches, key=lambda m: (_RANK[_tier(m)], m["confidence"]))
     return CompanyRating(
         company_id=best["company_id"], name=best["name"], run_id=run.run_id,
         rated_at=max(best.get("generated_at") or run.created_at, *(m.get("decided_at") or "" for m in matches)), activity_id=best["activity_id"], activity=best["activity_name"],
-        rating=read.pop("rating", None) or ("None" if decision == "left_out" else _tier(best)), verdict=_DECIDED.get(decision, best["verdict"]), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision,
-        not_read=status if (status := best.get("evidence_status")) in get_args(NotRead) else None, **read)
+        rating=read_level or ("None" if decision == "left_out" else _tier(best)), verdict=_DECIDED.get(decision, best["verdict"]), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision,
+        not_read=status if (status := best.get("evidence_status")) in get_args(NotRead) else None, **_reading_numbers(stored))
 
 
 def without_report(matches: list[dict]) -> bool:

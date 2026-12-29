@@ -240,9 +240,10 @@ def _proven(
         "risks": [item(i) for i in draft.risks], "opportunities": [item(i) for i in draft.opportunities]})
 
 
-def document_url(doc: SourceDocument) -> str | None:
-    """Where a person opens the report: the uploaded file of the company, else the report's own address."""
-    if doc.local_path:
+def document_url(doc: SourceDocument, documents_dir: Path) -> str | None:
+    """Where a person opens the report: the raw address of a file under the documents folder (an upload), else the report's own address.
+    Any other local file, such as a cached ESEF package, is not served."""
+    if doc.local_path and Path(doc.local_path).resolve().is_relative_to(documents_dir.resolve()):
         return f"/api/documents/{doc.company_id}/{doc.doc_type.value}/{url_quote(Path(doc.local_path).name)}/raw"
     return doc.source_url
 
@@ -260,7 +261,7 @@ async def read_passages(
         system=_CHECK.format(theme=_theme_text(theme)), prompt=f"{prompt}\n\nDraft:\n{draft.model_dump_json()}",
         output_model=CompanyReadingCheck, max_tokens=MAX_TOKENS)
     proven = await asyncio.to_thread(_proven, draft, report, passages, settings.grounding_fuzzy_threshold)
-    stored = StoredReading(document=ReadDocument(doc_id=report.doc_id, title=report.title, url=document_url(report)), draft=proven, check=check)
+    stored = StoredReading(document=ReadDocument(doc_id=report.doc_id, title=report.title, url=document_url(report, settings.documents_dir)), draft=proven, check=check)
     return stored, [draft_usage, check_usage]
 
 

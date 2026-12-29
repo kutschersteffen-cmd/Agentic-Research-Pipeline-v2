@@ -224,3 +224,33 @@ def test_a_run_with_the_reading_is_refused_with_a_budget():  # AC-6
         for budget in ({"deep_check_budget": 5}, {"field_request_budget": 2}):
             res = client.post("/api/themes/runs", json={"taxonomy_id": "t", "companies": [{"company_id": "x", "name": "X"}], "company_reading": True, **budget})
             assert (res.status_code, res.json()["detail"]) == (400, "The company reading does not work with a deep-check or field-request budget.")
+
+
+def test_a_report_links_to_its_raw_file_only_when_it_is_an_upload(tmp_path):
+    from arp.research.company_reading import document_url
+
+    uploads = tmp_path / "documents"
+    upload = doc("u", local_path=str(uploads / "x" / "annual_report" / "my report.pdf"), source_url="https://example.org/r")
+    cached = doc("e", local_path=str(tmp_path / "cache" / "esef" / "abc.zip"), source_url="https://example.org/esef")
+    assert document_url(upload, uploads) == "/api/documents/x/annual_report/my%20report.pdf/raw"
+    assert document_url(cached, uploads) == "https://example.org/esef"  # a cached package is not served
+    assert document_url(doc("w", source_url="https://example.org/10k"), uploads) == "https://example.org/10k"
+
+
+def test_a_failing_check_fails_the_company(standins, run_store):  # AC-7
+    _, write, _ = standins
+    (standins[2] / "model" / "CompanyReadingCheck.json").write_text(json.dumps({"error": "The model service did not answer."}))
+    run_id = run(standins, run_store, Registry(doc()))
+    assert run_store.read_results(run_id) == [] and [e["key"] for e in run_store.read_errors(run_id)] == ["x"]
+
+
+def test_the_golden_set_counts_the_items_of_the_draft_not_the_entries_of_the_check(standins):
+    from arp.domains.rd_lab.theme_builder.reading_golden import ReadingCase, run_company_reading
+
+    _, write, _ = standins
+    write("CompanyReadingCheck", CHECK | {"items": [*CHECK["items"], *({"kind": "risk", "index": i, "supported": True} for i in (1, 2, 3))]})
+    case = ReadingCase.model_validate({"company": "X Co", "theme": THEME.model_dump(mode="json"), "level": "High",
+                                       "passages": [{"passage_id": "p1", "text": TEXT, "page": 1}]})
+    llm = build_llm_client(standins[0])
+    [result] = asyncio.run(run_company_reading([case], llm, llm, standins[0])).results
+    assert (result.items, result.items_accepted) == (1, 1)
