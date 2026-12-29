@@ -74,15 +74,12 @@ def _refused(session: RegisterSession) -> Stop:
 
 
 def check_answer(session: RegisterSession, status: int, response) -> None:
-    """Raises Stop for what EDINET answers when it did not give what was asked (also inside a 200 answer)."""
+    """Raises Stop for what EDINET answers when it did not give what was asked. `status` is the one EDINET meant: an error it
+    reports inside a 200 answer counts (arp.discovery.registers.client)."""
     if status == 401:
         raise _refused(session)
     if status != 200 or response is None:
         raise Stop(notes.unavailable(REGISTER, status))
-    if (embedded := embedded_status(response.content)) == 401:
-        raise _refused(session)
-    if embedded:
-        raise Stop(notes.unavailable(REGISTER, embedded))
 
 
 async def _securities_code(session: RegisterSession, kept: Kept, company: CompanyRef, isin: str) -> str | None:
@@ -99,7 +96,7 @@ async def _securities_code(session: RegisterSession, kept: Kept, company: Compan
         found = (tokyo_code(row.get("ticker")) for row in response.json()[0].get("data") or [])
         code = next((c for c in found if c), None)
     except (ValueError, KeyError, IndexError, AttributeError, TypeError):
-        raise Stop(notes.code_unknown(REGISTER, status)) from None
+        raise Stop(notes.code_unknown(REGISTER, "unreadable answer")) from None
     kept.put(f"figi:{isin}", {"code": code})
     return code
 
@@ -119,13 +116,12 @@ async def _edinet_code(session: RegisterSession, kept: Kept, code: str) -> list[
     async with session.turn("jp:codes"):  # companies that search at the same time read the list once
         codes = kept.get("edinetcode", timedelta(days=30))
         if codes is None:
-            status, response = await session.get(REGISTER, CODE_LIST_URL)
-            if status != 200 or response is None:
-                raise Stop(notes.unavailable(REGISTER, status))
+            status, response = await session.get_list(REGISTER, CODE_LIST_URL)
+            check_answer(session, status, response)
             try:
                 codes = _parse_code_list(response.content)
             except (zipfile.BadZipFile, StopIteration, UnicodeDecodeError, csv.Error):
-                raise Stop(notes.unavailable(REGISTER, status)) from None
+                raise Stop(notes.unavailable(REGISTER, "unreadable answer")) from None
             kept.put("edinetcode", codes)
     return codes.get(code + "0")
 
@@ -139,17 +135,25 @@ def _annual_reports(results: list[dict]) -> list[dict]:
 
 
 async def _read_day(session: RegisterSession, kept: Kept, day: date, today: date) -> list[dict]:
-    """The annual reports filed on `day`. A day older than two days is read once and kept for all companies."""
+    """The annual reports filed on `day`. A day older than two days is read once and kept for all companies; a younger one
+    may still get filings, so it is read again in the next run, but once per run."""
+    if (today - day).days > _YOUNG_DAYS:
+        return await _day_from_register(session, kept, day, kept_days=True)
+    return await session.once(f"jp:day:{day}", lambda: _day_from_register(session, kept, day, kept_days=False))
+
+
+async def _day_from_register(session: RegisterSession, kept: Kept, day: date, *, kept_days: bool) -> list[dict]:
     async with session.turn("jp:days"):
-        if (today - day).days > _YOUNG_DAYS and (stored := kept.get(f"day:{day}")) is not None:
+        if kept_days and (stored := kept.get(f"day:{day}")) is not None:
             return stored
         status, response = await session.get_list(REGISTER, f"{API}/documents.json?{urlencode([('date', day.isoformat()), ('type', 2)])}")
         check_answer(session, status, response)
         try:
             reports = _annual_reports(response.json().get("results") or [])
         except (ValueError, KeyError, AttributeError, TypeError):
-            raise Stop(notes.unavailable(REGISTER, status)) from None
-        kept.put(f"day:{day}", reports)
+            raise Stop(notes.unavailable(REGISTER, "unreadable answer")) from None
+        if kept_days:
+            kept.put(f"day:{day}", reports)
         return reports
 
 

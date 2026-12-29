@@ -15,6 +15,7 @@ from arp.api.main import app
 from arp.argus.documents import check_text
 from arp.cli import app as cli_app
 from arp.config import get_settings
+from arp.discovery.registers import japan
 from arp.discovery.registers.japan import API, CODE_LIST_URL, OPENFIGI_URL, latest_year_end, report_days, tokyo_code
 from tests.job_helpers import run_queued
 from tests.pdf_fixtures import FILLER, make_pdf
@@ -245,7 +246,7 @@ def test_a_withdrawn_report_is_not_loaded(client, reg, pg):  # AC-58
 
 
 def test_the_previous_year_is_read_when_the_latest_one_has_no_report(client, reg, pg):
-    older_end = YEAR_END.replace(year=YEAR_END.year - 1)
+    older_end = latest_year_end(YEAR_END.month, YEAR_END.day, TODAY, 1)
     filed = older_end + timedelta(days=90)
     filed += timedelta(days=(7 - filed.weekday()) % 7 if filed.weekday() > 4 else 0)
     reg.answers[day_url(filed)] = {"status": 200, "body": {"metadata": {"status": "200"}, "results": [annual("S100OLD", "E02144", filed, older_end.isoformat())]}}
@@ -343,3 +344,17 @@ def test_tokyo_tickers_and_year_ends():
     window = report_days(date(2026, 3, 31), date(2026, 12, 29))
     assert window[0] == date(2026, 7, 14) and window[-1] == date(2026, 4, 30) and all(d.weekday() < 5 for d in window)
     assert report_days(date(2026, 12, 20), date(2026, 12, 29)) == []  # the report is not due yet
+
+
+def test_a_young_day_is_read_once_per_run_and_again_in_the_next(client, reg, pg, monkeypatch):  # AC-52, J5
+    monkeypatch.setattr(japan, "_YOUNG_DAYS", 10_000)  # every day of the test counts as young: kept for the run only
+    reg.day(FILED, annual("S100TOYO", "E02144"), annual("S100SONY", "E01777"))
+    reg.pdf("S100TOYO")
+    reg.pdf("S100SONY")
+    reg.save()
+    fid = flow(client, TOYOTA + SONY)
+    search(client, pg, fid)
+    first = reg.day_requests()
+    assert len(first) == len(set(first)) > 0
+    search(client, pg, fid)
+    assert len(reg.day_requests()) == 2 * len(first)

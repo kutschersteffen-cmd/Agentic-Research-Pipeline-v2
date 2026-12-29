@@ -1,5 +1,6 @@
 """The shared manners of the filing registers (spec national-filing-registers, decision 7), against a mock server."""
 
+import asyncio
 import gzip
 import logging
 
@@ -153,4 +154,56 @@ async def test_an_error_inside_a_200_answer_is_tried_again_like_a_429(make):
     session, asked, slept = make((200, b'{"StatusCode": 429, "message": "Too many requests"}'), 200)
     status, response = await session.get("jp", "https://api.edinet-fsa.go.jp/api/v2/documents.json?date=2026-03-27&type=2")
     assert (status, slept, len(asked)) == (200, [5], 2) and response.content == b""
+    await session.aclose()
+
+
+EDINET = "https://api.edinet-fsa.go.jp/api/v2/documents.json?date=2026-03-27&type=2"
+
+
+@pytest.mark.parametrize("location", [
+    "https://elsewhere.example/api/v2/documents.json?date=2026-03-27&type=2&Subscription-Key=kx-test-0123456789",  # gitleaks:allow
+    "https://api.edinet-fsa.go.jp/api/v2/other?Subscription-Key=kx-test-0123456789",  # gitleaks:allow
+    "http://api.edinet-fsa.go.jp/api/v2/other",
+])
+async def test_a_request_with_a_key_is_never_redirected(make, location):
+    session, asked, _ = make((302, b"", {"location": location}), 200)
+    status, response = await session.get("jp", EDINET)
+    assert (status, len(asked)) == (302, 1) and "location" not in response.headers and session.last_status(EDINET) == 302
+    await session.aclose()
+
+
+async def test_a_request_without_a_key_is_still_redirected(make):
+    session, asked, _ = make((302, b"", {"location": "https://register.example/final"}), 200)
+    status, _ = await session.get("fr", URL)
+    assert (status, len(asked)) == (200, 2)
+    await session.aclose()
+
+
+async def test_the_key_goes_only_over_https(make):
+    session, asked, _ = make(200)
+    await session.get("jp", EDINET.replace("https", "http"))
+    assert asked == [EDINET.replace("https", "http")]
+    await session.aclose()
+
+
+async def test_a_refused_key_stops_the_requests_of_companies_that_wait_for_their_turn(make):
+    session, asked, _ = make((200, b'{"StatusCode": 401, "message": "Access denied"}'))
+    results = await asyncio.gather(*(session.get_list("jp", f"{EDINET}&n={n}") for n in range(4)))
+    assert [status for status, _ in results] == [401] * 4 and len(asked) == 1 and session.key_refused("jp")
+    await session.aclose()
+
+
+async def test_an_error_inside_a_200_answer_counts_for_the_stop_after_two_lists(make):
+    session, asked, _ = make((200, b'{"StatusCode": 503}'))
+    statuses = [(await session.get_list("jp", f"{EDINET}&n={n}"))[0] for n in range(3)]
+    assert statuses == [503, 503, 503] and len(asked) == 8  # two lists, each asked four times; the third is not asked
+    await session.aclose()
+
+
+async def test_a_host_that_fails_does_not_stop_the_lists_of_another_host(make):
+    session, asked, _ = make(503, 503, 503, 503, 503, 503, 503, 503, 200)
+    for n in range(2):
+        await session.get_list("jp", f"https://api.openfigi.com/v3/mapping?n={n}")
+    status, _ = await session.get_list("jp", EDINET)
+    assert status == 200 and len(asked) == 9
     await session.aclose()
