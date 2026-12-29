@@ -1,6 +1,6 @@
-# Non-involvement verdict: say what a company does not do, with the evidence behind it
+# Controversial activities: say what a company does not do, with the evidence behind it
 
-Status: approved by Steffen on 2026-12-29 (decision card, at 3c87e55); spec-critic rounds 1 and 2 worked in
+Status: approved by Steffen on 2026-12-29 (decision card, at 3c87e55); trade as its own activity: his choice the same day, this wording (at 315fd82) approved by the project coordinator under his standing delegation
 Slug: `non-involvement-verdict`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency.
 Size: `L`, three slices, one PR each, in the order 1 → 2 → 3. Each PR says `Spec: non-involvement-verdict` and lists its
@@ -50,9 +50,12 @@ ranks a related activity above an unrelated one in 77 % of the pairs, which is t
 4. **The model never decides a verdict.** It sorts and quotes text. Rules in code decide.
 5. **No button overwrites a verdict.** An analyst changes a rule, corrects a fit, rejects an evidence item or adds one.
 6. **One rule set, `standard`, for everybody**, with versions, names and a preview that saves nothing.
-7. **Fifteen activities**, listed below. Unarmed vehicles for armed forces are vehicles, not weapons (owner, 2026-12-29).
-8. **An amount that covers two activities proves neither.** "Oil and gas production" leaves an open item for oil and one for gas.
-   Revenue from coal power proves carbon-intensive power generation; for thermal coal it is an open item.
+7. **Twenty-two activities**, listed below. For seven products making and trading are separate activities with separate verdicts
+   (owner, 2026-12-29): a supermarket that sells cigarettes is not a tobacco producer. Selling one's own products is production.
+   Unarmed vehicles for armed forces are vehicles, not weapons (owner, 2026-12-29).
+8. **An amount that covers two activities proves neither.** "Oil and gas production" leaves an open item for oil and one for gas;
+   "tobacco" one for production and one for trade. Revenue from coal power proves carbon-intensive power generation; for thermal
+   coal it is an open item.
 9. **ARP does not search the web here.** An analyst adds outside evidence as a link with a note.
 10. **A prototype comes before slice 3** (owner's rule of 2026-12-22).
 
@@ -99,10 +102,10 @@ indexed documents. Words, number of indexed documents and all passages are store
 
 | Effect | From |
 |---|---|
-| `for` (involved) | fit `stated`, passage `sells`, published amount above 0 that `proves` the activity, analyst |
-| `against` | fit `denied`, passage `denied`, published amount whose high value is 0, analyst |
-| `neutral` | passage `own_use` or `mention`, analyst |
-| `open` | passage without a sort; a published amount above 0 that only `covers` the activity |
+| `for` (involved) | fit `stated`, passage `sells`, published amount above 0 that `proves` or `proves_part` the activity, analyst |
+| `against` | fit `denied`, passage `denied`, published amount whose high value is 0 and that `proves` or `includes` the activity, analyst |
+| `neutral` | passage `own_use` or `mention`, a published amount of 0 that only `proves_part` or `covers` the activity, analyst |
+| `open` | passage without a sort; a published amount above 0 that `includes` or `covers` the activity |
 
 `doc_year` is the financial year the document reports on, from `fiscal_period` of its `SourceDocument`, else null; never the
 publication or upload year. For an item an analyst adds it is a field of the form.
@@ -133,7 +136,7 @@ and quote. A corrected fit is kept when a block of the same kind, segment and te
 | `require_search` | true | the search must be complete |
 | `nli_threshold` | 0.8 | entailment from which a text counts as naming the activity |
 | `open_wording` | list | `among other things`, `including but not limited to`, `other activities`, `unter anderem`, `insbesondere`, `sonstige` |
-| `activities` | the 15 below | id, name, definition, search words, related industries (NACE prefixes) |
+| `activities` | the 22 below | id, name, definition, search words, related industries (NACE prefixes) |
 
 **Unexplained revenue.** `unexplained_pct` = (|consolidation and other| + |external revenue of segments without text| + |amounts
 labelled "other" in the remaining segments|) ÷ group revenue × 100, at most 100. All amounts come from one period and one
@@ -196,7 +199,7 @@ Unexplained revenue is 0.4 %.
 
 ## Slice 3: screen
 
-Company page, tab Ledger, new block "What the company does not do" after "Segments and regions". All text in English.
+Company page, tab Ledger, new block "Controversial activities" (name by the owner, 2026-12-29) after "Segments and regions". All text in English.
 
 - Without evidence: `No evidence collected yet.` and the button "Collect evidence"; without segment revenue the button is disabled
   with the text `Extract revenue by segment first.`
@@ -209,13 +212,35 @@ Company page, tab Ledger, new block "What the company does not do" after "Segmen
 
 ## Activities and search words
 
-Controversial weapons, nuclear weapons, other defence, civilian firearms, tobacco, alcohol, gambling, adult entertainment,
-thermal coal, oil, gas, unconventional oil and gas, nuclear power, carbon-intensive power generation, palm oil. The builder
-writes definitions, words and NACE prefixes into `standard_rules.json`; the owner reviews them in the PR. The ten ids of
-`sch_segment_revenue` keep their meaning through `published_ids` on each activity, each marked `proves` or `covers`:
-`thermal_coal_mining` proves thermal coal; `coal_power` proves carbon-intensive power generation and covers thermal coal;
-`oil_gas_production` covers oil and covers gas; `conventional_weapons` proves other defence; the others prove the activity of
-the same name.
+Fifteen, where the seven products named below mean production only: controversial weapons, nuclear weapons, other defence, civilian firearms, tobacco,
+alcohol, gambling, adult entertainment, thermal coal, oil, gas, unconventional oil and gas, nuclear power, carbon-intensive power
+generation, palm oil.
+
+Seven for trade, with the id of the product plus `_trade`: `tobacco_trade`, `alcohol_trade`, `civilian_firearms_trade`,
+`thermal_coal_trade`, `oil_trade`, `gas_trade`, `palm_oil_trade`. The ids of the seven products stay as they are; their names become "Tobacco production" and "Tobacco trade", and so on.
+This split comes as its own PR between slices 1 and 2 (`Rows: AC-15, AC-78, AC-79, AC-80`); slice 1 is built with fifteen.
+
+- **Production:** growing, mining, extracting, making, refining or transporting the product, selling one's own product, and
+  royalties from it.
+- **Trade:** selling a product somebody else made, wholesale or retail, also in shops, restaurants and hotels.
+- A company can be both. Each activity has its own fit, items, search words and verdict; none is derived from the other.
+- The other eight are not split: their definition names what counts, including sales. Reselling lottery tickets counts as gambling.
+
+The builder writes definitions, words and NACE prefixes into `standard_rules.json`; the owner reviews them in the PR. The ten ids
+of `sch_segment_revenue` keep their meaning through `published_ids` on each activity:
+
+| Mark | The published id is | Amount above 0 | Amount 0 |
+|---|---|---|---|
+| `proves` | as wide as the definition | `for` | `against` |
+| `proves_part` | narrower | `for` | `neutral` |
+| `includes` | wider and contains the whole activity | `open` | `against` |
+| `covers` | about other activities too, or overlaps only partly | `open` | `neutral` |
+
+`tobacco` includes tobacco production and tobacco trade; `palm_oil` includes palm oil production and palm oil trade.
+`thermal_coal_mining` proves thermal coal production and says nothing about trade. `coal_power` proves a part of carbon-intensive
+power generation and covers thermal coal production; `nuclear_power` and `unconventional_oil_gas` prove a part of the activity of
+the same name; `oil_gas_production` covers oil production and gas production; `conventional_weapons` proves other defence;
+`gambling` and `controversial_weapons` prove the activity of the same name.
 
 ## Cost and real-model runs
 
@@ -247,7 +272,7 @@ Every row that uses the demo company starts with `arp involvement seed-demo`.
 | AC-12 | 1 | no document of the company is indexed | collect | `search_complete` false | unit |
 | AC-13 | 1 | a passage sorted `own_use` | collect | an item `neutral` | unit |
 | AC-14 | 1 | published `oil_gas_production` 100 of group revenue 1000, nothing else | collect | one `open` item for oil and one for gas, no `for` item | unit |
-| AC-15 | 1 | published `tobacco` with low and high 0 | collect | an `against` item | unit |
+| AC-15 | 1 | published `tobacco` with low and high 0 | collect | an `against` item for tobacco production and one for tobacco trade | unit |
 | AC-16 | 1 | a passage `sells` from a 2023 document, verdict year 2025 | collect | the item is `neutral` | unit |
 | AC-17 | 1 | company without published segment revenue, analyst | `POST …/collect` | `409`, `Extract revenue by segment first.` | holdout |
 | AC-18 | 1 | viewer | `POST …/collect` | `403` | holdout |
@@ -280,7 +305,7 @@ Every row that uses the demo company starts with `arp involvement seed-demo`.
 | AC-45 | 2 | analyst | `PUT` rules with `max_unexplained_pct` 101 | `422`, detail contains `max_unexplained_pct` | holdout |
 | AC-46 | 2 | a `base_version` that is not the newest | `PUT` rules | `409`, `The rules were changed meanwhile.` | holdout |
 | AC-47 | 2 | viewer | `PUT` rules; add an item; correct a fit; confirm | `403` each time | holdout |
-| AC-48 | 2 | one company, 15 activities, all as AC-31 | preview with `max_unexplained_pct` 6 | before `limited` 15, after `not_involved_derived` 15; the newest rules version is unchanged | unit |
+| AC-48 | 2 | one company, 22 activities, all as AC-31 | preview with `max_unexplained_pct` 6 | before `limited` 22, after `not_involved_derived` 22; the newest rules version is unchanged | unit |
 | AC-49 | 2 | demo company, gambling confirmed; then a `for` item is added | `GET …/involvement` | proposal `involved`, confirmed `not_involved_derived`, `changed_since_confirmed` true | holdout |
 | AC-50 | 2 | the rules changed after the analyst read the verdict | confirm with the old `rules_version` | `409`, `The verdict changed. Read it again.` | holdout |
 | AC-51 | 2 | new search words for gambling saved after a collection as AC-28 | verdict; confirm | `limited` with `evidence_outdated` true; `409`, `Collect the evidence again.` | unit |
@@ -290,12 +315,12 @@ Every row that uses the demo company starts with `arp involvement seed-demo`.
 | AC-55 | 2 | state rule V3: a rejected item does not count until a person takes the rejection back | the same | V3 holds | unit |
 | AC-56 | 2 | state rule V4: `not_involved_*` never stands beside a counting `for` or `open` item | the same | V4 holds | unit |
 | AC-57 | 2 | state rule V5: at most one collection runs per company | the same, with failures | V5 holds | unit |
-| AC-58 | 2 | golden set `backend/tests/golden/involvement/cases.jsonl`: 10 companies × 15 activities, at least 10 denied pairs, labels checked by a person; a real-model run the owner allowed | `arp involvement golden --cases <file>` | 0 involved pairs get `not_involved_*` | golden |
+| AC-58 | 2 | golden set `backend/tests/golden/involvement/cases.jsonl`: 10 companies × 22 activities, at least 10 denied pairs, labels checked by a person; a real-model run the owner allowed | `arp involvement golden --cases <file>` | 0 involved pairs get `not_involved_*` | golden |
 | AC-59 | 2 | AC-58 | the same run | at least 90 % of the denied pairs get `not_involved_stated` | golden |
 | AC-60 | 2 | AC-58 | the same run | the output has a line `derived: <n> of <m> not-involved pairs` | unit |
 | AC-61 | 2 | golden texts: a car segment and oil; unarmed trucks for armed forces and other defence; armed vehicles and other defence | the same run | `unlikely`; not `stated`; `stated` | golden |
 | AC-62 | 3 | analyst, demo company, in the browser | open the block, open tobacco, reject the open item, confirm, reload | the row shows "Not involved, derived" and the analyst's name | holdout |
-| AC-63 | 3 | analyst, a company with segment revenue and without evidence, stand-in model | click "Collect evidence", wait, reload (browser test in `backend/tests/e2e` with worker; not `holdout`, because it needs the stand-in files of the build) | the table shows 15 rows, before and after the reload | unit |
+| AC-63 | 3 | analyst, a company with segment revenue and without evidence, stand-in model | click "Collect evidence", wait, reload (browser test in `backend/tests/e2e` with worker; not `holdout`, because it needs the stand-in files of the build) | the table shows 22 rows, before and after the reload | unit |
 | AC-64 | 3 | demo company | open Rules, set the unexplained limit to 0.1, Preview | the counts before and after are shown; the table is unchanged | evaluator |
 | AC-65 | 3 | AC-64 | Save | gambling shows "No sign confirmed, evidence incomplete" without a reload | evaluator |
 | AC-66 | 3 | demo company at 1440 and 390 px, light and dark | open the block and the trail | no horizontal page scroll | evaluator |
@@ -310,5 +335,10 @@ Every row that uses the demo company starts with `arp involvement seed-demo`.
 | AC-75 | 2 | demo company: tobacco item rejected and the rules changed | `arp involvement seed-demo`, then `GET …/involvement` | the four verdicts of the demo table | unit |
 | AC-76 | 2 | demo company; an item is added after the analyst read the verdict | confirm with the old `evidence_version` | `409`, `The verdict changed. Read it again.` | holdout |
 | AC-77 | 1 | must not change: a company without evidence | the company ledger over the API | same body as on 320b40e | unit |
+| AC-78 | 1 | published `tobacco` 100 of group revenue 1000, nothing else | collect | an `open` item for tobacco production and one for tobacco trade, no `for` item | unit |
+| AC-79 | 1 | published `thermal_coal_mining` with low and high 0 | collect | an `against` item for thermal coal production, no item for thermal coal trade | unit |
+| AC-80 | 1 | the bundled rules | read the activities | 22 ids; the seven `_trade` ids each have a product id without `_trade` | unit |
+| AC-81 | 2 | AC-28 with a `for` item only for tobacco trade | verdict | tobacco trade `involved`, tobacco production `not_involved_derived` | unit |
+| AC-82 | 2 | golden texts: a supermarket that sells cigarettes; a maker of its own cigarette brands | the run of AC-58 | tobacco trade `stated` and production not `stated`; production `stated` and trade not `stated` | golden |
 
 Must not change: the answers of `search_sections` (AC-21) and the company ledger (AC-77).
