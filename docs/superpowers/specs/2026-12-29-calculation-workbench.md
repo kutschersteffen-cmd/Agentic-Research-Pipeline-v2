@@ -1,6 +1,6 @@
 # Calculation workbench
 
-Status: waiting for approval. Steffen chose the direction on 2026-12-29 (three decision cards): formulas only, Argus projects first, write this spec.
+Status: approved by Steffen on 2026-12-29 (decision card). Steffen chose the direction on 2026-12-29 (three decision cards): formulas only, Argus projects first, write this spec.
 
 Builds on `2026-12-23-rule-formulas.md` ("the formula spec") and `2026-12-21-argus-projects.md`, both on `main`.
 
