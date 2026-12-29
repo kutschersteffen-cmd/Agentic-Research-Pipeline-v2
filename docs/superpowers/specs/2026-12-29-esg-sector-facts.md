@@ -1,6 +1,6 @@
 # ESG facts by industry: the preset for sector items
 
-Status: Draft 2026-12-29, waiting for approval
+Status: Approved 2026-12-29 (by the coordinator under the owner's standing approval, at 62b0317)
 Slug: `esg-sector-facts`
 Risk: `risk:normal` (no migration, no change to stored data).
 Size: `S`, one PR. It says `Spec: esg-sector-facts` and lists its rows in a line `Rows: AC-…`.
