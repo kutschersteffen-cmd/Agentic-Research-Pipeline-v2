@@ -97,7 +97,12 @@ export function Editor({ project, calculationId, companyId, search }: { project:
     onSuccess: async () => { await put(); void queryClient.invalidateQueries({ queryKey: projectKeys.one(id) }); whenStepEnds(queryClient, id); },
     onError: () => void queryClient.invalidateQueries({ queryKey: calcKeys.one(id, calculationId), exact: true }),
   });
-  const discard = useMutation({ mutationFn: async () => (view!.draft ? calcApi.saveDraft(id, calculationId, view!.rev, null) : view!), onSuccess: async () => { save.reset(); release.reset(); await put(); } });
+  // After a conflict the draft on the server is the other person's: `Discard changes` then drops only what this person typed.
+  const conflict = [save, release].some((m) => m.isError && /Someone else/.test(errorDetail(m.error)));
+  const discard = useMutation({
+    mutationFn: async () => (view!.draft && !(conflict && unsaved) ? calcApi.saveDraft(id, calculationId, view!.rev, null) : view!),
+    onSuccess: async () => { save.reset(); release.reset(); await put(); },
+  });
 
   // `Write the formula`
   const [say, setSay] = useState("");
@@ -124,7 +129,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
   const showPanel = useShowPanel();
   // After the address changed: the shell closes a panel a page opened when the route changes, so the pick cannot open it itself.
   useEffect(() => { if (companyId) showPanel(); }, [companyId]); // eslint-disable-line react-hooks/exhaustive-deps
-  useCompanyPanel(companyId ? nameOf.get(companyId) ?? companyId : null, rowOf, ways, `${view?.name ?? ""} · ${year}`);
+  useCompanyPanel({ project, calc: view, companyId, name: companyId ? nameOf.get(companyId) ?? companyId : null, year, result: rowOf, ways, title: `${view?.name ?? ""} · ${year}`, canEdit });
 
   if (calc.isError) return <LoadError what="The calculation" error={calc.error} />;
   if (!view) return <p className="muted loading" role="status">Loading…</p>;
@@ -152,7 +157,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
           </div>
         )}
       </div>
-      {[save, release, discard].map((m, i) => m.isError && <p key={i} className="error-text" role="alert">{errorDetail(m.error)}{m !== discard && unsaved && /Someone else/.test(errorDetail(m.error)) && " The newest version is loaded and your text is kept; saving it now replaces what the other person saved."}</p>)}
+      {[save, release, discard].map((m, i) => m.isError && <p key={i} className="error-text" role="alert">{errorDetail(m.error)}{m !== discard && unsaved && /Someone else/.test(errorDetail(m.error)) && " The newest version is loaded and your text is kept; saving it now replaces what the other person saved, and Discard changes drops only your text."}</p>)}
 
       {canEdit && (
         <div className="calc-say">

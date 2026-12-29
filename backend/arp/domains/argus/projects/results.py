@@ -7,12 +7,14 @@ import csv
 import io
 import uuid
 from collections import defaultdict
+from collections.abc import Iterable
 
 from pydantic import BaseModel, Field, model_serializer
 from sqlalchemy import select
 
 from arp.argus.flows import FlowStore, safe_key
 from arp.argus.ledger_grid import GridCell, Status, busiest_year, cells_keeping_decided, companies_with_value, segment_cells
+from arp.argus.ledger_grid import stored_values as ledger_stored_values
 from arp.argus.run_list import run_list
 from arp.config import get_settings
 from arp.core.auth import Principal
@@ -242,6 +244,18 @@ def calculation_cells(project: Project, run_store: RunStore, flows: FlowStore) -
             c.company_id = companies[c.company_id.lower()]
         for c in [*grid, *rows]:
             out[c.company_id].append(Cell(c.field_id, c.year, c.value, c.unit, c.status, c.basis, c.hidden_scale, c.run_id, c.item_key))
+    return out
+
+
+def stored_values(project: Project, run_store: RunStore, flows: FlowStore, company_ids: Iterable[str]) -> dict[str, dict[tuple[str, int], list[Cell]]]:
+    """The values each of these companies (registry ids) has stored per field and year, in any run, the one shown first: what a case can pick."""
+    wanted = set(company_ids)
+    keys = {rid: key.lower() for rid, _, key in _universe(project) if rid in wanted}
+    fields = {f.field_id for ref in [project.schema_ref, *(a.schema_ref for a in project.addons)] if (schema := _schema(ref)) for f in schema.fields}
+    out: dict[str, dict[tuple[str, int], list[Cell]]] = {rid: {} for rid in keys}
+    by_key = {key: rid for rid, key in keys.items()}
+    for (company, field_id, year), found in ledger_stored_values(run_store, _flow_years(flows), fields=fields, companies=set(keys.values())).items():
+        out[by_key[company]][field_id, year] = [Cell(c.field_id, c.year, c.value, c.unit, c.status, c.basis, c.hidden_scale, c.run_id, c.item_key) for c in found]
     return out
 
 

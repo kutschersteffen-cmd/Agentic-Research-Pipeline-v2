@@ -45,7 +45,7 @@ break: it is not a proof.
 | `test_green_bond_results.py` | saved Green Bonds results: a figure corrected and confirmed, a report assigned and confirmed, results saved and released by two people | G1..G6 |
 | `test_research_folders.py` | a research folder and its watch: steps saved, approved and outdated, old versions, the agent started, stopped and late, figures from a person, reports read and decided on | RF1..RF5 |
 | `test_involvement.py` | the controversial activities of a company: collections that run, fail or are asked for twice, items added and rejected, fits corrected and corrections dropped, rules saved, verdicts confirmed | V1..V5 |
-| `test_calculations.py` | a project's stored calculations: inputs and a printed value stored and decided, versions released, the step run, queued twice or run by two workers at once | C1..C4 |
+| `test_calculations.py` | a project's stored calculations: inputs and a printed value stored and decided, versions released, the step run, queued twice or run by two workers at once; one company's cases saved and decided by two people who sign in | C1..C8 |
 
 ## Run
 

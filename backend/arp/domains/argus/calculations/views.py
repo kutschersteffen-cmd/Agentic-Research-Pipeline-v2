@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from arp.domains.argus.calculations.model import Origin
 from arp.domains.argus.calculations.shares import LEAVE_OUT, NO_SEGMENT, NOT_ASSIGNED
 
-Origin = Literal["read", "pick", "own", "left_out"]
 STATES = ("refused", "missing", "check", "waiting", "calculated")
 
 
@@ -161,12 +161,116 @@ class Release(BaseModel):
     rev: int
 
 
+class CasePick(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    run_id: str
+    item_key: str
+
+
+class CaseInput(BaseModel):
+    """What a case does with one input: exactly one of `pick`, `own` (with `source`) and `leave_out`."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    pick: CasePick | None = Field(default=None, description="Another stored value of the company for this field and year.")
+    own: float | None = Field(default=None, description="A number in the field's unit.")
+    source: str | None = Field(default=None, min_length=1, max_length=300, description="Where the own value comes from; 1 to 300 characters.")
+    leave_out: Literal[True] | None = Field(default=None, description="Makes the input missing.")
+
+    @model_validator(mode="after")
+    def _one_way(self) -> CaseInput:
+        if sum(x is not None for x in (self.pick, self.own, self.leave_out)) != 1:
+            raise ValueError("An input is taken from another value, has an own value, or is left out: choose one.")
+        if (self.own is None) != (self.source is None):
+            raise ValueError("An own value needs a source, and only an own value has one.")
+        return self
+
+
+class CaseBody(BaseModel):
+    """What a case changes. `values` is keyed by field id, or `<field id>@<year>` for an input of another year."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    values: dict[str, CaseInput] | None = None
+    parts: dict[str, str] | None = Field(default=None, description="Part name -> a choice of the group list, `Not assigned` or `Leave out`.")
+    formula: str | None = Field(default=None, description="A formula for this company only, in place of all ways.")
+    accepted: str | None = Field(default=None, description="The text of the check the analyst accepts.")
+
+
+class NewCase(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    company_id: str
+    year: int
+    body: CaseBody
+    reason: str = Field(min_length=1, max_length=500)
+
+
+CaseDecision = Literal["approve", "reject", "withdraw", "end", "take", "discard"]
+
+
+class DecideCase(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    decision: CaseDecision
+    note: str | None = Field(default=None, max_length=500)
+
+
+class CalculationCase(BaseModel):
+    """Answered with `response_model_exclude_unset`: what `body` leaves unset is not in it."""
+
+    case_id: str
+    company_id: str
+    year: int
+    state: Literal["suggested", "proposed", "approved", "rejected", "withdrawn", "ended"]
+    author: str
+    reason: str
+    body: CaseBody
+    note: str | None
+    decided_by: str | None
+    result: ResultView | None = Field(description="What the case gives by itself; null when the calculation cannot be calculated now.")
+
+
+class StoredValue(BaseModel):
+    run_id: str
+    item_key: str
+    value: float | str | bool | None
+    unit: str | None
+    status: str
+    basis: str | None
+
+
+class StoredValues(BaseModel):
+    """What a company has stored for one input field and year, in any run, the value the project shows first."""
+
+    field_id: str
+    name: str
+    year: int
+    values: list[StoredValue]
+
+
+class StoredValuesList(BaseModel):
+    fields: list[StoredValues]
+
+
+class CaseList(BaseModel):
+    cases: list[CalculationCase]
+
+
+class TryCase(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    company_id: str
+    body: CaseBody
+
+
 class TryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     body: Body
     year: int
-    case: None = Field(default=None, description="A case for one company comes with slice 4.")
+    case: TryCase | None = Field(default=None, description="Another formula, own values and parts for one company; stored nowhere.")
 
 
 class WayDraftRequest(BaseModel):

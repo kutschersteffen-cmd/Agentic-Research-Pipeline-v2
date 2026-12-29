@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Literal
 
@@ -11,6 +12,7 @@ from arp.core.rule_formula import FormulaField, Read, Tree, Unit, parse_calculat
 from arp.normalise.value import base_unit
 
 State = Literal["refused", "missing", "check", "waiting", "calculated"]
+Origin = Literal["read", "pick", "own", "left_out"]
 
 
 @dataclass(frozen=True)
@@ -50,6 +52,30 @@ class Cell:
 
 
 @dataclass(frozen=True)
+class Choice:
+    """What a case does with one input: takes another stored value (`pick`: run id and item key), puts a number in its place, or leaves it out.
+    `shown` is what the cell said when the case was saved: its value, unit and basis."""
+
+    pick: tuple[str, str] | None = None
+    own: float | None = None
+    leave_out: bool = False
+    shown: list | None = None
+
+
+@dataclass(frozen=True)
+class OwnCase:
+    """What one company does differently in one year. `values` is keyed by field id, or `<field id>@<year>` for another year."""
+
+    case_id: str
+    year: int
+    values: Mapping[str, Choice] = field(default_factory=dict)
+    parts: Mapping[str, str] = field(default_factory=dict)
+    formula: Tree | None = None
+    names: Mapping[str, str] = field(default_factory=dict)  # field id -> name, for what `formula` reads
+    accepted: str | None = None
+
+
+@dataclass(frozen=True)
 class Input:
     """A value the result was made from. Without a `cell` nothing was found."""
 
@@ -58,6 +84,7 @@ class Input:
     year: int
     part: str | None = None
     cell: Cell | None = None
+    origin: Origin = "read"  # `read`: what the project shows; the others are what a case put in its place
 
 
 @dataclass(frozen=True)

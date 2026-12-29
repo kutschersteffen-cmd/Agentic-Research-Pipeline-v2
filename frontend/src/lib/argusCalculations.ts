@@ -10,6 +10,10 @@ export type CalculationBody = S["Body"];
 export type CalcResult = S["ResultView"];
 export type CalcInput = S["InputView"];
 export type NewSchemaField = S["NewSchemaField"];
+export type CalcCase = S["CalculationCase"];
+export type CaseBody = S["CaseBody"];
+export type CaseInput = S["CaseInput"];
+export type StoredValue = S["StoredValue"];
 
 const at = (id: string) => ({ project_id: id });
 const one = (id: string, calculationId: string) => ({ project_id: id, calculation_id: calculationId });
@@ -25,8 +29,16 @@ export const calcApi = {
     typedApi.PUT("/api/argus/projects/{project_id}/calculations/{calculation_id}/draft", { params: { path: one(id, calculationId) }, body: { rev, body } }).then(unwrap),
   release: (id: string, calculationId: string, rev: number) =>
     typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/release", { params: { path: one(id, calculationId) }, body: { rev } }).then(unwrap),
-  tryOut: (id: string, calculationId: string, body: CalculationBody, year: number) =>
-    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/try", { params: { path: one(id, calculationId) }, body: { body, year } }).then(unwrap),
+  tryOut: (id: string, calculationId: string, body: CalculationBody, year: number, tryCase: { company_id: string; body: CaseBody } | null = null) =>
+    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/try", { params: { path: one(id, calculationId) }, body: { body, year, case: tryCase } }).then(unwrap),
+  cases: (id: string, calculationId: string, companyId: string, year: number) =>
+    typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases", { params: { path: one(id, calculationId), query: { company_id: companyId, year } } }).then(unwrap),
+  saveCase: (id: string, calculationId: string, companyId: string, year: number, body: CaseBody, reason: string) =>
+    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases", { params: { path: one(id, calculationId) }, body: { company_id: companyId, year, body, reason } }).then(unwrap),
+  decide: (id: string, calculationId: string, caseId: string, decision: "approve" | "reject" | "withdraw" | "end") =>
+    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases/{case_id}/decision", { params: { path: { ...one(id, calculationId), case_id: caseId } }, body: { decision } }).then(unwrap),
+  values: (id: string, calculationId: string, companyId: string) =>
+    typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/values", { params: { path: one(id, calculationId), query: { company_id: companyId } } }).then(unwrap),
   draftFormula: (id: string, calculationId: string, text: string) =>
     typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/formula-draft", { params: { path: one(id, calculationId) }, body: { text } }).then(unwrap),
   results: (id: string, calculationId: string, year: number | null) =>
@@ -38,6 +50,8 @@ export const calcKeys = {
   all: (id: string) => ["argus", "projects", id, "calculations"] as const,
   one: (id: string, calculationId: string) => ["argus", "projects", id, "calculations", calculationId] as const,
   tries: (id: string, calculationId: string) => ["argus", "projects", id, "calculations", calculationId, "try"] as const,
+  /** Everything about one company's cases: its cases, the values it has stored and the preview of a case being written. */
+  company: (id: string, calculationId: string, companyId: string) => ["argus", "projects", id, "calculations", calculationId, "company", companyId] as const,
 };
 
 export const calcListQuery = (id: string, running = false) =>
@@ -98,6 +112,11 @@ export function stateText(r: Pick<CalcResult, "state" | "reason" | "way">, ways:
   if (r.state === "calculated") return ways > 1 && r.way ? `Calculated, way ${r.way}` : "Calculated";
   return r.reason ?? r.state;
 }
+
+export const CASE_APPROVED = "Own case, approved";
+export const CASE_WAITING = "Own case, waits for approval";
+/** What a row says about the case of its company: the approved one counts, else the one that waits. */
+export const caseText = (r: Pick<CalcResult, "case_id" | "open_case">): string | null => (r.case_id ? CASE_APPROVED : r.open_case ? CASE_WAITING : null);
 
 /** A way's text for a name the formulas do not know: `No field “Hydro power” in this schema.` */
 export const unknownName = (message: string): string | null => /^No field “(.+)” in this schema\.$/.exec(message)?.[1] ?? null;

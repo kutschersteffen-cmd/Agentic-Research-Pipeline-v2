@@ -9,26 +9,35 @@ from functools import cache
 
 from arp.argus.flows import FlowStore
 from arp.config import Settings, get_settings
+from arp.core.auth import Principal
 from arp.core.rule_formula import FormulaError, Tree
 from arp.db.runs import RunStore
+from arp.domains.argus.calculations import cases as case_bodies
 from arp.domains.argus.calculations import compute, draft, overlay, step, store
 from arp.domains.argus.calculations.fields import ProjectSchemas, can_be_calculated, project_schemas
-from arp.domains.argus.calculations.model import Calculation, Cell, Result
-from arp.domains.argus.calculations.solve import solve
+from arp.domains.argus.calculations.model import Calculation, Cell, OwnCase, Result
+from arp.domains.argus.calculations.solve import parts_for, solve
 from arp.domains.argus.calculations.views import (
     Body,
+    CalculationCase,
     CalculationLine,
     CalculationList,
     CalculationView,
+    CaseList,
     Counts,
+    DecideCase,
     InputCoverage,
     InputView,
+    NewCase,
     Queued,
     Release,
     Results,
     ResultView,
     SaveDraft,
     ShareView,
+    StoredValue,
+    StoredValues,
+    StoredValuesList,
     TryRequest,
     TryResult,
     Version,
@@ -37,23 +46,26 @@ from arp.domains.argus.calculations.views import (
 )
 from arp.domains.argus.projects import results as project_results
 from arp.domains.argus.projects.model import Project
-from arp.domains.argus.projects.store import Invalid
+from arp.domains.argus.projects.store import Conflict, Invalid
 from arp.job_runtime.jobs import has_active_job
 from arp.platform.llm.base import LLMClient
 from arp.schemas.datapoints import FieldDefinition
 
 logger = logging.getLogger(__name__)
+TRIAL = "try"  # the id of a case that is only tried out
 
 
-def _view_of(company_id: str, year: int, r: dict, released_value: float | str | None = None) -> ResultView:
+def _view_of(company_id: str, year: int, r: dict, released_value: float | str | None = None, case_id: str | None = None,
+             open_case: str | None = None) -> ResultView:
     return ResultView(
         company_id=company_id, year=year, state=r["state"], value=r["value"], unit=r["unit"], reason=r["reason"], way=r["way"], worked=r["worked"],
         parts=[ShareView(**s) for s in r["parts"]] if r["parts"] else None, inputs=[InputView(**i) for i in r["inputs"]], printed=r["printed"],
-        printed_unit=r.get("printed_unit"), gap=r["gap"], released_value=released_value)
+        printed_unit=r.get("printed_unit"), gap=r["gap"], case_id=case_id, open_case=open_case, released_value=released_value)
 
 
-def _row_view(company_id: str, year: int, result: Result, released_value: float | str | None = None) -> ResultView:
-    return _view_of(company_id, year, compute.result_json(result), released_value)
+def _row_view(company_id: str, year: int, result: Result, released_value: float | str | None = None, case_id: str | None = None,
+              open_case: str | None = None) -> ResultView:
+    return _view_of(company_id, year, compute.result_json(result), released_value, case_id, open_case)
 
 
 def _requeue(project_id: str, settings: Settings) -> None:
@@ -195,19 +207,34 @@ def try_out(project: Project, calculation_id: str, req: TryRequest, run_store: R
     trees = [tree for tree in per_way if tree is not None]
     cells, companies = project_results.calculation_cells(project, run_store, flows), project_results.companies_of(project)
     group = compute.group_of(req.body.group)
+    base = Calculation(result[0], all_fields, trees, req.body.scope, group)
+    # The approved cases apply, and the case a person is trying takes the place of its company's approved one.
+    cases = case_bodies.approved(calculation_id)
+    proposed = {(c.company_id, c.year): c.case_id for c in store.cases_in_state([calculation_id], "proposed")}
+    trying = _company_of(project, req.case.company_id) if req.case else None
+    picking = case_bodies.companies_that_pick(cases) | ({trying} if trying else set())
+    alternatives = project_results.stored_values(project, run_store, flows, picking) if picking else {}
+    if req.case and trying:
+        body = case_bodies.stored_body(req.case.body, req.year, base, fields, cells.get(trying, []), alternatives[trying])
+        cases[trying, req.year] = case_bodies.own_case(body, TRIAL, req.year)
 
-    def calculate(ways: list, company: str) -> Result:
+    def calculate(ways: list, company: str, case: OwnCase | None = None) -> Result:
         calculation = Calculation(result[0], all_fields, ways, req.body.scope, group)
-        read = {*compute.field_ids(*ways), result[0].id}
-        return solve(calculation, [c for c in cells.get(company, ()) if c.field_id in read], req.year)
+        read = {*compute.field_ids(*ways), result[0].id, *(compute.field_ids(case.formula) if case and case.formula else ())}
+        return solve(calculation, [c for c in cells.get(company, ()) if c.field_id in read], req.year, parts_for(cases, company, req.year), case,
+                     alternatives.get(company))
 
     works_for = [sum(calculate([tree], company).state in ("check", "waiting", "calculated") for company in companies) if tree else 0
                  for tree in per_way]
     released = _stored_calculation(row, schemas)
     before = {c: _released_value(released, cells, c, req.year) for c in companies} if released else {}
     numbers = [n for n, tree in enumerate(per_way, 1) if tree is not None]  # a way's number counts the ways with an error too
-    rows = [_row_view(company, req.year, _numbered(calculate(trees, company), numbers) if trees else Result("missing", reason="Write a formula."),
-                      before.get(company)) for company in companies]
+    rows = []
+    for company in companies:
+        case = cases.get((company, req.year))
+        made = _numbered(calculate(trees, company, case), numbers) if trees else Result("missing", reason="Write a formula.")
+        rows.append(_row_view(company, req.year, made, before.get(company), case.case_id if case and case.case_id != TRIAL else None,
+                              proposed.get((company, req.year))))
     return TryResult(errors=errors, works_for=works_for, rows=rows)
 
 
@@ -250,8 +277,82 @@ def results(project: Project, calculation_id: str, year: int | None, run_store: 
     found = overlay.current([r for r in store.current_results([calculation_id])[calculation_id] if r.version == row.released_version],
                             lambda: project_results.calculation_cells(project, run_store, flows))
     shown = year if year is not None else project_results.default_year(project, run_store, flows) or max((r.year for r in found), default=None)
-    return Results(year=shown, rows=[_view_of(r.company_id, r.year, r.result) for r in found if r.year == shown])
+    proposed = {(c.company_id, c.year): c.case_id for c in store.cases_in_state([calculation_id], "proposed")}
+    return Results(year=shown, rows=[_view_of(r.company_id, r.year, r.result, case_id=r.case_id, open_case=proposed.get((r.company_id, r.year)))
+                                     for r in found if r.year == shown])
 
 
 def run(project: Project, settings: Settings) -> Queued:
     return Queued(queued=step.queue(project.project_id, settings))
+
+
+def _company_of(project: Project, company_id: str) -> str:
+    if company_id not in project_results.companies_of(project):
+        raise Invalid(f"{company_id} is no company of this project.")
+    return company_id
+
+
+def _released(project: Project, calculation_id: str) -> tuple[store.Row, ProjectSchemas, Calculation, dict]:
+    row = store.get_row(project.project_id, calculation_id)
+    schemas = project_schemas(project)
+    found = _stored_calculation(row, schemas)
+    if found is None:
+        raise Conflict(f"{row.name} has no released formula, so there is nothing to make a case for.")
+    return row, schemas, found[0], found[1]
+
+
+def _case_views(project: Project, row: store.Row, calculation: Calculation, stored: dict, cases: list[store.CaseRow], run_store: RunStore,
+                flows: FlowStore) -> list[CalculationCase]:
+    """The cases with the result each gives by itself: the company's values, its approved cases' parts, and this case."""
+    if not cases:
+        return []
+    cells = project_results.calculation_cells(project, run_store, flows)
+    alternatives = project_results.stored_values(project, run_store, flows, {c.company_id for c in cases})
+    approved = case_bodies.approved(row.calculation_id)
+    out = []
+    for c in cases:
+        own = case_bodies.own_case(c.body, c.case_id, c.year)
+        made = compute.one_result(calculation, stored, cells.get(c.company_id, []), c.year, own, parts_for({**approved, (c.company_id, c.year): own}, c.company_id, c.year),
+                                  alternatives.get(c.company_id))
+        out.append(CalculationCase(
+            case_id=c.case_id, company_id=c.company_id, year=c.year, state=c.state, author=c.author, reason=c.reason, body=case_bodies.body_of(c.body),
+            note=c.note, decided_by=c.decided_by, result=_view_of(c.company_id, c.year, compute.result_json(made.result), case_id=c.case_id)))
+    return out
+
+
+def save_case(project: Project, calculation_id: str, req: NewCase, by: Principal, run_store: RunStore, flows: FlowStore) -> CalculationCase:
+    row, schemas, calculation, stored = _released(project, calculation_id)
+    company = _company_of(project, req.company_id)
+    cells = project_results.calculation_cells(project, run_store, flows).get(company, [])
+    alternatives = project_results.stored_values(project, run_store, flows, [company])[company]
+    body = case_bodies.stored_body(req.body, req.year, calculation, schemas.for_parsing(row.addon_id), cells, alternatives)
+    saved = store.add_case(project.project_id, calculation_id, company, req.year, by, req.reason, body)
+    return _case_views(project, row, calculation, stored, [saved], run_store, flows)[0]
+
+
+def list_cases(project: Project, calculation_id: str, company_id: str | None, year: int | None, run_store: RunStore, flows: FlowStore) -> CaseList:
+    row = store.get_row(project.project_id, calculation_id)
+    found = _stored_calculation(row, project_schemas(project))
+    cases = store.list_cases(project.project_id, calculation_id, company_id, year)
+    return CaseList(cases=_case_views(project, row, *found, cases, run_store, flows) if found else [])
+
+
+def decide_case(project: Project, calculation_id: str, case_id: str, req: DecideCase, by: Principal, run_store: RunStore, flows: FlowStore,
+                settings: Settings) -> CalculationCase:
+    row, _, calculation, stored = _released(project, calculation_id)
+    done = store.decide(project.project_id, calculation_id, case_id, req.decision, by, req.note)
+    if req.decision in ("approve", "end"):  # only an approved case changes a stored result
+        _requeue(project.project_id, settings)
+    return _case_views(project, row, calculation, stored, [done], run_store, flows)[0]
+
+
+def stored_values(project: Project, calculation_id: str, company_id: str, run_store: RunStore, flows: FlowStore) -> StoredValuesList:
+    """The values a company has stored for the inputs of the formula, in any run: what `Change` offers instead of the one the project shows."""
+    _, _, calculation, stored = _released(project, calculation_id)
+    company = _company_of(project, company_id)
+    reads, names = set(compute.field_ids(*stored["ways"])), {f.id: f.name for f in calculation.fields}
+    found = project_results.stored_values(project, run_store, flows, [company])[company]
+    return StoredValuesList(fields=[
+        StoredValues(field_id=field_id, name=names[field_id], year=year, values=[
+            StoredValue(run_id=c.run_id or "", item_key=c.item_key or "", value=c.value, unit=c.unit, status=c.status, basis=c.basis) for c in cells])
+        for (field_id, year), cells in sorted(found.items()) if field_id in reads])

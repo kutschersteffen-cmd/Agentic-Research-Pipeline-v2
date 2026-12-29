@@ -1,0 +1,218 @@
+// One company's case in the panel of the Calculations tab (spec calculation-workbench, slice 4, "The single case").
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { PanelHost } from "./PanelHost";
+import { pickIn } from "./pick";
+import { SETUP } from "./projectSetup";
+import { setMe } from "../src/lib/auth";
+import { createQueryClient } from "../src/lib/queryClient";
+import { caseText, type CalcCase, type CalcResult } from "../src/lib/argusCalculations";
+import { bodyOf, formOf, usable } from "../src/features/argus/calculations/caseForm";
+import { Calculations } from "../src/features/argus/calculations/Calculations";
+import type { ArgusProfileOverrides, Project } from "../src/types";
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const project: Project = { project_id: "esg", name: "ESG", universe: ["a", "b"], document_kinds: [], settings: {} as ArgusProfileOverrides, setup: SETUP,
+  schema_ref: { schema_id: "s", version: 3 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, addons: [], rev: 1 };
+const FIELDS = [
+  { field_id: "fe", name: "Renewable energy", data_type: "number", unit: "MWh" },
+  { field_id: "ft", name: "Total energy use", data_type: "number", unit: "MWh" },
+  { field_id: "fs", name: "Renewable share", data_type: "percentage", unit: "%" },
+];
+const input = (field_id: string, name: string, value: number | null, over: object = {}) =>
+  ({ field_id, name, year: 2025, part: null, value, unit: "MWh", status: value === null ? null : "approved", origin: "read", run_id: value === null ? null : "r1", item_key: value === null ? null : `b/${field_id}`, ...over });
+const row = (company_id: string, over: Partial<CalcResult> = {}): CalcResult => ({ company_id, year: 2025, state: "calculated", value: 24, unit: "%", parts: null, reason: null, way: 1, worked: "24 ÷ 100",
+  inputs: [input("fe", "Renewable energy", 1260860), input("ft", "Total energy use", 5263457)], printed: null, gap: null, case_id: null, open_case: null, released_value: 24, ...over }) as CalcResult;
+const LINE = { calculation_id: "c1", field_id: "fs", addon_id: null, name: "Renewable share", unit: "%", released_version: 1, has_draft: false, has_suggestion: false, counts: { calculated: 2, check: 0, waiting: 0, missing: 0, refused: 0 } };
+const GROUP = { name: "Industry", choices: ["Energy trading", "Power generation"] };
+const caseOf = (state: string, over: Partial<CalcCase> = {}): CalcCase => ({ case_id: "k1", company_id: "b", year: 2025, state, author: "Alice", reason: "Checked", body: { values: { ft: { own: 5000000, source: "Report" } } },
+  note: null, decided_by: null, result: row("b", { value: 25.2 }), ...over }) as CalcCase;
+
+interface World { role: string; group: unknown; rows: CalcResult[]; cases: CalcCase[]; calls: string[]; me: object; conflict: boolean; draft: unknown }
+
+function stub(over: Partial<World> = {}): World {
+  const w: World = { role: "analyst", group: null, rows: [row("a"), row("b")], cases: [], calls: [], me: {}, conflict: false, draft: null, ...over };
+  const released = () => ({ ways: ["[Renewable energy] / [Total energy use] * 100"], scope: null, group: w.group });
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const req = input instanceof Request ? input : null;
+    const { pathname: path } = new URL(req ? req.url : String(input), "http://x");
+    const method = req?.method ?? init?.method ?? "GET";
+    const text = req ? await req.clone().text() : String(init?.body ?? "");
+    const P = "/api/argus/projects/esg";
+    if (path === "/api/me") return json({ user_id: "u1", role: w.role, name: "Alice", ...w.me });
+    if (path === "/api/extraction/schemas/s") return json({ schema_id: "s", version: 3, fields: FIELDS });
+    if (path === `${P}/results`) return json({ year: 2025, sectors: [], fields: [], rows: [{ company_id: "a", name: "Alpha", values: {} }, { company_id: "b", name: "Beta", values: {} }] });
+    w.calls.push(`${method} ${path.replace(`${P}/calculations`, "")} ${text}`.trim());
+    if (path === `${P}/calculations` && method === "GET") return json({ year: 2025, last_run_at: null, running: false, calculations: [LINE] });
+    if (path === `${P}/calculations/c1` && method === "GET")
+      return json({ calculation_id: "c1", rev: 2, name: "Renewable share", unit: "%", released: released(), draft: w.draft, suggestion: null, versions: [{ version: 1, body: released(), released_by: "u1", released_at: "2026-12-29T10:00:00Z" }], years: [2025], inputs: [] });
+    if (path === `${P}/calculations/c1/draft` && w.conflict) return json({ detail: "Someone else changed this calculation. Load it again." }, 409);
+    if (path === `${P}/calculations/c1/try`) return json({ errors: [null], works_for: [2], rows: w.rows });
+    if (path === `${P}/calculations/c1/results`) return json({ year: 2025, rows: w.rows });
+    if (path === `${P}/calculations/c1/values`)
+      return json({ fields: [{ field_id: "ft", name: "Total energy use", year: 2025, values: [
+        { run_id: "r1", item_key: "b/ft", value: 5263457, unit: "MWh", status: "approved", basis: null }, { run_id: "r0", item_key: "b/ft0", value: 5000000, unit: "MWh", status: "approved", basis: null }] }] });
+    if (path === `${P}/calculations/c1/cases` && method === "GET") return json({ cases: w.cases });
+    if (path === `${P}/calculations/c1/cases` && method === "POST") { w.cases = [caseOf("proposed", { body: JSON.parse(text).body }), ...w.cases]; return json(w.cases[0], 201); }
+    if (path.startsWith(`${P}/calculations/c1/cases/`)) return json(caseOf("approved"));
+    return json({ detail: `unexpected ${method} ${path}` }, 404);
+  }));
+  return w;
+}
+
+function mount(companyId = "b") {
+  render(<QueryClientProvider client={createQueryClient()}><PanelHost><Calculations project={project} calculationId="c1" companyId={companyId} search="" /></PanelHost></QueryClientProvider>);
+}
+const panel = async () => within(await screen.findByRole("tabpanel", { name: "Value" }));
+const inputRow = async (name: string) => within((await (await panel()).findByText(name)).closest("li")!);
+const posted = (w: World, start: string) => w.calls.filter((c) => c.startsWith(start)).map((c) => JSON.parse(c.slice(c.indexOf("{"))));
+
+beforeEach(() => { window.location.hash = ""; setMe({ user_id: "u1", role: "analyst", name: "Alice" } as never); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); setMe(null); });
+
+describe("what a case says", () => {
+  it("turns what a person changed into the body the server takes, and sees what is missing", () => {
+    const form = { values: { ft: { kind: "own" as const, own: "5000000", source: " Report " }, fe: { kind: "leave_out" as const } }, parts: { A: "Steel" }, formula: " ", accepted: null };
+    expect(bodyOf(form)).toEqual({ values: { ft: { own: 5000000, source: "Report" }, fe: { leave_out: true } }, parts: { A: "Steel" } });
+    expect(usable(form)).toBe(true);
+    expect(usable({ ...form, values: { ft: { kind: "own", own: "", source: "Report" } } })).toBe(false);
+    expect(usable({ ...form, values: { ft: { kind: "own", own: "5", source: " " } } })).toBe(false);
+    expect(usable({ values: {}, parts: {}, formula: null, accepted: null })).toBe(false);
+    expect(formOf(bodyOf(form)).values.ft).toEqual({ kind: "own", own: "5000000", source: "Report" });
+  });
+  it("names the case of a row: the approved one counts before the one that waits", () => {
+    expect(caseText({ case_id: "k", open_case: "j" })).toBe("Own case, approved");
+    expect(caseText({ case_id: null, open_case: "j" })).toBe("Own case, waits for approval");
+    expect(caseText({ case_id: null, open_case: null })).toBeNull();
+  });
+});
+
+describe("the case in the panel", () => {
+  it("offers another stored value, shows what it gives, and saves only what changed with the reason", async () => {
+    const w = stub();
+    mount();
+    const total = await inputRow("Total energy use");
+    fireEvent.click(total.getByRole("button", { name: "Change" }));
+    expect((await total.findByRole("button", { name: "5,263,457 MWh (used now)" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(total.getByRole("button", { name: "5,000,000 MWh" }));
+    expect(await (await panel()).findByText(/With your change:/)).toBeTruthy();
+    expect(await (await panel()).findByText(/Without your change:/)).toBeTruthy();
+    await waitFor(() => expect(posted(w, "POST /c1/try").at(-1).case).toEqual({ company_id: "b", body: { values: { ft: { pick: { run_id: "r0", item_key: "b/ft0" } } } } }));
+    const save = (await panel()).getByRole("button", { name: "Save for Beta only" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true); // no reason yet
+    fireEvent.change((await panel()).getByLabelText("Reason"), { target: { value: "The older run is the audited one" } });
+    await waitFor(() => expect(save.disabled).toBe(false));
+    fireEvent.click(save);
+    await waitFor(() => expect(posted(w, "POST /c1/cases").at(-1)).toEqual({ company_id: "b", year: 2025, reason: "The older run is the audited one", body: { values: { ft: { pick: { run_id: "r0", item_key: "b/ft0" } } } } }));
+  });
+  it("takes an own value with its source, and Undo takes it back", async () => {
+    const w = stub({ rows: [row("a"), row("b", { state: "missing", value: null, reason: "Missing: Base year", inputs: [input("ft", "Total energy use", null)] })] });
+    mount();
+    const total = await inputRow("Total energy use");
+    fireEvent.click(total.getByRole("button", { name: "Change" }));
+    fireEvent.change(total.getByLabelText("Own value"), { target: { value: "2005" } });
+    fireEvent.change((await panel()).getByLabelText("Reason"), { target: { value: "Printed in the report" } });
+    expect(((await panel()).getByRole("button", { name: "Save for Beta only" }) as HTMLButtonElement).disabled).toBe(true); // no source yet
+    fireEvent.change(total.getByLabelText("Source"), { target: { value: "Annual report, p. 12" } });
+    await waitFor(() => expect(((screen.getByRole("button", { name: "Save for Beta only" })) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(total.getByRole("button", { name: "Undo" }));
+    expect(((await panel()).getByRole("button", { name: "Save for Beta only" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(total.getByRole("button", { name: "Change" }));
+    fireEvent.change(total.getByLabelText("Own value"), { target: { value: "2005" } });
+    fireEvent.change(total.getByLabelText("Source"), { target: { value: "Annual report, p. 12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save for Beta only" }));
+    await waitFor(() => expect(posted(w, "POST /c1/cases").at(-1).body).toEqual({ values: { ft: { own: 2005, source: "Annual report, p. 12" } } }));
+  });
+  it("leaves an input out", async () => {
+    const w = stub();
+    mount();
+    const energy = await inputRow("Renewable energy");
+    fireEvent.click(energy.getByRole("button", { name: "Change" }));
+    fireEvent.click(energy.getByRole("button", { name: "Leave out" }));
+    expect(energy.getByText("Left out")).toBeTruthy();
+    fireEvent.change((await panel()).getByLabelText("Reason"), { target: { value: "Not part of the group" } });
+    fireEvent.click((await panel()).getByRole("button", { name: "Save for Beta only" }));
+    await waitFor(() => expect(posted(w, "POST /c1/cases").at(-1).body).toEqual({ values: { fe: { leave_out: true } } }));
+  });
+  it("sorts parts into the choices of the group list", async () => {
+    const parts = [input("fe", "Segment revenue", 1083, { part: "Offshore" }), input("fe", "Segment revenue", 11965, { part: "Trading" })];
+    const w = stub({ group: GROUP, rows: [row("a"), row("b", { state: "check", reason: "2 parts have no Industry.", parts: [{ name: "Not assigned", share: 100 }], value: "Not assigned 100.0 %", inputs: parts })] });
+    mount();
+    await pickIn(await (await panel()).findByRole("combobox", { name: "Trading" }), "Energy trading");
+    fireEvent.change((await panel()).getByLabelText("Reason"), { target: { value: "As in the report" } });
+    fireEvent.click((await panel()).getByRole("button", { name: "Save for Beta only" }));
+    await waitFor(() => expect(posted(w, "POST /c1/cases").at(-1).body).toEqual({ parts: { Trading: "Energy trading" } }));
+  });
+  it("accepts a check with its note", async () => {
+    const w = stub({ rows: [row("a"), row("b", { state: "check", reason: "Check scope: Renewable energy is location-based, Total energy use is market-based." })] });
+    mount();
+    fireEvent.click(await (await panel()).findByRole("button", { name: "Use it with this note" }));
+    fireEvent.change((await panel()).getByLabelText("Reason"), { target: { value: "Both are fine here" } });
+    fireEvent.click((await panel()).getByRole("button", { name: "Save for Beta only" }));
+    await waitFor(() => expect(posted(w, "POST /c1/cases").at(-1).body).toEqual({ accepted: "Check scope: Renewable energy is location-based, Total energy use is market-based." }));
+  });
+  it("writes another formula for this company only", async () => {
+    const w = stub();
+    mount();
+    fireEvent.click(await (await panel()).findByText("Another formula for this company only"));
+    fireEvent.change((await panel()).getByLabelText("Formula for this company"), { target: { value: "[Renewable energy] * 2" } });
+    fireEvent.change((await panel()).getByLabelText("Reason"), { target: { value: "Own definition" } });
+    fireEvent.click((await panel()).getByRole("button", { name: "Save for Beta only" }));
+    await waitFor(() => expect(posted(w, "POST /c1/cases").at(-1).body).toEqual({ formula: "[Renewable energy] * 2" }));
+  });
+});
+
+describe("the decision on a case", () => {
+  it("lets one person alone approve or reject their own case, and take it back", async () => {
+    setMe({ user_id: "u1", role: "approver", name: "Alice", approves_own: true } as never);
+    const w = stub({ rows: [row("a"), row("b", { open_case: "k1" })], cases: [caseOf("proposed")] });
+    mount();
+    const notice = within(await screen.findByRole("region", { name: "Own case, waits for approval" }));
+    expect(notice.getByText("Alice: Checked")).toBeTruthy();
+    expect(notice.getByRole("button", { name: "Reject" })).toBeTruthy();
+    expect(notice.getByRole("button", { name: "Take back" })).toBeTruthy();
+    fireEvent.click(notice.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(posted(w, "POST /c1/cases/k1/decision").at(-1)).toEqual({ decision: "approve" }));
+  });
+  it("shows the author who signs in only Take back, and another person Approve and Reject", async () => {
+    stub({ rows: [row("a"), row("b", { open_case: "k1" })], cases: [caseOf("proposed")] });
+    mount();
+    const notice = within(await screen.findByRole("region", { name: "Own case, waits for approval" }));
+    expect(notice.getByRole("button", { name: "Take back" })).toBeTruthy();
+    expect(notice.queryByRole("button", { name: "Approve" })).toBeNull();
+    cleanup();
+    setMe({ user_id: "u2", role: "analyst", name: "Bob" } as never);
+    stub({ rows: [row("a"), row("b", { open_case: "k1" })], cases: [caseOf("proposed")] });
+    mount();
+    const other = within(await screen.findByRole("region", { name: "Own case, waits for approval" }));
+    expect(other.getByRole("button", { name: "Approve" })).toBeTruthy();
+    expect(other.getByRole("button", { name: "Reject" })).toBeTruthy();
+    expect(other.queryByRole("button", { name: "Take back" })).toBeNull();
+  });
+  it("returns an approved case to the general formula, and says so in the table", async () => {
+    const w = stub({ rows: [row("a"), row("b", { case_id: "k1", released_value: 24 })], cases: [caseOf("approved")] });
+    mount();
+    const table = within(await screen.findByRole("region", { name: "Companies" }));
+    expect(await table.findByText("Own case, approved")).toBeTruthy();
+    fireEvent.click(await (await panel()).findByRole("button", { name: "Return to the general formula" }));
+    await waitFor(() => expect(posted(w, "POST /c1/cases/k1/decision").at(-1).decision).toBe("end"));
+  });
+  it("says in the table that a case waits for approval", async () => {
+    stub({ rows: [row("a"), row("b", { state: "missing", value: null, reason: "Missing: Base year", open_case: "k1" })], cases: [caseOf("proposed")] });
+    mount();
+    const table = within(await screen.findByRole("region", { name: "Companies" }));
+    expect(await table.findByText("Own case, waits for approval")).toBeTruthy();
+    expect(table.getByText("Missing: Base year")).toBeTruthy();
+  });
+  it("shows a viewer the case and no buttons that write", async () => {
+    stub({ role: "viewer", rows: [row("a"), row("b", { open_case: "k1" })], cases: [caseOf("proposed")] });
+    setMe({ user_id: "u3", role: "viewer", name: "Vera" } as never);
+    mount();
+    const notice = within(await screen.findByRole("region", { name: "Own case, waits for approval" }));
+    expect(notice.getByText("Alice: Checked")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Save for/ })).toBeNull();
+    expect(notice.queryByRole("button")).toBeNull();
+  });
+});

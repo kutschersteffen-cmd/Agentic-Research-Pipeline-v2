@@ -13,13 +13,18 @@ from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.domains.argus.calculations import service
 from arp.domains.argus.calculations.views import (
+    CalculationCase,
     CalculationList,
     CalculationView,
+    CaseList,
+    DecideCase,
     NewCalculation,
+    NewCase,
     Queued,
     Release,
     Results,
     SaveDraft,
+    StoredValuesList,
     TryRequest,
     TryResult,
     WayDrafted,
@@ -89,3 +94,32 @@ async def get_results(project_id: str, calculation_id: str, year: int | None = Q
                       flows: FlowStore = Depends(get_flow_store)) -> Results:
     """The stored results of the released version, for the year (that of Results by default)."""
     return await asyncio.to_thread(lambda: service.results(store.get_project(project_id), calculation_id, year, run_store, flows))
+
+
+@router.post("/{calculation_id}/cases", status_code=201, response_model_exclude_unset=True)
+async def save_case(project_id: str, calculation_id: str, body: NewCase, run_store: RunStore = Depends(get_run_store),
+                    flows: FlowStore = Depends(get_flow_store), principal: Principal = Depends(require_role("analyst"))) -> CalculationCase:
+    """A case for one company and year, `proposed`; the one proposed before is withdrawn. Until it is approved the general result stays."""
+    return await asyncio.to_thread(lambda: service.save_case(store.get_project(project_id), calculation_id, body, principal, run_store, flows))
+
+
+@router.get("/{calculation_id}/cases", dependencies=[Depends(current_user)], response_model_exclude_unset=True)
+async def list_cases(project_id: str, calculation_id: str, company_id: str | None = Query(None), year: int | None = Query(None),
+                     run_store: RunStore = Depends(get_run_store), flows: FlowStore = Depends(get_flow_store)) -> CaseList:
+    """The cases of the calculation, newest first, each with the result it gives by itself."""
+    return await asyncio.to_thread(lambda: service.list_cases(store.get_project(project_id), calculation_id, company_id, year, run_store, flows))
+
+
+@router.post("/{calculation_id}/cases/{case_id}/decision", response_model_exclude_unset=True)
+async def decide_case(project_id: str, calculation_id: str, case_id: str, body: DecideCase, settings: Settings = Depends(settings_dep),
+                      run_store: RunStore = Depends(get_run_store), flows: FlowStore = Depends(get_flow_store),
+                      principal: Principal = Depends(require_role("analyst"))) -> CalculationCase:
+    return await asyncio.to_thread(
+        lambda: service.decide_case(store.get_project(project_id), calculation_id, case_id, body, principal, run_store, flows, settings))
+
+
+@router.get("/{calculation_id}/values", dependencies=[Depends(current_user)])
+async def get_stored_values(project_id: str, calculation_id: str, company_id: str = Query(...), run_store: RunStore = Depends(get_run_store),
+                            flows: FlowStore = Depends(get_flow_store)) -> StoredValuesList:
+    """What the company has stored in any run for each input of the formula: the values a case can take instead of the one shown."""
+    return await asyncio.to_thread(lambda: service.stored_values(store.get_project(project_id), calculation_id, company_id, run_store, flows))
