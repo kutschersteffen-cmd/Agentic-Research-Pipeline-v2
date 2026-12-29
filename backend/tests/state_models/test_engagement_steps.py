@@ -158,6 +158,22 @@ class EngagementMachine(RuleBasedStateMachine):
         if self.on_desk(lambda: self.desk.record_check(self.engagement, body)):
             self.checked = True
 
+    # The two rules below chain steps that a random run reaches only now and then (after a joint check, other investors; a promise
+    # made, kept in part, its rest missed), so that the planted bugs E7-1 and E9-1 are found in every run.
+    @rule(names=st.lists(st.sampled_from(["A", "B", "C"]), min_size=1, max_size=2, unique=True))
+    def change_the_investors_after_a_check(self, names):
+        self.join(["A"])
+        self.the_page_keeps_its_word()  # reads the page again: the next step compares with it
+        self.record_check()
+        self.the_page_keeps_its_word()
+        self.join(names)
+
+    @rule()
+    def promise_kept_in_part_and_the_rest_missed(self):
+        self.log("letter", answered=False, promised=True)
+        self.the_page_keeps_its_word()
+        self.miss_the_rest_of_a_promise()
+
     @rule(result=st.sampled_from(["reached", "partly", "not_reached"]))
     def close_on_desk(self, result):
         body = results.CloseIn(result=result, what_changed="W", evidence="E", our_part="not_known")

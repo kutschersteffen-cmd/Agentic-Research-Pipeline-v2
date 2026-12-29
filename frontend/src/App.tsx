@@ -233,7 +233,7 @@ function App() {
     void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
     void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
     void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary }, { cancelRefetch: false }); // a page that just mounted is already reading it (a moved address makes two route changes): one read, not a cancelled one and a second
     void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems, refetchType: "none" }); // stale only: the 2 MB list is read when a screen that lists it mounts, not on every route change
   }, [route, queryClient]);
 

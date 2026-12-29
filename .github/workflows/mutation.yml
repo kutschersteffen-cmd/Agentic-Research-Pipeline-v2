@@ -174,10 +174,16 @@ jobs:
           python scripts/mutation_check.py "$SCOPE" "${map[@]}" --part "${{ matrix.part }}" --budget-minutes 240 --summary "$GITHUB_STEP_SUMMARY"
 
   # Its own job: it used to be a step after the mutation check, which a cancelled check skipped.
+  # One job over all bugs took 88 to 93 minutes (and went over its 120 minutes on one slow runner), so the bugs are
+  # shared by 4 jobs, each with its own Postgres: about 25 minutes each.
   state-models:
-    name: State-model mutants
+    name: State-model mutants (${{ matrix.part }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/4", "2/4", "3/4", "4/4"]
     defaults:
       run:
         working-directory: backend
@@ -208,20 +214,20 @@ jobs:
       - name: Private NLTK data (nltk >= 3.10.4 refuses shared dirs)
         run: . "$GITHUB_WORKSPACE/.github/scripts/private_nltk_data.sh"
 
-      # The state models (backend/tests/state_models) must catch every bug the script plants (about 11 min);
-      # a missed bug turns the job red. Then each model whose covered files changed since its SYNC commit gets
+      # The state models (backend/tests/state_models) must catch every bug the script plants; a missed bug turns
+      # the job red. Then (part 1/4 only) each model whose covered files changed since its SYNC commit gets
       # a warning: read the change and add a rule for any new transition (state-model README).
       - name: State-model mutants
         if: ${{ !cancelled() }}
         run: |
           set -o pipefail
-          { echo '### State-model mutants'; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
-          python scripts/state_model_mutants.py | tee -a "$GITHUB_STEP_SUMMARY"; status=$?
+          { echo '### State-model mutants (part ${{ matrix.part }})'; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          python scripts/state_model_mutants.py --part "${{ matrix.part }}" | tee -a "$GITHUB_STEP_SUMMARY"; status=$?
           echo '```' >>"$GITHUB_STEP_SUMMARY"
           exit $status
 
       - name: State models in sync with their code
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == '1/4' }}
         run: |
           out=$(python scripts/state_model_mutants.py --stale) || echo "::warning title=State model stale::$(echo "$out" | grep -v 'in sync' | tr '\n' ' ')"
           printf '### State models\n```\n%s\n```\n' "$out" >>"$GITHUB_STEP_SUMMARY"

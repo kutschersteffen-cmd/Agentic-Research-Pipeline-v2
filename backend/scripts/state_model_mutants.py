@@ -9,6 +9,7 @@ the copy. Prints one line per bug: `<id>: caught`, `<id>: missed`, `<id>: skippe
 Usage (from backend/, with ARP_TEST_POSTGRES_DSN set): python scripts/state_model_mutants.py [--only B2]
 Exit code: 0 when nothing is missed, 1 when a bug is missed, 2 when a `find` does not occur exactly once.
 `--only <id>` plants only the bugs of one rule (`B2`) or one bug (`B2-1`): what a builder runs after adding a rule.
+`--part 2/4` plants every 4th bug starting with the 2nd: the nightly runs the four parts as parallel jobs, each on its own database.
 `--stale` plants nothing: it prints `<model>: stale (<files>)` for each model whose COVERS files changed since its
 SYNC commit (exit 1), else `<model>: in sync`.
 """
@@ -138,7 +139,7 @@ def run_bug(bug: dict) -> str:
         shutil.copytree(BACKEND, copy, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", "*.egg-info"))
         target = copy / bug["file"]
         target.write_text(target.read_text().replace(bug["find"], bug["replace"]))
-        env = {**os.environ, "PYTHONPATH": str(copy), "PYTHONDONTWRITEBYTECODE": "1"}
+        env = {**os.environ, "PYTHONPATH": str(copy), "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0"}
         run = subprocess.run(
             [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", bug["test"]],
             cwd=copy, env=env, capture_output=True, text=True,
@@ -146,9 +147,16 @@ def run_bug(bug: dict) -> str:
     return "caught" if run.returncode != 0 and f"AssertionError: {rule_id}:" in run.stdout + run.stderr else "missed"
 
 
+def part_of(bugs: list[dict], part: str) -> list[dict]:
+    """Part `k/n`: every n-th bug from the k-th. The parts together hold each bug once, and each gets a mix of slow and quick models."""
+    k, n = (int(x) for x in part.split("/"))
+    return bugs[k - 1 :: n]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", help="a rule id (B2) or bug id (B2-1)")
+    parser.add_argument("--part", help="`k/n`: every n-th bug from the k-th, so n jobs share the run")
     parser.add_argument("--stale", action="store_true")
     args = parser.parse_args()
     if args.stale:
@@ -159,6 +167,8 @@ def main() -> int:
     if not bugs:
         print(f"{args.only}: no such bug")
         return 2
+    if args.part:
+        bugs = part_of(bugs, args.part)
     results = []
     for bug in bugs:
         results.append(run_bug(bug))
