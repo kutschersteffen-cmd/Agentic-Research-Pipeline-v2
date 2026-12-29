@@ -7,7 +7,7 @@ import asyncio
 from fastapi import APIRouter, Depends, Query, Response
 
 from arp.api.auth import Principal, current_user, require_role
-from arp.api.deps import get_flow_store, get_run_store, settings_dep
+from arp.api.deps import get_flow_store, get_llm_client, get_run_store, settings_dep
 from arp.argus.flows import FlowStore
 from arp.config import Settings
 from arp.db.runs import RunStore
@@ -22,6 +22,8 @@ from arp.domains.argus.calculations.views import (
     SaveDraft,
     TryRequest,
     TryResult,
+    WayDrafted,
+    WayDraftRequest,
 )
 from arp.domains.argus.projects import store
 
@@ -60,6 +62,13 @@ async def try_calculation(project_id: str, calculation_id: str, body: TryRequest
                           flows: FlowStore = Depends(get_flow_store)) -> TryResult:
     """What the formula gives for every company in the year. Nothing is stored."""
     return await asyncio.to_thread(lambda: service.try_out(store.get_project(project_id), calculation_id, body, run_store, flows))
+
+
+@router.post("/{calculation_id}/formula-draft", dependencies=[Depends(require_role("analyst"))])
+async def formula_draft(project_id: str, calculation_id: str, body: WayDraftRequest) -> WayDrafted:
+    """A way a model wrote for a sentence. Only a proposal: nothing is stored."""
+    project = await asyncio.to_thread(store.get_project, project_id)
+    return await service.formula_draft(project, calculation_id, body.text, get_llm_client())
 
 
 @router.post("/{calculation_id}/release")

@@ -149,8 +149,12 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   );
   // The field stays while the reviewer works a long list down to a few rows.
   const { shown: rows, search } = useListSearch(listed, (r) => `${r.company} ${r.field}`, "Search companies and fields", allSorted.length > 10);
-  const at = Math.max(0, rows.findIndex((r) => r.key === picked));
-  const chosen = rows[at] ?? null;
+  // A value from a link that is not in the list (ARP accepted it by itself, or a person decided it) is loaded by its key; no other value opens in its place.
+  const outside = !!picked && list.isSuccess && !allSorted.some((i) => itemKeyOf(i) === picked);
+  const byKey = useQuery({ queryKey: ["review", "context", runId, picked], queryFn: () => api.getItemContext(runId!, itemKey!), enabled: outside && !!runId && !!itemKey && picked === `${runId}/${itemKey}` });
+  const byKeyRow = useMemo(() => (byKey.data ? rowOf(byKey.data.item, me) : null), [byKey.data, me]);
+  const at = outside ? -1 : Math.max(0, rows.findIndex((r) => r.key === picked));
+  const chosen = outside ? byKeyRow : rows[at] ?? null;
   const chosenKey = chosen?.key;
   useEffect(() => setOverriding(false), [chosenKey]); // a correction belongs to one value: the search can choose another while it is open
   const showPanel = useOpenPanel(!!chosen, undefined, true); // the decision box is in the panel: from 1101 px it opens with the first row, below it on the first pick
@@ -373,6 +377,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
             </table>
             {list.isPending && <p className="rv-empty loading" role="status">Loading…</p>}
             {list.isSuccess && listed.length === 0 && <p className="rv-empty">Nothing is waiting here.</p>}
+            {outside && byKey.isError && <p className="rv-empty" role="alert">This value was not found.</p>}
           </div>
         </div>
       </div>

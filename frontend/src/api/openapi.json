@@ -31853,6 +31853,38 @@
     "title": "Version",
     "type": "object"
    },
+   "WayDraftRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "text": {
+      "description": "What to calculate, in plain words; at most 1,000 characters.",
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "WayDraftRequest",
+    "type": "object"
+   },
+   "WayDrafted": {
+    "properties": {
+     "ways": {
+      "description": "One proposed way. It is only a proposal: nothing is stored.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Ways",
+      "type": "array"
+     }
+    },
+    "required": [
+     "ways"
+    ],
+    "title": "WayDrafted",
+    "type": "object"
+   },
    "WayError": {
     "properties": {
      "end": {
@@ -39223,6 +39255,82 @@
      "kind"
     ],
     "title": "Source",
+    "type": "object"
+   },
+   "AddedSchemaField": {
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "schema_ref": {
+      "$ref": "#/components/schemas/SchemaRef"
+     }
+    },
+    "required": [
+     "field_id",
+     "schema_ref"
+    ],
+    "title": "AddedSchemaField",
+    "type": "object"
+   },
+   "NewSchemaField": {
+    "additionalProperties": false,
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "None: the project's main schema.",
+      "title": "Addon Id"
+     },
+     "data_type": {
+      "enum": [
+       "number",
+       "amount",
+       "percentage",
+       "text"
+      ],
+      "title": "Data Type",
+      "type": "string"
+     },
+     "description": {
+      "description": "What the field means, for the model that reads the reports.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "name",
+     "data_type",
+     "description"
+    ],
+    "title": "NewSchemaField",
     "type": "object"
    },
    "ProjectFieldReadiness": {
@@ -92370,6 +92478,68 @@
     ]
    }
   },
+  "/api/argus/projects/{project_id}/calculations/{calculation_id}/formula-draft": {
+   "post": {
+    "description": "A way a model wrote for a sentence. Only a proposal: nothing is stored.",
+    "operationId": "formula_draft_api_argus_projects__project_id__calculations__calculation_id__formula_draft_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WayDraftRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WayDrafted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Formula Draft",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/projects/{project_id}/calculations/{calculation_id}/release": {
    "post": {
     "operationId": "release_calculation_api_argus_projects__project_id__calculations__calculation_id__release_post",
@@ -93960,6 +94130,59 @@
      }
     },
     "summary": "Compare Schema",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/schema/fields": {
+   "post": {
+    "description": "A field in the next released version of the project's own schema (or an add-on's).",
+    "operationId": "add_schema_field_api_argus_projects__project_id__schema_fields_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewSchemaField"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AddedSchemaField"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Schema Field",
     "tags": [
      "argus"
     ]
