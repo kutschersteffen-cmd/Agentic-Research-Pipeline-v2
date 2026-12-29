@@ -5,6 +5,7 @@
 .calc-title { margin: 0; font: 600 18px/1.3 var(--font-sans); color: var(--arp-ink); overflow-wrap: anywhere; }
 .calc-title small { font-weight: 400; font-size: 13px; }
 .calc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.calc-row > * { margin: 0; }
 .calc-row > input { flex: 1 1 260px; min-width: 0; }
 .calc-form { display: grid; gap: 12px; min-width: 0; }
 .calc-form > .calc-row > label { flex: 1 1 140px; }
@@ -28,7 +29,7 @@
 .calc-more .swb-functions { margin: 0; padding: 0; list-style: none; font-size: 13px; }
 .calc-more .swb-functions li { padding: 3px 0; overflow-wrap: anywhere; }
 
-.calc-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.calc-table :is(th, td).calc-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .calc-table td.calc-num { vertical-align: top; }
 .calc-name { display: block; max-width: 36ch; overflow-wrap: anywhere; }
 .calc-was { display: block; color: var(--arp-ink3); }

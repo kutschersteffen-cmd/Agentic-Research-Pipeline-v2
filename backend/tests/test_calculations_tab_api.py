@@ -40,6 +40,12 @@ def test_the_sentence_becomes_a_way_and_nothing_is_stored(ask, p):  # AC-53
     assert p.client.get(f"{CALC}/{calc['calculation_id']}").json()["draft"] is None
 
 
+def test_the_prompt_names_total_and_does_not_forbid_it():
+    from arp.domains.argus.calculations.draft import _PROMPT
+
+    assert "total([F])" in _PROMPT and "found, answer and shares are not allowed" in _PROMPT
+
+
 def test_an_answer_the_parser_refuses_gets_one_more_try_with_the_reason(ask):
     r, llm, _ = ask("x", BAD, GOOD)
     assert r.json() == {"ways": [W1]}
@@ -118,3 +124,11 @@ def test_a_field_can_join_an_add_on_and_not_a_missing_one(p):
 def test_a_viewer_cannot_add_a_field(p):
     app.dependency_overrides[current_user] = lambda: Principal(user_id="v", name="V", role="viewer")
     assert p.client.post(FIELDS, json=_field()).status_code == 403
+
+
+def test_a_group_list_cannot_hold_an_empty_choice(p):
+    made = p.create("Renewable share")
+    body = {"ways": [W1], "group": {"name": "Industry", "choices": ["Steel", "Cement", ""]}}
+    r = p.client.put(f"{CALC}/{made['calculation_id']}/draft", json={"rev": made["rev"], "body": body})
+    assert r.status_code == 422 and "A choice cannot be empty." in r.text
+    assert p.client.get(f"{CALC}/{made['calculation_id']}").json()["draft"] is None

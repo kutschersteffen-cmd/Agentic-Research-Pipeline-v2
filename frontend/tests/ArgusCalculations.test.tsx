@@ -22,11 +22,11 @@ const row = (company_id: string, over: Partial<CalcResult> = {}): CalcResult => 
 const LINE = { calculation_id: "c1", field_id: "fs", addon_id: null, name: "Renewable share", unit: "%", released_version: 1, has_draft: false, has_suggestion: false, counts: { calculated: 1, check: 0, waiting: 1, missing: 0 } };
 const body = (...ways: string[]) => ({ ways, scope: null, group: null });
 
-interface World { role: string; released: unknown; draft: unknown; rows: CalcResult[]; errors: (null | { message: string; start: number; end: number })[]; calls: string[]; lines: unknown[]; years: number[] }
+interface World { role: string; released: unknown; draft: unknown; rows: CalcResult[]; errors: (null | { message: string; start: number; end: number })[]; calls: string[]; lines: unknown[]; years: number[]; conflict: boolean }
 
 function stub(over: Partial<World> = {}): World {
   const w: World = { role: "analyst", released: body("[Renewable energy] / [Total energy use] * 100"), draft: null, rows: [row("a", { value: 24.04, printed: 24, gap: 0.04 }), row("b", { state: "missing", value: null, reason: "Missing: Total energy use", way: null, worked: null })],
-    errors: [null], calls: [], lines: [LINE], years: [2025, 2024], ...over };
+    errors: [null], calls: [], lines: [LINE], years: [2025, 2024], conflict: false, ...over };
   const view = () => ({ calculation_id: "c1", rev: 2, name: "Renewable share", unit: "%", released: w.released, draft: w.draft, suggestion: null, versions: [{ version: 1, body: w.released, released_by: "u1", released_at: "2026-12-29T10:00:00Z" }], years: w.years,
     inputs: [{ field_id: "fe", name: "Renewable energy", companies_with_value: 2 }, { field_id: "ft", name: "Total energy use", companies_with_value: 1 }] });
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -44,6 +44,7 @@ function stub(over: Partial<World> = {}): World {
     if (path === `${P}/calculations/c1` && method === "GET") return json(view());
     if (path === `${P}/calculations/c1/try`) return json({ errors: w.errors, works_for: w.errors.map(() => 1), rows: w.rows });
     if (path === `${P}/calculations/c1/results`) return json({ year: 2025, rows: w.rows });
+    if (path === `${P}/calculations/c1/draft` && w.conflict) return json({ detail: "Someone else changed this calculation. Load it again." }, 409);
     if (path === `${P}/calculations/c1/draft`) { w.draft = JSON.parse(text).body; return json(view()); }
     if (path === `${P}/calculations/c1/release`) { w.released = w.draft ?? w.released; w.draft = null; return json(view()); }
     if (path === `${P}/calculations/c1/formula-draft`) return json({ ways: ["[Renewable energy] / [Total energy use] * 100"] });
@@ -53,8 +54,8 @@ function stub(over: Partial<World> = {}): World {
   return w;
 }
 
-function mount(calculationId?: string, companyId?: string, search = "") {
-  render(<QueryClientProvider client={createQueryClient()}><PanelHost><Calculations project={project} calculationId={calculationId} companyId={companyId} search={search} /></PanelHost></QueryClientProvider>);
+function mount(calculationId?: string, companyId?: string, search = "", show?: () => void) {
+  render(<QueryClientProvider client={createQueryClient()}><PanelHost show={show}><Calculations project={project} calculationId={calculationId} companyId={companyId} search={search} /></PanelHost></QueryClientProvider>);
 }
 
 beforeEach(() => { window.location.hash = ""; });
@@ -190,6 +191,49 @@ describe("the editor", () => {
     mount("c1", "a");
     expect(await screen.findByText(/Not reviewed yet/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Review" }).getAttribute("href")).toBe("#/argus/review/r%201/a%2Fft%2F2025");
+  });
+});
+
+describe("what the review of the tab found", () => {
+  it("opens the panel again when the company that is open is picked again", async () => {
+    stub();
+    const show = vi.fn();
+    mount("c1", "a", "", show);
+    const table = await screen.findByRole("region", { name: "Companies" });
+    const row = (await within(table).findByText("Alpha")).closest("tr")!;
+    show.mockClear();
+    fireEvent.click(row);
+    expect(show).toHaveBeenCalled();
+  });
+  it("tries the formula without a group list that has fewer than two choices, and sends no empty choice", async () => {
+    const w = stub();
+    mount("c1");
+    fireEvent.click((await screen.findByText("Scope and group list")));
+    fireEvent.change(await screen.findByLabelText("Group list"), { target: { value: "Industry" } });
+    expect(await screen.findByText("A group list needs at least two choices.")).toBeTruthy();
+    await waitFor(() => expect(w.calls.filter((c) => c.includes("/try")).some((c) => c.includes("Industry"))).toBe(false));
+    expect((screen.getByRole("button", { name: "Save draft" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Choices of the group list, one per line"), { target: { value: "Steel\nCement\n" } });
+    expect((screen.getByLabelText("Choices of the group list, one per line") as HTMLTextAreaElement).value).toBe("Steel\nCement\n"); // the line break stays while typing
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(w.draft).toEqual({ ...body("[Renewable energy] / [Total energy use] * 100"), group: { name: "Industry", choices: ["Steel", "Cement"] } }));
+  });
+  it("keeps the typed text after a save conflict and says that saving replaces the other person's draft", async () => {
+    stub({ conflict: true });
+    mount("c1");
+    const formula = await screen.findByLabelText("Formula");
+    fireEvent.change(formula, { target: { value: "[Renewable energy] * 2" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText(/Someone else changed this calculation\./)).toBeTruthy();
+    expect(screen.getByText(/your text is kept; saving it now replaces/)).toBeTruthy();
+    expect((screen.getByLabelText("Formula") as HTMLTextAreaElement).value).toBe("[Renewable energy] * 2");
+  });
+  it("holds Release back while the typed formula is not checked yet", async () => {
+    stub();
+    mount("c1");
+    fireEvent.change(await screen.findByLabelText("Formula"), { target: { value: "[Renewable energy] * 3" } });
+    expect((screen.getByRole("button", { name: "Release" }) as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect((screen.getByRole("button", { name: "Release" }) as HTMLButtonElement).disabled).toBe(false));
   });
 });
 

@@ -18,11 +18,12 @@ Total = [A] + [B]                 a named step; every line but the last is one, 
 sum_found(a, b)                   the sum of those parts that have a value
 value_in([F], [Base year])        the value of F in the year that the second part gives; [Base year] or 2019 will do
 year_before([F])                  the value of F one year earlier
+total([F])                        the sum of all rows of F, such as the segments of a company
 abs(a)                            a without its sign
 12.5                              numbers; the decimal sign is a point, there is no thousands sign
 
 The last line has no name and gives the result. Percent fields hold 0 to 100, so write * 100 for a share. Comparisons, yes/no values, \
-and, or, not, about, falls, rises, found, total and answer are not allowed. Units must fit: EUR is never added to tCO2e.
+and, or, not, about, falls, rises, found, answer and shares are not allowed (shares needs a group list that a person writes). Units must fit: EUR is never added to tCO2e.
 
 formula: the lines, separated by line breaks."""
 

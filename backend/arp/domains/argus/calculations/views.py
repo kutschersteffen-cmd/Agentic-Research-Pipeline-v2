@@ -31,6 +31,8 @@ class GroupBody(BaseModel):
     def _own_names(cls, choices: list[str]) -> list[str]:
         """A choice is told apart by its name, and three names are the step's own."""
         names = [c.strip() for c in choices]
+        if "" in names:
+            raise ValueError("A choice cannot be empty.")
         if len(set(names)) != len(names):
             raise ValueError("A choice appears twice.")
         taken = {n for n in names if n in (NOT_ASSIGNED, NO_SEGMENT, LEAVE_OUT)}

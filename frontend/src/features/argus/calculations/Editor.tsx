@@ -57,12 +57,15 @@ export function Editor({ project, calculationId, companyId, search }: { project:
   const change = (next: CalculationBody) => setEdit(sameBody(next, saved) ? null : next);
   const setWay = (i: number, text: string) => change({ ...body, ways: body.ways.map((w, j) => (j === i ? text : w)) });
   const asked = useDebounced(body, 400);
+  const [choiceText, setChoiceText] = useState<string | null>(null); // the choices as typed, with their empty lines; the body holds the others
+  const groupIncomplete = !!body.group && body.group.choices.length < 2;
+  const checking = edit !== null && !sameBody(asked, body); // the 400 ms before the typed text is checked
 
   const years = view?.years ?? [];
   const year = yearOf(search) ?? list.data?.year ?? (years.length ? Math.max(...years) : LAST_YEAR);
   const tried = useQuery({
     queryKey: [...calcKeys.tries(id, calculationId), year, JSON.stringify(asked)],
-    queryFn: () => calcApi.tryOut(id, calculationId, asked, year),
+    queryFn: () => calcApi.tryOut(id, calculationId, asked.group && asked.group.choices.length < 2 ? { ...asked, group: null } : asked, year),
     enabled: canEdit && !!view, placeholderData: keepPreviousData,
   });
   const stored = useQuery({ queryKey: [...calcKeys.one(id, calculationId), "results", year], queryFn: () => calcApi.results(id, calculationId, year), enabled: !canEdit && !!view });
@@ -75,7 +78,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
   const version = Math.max(0, ...(view?.versions ?? []).map((v) => v.version));
   const errors = canEdit ? tried.data?.errors ?? [] : [];
   const worksFor = tried.data?.works_for ?? [];
-  const broken = errors.some((e) => e !== null) || body.ways.every((w) => !w.trim());
+  const broken = errors.some((e) => e !== null) || body.ways.every((w) => !w.trim()) || groupIncomplete || checking;
   const unsaved = edit !== null;
 
   /** The calculation is read again: the answer of a write has no coverage of the inputs. Typed text stays until the new copy is in. */
@@ -83,14 +86,15 @@ export function Editor({ project, calculationId, companyId, search }: { project:
     await queryClient.invalidateQueries({ queryKey: calcQuery(id, calculationId).queryKey, exact: true });
     void queryClient.invalidateQueries({ queryKey: [...calcKeys.all(id), "list"] });
     setEdit(null);
+    setChoiceText(null);
   };
-  const save = useMutation({ mutationFn: () => calcApi.saveDraft(id, calculationId, view!.rev, body), onSuccess: put });
+  const save = useMutation({ mutationFn: () => calcApi.saveDraft(id, calculationId, view!.rev, body), onSuccess: put, onError: () => void queryClient.invalidateQueries({ queryKey: calcKeys.one(id, calculationId), exact: true }) });
   const release = useMutation({
     mutationFn: async () => calcApi.release(id, calculationId, unsaved ? (await calcApi.saveDraft(id, calculationId, view!.rev, body)).rev : view!.rev),
     onSuccess: async () => { await put(); void queryClient.invalidateQueries({ queryKey: projectKeys.one(id) }); whenStepEnds(queryClient, id); },
-    onError: () => void queryClient.invalidateQueries({ queryKey: calcKeys.one(id, calculationId) }),
+    onError: () => void queryClient.invalidateQueries({ queryKey: calcKeys.one(id, calculationId), exact: true }),
   });
-  const discard = useMutation({ mutationFn: async () => (view!.draft ? calcApi.saveDraft(id, calculationId, view!.rev, null) : view!), onSuccess: put });
+  const discard = useMutation({ mutationFn: async () => (view!.draft ? calcApi.saveDraft(id, calculationId, view!.rev, null) : view!), onSuccess: async () => { save.reset(); release.reset(); await put(); } });
 
   // `Write the formula`
   const [say, setSay] = useState("");
@@ -140,12 +144,12 @@ export function Editor({ project, calculationId, companyId, search }: { project:
         {canEdit && (
           <div className="scr-actions">
             {released && (unsaved || view.draft) && <button type="button" className="secondary" disabled={discard.isPending} onClick={() => discard.mutate()}>Discard changes</button>}
-            <button type="button" className="secondary" disabled={!unsaved || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}>Save draft</button>
+            <button type="button" className="secondary" disabled={!unsaved || groupIncomplete || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}>Save draft</button>
             <button type="button" disabled={(!unsaved && !view.draft) || broken || release.isPending} aria-busy={release.isPending} onClick={() => release.mutate()}>Release</button>
           </div>
         )}
       </div>
-      {[save, release, discard].map((m, i) => m.isError && <p key={i} className="error-text" role="alert">{errorDetail(m.error)}</p>)}
+      {[save, release, discard].map((m, i) => m.isError && <p key={i} className="error-text" role="alert">{errorDetail(m.error)}{m !== discard && unsaved && /Someone else/.test(errorDetail(m.error)) && " The newest version is loaded and your text is kept; saving it now replaces what the other person saved."}</p>)}
 
       {canEdit && (
         <div className="calc-say">
@@ -215,9 +219,11 @@ export function Editor({ project, calculationId, companyId, search }: { project:
           </label>
           {body.group && (
             <label className="field-label">Choices of the group list, one per line
-              <textarea rows={4} value={body.group.choices.join("\n")} disabled={!canEdit} onChange={(e) => change({ ...body, group: { name: body.group!.name, choices: e.target.value.split("\n") } })} />
+              <textarea rows={4} value={choiceText ?? body.group.choices.join("\n")} disabled={!canEdit}
+                onChange={(e) => { setChoiceText(e.target.value); change({ ...body, group: { name: body.group!.name, choices: e.target.value.split("\n").map((c) => c.trim()).filter(Boolean) } }); }} />
             </label>
           )}
+          {groupIncomplete && <p className="muted" role="status">A group list needs at least two choices.</p>}
         </div>
       </details>
 
@@ -226,7 +232,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
         <p className="muted">{view.inputs.length ? `${view.inputs.map((i) => `${i.name} (${i.companies_with_value} of ${companies})`).join(", ")}.` : "The fields of the formula appear here once the draft is saved."}</p>
       </section>
 
-      <section className="aprj-section" aria-labelledby="calc-companies">
+      <section className="aprj-section">
         <div className="page-sub calc-section-head">
           <h3 id="calc-companies" className="aprj-sub">Companies</h3>
           {(years.length > 1 || yearOf(search)) && (
@@ -241,7 +247,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
         {find}
         {rows.length > 0 ? (
           <CompanyTable rows={shown} names={nameOf} ways={ways} chosen={companyId} was={was}
-            pick={(company) => { window.location.hash = calcHref(id, calculationId, company, yearOf(search)); }} />
+            pick={(company) => { if (company === companyId) showPanel(); else window.location.hash = calcHref(id, calculationId, company, yearOf(search)); }} />
         ) : (canEdit ? tried.isSuccess : stored.isSuccess) && <p className="scr-empty">This project has no companies yet. <a href={projectHref(id, "setup")}>Open Setup</a></p>}
       </section>
       {adding !== null && (

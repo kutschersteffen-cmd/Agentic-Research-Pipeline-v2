@@ -18,7 +18,7 @@ export function CompanyTable({ rows, names, ways, chosen, was, pick }: {
     <div className="wb-scroll calc-table" role="region" aria-label="Companies" tabIndex={0}>
       <table className="plain-table phone-rows">
         <thead>
-          <tr><th scope="col">Company</th><th scope="col" className="calc-num">Calculated</th>{printed && <><th scope="col" className="calc-num">Printed</th><th scope="col" className="calc-num">Gap</th></>}<th scope="col">State</th></tr>
+          <tr><th scope="col">Company</th><th scope="col" className="calc-num r">Calculated</th>{printed && <><th scope="col" className="calc-num r">Printed</th><th scope="col" className="calc-num r">Gap</th></>}<th scope="col">State</th></tr>
         </thead>
         <tbody>
           {rows.map((r) => {
@@ -27,8 +27,8 @@ export function CompanyTable({ rows, names, ways, chosen, was, pick }: {
             return (
               <tr key={r.company_id} aria-selected={r.company_id === chosen} {...activatable(() => pick(r.company_id))}>
                 <td><span className="calc-name">{name}</span></td>
-                <td data-label="Calculated" className="calc-num">{valueText(r)}{before !== null && <small className="calc-was">was {before || "empty"}</small>}</td>
-                {printed && <><td data-label="Printed" className="calc-num">{printedText(r)}</td><td data-label="Gap" className="calc-num">{r.parts ? "" : gapText(r.gap)}</td></>}
+                <td data-label="Calculated" className="calc-num r">{valueText(r)}{before !== null && <small className="calc-was">was {before || "empty"}</small>}</td>
+                {printed && <><td data-label="Printed" className="calc-num r">{printedText(r)}</td><td data-label="Gap" className="calc-num r">{r.parts ? "" : gapText(r.gap)}</td></>}
                 <td data-label="State"><State r={r} ways={ways} /></td>
               </tr>
             );
