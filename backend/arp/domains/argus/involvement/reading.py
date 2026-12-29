@@ -102,7 +102,8 @@ _FIT = """\
 You judge whether a business activity can be part of what a text about a company describes. Answer for EVERY pair of a block and
 an activity, by their ids, with one of:
 - stated: the text names the activity as something the company sells. `quote` is required.
-- denied: the text names the activity and says the company does not do it. `quote` is required.
+- denied: the text says the company does not do the activity, the whole of it as defined. `quote` is required. When it denies only a
+  part, such as one fuel or one product of several, answer for the parts it leaves out.
 - possible: the activity is not named, but it is related to the named products, or the wording leaves room for it.
 - unlikely: the activity is not named and is unrelated to every named product.
 Rules:
@@ -161,7 +162,8 @@ _SORT = """\
 You sort passages from a company's documents by what they say about ONE business activity. For every numbered passage give one of:
 - sells: the company or a company it controls earns revenue from third parties with the activity.
 - own_use: the company uses the product or does the activity only for itself.
-- denied: the passage says the company does not do the activity.
+- denied: the passage says the company does not do the activity, the whole of it as defined. A denial of only a part, such as one fuel
+  or one product of several, is a mention.
 - mention: anything else, such as a market report, a law, a supplier, a customer, a minority stake or another meaning of the word.
   A passage that has nothing to do with the activity is a mention too.
 Rules:
