@@ -21,7 +21,7 @@ def _rows(ctx, canonical: str, period_end: str | None) -> list[ExtractedField]:
     return [r for r in ctx.record_fields if r.field_id in ids and r.period_end == period_end and numeric_of(r) is not None]
 
 
-def _segment_of(basis: str) -> str:
+def segment_of(basis: str) -> str:
     return basis.removeprefix("segment:").partition(" nace:")[0]
 
 
@@ -42,8 +42,8 @@ def _check_sum(field: ExtractedField, ctx) -> list[CheckResult]:
 
 
 def _check_nace_shares(field: ExtractedField, ctx) -> list[CheckResult]:
-    cid, segment = "segments.nace_shares", _segment_of(field.basis or "")
-    shares = [r for r in _rows(ctx, NACE_SHARE, field.period_end) if _segment_of(r.basis or "") == segment]
+    cid, segment = "segments.nace_shares", segment_of(field.basis or "")
+    shares = [r for r in _rows(ctx, NACE_SHARE, field.period_end) if segment_of(r.basis or "") == segment]
     total = sum(numeric_of(r) for r in shares)
     if abs(total - 100) > SHARE_TOLERANCE:
         return _result(cid, CheckOutcome.FAIL, f"the NACE shares of segment {segment} add up to {total:g}, not 100")

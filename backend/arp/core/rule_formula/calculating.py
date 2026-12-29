@@ -1,0 +1,167 @@
+"""What a calculation gives for one year: a number or the parts of shares, or why there is none (spec calculation-workbench,
+"How a result is made"). Every read names its year, so the caller only looks values up."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from decimal import Decimal
+
+from arp.core.rule_formula.checking import Fact, Facts, Reason, _Evaluation, _Undecided
+from arp.core.rule_formula.tree import FormulaField, Read, Tree, walk
+from arp.core.rule_formula.units import number_text
+from arp.core.rule_formula.writing import LEVEL, _Writer, shown
+
+FIRST_YEAR, LAST_YEAR = 1900, 2100
+
+
+class Refused(Exception):
+    """A value that exists but cannot be used; `Facts` raises it with the reason to show."""
+
+
+@dataclass(frozen=True)
+class Parts:
+    """What shares are made from: the rows, each with its `part`, and the total."""
+
+    rows: tuple[Fact, ...]
+    total: Fact
+    total_name: str
+
+
+@dataclass(frozen=True)
+class Calculated:
+    """A `number`, or `parts` for shares; without either, `missing` names the inputs, `refused` says why, or both."""
+
+    reads: tuple[Read, ...]  # every value asked for, in the order of the formula, each with its year
+    number: Fact | None = None
+    worked: str | None = None  # the formula with the numbers in place of the names
+    parts: Parts | None = None
+    missing: tuple[str, ...] = ()
+    refused: str | None = None
+
+
+class _Calculation(_Evaluation):
+    def __init__(self, fields: list[FormulaField], facts: Facts, year: int) -> None:
+        super().__init__(fields, facts)
+        self.year = year
+        self.steps: dict[str, Fact | tuple[tuple[Reason, str], ...]] = {}  # the value of a step, or why it has none
+        self.asked: dict[Read, None] = {}
+        self.values: dict[int, Fact] = {}  # id of a node -> its value, for the worked formula
+
+    def label(self, read: Read) -> str:
+        return read.label(self.names[read.field_id], self.year)
+
+    def in_its_year(self, read: Read) -> Read:
+        year = self.year - read.years_back if read.year is None else read.year
+        return Read(read.field_id, all_rows=read.all_rows, year=year)
+
+    def fact(self, read: Read) -> Fact:
+        read = self.in_its_year(read)
+        self.asked[read] = None
+        try:
+            return super().fact(read)
+        except Refused as why:
+            raise _Undecided(("no_result", str(why))) from why
+
+    def run_steps(self, steps: list[Tree]) -> None:
+        """In order, so that a long row of steps is no deep recursion. A step without a value counts only where it is read."""
+        for step in steps:
+            try:
+                self.steps[step["name"]] = self.value(step["formula"])
+            except _Undecided as why:
+                self.steps[step["name"]] = why.problems
+
+    def value(self, node: Tree) -> Fact:
+        found = self.steps[node["step"]] if "step" in node else super().value(node)
+        if not isinstance(found, Fact):
+            raise _Undecided(*found)
+        self.values[id(node)] = found
+        return found
+
+    def call(self, node: Tree) -> Fact:
+        if node["call"] != "value_in":
+            return super().call(node)
+        year = self.value(node["args"][0]).value
+        if year != int(year) or not FIRST_YEAR <= year <= LAST_YEAR:
+            raise _Undecided(("no_result", f"{shown(year)} is not a year."))
+        return self.fact(Read(node["field"], year=int(year)))
+
+    def shares(self, node: Tree) -> Parts:
+        parts, _, total = node["args"]
+        rows = Read(parts["field"], all_rows=True)
+        added, whole = self.every([lambda: self.fact(rows), lambda: self.value(total)])
+        self.joint_unit(added, whole)
+        return Parts(tuple(self.facts(self.in_its_year(rows))), whole, total.get("step") or self.names[total["field"]])
+
+
+class _Worked(_Writer):
+    """The formula with the numbers it was calculated with."""
+
+    signs = {"+": "+", "-": "-", "*": "×", "/": "÷"}
+
+    def __init__(self, evaluation: _Calculation) -> None:
+        super().__init__(evaluation.fields)
+        self.values = evaluation.values
+
+    def found(self, node: Tree) -> list[Tree]:
+        """The parts of a `sum_found` that have a value; a single one stands for the whole sum."""
+        return [part for part in node["args"] if id(part) in self.values]
+
+    def level(self, node: Tree) -> int:
+        if node.get("call") == "sum_found":
+            found = self.found(node)
+            return LEVEL["+"] if len(found) > 1 else self.level(found[0])
+        if "calc" in node or node.get("call") == "abs":
+            return super().level(node)
+        return 0 if self.values[id(node)].value < 0 else super().level(node)
+
+    def write(self, node: Tree) -> str:
+        if "calc" in node:
+            return self.calculation(node)
+        if node.get("call") == "abs":
+            return f"abs({self.write(node['args'][0])})"
+        if node.get("call") == "sum_found":
+            found = self.found(node)
+            return " + ".join(self.inside(part, LEVEL["+"]) for part in found) if len(found) > 1 else self.write(found[0])
+        if "value" in node:  # typed: as it was typed, however small
+            return f"{Decimal(number_text(node['value'])):,f}"
+        return plain_number(self.values[id(node)].value)
+
+
+def plain_number(value: float) -> str:
+    """With commas for thousands and at most 4 decimals."""
+    return f"{round(value, 4) + 0.0:,.4f}".rstrip("0").rstrip(".")  # + 0.0 makes a rounded -0 a 0
+
+
+def _steps_read(tree: Tree) -> list[Tree]:
+    """The steps the result is made from; one that nobody reads must not hold it back."""
+    read, steps = {node.get("step") for node in walk(tree["result"])}, []
+    for step in reversed(tree["steps"]):
+        if step["name"] in read:
+            read |= {node.get("step") for node in walk(step["formula"])}
+            steps.append(step)
+    return steps[::-1]
+
+
+def _worked(steps: list[Tree], result: Tree, evaluation: _Calculation) -> str:
+    text = _Worked(evaluation)
+    lines = [f"{s['name']} = {text.write(s['formula'])}" for s in steps if isinstance(evaluation.steps[s["name"]], Fact)]
+    return "\n".join([*lines, text.write(result)])
+
+
+def calculate(tree: Tree, fields: list[FormulaField], facts: Facts, year: int) -> Calculated:
+    """One way, for the year of the result. `facts` gives the rows of a `Read` with its `year`; it may raise `Refused`."""
+    evaluation = _Calculation(fields, facts, year)
+    steps, last = _steps_read(tree), tree["result"]
+    evaluation.run_steps(steps)
+    try:
+        if last.get("call") == "shares":
+            parts = evaluation.shares(last)
+            return Calculated(tuple(evaluation.asked), parts=parts)
+        number = evaluation.value(last)
+        return Calculated(tuple(evaluation.asked), number=number, worked=_worked(steps, last, evaluation))
+    except _Undecided as why:
+        reads = tuple(evaluation.asked)
+        lacking = {name for reason, name in why.problems if reason == "missing"}
+        missing = tuple(dict.fromkeys(name for read in reads if (name := evaluation.label(read)) in lacking))
+        refused = next((text for reason, text in why.problems if reason != "missing"), None)
+        return Calculated(reads, missing=missing, refused=refused)

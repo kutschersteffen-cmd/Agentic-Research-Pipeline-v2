@@ -22,6 +22,7 @@ class Fact:
     value: bool | float | str | None
     unit: Unit | None = None
     page: int | None = None
+    part: str = ""  # the row's name, for a value that is one of several
 
     def unit_text(self) -> str:
         return self.unit.short() if self.unit and (self.unit.parts or self.unit.percent) else ""
@@ -87,13 +88,15 @@ class _Evaluation:
         self.facts = facts
         self.over_years = over_years
 
+    def label(self, read: Read) -> str:
+        return read.label(self.names.get(read.field_id, ""))
+
     def fact(self, read: Read) -> Fact:
-        name = self.names.get(read.field_id, "")
         found = self.facts(read)
         if not found or any(f.value is None for f in found):
-            raise _Undecided(("missing", f"an answer to {read.label(name)}" if read.question else read.label(name)))
+            raise _Undecided(("missing", f"an answer to {self.label(read)}" if read.question else self.label(read)))
         if not read.all_rows and len(found) > 1:
-            raise _Undecided(("several_values", f"Several values for {name}."))
+            raise _Undecided(("several_values", f"Several values for {self.names.get(read.field_id, '')}."))
         return replace(self.added(found), page=None) if read.all_rows else found[0]
 
     def added(self, facts: list[Fact]) -> Fact:
@@ -214,7 +217,7 @@ def values_read(wanted: Iterable[Read], fields: list[FormulaField], facts: Facts
     evaluation, out = _Evaluation(fields, facts), []
     for read in wanted:
         with suppress(_Undecided):
-            out.append((read, read.label(evaluation.names.get(read.field_id, "")), evaluation.fact(read)))
+            out.append((read, evaluation.label(read), evaluation.fact(read)))
     return out
 
 
