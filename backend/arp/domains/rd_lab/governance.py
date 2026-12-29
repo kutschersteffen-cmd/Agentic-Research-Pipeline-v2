@@ -19,6 +19,7 @@ from uuid import uuid4
 from pydantic import BaseModel, Field, field_validator
 
 from arp.core.auth import needs_second_person
+from arp.core.csv_safe import csv_row
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.rd_lab.workspace_store import (
     ThemeWorkspace,
@@ -309,7 +310,7 @@ def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> Red
     ratified_iso = ws.ratified_at.isoformat() if ws.ratified_at else ""
     for r in out_rows:
         writer.writerow(
-            [
+            csv_row([
                 r.isin,
                 r.lei,
                 ws.taxonomy_id,
@@ -325,7 +326,7 @@ def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> Red
                 str(r.mnpi).lower(),
                 str(r.stale).lower(),
                 *(getattr(r, column) for column in READING_COLUMNS),
-            ]
+            ])
         )
 
     return RedactedExportResult(

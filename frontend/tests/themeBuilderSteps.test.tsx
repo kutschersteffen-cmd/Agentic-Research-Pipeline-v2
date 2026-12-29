@@ -950,12 +950,12 @@ describe("step 5, Results", () => {
     });
     it("tells why an exposure is unclear when no share or no revenue was found (AC-57)", async () => {
       stub();
-      answers[`GET ${T}/ratings/b/reading`] = reading({ share_low: null, share_high: null });
+      answers[`GET ${T}/ratings`] = [{ ...beta, share_low: null, share_high: null }, alpha];
       open("#/rdLab/results/t1/1");
       await press("Choose");
       expect(await screen.findByText("The report states no share for this theme.")).toBeTruthy();
       cleanup();
-      answers[`GET ${T}/ratings/b/reading`] = reading({ share_low: 0, share_high: 0 });
+      answers[`GET ${T}/ratings`] = [{ ...beta, share_low: 0, share_high: 0 }, alpha];
       open("#/rdLab/results/t1/1");
       await press("Choose");
       expect(await screen.findByText("The readings found no revenue for this theme.")).toBeTruthy();

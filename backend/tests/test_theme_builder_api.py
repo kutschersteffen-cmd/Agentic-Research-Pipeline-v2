@@ -794,6 +794,16 @@ def test_the_export_ends_with_the_reading_of_each_company_and_leaves_it_out_when
     assert cells(public["GHS"]) == ["", "", "", "", ""] and cells(public["NEL"]) == cells(internal["NEL"])
 
 
+def test_a_risk_title_that_starts_like_a_formula_stays_text_in_the_export(env):
+    state = env.approved_theme()
+    env.finished_run(state, {"NEL": ("pure_play", False)}, readings={"NEL": stored(71, 78, 71, 78, [("=2+5 Formula", True, "Hedges copper.", True, True)])})
+    env.call("POST", f"{at(state)}/ratings-submit")
+    env.user = BEN
+    state = env.judge(state, "ratings-approve")
+    [row] = csv.DictReader(io.StringIO(env.call("POST", f"{at(state)}/export", {"audience": "internal"})["csv"]))
+    assert row["risks"].startswith("'=2+5 Formula")
+
+
 def test_a_match_a_reviewer_rejected_does_not_speak_for_a_company_with_a_reading(env):
     state = env.approved_theme()
     env.finished_run(state, {"NEL": ("significant", True)}, rejected_too="NEL", readings={"NEL": stored(60, 60, 60, 60)})

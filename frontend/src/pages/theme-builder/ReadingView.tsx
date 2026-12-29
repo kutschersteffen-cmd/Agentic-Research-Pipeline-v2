@@ -6,13 +6,12 @@ import type { CompanyRating, CompanyReading } from "./themeApi";
 
 type Item = CompanyReading["risks"][number];
 
-/** The exposure bands of the spec (20 % and 50 %), to say across how many levels the readings of a share run. */
+/** The exposure bands of the spec (20 % and 50 %), the same as the backend settings for the bands; says across how many levels the readings of a share run. */
 const LEVEL_EDGES = [20, 50];
 const levelOf = (share: number) => LEVEL_EDGES.filter((edge) => share >= edge).length;
 
 /** Why the readings of a company could not settle its exposure. */
-export function whyUnclear(reading: CompanyReading) {
-  const { share_low: low, share_high: high } = reading;
+export function whyUnclear({ share_low: low, share_high: high }: Pick<CompanyRating, "share_low" | "share_high">) {
   if (low == null || high == null) return "The report states no share for this theme.";
   if (high === 0) return "The readings found no revenue for this theme.";
   const [from, to] = [low, high].map((x) => Math.round(x * 10) / 10);

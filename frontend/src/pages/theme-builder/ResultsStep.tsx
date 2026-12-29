@@ -188,7 +188,7 @@ function CorrectPanel({ row, reading, busy, error, onSave, onClose }: { row: Com
   const [nonPublic, setNonPublic] = useState(row.correction?.non_public ?? false);
   return (
     <SidePanel title={unclear ? `Choose the exposure of ${row.name}` : `Correct ${row.name}`} onClose={onClose}>
-      {unclear && reading && <p>{whyUnclear(reading)}</p>}
+      {unclear && <p>{whyUnclear(row)}</p>}
       <Field label="New exposure">
         <select value={rating} onChange={(e) => setRating(e.target.value as Tier | "")}>
           {unclear && <option value="" disabled>Choose a level</option>}
