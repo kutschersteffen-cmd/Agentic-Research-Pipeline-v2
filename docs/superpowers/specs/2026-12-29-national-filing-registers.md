@@ -1,6 +1,6 @@
 # National filing registers: annual reports from France, Brazil, Japan and Korea
 
-Status: draft for the owner's approval; spec critic run twice, all 20 findings resolved
+Status: approved on 2026-12-29 by the project coordinator under the owner's standing delegation (at 2c2bee7)
 Slug: `national-filing-registers`
 Risk: slices 1 and 2 `risk:normal`; slices 3 and 4 `risk:high` (each adds a key). No table, no Alembic revision, no new dependency.
 Size: `L`, four slices, one PR each, in the order 1 → 2 → 3 → 4. Each PR says `Spec: national-filing-registers` and lists its
