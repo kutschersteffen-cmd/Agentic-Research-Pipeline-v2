@@ -3,6 +3,7 @@ import { createContext, use, useEffect, useRef, useState, type ReactNode } from 
 import { Menu as Base } from "@base-ui/react/menu";
 import { Icon } from "../Icon";
 import { useLayer, type PopProps } from "./layer";
+import { useSheet } from "./useSheet";
 
 const Close = createContext(() => {});
 
@@ -18,13 +19,15 @@ export function Menu({ label, name, className = "secondary", align = "left", dis
     if (document.activeElement === document.body) button.current?.focus({ preventScroll: true });
   }, [busy]);
   const close = () => { chosen.current = true; button.current?.focus(); setOpen(false); }; // the focus first: a window that the choice opens gives it back there
+  const { grab, shade, onOpenChange } = useSheet(setOpen);
   return (
-    <Base.Root open={open} onOpenChange={setOpen} modal={false}>
+    <Base.Root open={open} onOpenChange={onOpenChange} modal={false}>
       <Base.Trigger ref={button} className={className} aria-label={name} aria-busy={busy} disabled={disabled || busy}>{label}</Base.Trigger>
       {place}
       <Base.Portal {...portal}>
+        <Base.Backdrop {...shade} />
         <Base.Positioner align={align === "right" ? "end" : "start"} sideOffset={4} collisionPadding={8}>
-          <Base.Popup className="ui-pop ui-menu"><Close value={close}>{children}</Close></Base.Popup>
+          <Base.Popup className="ui-pop ui-menu ui-sheet"><div {...grab} /><Close value={close}>{children}</Close></Base.Popup>
         </Base.Positioner>
       </Base.Portal>
     </Base.Root>

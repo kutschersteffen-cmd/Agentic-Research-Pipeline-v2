@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Menu, MenuItem } from "../src/components/ui/Menu";
 import { Modal, Question } from "../src/components/ui/Modal";
+import { useSheet } from "../src/components/ui/useSheet";
 import { Select } from "../src/components/ui/Select";
 import { Toast, type Said } from "../src/components/ui/Toast";
 import { Tooltips } from "../src/components/ui/Tooltips";
@@ -355,4 +356,41 @@ it("peeking lasts as long as the button is held", () => {
   rerender(<PeekButton peeking onPeek={peek}>Hold for 30 Jun</PeekButton>);
   fireEvent.pointerUp(screen.getByRole("button"));
   expect(peek).toHaveBeenLastCalledWith(false);
+});
+
+it("a list from the lower edge follows the finger on its handle, and closes when pulled far enough", () => {
+  const close = vi.fn();
+  const Sheet = () => <div className="ui-sheet" data-testid="sheet"><span data-testid="grab" {...useSheet(close).grab} /></div>;
+  render(<Sheet />);
+  const [sheet, grab] = [screen.getByTestId("sheet"), screen.getByTestId("grab")];
+  fireEvent.pointerMove(grab, { clientY: 50 }); // not held yet
+  expect(sheet.style.getPropertyValue("translate")).toBe("");
+  const pull = (to: number) => {
+    fireEvent.pointerDown(grab, { clientY: 10, pointerId: 1 });
+    fireEvent.pointerMove(grab, { clientY: to });
+    const moved = sheet.style.getPropertyValue("translate");
+    fireEvent.pointerUp(grab, { clientY: to });
+    return moved;
+  };
+  expect(pull(40)).toBe("0px 30px");
+  expect(sheet.style.getPropertyValue("translate")).toBe("");
+  expect(close).not.toHaveBeenCalled();
+  pull(100);
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it("a tap beside a list on a phone closes it with its click, and presses nothing behind it", async () => {
+  const behind = vi.fn();
+  render(<div onClick={behind}><label>Sort by<Select value="a" options={[{ value: "a", label: "A" }, { value: "b", label: "B" }]} onChange={() => {}} /></label></div>);
+  const field = screen.getByRole("combobox", { name: "Sort by" });
+  fireEvent.click(field);
+  await screen.findByRole("listbox");
+  behind.mockClear();
+  const shade = document.querySelector(".ui-shade")!;
+  fireEvent.pointerDown(shade);
+  fireEvent.mouseDown(shade);
+  expect(field.getAttribute("aria-expanded")).toBe("true"); // still there, or the click would go to the page
+  fireEvent.click(shade);
+  await waitFor(() => expect(field.getAttribute("aria-expanded")).toBe("false"));
+  expect(behind).not.toHaveBeenCalled();
 });
