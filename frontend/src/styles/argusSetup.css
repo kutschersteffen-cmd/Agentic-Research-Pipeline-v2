@@ -119,8 +119,9 @@
 .argus-doc-co th > div { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 0 8px; }
 .argus-doc-co button { margin: 0 0 0 auto; }
 .argus-doc-co :is(.await-text, .argus-doc-before) { font-weight: 400; }
-.argus-flow .stp-docs .data-table .argus-doc-notes td { padding: 6px 8px; display: grid; gap: 2px; overflow-wrap: anywhere; }
-.argus-doc-notes p { margin: 0; font-weight: 400; }
+.argus-flow .stp-docs .data-table .argus-doc-notes td { padding: 6px 8px; overflow-wrap: anywhere; }
+.argus-doc-notes p { margin: 0 0 2px; font-weight: 400; }
+.argus-file .link-button { overflow-wrap: anywhere; white-space: normal; text-align: left; }
 .argus-flow .stp-docs .data-table td { padding: 7px 8px; font-size: 13px; }
 .argus-flow .stp-docs .data-table .xbrl-sub { display: block; margin: 0; }
 .argus-flow .stp-docs .data-table td:first-child { padding-left: 8px; }

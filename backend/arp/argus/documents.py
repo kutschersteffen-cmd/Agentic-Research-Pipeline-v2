@@ -57,13 +57,14 @@ def expected_year(flow: ArgusFlow, today: date | None = None) -> int:
     return flow.reporting_year or (today or date.today()).year - 1
 
 
-def check_text(match: str, year: int | None, name: str, expected: int) -> tuple[str, bool]:
-    """The step 2 check line and whether the file passes it."""
+def check_text(match: str, year: int | None, name: str, expected: int, period_end: str | None = None) -> tuple[str, bool]:
+    """The step 2 check line and whether the file passes it. A period that ended in January to June of the year after the
+    expected one passes too: most of that financial year lies in the expected year."""
     if match in ("none", "no_text"):
         return NOT_FOUND, False
     if year is None:
         return YEAR_UNCLEAR, False
-    if year != expected:
+    if year != expected and not (year == expected + 1 and period_end and int(period_end[5:7]) <= 6):
         return f"Year {year}, expected {expected}", False
     return f"✓ {name}, {year}", True
 
@@ -190,11 +191,12 @@ def flow_files(
             # shortcut: hashes every file on every read of the flow; cache by size and mtime when folders hold many large files
             sha = _sha(path)
             listed = from_register.get(path.resolve())
+            period_end = None
             if listed:  # its year is the year of its period end, else the one in its name
-                match, year = "identifier", listed.reporting_year or reporting_year(path.name, "")
+                match, year, period_end = "identifier", listed.reporting_year or reporting_year(path.name, ""), listed.period_end
             else:
                 match, year = _inspect(path, sha, company, checks_dir)
-            check, passes = check_text(match, year, company.name, expected)
+            check, passes = check_text(match, year, company.name, expected, period_end)
             base = f"/api/documents/{cid}/{doc_type}/{path.name}"
             pages, scanned = (None, None)
             if path.suffix.lower() == ".pdf":

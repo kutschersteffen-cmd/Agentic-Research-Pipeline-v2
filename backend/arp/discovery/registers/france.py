@@ -5,13 +5,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import zipfile
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlencode, urlparse
-
-from lxml import etree
 
 import arp.discovery.registers.notes as notes
 from arp.db.doc_identity import reporting_year
@@ -87,34 +84,40 @@ def newest_report_pdf(filings: list[Filing]) -> Filing | None:
     return max(pdfs, key=lambda f: f.day, default=None)
 
 
-def package_year(path: Path) -> int | None:
-    """The year of the period end the package states. ValueError: it holds no report."""
-    text, facts = parse_file(path)
-    if not text.strip():
-        raise ValueError("no report text")
-    ends = [f.period_end for f in facts if f.period_end]
-    return int(max(ends)[:4]) if ends else None
+def package_period_end(path: Path) -> str | None:
+    """The latest period end (ISO day) the package states. ValueError: it holds no report."""
+    try:
+        text, facts = parse_file(path)
+    except Exception as exc:  # noqa: BLE001 -- a damaged or encrypted ZIP and bad XML raise many kinds of error
+        raise ValueError(f"unreadable package: {exc}") from exc
+    if not text.strip() or not facts:
+        raise ValueError("no report text or no tagged figure")
+    return max((f.period_end for f in facts if f.period_end), default=None)
 
 
 async def _load(session: RegisterSession, company: CompanyRef, filing: Filing, known: dict[str, DiscoveredDocument]
                 ) -> tuple[DiscoveredDocument | None, int | str]:
     """The filing as a stored document, or why not: the status the register gave, 0 for no connection, or a text."""
-    candidate = CandidateDocumentLink(url=filing.url, doc_type=DocType.ANNUAL_REPORT_10K, link_text=filing.title)
+    # The day is in the name: titles repeat ("Rapport financier annuel"), and a broken file is deleted.
+    candidate = CandidateDocumentLink(url=filing.url, doc_type=DocType.ANNUAL_REPORT_10K, link_text=f"{filing.title} {filing.day}")
     stored = await session.download(company, candidate, REGISTER, known)
     if not stored:
         status = session.last_status(filing.url)
         return None, status if status not in (None, 200) else "no report in the file"
     doc = stored[0]
-    year = None
-    if filing.suffix != ".pdf":
-        try:
-            year = await asyncio.to_thread(package_year, Path(doc.local_path))
-        except (ValueError, zipfile.BadZipFile, etree.LxmlError, RecursionError, OSError) as exc:
-            logger.info("The package %s holds no report: %s", filing.url, exc)
-            Path(doc.local_path).unlink(missing_ok=True)
-            return None, "no report in the file"
-    year = year or doc.reporting_year or reporting_year(filing.title, "")
-    return doc.model_copy(update={"filing_register": REGISTER, "company_match": "identifier", "reporting_year": year}), 200
+    path, end = Path(doc.local_path), None
+    try:
+        if filing.suffix == ".pdf":
+            if not path.read_bytes().startswith(b"%PDF-"):
+                raise ValueError("not a PDF")
+        else:
+            end = await asyncio.to_thread(package_period_end, path)
+    except (ValueError, OSError) as exc:
+        logger.info("The file %s holds no report: %s", filing.url, exc)
+        path.unlink(missing_ok=True)
+        return None, "no report in the file"
+    year = int(end[:4]) if end else doc.reporting_year or reporting_year(filing.title, "")
+    return doc.model_copy(update={"filing_register": REGISTER, "company_match": "identifier", "reporting_year": year, "period_end": end}), 200
 
 
 async def fetch(session: RegisterSession, company: CompanyRef, isin: str, doc_types: list[DocType] | None, today: date,
@@ -122,7 +125,10 @@ async def fetch(session: RegisterSession, company: CompanyRef, isin: str, doc_ty
     """The company's newest annual report from the register, or the note about why there is none."""
     if doc_types and DocType.ANNUAL_REPORT_10K not in doc_types:
         return RegisterResult()
+    if (gave_up := session.lists_gave_up(REGISTER)) is not None:
+        return RegisterResult(notes=[notes.unavailable(REGISTER, gave_up)])
     status, response = await session.get(REGISTER, list_url(isin))
+    session.list_answered(REGISTER, status)
     if status != 200:
         return RegisterResult(notes=[notes.unavailable(REGISTER, status)])
     try:

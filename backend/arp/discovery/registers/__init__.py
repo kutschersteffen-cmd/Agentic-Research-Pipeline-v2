@@ -29,6 +29,6 @@ async def search_registers(session: RegisterSession, company: CompanyRef, doc_ty
         return RegisterResult()
     try:
         return await _FETCH[register](session, company, company.isin.upper(), doc_types, today, known)
-    except Exception as exc:  # noqa: BLE001 -- a failed register must not fail the company
-        logger.warning("The %s register failed for %s: %s", register, company.company_id, exc)
+    except Exception:  # noqa: BLE001 -- a failed register must not fail the company
+        logger.exception("The %s register failed for %s", register, company.company_id)
         return RegisterResult(notes=[notes.unavailable(register, 0)])

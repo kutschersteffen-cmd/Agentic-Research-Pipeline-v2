@@ -25,6 +25,7 @@ from arp.schemas.discovery import DiscoveredDocument
 
 PAUSE_SECONDS = {"fr": 1.0, "br": 10.0, "jp": 3.0, "kr": 1.0}  # between two requests to a register
 RETRY_SECONDS = (5, 10, 20)  # after a 429 or 5xx, in place of the pause
+_LISTS_IN_A_ROW = 2  # lists that gave up before a register gets no further request in the run
 _REDIRECTS = {301, 302, 303, 307, 308}
 
 
@@ -42,6 +43,7 @@ class RegisterSession:
         self._asked: set[str] = set()
         self._blocked: set[tuple[str, str]] = set()  # (register, host) that answered 403
         self._statuses: dict[str, int] = {}
+        self._list_misses: dict[str, tuple[int, int]] = {}  # register: (lists in a row that gave up, the last status)
         self._redirects: dict[str, str] = {}
         self._inner: httpx.AsyncClient | None = None
         self._store = blob_store_for(IndexingConfig.from_settings(settings))
@@ -73,6 +75,16 @@ class RegisterSession:
             trigger="discovery", transport=RegisterTransport(self, register), known=known,
             max_bytes=self.settings.max_download_bytes, check_hosts=self.settings.standins_dir is None,
         )
+
+    def list_answered(self, register: str, status: int) -> None:
+        """Count the register's list answers: two that gave up in a row stop the run's requests to its lists."""
+        misses = self._list_misses.get(register, (0, 0))[0]
+        self._list_misses[register] = (0, 0) if status == 200 else (misses + 1, status)
+
+    def lists_gave_up(self, register: str) -> int | None:
+        """The status the last list gave when two in a row gave up; None while the register is still worth asking."""
+        misses, status = self._list_misses.get(register, (0, 0))
+        return status if misses >= _LISTS_IN_A_ROW else None
 
     def last_status(self, url: str) -> int | None:
         """The status the register gave for `url`, after its redirects; 0 when nothing came back, None when it was not asked."""

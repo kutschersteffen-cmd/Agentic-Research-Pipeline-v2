@@ -35,7 +35,8 @@ class DiscoveredDocument(BaseModel):
     page_count: int | None = None
     reporting_year: int | None = None
     # The filing register that listed the file (arp/discovery/registers): found by the company's identifier, so it counts as
-    # the right company; `reporting_year` is the year of its period end.
+    # the right company; `reporting_year` is the year of its period end, `period_end` that day (when the register's file states it).
+    period_end: str | None = None
     filing_register: Literal["fr", "br", "jp", "kr"] | None = None
     # URL already in the manifest with the same sha256 (change_detector alias); no event is raised for it.
     alias_of: str | None = None
