@@ -209,13 +209,13 @@ Company page, tab Ledger, new block "What the company does not do" after "Segmen
 
 ## Activities and search words
 
-Controversial weapons, nuclear weapons, other defence, civilian firearms, tobacco, alcohol, gambling, adult entertainment, thermal
-coal, oil, gas, unconventional oil and gas, nuclear power, carbon-intensive power generation, palm oil. The builder writes definitions,
-words and NACE prefixes into `standard_rules.json`; the owner reviews them in the PR. The ten ids of `sch_segment_revenue` keep
-their meaning through `published_ids` on each activity,
-each marked `proves` or `covers`: `thermal_coal_mining` proves thermal coal; `coal_power` proves carbon-intensive power
-generation and covers thermal coal; `oil_gas_production` covers oil and covers gas; `conventional_weapons` proves other
-defence; the others prove the activity of the same name.
+Controversial weapons, nuclear weapons, other defence, civilian firearms, tobacco, alcohol, gambling, adult entertainment,
+thermal coal, oil, gas, unconventional oil and gas, nuclear power, carbon-intensive power generation, palm oil. The builder
+writes definitions, words and NACE prefixes into `standard_rules.json`; the owner reviews them in the PR. The ten ids of
+`sch_segment_revenue` keep their meaning through `published_ids` on each activity, each marked `proves` or `covers`:
+`thermal_coal_mining` proves thermal coal; `coal_power` proves carbon-intensive power generation and covers thermal coal;
+`oil_gas_production` covers oil and covers gas; `conventional_weapons` proves other defence; the others prove the activity of
+the same name.
 
 ## Cost and real-model runs
 
