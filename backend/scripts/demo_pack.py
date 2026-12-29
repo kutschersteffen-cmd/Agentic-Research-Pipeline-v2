@@ -49,6 +49,11 @@ SIMULATED_DATASET = Path(__file__).resolve().parents[2] / "data" / "simulated" /
 OBSERVATION_FILES = ("datapoints", "observations_latest.json")
 # Tables the checks count; a demo needs rows in each
 COUNTS = ("companies", "runs", "run_results", "review_items", "review_decisions", "documents")
+# Rows that name directors and officers of the company graph. A package goes to a public repository, so it may hold none of them
+# (spec company-graph). What Ask ARP or an analysis saved from the graph names them too, in whichever table: PEOPLE_READ finds it in the dump.
+PEOPLE = """select (select count(*) from people) + (select count(*) from blocked_people)
+    + (select count(*) from change_journal where table_name in ('people', 'person_roles', 'blocked_people'))"""
+PEOPLE_READ = re.compile("query_company_graph|sec_number")
 INTERRUPTED = "Interrupted: still running when the demo pack was exported."
 
 
@@ -61,6 +66,15 @@ def _psql(dsn: str, sql: str) -> str:
     if done.returncode:
         raise RuntimeError(done.stderr.strip())
     return done.stdout.strip()
+
+
+def _table_with_graph_reads(dump: str) -> str | None:
+    """The first table of a plain dump with a row that came from the company graph. The dump's own table definitions do not count."""
+    for hit in PEOPLE_READ.finditer(dump):
+        rows = dump.rfind("\nCOPY ", 0, hit.start())
+        if rows > dump.rfind("\n\\.\n", 0, hit.start()) and "\n" in dump[rows + 1:hit.start()]:
+            return dump[rows + 6:dump.index(" (", rows)]
+    return None
 
 
 def _write_simulated(settings: Settings) -> int:
@@ -92,6 +106,9 @@ def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
     if pyodide is not None and not pyodide.is_file():
         print(f"FAIL pyodide: {pyodide} is not a file")
         return 1
+    if (rows := _psql(dsn, PEOPLE)) != "0":
+        print(f"FAIL people: {rows} rows name people from SEC filings. A package is public: prepare it in a database without `arp db graph load-insiders`")
+        return 1
 
     with tempfile.TemporaryDirectory() as tmp:
         pack = Path(tmp) / "demo-pack"
@@ -103,6 +120,9 @@ def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
                               capture_output=True, text=True)
         if dump.returncode:
             print(f"FAIL pg_dump: {dump.stderr.strip()}")
+            return 1
+        if table := _table_with_graph_reads(dump.stdout):
+            print(f"FAIL people: {table} holds what somebody read from the company graph. A package is public: delete it or use another database")
             return 1
         (pack / "db.sql").write_text(dump.stdout, encoding="utf-8")
         folders = {}

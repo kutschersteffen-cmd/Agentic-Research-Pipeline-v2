@@ -11661,6 +11661,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/semantic/query/company-graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query Company Graph
+         * @description Parents, subsidiaries, directors and officers of up to 10 companies, and the other companies in ARP these people serve.
+         *     `elsewhere` holds the shared directorships; `caveats` say what the sources leave out.
+         */
+        post: operations["query_company_graph"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/semantic/query/describe-ontology": {
         parameters: {
             query?: never;
@@ -29505,6 +29526,136 @@ export interface components {
              * @default 0
              */
             wrong: number;
+        };
+        /** CompanyGraph */
+        CompanyGraph: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Parents */
+            parents: components["schemas"]["LinkedCompany"][];
+            /** People */
+            people: components["schemas"]["PersonOut"][];
+            /** Subsidiaries */
+            subsidiaries: components["schemas"]["GroupEntityOut"][];
+            /** Subsidiaries By Country */
+            subsidiaries_by_country: {
+                [key: string]: number;
+            };
+            /** Subsidiary Count */
+            subsidiary_count: number;
+        };
+        /** CompanyGraphRequest */
+        CompanyGraphRequest: {
+            /**
+             * Company Ids
+             * @description Company UUIDs or `SCHEME:value`, such as `CIK:320193`.
+             */
+            company_ids: string[];
+            /**
+             * Entity Limit
+             * @description Subsidiaries listed per company; the counts always cover all.
+             * @default 50
+             */
+            entity_limit: number;
+            /**
+             * Include Former
+             * @description Also people who left or have not reported for a year, and earlier titles.
+             * @default false
+             */
+            include_former: boolean;
+        };
+        /** CompanyGraphResponse */
+        CompanyGraphResponse: {
+            /** Caveats */
+            caveats: string[];
+            /** Companies */
+            companies: components["schemas"]["CompanyGraph"][];
+            /** Unknown */
+            unknown: string[];
+        };
+        /** GroupEntityOut */
+        GroupEntityOut: {
+            /** Country */
+            country: string;
+            /**
+             * Last On
+             * Format: date
+             */
+            last_on: string;
+            /** Lei */
+            lei: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "gleif" | "sec_filing";
+            /** Source Doc */
+            source_doc: string;
+        };
+        /** LinkedCompany */
+        LinkedCompany: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+        };
+        /** PersonOut */
+        PersonOut: {
+            /**
+             * Elsewhere
+             * @description Roles at other companies in ARP.
+             */
+            elsewhere: components["schemas"]["RoleOut"][];
+            /** Name */
+            name: string;
+            /** Roles */
+            roles: components["schemas"]["RoleOut"][];
+            /** Sec Number */
+            sec_number: string;
+        };
+        /** RoleOut */
+        RoleOut: {
+            /** Company */
+            company: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * First On
+             * Format: date
+             * @description Day of the first filing loaded, not the day the role began.
+             */
+            first_on: string;
+            /**
+             * Last On
+             * Format: date
+             */
+            last_on: string;
+            /** Left On */
+            left_on: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "director" | "officer";
+            /** Source Doc */
+            source_doc: string;
+            /** Title */
+            title: string;
         };
         /** LibraryList */
         LibraryList: {
@@ -67181,6 +67332,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueryCompaniesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_company_graph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyGraphRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyGraphResponse"];
                 };
             };
             /** @description Validation Error */

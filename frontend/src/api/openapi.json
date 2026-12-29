@@ -39248,6 +39248,300 @@
     "title": "Tally",
     "type": "object"
    },
+   "CompanyGraph": {
+    "properties": {
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "parents": {
+      "items": {
+       "$ref": "#/components/schemas/LinkedCompany"
+      },
+      "title": "Parents",
+      "type": "array"
+     },
+     "people": {
+      "items": {
+       "$ref": "#/components/schemas/PersonOut"
+      },
+      "title": "People",
+      "type": "array"
+     },
+     "subsidiaries": {
+      "items": {
+       "$ref": "#/components/schemas/GroupEntityOut"
+      },
+      "title": "Subsidiaries",
+      "type": "array"
+     },
+     "subsidiaries_by_country": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Subsidiaries By Country",
+      "type": "object"
+     },
+     "subsidiary_count": {
+      "title": "Subsidiary Count",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "parents",
+     "subsidiary_count",
+     "subsidiaries_by_country",
+     "subsidiaries",
+     "people"
+    ],
+    "title": "CompanyGraph",
+    "type": "object"
+   },
+   "CompanyGraphRequest": {
+    "properties": {
+     "company_ids": {
+      "description": "Company UUIDs or `SCHEME:value`, such as `CIK:320193`.",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 10,
+      "minItems": 1,
+      "title": "Company Ids",
+      "type": "array"
+     },
+     "entity_limit": {
+      "default": 50,
+      "description": "Subsidiaries listed per company; the counts always cover all.",
+      "maximum": 500.0,
+      "minimum": 0.0,
+      "title": "Entity Limit",
+      "type": "integer"
+     },
+     "include_former": {
+      "default": false,
+      "description": "Also people who left or have not reported for a year, and earlier titles.",
+      "title": "Include Former",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "company_ids"
+    ],
+    "title": "CompanyGraphRequest",
+    "type": "object"
+   },
+   "CompanyGraphResponse": {
+    "properties": {
+     "caveats": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Caveats",
+      "type": "array"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyGraph"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "unknown": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Unknown",
+      "type": "array"
+     }
+    },
+    "required": [
+     "companies",
+     "unknown",
+     "caveats"
+    ],
+    "title": "CompanyGraphResponse",
+    "type": "object"
+   },
+   "GroupEntityOut": {
+    "properties": {
+     "country": {
+      "title": "Country",
+      "type": "string"
+     },
+     "last_on": {
+      "format": "date",
+      "title": "Last On",
+      "type": "string"
+     },
+     "lei": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lei"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "source": {
+      "enum": [
+       "gleif",
+       "sec_filing"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "source_doc": {
+      "title": "Source Doc",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "country",
+     "lei",
+     "source",
+     "source_doc",
+     "last_on"
+    ],
+    "title": "GroupEntityOut",
+    "type": "object"
+   },
+   "LinkedCompany": {
+    "properties": {
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "source"
+    ],
+    "title": "LinkedCompany",
+    "type": "object"
+   },
+   "PersonOut": {
+    "properties": {
+     "elsewhere": {
+      "description": "Roles at other companies in ARP.",
+      "items": {
+       "$ref": "#/components/schemas/RoleOut"
+      },
+      "title": "Elsewhere",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "$ref": "#/components/schemas/RoleOut"
+      },
+      "title": "Roles",
+      "type": "array"
+     },
+     "sec_number": {
+      "title": "Sec Number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "sec_number",
+     "name",
+     "roles",
+     "elsewhere"
+    ],
+    "title": "PersonOut",
+    "type": "object"
+   },
+   "RoleOut": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "first_on": {
+      "description": "Day of the first filing loaded, not the day the role began.",
+      "format": "date",
+      "title": "First On",
+      "type": "string"
+     },
+     "last_on": {
+      "format": "date",
+      "title": "Last On",
+      "type": "string"
+     },
+     "left_on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Left On"
+     },
+     "role": {
+      "enum": [
+       "director",
+       "officer"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "source_doc": {
+      "title": "Source Doc",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "company",
+     "role",
+     "title",
+     "first_on",
+     "last_on",
+     "left_on",
+     "source_doc"
+    ],
+    "title": "RoleOut",
+    "type": "object"
+   },
    "LibraryList": {
     "properties": {
      "id": {
@@ -116951,6 +117245,48 @@
      }
     },
     "summary": "Query Companies",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/company-graph": {
+   "post": {
+    "description": "Parents, subsidiaries, directors and officers of up to 10 companies, and the other companies in ARP these people serve.\n`elsewhere` holds the shared directorships; `caveats` say what the sources leave out.",
+    "operationId": "query_company_graph",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompanyGraphRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompanyGraphResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Company Graph",
     "tags": [
      "agent-semantic"
     ]
