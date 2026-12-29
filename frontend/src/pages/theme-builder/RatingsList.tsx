@@ -11,7 +11,7 @@ export function RatingsList({ rows, of, head, selected, canCorrect, onSource, on
 }) {
   return (
     <ListWindow rows={rows} of={of} name={(r) => r.name} find="Find a company" head={head}>{(found) => (
-      <table className="tb-table phone-rows" aria-label="Ratings">
+      <table className="tb-table tb-ratings phone-rows" aria-label="Ratings">
         <thead><tr><th>Company</th><RatingHeads reading /><th className="tb-w-review">Review</th><th className="tb-w-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
         <tbody>
           {found.map((r) => (
