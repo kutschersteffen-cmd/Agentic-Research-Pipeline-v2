@@ -576,8 +576,19 @@ describe("step 4, Companies", () => {
     await waitFor(() => expect(calls.filter((c) => c.what === `PUT ${T}/companies`).at(-1)?.body).toEqual({ source_id: "p1", regions: [], sectors: ["Utilities"] }));
     await waitFor(async () => expect(isOff(await button("Start run"))).toBe(false));
     await press("Start run");
-    expect(await sent(`POST ${T}/run`)).toEqual({ company_ids: ["a"] });
+    expect(await sent(`POST ${T}/run`)).toEqual({ company_ids: ["a"], company_reading: true });
     expect(await button("Stop run")).toBeTruthy();
+  });
+  it("reads revenue share, risks and opportunities unless the box is cleared (AC-40, AC-41)", async () => {
+    answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = list();
+    answers[`POST ${T}/run`] = () => (answers[`GET ${T}/run`] = run("running", [{ status: "waiting" }]));
+    open("#/rdLab/companies/t1/1");
+    const box = (await screen.findByLabelText(/Also read revenue share, risks and opportunities/)) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(screen.getByText("Two more model calls for each company in the theme.")).toBeTruthy();
+    fireEvent.click(box);
+    await press("Start run");
+    expect(await sent(`POST ${T}/run`)).toEqual({ company_ids: ["a"], company_reading: false });
   });
   it("tells where the filter lists come from, and counts the boxes ticked", async () => {
     answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null;
@@ -687,7 +698,7 @@ describe("step 4, Companies", () => {
     answers[`GET ${T}`] = finished({ run_status: "running" });
     answers[`GET ${T}/run`] = run("running", [{}, { status: "waiting" }]);
     answers["POST /api/runs/r1/cancel"] = () => { answers[`GET ${T}/run`] = run("stopped", [{}, { status: "stopped" }]); return {}; };
-    answers["POST /api/runs/r1/resume"] = () => { answers[`GET ${T}/run`] = run("finished", [{}, { status: "failed", error: "The PDF is damaged" }]); return {}; };
+    answers["POST /api/runs/r1/resume"] = () => { answers[`GET ${T}/run`] = run("finished", [{}, { status: "failed", error: "The PDF is damaged" }], { company_reading: false }); return {}; };
     answers[`POST ${T}/run`] = run("running", []);
     open("#/rdLab/companies/t1/1");
     await press("Stop run");
@@ -695,7 +706,7 @@ describe("step 4, Companies", () => {
     await press("Continue run");
     expect(await screen.findByText("The PDF is damaged")).toBeTruthy();
     await press("Try it again");
-    expect(await sent(`POST ${T}/run`)).toEqual({ company_ids: ["c1"] });
+    expect(await sent(`POST ${T}/run`)).toEqual({ company_ids: ["c1"], company_reading: false }); // AC-54: the run's own setting
   });
 });
 
@@ -775,8 +786,8 @@ describe("step 5, Results", () => {
     answers[`GET ${T}/ratings`] = [RATING, { ...RATING, company_id: "b", name: "Beta", rating: "Low", confidence: 0.6, decision: "open" }, { ...RATING, company_id: "c", name: "Gamma", rating: "None", verdict: "uncertain", confidence: 0, decision: "open" }, { ...RATING, company_id: "d", name: "Delta", rating: "None", confidence: 0.8 }];
     open("#/rdLab/results/t1/1");
     await button("All 4");
-    const table = () => screen.getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("td")].slice(0, 5).map((c) => c.textContent));
-    expect(table()).toEqual([["Alpha", "include", "Pure play", "91%", ""], ["Beta", "include", "Minor", "60%", "Awaiting review"], ["Gamma", "uncertain", "None", "0%", "Awaiting review"], ["Delta", "exclude", "None", "80%", ""]]);
+    const table = () => screen.getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("td")].map((c) => c.textContent).filter((_, i) => i !== 3 && i !== 4)); // without the two columns of the reading
+    expect(table().map((cells) => cells.slice(0, 5))).toEqual([["Alpha", "include", "Pure play", "91%", ""], ["Beta", "include", "Minor", "60%", "Awaiting review"], ["Gamma", "uncertain", "None", "0%", "Awaiting review"], ["Delta", "exclude", "None", "80%", ""]]);
     const names = () => table().map(([name]) => name);
     await press("Needs me 2"); expect(names()).toEqual(["Beta", "Gamma"]);
     await press("Exposed 2"); expect(names()).toEqual(["Alpha", "Beta"]);
@@ -865,6 +876,134 @@ describe("step 5, Results", () => {
     expect(await sent(`POST ${T}/ratings-approve`)).toEqual({ submission: "3" });
     expect(await screen.findByText("Zeta")).toBeTruthy();
     expect(screen.getByText(/submitted again since you opened it/)).toBeTruthy();
+  });
+  describe("with the reading of the companies", () => {
+    const source = (quote: string, page: number | null = 12) => ({ quote, title: "Alpha report", page, url: null });
+    const item = (title: string, over = {}) => ({ title, text: `${title} matters.`, source: source(`${title} quote`), management_state: "stated", management: "Hedges it.", management_source: source("We hedge"), ...over });
+    const reading = (over = {}) => ({
+      businesses: [{ name: "Stacks", revenue: "$71 million", matches: "fully", source: source("Stacks 71") }, { name: "Gas", revenue: "$9 million", matches: "no", source: null }, { name: "Service", revenue: "$4 million", matches: "partly", source: null }],
+      share_low: 38.1, share_high: 61.3, calculation: "71 / 100 = 71 %", share_note: "Own sum from the income statement.", fossil_power_pct: null, fossil_power_source: null,
+      risks: [item("Copper prices"), item("Delays", { management_state: "not_mentioned", management: null, management_source: null }), item("Tariffs", { management_state: "not_proven", management: null, management_source: null })],
+      opportunities: [], risks_left_out: 1, opportunities_left_out: 0, document: { title: "Alpha report", url: null }, ...over,
+    });
+    const read = (over: Partial<CompanyRating>) => ({ ...RATING, share_low: 71, share_high: 78, risks: 3, opportunities: 1, ...over });
+    const alpha = read({});
+    const beta = read({ company_id: "b", name: "Beta", rating: "Unclear", share_low: 38.1, share_high: 61.3, decision: null, source: null });
+    const stub = () => {
+      answers[`GET ${T}`] = finished({ ratings: { rated: 2, unclear_levels: 1 } as never });
+      answers[`GET ${T}/ratings`] = [beta, alpha];
+      answers[`GET ${T}/ratings/a/reading`] = reading({ share_low: 71, share_high: 78 });
+      answers[`GET ${T}/ratings/b/reading`] = reading();
+    };
+
+    it("shows the share and the counts, rounded to one decimal place, and a dash without a reading (AC-35, AC-36)", async () => {
+      stub();
+      answers[`GET ${T}/ratings`] = [
+        read({ company_id: "a", name: "Alpha", share_low: 52.7, share_high: 79.3, risks: 3, opportunities: 1 }),
+        read({ company_id: "b", name: "Beta", share_low: 90.68, share_high: 90.72 }), read({ company_id: "c", name: "Gamma", share_low: null, share_high: null }),
+        { ...RATING, company_id: "d", name: "Delta" },
+      ];
+      open("#/rdLab/results/t1/1");
+      await button("All 4");
+      const cells = () => screen.getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("td")].map((c) => c.textContent).slice(3, 5));
+      expect(screen.getAllByRole("columnheader").map((h) => h.textContent).slice(2, 6)).toEqual(["Exposure", "Share of revenue", "Risks / Opp.", "Confidence"]);
+      expect(cells()).toEqual([["52.7 to 79.3 %", "3 / 1"], ["90.7 %", "3 / 1"], ["Not stated", "3 / 1"], ["–", "–"]]);
+    });
+    it("asks for a choice before the submit, lists an unclear company first and counts it under Needs me (AC-33, AC-34, AC-61, AC-63)", async () => {
+      stub();
+      open("#/rdLab/results/t1/1");
+      expect(await screen.findByText("1 company has an unclear exposure. Choose it before you submit the ratings.")).toBeTruthy();
+      expect(isOff(await button("Submit ratings"))).toBe(true);
+      expect(screen.getByText("2 companies: 1 Unclear, 1 Pure play.")).toBeTruthy();
+      expect(screen.getAllByRole("row").slice(1).map((r) => r.querySelector("td")!.textContent)).toEqual(["Beta", "Alpha"]);
+      expect(screen.getByRole("button", { name: "Correct Alpha" })).toBeTruthy(); // only an unclear company reads Choose
+      await press("Needs me 1");
+      expect(screen.getAllByRole("row").slice(1).map((r) => r.querySelector("td")!.textContent)).toEqual(["Beta"]);
+      expect(screen.getByRole("button", { name: "Choose the exposure of Beta" }).textContent).toBe("Choose");
+      fireEvent.click(screen.getByRole("button", { name: "Choose the exposure of Beta" })); // AC-58
+      expect(await screen.findByText("Choose the exposure of Beta")).toBeTruthy();
+      expect(isOff(screen.getByRole("button", { name: "Save correction" }))).toBe(true);
+    });
+    it("chooses the exposure of an unclear company with the reason and the sum at hand, and never offers Unclear (AC-32, AC-58)", async () => {
+      stub();
+      answers[`POST ${T}/ratings/b/correction`] = ({ rating, reason }: components["schemas"]["CorrectionIn"]) => {
+        answers[`GET ${T}/ratings`] = [alpha, { ...beta, rating, correction: { before: "Unclear", by: "ana", reason, non_public: false } }];
+        return finished({ ratings: { rated: 2, unclear_levels: 0 } as never });
+      };
+      open("#/rdLab/results/t1/1");
+      await press("Choose");
+      expect(await screen.findByText("Choose the exposure of Beta")).toBeTruthy();
+      expect(await screen.findByText("The readings of the share run from 38.1 to 61.3 %, across two levels.")).toBeTruthy();
+      expect(screen.getByText("71 / 100 = 71 %")).toBeTruthy();
+      expect(screen.getByText("Own sum from the income statement.")).toBeTruthy();
+      const select = screen.getByLabelText("New exposure") as HTMLSelectElement;
+      expect([select.value, [...select.options].map((o) => o.value)]).toEqual(["", ["", "High", "Medium", "Low", "None"]]);
+      expect(isOff(screen.getByRole("button", { name: "Save correction" }))).toBe(true);
+      fireEvent.change(select, { target: { value: "Medium" } });
+      expect(isOff(screen.getByRole("button", { name: "Save correction" }))).toBe(true); // a reason is still missing
+      type("Why?", "The second reading is right");
+      await press("Save correction");
+      expect(await sent(`POST ${T}/ratings/b/correction`)).toEqual({ rating: "Medium", reason: "The second reading is right", non_public: false });
+      await screen.findByText(/Beta is now Significant, before it was Unclear/);
+      expect(isOff(await button("Submit ratings"))).toBe(false);
+      expect(screen.queryByText(/has an unclear exposure/)).toBeNull();
+    });
+    it("tells why an exposure is unclear when no share or no revenue was found (AC-57)", async () => {
+      stub();
+      answers[`GET ${T}/ratings`] = [{ ...beta, share_low: null, share_high: null }, alpha];
+      open("#/rdLab/results/t1/1");
+      await press("Choose");
+      expect(await screen.findByText("The report states no share for this theme.")).toBeTruthy();
+      cleanup();
+      answers[`GET ${T}/ratings`] = [{ ...beta, share_low: 0, share_high: 0 }, alpha];
+      open("#/rdLab/results/t1/1");
+      await press("Choose");
+      expect(await screen.findByText("The readings found no revenue for this theme.")).toBeTruthy();
+    });
+    it("shows the exposure, the risks and the opportunities of a company with the proof of each (AC-38, AC-39, AC-59)", async () => {
+      stub();
+      answers[`GET ${T}/ratings/a/reading`] = reading({ share_low: 71, share_high: 78, fossil_power_pct: 48, fossil_power_source: source("Coal and gas 48.0%") });
+      open("#/rdLab/results/t1/1");
+      await press("Source for Alpha");
+      expect(await screen.findByText("Pure play, 71 to 78 % of revenue")).toBeTruthy();
+      expect(screen.getByText("71 / 100 = 71 %")).toBeTruthy();
+      expect(["Counts", "Does not count", "Counts partly"].every((t) => screen.getByText(t))).toBe(true);
+      expect(screen.getByText("Power from coal and gas:").parentElement!.textContent).toBe("Power from coal and gas: 48 % of generation");
+      expect(screen.getByText("“Coal and gas 48.0%”")).toBeTruthy();
+      await press("Risks 3");
+      expect(await screen.findByText("Hedges it.")).toBeTruthy();
+      expect(screen.getByText("“We hedge”")).toBeTruthy();
+      expect(screen.getAllByText("Alpha report, page 12").length).toBeGreaterThan(1);
+      expect(screen.getByText("Not mentioned in the report")).toBeTruthy();
+      expect(screen.getByText("Not proven: the two readings disagree or the quote was not found")).toBeTruthy();
+      expect(screen.getByText("1 item left out: no proof in the report.")).toBeTruthy();
+      await press("Opportunities 1");
+      expect(screen.getByText("The report names none for this theme.")).toBeTruthy();
+    });
+    it("shows a document without pages without a page number, and a company without a reading as before (AC-37)", async () => {
+      stub();
+      answers[`GET ${T}/ratings/a/reading`] = reading({ share_low: 71, share_high: 78, risks: [item("Copper prices", { source: source("Copper quote", null) })] });
+      answers[`GET ${T}/ratings`] = [alpha, { ...RATING, company_id: "d", name: "Delta" }];
+      answers[`GET ${T}`] = finished({ ratings: { rated: 2, unclear_levels: 0 } as never });
+      open("#/rdLab/results/t1/1");
+      await press("Source for Alpha");
+      await press("Risks 3");
+      expect((await screen.findAllByText("Alpha report")).length).toBeGreaterThan(0); // the quote of the risk, without "page"
+      expect(screen.queryByText(/Alpha report, page/)).toBeTruthy(); // the management quote still has its page
+      cleanup();
+      open("#/rdLab/results/t1/1");
+      await press("Source for Delta");
+      expect(await screen.findByText("Exposure: Pure play")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /^Risks/ })).toBeNull();
+    });
+    it("leaves a company with an unclear exposure out of Save or send and says so (AC-56)", async () => {
+      stub();
+      open("#/rdLab/results/t1/1");
+      await press("Save or send");
+      expect(await screen.findByText("1 company has an unclear exposure and is left out.")).toBeTruthy();
+      expect(screen.getByLabelText(/High exposure/).closest("label")!.textContent).toContain("1");
+      expect(screen.getByLabelText(/Medium exposure/).closest("label")!.textContent).toContain("0");
+    });
   });
   it("cannot be submitted while an assignment is open, and says so without a run", async () => {
     answers[`GET ${T}`] = finished({ ratings: { unclear: 1 } });

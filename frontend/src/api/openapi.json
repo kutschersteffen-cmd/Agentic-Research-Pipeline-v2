@@ -49338,6 +49338,11 @@
    },
    "ExportRow": {
     "properties": {
+     "coal_gas_power_pct": {
+      "default": "",
+      "title": "Coal Gas Power Pct",
+      "type": "string"
+     },
      "company_id": {
       "title": "Company Id",
       "type": "string"
@@ -49371,6 +49376,11 @@
       "title": "Name",
       "type": "string"
      },
+     "opportunities": {
+      "default": "",
+      "title": "Opportunities",
+      "type": "string"
+     },
      "provenance": {
       "default": "",
       "title": "Provenance",
@@ -49381,9 +49391,24 @@
       "title": "Quote",
       "type": "string"
      },
+     "risks": {
+      "default": "",
+      "title": "Risks",
+      "type": "string"
+     },
      "role": {
       "default": "",
       "title": "Role",
+      "type": "string"
+     },
+     "share_high_pct": {
+      "default": "",
+      "title": "Share High Pct",
+      "type": "string"
+     },
+     "share_low_pct": {
+      "default": "",
+      "title": "Share Low Pct",
       "type": "string"
      },
      "stale": {

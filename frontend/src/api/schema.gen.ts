@@ -33153,6 +33153,11 @@ export interface components {
         };
         /** ExportRow */
         ExportRow: {
+            /**
+             * Coal Gas Power Pct
+             * @default
+             */
+            coal_gas_power_pct: string;
             /** Company Id */
             company_id: string;
             /**
@@ -33183,6 +33188,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Opportunities
+             * @default
+             */
+            opportunities: string;
+            /**
              * Provenance
              * @default
              */
@@ -33193,10 +33203,25 @@ export interface components {
              */
             quote: string;
             /**
+             * Risks
+             * @default
+             */
+            risks: string;
+            /**
              * Role
              * @default
              */
             role: string;
+            /**
+             * Share High Pct
+             * @default
+             */
+            share_high_pct: string;
+            /**
+             * Share Low Pct
+             * @default
+             */
+            share_low_pct: string;
             /**
              * Stale
              * @default false
