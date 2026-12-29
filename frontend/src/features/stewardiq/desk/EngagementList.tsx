@@ -1,13 +1,17 @@
 import { EmptyCard } from "../../../components/EmptyCard";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { HiddenRows } from "../../../components/ui/HiddenRows";
+import { Toast, type Said } from "../../../components/ui/Toast";
 import { isLate } from "../../data_hub/companies/stewardshipPage";
 import { dayMonth } from "../../../lib/issuer360";
 import { useMe } from "../../../lib/reviewer";
 import { useListSearch } from "../../../lib/useListSearch";
 import { Switch } from "../voting/Switch";
 import { DeskSearch } from "./DeskSearch";
-import { useVotesToCheck } from "./engagementApi";
+import { actions, useEngagementChange, useVotesToCheck } from "./engagementApi";
+import { EngagementBoard } from "./EngagementBoard";
+import { LeadPick } from "./LeadPick";
 import { engagementPath, goalText, newEngagementPath, OUR_PARTS, RESULTS, type Row, type State } from "./engagements";
 import { StageDots } from "./StageDots";
 
@@ -20,7 +24,7 @@ function Marks({ escalated, vote }: { escalated: boolean; vote: boolean }) {
 }
 
 /** `data-none` marks a cell without a value: a phone has no column heads, so the bare dash is left out there. */
-function OpenCells({ row: e, has }: { row: Row; has: (column: string) => boolean }) {
+function OpenCells({ row: e, has, leads, onLead }: { row: Row; has: (column: string) => boolean; /** The names to pick from; null where the person may only read. */ leads: string[] | null; onLead: (row: Row, before: string, now: string) => void }) {
   const due = e.next_step?.due ?? null;
   return (
     <>
@@ -28,7 +32,7 @@ function OpenCells({ row: e, has }: { row: Row; has: (column: string) => boolean
       <td data-none={e.step ? undefined : ""}>{e.step ? <StageDots stage={e.step} /> : "—"}</td>
       {has("Next step") && <td className="dk-of" data-none={e.no_reply_days !== null || e.next_step ? undefined : ""}>{e.no_reply_days !== null ? <span className="dk-amber">No reply for {e.no_reply_days} days</span> : e.next_step?.text ?? "—"}</td>}
       {has("Due") && <td className={isLate(due) ? "dk-amber dk-day" : "dk-day"} data-none={due ? undefined : ""}>{due ? dayMonth(due) : "—"}</td>}
-      {has("Lead") && <td className="dk-wide dk-who-leads">{e.lead || "—"}</td>}
+      {has("Lead") && <td className="dk-wide dk-who-leads">{leads ? <LeadPick row={e} leads={leads} quiet onChanged={(before, now) => onLead(e, before, now)} /> : e.lead || "—"}</td>}
     </>
   );
 }
@@ -62,6 +66,19 @@ export function EngagementList({ state, rows }: { state: State; rows: Row[] }) {
   const toCheck = useVotesToCheck(state === "open").data;
   const me = useMe();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const board = state === "open" && params.get("view") === "board";
+  const setView = (view: "list" | "board") => setParams((p) => { const next = new URLSearchParams(p); if (view === "board") next.set("view", "board"); else next.delete("view"); return next; }, { replace: true });
+  const [said, setSaid] = useState<Said | null>(null);
+  const [handed, setHanded] = useState(""); // the engagement whose hand-over `Undo` takes back
+  const back = useEngagementChange(handed);
+  const leadChanged = (row: Row, before: string, now: string) => {
+    setHanded(row.engagement_id);
+    setSaid({ text: `${now} leads ${row.company} now.`, undo: before ? () => undo.current(row, before) : undefined });
+  };
+  const undo = useRef((_row: Row, _lead: string) => {});
+  undo.current = (row, lead) => back.mutate(() => actions.handOver(row.engagement_id, { lead, note: null }), { onError: () => setSaid({ text: `${row.company} could not be given back to ${lead}.`, lasting: true }) });
+  const names = me?.role === "viewer" ? null : [...new Set([...rows.map((e) => e.lead), me?.name].filter((n): n is string => !!n))];
   const led = rows.filter((e) => leads === "all" || e.lead === me?.name);
   const escalated = (e: Row) => e.escalation.length > 0;
   const votes = (e: Row) => toCheck?.has(e.engagement_id) ?? false;
@@ -74,26 +91,29 @@ export function EngagementList({ state, rows }: { state: State; rows: Row[] }) {
         <DeskSearch />
         <Switch label="Lead" options={{ all: "All", mine: "Mine" }} value={leads} onChange={setLeads} />
         {state === "open" && <Switch label="Show" options={{ all: "All", escalated: `Escalated, ${led.filter(escalated).length}`, votes: `Vote to check, ${led.filter(votes).length}` }} value={show} onChange={setShow} />}
+        {state === "open" && <Switch label="Show the engagements as" options={{ list: "List", board: "Board" }} value={board ? "board" : "list"} onChange={setView} />}
         <span className="pf-end wg-actions"><a className="wg-button" href="#/engagements/universes">Thematic universes</a>{me?.role !== "viewer" && <a className="wg-button" href={newEngagementPath()}>New engagement</a>}</span>
       </div>
       {search}
       {picked.length === 0 && state === "closed" && show === "all" && leads === "all" ? <EmptyCard title="No closed engagement yet" text="An engagement moves here when all its goals are done." />
-        : picked.length === 0 ? <p className="muted">{show !== "all" ? "None." : leads === "mine" ? "None that you lead." : "None yet."}</p> : (
+        : picked.length === 0 ? <p className="muted">{show !== "all" ? "None." : leads === "mine" ? "None that you lead." : "None yet."}</p> : board ? <EngagementBoard rows={shown} /> : (
         <div className="scroll-box" tabIndex={0} role="region" aria-label="Engagements">
           <table className="co-table dk-table" data-list={state}>
             <thead><tr>{COLUMNS[state].filter(has).map((name) => <th key={name} scope="col" className={state === "open" && (name === "Theme" || name === "Lead") ? "dk-wide" : undefined}>{name}</th>)}</tr></thead>
             <tbody>
               {shown.map((e) => (
-                <tr key={e.engagement_id} onClick={(event) => { if (!(event.target as HTMLElement).closest("a")) void navigate(engagementPath(e.engagement_id).slice(1)); }}>
+                <tr key={e.engagement_id} onClick={(event) => { if (!(event.target as HTMLElement).closest("a, button, .ui-layer")) void navigate(engagementPath(e.engagement_id).slice(1)); }}>
                   <td><a href={engagementPath(e.engagement_id)}>{e.company}</a></td>
                   <td className="dk-of dk-goal-cell">{goalText(e)}<Marks escalated={state === "open" && escalated(e)} vote={votes(e)} /></td>
-                  {state === "open" ? <OpenCells row={e} has={has} /> : <ClosedCells row={e} />}
+                  {state === "open" ? <OpenCells row={e} has={has} leads={names} onLead={leadChanged} /> : <ClosedCells row={e} />}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      <HiddenRows hidden={rows.length - picked.length} unit={["engagement is", "engagements are"]} onShowAll={() => { setLeads("all"); setShow("all"); }} />
+      <Toast said={said} onGone={() => setSaid(null)} />
       {picked.some((e) => e.simulated) && <p className="muted">Some entries are example data.</p>}
     </>
   );
