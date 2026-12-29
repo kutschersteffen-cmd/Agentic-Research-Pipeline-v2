@@ -35,8 +35,8 @@ export function breachesOf(votes: Votes, filters: Filters): Breach[] {
 
 function breachesIn(votes: Votes, filters: Filters): Breach[] {
   const found = new Map<string, Breach>();
-  for (const { keys: [company, area, year], counts } of fold(select(votes, filters), ["company", "area", "year"])) {
-    if (!counts.against || !year || CASE_BY_CASE.includes(area)) continue;
+  for (const { keys: [company, area, year], counts } of fold(select(votes, { ...filters, against_only: true }), ["company", "area", "year"])) {
+    if (!year || CASE_BY_CASE.includes(area)) continue;
     const key = `${company}\u0001${area}`;
     const breach = found.get(key) ?? { company, area, years: {}, items: 0 };
     breach.years[year] = counts.against;
@@ -44,7 +44,7 @@ function breachesIn(votes: Votes, filters: Filters): Breach[] {
     found.set(key, breach);
   }
   return [...found.values()].filter((b) => yearsOf(b) > 1)
-    .sort((a, b) => yearsOf(b) - yearsOf(a) || b.items - a.items || a.company.localeCompare(b.company));
+    .sort((a, b) => yearsOf(b) - yearsOf(a) || b.items - a.items || a.company.localeCompare(b.company) || a.area.localeCompare(b.area));
 }
 export const yearsOf = (b: Breach) => Object.keys(b.years).length;
 

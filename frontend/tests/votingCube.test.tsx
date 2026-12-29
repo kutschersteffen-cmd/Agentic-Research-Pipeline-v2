@@ -29,6 +29,13 @@ describe("counting votes in the browser", () => {
     expect(groups("sector")).toEqual({ Utilities: 9, Energy: 3 });
   });
 
+  it("keeps an empty value apart from a missing one, and one pair of values from another", () => {
+    const m = (region: string, type: string | null, funds: number[]) => ["vds", "2025-05-03", 0, "DE", region, type, funds, [KINDS.for, 1]];
+    const some = select(votesOf(cube({ meetings: [m("", null, [0]), m("", "", [0, 1]), m("Asia", null, [1]), m("Asia", "", [0])] as never })), {});
+    expect(fold(some, ["meeting_type"]).map((g) => [g.keys, g.counts.meetings])).toEqual([[[""], 2]]);
+    expect(fold(some, ["region", "fund"]).map((g) => [...g.keys, g.counts.items])).toEqual([["", "1:1", 2], ["", "1:2", 1], ["Asia", "1:2", 1], ["Asia", "1:1", 1]]);
+  });
+
   it("counts guidelines for votes against only", () => expect(groups("guideline")).toEqual({ "board.independence": 2, "audit.tenure": 1 }));
 
   it("groups by what a meeting is", () => {
