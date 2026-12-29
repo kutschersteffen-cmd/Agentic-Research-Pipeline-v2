@@ -802,12 +802,12 @@ def cached_parse(content_store: DocumentContentStore, path: Path, parse, setting
     from before a docling upgrade is used as it is; the result's `parser_version` says which one it was.
     A second caller for the same file waits for the first one's parse."""
     version = parser_version(settings)
-    with _parse_lock(content_store.content_key_for_file(path), version):
+    with _parse_lock(path, version):
         return _cached_parse(content_store, path, parse, settings, version)
 
 
 @functools.cache
-def _parse_lock(_content_key: str, _version: str) -> threading.Lock:
+def _parse_lock(_path: Path, _version: str) -> threading.Lock:
     return threading.Lock()
 
 
