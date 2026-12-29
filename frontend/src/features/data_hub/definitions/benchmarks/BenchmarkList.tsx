@@ -1,3 +1,4 @@
+import { RowsLoading } from "../../../../components/ui/RowsLoading";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { apiMessage } from "../../../../lib/apiError";
@@ -49,7 +50,7 @@ export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
       )}
       {error && <p className="error-text" role="alert">{error}</p>}
       {list.isError && <LoadError what="The benchmarks" error={list.error} />}
-      {list.isPending && <p className="muted loading" role="status">Loading…</p>}
+      {list.isPending && <RowsLoading rows={6} what="Loading…" compact />}
       {list.isSuccess && rows.length === 0 && !naming && (
         <EmptyCard title="No benchmarks yet." text={WHAT}>
           {canEdit && <button type="button" onClick={() => setNaming(true)}><Icon name="Add" />New benchmark</button>}

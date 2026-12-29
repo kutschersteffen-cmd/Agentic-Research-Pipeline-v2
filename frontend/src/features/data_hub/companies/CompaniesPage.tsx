@@ -1,3 +1,5 @@
+import { HiddenRows } from "../../../components/ui/HiddenRows";
+import { RowsLoading } from "../../../components/ui/RowsLoading";
 import { useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -144,8 +146,9 @@ export function CompaniesPage() {
           <div ref={end} aria-hidden="true" />
         </div>
       )}
+      {!onServer && <HiddenRows hidden={pool.length - rows.length} unit={["company is", "companies are"]} onShowAll={() => { setTyped(""); setNace(null); setCountry(null); }} />}
       {onServer && list.isFetchingNextPage && <p className="muted loading" role="status">Loading more…</p>}
-      {onServer && list.isPending && !error && <p className="muted loading" role="status">Loading…</p>}
+      {onServer && list.isPending && !error && <RowsLoading rows={10} what="Loading…" compact />}
     </div>
   );
 }

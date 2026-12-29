@@ -1,3 +1,4 @@
+import { RowsLoading } from "../components/ui/RowsLoading";
 import { fieldTitle } from "../lib/fieldNames";
 import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -38,7 +39,7 @@ export function ArgusInspector({ runId, companyId, fieldId }: { runId: string | 
       <section className="scr">
         <ScreenHead title="Inspector" />
         {runs.isError && <LoadError what="Runs" error={runs.error} />}
-        {runs.isPending && <p className="muted loading" role="status">Loading the runs…</p>}
+        {runs.isPending && <RowsLoading rows={8} what="Loading the runs…" compact />}
         {runs.isSuccess && extraction.length === 0 && <p className="scr-empty">No extraction runs yet <a href="#/argus/new">Start extraction</a></p>}
         {extraction.length > 0 && <p className="muted">Pick a run to see what each step read, asked and answered.</p>}
         {extraction.length > 0 && (

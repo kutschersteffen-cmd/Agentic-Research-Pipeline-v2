@@ -1,3 +1,4 @@
+import { RowsLoading } from "../components/ui/RowsLoading";
 import "../styles/drivers.css";
 import { useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,7 +48,7 @@ export function Drivers() {
             </div>
           </div>
           {list.isError && <LoadError what="The drivers" error={list.error} />}
-          {list.isPending && <p className="muted loading" role="status">Loading the drivers…</p>}
+          {list.isPending && <RowsLoading rows={8} what="Loading the drivers…" compact />}
           {list.data?.length === 0 && (filtered
             ? <EmptyCard title="No driver of this kind" text="Take another kind or stage, or add one with New driver." />
             : <EmptyCard title="No drivers yet" text={EMPTY} />)}

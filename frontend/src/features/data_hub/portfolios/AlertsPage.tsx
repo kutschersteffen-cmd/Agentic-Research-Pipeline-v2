@@ -1,3 +1,4 @@
+import { RowsLoading } from "../../../components/ui/RowsLoading";
 import "../../../styles/portfolios.css";
 import { useContext, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -71,7 +72,7 @@ export function AlertsPage() {
           <button type="button" className="btn-primary" onClick={() => setPanel({ kind: "new" })}><Icon name="Add" />New rule</button>
         </span>
       </div>
-      {all.loading && <p className="muted loading" role="status">Loading the alerts…</p>}
+      {all.loading && <RowsLoading rows={8} what="Loading the alerts…" compact />}
       {all.failed && <LoadError what="The alerts" error={all.error} />}
       {!all.loading && !all.failed && (
         <>

@@ -401,6 +401,8 @@ Read the radius from its token, never as a number. A picture, quote or frame ins
 
 `--dur-fast` (100ms) for colour hovers, `--dur` (140ms) with `--ease` for state changes, `--dur-slow` (240ms) with `--ease-out` for bars and panels. A window with `soft` (the research memo) rises in `--dur-slow` with `--ease-out` and leaves in `--dur` with `--ease-in`; what it shows is loaded first, so it never changes size on the way. A pressed button moves 1px down at once. Under `prefers-reduced-motion: reduce` nothing slides, moves, flows or pulses.
 
+**Lists that load** show grey rows in the height of the real ones (`RowsLoading`) after 0.15s; a faster answer shows nothing in between.
+
 **The loading wheel** is one form everywhere: eight strokes in the colour of its text, one turn in 0.8s, first shown after 0.3s, still under reduced motion. `styles/loading.css` draws it; no component draws its own.
 - **A button that works** gets `aria-busy`. Its label, colour and width stay; the wheel stands left of the label. Only the button that was pressed turns, the others are just locked. Buttons that open, close, filter or switch never get it.
 - **A page, list or widget that loads** gets the class `loading` on its loading line. A count such as "0" shows only once it is known.
@@ -537,7 +539,9 @@ One role, one component. The right column is what a review sends back.
 | Switch a view or one of a few values | `Switch`, `.seg`, `StepTabs` | Buttons that look like tabs |
 | Pick one of a list | `Select` | A new native `<select>` |
 | Pick by typing | `Combobox` | A list of hundreds to scroll |
+| Rows the filters leave out | `HiddenRows` under the list; above it where the list keeps its height | An empty or short list without a word |
 | Release | `HoldButton`, says "Hold to" | A click without a way back |
+| Content that loads | `RowsLoading`, after 0.15s, in the height of the rows | "Loading" as text in place of a list |
 | An action that runs | `WorkButton`: the wheel in the button | A wheel in the middle of the page |
 | Work in the background | `RunIsland` | A message for every step |
 | Copy | `CopyButton`: the icon turns into a tick | A short message |
