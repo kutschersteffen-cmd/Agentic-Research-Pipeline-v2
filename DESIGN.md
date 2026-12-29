@@ -456,7 +456,7 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 ### Chips and Badges
 - **Rating badge:** the word with an 8px square (see Signal and status), no fill and no border.
 - **Status pill:** the status icon (an 8px square where a status has none) in the status colour, then the status word; no border (running is `--run` agent blue).
-- **"Needs you" count:** the number on More in the rail and at the right of Inbox in its list, 11px mono on a round amber fill. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`). Hidden at 0 and when the count fails.
+- **"Needs you" count:** the number on More in the rail and at the right of Inbox in its list, 11px mono on a round amber fill. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`). Hidden at 0. When the count cannot be read a neutral `?` stands in its place, never amber: an empty place would read as "nothing waits".
 - **Tile strip:** related figures (`.stat-tile-grid`, Design Studio and the company page) stand in one row between two hairlines, parted by a 1px `--arp-line`, without a frame or a fill. At 640px and below two stand side by side.
 - **Filter chips:** (`.chips`) the filters of a list, as separate round buttons with `aria-pressed`; one or several may be pressed. 30px tall, no fill, 13px text, 6px apart; the pressed chip has an `--arp-btn` edge on `--arp-sel`.
 - **Toggle bar:** (`.seg`) one view of a few (Chart or Table, Mine or Whole team), exactly one chosen. A round track with 26px round buttons; the chosen one is lifted. Too many for the width: the bar scrolls sideways, it never wraps.

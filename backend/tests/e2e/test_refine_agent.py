@@ -1,5 +1,5 @@
 """Refine threads on the Agent screen (spec refine-chat-design, amendment 2026-11-22) against the running app, with the
-Refine API stubbed by Playwright routing: picker, empty thread, composer, a turn from `Working…` to its result lines, the
+Refine API stubbed by Playwright routing: picker, empty thread, composer, a turn from `ARP changes the slides` to its result lines, the
 `Document` stage tab, and the `Mode` group coming back on another thread."""
 
 import json
@@ -106,7 +106,7 @@ def test_a_turn_runs_then_shows_its_result(page, api):  # AC-74c, AC-66-style li
     page.get_by_text("No changes yet. Type an instruction below.").wait_for()
     box.fill("make slide 2 a column chart")
     box.press("Enter")
-    page.get_by_role("list", name="Turns").get_by_text("Working…").wait_for()
+    page.get_by_role("list", name="Turns").get_by_text("ARP changes the slides").wait_for()
     assert box.input_value() == ""  # the next instruction can be written meanwhile, not sent
     assert page.get_by_role("button", name="Refine", exact=True).get_attribute("aria-busy") == "true"
     page.get_by_text("Changed: Slide 2").wait_for()
@@ -172,7 +172,7 @@ def test_a_turn_that_vanishes_does_not_leave_the_thread_working(page, api):  # c
     page.route("**/api/refine/turns/999", lambda r: r.fulfill(status=404, content_type="application/json",
                                                              body=json.dumps({"detail": "Turn not found"})))
     page.goto(f"{URL}/#/agent/refine/deck/{R}")
-    page.get_by_role("list", name="Turns").get_by_text("Working…").wait_for()  # the lock row, on the third read
+    page.get_by_role("list", name="Turns").get_by_text("ARP changes the slides").wait_for()  # the lock row, on the third read
     page.get_by_text("No changes yet. Type an instruction below.").wait_for()
     assert page.get_by_label("Instruction").is_enabled()
     assert _stage(page).get_by_role("button", name="Undo last turn").is_enabled()

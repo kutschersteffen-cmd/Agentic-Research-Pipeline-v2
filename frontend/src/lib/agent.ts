@@ -320,6 +320,10 @@ export function refineChanged(turns: Pick<RefineTurn, "status" | "changed">[]): 
 /** The stage's progress line while an RFP turn runs. */
 export const refineProgress = (t: Pick<RefineTurn, "done" | "total">): string => (t.total > 0 ? `Rewriting… ${t.done} of ${t.total}` : "Rewriting…");
 
+/** What ARP does while a turn runs, with how many answers are done once the server has counted them. */
+export const refineWorkText = (kind: RefineKind, t: Pick<RefineTurn, "done" | "total">): string =>
+  kind === "deck" ? "ARP changes the slides" : t.total > 0 ? `ARP rewrites the answers, ${t.done} of ${t.total} done` : "ARP reads the answers and decides which ones to change";
+
 /** What shows under the composer or Undo when a write is refused: the API's `detail`, or `Request failed (<status>)`. */
 export function refineErrorText(status: number | "network", body: unknown): string {
   const detail = body && typeof body === "object" ? (body as { detail?: unknown }).detail : undefined;

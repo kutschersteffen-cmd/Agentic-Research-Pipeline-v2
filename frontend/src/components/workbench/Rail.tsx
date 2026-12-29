@@ -6,7 +6,7 @@ import { RAIL_OBJECTS, RAIL_WORKSPACES, areaOf } from "../../lib/workbench";
 import { LineIcon } from "../LineIcon";
 import { ArpLockup } from "../ArpLockup";
 import { PhoneBar } from "./PhoneBar";
-import { AccountPopover, ObjectLink, WorkspaceLink, type RailProps } from "./railParts";
+import { AccountPopover, InboxBadge, ObjectLink, WorkspaceLink, inboxText, type RailProps } from "./railParts";
 
 /** The main navigation: a narrow rail with the five workspaces, each with its name under its icon, and More for everything else
  * (Steffen 2026-12-27). Agent ARP is the one entry for questions and search: the search stands in its left pane. A phone gets a bar at the bottom instead. */
@@ -56,10 +56,10 @@ function More({ hash, inbox, panelShown, onPanel, leftShown, onToggleLeft }: Rai
 
   return (
     <div className="wb-rail-more" ref={box} onBlur={onBlur}>
-      <button ref={button} type="button" className="wb-spot" aria-label={inbox ? `More, ${inbox} in the Inbox` : "More"} aria-expanded={open !== null} aria-current={here || undefined} onClick={() => setOpen(open ? null : "more")}>
+      <button ref={button} type="button" className="wb-spot" aria-label={inbox ? `More, ${inboxText(inbox)}` : "More"} title={inbox === "?" ? "The Inbox could not be read. ARP tries again by itself." : undefined} aria-expanded={open !== null} aria-current={here || undefined} onClick={() => setOpen(open ? null : "more")}>
         <span className="wb-icon"><LineIcon name="More" size={16} /></span>
         <span className="wb-label">More</span>
-        {inbox ? <span className="wb-count">{inbox}</span> : null}
+        <InboxBadge count={inbox} />
       </button>
       {open === "more" && (
         <div className="wb-menu-pop" role="group" aria-label="More">

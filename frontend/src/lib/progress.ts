@@ -5,6 +5,9 @@ export function elapsedLabel(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+/** Whole seconds since a moment of the server; never below zero when the two clocks differ. */
+export const secondsSince = (iso: string, now = Date.now()): number => Math.max(0, Math.floor((now - Date.parse(iso)) / 1000)) || 0;
+
 const KEEP_OPEN = "This can take a few minutes; keep this page open.";
 
 export function draftingLine(outputFormat: string, seconds: number): string {

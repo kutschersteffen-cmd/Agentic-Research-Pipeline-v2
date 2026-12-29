@@ -7,10 +7,19 @@ import { LineIcon } from "../LineIcon";
 import { ReviewerField } from "../ReviewerField";
 import { SignedInAs } from "../SignedInAs";
 
+export type InboxCount = number | "?" | null;
+
+/** The Inbox's badge, in amber, for what waits. A count nobody received has no badge but a neutral mark, so that it does not look like an empty Inbox. */
+export const InboxBadge = ({ count }: { count: InboxCount }) => (count ? <span className={count === "?" ? "wb-unknown" : "wb-count"}>{count}</span> : null);
+
+/** `4 in the Inbox`, for a screen reader and the tooltip. */
+export const inboxText = (count: InboxCount) => (count === "?" ? "the Inbox could not be read" : `${count} in the Inbox`);
+
 /** What the app gives the main navigation, in both its forms: the rail and the phone's bar. */
 export type RailProps = {
   hash: string;
-  inbox: number | null;
+  /** How much waits; "?" when the Inbox could not be read, null when nothing waits. */
+  inbox: InboxCount;
   /** What waits and runs in a workspace, for the dot on its icon. */
   stateOf?: (id: WorkspaceId) => WorkspaceState;
   panelShown: boolean;
@@ -19,21 +28,21 @@ export type RailProps = {
   onToggleLeft?: () => void;
 };
 
-function AreaLink({ id, name, href, icon, hash, count = null, className, state }: { id: AreaId; name: string; href: string; icon: ReactNode; hash: string; count?: number | null; className?: string; state?: WorkspaceState }) {
+function AreaLink({ id, name, href, icon, hash, count = null, className, state }: { id: AreaId; name: string; href: string; icon: ReactNode; hash: string; count?: InboxCount; className?: string; state?: WorkspaceState }) {
   return (
-    <a className={className} href={href} {...(state && stateProps(state))} aria-label={count ? `${name} ${count}` : name} aria-current={areaOf(hash) === id ? "page" : undefined}>
+    <a className={className} href={href} {...(state && stateProps(state))} aria-label={count === "?" ? `${name}, could not be read` : count ? `${name} ${count}` : name} aria-current={areaOf(hash) === id ? "page" : undefined}>
       <span className="wb-icon">{icon}</span>
       <span className="wb-label">{name}</span>
-      {count ? <span className="wb-count">{count}</span> : null}
+      <InboxBadge count={count} />
     </a>
   );
 }
 
 /** Home, Inbox, Companies, Portfolios or Agent ARP; the Inbox carries how much waits. */
-export function ObjectLink({ id, hash, inbox }: { id: ObjectArea; hash: string; inbox: number | null }) {
+export function ObjectLink({ id, hash, inbox }: { id: ObjectArea; hash: string; inbox: InboxCount }) {
   const { name, href } = RAIL_OBJECTS.find((o) => o.id === id)!;
   const waits = id === "inbox" ? inbox : null;
-  return <AreaLink id={id} name={name} href={href} hash={hash} count={waits} icon={<LineIcon name={name} size={16} lit={!!waits} />} />;
+  return <AreaLink id={id} name={name} href={href} hash={hash} count={waits} icon={<LineIcon name={name} size={16} lit={!!waits && waits !== "?"} />} />;
 }
 
 /** A workspace, with a dot on its icon for what waits or runs in it. */
