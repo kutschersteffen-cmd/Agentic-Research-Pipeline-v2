@@ -1,6 +1,6 @@
 # General ESG facts: reading instructions and check rules per object
 
-Status: Draft 2026-12-29, waiting for approval
+Status: Approved 2026-12-29 (by the coordinator under the owner's standing approval, at 489ce18)
 Slug: `esg-general-facts`
 Risk: both slices `risk:normal` (no migration, no change to stored data).
 Size: `M`, two slices, one PR each, in order 1 → 2. Each PR says `Spec: esg-general-facts` and lists its rows in a
