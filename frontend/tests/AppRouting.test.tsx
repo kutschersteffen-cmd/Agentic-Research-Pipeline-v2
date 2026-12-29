@@ -6,7 +6,7 @@ import Root, { AppEntry } from "../src/App";
 import { api } from "../src/api/client";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { setLeaveGuard } from "../src/lib/leaveGuard";
-import { createQueryClient } from "../src/lib/queryClient";
+import { createQueryClient, queryKeys } from "../src/lib/queryClient";
 
 const slowPage = vi.hoisted(() => ({ code: Promise.resolve() })); // what the code of the Drivers screen waits for
 vi.mock("../src/pages/Drivers", async () => {
@@ -331,5 +331,22 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     );
     expect(screen.getByText("recovered")).toBeTruthy();
     errSpy.mockRestore();
+  });
+
+  it("a route change refreshes the review counts without cancelling a read that is under way (frontend-polling AC-2)", async () => {
+    // A page that mounts with these counts already reads them; cancelling that read for a second one doubled the request (#/history, which also moves to #/argus/runs).
+    const client = createQueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/home"]}>
+          <AppEntry />
+          <NavButton to="/argus/runs" label="Go" />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(document.title).toContain("Start"));
+    fireEvent.click(screen.getByText("Go"));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.reviewSummary }, { cancelRefetch: false }));
   });
 });
