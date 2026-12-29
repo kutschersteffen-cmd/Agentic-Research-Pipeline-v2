@@ -18,7 +18,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/domains/rd_lab/theme_builder/ratings.py", "arp/domains/rd_lab/theme_builder/reading.py")
-SYNC = "c2bf41f"
+SYNC = "68d703c"
 
 COMPANIES = ("NEL", "GHS")
 SHARES = [(71, 78, 71, 78), (61.3, 61.3, 38.1, 61.3), (None, None, None, None), (15, 25, 15, 25), (0, 0, 0, 0), (30, 30, 30, 30)]
