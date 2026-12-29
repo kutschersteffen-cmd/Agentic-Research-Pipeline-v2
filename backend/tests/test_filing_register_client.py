@@ -49,7 +49,7 @@ def make(tmp_path, monkeypatch):
             slept.append(seconds)
 
         settings = Settings(documents_dir=tmp_path / "docs", cache_dir=tmp_path / "cache", discovery_state_dir=tmp_path / "state",
-                            edinet_api_key="kx-test-0123456789")
+                            edinet_api_key="kx-test-0123456789")  # gitleaks:allow
         return RegisterSession(settings, transport=httpx.MockTransport(handler), sleep=sleep), asked, slept
 
     return build
@@ -143,7 +143,7 @@ async def test_the_key_goes_to_its_own_host_only_and_stays_out_of_what_is_kept_a
     caplog.set_level(logging.INFO, logger="httpx")
     _, keyed = await session.get("jp", "https://api.edinet-fsa.go.jp/api/v2/documents.json?date=2026-03-27&type=2")
     _, other = await session.get("jp", "https://disclosure2dl.edinet-fsa.go.jp/searchdocument/codelist/Edinetcode.zip")
-    assert asked[0].endswith("type=2&Subscription-Key=kx-test-0123456789") and "Subscription-Key" not in asked[1]
+    assert asked[0].endswith("type=2&Subscription-Key=kx-test-0123456789") and "Subscription-Key" not in asked[1]  # gitleaks:allow
     assert "kx-test" not in str(keyed.request.url) and "kx-test" not in str(other.request.url)
     assert "api.edinet-fsa.go.jp" in caplog.text and "kx-test" not in caplog.text
     await session.aclose()

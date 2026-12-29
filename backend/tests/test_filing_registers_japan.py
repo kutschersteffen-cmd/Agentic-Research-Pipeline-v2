@@ -19,7 +19,7 @@ from arp.discovery.registers.japan import API, CODE_LIST_URL, OPENFIGI_URL, late
 from tests.job_helpers import run_queued
 from tests.pdf_fixtures import FILLER, make_pdf
 
-KEY = "kx-test-0123456789"
+KEY = "kx-test-0123456789"  # gitleaks:allow
 ISIN, OTHER_ISIN = "JP3633400001", "JP3435000009"
 TODAY = date.today()
 NO_RESULTS = {"metadata": {"status": "200"}, "results": []}
