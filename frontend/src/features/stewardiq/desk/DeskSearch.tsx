@@ -22,7 +22,7 @@ export function DeskSearch() {
   const none = found && !found.companies.length && !found.people.length && !found.contacts.length;
   return (
     <div className="dk-search" onKeyDown={(e) => { if (e.key === "Escape") setTyped(""); }}>
-      <input type="search" aria-label="Search the desk" placeholder="Companies, people, contacts" value={typed} onChange={(e) => setTyped(e.target.value)} />
+      <input type="search" aria-label="Search the desk" placeholder="Search all of StewardIQ" value={typed} onChange={(e) => setTyped(e.target.value)} />
       {open && (
         <div className="dk-hits" role="region" aria-label="Found">
           {hits.isError && <p className="error-text" role="alert">{detailOf(hits.error)}</p>}

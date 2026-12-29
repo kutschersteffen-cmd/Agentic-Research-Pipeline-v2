@@ -33,7 +33,7 @@ type Actions = {
 
 type Props = Actions & {
   ticker: string; items: MeetingItem[]; judged: (item: MeetingItem) => Judgement | null; ratings: Record<string, VoteRating>; facts: MeetingFact[];
-  names: Map<string, string>; blind: boolean; meetingId: string;
+  names: Map<string, string>; blind: boolean;
 };
 
 export function BallotItems(p: Props) {
@@ -44,7 +44,7 @@ export function BallotItems(p: Props) {
   );
 }
 
-function Item({ item, rating, judgement, ticker, facts, names, blind, meetingId, canWrite, decidable, busy, onDecide, onConfirm, onUndo, onDetails, onOpenInFiling }: Props & { item: MeetingItem; rating: VoteRating | undefined; judgement: Judgement | null }) {
+function Item({ item, rating, judgement, ticker, facts, names, blind, canWrite, decidable, busy, onDecide, onConfirm, onUndo, onDetails, onOpenInFiling }: Props & { item: MeetingItem; rating: VoteRating | undefined; judgement: Judgement | null }) {
   const hidden = blind && !rating;
   const engine = judgement?.direction ?? null;
   const final = rating?.direction ?? engine;
@@ -69,7 +69,7 @@ function Item({ item, rating, judgement, ticker, facts, names, blind, meetingId,
               <span className="dk-vote"><span className="pd-quiet">Final</span><Badge direction={final} person={rating} /></span>
             </>
           )}
-          {!judgement && <Unevaluated meetingId={meetingId} canWrite={canWrite} />}
+          {!judgement && <span className="pd-quiet">Not evaluated</span>}
           {canWrite && judgement && (
             <span className="dk-do">
               <button type="button" className="secondary" disabled={!decidable || working} title={hint} onClick={() => onDecide(item, judgement, hidden)}>
@@ -120,14 +120,16 @@ export function EarlierVersion({ items, version, meetingId, canWrite }: { items:
   );
 }
 
-function Unevaluated({ meetingId, canWrite }: { meetingId: string; canWrite: boolean }) {
+/** The house policy looks at a whole meeting at once, so the button stands once above the items, not on each of them. */
+export function Unevaluated({ open, all, meetingId, canWrite }: { open: number; all: number; meetingId: string; canWrite: boolean }) {
   const evaluate = useEvaluate(meetingId);
+  if (open === 0) return null;
   return (
-    <span className="dk-do">
-      <span className="pd-quiet">Not evaluated</span>
+    <div className="pd-note" role="status">
+      <p>{open === all ? "The house policy has not looked at this meeting yet." : `The house policy has not looked at ${open} of ${all} items yet.`}</p>
       {canWrite && <button type="button" className="secondary" disabled={evaluate.isPending} aria-busy={evaluate.isPending} onClick={() => evaluate.mutate()}>Evaluate the meeting</button>}
-      {evaluate.isError && <span className="error-text" role="alert">{errorDetail(evaluate.error)}</span>}
-    </span>
+      {evaluate.isError && <p className="error-text" role="alert">{errorDetail(evaluate.error)}</p>}
+    </div>
   );
 }
 

@@ -53,7 +53,7 @@ export function StewardIQList({ hash, search, onPick }: { hash: string; search?:
                   <div className="wb-list-row">
                     <a href={href} {...stateProps(stateOf("stewardiq", href))} aria-current={here === href && !open ? "page" : undefined}><PaneIcon page={label} />{label}</a>
                     <button type="button" className="wb-tree-toggle" aria-label={`${open ? "Collapse" : "Expand"} Proxy Desk views`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-                      {open ? "▾" : "▸"}
+                      <Icon name="Deeper" />
                     </button>
                   </div>
                   {open && (

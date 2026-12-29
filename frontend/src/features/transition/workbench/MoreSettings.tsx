@@ -1,3 +1,4 @@
+import { Icon } from "../../../components/Icon";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Combobox } from "../../../components/ui/Combobox";
 import { COUNTRY_NAMES, countryCode, countryName } from "../../../lib/country";
@@ -30,7 +31,7 @@ export function MoreSettings({ field, fields, ...part }: Part & { field: FieldDe
     <section className="swb-more">
       <h3>
         <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-          <span aria-hidden="true">{open ? "▾" : "▸"}</span><span>More settings</span><span className="swb-more-line">{settingsLine(form)}</span>
+          <Icon name="Deeper" /><span>More settings</span><span className="swb-more-line">{settingsLine(form)}</span>
         </button>
       </h3>
       <div id={id} ref={content} hidden={!open}>

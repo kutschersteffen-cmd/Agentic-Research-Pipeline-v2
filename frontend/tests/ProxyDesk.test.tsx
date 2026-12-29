@@ -216,12 +216,13 @@ describe("Research & Ballot", () => {
     expect(screen.getByRole("button", { name: "Save correction" })).toBeTruthy();
   });
 
-  it("offers to evaluate an item without a recommendation", async () => {
+  it("offers once to evaluate the meeting when an item has no recommendation", async () => {
     mount({ sub: "research", search: OPEN });
     const evaluate = vi.spyOn(votesApi, "evaluate").mockResolvedValue({} as never);
     await research();
     expect(itemRow(3).getByText("Not evaluated")).toBeTruthy();
-    fireEvent.click(itemRow(3).getByRole("button", { name: "Evaluate the meeting" }));
+    expect(screen.getByText(/^The house policy has not looked at \d+ of \d+ items? yet\.$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Evaluate the meeting" })); // one for the meeting: a second would make this fail
     await waitFor(() => expect(evaluate).toHaveBeenCalledWith("M1"));
   });
 
