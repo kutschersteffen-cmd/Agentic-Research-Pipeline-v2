@@ -1,3 +1,6 @@
+import { HiddenRows } from "../../../components/ui/HiddenRows";
+import { FacetBars } from "../../../components/ui/FacetBars";
+import { Select } from "../../../components/ui/Select";
 import { useMemo } from "react";
 import { EditWidgetPanel } from "../../../components/charts/widget/EditWidgetPanel";
 import { Widget } from "../../../components/charts/widget/Widget";
@@ -9,7 +12,7 @@ import { EXTRA_COLUMNS, factColumn } from "./facts";
 import { FigureTable, inFile, type FileColumn } from "./FigureTable";
 import type { Measure } from "./figures";
 import { formatCount, formatShare } from "./format";
-import { FIRST_ROWS, MORE_ROWS, PLACES, listed, ordersFor, overlap, type HeldIn, type Holdings } from "./holdings";
+import { FACETS, FIRST_ROWS, MORE_ROWS, PLACES, facetRows, listed, ordersFor, overlap, type HeldIn, type Holdings } from "./holdings";
 import { COMPARED_BY, comparedColumns, figureOf, joinedRows, largestFirst, measureColumns, measureText, offerOf, subtitleOf, type OpenRow, type PortfolioWidget, type Side, type WidgetRow } from "./widgets";
 
 const MEASURES: Measure[] = ["weight", "market_value", "financed_emissions", "esg", "waci"];
@@ -67,6 +70,7 @@ export function HoldingsView({ sides, holdings, onChange, values, editing, onEdi
   const compared = sides.length > 1;
   const isTable = settings.show === "table";
   const left = rows.length - holdings.shown;
+  const all = useMemo(() => joinedRows(sides, "company").length, [sides]);
   const barsLeftOut = !isTable && ONE_LINE_PER_ROW.includes(settings.chart) && rows.length > MOST_BARS;
   return (
     <>
@@ -88,6 +92,7 @@ export function HoldingsView({ sides, holdings, onChange, values, editing, onEdi
           note={barsLeftOut ? `Shown: the ${MOST_BARS} largest of ${formatCount(rows.length)}.` : undefined}
         />
       )}
+      <HiddenRows hidden={all - rows.length} unit={["company is", "companies are"]} onShowAll={() => onChange({ ...holdings, search: "", sector: "", region: "", country: "", heldIn: "either", shown: FIRST_ROWS })} />
       <div className="pf-filters">
         {isTable && left > 0 && (
           <button type="button" onClick={() => onChange({ ...holdings, shown: holdings.shown + MORE_ROWS })}>{`Show ${Math.min(MORE_ROWS, left)} more`}</button>
@@ -130,36 +135,35 @@ function Overlap({ sides }: { sides: Side[] }) {
 }
 
 function HoldingsFilters({ sides, holdings, onChange }: { sides: Side[]; holdings: Holdings; onChange: (change: Partial<Holdings>) => void }) {
-  const names = sides.map((side) => side.name);
+  const names = useMemo(() => sides.map((side) => side.name), [sides]);
+  const joined = useMemo(() => joinedRows(sides, "company"), [sides]);
   const positions = sides.flatMap((side) => side.positions);
   const orders = ordersFor(names);
+  const facets = useMemo(() => FACETS.map((f) => ({ ...f, rows: facetRows(joined, holdings, names, f.id) })), [joined, holdings, names]);
   const held: Record<HeldIn, string> = { either: "Either portfolio", both: "Both portfolios", first: `Only ${names[0]}`, second: `Only ${names[1]}` };
   return (
+    <>
     <div className="pf-filters">
       <label className="pf-field">Search
         <input type="search" placeholder="Company" value={holdings.search} onChange={(e) => onChange({ search: e.target.value })} />
       </label>
       {names.length > 1 && (
         <label className="pf-field">Held in
-          <select value={holdings.heldIn} onChange={(e) => onChange({ heldIn: e.target.value as HeldIn })}>
-            {Object.entries(held).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
+          <Select value={holdings.heldIn} options={Object.entries(held).map(([id, label]) => ({ value: id as HeldIn, label }))} onChange={(heldIn) => onChange({ heldIn })} />
         </label>
       )}
-      {PLACES.map(({ id, label }) => (
+      {PLACES.filter(({ id }) => id === "region").map(({ id, label }) => (
         <label className="pf-field" key={id}>{label}
-          <select value={holdings[id]} onChange={(e) => onChange({ [id]: e.target.value })}>
-            <option value="">All</option>
-            {/* a value chosen on another portfolio stays, also when this one has nothing there */}
-            {[...new Set([...positions.map((p) => p[id]), ...(holdings[id] ? [holdings[id]] : [])])].sort().map((value) => <option key={value}>{value}</option>)}
-          </select>
+          {/* a value chosen on another portfolio stays, also when this one has nothing there */}
+          <Select value={holdings[id]} onChange={(value) => onChange({ [id]: value })}
+            options={[{ value: "", label: "All" }, ...[...new Set([...positions.map((p) => p[id]), ...(holdings[id] ? [holdings[id]] : [])])].sort().map((value) => ({ value, label: value }))]} />
         </label>
       ))}
       <label className="pf-field">Sort by
-        <select value={orders.some((o) => o.id === holdings.sortBy) ? holdings.sortBy : orders[0].id} onChange={(e) => onChange({ sortBy: e.target.value })}>
-          {orders.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-        </select>
+        <Select value={orders.some((o) => o.id === holdings.sortBy) ? holdings.sortBy : orders[0].id} options={orders.map((o) => ({ value: o.id, label: o.label }))} onChange={(sortBy) => onChange({ sortBy })} />
       </label>
     </div>
+    <div className="pf-facets">{facets.map((f) => <FacetBars key={f.id} label={f.label} rows={f.rows} value={holdings[f.id]} onChange={(value) => onChange({ [f.id]: value })} />)}</div>
+    </>
   );
 }

@@ -536,10 +536,11 @@ One role, one component. The right column is what a review sends back.
 | Switch a view or one of a few values | `Switch`, `.seg`, `StepTabs` | Buttons that look like tabs |
 | Pick one of a list | `Select` | A new native `<select>` |
 | Pick by typing | `Combobox`; in the chat box `@` and a name | A list of hundreds to scroll |
+| Filter by a value with counts | `FacetBars` | A list that hides how much is behind a value |
 | Rows the filters leave out | `HiddenRows` under the list | An empty or short list without a word |
 | Change a value in a row | `Select quiet`, with `Undo` in the short message | A form for one value |
 | Release, approve many, send | `HoldButton`, says "Hold to" | A click without a way back |
-| Compare with before | Old beside new, as in the Inbox | Two pages to compare by eye |
+| Compare with before | `PeekButton`; old beside new in the Inbox | Two pages to compare by eye |
 | Content that loads | `RowsLoading`, after 0.15s, in the height of the rows | "Loading" as text in place of a list |
 | An action that runs | `WorkButton`: the wheel in the button | A wheel in the middle of the page |
 | Work in the background | `RunIsland`; in a list `Ring` with its count | A message for every step |
