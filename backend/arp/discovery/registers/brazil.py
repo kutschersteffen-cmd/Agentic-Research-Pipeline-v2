@@ -64,7 +64,9 @@ class Lists:
 def _csv_rows(data: bytes, member_stem: str) -> list[dict]:
     """The rows of the CSV in the ZIP whose name starts with `member_stem`; Latin-1, `;` between the columns."""
     with zipfile.ZipFile(io.BytesIO(data)) as z:
-        name = next(n for n in z.namelist() if Path(n).name.lower().startswith(member_stem))
+        name = next((n for n in z.namelist() if Path(n).name.lower().startswith(member_stem)), None)
+        if name is None:  # a StopIteration would not survive the thread it is read in
+            raise ValueError(f"no {member_stem} file in the ZIP")
         text = z.read(name).decode("latin-1")
     return list(csv.DictReader(io.StringIO(text), delimiter=";"))
 
@@ -136,7 +138,7 @@ async def _fetch_lists(session: RegisterSession, today: date) -> Lists | int:
                 bodies[kind].append(body)
     try:
         return await asyncio.to_thread(read_lists, bodies["filings"], bodies["codes"])
-    except (zipfile.BadZipFile, StopIteration, KeyError, UnicodeDecodeError, csv.Error):
+    except (zipfile.BadZipFile, ValueError, KeyError, UnicodeDecodeError, csv.Error):
         return 0  # a file that is a ZIP but not the list: the register did not answer
 
 
@@ -198,7 +200,7 @@ async def check(session: RegisterSession, today: date) -> list[tuple[bool, str]]
         return [(False, notes.unavailable(REGISTER, status).message)]
     try:
         rows = await asyncio.to_thread(_csv_rows, response.content, "ipe_cia_aberta")
-    except (zipfile.BadZipFile, StopIteration, KeyError, UnicodeDecodeError, csv.Error):
+    except (zipfile.BadZipFile, ValueError, KeyError, UnicodeDecodeError, csv.Error):
         return [(False, notes.unavailable(REGISTER, 0).message)]
     first = next((r for r in rows if r.get("Tipo") == ANNUAL_STATEMENTS and r.get("Link_Download")), None)
     if first is None:
