@@ -49,6 +49,7 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.identity_pipeline import enriched_universe
 from arp.discovery.pipeline import create_discovery_run
+from arp.domains.argus import report_reading
 from arp.domains.argus.companies import CompanyList, HeldCompany, company_lists, held_companies, list_members, register_refs
 from arp.domains.argus.projects import readiness, rules
 from arp.domains.argus.projects.model import ReviewRules
@@ -757,6 +758,7 @@ async def upload_flow_document(
     except UnsafeIdentifierError as exc:
         raise HTTPException(400, str(exc)) from exc
     key = f"{company_id}/{path.parent.name}/{path.name}"
+    await asyncio.to_thread(report_reading.queue, path, settings)
     company = next(c for c in flow.companies if c.company_id == company_id)
     passes = await asyncio.to_thread(passes_check, flow, company, path, view.checks_dir)  # parses the PDF
 

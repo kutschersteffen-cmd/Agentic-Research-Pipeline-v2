@@ -799,8 +799,19 @@ class _ParsedAsPlain(Exception):
 def cached_parse(content_store: DocumentContentStore, path: Path, parse, settings: Settings | None = None):
     """The content store's parse of `path`, cached under the parser version that produced it: a docling run that failed
     during `parse` left pypdf text, which is stored under the pypdf version and never under docling's. A reading kept
-    from before a docling upgrade is used as it is; the result's `parser_version` says which one it was."""
+    from before a docling upgrade is used as it is; the result's `parser_version` says which one it was.
+    A second caller for the same file waits for the first one's parse."""
     version = parser_version(settings)
+    with _parse_lock(content_store.content_key_for_file(path), version):
+        return _cached_parse(content_store, path, parse, settings, version)
+
+
+@functools.cache
+def _parse_lock(_content_key: str, _version: str) -> threading.Lock:
+    return threading.Lock()
+
+
+def _cached_parse(content_store: DocumentContentStore, path: Path, parse, settings: Settings | None, version: str):
     if earlier_versions(version) and (kept := earlier_reading(content_store, content_store.content_key_for_file(path), version)):
         return kept
 
@@ -819,6 +830,13 @@ def cached_parse(content_store: DocumentContentStore, path: Path, parse, setting
 
 def _reason(exc: Exception) -> str:
     return f"{type(exc).__name__}: {exc}"[:200]
+
+
+def _doc_type_of(folder: Path) -> DocType:
+    try:
+        return DocType(folder.name)
+    except ValueError:
+        return DocType.OTHER
 
 
 class LocalFileDocumentSource(DocumentSource):
@@ -1007,6 +1025,26 @@ class LocalFileDocumentSource(DocumentSource):
         folders = [self.documents_dir / safe_id(i, label="company_id") for i in dict.fromkeys(ids)]
         return [folder for folder in folders if folder.exists()]
 
+    def _read_file(self, file_path: Path, doc_type: DocType) -> SourceDocument:
+        filed_under = file_path.parent.parent.name
+        extra = self._parse_and_identify(file_path, filed_under, doc_type)
+        language = detect_language(extra["full_text"])
+        return SourceDocument(
+            language=language,
+            decimal=decimal_for(language),
+            company_id=filed_under,
+            doc_type=doc_type,
+            title=file_path.name,
+            local_path=str(file_path),
+            **extra,
+        )
+
+    def read_ahead(self, file_path: Path) -> SourceDocument | None:
+        """Blocking: one stored file as `fetch` will read it, so that the next `fetch` finds its text; None for a file the
+        intake refuses. Its family and version are left to `fetch`, which numbers all files of a company in one order."""
+        doc_type = _doc_type_of(file_path.parent)
+        return self._read_file(file_path, doc_type) if self._intake_all([(file_path, doc_type)], {}) else None
+
     async def fetch(self, company: CompanyRef, doc_types: list[DocType] | None = None) -> list[SourceDocument]:
         try:
             company_dirs = await asyncio.to_thread(self._folders, company.company_id)
@@ -1023,10 +1061,7 @@ class LocalFileDocumentSource(DocumentSource):
         for doc_type_dir in sorted(d for company_dir in company_dirs for d in company_dir.iterdir()):
             if not doc_type_dir.is_dir():
                 continue
-            try:
-                doc_type = DocType(doc_type_dir.name)
-            except ValueError:
-                doc_type = DocType.OTHER
+            doc_type = _doc_type_of(doc_type_dir)
             if wanted and doc_type not in wanted:
                 continue
             for file_path in sorted(doc_type_dir.iterdir()):
@@ -1034,30 +1069,17 @@ class LocalFileDocumentSource(DocumentSource):
                     file_entries.append((file_path, doc_type))
 
         async def _fetch_one(file_path: Path, doc_type: DocType) -> tuple[Path, DocType, SourceDocument] | None:
-            filed_under = file_path.parent.parent.name
             async with self._parse_sem:
                 try:
-                    extra = await asyncio.to_thread(
-                        self._parse_and_identify, file_path, filed_under, doc_type
-                    )
+                    doc = await asyncio.to_thread(self._read_file, file_path, doc_type)
                 except Exception as exc:  # noqa: BLE001 - isolate one bad file from the whole fetch
                     logger.warning("Failed to parse %s: %s", file_path, exc)
                     self.parse_errors[file_path.name] = unread[file_path.name] = _reason(exc)
                     return None
             self.parse_errors.pop(file_path.name, None)  # parsed this time: an earlier failure's reason is stale
-            if not extra["full_text"].strip():
+            if not doc.full_text.strip():
                 unread[file_path.name] = "no text found"
                 return None
-            language = detect_language(extra["full_text"])
-            doc = SourceDocument(
-                language=language,
-                decimal=decimal_for(language),
-                company_id=filed_under,
-                doc_type=doc_type,
-                title=file_path.name,
-                local_path=str(file_path),
-                **extra,
-            )
             return file_path, doc_type, doc
 
         accepted = await asyncio.to_thread(self._intake_all, file_entries, unread)

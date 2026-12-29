@@ -11,7 +11,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import replace
 from datetime import UTC, datetime
-from pathlib import PurePath
+from pathlib import Path, PurePath
 from uuid import UUID
 
 from arp.agent import assignment, audit_chain, audit_trail, turn_run
@@ -32,6 +32,7 @@ from arp.db import models as m
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
+from arp.domains.argus import report_reading
 from arp.domains.argus.calculations import step as calculation_step
 from arp.domains.argus.green_bonds import report_search
 from arp.domains.argus.involvement import collect as involvement
@@ -521,6 +522,10 @@ async def desk_upload(params: dict) -> None:
 async def library_read(params: dict) -> None:
     settings = restore_settings(params.get("settings") or {})
     await asyncio.to_thread(library_intake.read, params["doc_id"], settings, content_store_for(settings))
+
+
+async def report_read(params: dict) -> None:
+    await asyncio.to_thread(report_reading.read, Path(params["path"]), restore_settings(params.get("settings") or {}))
 
 
 def library_read_gave_up(params: dict, _error: str) -> None:
