@@ -20,6 +20,8 @@ from arp.schemas.reporting import Deck, Finding, LayoutInstructions, OutputForma
 from arp.schemas.visuals import ImageItem, ImageVisual, Points
 from arp.storage.reporting_store import ReportingStore
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 PX = 9525
 
 

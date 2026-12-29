@@ -112,7 +112,7 @@ class ReportingService:
 
     async def approve_storyline(self, report_id: str, llm: LLMClient) -> ReportManifest:
         """House deck: approves the stored storyline and builds the deck from it.
-        The approval is persisted before the build. A build that failed before deck.json was written
+        The approval is persisted before the build. A build that failed before the deck was stored
         can be approved again (the retry); a FAILED report with a deck re-renders it (no LLM)."""
         manifest = self.store.load_manifest(report_id)
         storyline = self.store.load_storyline(report_id)
@@ -198,7 +198,7 @@ class ReportingService:
         """Renders whatever plan is currently persisted for this report --
         the LLM-drafted one, or a human-edited version saved over it via
         ReportingStore.save_plan. Never calls the model. A house deck
-        re-renders its stored deck.json instead."""
+        re-renders its stored deck instead."""
         manifest = self.store.load_manifest(report_id)
         if manifest is None:
             raise ValueError(f"Unknown report_id {report_id!r}")

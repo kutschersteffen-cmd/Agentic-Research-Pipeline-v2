@@ -235,7 +235,7 @@ class Settings(BaseSettings):
     argus_bench_labels: Path | None = Field(default=None, description="RecordGoldenCase JSON (`golden-set export-labels`): adds extraction accuracy and cost to a profile test.")
     discovery_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".discovery_state")
     stewardship_streams_dir: Path = Field(default=REPO_ROOT / "stewardship_streams", description="Stewardship process page: one JSON file per client stream (envisioned policy, review decisions, built policy).")
-    reports_dir: Path = Field(default=REPO_ROOT / "reports", description="Presentation/Reporting Tool: one directory per generated report (manifest, request, plan, rendered output file).")
+    reports_dir: Path = Field(default=REPO_ROOT / "reports", description="Presentation/Reporting Tool: one directory per generated report (rendered output, previews, images); the rest of a report is in Postgres.")
     report_templates_dir: Path = Field(default=REPO_ROOT / "report_templates", description="Presentation/Reporting Tool: ingested .pptx template style profiles + the original template file each is cloned from.")
     report_images_dir: Path = Field(default=REPO_ROOT / "report_images", description="House deck: uploaded images staged until a report request names them (POST /api/reports/images).")
 
@@ -447,8 +447,8 @@ class Settings(BaseSettings):
     )
     review_quality_dir: Path = Field(
         default=REPO_ROOT / "data" / "review_quality",
-        description="Reviewer quality loop: known.jsonl (which items are known answers) and extraction_cases.json "
-        "(gold cases grown from second-confirmed corrections). Never shown to reviewers.",
+        description="Files of the reviewer quality loop from before it moved to Postgres; read only by "
+        "`arp db init-postgres`.",
     )
     review_analytics_dir: Path = Field(
         default=REPO_ROOT / "data" / "review_analytics",

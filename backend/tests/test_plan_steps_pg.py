@@ -9,6 +9,8 @@ from arp.job_runtime.review_queue import queue_for_review, record_review_decisio
 from arp.orchestration.plan_steps import _companies, _result, build_reviewed, build_steps
 from arp.schemas.common import CompanyRef
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 ACME = CompanyRef(company_id="acme", name="Acme")
 BETA = CompanyRef(company_id="beta", name="Beta")
 

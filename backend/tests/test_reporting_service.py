@@ -18,6 +18,8 @@ from arp.schemas.reporting import (
 )
 from arp.storage.reporting_store import ReportingStore
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 
 def _store(tmp_path) -> ReportingStore:
     return ReportingStore(tmp_path / "reports", tmp_path / "templates")

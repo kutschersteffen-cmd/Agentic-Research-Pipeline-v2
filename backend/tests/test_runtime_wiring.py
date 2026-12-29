@@ -12,6 +12,8 @@ from arp.runtime import container
 from arp.storage import factories as storage_factories
 from arp.universe import NOT_SAVED_UNIVERSE, UNREADABLE_UNIVERSE, load_saved_universe_file
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 
 def test_deps_reexports_preserve_factory_identity():
     assert deps.get_run_store is storage_factories.get_run_store

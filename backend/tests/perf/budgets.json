@@ -12,11 +12,11 @@
   },
   "GET /api/agent/inbox": {
     "flat": true,
-    "max_sql": 3
+    "max_sql": 4
   },
   "GET /api/agent/presentations": {
     "flat": true,
-    "max_sql": 0
+    "max_sql": 1
   },
   "GET /api/agent/skills": {
     "flat": true,
@@ -184,7 +184,7 @@
   },
   "GET /api/data-hub/library": {
     "flat": true,
-    "max_sql": 16
+    "max_sql": 17
   },
   "GET /api/data-hub/loads": {
     "flat": true,
@@ -434,7 +434,7 @@
   },
   "GET /api/outputs": {
     "flat": true,
-    "max_sql": 3
+    "max_sql": 4
   },
   "GET /api/plans": {
     "flat": true,
@@ -526,7 +526,7 @@
   },
   "GET /api/refine/documents": {
     "flat": true,
-    "max_sql": 1
+    "max_sql": 2
   },
   "GET /api/refine/threads": {
     "flat": true,
@@ -534,7 +534,7 @@
   },
   "GET /api/reports": {
     "flat": true,
-    "max_sql": 0
+    "max_sql": 1
   },
   "GET /api/reports/standard": {
     "class": "page",
@@ -570,7 +570,7 @@
   },
   "GET /api/review/quality": {
     "flat": true,
-    "max_sql": 31
+    "max_sql": 32
   },
   "GET /api/rfp/case-studies": {
     "flat": true,
