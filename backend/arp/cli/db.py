@@ -9,6 +9,7 @@ import typer
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from arp.cli.company_graph import graph_app
 from arp.config import get_settings
 from arp.db.session import require_dsn
 
@@ -387,6 +388,8 @@ def companies_show(ref: str) -> None:
             raise typer.Exit(1)
         typer.echo("\n".join(show_lines(session, company_id, date.today())))
 
+
+db_app.add_typer(graph_app, name="graph")
 
 exposures_app = typer.Typer(help="Company exposure per theme graph node, from finished theme runs.")
 db_app.add_typer(exposures_app, name="exposures")

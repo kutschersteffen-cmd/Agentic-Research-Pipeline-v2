@@ -14,7 +14,7 @@ from arp.platform.semantic.ontology import RelationKind
 
 PORT_NAMES: tuple[str, ...] = (
     "MetricSource", "EntityResolver", "FactSource", "HoldingsSource", "TransitionSource",
-    "ThemeSource", "RelationSource", "StewardshipSource", "OperationsSource", "ActionStore",
+    "ThemeSource", "RelationSource", "StewardshipSource", "OperationsSource", "ActionStore", "CompanyGraphSource",
 )
 
 
@@ -216,3 +216,10 @@ class RelationSource(Protocol):
     traversable: frozenset[RelationKind]
 
     def traverse(self, req: Any) -> Any: ...  # TraverseRelationsRequest -> TraverseRelationsResponse
+
+
+@runtime_checkable
+class CompanyGraphSource(Protocol):
+    """Subsidiaries, directors and officers of a company, and the other companies these people serve."""
+
+    def query_company_graph(self, req: Any) -> Any: ...  # CompanyGraphRequest -> CompanyGraphResponse

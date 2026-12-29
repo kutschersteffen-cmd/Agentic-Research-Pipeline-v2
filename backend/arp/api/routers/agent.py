@@ -673,7 +673,7 @@ _READING = {
     "aggregate_holdings": "holdings", "query_facts": "company values", "query_companies": "company values", "query_operations": "runs and reviews",
     "query_stewardship": "engagements", "query_voice_ledger": "engagement results", "search_sections": "reports", "read_annual_report": "annual reports", "list_filings": "SEC filings",
     "describe_ontology": "list of stored data", "ontology_context": "list of stored data", "resolve_entities": "company names",
-    "valuation_figures": "company values", "value_company": "company value",
+    "valuation_figures": "company values", "value_company": "company value", "query_company_graph": "group and board",
 }
 _STAGES = {"act": "Preparing the change…", "assignment": "Writing the company analysis…", "code": "Calculating…", "documents": "Searching the reports…", "plan": "Drafting the plan…"}
 
