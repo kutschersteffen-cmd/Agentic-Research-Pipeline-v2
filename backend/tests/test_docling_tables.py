@@ -30,14 +30,14 @@ def _tables(decoder, boxes, pictures):
                 decoded, cache = decoder(cell, picture, cache)
                 cell = decoded[-1:]
                 cells.append(decoded[-1])
-            out.append((cache, *boxes.inference(picture.view(1, 7, 7, 512), cells)))
+            out.append((cache, *boxes.inference(picture.view(1, 7, 7, 512)[..., :256], cells)))
     return out
 
 
 def test_the_kept_picture_changes_no_bit(shipped):
     torch.manual_seed(0)
     decoder = transformer_rs.TMTransformerDecoder(LAYER(d_model=512, nhead=4, dim_feedforward=128), num_layers=3).eval()
-    boxes = BOXES("cpu", 32, 16, 512, 512, 2, encoder_dim=512, cnn_layer_stride=None).eval()
+    boxes = BOXES("cpu", 32, 16, 512, 512, 2, encoder_dim=512, cnn_layer_stride=1).eval()
     pictures = [torch.randn(49, 1, 512) for _ in range(3)]
     before = _tables(decoder, boxes, pictures)
     keep_the_picture()
@@ -68,9 +68,9 @@ def test_the_picture_is_prepared_once_per_table(shipped, monkeypatch):
 
 
 def test_a_table_without_cells_has_no_boxes(shipped):
-    boxes = BOXES("cpu", 32, 16, 512, 512, 2, encoder_dim=512, cnn_layer_stride=None).eval()
+    boxes = BOXES("cpu", 32, 16, 512, 512, 2, encoder_dim=512, cnn_layer_stride=1).eval()
     keep_the_picture()
-    classes, coords = boxes.inference(torch.randn(1, 7, 7, 512), [])
+    classes, coords = boxes.inference(torch.randn(1, 7, 7, 256), [])
     assert len(classes) == len(coords) == 0
 
 
@@ -81,4 +81,5 @@ def test_every_docling_converter_uses_it(shipped):
     _docling_converter.cache_clear()
     before = LAYER.forward
     _docling_converter(False)
+    _docling_converter.cache_clear()
     assert LAYER.forward is not before
