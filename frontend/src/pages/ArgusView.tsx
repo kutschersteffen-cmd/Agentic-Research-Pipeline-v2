@@ -14,6 +14,7 @@ import type { RunManifest } from "../types";
 import { StatusPill } from "../components/StatusPill";
 import { Icon, RunIcon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
+import { EmptyCard } from "../components/EmptyCard";
 
 type StatusFilter = "all" | "draft" | "running" | "failed" | "completed";
 
@@ -35,6 +36,8 @@ export function ArgusView({ search }: { search: string }) {
       : filter === "running" ? isActive(r)
         : r.status === filter,
   );
+  const nothing = list.isSuccess && flows.isSuccess && runs.length === 0 && drafts.length === 0;
+  const start = <a className="button-link" href="#/argus/new"><Icon name="Start" />Start extraction</a>;
   const wanted = new URLSearchParams(search).get("run");
   const chosen = visible.find((r) => r.run_id === wanted) ?? runs.find((r) => r.run_id === wanted) ?? visible[0] ?? null;
   useRunSelection(chosen);
@@ -61,15 +64,15 @@ export function ArgusView({ search }: { search: string }) {
 
   return (
     <section className="scr">
-      <ScreenHead title="Overview">
-        <a className="button-link" href="#/argus/new"><Icon name="Start" />Start extraction</a>
-      </ScreenHead>
+      <ScreenHead title="Overview">{!nothing && start}</ScreenHead>
+      {nothing ? <EmptyCard title="No runs yet" text="Pick a schema and a few companies. ARP reads their reports and cites the page of every value.">{start}</EmptyCard> : <>
       <div className="chips" role="group" aria-label="Filter runs by status">
         {([["all", `All${flows.data ? known(runs.length + drafts.length) : ""}`], ["draft", `Drafts${flows.data ? ` (${drafts.length})` : ""}`], ["running", `Running${known(activeCount)}`], ["failed", `Failed${known(failedCount)}`], ["completed", `Completed${known(doneCount)}`]] as [StatusFilter, string][]).map(([id, text]) => (
           <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{text}</button>
         ))}
       </div>
       {list.isError && <LoadError what="Runs" error={list.error} />}
+      {flows.isError && <LoadError what="The drafts" error={flows.error} onRetry={() => void flows.refetch()} />}
       <div className="wb-scroll wb-fixed" role="region" aria-label="Runs" tabIndex={0}>
         <table className="plain-table phone-rows">
           <thead>
@@ -91,8 +94,9 @@ export function ArgusView({ search }: { search: string }) {
           </tbody>
         </table>
         {list.isPending && <p className="scr-empty loading" role="status">Loading…</p>}
-        {list.isSuccess && visible.length === 0 && (filter === "draft" || filter === "all" ? drafts.length === 0 : true) && <p className="scr-empty">No runs yet.</p>}
+        {list.isSuccess && visible.length === 0 && (filter === "draft" || filter === "all" ? drafts.length === 0 : true) && <p className="scr-empty">{filter === "all" ? "No runs yet." : <>No run with this status. <button type="button" className="link-button" onClick={() => setFilter("all")}>Show all</button></>}</p>}
       </div>
+      </>}
     </section>
   );
 }
