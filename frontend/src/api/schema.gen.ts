@@ -28553,6 +28553,10 @@ export interface components {
             /** Confidence */
             confidence?: ("high" | "medium" | "low") | null;
             confirmed: components["schemas"]["VerdictConfirmation"] | null;
+            /** Denial Counts */
+            denial_counts: boolean;
+            /** Denial Reasons */
+            denial_reasons: string[];
             /**
              * Evidence Outdated
              * @default false

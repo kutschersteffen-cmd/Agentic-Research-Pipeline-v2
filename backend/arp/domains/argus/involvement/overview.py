@@ -15,7 +15,7 @@ from arp.domains.argus.involvement.facts import published
 from arp.domains.argus.involvement.model import Block, DroppedCorrection, Evidence, Fit, Item, Level
 from arp.domains.argus.involvement.review import VerdictConfirmation, confirmations, load, newest_year
 from arp.domains.argus.involvement.rules import Activity, VerdictRules, newest_rules
-from arp.domains.argus.involvement.verdict import Verdict, VerdictName, judged_fits, unexplained_pct, verdict_of
+from arp.domains.argus.involvement.verdict import Verdict, VerdictName, denial, judged_fits, unexplained_pct, verdict_of
 from arp.job_runtime.jobs import latest_job
 
 
@@ -37,6 +37,8 @@ class ActivityVerdict(Verdict):
     name: str
     fits: list[JudgedFit]
     items: list[Item]
+    denial_counts: bool
+    denial_reasons: list[str]  # why a denial does not count; empty when there is none
     search: SearchSummary | None
     confirmed: VerdictConfirmation | None
     changed_since_confirmed: bool
@@ -80,10 +82,12 @@ def _search(evidence: Evidence, activity: str) -> SearchSummary | None:
 def _activity(evidence: Evidence | None, activity: Activity, rules: VerdictRules, confirmed: VerdictConfirmation | None) -> ActivityVerdict:
     verdict = verdict_of(evidence, activity, rules)
     fits = judged_fits(evidence, activity, rules) if evidence else []
+    denial_counts, denial_reasons = denial(evidence, activity, rules) if evidence else (False, [])
     return ActivityVerdict(
         **verdict.model_dump(), activity=activity.id, name=activity.name,
         fits=[JudgedFit(**fit.model_dump(), level=level) for _, fit, level in fits],
         items=[i for i in evidence.items if i.activity == activity.id] if evidence else [],
+        denial_counts=denial_counts, denial_reasons=denial_reasons,
         search=_search(evidence, activity.id) if evidence else None,
         confirmed=confirmed, changed_since_confirmed=confirmed is not None and confirmed.verdict != verdict.verdict)
 

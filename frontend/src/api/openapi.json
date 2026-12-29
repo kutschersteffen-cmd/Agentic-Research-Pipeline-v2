@@ -36314,6 +36314,17 @@
        }
       ]
      },
+     "denial_counts": {
+      "title": "Denial Counts",
+      "type": "boolean"
+     },
+     "denial_reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Denial Reasons",
+      "type": "array"
+     },
      "evidence_outdated": {
       "default": false,
       "title": "Evidence Outdated",
@@ -36373,6 +36384,8 @@
      "name",
      "fits",
      "items",
+     "denial_counts",
+     "denial_reasons",
      "search",
      "confirmed",
      "changed_since_confirmed"

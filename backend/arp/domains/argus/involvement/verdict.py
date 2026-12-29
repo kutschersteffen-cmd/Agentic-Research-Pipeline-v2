@@ -67,15 +67,15 @@ def _signs(items: list[Item], rules: VerdictRules) -> list[str]:
     return [*below, *([f"Open evidence items: {still_open}."] if still_open else [])]
 
 
-def _denial(items: list[Item], year: int, rules: VerdictRules) -> tuple[bool, list[str]]:
-    """Whether a denial by the company is enough, else why not."""
-    denials = [i for i in items if i.effect == "against"]
+def denial(evidence: Evidence, activity: Activity, rules: VerdictRules) -> tuple[bool, list[str]]:
+    """Whether a denial by the company is enough, else why not; no reason: there is none. Rejected ones do not count."""
+    denials = [i for i in evidence.items if i.activity == activity.id and not i.rejected_by and i.effect == "against"]
     if not denials:
         return False, []
     if not rules.accept_denial:
         return False, ["A denial by the company is not accepted."]
     years = [i.doc_year for i in denials if i.doc_year is not None]
-    oldest = year - rules.denial_max_age_years
+    oldest = evidence.year - rules.denial_max_age_years
     if any(y >= oldest for y in years):
         return True, []
     missing = ["The year of the document with the denial is missing."] if len(years) < len(denials) else []
@@ -122,7 +122,7 @@ def verdict_of(evidence: Evidence | None, activity: Activity, rules: VerdictRule
         return Verdict(verdict="involved", evidence_outdated=outdated)
     if signs := _signs(items, rules):
         return Verdict(verdict="limited", reasons=signs, evidence_outdated=outdated)
-    stated, not_stated = _denial(items, evidence.year, rules)
+    stated, not_stated = denial(evidence, activity, rules)
     level, not_derived = _derivation(evidence, activity, rules)
     to_settle = _to_settle(evidence, activity, outdated)
     if not stated and not_derived:

@@ -76,6 +76,7 @@ def test_the_demo_company_shows_four_verdicts(client):  # AC-41
     gambling, coal = s["by_id"]["gambling"], s["by_id"]["thermal_coal"]
     assert (gambling["confidence"], gambling["reasons"], gambling["search"]["documents"], gambling["search"]["passages"]) == ("high", [], 1, 0)
     assert {(f["answer"], f["level"]) for f in gambling["fits"]} == {("unlikely", "high")} and len(gambling["fits"]) == 3
+    assert [i["note"] for i in coal["items"]] == ["Published revenue: thermal coal mining"] and coal["search"]["passages"] == 1
     assert coal["items"][0]["share_high_pct"] == pytest.approx(0.7) and coal["items"][0]["doc_id"] == "involvement_demo_ar_2025"
 
 
@@ -317,6 +318,11 @@ def test_a_rejected_denial_is_not_enough(collected):  # AC-85
     collected.collect()
     now = state(collected.client, collected.url)["by_id"]["gambling"]
     assert now["verdict"] == "not_involved_stated"
+    assert (now["denial_counts"], now["denial_reasons"]) == (True, [])
+    put_rules(collected.client, max_unexplained_pct=20, accept_denial=False)
+    refused = state(collected.client, collected.url)["by_id"]["gambling"]  # derived, so the verdict has no reason that says it
+    assert (refused["verdict"], refused["denial_counts"], refused["denial_reasons"]) == ("not_involved_derived", False, ["A denial by the company is not accepted."])
+    put_rules(collected.client, max_unexplained_pct=20, accept_denial=True)
     collected.client.put(f"{collected.url}/items/{now['items'][0]['id']}", json={"rejected": True})
     for _ in range(2):
         now = state(collected.client, collected.url)["by_id"]["gambling"]

@@ -32,6 +32,9 @@ function Source({ companyId, place }: { companyId: string; place: Place }) {
   return <a href={documentHref(place.doc_id, place.page, place.quote ?? undefined)} target="_blank" rel="noopener noreferrer">{title}{place.page ? `, p. ${place.page}` : ""}</a>;
 }
 
+/** The form took the place of the button that opened it, so its first field takes the focus. */
+const focusFirst = (form: HTMLFormElement | null) => form?.querySelector<HTMLElement>("button, input, textarea")?.focus();
+
 /** One check of the rules with its result. */
 function Check({ ok, title, children }: { ok: boolean; title: string; children: ReactNode }) {
   return (
@@ -44,7 +47,6 @@ function Check({ ok, title, children }: { ok: boolean; title: string; children: 
 
 function Checks({ o, a }: { o: Overview; a: ActivityVerdict }) {
   const rules = useRules().data;
-  const denied = a.items.some((i) => i.effect === "against" && !i.rejected_by);
   const judged = a.fits.flatMap((fit) => {
     const block = o.blocks.find((b) => b.id === fit.block);
     return block?.text && (block.kind === "segment" || (block.kind === "profile" && rules?.use_profile)) ? [{ block, fit }] : [];
@@ -54,7 +56,9 @@ function Checks({ o, a }: { o: Overview; a: ActivityVerdict }) {
   const share = o.unexplained_pct;
   return (
     <ul className="inv-checks">
-      <Check ok={denied} title="Denied by the company">{denied ? "Yes, see the evidence." : "No denial found."}</Check>
+      <Check ok={a.denial_counts} title="Denied by the company">
+        {a.denial_counts ? "Yes, see the evidence." : a.denial_reasons.length ? `Yes, but it does not count. ${a.denial_reasons.join(" ")}` : "No denial found."}
+      </Check>
       <Check ok={share !== null && !!rules && share <= rules.max_unexplained_pct} title="Revenue explained">{share === null ? "The unexplained share is not known" : `${pct(share)} unexplained`}{rules && `, limit ${rules.max_unexplained_pct} %`}.</Check>
       <Check ok={judged.length > 0 && !room.length} title="Descriptions leave no room">
         {!judged.length ? "No text to judge." : room.length ? `${room.map(({ block, fit }) => `${blockName(block)}: ${fit.answer}${fit.level ? `, ${fit.level}` : ""}`).join("; ")}.` : `${plural(judged.length, "description")} checked.`}
@@ -107,7 +111,7 @@ function AddEvidence({ companyId, activity, year, onClose }: { companyId: string
   }));
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(undefined, { onSuccess: onClose }); };
   return (
-    <form className="co-form" aria-label="Add evidence" onSubmit={submit}>
+    <form ref={focusFirst} className="co-form" aria-label="Add evidence" onSubmit={submit}>
       <label className="field-label">Effect<Select value={effect} options={EFFECTS} onChange={setEffect} /></label>
       <label className="field-label">Note<textarea required rows={2} {...field("note")} /></label>
       <label className="field-label">Source<Select value={document} options={[{ value: "", label: "A web page" }, ...documents.map((d) => ({ value: d.doc_id, label: d.title }))]} onChange={setDocument} /></label>
@@ -129,7 +133,7 @@ function CorrectFit({ companyId, fit, year, dropped, onClose }: { companyId: str
   const save = useInvolvementChange(companyId, () => correctFit(companyId, year, fit.block, fit.activity, { answer, note }));
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(undefined, { onSuccess: onClose }); };
   return (
-    <form className="co-form" aria-label="Correct fit" onSubmit={submit}>
+    <form ref={focusFirst} className="co-form" aria-label="Correct fit" onSubmit={submit}>
       <label className="field-label">The activity in this description is<Select value={answer} options={ANSWERS} onChange={setAnswer} /></label>
       <label className="field-label">Note<textarea required rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></label>
       <FormFoot save={save} label="Save" onClose={onClose} />
@@ -196,7 +200,8 @@ export function ConfirmVerdict({ companyId, activity }: { companyId: string; act
   const done = !!a.confirmed && !a.changed_since_confirmed;
   return (
     <div className="inv-foot">
-      <WorkButton disabled={done || a.evidence_outdated || a.verdict === "no_statement"} onClick={() => confirm.mutateAsync(undefined).catch(() => undefined)}><Icon name="Approve" />{done ? "Confirmed" : "Confirm"}</WorkButton>
+      {/* aria-disabled: once confirmed, the button keeps the focus */}
+      <WorkButton disabled={a.evidence_outdated || a.verdict === "no_statement"} aria-disabled={done} onClick={async () => { if (!done) await confirm.mutateAsync(undefined).catch(() => undefined); }}><Icon name="Approve" />{done ? "Confirmed" : "Confirm"}</WorkButton>
       {a.evidence_outdated && <span className="muted">Collect the evidence again first.</span>}
       {confirm.isError && <span className="error-text" role="alert">{apiMessage(confirm.error)}</span>}
     </div>

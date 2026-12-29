@@ -10,6 +10,7 @@
 .inv-empty { display: grid; justify-items: start; gap: 8px; }
 .inv-empty p { margin: 0; }
 .wb-fold-body .inv-table tbody tr { cursor: pointer; }
+td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low):is(.inv-table *, .inv-preview *) { white-space: normal; } /* a long verdict wraps before the table gets wider than its place */
 .inv-table tr[aria-current="true"] td { background: var(--arp-sel); }
 .inv-note { color: var(--arp-ink); }
 .inv-note .icon { margin-right: 6px; color: var(--arp-amber); vertical-align: -3px; }

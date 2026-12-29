@@ -12,7 +12,7 @@ const json = (body: unknown, status = 200) => new Response(status === 204 ? null
 const ITEM = { id: "i1", activity: "coal", effect: "for", kind: "published", block: null, quote: "The sale of coal brought EUR 7 million.", doc_id: "ar", doc_year: 2025, page: 4, url: null, note: null, share_low_pct: 0.7, share_high_pct: 0.7, rejected_by: null, added_by: null };
 const FIT = { block: "segment-1", answer: "unlikely", level: "high", quote: null, note: null, corrected_by: null, entailment: null };
 const activity = (id: string, name: string, over = {}) => ({
-  activity: id, name, verdict: "not_involved_derived", confidence: "high", reasons: [], evidence_outdated: false, fits: [{ ...FIT, activity: id }], items: [],
+  activity: id, name, verdict: "not_involved_derived", confidence: "high", reasons: [], evidence_outdated: false, fits: [{ ...FIT, activity: id }], items: [], denial_counts: false, denial_reasons: [],
   search: { words: ["coal", "lignite"], documents: 3, passages: 0, search_complete: true }, confirmed: null, changed_since_confirmed: false, ...over,
 });
 const OVERVIEW = {
@@ -126,6 +126,16 @@ describe("the rules", () => {
     expect(sent).toEqual([["POST", "/api/involvement/rules/preview", typed], ["PUT", "/api/involvement/rules", { ...typed, base_version: 1 }]]);
   });
 
+  it("closing the window gives the focus back to its button, also when the rules were still loading", async () => {
+    show(<Block />);
+    const rules = await button("Rules");
+    rules.focus();
+    fireEvent.click(rules);
+    await screen.findByLabelText("Involved above, % of revenue");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(document.activeElement).toBe(rules));
+  });
+
   it("rules somebody else saved meanwhile: the window stays, says so and offers the newest", async () => {
     show(<Block />);
     fireEvent.click(await button("Rules"));
@@ -156,6 +166,32 @@ describe("the evidence of an activity", () => {
     fireEvent.click(await button("Confirm"));
     expect((await screen.findByRole("alert")).textContent).toBe(refuse);
     expect(sent).toEqual([["POST", "/api/companies/c1/involvement/gas/confirm?year=2025", { verdict: "not_involved_derived", rules_version: 1, evidence_version: 4 }]]);
+  });
+
+  it("a denial that the rules do not count is not met, and says why", async () => {
+    const denied = { items: [{ ...ITEM, effect: "against" }], denial_reasons: ["A denial by the company is not accepted."] };
+    overview = { ...OVERVIEW, activities: [activity("coal", "Thermal coal", denied), activity("gas", "Gas production", { ...denied, denial_counts: true, denial_reasons: [] })] };
+    trail("coal");
+    expect((await screen.findByText("Denied by the company")).parentElement!.textContent).toBe("Denied by the company, not metYes, but it does not count. A denial by the company is not accepted.");
+    cleanup();
+    trail("gas");
+    expect((await screen.findByText("Denied by the company")).parentElement!.textContent).toBe("Denied by the company, metYes, see the evidence.");
+  });
+
+  it("the focus stays: on the button after Confirm, on the first field of a form that opens", async () => {
+    trail("gas");
+    const confirm = await button("Confirm");
+    confirm.focus();
+    overview = { ...OVERVIEW, activities: [activity("gas", "Gas production", { confirmed: { verdict: "not_involved_derived", confirmed_by: "Ana", confirmed_at: "2026-12-29T10:00:00Z" } })] };
+    fireEvent.click(confirm);
+    await waitFor(() => expect(confirm.textContent).toBe("Confirmed"));
+    await waitFor(() => expect(document.activeElement).toBe(confirm));
+    fireEvent.click(confirm);
+    expect(sent.length).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "Add evidence" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Effect"));
+    fireEvent.click(screen.getByRole("button", { name: "Correct fit" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("The activity in this description is"));
   });
 
   it("outdated evidence cannot be confirmed", async () => {

@@ -71,13 +71,14 @@ def _published_effect(revenue: PublishedRevenue, meaning: Meaning) -> Effect:
 def published_items(revenue: list[PublishedRevenue], activities: list[Activity], group: RevenueAmount | None, year: int) -> list[Item]:
     out = []
     for r in revenue:
+        name = r.published_id.replace("_", " ").replace("oil gas", "oil and gas")
         top = r.high or r.low
         if top is None:
             continue
         for a in activities:
             if meaning := a.published_ids.get(r.published_id):
                 out.append(_item(year, a.id, _published_effect(r, meaning), r.source, kind="published", quote=r.quote,
-                                 note=f"Published revenue: {r.published_id}",
+                                 note=f"Published revenue: {name}",
                                  share_low_pct=_share(r.low, group), share_high_pct=_share(top, group)))
     return out
 
