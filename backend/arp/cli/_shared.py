@@ -111,7 +111,7 @@ def _edgar_source() -> EdgarDocumentSource:
 
 def _xbrl_source() -> XbrlFactSource:
     settings = get_settings()
-    return XbrlFactSource(_edgar_source(), settings.cache_dir, ttl_hours=settings.xbrl_facts_ttl_hours)
+    return XbrlFactSource(_edgar_source(), settings.cache_dir)
 
 
 

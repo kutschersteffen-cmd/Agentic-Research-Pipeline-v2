@@ -19,6 +19,10 @@ from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocumentChunk
 from arp.schemas.datapoints import FieldDefinition
 
+MIN_KEEP = 3  # top-ranked passages the gate always keeps
+BREAKER = 3  # gate failures in a row that switch it off for the run
+TIMEOUT_S = 20.0  # seconds before a gate call counts as failed
+
 logger = logging.getLogger(__name__)
 
 _SYSTEM = (
@@ -108,8 +112,7 @@ def gate_run(settings: Settings, run_id: str = "", llm: LLMClient | None = None,
         from arp.llm.factory import build_llm_client
 
         llm = recording(build_llm_client(settings, model=settings.evidence_gate_model), "gate", settings.evidence_gate_model)
-    gate = EvidenceGate(llm, settings.evidence_gate_min_keep, settings.evidence_gate_breaker,
-                        settings.evidence_gate_timeout_s, run_id)
+    gate = EvidenceGate(llm, MIN_KEEP, BREAKER, TIMEOUT_S, run_id)
     token = _current.set(gate)
     try:
         yield gate

@@ -10,7 +10,7 @@ from arp.config import Settings
 from arp.core.safe_path import safe_id
 from arp.db.runs import RunStore
 from arp.ingestion.edgar import AnnualOriginal, EdgarDocumentSource
-from arp.ingestion.xbrl import XbrlFactSource
+from arp.ingestion.xbrl import FACTS_TTL_HOURS, XbrlFactSource
 from arp.job_runtime.batch_runner import run_company_batch
 from arp.job_runtime.job_manager import JobManager
 from arp.schemas.common import CompanyRef
@@ -55,7 +55,7 @@ class _SecSource:
 def build_source(settings: Settings, *, refresh: bool = False) -> SecSource:
     # No content or indexing stores: this pipeline never registers documents in shared stores.
     edgar = EdgarDocumentSource(settings.edgar_user_agent, settings.cache_dir)
-    facts = XbrlFactSource(edgar, settings.cache_dir, ttl_hours=0 if refresh else settings.xbrl_facts_ttl_hours)
+    facts = XbrlFactSource(edgar, settings.cache_dir, ttl_hours=0 if refresh else FACTS_TTL_HOURS)
     return _SecSource(edgar, facts)
 
 

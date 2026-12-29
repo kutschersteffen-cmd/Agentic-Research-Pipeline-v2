@@ -20,6 +20,7 @@ from arp.schemas.common import DocType, now_iso
 
 logger = logging.getLogger(__name__)
 
+FACTS_TTL_HOURS = 24.0 * 7  # companyfacts change less often than the list of filings
 _COMPANY_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik10}.json"
 
 # Priority-ordered US-GAAP concepts for each metric -- the first tag present
@@ -163,7 +164,7 @@ class XbrlFactSource:
         self,
         edgar: EdgarDocumentSource,
         cache_dir: Path,
-        ttl_hours: float = 24.0 * 7,
+        ttl_hours: float = FACTS_TTL_HOURS,
     ) -> None:
         self._edgar = edgar
         self._cache_dir = cache_dir

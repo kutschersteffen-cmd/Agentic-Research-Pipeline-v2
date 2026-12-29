@@ -18,6 +18,8 @@ from arp.publish.facts import Fact, PublishStore, ts_now
 from arp.publish.gate import reground, sample
 from arp.publish.reader import facts_as_of
 
+REGROUND_SAMPLE_SIZE = 20
+
 logger = logging.getLogger(__name__)
 
 
@@ -76,7 +78,7 @@ class PublishingScheduler(IntervalScheduler):
         s = self.settings
         facts = self._facts()(ts_now())
         rows = reground_sample(
-            facts, n=s.reground_sample_size, day=today.isoformat(),
+            facts, n=REGROUND_SAMPLE_SIZE, day=today.isoformat(),
             blob_store=blob_store_for(IndexingConfig.from_settings(s)), content_store=content_store_for(s),
             fuzzy_threshold=s.grounding_fuzzy_threshold, log_path=s.publish_state_dir / "reground.jsonl",
         )

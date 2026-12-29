@@ -97,7 +97,7 @@ def get_xbrl_source() -> XbrlFactSource:
     EdgarDocumentSource instance get_edgar_source() already uses for CIK
     resolution, so no separate ticker-map fetch/cache is needed."""
     settings = get_settings()
-    return XbrlFactSource(get_edgar_source(), settings.cache_dir, ttl_hours=settings.xbrl_facts_ttl_hours)
+    return XbrlFactSource(get_edgar_source(), settings.cache_dir)
 
 
 def get_llm_client() -> LLMClient:

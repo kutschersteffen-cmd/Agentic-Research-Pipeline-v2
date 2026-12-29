@@ -16,7 +16,7 @@ def vote_items(runs_dir: Path | None = None, house_issuers: list[dict] | None = 
     """Every decision from the vote ledger (`vote_ledger_feed`)."""
     settings = get_settings()
     dsn = require_dsn(settings)
-    return vote_ledger_feed.ledger_rows(dsn, settings.vote_monitoring_window_days, house_issuers, held)
+    return vote_ledger_feed.ledger_rows(dsn, vote_ledger_feed.VOTE_WINDOW_DAYS, house_issuers, held)
 
 
 @kept

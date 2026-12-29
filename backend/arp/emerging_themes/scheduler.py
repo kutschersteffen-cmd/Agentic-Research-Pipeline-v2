@@ -25,6 +25,8 @@ from arp.schemas.emerging_themes import EmergingThemesScheduleConfig, LightScanS
 from arp.storage.topic_store import TopicStateStore
 from arp.universe import load_company_universe
 
+GDELT_MAX_RECORDS = 75  # per-query cap on GDELT DOC 2.0 API results
+
 logger = logging.getLogger(__name__)
 
 
@@ -51,7 +53,7 @@ def default_sources(
             settings.edgar_user_agent, query_terms=[*EDGAR_DEFAULT_TERMS, *extra] if extra else None, transport=transport
         ),
         GdeltSource(
-            max_records=settings.emerging_themes_gdelt_max_records,
+            max_records=GDELT_MAX_RECORDS,
             query_terms=[*GDELT_DEFAULT_TERMS, *extra] if extra else None,
             transport=transport,
         ),
@@ -89,7 +91,6 @@ class EmergingThemesScheduler(IntervalScheduler):
         s = self.settings
         return EmergingThemesScheduleConfig(
             enabled=s.emerging_themes_schedule_enabled,
-            interval_hours=s.emerging_themes_schedule_interval_hours,
             universe_path=str(s.emerging_themes_schedule_universe_path) if s.emerging_themes_schedule_universe_path else None,
         )
 
@@ -108,7 +109,7 @@ class EmergingThemesScheduler(IntervalScheduler):
             content_store=content_store_for(self.settings),
             submissions_ttl_hours=self.settings.edgar_submissions_ttl_hours,
         )
-        return XbrlFactSource(edgar, self.settings.cache_dir, ttl_hours=self.settings.xbrl_facts_ttl_hours)
+        return XbrlFactSource(edgar, self.settings.cache_dir)
 
     async def _run(self, config: EmergingThemesScheduleConfig) -> None:
         config.last_run_id = await run_emerging_themes(

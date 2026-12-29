@@ -112,7 +112,7 @@ def company_refs(ids: list[str], settings: Settings) -> list[CompanyRef]:
         for raw, uid in zip(wanted, uuids, strict=True):
             if uid not in indexed:
                 raise UnknownCompany(f"Unknown company: {raw}.")
-        activities = activity_codes(uuids, min_pct=settings.sector_activity_min_pct, session=s)
+        activities = activity_codes(uuids, session=s)
         return [run_company(indexed[uid], filed_under(universe_key(s, uid), settings.documents_dir), activities.get(uid, [])) for uid in uuids]
 
 
