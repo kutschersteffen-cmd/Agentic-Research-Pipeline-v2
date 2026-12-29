@@ -24,7 +24,7 @@ import { filingText, webUrl } from "./ledgerFormat";
 import { LoadError } from "../../../components/LoadError";
 
 /** What a page asks the context panel to show: in the `Source` tab, or in a tab named `pane`. */
-export type OpenSource = (source: { title: string; detail?: string; pane?: string; node: (close: () => void) => ReactNode }) => void;
+export type OpenSource = (source: { title: string; detail?: string; pane?: string; node: (close: () => void) => ReactNode; /** The buttons under the content, always in view. */ foot?: ReactNode; /** Which row of the page it belongs to. */ id?: string }) => void;
 
 /** The company's latest filing in the panel: the stored file when there is one, else the link the filing came from. */
 function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () => void }) {
@@ -83,9 +83,9 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
     }
     const close = () => setSource(null);
     if (!source) return null;
-    const { title, detail, pane, node } = source;
+    const { title, detail, pane, node, foot } = source;
     const content = node(close);
-    return { title, detail, clearOnEscape: close, ...(pane ? { panes: [{ id: pane, label: pane, content }], tabs: {} } : { tabs: { source: content } }) };
+    return { title, detail, clearOnEscape: close, actions: foot, actionsAtFoot: true, ...(pane ? { panes: [{ id: pane, label: pane, content }], tabs: {} } : { tabs: { source: content } }) };
   }, [action, companyId, companyRef, name, onlyGap, source]);
   useContextSelection(selection);
   useEffect(() => { setSource(null); setAction(null); }, [tab]);
@@ -125,7 +125,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
         ))}
       </nav>
       {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} onExtract={onExtract} openSource={openSource} />}
-      {tab === "ledger" && <CompanyLedger head={head} onExtract={onExtract} />}
+      {tab === "ledger" && <CompanyLedger head={head} onExtract={onExtract} openSource={openSource} openId={source?.id} />}
       {tab === "filings" && <CompanyFilings head={head} />}
       {tab === "transition" && <CompanyTransition head={head} openSource={openSource} />}
       {tab === "stewardship" && <CompanyStewardship companyRef={companyRef} companyId={head.id} mayAct={mayAct} openSource={openSource} />}

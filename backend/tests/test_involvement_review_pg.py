@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
 
 import pytest
 from fastapi.testclient import TestClient
+from openpyxl import load_workbook
 from sqlalchemy import text
 from typer.testing import CliRunner
 
@@ -74,7 +76,29 @@ def test_the_demo_company_shows_four_verdicts(client):  # AC-41
     gambling, coal = s["by_id"]["gambling"], s["by_id"]["thermal_coal"]
     assert (gambling["confidence"], gambling["reasons"], gambling["search"]["documents"], gambling["search"]["passages"]) == ("high", [], 1, 0)
     assert {(f["answer"], f["level"]) for f in gambling["fits"]} == {("unlikely", "high")} and len(gambling["fits"]) == 3
+    assert [i["note"] for i in coal["items"]] == ["Published revenue: thermal coal mining"] and coal["search"]["passages"] == 1
     assert coal["items"][0]["share_high_pct"] == pytest.approx(0.7) and coal["items"][0]["doc_id"] == "involvement_demo_ar_2025"
+
+
+def test_the_export_has_the_verdicts_the_evidence_and_the_rules(client):  # AC-68
+    seed()
+    s = state(client)
+    confirm(client, "gambling", s)
+    client.post(f"{DEMO}/items", json={"activity": "oil", "effect": "neutral", "note": "=1+1", "url": "https://example.com/a"})
+    answer = client.get(f"{DEMO}/export.xlsx")
+    assert answer.status_code == 200 and "Involvement%20Demo%20Motors" in answer.headers["content-disposition"]
+    book = load_workbook(BytesIO(answer.content))
+    assert book.sheetnames == ["Verdicts", "Evidence", "Rules"]
+    verdict_rows, evidence_rows, rule_rows = ([[c.value for c in row] for row in sheet] for sheet in book)
+    by_name = {row[2]: row for row in verdict_rows[1:]}
+    assert len(by_name) == 22 and by_name["Gambling"][3:8] == ["Not involved, derived", "high", None, "Not involved, derived", "Ana"]
+    assert by_name["Tobacco production"][5] == "Open evidence items: 1."
+    coal = next(row for row in evidence_rows if row[:3] == ["Thermal coal production", "Evidence item", "for"])
+    assert coal[3].startswith("The sale of coal") and coal[5:8] == ["Annual report 2025", 1, 2025] and coal[10] == pytest.approx(0.7)
+    assert ["Gambling", "Segment Cars", "unlikely, high"] in [row[:3] for row in evidence_rows]
+    assert [c.data_type for row in book["Evidence"] for c in row if c.value == "=1+1"] == ["s"]
+    assert ["Unexplained revenue, at most, % of group revenue", 1] in [row[:2] for row in rule_rows]
+    assert load_workbook(BytesIO(client.get(f"{DEMO}/export.xlsx?year=2020").content)).sheetnames == book.sheetnames  # a year without evidence
 
 
 def test_seeding_again_resets_everything(client):  # AC-75
@@ -294,6 +318,11 @@ def test_a_rejected_denial_is_not_enough(collected):  # AC-85
     collected.collect()
     now = state(collected.client, collected.url)["by_id"]["gambling"]
     assert now["verdict"] == "not_involved_stated"
+    assert (now["denial_counts"], now["denial_reasons"]) == (True, [])
+    put_rules(collected.client, max_unexplained_pct=20, accept_denial=False)
+    refused = state(collected.client, collected.url)["by_id"]["gambling"]  # derived, so the verdict has no reason that says it
+    assert (refused["verdict"], refused["denial_counts"], refused["denial_reasons"]) == ("not_involved_derived", False, ["A denial by the company is not accepted."])
+    put_rules(collected.client, max_unexplained_pct=20, accept_denial=True)
     collected.client.put(f"{collected.url}/items/{now['items'][0]['id']}", json={"rejected": True})
     for _ in range(2):
         now = state(collected.client, collected.url)["by_id"]["gambling"]

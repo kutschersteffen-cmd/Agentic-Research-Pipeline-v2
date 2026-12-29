@@ -3,9 +3,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Literal
+from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 
 from arp.api.auth import Principal, require_role
@@ -15,12 +16,14 @@ from arp.db import company_view as view
 from arp.db.session import transaction
 from arp.domains.argus.involvement import collect as collection
 from arp.domains.argus.involvement import review
+from arp.domains.argus.involvement.export import workbook
 from arp.domains.argus.involvement.model import Item
 from arp.domains.argus.involvement.overview import InvolvementOverview, RulesPreview, overview, preview
 from arp.domains.argus.involvement.rules import RulesChanged, RulesVersion, VerdictRules, newest_rules, save_rules
 from arp.llm.factory import build_llm_client
 
 router = APIRouter(prefix="/api/companies/{ref}/involvement", tags=["companies"])
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 rules_router = APIRouter(prefix="/api/involvement/rules", tags=["companies"])
 
 
@@ -76,6 +79,14 @@ def collect_involvement_evidence(
 def get_involvement(ref: str, year: int | None = None, settings: Settings = Depends(settings_dep)) -> InvolvementOverview:
     """Every activity with its proposed verdict and the evidence behind it; by default of the newest year with evidence."""
     return overview(settings.postgres_dsn, _company_id(ref), year)
+
+
+@router.get("/export.xlsx", response_class=Response, responses={200: {"content": {XLSX: {}}}})
+def export_involvement(ref: str, year: int | None = None, settings: Settings = Depends(settings_dep)) -> Response:
+    """The verdicts, the evidence and the rules as an Excel file."""
+    company, content = workbook(settings.postgres_dsn, _company_id(ref), year)
+    name = quote(f"{company} controversial activities.xlsx")
+    return Response(content, media_type=XLSX, headers={"Content-Disposition": f"attachment; filename=\"controversial-activities.xlsx\"; filename*=UTF-8''{name}"})
 
 
 @router.post("/items", status_code=201)

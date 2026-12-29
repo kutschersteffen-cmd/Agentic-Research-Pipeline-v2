@@ -1,0 +1,44 @@
+/* Controversial activities (spec non-involvement-verdict, slice 3): the block of the ledger, its evidence in the panel and the rules window. */
+.inv { display: grid; gap: 12px; min-width: 0; }
+.inv > *, .inv-trail > * { min-width: 0; margin: 0; }
+.wb-page .inv .list-search { flex-wrap: wrap; margin: 0; }
+.inv .key-figures > div { align-content: start; }
+.inv-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.list-search > .inv-tools { margin-left: auto; }
+.inv .inv-tools button { margin: 0; }
+@media (max-width: 759px) { .list-search > .inv-tools { margin-left: 0; } }
+.inv-empty { display: grid; justify-items: start; gap: 8px; }
+.inv-empty p { margin: 0; }
+.wb-fold-body .inv-table tbody tr { cursor: pointer; }
+td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low):is(.inv-table *, .inv-preview *) { white-space: normal; } /* a long verdict wraps before the table gets wider than its place */
+.inv-table tr[aria-current="true"] td { background: var(--arp-sel); }
+.inv-note { color: var(--arp-ink); }
+.inv-note .icon { margin-right: 6px; color: var(--arp-amber); vertical-align: -3px; }
+.inv-changed { color: var(--arp-amber); }
+
+.inv-trail { display: grid; gap: 12px; font-size: 14px; overflow-wrap: anywhere; }
+.inv-trail h3 { margin-top: 8px; font: 500 14px/1.4 var(--font-sans); }
+.inv-trail p { margin: 0; }
+.inv-trail > button { justify-self: start; }
+.inv-trail blockquote { margin: 0; padding: 8px 12px; border-radius: var(--r-sm); background: var(--arp-hover); font-size: 13px; line-height: 1.5; }
+.inv-reasons { padding-left: 16px; color: var(--arp-ink2); }
+.inv-checks, .inv-list { display: grid; padding: 0; list-style: none; }
+.inv-checks { gap: 8px; }
+.inv-checks li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; }
+.inv-checks li > .icon { margin: 2px 0 0; color: var(--arp-ink2); }
+.inv-checks b, .inv-item b { font-weight: 500; }
+.inv-item { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--arp-line); }
+.inv-item[data-rejected] blockquote { color: var(--arp-ink2); text-decoration: line-through; }
+.inv-line { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.inv-line > :first-child { min-width: 0; }
+.inv-line > button { flex: none; margin: 0; }
+.inv-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; }
+.inv-foot > button { margin: 0; }
+
+.co-form .inv-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.co-form .inv-fields .field-label { display: grid; align-content: start; gap: 4px; }
+.co-form .inv-fields input { margin-top: 0; }
+.inv-activity { display: grid; gap: 16px; }
+.modal-foot > .error-text { flex: 1 1 200px; margin: 0; align-self: center; }
+.inv-preview caption { padding: 0 0 4px; color: var(--arp-ink); font-weight: 500; text-align: left; }
+.wb-page .inv-preview th { position: static; background: none; }

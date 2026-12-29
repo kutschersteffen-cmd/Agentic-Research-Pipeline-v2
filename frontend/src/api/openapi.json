@@ -36314,6 +36314,17 @@
        }
       ]
      },
+     "denial_counts": {
+      "title": "Denial Counts",
+      "type": "boolean"
+     },
+     "denial_reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Denial Reasons",
+      "type": "array"
+     },
      "evidence_outdated": {
       "default": false,
       "title": "Evidence Outdated",
@@ -36373,6 +36384,8 @@
      "name",
      "fits",
      "items",
+     "denial_counts",
+     "denial_reasons",
      "search",
      "confirmed",
      "changed_since_confirmed"
@@ -96320,6 +96333,61 @@
      }
     },
     "summary": "Collect Involvement Evidence",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/involvement/export.xlsx": {
+   "get": {
+    "description": "The verdicts, the evidence and the rules as an Excel file.",
+    "operationId": "export_involvement_api_companies__ref__involvement_export_xlsx_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Involvement",
     "tags": [
      "companies"
     ]
