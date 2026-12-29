@@ -38,7 +38,7 @@ export function useCollect({ task, parts, columns, on }: { task: string | null; 
 } {
   const queryClient = useQueryClient();
   const [marks, setMarks] = useState<Marks>(none(task));
-  const [progress, setProgress] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ task: string; text: string } | null>(null);
   const [last, setLast] = useState<Result | null>(null);
   if (marks.task !== task) setMarks(none(task)); // another task starts anew
   const { seen, ticked } = marks;
@@ -74,7 +74,7 @@ export function useCollect({ task, parts, columns, on }: { task: string | null; 
     setLast(null);
     for (const [i, p] of chosen.entries()) {
       const was = seen.get(p.key)!;
-      setProgress(`Approving ${i + 1} of ${chosen.length}: ${was.title}`);
+      setProgress({ task: out.task, text: `Approving ${i + 1} of ${chosen.length}: ${was.title}` });
       try {
         const done = await sendDecision({ task: out.task, key: p.key, etag: was.etag, verb: "approve", reason: "" });
         out.approved.push({ key: p.key, title: was.title, at: done.at ?? "", reopen: done.reopen, waiting: done.waiting ?? false });
@@ -90,11 +90,11 @@ export function useCollect({ task, parts, columns, on }: { task: string | null; 
   async function undo() {
     const left: Result = { ...last!, approved: [], failed: [], stay: last!.approved.filter((a) => !a.reopen).map((a) => a.title) };
     for (const p of last!.approved.filter((a) => a.reopen)) {
-      setProgress(`Taking back: ${p.title}`);
+      setProgress({ task: left.task, text: `Taking back: ${p.title}` });
       try { await reopenPart(left.task, p.key, p.at); } catch (err) { left.approved.push(p); left.failed.push(`${p.title}: ${detailOf(err)}`); }
     }
     await over(left.approved.length || left.stay.length ? left : null);
-    announce(left.stay.length ? resultText(left) : left.failed.length ? `${left.failed.length} could not be taken back` : "Open again");
+    announce([left.stay.length && resultText(left), left.failed.length && `${left.failed.length} could not be taken back`].filter(Boolean).join(" ") || "Open again");
   }
   async function over(next: Result | null) {
     await queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
@@ -116,7 +116,7 @@ export function useCollect({ task, parts, columns, on }: { task: string | null; 
     <div className="ibx-collect" data-box="card">
       {open.length > 0 && <HoldButton disabled={chosen.length === 0 || progress !== null} aria-busy={progress !== null} onHold={() => void approve()}>{chosen.length ? `Approve ${chosen.length}` : "Approve"}</HoldButton>}
       <p role="status">
-        {progress ?? (result
+        {progress ? (progress.task === task ? progress.text : "Another task is still being sent.") : (result
           ? result.approved.length || result.stay.length ? resultText(result) : "None approved."
           : chosen.length === 0 && unread > 0 ? "Open a line to read it. Then you can tick it." : unread > 0 ? `${unread} not opened yet, so they stay open.` : `${open.length - chosen.length} stay open.`)}
       </p>

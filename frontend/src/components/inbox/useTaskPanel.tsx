@@ -5,15 +5,15 @@ import { detailOf } from "../../lib/board";
 import type { PanelSelection } from "../../lib/contextPanel";
 import { isGone, isStale, partQuery, reopenPart, sendDecision, taskQuery, withdrawTask, type InboxPart, type InboxTask, type TaskDetail, type TaskPart } from "../../lib/inbox";
 import { queryKeys } from "../../lib/queryClient";
+import { useStableCallback } from "../../lib/useStableCallback";
 import { AskHere } from "./AskHere";
+import { decisionText, type Decided } from "./decided";
 import { DecisionFoot, type Answer } from "./DecisionFoot";
 import { Facts, PartBody } from "./PartBody";
 import { LoadFailed } from "./States";
 
 /** How long the buttons of a part rest once it is shown: the second press of a double click was meant for the part before. */
 const REST_MS = 500;
-
-type Last = { task: string; key: string; title: string; label: string; at: string; reopen: boolean; waiting: boolean };
 
 /** The first part after `i` that has `status`, going round once. */
 const nextWith = (parts: TaskPart[], status: string, i: number): TaskPart | undefined => [...parts.slice(i + 1), ...parts.slice(0, i + 1)].find((p) => p.status === status);
@@ -45,20 +45,22 @@ function WhenRead({ onRead }: { onRead: () => void }) {
 }
 
 /** The chosen task: its parts, which one is shown, and the panel that decides it. `row` is the task in the list (missing once every
- * part is decided), `next` the task that comes after it. */
-export function useTaskPanel({ id, waiting, row, next, asList, onList, onOpen, onClose, onRead }: {
+ * part is decided), `next` the task that comes after it. `onDecided` hears of every decision (`last`: no part is open any more) and
+ * answers whether the list shows it with its Undo; then the panel shows none. `reopened` tells the panel of an Undo made there. */
+export function useTaskPanel({ id, waiting, row, next, asList, onList, onOpen, onClose, onDecided, onRead }: {
   id: string | null; waiting: boolean; row: InboxTask | undefined; next: InboxTask | undefined;
   asList: boolean; onList: () => void; onOpen: (id: string) => void; onClose: () => void;
+  onDecided: (decided: Decided, last: boolean) => boolean;
   /** The part stood in the open panel long enough to be read. */
   onRead: (key: string, part: InboxPart) => void;
-}): { detail: TaskDetail | undefined; partKey: string | null; showPart: (key: string) => void; selection: PanelSelection | null } {
+}): { detail: TaskDetail | undefined; partKey: string | null; showPart: (key: string) => void; reopened: (task: string, key: string) => void; selection: PanelSelection | null } {
   const queryClient = useQueryClient();
   const status = waiting ? "waiting" : "open";
   const taskRead = useQuery({ ...taskQuery(id ?? ""), enabled: id !== null });
   const detail = taskRead.data;
   const parts = useMemo(() => detail?.parts ?? [], [detail]);
   const [at, setAt] = useState<{ task: string; key: string } | null>(null);
-  const [last, setLast] = useState<Last | null>(null);
+  const [last, setLast] = useState<Decided | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,6 +91,7 @@ export function useTaskPanel({ id, waiting, row, next, asList, onList, onOpen, o
     if (id !== null && upcoming !== undefined && upcoming !== partKey) void queryClient.prefetchQuery({ ...partQuery(id, upcoming), staleTime: 60_000 });
   }, [id, upcoming, partKey, queryClient]);
 
+  const tell = useStableCallback(onDecided); // the panel keeps its buttons over several renders of the list
   const mark = (task: string, key: string, change: Partial<TaskPart>) => {
     queryClient.setQueryData(taskQuery(task).queryKey, (d: TaskDetail | undefined) => d && { ...d, parts: d.parts.map((p) => (p.key === key ? { ...p, ...change } : p)) });
     queryClient.removeQueries({ queryKey: partQuery(task, key).queryKey });
@@ -119,15 +122,21 @@ export function useTaskPanel({ id, waiting, row, next, asList, onList, onOpen, o
     const out = await sendDecision({ task, key, etag: shown.etag ?? "", ...answer });
     const then = nextWith(parts.map((p) => (p.key === key ? { ...p, status: "done" as const } : p)), "open", index);
     if (then) setAt({ task, key: then.key });
-    setLast({ task, key, title: shown.title, label: out.label, at: out.at ?? "", reopen: out.reopen, waiting: out.waiting ?? false });
+    const decided = { task, key, title: shown.title, label: out.label, at: out.at ?? "", reopen: out.reopen, waiting: out.waiting ?? false };
+    setLast(tell(decided, !then) ? null : decided);
     mark(task, key, { status: out.waiting ? "waiting" : "done", label: out.label });
     announce(`${out.label}: ${shown.title}`);
   });
+  const reopened = (task: string, key: string) => {
+    if (task === id) {
+      setAt({ task, key });
+      setLast(null);
+    }
+    mark(task, key, { status: "open", label: null });
+  };
   const reopen = (key: string, title: string, when: string) => run(async () => {
     await reopenPart(id!, key, when);
-    setAt({ task: id!, key });
-    setLast(null);
-    mark(id!, key, { status: "open", label: null });
+    reopened(id!, key);
     announce(`Open again: ${title}`);
   });
   const withdraw = () => run(async () => {
@@ -138,7 +147,7 @@ export function useTaskPanel({ id, waiting, row, next, asList, onList, onOpen, o
 
   const line = last && (
     <p className="ibx-undo" role="status">
-      <span>{last.title}: {last.waiting ? `${last.label}, a second person confirms` : last.label}</span>
+      <span>{decisionText(last)}</span>
       {last.reopen && <button type="button" className="link-button" disabled={busy} aria-busy={busy} onClick={() => void reopen(last.key, last.title, last.at)}>Undo</button>}
     </p>
   );
@@ -220,5 +229,5 @@ export function useTaskPanel({ id, waiting, row, next, asList, onList, onOpen, o
   latest.current = selection;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const shown = useMemo(() => latest.current(), [detail, part, taskRead.isError, partRead.isError, partKey, last, busy, resting, error, waiting, row, next?.id, asList]);
-  return { detail, partKey, showPart: show, selection: shown };
+  return { detail, partKey, showPart: show, reopened, selection: shown };
 }
