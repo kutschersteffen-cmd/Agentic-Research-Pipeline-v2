@@ -61,7 +61,7 @@ valid answer. It does not mention the verdict. If the call fails, the company fa
 `RunRequest` gets `link_types: bool = False`, stored in the params; a resumed run and `retry` use the stored value. `RunView.settings` gets `link_types`, false for a run without the param. A run with `deep_check_budget` or `field_request_budget` and `link_types` is refused: 400,
 "The type of link does not work with a deep-check or field-request budget."
 
-**Stored** in the company's result row under `company_links`, beside `company_reading`: the draft, each quote with `found` and `page` as in the company reading, and `document` per quote (`title`, `url`, as `_source` in `ratings.py` builds them). An entry with an unknown `activity_id` is dropped before storing.
+**Stored** in the company's result row under `company_links`, beside `company_reading`: the draft, each quote with `found` and `page` as in the company reading, and in each link's `evidence` a `document` (`title`, `url`, as `_source` in `ratings.py` builds them). An entry with an unknown `activity_id` is dropped before storing.
 Its cost is part of the company's cost.
 
 **The choice.** `CompanyScope` gets `link_types: bool = true` (the next run reads them) and `links`, a list of types or null (default null: as the theme says). An empty list is a 422. Both belong to profiles and studies. `POST …/run` passes `link_types` on.
