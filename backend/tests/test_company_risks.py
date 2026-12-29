@@ -324,6 +324,14 @@ def test_collecting_sorts_the_reports_of_all_companies(risks):
 
 
 @needs_postgres
+def test_who_has_a_report_is_asked_without_reading_one(risks):
+    from arp.domains.data_hub.across_companies import report_sections
+
+    listed, read = report_sections(risks.dsn, None), report_sections(risks.dsn, "risk_factors")
+    assert [(r.company_id, r.sector) for r in listed] == [(r.company_id, r.sector) for r in read] and len(read) == 3
+    assert not any(r.url or r.text for r in listed) and all(r.url and r.text for r in read)
+
+
 def test_a_scope_keeps_only_its_companies(risks, run_store):
     exposures.add_graph()
     exposures.make_run(run_store)

@@ -24,7 +24,7 @@ const context = (item: ReviewItem) => ({
   field_definition: { field_id: `f_${item.item_key}`, name: "Scope 1 emissions", description: "Direct GHG emissions", extraction_instructions: "Take the group total", unit: "tCO2e", rules: [] },
 }) as unknown as ItemContext;
 
-function stub(items: ReviewItem[] = ITEMS, contextOf: (i: ReviewItem) => unknown = context, flows: unknown[] = []) {
+function stub(items: ReviewItem[] = ITEMS, contextOf: (i: ReviewItem) => unknown = context, flows: unknown[] = [], outside: ReviewItem[] = []) {
   const decisions: unknown[] = [];
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
@@ -34,7 +34,10 @@ function stub(items: ReviewItem[] = ITEMS, contextOf: (i: ReviewItem) => unknown
     if (path === "/api/review/items") return json({ items });
     if (path === "/api/argus/flows") return json({ flows });
     const m = /^\/api\/review\/runs\/[^/]+\/items\/([^/]+)\/(context|decision)$/.exec(path);
-    if (m && m[2] === "context") return json(contextOf(items.find((i) => i.item_key === m[1])!));
+    if (m && m[2] === "context") {
+      const found = [...items, ...outside].find((i) => i.item_key === m[1]);
+      return found ? json(contextOf(found)) : new Response(JSON.stringify({ detail: "Review item not found" }), { status: 404, headers: { "Content-Type": "application/json" } });
+    }
     if (m && m[2] === "decision") {
       decisions.push(JSON.parse(String(init?.body)));
       return json({ state: "first_done", snapshot_id: "s", second_reasons: [] });
@@ -423,6 +426,35 @@ describe("Review: open the full document", () => {
     await screen.findByRole("region", { name: "Source" });
     await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryByRole("link", { name: "Open full document" })).toBeNull();
+  });
+});
+
+describe("Review of a value that is not in the open list (spec calculation-workbench, AC-19c)", () => {
+  const mountAt = (itemKey: string) => render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusReview runId="R" itemKey={itemKey} /></PanelHost></QueryClientProvider>);
+  const accepted = value("z", []); // ARP accepted it by itself: it is no open item
+
+  it("opens the value of the link, loaded by its key, and no row of the list is chosen in its place", async () => {
+    stub(ITEMS, context, [], [accepted]);
+    mountAt("z");
+    expect(await screen.findByText(/Scope 1 was 61.4 \(z\)/, { selector: "mark" })).toBeTruthy();
+    expect(rows()).toHaveLength(4);
+    expect(rows().some((r) => r.getAttribute("aria-current") === "true")).toBe(false);
+    expect(screen.queryByText(/Scope 1 was 61.4 \(a\)/, { selector: "mark" })).toBeNull();
+  });
+
+  it("a key that exists nowhere says so and opens no other value", async () => {
+    stub(ITEMS, context, [], []);
+    mountAt("nope");
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "This value was not found.");
+    expect(rows().some((r) => r.getAttribute("aria-current") === "true")).toBe(false);
+    expect(screen.queryByText(/Scope 1 was 61.4/)).toBeNull();
+  });
+
+  it("a value of the list still opens as before", async () => {
+    stub();
+    mountAt("c");
+    expect(await screen.findByText(/Scope 1 was 61.4 \(c\)/, { selector: "mark" })).toBeTruthy();
+    expect(chosen().textContent).toContain("Field c");
   });
 });
 

@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 from arp.config import get_settings
 from arp.db.runs import RunStore
+from arp.domains.argus import report_reading
 from arp.domains.argus.green_bonds import report_search
 from arp.domains.argus.involvement import collect as involvement
 from arp.domains.data_hub import public as data_hub
@@ -47,6 +48,7 @@ VOTE_COMPARISON_TIMEOUT_S = 60 * 60
 VOTE_GAP_FILL_TIMEOUT_S = 30 * 60
 VOTE_FILINGS_TIMEOUT_S = 40 * 60
 VOTE_ANALYSIS_TIMEOUT_S = 15 * 60
+PROJECT_CALCULATIONS_TIMEOUT_S = 15 * 60  # reads a project's cells and writes its results; no model. One attempt: a second would find a waiting job
 PROJECT_CALIBRATION_TIMEOUT_S = 15 * 60  # reads the decisions of a project's runs; at most one model call per object type
 REPORT_SEARCH_TIMEOUT_S = 60 * 60  # one question to the search engine for each issuer, with a pause between them
 INVOLVEMENT_TIMEOUT_S = 60 * 60  # two model calls and one per activity with passages
@@ -148,6 +150,7 @@ def register_job_kinds() -> None:
     register_kind(JobKind("plan_run", job_handlers.plan_run, max_attempts=PLAN_ATTEMPTS, on_fail=job_handlers.plan_run_gave_up))
     register_kind(JobKind("desk_upload", job_handlers.desk_upload, timeout_s=DESK_UPLOAD_TIMEOUT_S,
                           on_fail=lambda p, _e: uploads.fail_reading(p["upload_id"]), sweep=uploads.sweep))
+    register_kind(JobKind(report_reading.JOB, job_handlers.report_read, timeout_s=DESK_UPLOAD_TIMEOUT_S))
     register_kind(JobKind(library_intake.JOB, job_handlers.library_read, timeout_s=DESK_UPLOAD_TIMEOUT_S,
                           on_fail=job_handlers.library_read_gave_up, sweep=library_intake.sweep))
     register_kind(JobKind("desk_turn", job_handlers.desk_turn, timeout_s=DESK_TURN_TIMEOUT_S,
@@ -170,6 +173,7 @@ def register_job_kinds() -> None:
                           on_fail=job_handlers.research_watch_gave_up, sweep=watch_run.sweep))
     register_kind(JobKind("profile_test", job_handlers.profile_test, timeout_s=PROFILE_TEST_TIMEOUT_S,
                           on_fail=job_handlers.profile_test_gave_up, sweep=job_handlers.sweep_profile_tests))
+    register_kind(JobKind("project_calculations", job_handlers.project_calculations, timeout_s=PROJECT_CALCULATIONS_TIMEOUT_S))
     register_kind(JobKind("project_calibration", job_handlers.project_calibration, timeout_s=PROJECT_CALIBRATION_TIMEOUT_S,
                           on_fail=job_handlers.project_calibration_gave_up, sweep=job_handlers.sweep_project_calibrations))
     register_kind(JobKind("vote_backtest", job_handlers.vote_backtest, max_attempts=2, timeout_s=VOTE_BACKTEST_TIMEOUT_S,

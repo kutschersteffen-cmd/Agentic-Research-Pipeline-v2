@@ -97,6 +97,12 @@ def test_comma_decimal_format():
     assert f.value == 1_234_500_000 and text[f.char_start:f.char_end] == "1.234,5"
 
 
+def test_a_report_with_large_embedded_fonts_is_read():
+    font = b"@font-face{src:url(data:font/woff2;base64," + b"A" * 11_000_000 + b")}"  # libxml2 refuses 10 MB in one node
+    big = XHTML.replace(b"</head>", b"<style>" + font + b"</style></head>")
+    assert len(big) > len(XHTML) and parse_ixbrl(big) == parse_ixbrl(XHTML)
+
+
 def test_package_zip_and_bomb_rejected():
     assert parse_package(PACKAGE) == parse_ixbrl(XHTML)  # the largest reports/*.xhtml, not the cover page
     buf = io.BytesIO()

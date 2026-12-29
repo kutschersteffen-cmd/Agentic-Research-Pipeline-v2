@@ -5,15 +5,15 @@ from __future__ import annotations
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import Text, func, select, update
 
 from arp.api.routers.stewardship_voting_stats import Cube
 from arp.db.engine import get_engine
 from arp.db.models import Company
-from arp.db.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeetingModel
+from arp.db.postgres_models import StwCompanyModel, VoteDecisionModel, VoteFundModel, VoteItemModel, VoteMeetingModel
 from arp.db.session import transaction
 from arp.domains.stewardiq import vote_cube, vote_dashboards, vote_index
 from tests.test_vote_lines_pg import PAY, filed, own  # noqa: F401  (fixtures)
@@ -98,6 +98,93 @@ def test_cube_is_sent_again_only_after_a_change(client, own):  # AC-59  # noqa: 
         s.execute(update(VoteDecisionModel).where(VoteDecisionModel.rationale == PAY).values(rationale=PAY + " Again."))
     changed = client.get(f"{BASE}/cube", headers={"If-None-Match": first.headers["etag"]})
     assert changed.status_code == 200 and changed.headers["etag"] != first.headers["etag"]
+
+
+def test_the_dates_an_analyst_sets_do_not_make_the_file_again(client, own, monkeypatch):  # noqa: F811
+    first = client.get(f"{BASE}/cube")
+    monkeypatch.setattr(vote_cube, "_build", lambda *_: pytest.fail("made again"))
+    with transaction(own) as s:
+        s.execute(update(VoteMeetingModel).values(record_date=date(2025, 4, 1), cutoff_at=datetime(2025, 4, 20, tzinfo=UTC), market_tz="Europe/Berlin"))
+    assert client.get(f"{BASE}/cube").headers["etag"] == first.headers["etag"]
+
+
+def _made_now(dsn, monkeypatch):
+    """The file and the repeats made of the votes as they are now, without the stamp."""
+    monkeypatch.setattr(vote_index, "_labels", vote_index.Kept())
+    with transaction(dsn) as s:
+        data = vote_cube._build(s, "")
+    return data.cube, data.repeats
+
+
+@pytest.mark.parametrize("table", [t for t in vote_index._READ if t.__tablename__ != "vote_meeting_funds"], ids=lambda t: t.__tablename__)
+def test_a_column_the_stamp_leaves_out_does_not_move_the_file(own, filed, monkeypatch, table):  # noqa: F811
+    """Fails when the file starts to read a column that is not in `_READ`: its changes would go unseen."""
+    with transaction(own) as s:
+        company = Company(name="Alpha AG", sector="Energy")
+        s.add_all([company, StwCompanyModel(company_id="stw", source="vds", external_id="stw", name="Alpha", sector="Energy")])
+        s.flush()
+        s.execute(update(VoteMeetingModel).values(company_uuid=company.id, company_id="stw"))
+    before = _made_now(own, monkeypatch)
+    key = next(iter(table.__table__.primary_key))
+    others = [c for c in table.__table__.columns if c.name not in {r.key for r in vote_index._READ[table]} and not c.foreign_keys]
+    values = {str: func.concat("changed ", key.cast(Text)), date: date(2001, 1, 1), datetime: datetime(2001, 1, 1, tzinfo=UTC), float: 7.0, int: 7, bool: True}
+    with transaction(own) as s:
+        stamp = vote_index.stamp(s)
+        s.execute(update(table).values({c.name: "01-31" if c.name == "fiscal_year_end" else values[c.type.python_type] for c in others if c.type.python_type in values}))
+    with transaction(own) as s:
+        assert vote_index.stamp(s) == stamp
+    assert others and _made_now(own, monkeypatch) == before
+
+
+@pytest.mark.parametrize(("table", "column", "value"), [
+    (VoteMeetingModel, "meeting_date", None), (VoteMeetingModel, "country", "JP"), (VoteItemModel, "description", None), (VoteItemModel, "categories", []),
+    (VoteDecisionModel, "against_management", None), (VoteDecisionModel, "rationale", "Other"), (VoteFundModel, "name", "Other"),
+])  # fmt: skip
+def test_a_value_the_file_shows_moves_the_stamp(own, table, column, value):  # noqa: F811
+    with transaction(own) as s:
+        before = vote_index.stamp(s)
+        s.execute(update(table).values({column: value}))
+    with transaction(own) as s:
+        assert vote_index.stamp(s) != before
+
+
+def test_two_votes_that_swap_their_values_move_the_stamp(own):  # noqa: F811
+    """A corrected upload where two votes were mixed up: the same values, on other items."""
+    stamps = set()
+    with transaction(own) as s:
+        keys = sorted(s.scalars(select(VoteDecisionModel.decision_id)))
+        s.execute(update(VoteDecisionModel).values(vote="for", against_management=False))
+    for key in keys:  # the one vote against sits on another item each time
+        with transaction(own) as s:
+            s.execute(update(VoteDecisionModel).values(against_management=VoteDecisionModel.decision_id == key))
+        with transaction(own) as s:
+            stamps.add(vote_index.stamp(s))
+    assert len(keys) > 4 and len(stamps) == len(keys)
+
+
+def test_a_file_that_a_write_overtook_is_not_kept(client, own, monkeypatch):  # noqa: F811
+    """The country changes while the file is made and changes back: the next reader must not get the other country."""
+    def country(value):
+        with transaction(own) as s:
+            s.execute(update(VoteMeetingModel).values(country=value))
+
+    def countries():
+        return {m[3] for m in _cube(client)["meetings"]}
+
+    country("FR")
+    build = vote_cube._build
+
+    def overtaken(session, stamp):
+        country("JP")
+        return build(session, stamp)
+
+    monkeypatch.setattr(vote_cube, "_build", overtaken)
+    assert countries() == {"JP"}
+    monkeypatch.setattr(vote_cube, "_build", build)
+    country("FR")
+    assert countries() == {"FR"}
+    _restart(monkeypatch)
+    assert countries() == {"FR"}
 
 
 def test_cube_counts_like_the_statistics(client, own, filed):  # AC-102  # noqa: F811

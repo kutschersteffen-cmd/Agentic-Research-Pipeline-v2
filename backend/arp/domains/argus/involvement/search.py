@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import String, column, select, values
 
 from arp.domains.argus.involvement.documents import CompanyDocuments
-from arp.domains.argus.involvement.model import Passage, SearchRecord, Source
+from arp.domains.argus.involvement.model import Passage, SearchRecord, TextSource
 from arp.domains.argus.involvement.rules import Activity
 from arp.retrieval.section_search import MAX_LIMIT, SearchSectionsRequest, SectionHit, count_sections, search_sections
 
@@ -50,5 +50,5 @@ def search(company_id: UUID, activity: Activity, documents: CompanyDocuments, ye
     report = documents.report(year)
     return SearchRecord(
         activity=activity.id, words=activity.search_words, documents=len(documents.indexed),
-        passages=[Passage(chunk_id=h.chunk_id, text=h.text, source=Source(doc_id=h.doc_id, doc_year=documents.years[h.doc_id], page=h.page)) for h in hits],
+        passages=[Passage(chunk_id=h.chunk_id, text=h.text, source=TextSource(doc_id=h.doc_id, doc_year=documents.years[h.doc_id], page=h.page)) for h in hits],
         search_complete=saw_all and len(recent) <= MAX_PASSAGES and report is not None and report.doc_id in documents.indexed)

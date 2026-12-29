@@ -215,6 +215,11 @@ def test_default_auth_mode_is_dev():
     assert Settings.model_fields["auth_mode"].default == "dev"
 
 
+def test_blank_user_id_refused(tmp_path):
+    with pytest.raises(RuntimeError, match="blank user_id"):
+        load_users(_write(tmp_path, [{"token": "t", "user_id": " ", "name": "N", "role": "approver"}]))
+
+
 def test_dev_bypass_accepts_trusted_networks_only(users_file, tmp_path):
     settings = Settings(auth_mode="dev", dev_trusted_networks=["172.16.0.0/12"], users_file=users_file, runs_dir=tmp_path / "runs")
     app = make_app(settings)

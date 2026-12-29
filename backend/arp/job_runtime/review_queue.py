@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from collections import defaultdict
 from copy import deepcopy
-from typing import TYPE_CHECKING
 from weakref import WeakKeyDictionary
 
+from arp.core.auth import Principal, is_author, needs_second_person
 from arp.core.review_state import (  # noqa: F401
     FINAL_STATES,
     PUBLIC_KEYS,
@@ -21,9 +21,6 @@ from arp.core.review_state import (  # noqa: F401
 from arp.db.runs import RunStore
 from arp.schemas.common import CompanyRef, RunManifest, now_iso
 from arp.schemas.review import ReviewDecision
-
-if TYPE_CHECKING:  # runtime import would cycle: api.auth -> api.deps -> research.pipeline -> here
-    from arp.core.auth import Principal
 
 
 def queue_for_review(
@@ -146,7 +143,7 @@ def record_cosign(run_store: RunStore, run_id: str, item_key: str, principal: Pr
         raise ValueError("nothing to co-sign")
     if decision.get("step"):
         raise ValueError("use a second review")
-    if principal.user_id == decision.get("user_id") and not principal.approves_own:  # legacy rows lack user_id: allowed
+    if needs_second_person(principal.user_id, [decision.get("user_id")], principal.approves_own):  # legacy rows lack user_id: allowed
         raise ValueError("co-sign must be a different person")
     run_store.append_cosign(
         run_id,
@@ -230,5 +227,5 @@ def blind_for(s: ItemState, principal: Principal, *, high_risk: bool) -> bool:
         high_risk
         and s.state == "first_done"
         and principal.role != "approver"
-        and principal.user_id != s.first.get("user_id")
+        and not is_author(principal.user_id, [s.first.get("user_id")])
     )

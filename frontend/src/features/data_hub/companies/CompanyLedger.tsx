@@ -2,7 +2,10 @@ import { Fragment, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Fold } from "../../../components/workbench/Fold";
 import type { S } from "../../../types";
+import type { OpenSource } from "./CompanyPage";
 import type { GapId } from "./ExtractMissing";
+import { ConfirmVerdict, InvolvementTrail } from "./InvolvementTrail";
+import type { ActivityVerdict } from "./involvement";
 import { useGaps } from "./companyQueries";
 import { ledgerBlocks, type Block } from "./ledgerBlocks";
 import { searchBlock } from "./ledgerSearch";
@@ -13,16 +16,20 @@ import "./ledger.css";
 const FIRST_OPEN = "financials";
 
 /** The Ledger tab (spec company-page, slice 3): everything stored about the company, one line per topic that opens and closes. `?open=` names the open one. */
-export function CompanyLedger({ head, onExtract }: { head: S["LedgerHead"]; onExtract?: (gap: GapId) => void }) {
+export function CompanyLedger({ head, onExtract, openSource, openId }: { head: S["LedgerHead"]; onExtract?: (gap: GapId) => void; openSource: OpenSource; openId?: string }) {
   const asked = useSearchParams()[0].get("open");
   const { data, error } = useLedgerData(head);
   const { selected, trailError, openFact, viewer } = useFactTrail();
   if (!data) return <p className="muted loading" role="status">Loading…</p>;
+  const openActivity = ({ activity, name }: ActivityVerdict) => openSource({
+    id: activity, title: name, detail: `${head.name}, controversial activities`, pane: "Evidence",
+    node: () => <InvolvementTrail key={activity} companyId={head.id} activity={activity} />, foot: <ConfirmVerdict key={activity} companyId={head.id} activity={activity} />,
+  });
   return (
     <div className="ledger">
       {error && <p className="error-text" role="alert">Some of the ledger could not be loaded: {error}</p>}
       {trailError && selected == null && <p className="error-text" role="alert">{trailError}</p>}
-      <LedgerBlocks key={asked} blocks={ledgerBlocks(data, openFact)} failed={data.failed} asked={asked} companyId={head.id} onExtract={onExtract} />
+      <LedgerBlocks key={asked} blocks={ledgerBlocks(data, openFact, openActivity, openId)} failed={data.failed} asked={asked} companyId={head.id} onExtract={onExtract} />
       {viewer}
     </div>
   );

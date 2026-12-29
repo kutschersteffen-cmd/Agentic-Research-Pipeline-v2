@@ -15,7 +15,8 @@ const RANKED_FROM = 20;
 const VOTE_ORDER = ["for", "against", "one_year", "withhold", "do_not_vote", "abstain"];
 const voteColor = (key: string) => { const i = VOTE_ORDER.indexOf(key); return i < 0 ? 2 : i; };
 
-const byKey = (a: Group, b: Group) => a.keys[0].localeCompare(b.keys[0], "en", { numeric: true });
+const inOrder = new Intl.Collator("en", { numeric: true }).compare; // far faster than localeCompare with options, called per pair
+const byKey = (a: Group, b: Group) => inOrder(a.keys[0], b.keys[0]);
 
 /** The groups of a widget in the order they are shown: time runs forward, companies by their share against, all others by size. */
 function groupsOf(selected: Selected, dimension: Dimension): Group[] {
@@ -50,7 +51,7 @@ function crossed(w: Widget & { then_by: Dimension }, selected: Selected, names: 
   const sizes = new Map<string, number>();
   for (const p of pairs) sizes.set(p.keys[1], (sizes.get(p.keys[1]) ?? 0) + p.counts.items);
   const order = w.then_by === "vote" ? (a: string, b: string) => voteColor(a) - voteColor(b)
-    : overTime(w.then_by) ? (a: string, b: string) => a.localeCompare(b, "en", { numeric: true })
+    : overTime(w.then_by) ? inOrder
     : (a: string, b: string) => sizes.get(b)! - sizes.get(a)!;
   const splits = [...sizes.keys()].sort(order);
   return {

@@ -420,6 +420,10 @@
       "id": "values:perf-run-01"
     }
   },
+  "GET /api/involvement/rules": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/issues": {
     "flat": true,
     "max_sql": 49

@@ -1,0 +1,59 @@
+/* The Calculations tab of an Argus project (spec calculation-workbench, slice 3): hairlines and the project's own tokens; amber only
+   where a person must look (a value to check, a value that waits for a review). */
+
+.calc .page-sub { align-items: flex-start; }
+.calc-title { margin: 0; font: 600 18px/1.3 var(--font-sans); color: var(--arp-ink); overflow-wrap: anywhere; }
+.calc-title small { font-weight: 400; font-size: 13px; }
+.calc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.calc-row > * { margin: 0; }
+.calc-row > input { flex: 1 1 260px; min-width: 0; }
+.calc-form { display: grid; gap: 12px; min-width: 0; }
+.calc-form > .calc-row > label { flex: 1 1 140px; }
+.calc-year { display: flex; align-items: center; gap: 8px; margin: 0; }
+.calc-section-head { align-items: center; }
+.calc-section-head h3 { margin: 0; }
+.calc-year select { width: auto; }
+
+.calc-say { display: grid; gap: 8px; }
+.calc-proposal { display: grid; gap: 8px; justify-items: start; border-color: var(--arp-run); background: var(--arp-run-wash); }
+.calc-proposal pre { margin: 0; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 21px; }
+.calc-proposal p { margin: 0; }
+
+.calc-ways { display: grid; gap: 14px; }
+.calc-way { display: grid; gap: 6px; justify-items: stretch; min-width: 0; }
+.calc-way > button { justify-self: start; }
+.calc-works { margin: 0; }
+.calc-read { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 21px; }
+.calc-more > summary { cursor: pointer; color: var(--arp-teal); font-size: 13px; }
+.calc-more[open] > summary { margin-bottom: 8px; }
+.calc-more .swb-functions { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.calc-more .swb-functions li { padding: 3px 0; overflow-wrap: anywhere; }
+
+.calc-table :is(th, td).calc-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.calc-table td.calc-num { vertical-align: top; }
+.calc-name { display: block; max-width: 36ch; overflow-wrap: anywhere; }
+.calc-was { display: block; color: var(--arp-ink3); }
+.calc-table [aria-selected="true"] { background: var(--arp-sel); }
+
+/* A state is its word with an 8px square in the colour of the state, never a filled block. */
+.calc-state { display: inline-flex; gap: 7px; align-items: baseline; }
+.calc-state::before { content: ""; flex: none; width: 8px; height: 8px; background: var(--arp-ink3); border-radius: 1px; }
+.calc-state[data-marker="calculated"]::before { background: var(--arp-green); }
+.calc-state[data-marker="waiting"] { color: var(--arp-amber); }
+.calc-state[data-marker="waiting"]::before { background: var(--arp-amberDot); }
+.calc-state[data-marker="none"]::before { background: none; border: 1px solid var(--arp-ink3); }
+.calc-state[data-marker="refused"]::before { background: var(--arp-red); }
+
+/* One company in the right panel. */
+.calc-panel { display: grid; gap: 8px; min-width: 0; }
+.calc-panel p { margin: 0; }
+.calc-big { font: 600 26px/1.2 var(--font-sans); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.calc-work { color: var(--arp-ink2); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.calc-lines, .calc-inputs { margin: 0; padding: 0; list-style: none; }
+.calc-lines li, .calc-input > div { display: flex; justify-content: space-between; gap: 10px; }
+.calc-lines li > :first-child, .calc-input > div > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.calc-input { padding: 8px 0; border-bottom: 1px solid var(--arp-line); font-size: 13px; }
+.calc-input .muted { justify-content: flex-start; }
+
+/* The head stays in view while the rows pass; with collapsed borders the row above shows a cut line over it. */
+.calc-table > table.plain-table { border-collapse: separate; border-spacing: 0; }

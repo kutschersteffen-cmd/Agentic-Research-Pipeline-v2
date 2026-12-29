@@ -1,7 +1,8 @@
 """The labels of all stored ballot items in memory (spec voting-dashboards, amendment A4), so that a filter by subject,
 guideline, pillar or topic becomes a list of item ids for the SQL of `vote_stats`.
 
-The labels are computed once and kept until the stamp changes: a new or changed row, or a changed rule."""
+The labels are computed once and kept until the stamp changes: a new row, a changed value they or the fact file of
+`vote_cube` read, or a changed rule."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Generic, TypeVar
 
-from sqlalchemy import BigInteger, Text, cast, func, literal_column, select, union_all
+from sqlalchemy import ColumnElement, Text, cast, func, literal, select, union_all
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
@@ -31,26 +32,43 @@ from arp.domains.stewardiq import vote_labels
 from arp.domains.stewardiq.vote_labels import Labels
 
 T = TypeVar("T")
-_TABLES = (VoteMeetingModel, VoteItemModel, VoteDecisionModel, VoteMeetingFundModel, VoteFundModel)
+_M, _I, _D, _F, _C, _S = VoteMeetingModel, VoteItemModel, VoteDecisionModel, VoteFundModel, Company, StwCompanyModel
+# What the labels and the fact file are made of. A change of any other column (the record date and cut-off of a meeting, say)
+# leaves the stamp alone, so nothing is made again for it. A column that `vote_stats.facts` starts to read belongs here too.
+_READ = {
+    _M: (_M.meeting_id, _M.source, _M.company_id, _M.company_uuid, _M.issuer_name, _M.isin, _M.meeting_date, _M.meeting_type, _M.country),
+    _I: (_I.item_id, _I.meeting_id, _I.description, _I.categories, _I.proponent),
+    _D: (_D.decision_id, _D.item_id, _D.vote, _D.against_management, _D.rationale),
+    VoteMeetingFundModel: (VoteMeetingFundModel.meeting_id, VoteMeetingFundModel.fund_id),
+    _F: (_F.fund_id, _F.name, _F.family_name),
+    _C: (_C.id, _C.name, _C.sector),
+    _S: (_S.company_id, _S.sector),
+}
+_VOTED_ON = {_C: _C.id.in_(select(_M.company_uuid)), _S: _S.company_id.in_(select(_M.company_id))}
 _RULES = hashlib.sha256(
     repr((sorted(vote_labels.GUIDELINES.items()), vote_labels.SECTIONS)).encode() + Path(vote_labels.__file__).read_bytes()
 ).hexdigest()
 
 
 def stamp(session: Session) -> str:
-    """Changes with every row of the votes and of the companies they name."""
-    return hashlib.sha256(f"{_rows_stamp(dsn_of(session))}{_RULES}".encode()).hexdigest()[:32]
+    """Changes with every value that `_READ` names, of the votes and of the companies they name."""
+    return hashlib.sha256(f"{_values_stamp(dsn_of(session))}{_RULES}".encode()).hexdigest()[:32]
 
 
 @kept
-def _rows_stamp(dsn: str) -> list[tuple]:
-    """`xmin` is the transaction that wrote a row, so an update moves the sum too."""
-    xmin = cast(cast(literal_column("xmin"), Text), BigInteger)
-    parts = [select(literal_column(str(n)).label("n"), func.count(), func.sum(xmin)).select_from(t) for n, t in enumerate(_TABLES)]
-    parts += [select(literal_column("-1"), func.count(), func.sum(xmin)).select_from(Company).where(Company.id.in_(select(VoteMeetingModel.company_uuid)))]
-    parts += [select(literal_column("-2"), func.count(), func.sum(xmin)).select_from(StwCompanyModel).where(StwCompanyModel.company_id.in_(select(VoteMeetingModel.company_id)))]
+def _values_stamp(dsn: str) -> list[tuple]:
+    """Per table the number of rows and the sum of their hashes."""
+    parts = [
+        select(literal(n), func.count(), func.sum(_row_hash(*columns))).where(_VOTED_ON.get(table, literal(True)))
+        for n, (table, columns) in enumerate(_READ.items())
+    ]
     with transaction(dsn) as session:
         return sorted(tuple(r) for r in session.execute(union_all(*parts)))
+
+
+def _row_hash(*columns) -> ColumnElement:
+    """Hashed twice: a record's hash adds up the hashes of its columns, so in a sum over rows two swapped values cancel out."""
+    return func.hashtextextended(cast(func.hash_record_extended(func.row(*columns), 0), Text), 0)
 
 
 def _read_labels(session: Session) -> dict[str, Labels]:
@@ -76,11 +94,15 @@ class Kept(Generic[T]):
         self._lock = Lock()
         self._kept: tuple[str, T] | None = None
 
-    def get(self, stamp: str, make: Callable[[], T]) -> T:
+    def get(self, stamp: Callable[[], str], make: Callable[[str], T]) -> T:
         with self._lock:  # the first request after a load computes, the others wait for it
-            if self._kept is None or self._kept[0] != stamp:
-                self._kept = (stamp, make())
-            return self._kept[1]
+            now = stamp()
+            if self._kept is not None and self._kept[0] == now:
+                return self._kept[1]
+            value = make(now)
+            if stamp() == now:  # else a write came in between, and `value` may hold it: a later change back would show it again
+                self._kept = (now, value)
+            return value
 
 
 _labels: Kept[dict[str, Labels]] = Kept()
@@ -88,7 +110,7 @@ _labels: Kept[dict[str, Labels]] = Kept()
 
 def labels(session: Session) -> dict[str, Labels]:
     """The labels of every item, by item id."""
-    return _labels.get(stamp(session), lambda: _read_labels(session))
+    return _labels.get(lambda: stamp(session), lambda _stamp: _read_labels(session))
 
 
 def matching_items(

@@ -303,7 +303,7 @@ def test_a_kept_file_record_that_fails_leaves_no_job_and_a_failed_run(client, fi
     manifest = run_store.load_manifest("extraction_custom1")
     assert manifest.status == "failed" and "Could not start the run" in (manifest.error or "")
     with create_engine(pg).connect() as conn:
-        assert conn.execute(text("SELECT count(*) FROM jobs")).scalar_one() == 0
+        assert conn.execute(text("SELECT count(*) FROM jobs WHERE kind <> 'report_read'")).scalar_one() == 0
 
 
 def test_a_flow_with_a_profile_starts_with_its_settings(client, fid, calls, settings):  # argus-target-state AC-61, AC-63

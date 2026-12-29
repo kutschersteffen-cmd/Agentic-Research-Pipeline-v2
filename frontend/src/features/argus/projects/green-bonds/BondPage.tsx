@@ -112,7 +112,7 @@ function useSourcePanel(row: Followed | undefined) {
   const [picked, setPicked] = useState<Named | null>(null);
   const show = useShowPanel();
   const cell = picked?.cell;
-  const context = useQuery({ queryKey: ["review", "context", cell?.run_id, `${cell?.run_id}/${cell?.item_key}`], queryFn: () => api.getItemContext(cell!.run_id, cell!.item_key), enabled: !!cell });
+  const context = useQuery({ queryKey: ["review", "context", cell?.run_id, `${cell?.run_id}/${cell?.item_key}`], queryFn: () => api.getItemContext(cell!.run_id!, cell!.item_key!), enabled: !!cell?.run_id && !!cell.item_key });
   const issuer = row?.bond.issuer;
   const { data, error } = context;
   useContextSelection(useMemo<PanelSelection | null>(() => picked && {

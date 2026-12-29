@@ -10,10 +10,11 @@ from pydantic import BaseModel, Field
 BlockKind = Literal["segment", "other", "profile"]
 Answer = Literal["stated", "denied", "possible", "unlikely", "unclear"]
 Effect = Literal["for", "against", "neutral", "open"]
+Level = Literal["high", "medium", "low"]  # how sure an `unlikely` is
 Sort = Literal["sells", "own_use", "mention", "denied"]
 
 
-class Source(BaseModel):
+class TextSource(BaseModel):
     """Where a text stands. `doc_year` is the financial year the document reports on, None when it is unknown."""
 
     doc_id: str | None = None
@@ -21,7 +22,7 @@ class Source(BaseModel):
     page: int | None = None
 
 
-class Amount(BaseModel):
+class RevenueAmount(BaseModel):
     value: float
     unit: str | None = None
 
@@ -33,9 +34,9 @@ class Block(BaseModel):
     kind: BlockKind
     segment: str | None = None
     text: str | None = None
-    source: Source = Source()
+    source: TextSource = TextSource()
     nace: list[str] = []
-    amount: Amount | None = None
+    amount: RevenueAmount | None = None
 
 
 class Fit(BaseModel):
@@ -64,7 +65,7 @@ class DroppedCorrection(BaseModel):
 class Passage(BaseModel):
     chunk_id: str
     text: str
-    source: Source
+    source: TextSource
     sort: Sort | None = None
     quote: str | None = None
 
@@ -82,6 +83,7 @@ class Item(BaseModel):
     activity: str
     effect: Effect
     kind: Literal["fit", "passage", "published", "analyst"]
+    block: str | None = None  # the block of an item made from a fit
     quote: str | None = None
     doc_id: str | None = None
     doc_year: int | None = None
@@ -98,8 +100,8 @@ class Evidence(BaseModel):
     company_id: str
     year: int
     collected_at: str
-    group_revenue: Amount | None
-    consolidation: Amount | None  # "consolidation and other"
+    group_revenue: RevenueAmount | None
+    consolidation: RevenueAmount | None  # "consolidation and other"
     blocks: list[Block]
     fits: list[Fit]
     searches: list[SearchRecord]

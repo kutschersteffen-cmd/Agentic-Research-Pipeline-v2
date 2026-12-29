@@ -2,6 +2,7 @@ import { apiMessage } from "../../../lib/apiError";
 import type { S } from "../../../types";
 import { useCompanyRatings, useHolders, useLedgerTab, useRiskFactors, useStewardship, useStoredFiles } from "./companyQueries";
 import { engagementRows } from "./companyStewardship";
+import { useInvolvement } from "./involvement";
 import type { LedgerData } from "./ledgerBlocks";
 import { useCompanyGroups } from "./useCompanyGroups";
 
@@ -18,6 +19,7 @@ export function useLedgerData(head: S["LedgerHead"]): { data: LedgerData | null;
   const relations = useLedgerTab(head.id, "relations");
   const transition = useLedgerTab(head.id, "transition");
   const sources = useLedgerTab(head.id, "sources");
+  const involvement = useInvolvement(head.id);
   const risks = useRiskFactors(head.id);
   const { room, dialogue, meetings } = useStewardship(head.id);
   const ratings = useCompanyRatings(head);
@@ -26,7 +28,7 @@ export function useLedgerData(head: S["LedgerHead"]): { data: LedgerData | null;
   const groups = useCompanyGroups();
 
   const readBy = {
-    company: [profile, activities], themes: [activities], financials: [trends, finances], segments: [segments], risks: [risks], transition: [transition],
+    company: [profile, activities], themes: [activities], financials: [trends, finances], segments: [segments], involvement: [involvement], risks: [risks], transition: [transition],
     stewardship: [room, dialogue, meetings], relations: [relations], portfolios: [holdings], ratings: [ratings], documents: [sources, files],
   };
   const parts = Object.values(readBy).flat();
@@ -37,7 +39,7 @@ export function useLedgerData(head: S["LedgerHead"]): { data: LedgerData | null;
     error,
     data: {
       failed: new Set(Object.entries(readBy).filter(([, used]) => used.some((p) => p.error)).map(([block]) => block)),
-      head, holders: holdings.holders, risks: risks.data?.risks ?? [], ratings: ratings.data ?? [], meetings: meetings.data ?? [], files: files.data?.length ?? 0,
+      head, holders: holdings.holders, risks: risks.data?.risks ?? [], ratings: ratings.data ?? [], meetings: meetings.data ?? [], files: files.data?.length ?? 0, involvement: involvement.data,
       engagements: engagementRows(room.data?.engagements ?? [], dialogue.data ?? []),
       groups: groups.all.filter((g) => g.kind === "companies" && !!g.members?.includes(head.id)),
       profile: contentOf<Partial<S["ProfileContent"]>>(profile, {}),

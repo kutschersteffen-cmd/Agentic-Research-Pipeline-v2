@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from arp.domains.argus.involvement.model import Amount, Block, Effect, Fit, Item, SearchRecord, Source
+from arp.domains.argus.involvement.model import Block, Effect, Evidence, Fit, Item, RevenueAmount, SearchRecord, TextSource
 from arp.domains.argus.involvement.rules import Activity, Meaning
 
 _FIT_EFFECT: dict[str, Effect] = {"stated": "for", "denied": "against"}
@@ -18,10 +18,10 @@ class PublishedRevenue:
     """Published revenue of one activity id of `sch_segment_revenue`."""
 
     published_id: str
-    low: Amount | None
-    high: Amount | None
+    low: RevenueAmount | None
+    high: RevenueAmount | None
     quote: str | None
-    source: Source
+    source: TextSource
 
 
 def effect_in(year: int, effect: Effect, doc_year: int | None) -> Effect:
@@ -33,7 +33,7 @@ def effect_in(year: int, effect: Effect, doc_year: int | None) -> Effect:
     return effect
 
 
-def _item(year: int, activity: str, effect: Effect, source: Source, **fields) -> Item:
+def _item(year: int, activity: str, effect: Effect, source: TextSource, **fields) -> Item:
     return Item(activity=activity, effect=effect_in(year, effect, source.doc_year), **source.model_dump(), **fields)
 
 
@@ -45,7 +45,7 @@ def fit_items(fits: Iterable[Fit], blocks: list[Block], year: int) -> list[Item]
         if f.answer not in _FIT_EFFECT:
             continue
         source = sources[f.block].model_copy(update={"doc_year": year}) if f.corrected_by else sources[f.block]
-        out.append(_item(year, f.activity, _FIT_EFFECT[f.answer], source, kind="fit", quote=f.quote, note=f.note, added_by=f.corrected_by))
+        out.append(_item(year, f.activity, _FIT_EFFECT[f.answer], source, kind="fit", block=f.block, quote=f.quote, note=f.note, added_by=f.corrected_by))
     return out
 
 
@@ -54,7 +54,7 @@ def passage_items(searches: Iterable[SearchRecord], year: int) -> list[Item]:
             for s in searches for p in s.passages]
 
 
-def _share(amount: Amount | None, group: Amount | None) -> float | None:
+def _share(amount: RevenueAmount | None, group: RevenueAmount | None) -> float | None:
     if amount is None or group is None or not group.value or amount.unit != group.unit:
         return None
     return amount.value / group.value * 100
@@ -68,15 +68,21 @@ def _published_effect(revenue: PublishedRevenue, meaning: Meaning) -> Effect:
     return "against" if revenue.high and meaning in ("proves", "includes") else "neutral"
 
 
-def published_items(revenue: list[PublishedRevenue], activities: list[Activity], group: Amount | None, year: int) -> list[Item]:
+def published_items(revenue: list[PublishedRevenue], activities: list[Activity], group: RevenueAmount | None, year: int) -> list[Item]:
     out = []
     for r in revenue:
+        name = r.published_id.replace("_", " ").replace("oil gas", "oil and gas")
         top = r.high or r.low
         if top is None:
             continue
         for a in activities:
             if meaning := a.published_ids.get(r.published_id):
                 out.append(_item(year, a.id, _published_effect(r, meaning), r.source, kind="published", quote=r.quote,
-                                 note=f"Published revenue: {r.published_id}",
+                                 note=f"Published revenue: {name}",
                                  share_low_pct=_share(r.low, group), share_high_pct=_share(top, group)))
     return out
+
+
+def all_items(evidence: Evidence, revenue: list[PublishedRevenue], activities: list[Activity]) -> list[Item]:
+    return [*fit_items(evidence.fits, evidence.blocks, evidence.year), *passage_items(evidence.searches, evidence.year),
+            *published_items(revenue, activities, evidence.group_revenue, evidence.year)]

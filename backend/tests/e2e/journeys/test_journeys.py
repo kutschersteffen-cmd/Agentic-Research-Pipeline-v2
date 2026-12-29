@@ -1,4 +1,4 @@
-"""The eight user journeys of the audit (F4), on the demo pack, at 1440 and 390 px. No `page.route`: the app answers.
+"""The eight user journeys of the audit (F4) and controversial activities, on the demo pack, at 1440 and 390 px. No `page.route`: the app answers.
 
 Each journey is one test per width; see harness.py for what is checked after every step, and
 .claude/skills/verify/features/README.md for the catalog and how to run them. After every save: reload, then read
@@ -12,7 +12,10 @@ import sys
 import time
 from pathlib import Path
 
+from playwright.sync_api import expect
+
 from arp.config import Settings
+from arp.db.json_document_repo import JsonDocumentRepo
 from tests.e2e.journeys.harness import HOLDINGS_TOKEN, RUN, api
 
 
@@ -461,3 +464,63 @@ def _start_and_finish_run(w):
         stages = [" ".join(s.split()) for s in steps.all_inner_texts()]  # "Load 1 of 1 company"
         assert stages and all(re.search(r"(\d+) of \1 compan", s) for s in stages), f"steps: {stages}"
         return ", ".join(stages)
+
+
+def test_controversial_activities(walk):
+    """Collect the evidence, 22 activities before and after a reload; reject the open item, confirm, and the verdict stays (AC-63)."""
+    w = walk("controversial-activities")
+    page = w.page
+    backend = Path(__file__).resolve().parents[3]
+    table = page.get_by_role("table", name="Controversial activities")
+    state: dict = {}
+
+    def seed():
+        done = subprocess.run([sys.executable, "-m", "arp", "involvement", "seed-demo"], text=True, check=True, cwd=backend, capture_output=True)
+        state["ref"] = done.stdout.split()[-1]
+
+    def stored() -> dict:
+        return api(f"/api/companies/{state['ref']}/involvement")
+
+    def rows() -> int:
+        return table.locator("tbody tr").count()
+
+    @w.step("open the ledger of a company without evidence")
+    def _():
+        seed()
+        JsonDocumentRepo(Settings().postgres_dsn, "involvement_evidence").delete(f"{state['ref']}:{stored()['year']}")
+        w.go(f"#/companies/{state['ref']}/ledger?open=involvement")
+        expect(page.get_by_text("No evidence collected yet.")).to_be_visible()
+
+    @w.step("collect the evidence")
+    def _():
+        page.get_by_role("button", name="Collect evidence").click()
+        expect(table).to_be_visible(timeout=120_000)
+        assert rows() == 22, f"{rows()} activities"
+
+    @w.step("reload: the evidence is stored")
+    def _():
+        w.reload()
+        assert rows() == 22 and stored()["collection"] == "done", f"{rows()} activities, {stored()['collection']}"
+
+    @w.step("reject the open item about tobacco")
+    def _():
+        seed()
+        w.reload()
+        page.get_by_role("button", name="Tobacco production").click()
+        page.get_by_role("button", name="Reject", exact=True).first.click()
+        expect(page.get_by_role("button", name="Take back")).to_be_visible()
+
+    @w.step("confirm the verdict")
+    def _():
+        page.get_by_role("button", name="Confirm", exact=True).click()
+        expect(page.get_by_role("button", name="Confirmed")).to_be_visible()
+
+    @w.step("reload: the confirmation is stored")
+    def _():
+        w.reload()
+        row = _row(table.locator("tbody tr", has_text="Tobacco production"))
+        confirmed = next(a for a in stored()["activities"] if a["activity"] == "tobacco")["confirmed"]
+        assert "Not involved, derived" in row and confirmed["confirmed_by"] in row, row
+        return row
+
+    w.finish()

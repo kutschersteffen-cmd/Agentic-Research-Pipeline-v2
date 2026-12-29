@@ -5,10 +5,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from html import unescape
 from uuid import UUID
 
 from sqlalchemy import text
@@ -21,16 +23,18 @@ from arp.db.session import transaction
 from arp.domains.argus.involvement import items, merge, reading
 from arp.domains.argus.involvement.documents import company_documents
 from arp.domains.argus.involvement.facts import Published, published
-from arp.domains.argus.involvement.model import Amount, Block, Evidence, Fit, SearchRecord, Source
-from arp.domains.argus.involvement.rules import Activity, standard_rules
+from arp.domains.argus.involvement.model import Block, Evidence, Fit, RevenueAmount, SearchRecord, TextSource
+from arp.domains.argus.involvement.rules import Activity, newest_rules
 from arp.domains.argus.involvement.search import search
 from arp.extraction.field_graph import document_evidence, merge_evidence
+from arp.grounding import ground_citations
 from arp.job_runtime.jobs import enqueue, has_active_job, settings_patch, still_mine
 from arp.normalise.value import typed_value
 from arp.platform.llm.base import LLMClient
 from arp.presets.segment_revenue import build_segment_revenue_schema
 from arp.retrieval.index import read_document
-from arp.schemas.common import DocumentChunk
+from arp.retrieval.sections import Section, sections_of
+from arp.schemas.common import Citation, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import PeriodValue
 from arp.schemas.segment_fields import EXTERNAL
 from arp.storage.document_store import DocumentContentStore
@@ -44,6 +48,11 @@ _NOTES_QUERY = "What each reportable segment does and sells, its revenue, and ot
 _NOTES_WORDS = ["reportable segments", "segment information", "segment reporting", "revenue by segment", "segment description", "other revenue"]
 _SEGMENT_WORDS = ["products", "customers", "manufactures"]
 _SEGMENT_PASSAGES = 4
+_NOTE_HEADING = re.compile(
+    r"^\W*[\d.]*\W*(reported|reportable|operating|business) segments?\b|\bsegment(al)? (reporting|information)\b"
+    r"|\b(notes?|information) (on|to|by|about) (the )?((operating|business) )?segments?\b|segmentbericht", re.I)
+_NOTE_SECTIONS = 8
+_SECTION_CHARS = 3500  # about a page
 _SORTS_AT_ONCE = 4
 
 
@@ -80,29 +89,34 @@ def start(company_id: UUID, settings: Settings) -> None:
 # --- the blocks -----------------------------------------------------------------------------------------------------
 
 
-def _canonical(value: float | None, unit: str | None) -> Amount | None:
+def _canonical(value: float | None, unit: str | None) -> RevenueAmount | None:
     """An amount as the model read it, in the unit the published segment revenue has."""
     if value is None:
         return None
     field = next(f for f in build_segment_revenue_schema().fields if f.field_id == EXTERNAL)
     typed = typed_value(field, PeriodValue(value=value, unit_text=unit), fiscal_year_end=None)
-    return None if typed.canonical_value is None else Amount(value=float(typed.canonical_value), unit=typed.canonical_unit)
+    return None if typed.canonical_value is None else RevenueAmount(value=float(typed.canonical_value), unit=typed.canonical_unit)
 
 
-def _quoted(quote: str, chunks: list[DocumentChunk], year: int) -> tuple[str | None, Source]:
-    chunk = next((c for c in chunks if reading.grounded(quote, c.text)), None)
-    return (None, Source()) if chunk is None else (quote, Source(doc_id=chunk.doc_id, doc_year=year, page=chunk.page))
+def _quoted(quote: str, report: SourceDocument | None, chunks: list[DocumentChunk], year: int) -> tuple[str | None, TextSource]:
+    """The quote when a passage the model saw holds it word for word, with the page it stands on."""
+    if report is None:
+        return None, TextSource()
+    cited = Citation(doc_id=report.doc_id, doc_type=report.doc_type, quote=quote)
+    (found,) = ground_citations([cited], {report.doc_id: report}, 1.0, passages={c.chunk_id: c for c in chunks})
+    return (quote, TextSource(doc_id=report.doc_id, doc_year=year, page=found.page)) if found.grounded else (None, TextSource())
 
 
-def build_blocks(facts: Published, draft: reading.SegmentsDraft, chunks: list[DocumentChunk]) -> list[Block]:
-    quotes = {line.number: line.quote for line in draft.segments}
+def build_blocks(facts: Published, draft: reading.SegmentsDraft, report: SourceDocument | None, chunks: list[DocumentChunk]) -> list[Block]:
+    names = [s.name for s in facts.segments]
+    quotes = {line.number: line.quote for line in draft.segments if reading.describes(line.quote, names)}
     blocks = []
     for n, segment in enumerate(facts.segments, 1):
-        found, source = _quoted(quotes.get(n, ""), chunks, facts.year)
+        found, source = _quoted(quotes.get(n, ""), report, chunks, facts.year)
         blocks.append(Block(id=f"segment-{n}", kind="segment", segment=segment.name, text=found, source=source, nace=segment.nace, amount=segment.amount))
     by_number = dict(enumerate(facts.segments, 1))
     for n, other in enumerate(draft.others, 1):
-        found, source = _quoted(other.quote, chunks, facts.year)
+        found, source = _quoted(other.quote, report, chunks, facts.year)
         within = by_number.get(other.segment_number)
         blocks.append(Block(id=f"other-{n}", kind="other", segment=within and within.name, text=found, source=source,
                             nace=within.nace if within else [], amount=_canonical(other.value, other.unit)))
@@ -110,16 +124,42 @@ def build_blocks(facts: Published, draft: reading.SegmentsDraft, chunks: list[Do
     return [*blocks, Block(id="profile", kind="profile", text=facts.profile, source=facts.profile_source, nace=every)]
 
 
-def _segment_passages(company_id: UUID, facts: Published, tools: Tools) -> list[DocumentChunk]:
-    """The passages of the year's annual report on its segments, and on each segment by name: one query for all finds mostly
-    tables. The report is read as the search reads it; another reading would become the current one and could hide the report
-    from every search. Only a report no search finds yet is indexed here."""
+def _name(heading: str) -> str:
+    """The letters and digits of a heading or a segment name, without its number: a line break in a PDF table leaves spaces and
+    control characters in a name, and older readings hold "&amp;"."""
+    return re.sub(r"^[\W\d_]+|[\W_]+", "", unescape(heading)).lower()
+
+
+def _headed_sections(report: SourceDocument, segments: list[str]) -> list[DocumentChunk]:
+    """The text under the headings that announce the segment note, then under those that are a segment's name. The searches
+    rank by words, and tables full of them push out the note's own text."""
+    def with_text(section: Section) -> bool:
+        body = report.full_text[section.char_start:section.char_end].strip("# \n")
+        return section.kind == "text" and len(body) > len(section.heading)
+
+    sections = [s for s in sections_of(report) if with_text(s)]
+    found = [s for s in sections if _NOTE_HEADING.search(s.heading)][:_NOTE_SECTIONS]
+    for name in map(_name, segments):
+        found += [s for s in sections if _name(s.heading) == name and s not in found][:_SEGMENT_PASSAGES]
+    out = []
+    for s in found:
+        end = min(s.char_end, s.char_start + _SECTION_CHARS)
+        out.append(DocumentChunk(chunk_id=f"section_{s.ordinal}", doc_id=report.doc_id, company_id=report.company_id, doc_type=report.doc_type,
+                                 section=s.heading, page=s.page_start, text=report.full_text[s.char_start:end], char_start=s.char_start, char_end=end))
+    return out
+
+
+def _segment_passages(company_id: UUID, facts: Published, tools: Tools) -> tuple[SourceDocument | None, list[DocumentChunk]]:
+    """The year's annual report and its passages on the segments: the sections their headings name, and what the search finds for
+    all segments and for each by name: one query for all finds mostly tables. The report is read as the search reads it; another
+    reading would become the current one and could hide the report from every search. Only a report no search finds yet is
+    indexed here."""
     documents = company_documents(company_id)
     if (row := documents.report(facts.year)) is None:
-        return []
+        return None, []
     report = read_document(row, tools.store, documents.indexed.get(row.doc_id))
     if report is None:
-        return []
+        return None, []
 
     def passages(query: str, words: list[str], count: int) -> list[DocumentChunk]:
         by_words = tools.settings.model_copy(update={"evidence_profile": "fulltext", "evidence_max_chunks": count})
@@ -129,21 +169,22 @@ def _segment_passages(company_id: UUID, facts: Published, tools: Tools) -> list[
              *(passages(query, [s.name, *words], _SEGMENT_PASSAGES) for s in facts.segments for query, words in (
                  (s.name, []),  # the segment's own chapter; the second one finds the sentence in the notes
                  (f"The {s.name} segment comprises, develops, manufactures, produces and sells", _SEGMENT_WORDS)))]
-    return merge_evidence(found, sum(map(len, found)))
+    return report, [*_headed_sections(report, [s.name for s in facts.segments]), *merge_evidence(found, sum(map(len, found)))]
 
 
 async def _blocks(company_id: UUID, name: str, facts: Published, tools: Tools) -> list[Block]:
     """The segment and revenue notes come from the year's annual report; without it only the profile has a text."""
-    chunks = await asyncio.to_thread(_segment_passages, company_id, facts, tools)
+    report, chunks = await asyncio.to_thread(_segment_passages, company_id, facts, tools)
     if not chunks:
-        return build_blocks(facts, reading.SegmentsDraft(), [])
-    return build_blocks(facts, await reading.read_segments(name, [s.name for s in facts.segments], chunks, tools.llm), chunks)
+        return build_blocks(facts, reading.SegmentsDraft(), None, [])
+    draft = await reading.read_segments(name, [s.name for s in facts.segments], chunks, tools.llm)
+    return build_blocks(facts, draft, report, chunks)
 
 
 # --- fit and search -------------------------------------------------------------------------------------------------
 
 
-def _with_entailment(fits: list[Fit], blocks: list[Block], activities: list[Activity]) -> list[Fit]:
+def with_entailment(fits: list[Fit], blocks: list[Block], activities: list[Activity]) -> list[Fit]:
     """The fits with the local model's entailment score; left empty without the `models` extra."""
     texts = {b.id: b.text for b in blocks if b.text}
     names = {a.id: a.name.lower() for a in activities}
@@ -181,9 +222,7 @@ def _join(old: dict | None, new: Evidence, facts: Published, activities: list[Ac
     before = Evidence.model_validate(old) if old else None
     if before:
         new.fits, new.dropped_corrections = merge.keep_corrections(new.fits, new.blocks, before)
-    found = [*items.fit_items(new.fits, new.blocks, new.year), *items.passage_items(new.searches, new.year),
-             *items.published_items(facts.revenue, activities, facts.group, new.year)]
-    new.items = merge.keep_items(found, before.items if before else [])
+    new.items = merge.keep_items(items.all_items(new, facts.revenue, activities), before.items if before else [])
     return new.model_dump(mode="json")
 
 
@@ -193,10 +232,10 @@ async def collect(company_id: UUID, tools: Tools) -> None:
         raise CannotCollect("Extract revenue by segment first.")
     with transaction(tools.settings.postgres_dsn) as s:
         name = s.get_one(m.Company, company_id).name
-    activities = standard_rules().activities
+    activities = newest_rules(tools.settings.postgres_dsn).activities
     blocks = await _blocks(company_id, name, facts, tools)
     fits = await reading.read_fits(name, blocks, activities, tools.llm)
-    fits = await asyncio.to_thread(_with_entailment, fits, blocks, activities)
+    fits = await asyncio.to_thread(with_entailment, fits, blocks, activities)
     searches = await _searches(company_id, name, facts.year, activities, tools.llm)
     evidence = Evidence(
         company_id=str(company_id), year=facts.year, collected_at=datetime.now(UTC).isoformat(), group_revenue=facts.group,

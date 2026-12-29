@@ -12,7 +12,6 @@ The state is one `app_documents` row (`vds_autoload` / `last`); `arp db vds-auto
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import re
 from datetime import UTC, datetime, timedelta
@@ -28,7 +27,6 @@ from arp.domains.stewardiq.vds_load import default_years, load_vds
 
 logger = logging.getLogger(__name__)
 
-ONE_DAY_SECONDS = 24 * 3600
 MIN_STABLE = timedelta(minutes=10)  # files must have been seen unchanged this long before they load
 _MEETINGS_FILE = re.compile(r"meetings_(\d{4})\.json")
 
@@ -93,12 +91,3 @@ def load_new_vds_files(settings: Settings, now: datetime | None = None) -> dict[
         vote_cube.screen_data(require_dsn(settings))  # stored here, so nobody waits for it in the app
         return state
     return None
-
-
-async def vds_autoload(settings: Settings, interval_seconds: float = ONE_DAY_SECONDS) -> None:
-    while True:
-        try:
-            await asyncio.to_thread(load_new_vds_files, settings)
-        except Exception:  # noqa: BLE001 - a failed pass (database away) must not end the worker
-            logger.exception("VDS autoload failed")
-        await asyncio.sleep(interval_seconds)

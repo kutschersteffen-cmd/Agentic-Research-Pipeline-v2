@@ -485,12 +485,13 @@ def test_cleanup_deletes_unsaved_uploads_past_30_days_and_keeps_younger_and_save
 
 
 def test_the_worker_retention_loop_also_expires_uploads(env):
-    from arp.worker.trace_retention import trace_retention
+    from arp.worker.clocks import CLOCKS, run_clock
 
     cid, uid = _expired(env, 31)
 
     async def one_pass():
-        task = asyncio.create_task(trace_retention(get_settings(), interval_seconds=0.01))
+        [clock] = [c for c in CLOCKS if c.name == "desk upload retention"]
+        task = asyncio.create_task(run_clock(clock._replace(seconds=0.01), get_settings()))
         await asyncio.sleep(1.0)
         task.cancel()
 

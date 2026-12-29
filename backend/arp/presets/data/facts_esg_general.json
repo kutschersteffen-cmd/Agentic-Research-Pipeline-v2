@@ -1,0 +1,7276 @@
+{
+ "schema_id": "sch_facts_esg_general",
+ "name": "ESG general facts",
+ "description": "Climate, nature, pay, capital spending, AI and revenue facts, one entry per object the report names; climate and nature only for industries where they are material.",
+ "sector_codes": [],
+ "doc_types": [],
+ "object_types": [
+  {
+   "type_id": "ghg_emissions",
+   "name": "Greenhouse gas emissions",
+   "standard_refs": [
+    "ESRS E1-6",
+    "IFRS S2 29(a)"
+   ],
+   "dated": true,
+   "max_pages": 20,
+   "description": "One object is the group, or one named part of it (segment, region, country, site, product line), for which the report states greenhouse gas emissions. Name the group's own figures after the company. When the report prints two columns for two consolidation methods, make one object per method and put the method in the name, for example 'Example Group (operational control)'. Read every year the table prints, also years before 2024.",
+   "search_queries": [
+    "Scope 1 emissions gross tonnes CO2 equivalent table",
+    "Scope 2 emissions location-based market-based",
+    "Scope 3 emissions total and by category purchased goods use of sold products",
+    "greenhouse gas inventory consolidation operational control financial control",
+    "biogenic emissions reported separately",
+    "renewable energy certificates guarantees of origin market-based Scope 2",
+    "greenhouse gas emissions by segment region country"
+   ],
+   "counter_queries": [
+    "Scope 3 emissions are not reported",
+    "emissions are not material"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "es_s1_t",
+     "name": "Scope 1 emissions",
+     "type": "number",
+     "definition": "Direct greenhouse gas emissions of the object in the year, before any offsets.",
+     "keywords": [
+      "Scope 1",
+      "direct emissions"
+     ],
+     "unit": "tCO2e",
+     "not_to_use": "a target or forecast, an intensity, a change against another year, or biogenic CO2 that the report states separately",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ],
+      "net": [
+       "gross",
+       "net"
+      ],
+      "gas": [
+       "co2",
+       "co2e"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r06",
+       "formula": "0.2 * year_before([Scope 1 emissions]) <= [Scope 1 emissions] <= 5 * year_before([Scope 1 emissions])",
+       "examples": [
+        {
+         "values": {
+          "es_s1_t": 100,
+          "es_s1_t@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "es_s1_t": 100000,
+          "es_s1_t@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "es_s2_t",
+     "name": "Scope 2 emissions",
+     "type": "number",
+     "definition": "Indirect emissions from purchased electricity, heat, steam and cooling in the year. Report the location-based and the market-based figure as two facts. A printed market-based zero is a value.",
+     "keywords": [
+      "Scope 2",
+      "location-based",
+      "market-based"
+     ],
+     "unit": "tCO2e",
+     "not_to_use": "the sum of Scope 1 and 2, or a figure whose method you have to guess (then leave the method open)",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ],
+      "s2": [
+       "location",
+       "market"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r05",
+       "formula": "found([Electricity covered by certificates or contracts])",
+       "only_if": "[Scope 2 emissions] = 0",
+       "if_broken": "note",
+       "examples": [
+        {
+         "values": {
+          "es_s2_t": 0,
+          "es_s2_certificates_mwh": 500
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "es_s2_t": 0
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "esg_r08",
+       "formula": "0.05 * year_before([Scope 2 emissions]) <= [Scope 2 emissions] <= 20 * year_before([Scope 2 emissions])",
+       "only_if": "[Scope 2 emissions] > 0",
+       "examples": [
+        {
+         "values": {
+          "es_s2_t": 100,
+          "es_s2_t@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "es_s2_t": 100000,
+          "es_s2_t@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "es_s2_certificates_mwh",
+     "name": "Electricity covered by certificates or contracts",
+     "type": "number",
+     "definition": "Electricity covered by certificates, guarantees of origin or supply contracts that the market-based Scope 2 figure rests on.",
+     "keywords": [
+      "RECs",
+      "guarantees of origin",
+      "PPA"
+     ],
+     "unit": "MWh",
+     "not_to_use": "carbon credits, or electricity the company produced itself without certificates",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "es_s12_t",
+     "name": "Scope 1 and 2 emissions together",
+     "type": "number",
+     "definition": "The printed sum of Scope 1 and 2.",
+     "keywords": [
+      "Scope 1 and 2",
+      "Scope 1+2"
+     ],
+     "unit": "tCO2e",
+     "not_to_use": "a sum you would have to add up yourself",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ],
+      "s2": [
+       "location",
+       "market"
+      ],
+      "net": [
+       "gross",
+       "net"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r01",
+       "formula": "about([Scope 1 and 2 emissions together], [Scope 1 emissions] + [Scope 2 emissions], 2 %)",
+       "examples": [
+        {
+         "values": {
+          "es_s12_t": 110,
+          "es_s1_t": 100,
+          "es_s2_t": 10
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "es_s12_t": 100,
+          "es_s1_t": 100,
+          "es_s2_t": 10
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "es_s3_t",
+     "name": "Scope 3 emissions",
+     "type": "number",
+     "definition": "Total indirect emissions of the value chain in the year, as the report totals them.",
+     "keywords": [
+      "Scope 3",
+      "value chain emissions"
+     ],
+     "unit": "tCO2e",
+     "not_to_use": "one category alone, a sum of selected categories called 'material' or 'covered by the target', or an intensity",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r03",
+       "formula": "sum_found([Scope 3 category 1: Purchased goods and services], [Scope 3 category 2: Capital goods], [Scope 3 category 3: Fuel- and energy-related activities], [Scope 3 category 4: Upstream transportation and distribution], [Scope 3 category 5: Waste generated in operations], [Scope 3 category 6: Business travel], [Scope 3 category 7: Employee commuting], [Scope 3 category 8: Upstream leased assets], [Scope 3 category 9: Downstream transportation and distribution], [Scope 3 category 10: Processing of sold products], [Scope 3 category 11: Use of sold products], [Scope 3 category 12: End-of-life treatment of sold products], [Scope 3 category 13: Downstream leased assets], [Scope 3 category 14: Franchises], [Scope 3 category 15: Investments]) <= [Scope 3 emissions] * 1.01",
+       "examples": [
+        {
+         "values": {
+          "es_s3_t": 100,
+          "es_s3_c01": 60,
+          "es_s3_c11": 40
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "es_s3_t": 100,
+          "es_s3_c01": 90,
+          "es_s3_c11": 40
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "esg_r04",
+       "formula": "not found([Scope 3 category 1: Purchased goods and services]) or [Scope 3 emissions] > [Scope 3 category 1: Purchased goods and services] or not (found([Scope 3 category 3: Fuel- and energy-related activities]) or found([Scope 3 category 11: Use of sold products]))",
+       "examples": [
+        {
+         "values": {
+          "es_s3_t": 100,
+          "es_s3_c01": 60,
+          "es_s3_c11": 40
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "es_s3_t": 100,
+          "es_s3_c01": 100,
+          "es_s3_c11": 3
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "esg_r07",
+       "formula": "0.2 * year_before([Scope 3 emissions]) <= [Scope 3 emissions] <= 5 * year_before([Scope 3 emissions])",
+       "examples": [
+        {
+         "values": {
+          "es_s3_t": 100,
+          "es_s3_t@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "es_s3_t": 100000,
+          "es_s3_t@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "es_s3_c01",
+     "name": "Scope 3 category 1: Purchased goods and services",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 1 (purchased goods and services) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 1",
+      "Purchased goods and services"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "the total of Scope 3"
+    },
+    {
+     "id": "es_s3_c02",
+     "name": "Scope 3 category 2: Capital goods",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 2 (capital goods) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 2",
+      "Capital goods"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "capital spending in money"
+    },
+    {
+     "id": "es_s3_c03",
+     "name": "Scope 3 category 3: Fuel- and energy-related activities",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 3 (fuel- and energy-related activities) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 3",
+      "Fuel- and energy-related activities"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "Scope 2 emissions"
+    },
+    {
+     "id": "es_s3_c04",
+     "name": "Scope 3 category 4: Upstream transportation and distribution",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 4 (upstream transportation and distribution) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 4",
+      "Upstream transportation and distribution"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "category 9, transport of sold goods paid for by others"
+    },
+    {
+     "id": "es_s3_c05",
+     "name": "Scope 3 category 5: Waste generated in operations",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 5 (waste generated in operations) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 5",
+      "Waste generated in operations"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "the total of Scope 3 or a sum of several categories"
+    },
+    {
+     "id": "es_s3_c06",
+     "name": "Scope 3 category 6: Business travel",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 6 (business travel) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 6",
+      "Business travel"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "the total of Scope 3 or a sum of several categories"
+    },
+    {
+     "id": "es_s3_c07",
+     "name": "Scope 3 category 7: Employee commuting",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 7 (employee commuting) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 7",
+      "Employee commuting"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "the total of Scope 3 or a sum of several categories"
+    },
+    {
+     "id": "es_s3_c08",
+     "name": "Scope 3 category 8: Upstream leased assets",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 8 (upstream leased assets) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 8",
+      "Upstream leased assets"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "the total of Scope 3 or a sum of several categories"
+    },
+    {
+     "id": "es_s3_c09",
+     "name": "Scope 3 category 9: Downstream transportation and distribution",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 9 (downstream transportation and distribution) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 9",
+      "Downstream transportation and distribution"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "category 4, transport the company pays for"
+    },
+    {
+     "id": "es_s3_c10",
+     "name": "Scope 3 category 10: Processing of sold products",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 10 (processing of sold products) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 10",
+      "Processing of sold products"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "the total of Scope 3 or a sum of several categories"
+    },
+    {
+     "id": "es_s3_c11",
+     "name": "Scope 3 category 11: Use of sold products",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 11 (use of sold products) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 11",
+      "Use of sold products"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "avoided emissions of customers, or the total of Scope 3"
+    },
+    {
+     "id": "es_s3_c12",
+     "name": "Scope 3 category 12: End-of-life treatment of sold products",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 12 (end-of-life treatment of sold products) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 12",
+      "End-of-life treatment of sold products"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "the total of Scope 3 or a sum of several categories"
+    },
+    {
+     "id": "es_s3_c13",
+     "name": "Scope 3 category 13: Downstream leased assets",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 13 (downstream leased assets) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 13",
+      "Downstream leased assets"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "the total of Scope 3 or a sum of several categories"
+    },
+    {
+     "id": "es_s3_c14",
+     "name": "Scope 3 category 14: Franchises",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 14 (franchises) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 14",
+      "Franchises"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "the total of Scope 3 or a sum of several categories"
+    },
+    {
+     "id": "es_s3_c15",
+     "name": "Scope 3 category 15: Investments",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of Scope 3 category 15 (investments) in the year. The category number or its name must stand in the row.",
+     "keywords": [
+      "Category 15",
+      "Investments"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "not_to_use": "the total of Scope 3 or a sum of several categories"
+    },
+    {
+     "id": "es_s123_t",
+     "name": "Scope 1, 2 and 3 emissions together",
+     "type": "number",
+     "definition": "The printed total of all three scopes.",
+     "keywords": [
+      "total GHG emissions",
+      "Scope 1",
+      "2 and 3"
+     ],
+     "unit": "tCO2e",
+     "not_to_use": "a total of two scopes",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ],
+      "s2": [
+       "location",
+       "market"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r02",
+       "formula": "about([Scope 1, 2 and 3 emissions together], [Scope 1 emissions] + [Scope 2 emissions] + [Scope 3 emissions], 2 %)",
+       "examples": [
+        {
+         "values": {
+          "es_s123_t": 210,
+          "es_s1_t": 100,
+          "es_s2_t": 10,
+          "es_s3_t": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "es_s123_t": 110,
+          "es_s1_t": 100,
+          "es_s2_t": 10,
+          "es_s3_t": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "es_biogenic_t",
+     "name": "Biogenic emissions",
+     "type": "number",
+     "definition": "Biogenic CO2 the report states apart from its scopes.",
+     "keywords": [
+      "biogenic"
+     ],
+     "unit": "tCO2e",
+     "not_to_use": "biogenic CO2 that is already inside a scope",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "es_consolidation",
+     "name": "Consolidation of the emissions",
+     "type": "enum",
+     "definition": "The rule by which the report decides whose emissions count, as stated for these figures.",
+     "keywords": [
+      "operational control",
+      "financial control",
+      "equity share"
+     ],
+     "values": [
+      "operational_control",
+      "financial_control",
+      "equity_share",
+      "group_with_joint_ventures"
+     ],
+     "not_to_use": "the consolidation of the financial statements, unless the report says the emissions follow it"
+    },
+    {
+     "id": "es_source",
+     "name": "Source of the emissions",
+     "type": "string",
+     "definition": "Named source or activity when the figure is for that source only, for example flaring or refrigerants.",
+     "keywords": [
+      "flaring",
+      "fugitive",
+      "process emissions"
+     ],
+     "not_to_use": "a scope or a site"
+    }
+   ]
+  },
+  {
+   "type_id": "ghg_intensity",
+   "name": "Emission intensity",
+   "standard_refs": [
+    "ESRS E1-6",
+    "IFRS S2 29(a)"
+   ],
+   "dated": true,
+   "max_pages": 16,
+   "description": "One object is one intensity measure the report prints: emissions divided by revenue, by a product, by floor area or by another unit of activity. Name it by scope and denominator as printed. Two measures with another denominator or another scope are two objects.",
+   "search_queries": [
+    "greenhouse gas intensity per net revenue",
+    "specific emissions per tonne of product",
+    "CO2 per MWh carbon intensity",
+    "emissions intensity Scope 1 and 2 per unit",
+    "GHG intensity location-based market-based per million revenue",
+    "emissions intensity per barrel per square metre"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "ei_value",
+     "name": "Intensity",
+     "type": "number",
+     "definition": "The printed intensity with its full unit, for example 'kg CO2/t' or 't CO2e/EUR million'.",
+     "keywords": [
+      "intensity",
+      "per tonne",
+      "per MWh"
+     ],
+     "not_to_use": "a target, a base-year value without its year, or a change in percent",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ],
+      "net": [
+       "gross",
+       "net"
+      ],
+      "s2": [
+       "location",
+       "market"
+      ]
+     }
+    },
+    {
+     "id": "ei_scope",
+     "name": "Scopes in the intensity",
+     "type": "enum",
+     "definition": "The scopes the intensity includes; 'total GHG emissions' over all scopes is s1_2_3.",
+     "keywords": [
+      "Scope 1",
+      "Scope 2",
+      "Scope 3"
+     ],
+     "values": [
+      "s1",
+      "s2",
+      "s1_2",
+      "s3",
+      "s1_2_3"
+     ],
+     "not_to_use": "a scope you would have to guess"
+    },
+    {
+     "id": "ei_denominator",
+     "name": "Divided by",
+     "type": "string",
+     "definition": "What the emissions are divided by, with the material or product, also when that stands only in the row or table title, for example 't cementitious material' or 'EUR million net revenue'.",
+     "keywords": [
+      "per tonne",
+      "net revenue"
+     ],
+     "not_to_use": "the bare unit 't' when the report names the material"
+    }
+   ]
+  },
+  {
+   "type_id": "assurance",
+   "name": "External assurance",
+   "standard_refs": [
+    "ESRS E1-6",
+    "IFRS S2"
+   ],
+   "dated": true,
+   "max_pages": 8,
+   "description": "One object is one external assurance engagement on sustainability data. Name it by provider and subject. The auditor's opinion on the financial statements is no object.",
+   "search_queries": [
+    "independent limited assurance report sustainability statement",
+    "reasonable assurance greenhouse gas emissions ISAE 3000 ISAE 3410",
+    "external verification of emissions data"
+   ],
+   "counter_queries": [
+    "has not been externally assured"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "as_level",
+     "name": "Level of assurance",
+     "type": "enum",
+     "definition": "How deep the check went. none_stated only when the report says that these data were not assured.",
+     "keywords": [
+      "limited assurance",
+      "reasonable assurance"
+     ],
+     "values": [
+      "limited",
+      "reasonable",
+      "validation",
+      "none_stated"
+     ],
+     "not_to_use": "the audit of the financial statements"
+    },
+    {
+     "id": "as_subject",
+     "name": "What was assured",
+     "type": "enum",
+     "definition": "What the assurance report names as its subject.",
+     "keywords": [
+      "scope of the engagement",
+      "subject matter"
+     ],
+     "values": [
+      "sustainability_statement",
+      "ghg_emissions",
+      "targets",
+      "remuneration",
+      "other"
+     ],
+     "not_to_use": "topics the report only mentions near the assurance statement"
+    },
+    {
+     "id": "as_provider",
+     "name": "Assurance provider",
+     "type": "string",
+     "definition": "Name of the firm that gave the assurance.",
+     "keywords": [
+      "assurance report",
+      "auditor"
+     ],
+     "not_to_use": "the auditor of the financial statements, unless it also signed this report"
+    },
+    {
+     "id": "as_standard",
+     "name": "Assurance standard",
+     "type": "string",
+     "definition": "Standard the check follows, for example ISAE 3000.",
+     "keywords": [
+      "ISAE 3000",
+      "ISAE 3410",
+      "AA1000"
+     ],
+     "not_to_use": "a reporting standard such as ESRS or GRI"
+    },
+    {
+     "id": "as_covers_plan",
+     "name": "Covers the transition plan",
+     "type": "boolean",
+     "definition": "True when the assurance report names the transition plan as subject; false when it excludes it.",
+     "keywords": [
+      "transition plan"
+     ],
+     "not_to_use": "assurance of the whole statement without a word on the plan"
+    }
+   ]
+  },
+  {
+   "type_id": "energy",
+   "name": "Energy use",
+   "standard_refs": [
+    "ESRS E1-5"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is the group, or one named part of it, for which the report states energy use. Name the group's own figures after the company. Read total and every source of the energy table; the share is worked out later when only amounts are printed.",
+   "search_queries": [
+    "total energy consumption MWh",
+    "energy consumption and mix fossil nuclear renewable sources",
+    "share of renewable energy in total energy consumption",
+    "purchased electricity heat steam self-generated renewable energy"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "en_total_mwh",
+     "name": "Total energy use",
+     "type": "number",
+     "definition": "Energy the object consumed in the year, all sources together.",
+     "keywords": [
+      "total energy consumption",
+      "energy use"
+     ],
+     "unit": "MWh",
+     "not_to_use": "energy sold or generated for sale, one energy source alone, or electricity alone",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r12",
+       "formula": "about([Total energy use], sum_found([Energy from fossil sources], [Energy from nuclear sources], [Energy from renewable sources], [Energy without proof of source]), 2 %)",
+       "only_if": "found([Energy from fossil sources]) and found([Energy from renewable sources])",
+       "examples": [
+        {
+         "values": {
+          "en_total_mwh": 100,
+          "en_fossil_mwh": 55,
+          "en_nuclear_mwh": 5,
+          "en_renewable_mwh": 40
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "en_total_mwh": 100,
+          "en_fossil_mwh": 55,
+          "en_renewable_mwh": 40
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "en_fossil_mwh",
+     "name": "Energy from fossil sources",
+     "type": "number",
+     "definition": "Energy from coal, oil, gas and purchased power from fossil sources, as the report totals it.",
+     "keywords": [
+      "fossil sources"
+     ],
+     "unit": "MWh",
+     "not_to_use": "raw material use of fuels (feedstock)",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "en_nuclear_mwh",
+     "name": "Energy from nuclear sources",
+     "type": "number",
+     "definition": "Energy from nuclear sources, as the table prints it.",
+     "keywords": [
+      "nuclear"
+     ],
+     "unit": "MWh",
+     "not_to_use": "nuclear power generated for sale",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "en_renewable_mwh",
+     "name": "Energy from renewable sources",
+     "type": "number",
+     "definition": "Energy from renewable sources, bought and self-generated, as the report totals it.",
+     "keywords": [
+      "renewable sources"
+     ],
+     "unit": "MWh",
+     "not_to_use": "renewable electricity alone when other renewable energy is stated too",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r10",
+       "formula": "[Energy from renewable sources] <= [Total energy use]",
+       "examples": [
+        {
+         "values": {
+          "en_renewable_mwh": 40,
+          "en_total_mwh": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "en_renewable_mwh": 140,
+          "en_total_mwh": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "en_unspecified_mwh",
+     "name": "Energy without proof of source",
+     "type": "number",
+     "definition": "Energy the table shows as grid power without proof or as unknown source.",
+     "keywords": [
+      "without proof of origin",
+      "residual mix"
+     ],
+     "unit": "MWh",
+     "not_to_use": "a source the report names",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "en_renewable_share_pct",
+     "name": "Renewable share of energy",
+     "type": "percentage",
+     "definition": "Printed share of renewable energy in total energy use.",
+     "keywords": [
+      "share of renewable",
+      "renewable energy"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share of renewable electricity in electricity",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r11",
+       "formula": "about([Renewable share of energy], 100 * [Energy from renewable sources] / [Total energy use], 1)",
+       "examples": [
+        {
+         "values": {
+          "en_renewable_share_pct": 40,
+          "en_renewable_mwh": 40,
+          "en_total_mwh": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "en_renewable_share_pct": 4,
+          "en_renewable_mwh": 40,
+          "en_total_mwh": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "en_renewable_power_share_pct",
+     "name": "Renewable share of electricity",
+     "type": "percentage",
+     "definition": "Printed share of renewable electricity in the electricity the object uses, also when it stands in a sentence such as '40 % of the electricity we use comes from renewable sources'.",
+     "keywords": [
+      "renewable electricity",
+      "electricity from renewables"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share in total energy; a target; the mix of power generated for sale",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type_id": "climate_target",
+   "name": "Climate target",
+   "standard_refs": [
+    "ESRS E1-4",
+    "IFRS S2 33"
+   ],
+   "dated": false,
+   "max_pages": 20,
+   "description": "One object is one target to cut greenhouse gas emissions, or the net-zero goal. Name it by scopes, kind and target year, for example 'Scope 1 and 2 intensity target 2030'. A gross and a net target, or a target for one business line and one for the group, are different objects. All figures of an object belong to that one target. Progress counts here when the report measures it against this target. Use the same name for the same target on every page.",
+   "search_queries": [
+    "climate targets reduce greenhouse gas emissions by 2030",
+    "base year target year absolute reduction percent",
+    "science-based targets initiative validated near-term long-term",
+    "net zero 2050 residual emissions neutralised removals",
+    "progress against emission reduction target compared with base year",
+    "share of emissions covered by the target boundary",
+    "intensity target per tonne base value target value"
+   ],
+   "counter_queries": [
+    "has not set an emission reduction target",
+    "target was withdrawn"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "ct_kind",
+     "name": "Kind of target",
+     "type": "enum",
+     "definition": "How the target is worded: absolute cut in tonnes, cut per unit of activity, net zero, carbon neutral, or other.",
+     "keywords": [
+      "absolute",
+      "intensity",
+      "net zero"
+     ],
+     "values": [
+      "absolute",
+      "intensity",
+      "net_zero",
+      "carbon_neutral",
+      "other"
+     ],
+     "not_to_use": "an intensity target read as an absolute one",
+     "rules": [
+      {
+       "rule_id": "esg_r25",
+       "formula": "[Target year] >= 2030",
+       "only_if": "[Kind of target] = \"net_zero\"",
+       "examples": [
+        {
+         "values": {
+          "ct_kind": "net_zero",
+          "ct_target_year": 2050
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ct_kind": "net_zero",
+          "ct_target_year": 2025
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ct_scopes",
+     "name": "Scopes the target covers",
+     "type": "enum",
+     "definition": "The scopes named for this target.",
+     "keywords": [
+      "Scope 1",
+      "Scope 2",
+      "Scope 3"
+     ],
+     "values": [
+      "s1",
+      "s2",
+      "s1_2",
+      "s3",
+      "s1_2_3"
+     ],
+     "not_to_use": "a scope you would have to guess"
+    },
+    {
+     "id": "ct_reduction_pct",
+     "name": "Target reduction",
+     "type": "percentage",
+     "definition": "The cut the target aims for in percent of the base year, as a positive number. Where a range is printed, take the lower end and quote the range.",
+     "keywords": [
+      "reduce by",
+      "reduction"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "progress achieved so far, a yearly rate, or a percentage you would have to work out",
+     "distinguish": {
+      "net": [
+       "gross",
+       "net"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r21",
+       "formula": "about([Target reduction], 100 * ([Base-year level] - [Target level]) / [Base-year level], 1)",
+       "examples": [
+        {
+         "values": {
+          "ct_reduction_pct": 30,
+          "ct_base_value": 100,
+          "ct_target_value": 70
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ct_reduction_pct": 30,
+          "ct_base_value": 100,
+          "ct_target_value": 30
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ],
+     "version": 2
+    },
+    {
+     "id": "ct_target_value",
+     "name": "Target level",
+     "type": "number",
+     "definition": "The level to be reached, with its unit, when the report prints it.",
+     "keywords": [
+      "target",
+      "by 2030"
+     ],
+     "not_to_use": "a level worked out from the percentage",
+     "distinguish": {
+      "net": [
+       "gross",
+       "net"
+      ]
+     }
+    },
+    {
+     "id": "ct_target_year",
+     "name": "Target year",
+     "type": "number",
+     "definition": "Year by which the target is to be reached.",
+     "keywords": [
+      "by 2030",
+      "by 2050"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "the year of another target; 'medium term' without a year",
+     "rules": [
+      {
+       "rule_id": "esg_r20",
+       "formula": "[Target year] > [Base year]",
+       "examples": [
+        {
+         "values": {
+          "ct_target_year": 2030,
+          "ct_base_year": 2020
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ct_target_year": 2020,
+          "ct_base_year": 2030
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ct_base_year",
+     "name": "Base year",
+     "type": "number",
+     "definition": "Year the target is measured against; after a recalculation the restated one.",
+     "keywords": [
+      "base year",
+      "baseline",
+      "compared with"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "the first year of a table"
+    },
+    {
+     "id": "ct_base_value",
+     "name": "Base-year level",
+     "type": "number",
+     "definition": "The level in the base year, with its unit, within the boundary of the target.",
+     "keywords": [
+      "base year",
+      "baseline"
+     ],
+     "not_to_use": "emissions of the whole group when the target covers less",
+     "distinguish": {
+      "net": [
+       "gross",
+       "net"
+      ]
+     }
+    },
+    {
+     "id": "ct_current_value",
+     "name": "Current level",
+     "type": "number",
+     "definition": "The latest level the report compares with this target, with its unit, within the boundary of the target.",
+     "keywords": [
+      "progress",
+      "actual"
+     ],
+     "not_to_use": "emissions outside the boundary of the target",
+     "distinguish": {
+      "net": [
+       "gross",
+       "net"
+      ]
+     }
+    },
+    {
+     "id": "ct_current_year",
+     "name": "Year of the current level",
+     "type": "number",
+     "definition": "Year the current level or the progress figure is for.",
+     "keywords": [
+      "2025",
+      "actual"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "the year the report was published",
+     "rules": [
+      {
+       "rule_id": "esg_r24",
+       "formula": "[Base year] <= [Year of the current level] <= [Target year]",
+       "examples": [
+        {
+         "values": {
+          "ct_current_year": 2025,
+          "ct_base_year": 2020,
+          "ct_target_year": 2030
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ct_current_year": 2018,
+          "ct_base_year": 2020,
+          "ct_target_year": 2030
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ct_achieved_pct",
+     "name": "Reduction achieved",
+     "type": "percentage",
+     "definition": "Change since the base year of this target that the report prints. A cut is positive, a rise negative.",
+     "keywords": [
+      "achieved",
+      "reduction since"
+     ],
+     "range": [
+      -1000,
+      100
+     ],
+     "not_to_use": "a change against last year, unless last year is the base year",
+     "distinguish": {
+      "net": [
+       "gross",
+       "net"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r22",
+       "formula": "about([Reduction achieved], 100 * ([Base-year level] - [Current level]) / [Base-year level], 1)",
+       "only_if": "[Base year of the progress] = [Base year]",
+       "examples": [
+        {
+         "values": {
+          "ct_achieved_pct": 20,
+          "ct_base_value": 100,
+          "ct_current_value": 80,
+          "ct_achieved_base_year": 2020,
+          "ct_base_year": 2020
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ct_achieved_pct": -20,
+          "ct_base_value": 100,
+          "ct_current_value": 80,
+          "ct_achieved_base_year": 2020,
+          "ct_base_year": 2020
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "esg_r23",
+       "formula": "[Base year of the progress] = [Base year]",
+       "only_if": "found([Reduction achieved])",
+       "examples": [
+        {
+         "values": {
+          "ct_achieved_pct": 20,
+          "ct_achieved_base_year": 2020,
+          "ct_base_year": 2020
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ct_achieved_pct": 2,
+          "ct_achieved_base_year": 2024,
+          "ct_base_year": 2020
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ct_achieved_base_year",
+     "name": "Base year of the progress",
+     "type": "number",
+     "definition": "Year the printed progress is measured against.",
+     "keywords": [
+      "since",
+      "compared with"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "the reporting year"
+    },
+    {
+     "id": "ct_on_track",
+     "name": "On track",
+     "type": "enum",
+     "definition": "What the company itself says about reaching the target.",
+     "keywords": [
+      "on track",
+      "ahead of",
+      "behind"
+     ],
+     "values": [
+      "yes",
+      "no",
+      "achieved"
+     ],
+     "not_to_use": "your own judgement from the figures"
+    },
+    {
+     "id": "ct_coverage_pct",
+     "name": "Share of emissions covered",
+     "type": "percentage",
+     "definition": "Printed share of the emissions of these scopes that the target covers.",
+     "keywords": [
+      "covers",
+      "boundary"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a share worked out from the scopes"
+    },
+    {
+     "id": "ct_boundary",
+     "name": "Part of the company covered",
+     "type": "enum",
+     "definition": "Which part of the company the target is for.",
+     "keywords": [
+      "group-wide",
+      "cement business line"
+     ],
+     "values": [
+      "group",
+      "business_line",
+      "region",
+      "site",
+      "product",
+      "value_chain_part"
+     ],
+     "not_to_use": "'group' when the target names only one business"
+    },
+    {
+     "id": "ct_residuals",
+     "name": "What happens with remaining emissions",
+     "type": "enum",
+     "definition": "How the company says it will deal with the emissions left in the target year. general_only when it says no more than that they will be neutralised.",
+     "keywords": [
+      "residual emissions",
+      "neutralise"
+     ],
+     "values": [
+      "removals",
+      "credits",
+      "not_neutralised",
+      "general_only"
+     ],
+     "not_to_use": "general statements about carbon credits"
+    },
+    {
+     "id": "ct_sbti",
+     "name": "Status with the SBTi",
+     "type": "enum",
+     "definition": "validated: the SBTi has approved this target. committed: the company has only committed or submitted it. expired_or_removed: the report says the approval ended or the commitment was removed. not_submitted: the report says it did not seek approval or no method exists for the sector.",
+     "keywords": [
+      "SBTi",
+      "validated",
+      "approved"
+     ],
+     "values": [
+      "validated",
+      "committed",
+      "expired_or_removed",
+      "not_submitted"
+     ],
+     "not_to_use": "'aligned with' or 'based on' SBTi as validated"
+    },
+    {
+     "id": "ct_temperature",
+     "name": "Temperature named",
+     "type": "enum",
+     "definition": "Temperature the report links with this target.",
+     "keywords": [
+      "1.5 degree",
+      "well-below 2"
+     ],
+     "values": [
+      "1.5C",
+      "well_below_2C",
+      "2C"
+     ],
+     "not_to_use": "a temperature concluded from the SBTi status"
+    },
+    {
+     "id": "ct_pathway",
+     "name": "Pathway named",
+     "type": "string",
+     "definition": "Name of the pathway or sector pathway the target follows.",
+     "keywords": [
+      "pathway",
+      "sectoral decarbonisation"
+     ],
+     "not_to_use": "the name of a risk scenario"
+    }
+   ]
+  },
+  {
+   "type_id": "transition_plan",
+   "name": "Transition plan",
+   "standard_refs": [
+    "ESRS E1-1",
+    "IFRS S2 14(a)"
+   ],
+   "dated": false,
+   "max_pages": 10,
+   "description": "One object is a document or chapter that the company itself calls a transition plan, climate action plan or decarbonisation plan. Name it as printed.",
+   "search_queries": [
+    "climate transition plan published",
+    "transition plan for climate change mitigation ESRS E1-1",
+    "decarbonisation roadmap climate action plan",
+    "policies related to climate change transition plan targets"
+   ],
+   "counter_queries": [
+    "does not have a transition plan",
+    "transition plan will be adopted"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "tp_exists",
+     "name": "Transition plan exists",
+     "type": "enum",
+     "definition": "yes: the company names a plan it has. in_preparation: it says it is working on one. no: it says it has none.",
+     "keywords": [
+      "transition plan"
+     ],
+     "values": [
+      "yes",
+      "in_preparation",
+      "no"
+     ],
+     "not_to_use": "your own view that measures amount to a plan"
+    },
+    {
+     "id": "tp_form",
+     "name": "Form of the plan",
+     "type": "enum",
+     "definition": "Where the plan is published.",
+     "keywords": [
+      "transition plan"
+     ],
+     "values": [
+      "own_document",
+      "part_of_annual_report",
+      "part_of_sustainability_report",
+      "other"
+     ],
+     "not_to_use": "a link to a web page without a plan"
+    },
+    {
+     "id": "tp_year",
+     "name": "Year of the plan",
+     "type": "number",
+     "definition": "Year of publication or of the latest version.",
+     "keywords": [
+      "published",
+      "updated"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "the reporting year when no year is given"
+    }
+   ]
+  },
+  {
+   "type_id": "lever",
+   "name": "Climate measure",
+   "standard_refs": [
+    "ESRS E1-3",
+    "IFRS S2 14(a)"
+   ],
+   "dated": false,
+   "max_pages": 20,
+   "description": "One object is one named measure or project that cuts emissions, for example a fuel switch, a new plant or a capture project. Name it as printed. Read the measures the plan rests on, not every example in the report.",
+   "search_queries": [
+    "decarbonisation levers contribution to target",
+    "measures to reduce Scope 1 emissions fuel switch electrification efficiency",
+    "carbon capture project final investment decision",
+    "coal phase-out plant closure conversion",
+    "expected emission reduction tonnes CO2 per measure",
+    "programmes contribution to reduction by lever million tonnes 2030"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "lv_kind",
+     "name": "Kind of measure",
+     "type": "enum",
+     "definition": "reduce: less input or more efficiency. replace: another fuel, raw material or technology. capture: carbon capture. exit: an activity ends.",
+     "keywords": [
+      "efficiency",
+      "fuel switch",
+      "carbon capture",
+      "phase-out"
+     ],
+     "values": [
+      "reduce",
+      "replace",
+      "capture",
+      "exit"
+     ],
+     "not_to_use": "a judgement of its effect"
+    },
+    {
+     "id": "lv_activity",
+     "name": "What the company does",
+     "type": "enum",
+     "definition": "What the company does for the measure.",
+     "keywords": [
+      "construction",
+      "partnership",
+      "research"
+     ],
+     "values": [
+      "rnd",
+      "acquisition",
+      "build",
+      "partnership",
+      "other"
+     ],
+     "not_to_use": "an activity of a partner alone"
+    },
+    {
+     "id": "lv_status",
+     "name": "Status of the measure",
+     "type": "enum",
+     "definition": "Status by the report's own words. funded only with a stated investment decision or committed money.",
+     "keywords": [
+      "commissioned",
+      "under construction",
+      "final investment decision"
+     ],
+     "values": [
+      "idea",
+      "pilot",
+      "planned",
+      "funded",
+      "under_construction",
+      "operating",
+      "delayed",
+      "cancelled"
+     ],
+     "not_to_use": "a promised subsidy alone as funded; it stays planned"
+    },
+    {
+     "id": "lv_target",
+     "name": "Target it serves",
+     "type": "string",
+     "definition": "Target the report says the measure contributes to.",
+     "keywords": [
+      "contributes to",
+      "target"
+     ],
+     "not_to_use": "a link you would have to assume"
+    },
+    {
+     "id": "lv_abatement_t",
+     "name": "Emission cut of the measure",
+     "type": "number",
+     "definition": "Printed cut in emissions by this measure. Say whether it is per year or over its whole life.",
+     "keywords": [
+      "reduction of",
+      "savings",
+      "abatement"
+     ],
+     "unit": "tCO2e",
+     "not_to_use": "the capacity of a plant that is not called a reduction",
+     "distinguish": {
+      "span": [
+       "year",
+       "total"
+      ]
+     }
+    },
+    {
+     "id": "lv_target_share_pct",
+     "name": "Share of the target",
+     "type": "percentage",
+     "definition": "Printed share this measure contributes to the target. Where a range is printed, take the lower end and quote the range.",
+     "keywords": [
+      "contributes",
+      "% of the reduction"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a share you would have to work out",
+     "rules": [
+      {
+       "rule_id": "esg_r30",
+       "formula": "[Share of the target] <= 100 and found([Target it serves])",
+       "only_if": "found([Share of the target])",
+       "examples": [
+        {
+         "values": {
+          "lv_target_share_pct": 25,
+          "lv_target": "2030"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "lv_target_share_pct": 25
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "plan_assumption",
+   "name": "Assumption of the plan",
+   "standard_refs": [
+    "IFRS S2 14(a)",
+    "TPT 1.3"
+   ],
+   "dated": false,
+   "max_pages": 12,
+   "description": "One object is one assumption or outside condition the plan or the targets depend on. Name it in a few words of the report. Conditions that say the same in other words are one object.",
+   "search_queries": [
+    "key assumptions and dependencies of the transition plan",
+    "targets depend on policy technology availability",
+    "if these conditions are not met targets may not be achieved",
+    "challenges and dependence on partners infrastructure technology to reach emission targets",
+    "assumptions of the decarbonisation pathway power grid regulation",
+    "external factors government support needed for net zero"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "pa_topic",
+     "name": "Topic of the assumption",
+     "type": "enum",
+     "definition": "What the assumption is about.",
+     "keywords": [
+      "carbon price",
+      "technology",
+      "demand"
+     ],
+     "values": [
+      "policy",
+      "economy_decarbonisation",
+      "macroeconomic",
+      "technology",
+      "data_access",
+      "demand",
+      "warming_level",
+      "physical_impacts",
+      "other"
+     ],
+     "not_to_use": "an assumption the report does not state"
+    },
+    {
+     "id": "pa_statement",
+     "name": "The assumption",
+     "type": "string",
+     "definition": "The assumption in at most 20 words of the report.",
+     "keywords": [
+      "assume",
+      "depends on",
+      "subject to"
+     ],
+     "not_to_use": "your own conclusion"
+    },
+    {
+     "id": "pa_consequence",
+     "name": "Consequence stated",
+     "type": "boolean",
+     "definition": "True when the report says what happens to the plan or target if the assumption fails.",
+     "keywords": [
+      "may not be achieved",
+      "delay"
+     ],
+     "not_to_use": "a general risk notice for the whole report"
+    }
+   ]
+  },
+  {
+   "type_id": "carbon_credits",
+   "name": "Carbon credits",
+   "standard_refs": [
+    "ESRS E1-7",
+    "IFRS S2 36(e)"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is the company's use of carbon credits as a whole, or one named programme or standard. Name the whole after the company. When a table prints subtotals and a grand total of credits, the object of the whole company takes the grand total, and each named programme its own subtotal.",
+   "search_queries": [
+    "carbon credits retired cancelled voluntary offsets",
+    "use of carbon credits towards climate targets",
+    "removals carbon offset programme Verra Gold Standard",
+    "residual emissions neutralised compensation only after reduction"
+   ],
+   "counter_queries": [
+    "does not use carbon credits",
+    "offsets are not part of our strategy"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "cc_use",
+     "name": "Use of carbon credits",
+     "type": "enum",
+     "definition": "What the company says about its own use of credits. 'Not part of our strategy' is does_not_use.",
+     "keywords": [
+      "carbon credits",
+      "offsets"
+     ],
+     "values": [
+      "uses_now",
+      "plans_to_use",
+      "does_not_use"
+     ],
+     "not_to_use": "silence as does_not_use"
+    },
+    {
+     "id": "cc_volume_t",
+     "name": "Carbon credits retired",
+     "type": "number",
+     "definition": "Credits retired or cancelled for the company in the year. For the whole company the grand total of all programmes, not a subtotal.",
+     "keywords": [
+      "retired",
+      "cancelled"
+     ],
+     "unit": "tCO2e",
+     "not_to_use": "credits bought, sold or planned, own removals, or allowances of an emission trading system",
+     "rules": [
+      {
+       "rule_id": "esg_r31",
+       "formula": "not [Use of carbon credits] = \"does_not_use\"",
+       "only_if": "found([Carbon credits retired])",
+       "examples": [
+        {
+         "values": {
+          "cc_volume_t": 100,
+          "cc_use": "uses_now"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "cc_volume_t": 100,
+          "cc_use": "does_not_use"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ],
+     "version": 2
+    },
+    {
+     "id": "cc_action",
+     "name": "What happened with the credits",
+     "type": "enum",
+     "definition": "What the company did with the credits in the year.",
+     "keywords": [
+      "purchased",
+      "retired",
+      "sold"
+     ],
+     "values": [
+      "purchased",
+      "sold",
+      "retired",
+      "generated"
+     ],
+     "not_to_use": "a plan"
+    },
+    {
+     "id": "cc_type",
+     "name": "Kind of credits",
+     "type": "enum",
+     "definition": "Whether the credits stand for avoided or for removed emissions, as stated.",
+     "keywords": [
+      "removal",
+      "avoidance"
+     ],
+     "values": [
+      "avoidance",
+      "removal",
+      "mixed"
+     ],
+     "not_to_use": "a conclusion from the project name"
+    },
+    {
+     "id": "cc_programme",
+     "name": "Issuing programme",
+     "type": "string",
+     "definition": "Programme that issued the credits.",
+     "keywords": [
+      "Verra",
+      "Gold Standard"
+     ],
+     "not_to_use": "the name of a project"
+    },
+    {
+     "id": "cc_counts",
+     "name": "Counted towards the targets",
+     "type": "enum",
+     "definition": "Whether the report says that credits count towards its climate targets.",
+     "keywords": [
+      "towards our targets",
+      "offset"
+     ],
+     "values": [
+      "yes",
+      "no"
+     ],
+     "not_to_use": "a conclusion from the word 'net'"
+    },
+    {
+     "id": "cc_restriction",
+     "name": "Limit on the use",
+     "type": "enum",
+     "definition": "Limit the company sets for its own use of credits. none_stated only when the report says there is no limit.",
+     "keywords": [
+      "residual emissions only",
+      "high-quality"
+     ],
+     "values": [
+      "only_residual",
+      "beyond_value_chain",
+      "permanence_required",
+      "quality_criteria",
+      "none_stated"
+     ],
+     "not_to_use": "a limit you assume"
+    }
+   ]
+  },
+  {
+   "type_id": "climate_risk",
+   "name": "Climate risk or opportunity",
+   "standard_refs": [
+    "ESRS E1-9",
+    "IFRS S2 10-21"
+   ],
+   "dated": false,
+   "max_pages": 16,
+   "description": "One object is one climate risk or climate opportunity the company names for itself. Name it as printed. A stated 'no material effect' is an object of its own, named 'No material effect'.",
+   "search_queries": [
+    "material climate-related physical risks flooding heat",
+    "transition risks carbon price regulation market technology",
+    "climate-related opportunities financial effect",
+    "anticipated financial effects assets at material risk amount",
+    "impact of climate risk on revenue EBITDA estimated"
+   ],
+   "counter_queries": [
+    "no material financial effects from climate risks",
+    "the effect cannot be quantified"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "cr_side",
+     "name": "Risk or opportunity",
+     "type": "enum",
+     "definition": "Whether the report calls it a risk or an opportunity.",
+     "keywords": [
+      "risk",
+      "opportunity"
+     ],
+     "values": [
+      "risk",
+      "opportunity"
+     ]
+    },
+    {
+     "id": "cr_kind",
+     "name": "Kind of risk or opportunity",
+     "type": "enum",
+     "definition": "The kind by the report's own words.",
+     "keywords": [
+      "physical",
+      "transition",
+      "regulatory"
+     ],
+     "values": [
+      "policy",
+      "technology",
+      "market",
+      "reputation",
+      "legal",
+      "physical_acute",
+      "physical_chronic",
+      "resource_efficiency",
+      "products",
+      "other"
+     ],
+     "not_to_use": "a general business risk without a climate link"
+    },
+    {
+     "id": "cr_affected",
+     "name": "What is affected",
+     "type": "string",
+     "definition": "Asset, site or activity the risk acts on.",
+     "keywords": [
+      "plants",
+      "sites",
+      "assets"
+     ],
+     "not_to_use": "the whole company, unless the report says so"
+    },
+    {
+     "id": "cr_explained",
+     "name": "Effect explained",
+     "type": "boolean",
+     "definition": "True when the report describes how the risk acts on the business.",
+     "keywords": [
+      "leads to",
+      "could result in"
+     ],
+     "not_to_use": "a name in a list"
+    },
+    {
+     "id": "cr_item",
+     "name": "Figure affected",
+     "type": "enum",
+     "definition": "Financial figure the report names for the effect.",
+     "keywords": [
+      "revenue",
+      "costs",
+      "EBITDA"
+     ],
+     "values": [
+      "revenue",
+      "cost",
+      "profit",
+      "cash_flow",
+      "capex",
+      "asset_value",
+      "funding"
+     ],
+     "not_to_use": "a figure you conclude from the kind of risk"
+    },
+    {
+     "id": "cr_amount",
+     "name": "Amount at risk or in play",
+     "type": "currency_amount",
+     "definition": "Printed amount of the effect or of the assets exposed. A printed zero counts.",
+     "keywords": [
+      "amount",
+      "at risk"
+     ],
+     "not_to_use": "an amount without a link to climate"
+    },
+    {
+     "id": "cr_amount_low",
+     "name": "Amount, low end",
+     "type": "currency_amount",
+     "definition": "Lower end of a printed range.",
+     "keywords": [
+      "between",
+      "range"
+     ],
+     "not_to_use": "a single value",
+     "rules": [
+      {
+       "rule_id": "esg_r32",
+       "formula": "[Amount, low end] <= [Amount, high end]",
+       "examples": [
+        {
+         "values": {
+          "cr_amount_low": 10,
+          "cr_amount_high": 20
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "cr_amount_low": 20,
+          "cr_amount_high": 10
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cr_amount_high",
+     "name": "Amount, high end",
+     "type": "currency_amount",
+     "definition": "Upper end of a printed range.",
+     "keywords": [
+      "between",
+      "up to"
+     ],
+     "not_to_use": "a single value"
+    },
+    {
+     "id": "cr_no_amount",
+     "name": "Why no amount is given",
+     "type": "enum",
+     "definition": "Reason the report itself gives for the missing amount. not_material also when it says there is no material effect.",
+     "keywords": [
+      "not quantified",
+      "not material"
+     ],
+     "values": [
+      "not_material",
+      "not_separable",
+      "too_uncertain",
+      "no_capacity",
+      "other"
+     ],
+     "not_to_use": "a missing amount without a reason",
+     "rules": [
+      {
+       "rule_id": "esg_r33",
+       "formula": "not found([Amount at risk or in play]) or [Amount at risk or in play] = 0",
+       "only_if": "[Why no amount is given] = \"not_material\"",
+       "examples": [
+        {
+         "values": {
+          "cr_no_amount": "not_material"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "cr_no_amount": "not_material",
+          "cr_amount": 20
+         },
+         "expect": "broken"
+        },
+        {
+         "values": {
+          "cr_no_amount": "not_material",
+          "cr_amount": 0
+         },
+         "expect": "kept"
+        }
+       ]
+      }
+     ],
+     "version": 2
+    }
+   ]
+  },
+  {
+   "type_id": "climate_scenario",
+   "name": "Climate scenario",
+   "standard_refs": [
+    "ESRS E1 SBM-3",
+    "IFRS S2 22"
+   ],
+   "dated": false,
+   "max_pages": 12,
+   "description": "One object is one scenario the company used to look at climate risks or test its plan. Name it as printed, for example 'SSP5-8.5'.",
+   "search_queries": [
+    "climate scenario analysis SSP RCP IEA net zero",
+    "scenario 1.5 degree 4 degree time horizon 2030 2050",
+    "resilience of the strategy scenario results sensitivity",
+    "physical and transition scenario warming degrees 2100 results"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "sc_temperature",
+     "name": "Warming named",
+     "type": "number",
+     "definition": "Warming the report states for this scenario, in degrees Celsius.",
+     "keywords": [
+      "1.5",
+      "degree"
+     ],
+     "unit": "°C",
+     "not_to_use": "your own knowledge of the scenario"
+    },
+    {
+     "id": "sc_horizon",
+     "name": "Last year looked at",
+     "type": "number",
+     "definition": "Last year the analysis covers.",
+     "keywords": [
+      "2030",
+      "2050"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "the target year of the company"
+    },
+    {
+     "id": "sc_effect",
+     "name": "Effect on the business described",
+     "type": "boolean",
+     "definition": "True when the report says what the scenario means for the business.",
+     "keywords": [
+      "impact",
+      "result"
+     ],
+     "not_to_use": "a bare mention of the scenario"
+    },
+    {
+     "id": "sc_sensitivity",
+     "name": "Sensitivity shown",
+     "type": "boolean",
+     "definition": "True when the report describes how results change with one input.",
+     "keywords": [
+      "sensitivity"
+     ],
+     "not_to_use": "several scenarios alone"
+    },
+    {
+     "id": "sc_purpose",
+     "name": "Purpose of the scenario",
+     "type": "enum",
+     "definition": "What the report says the scenario is used for.",
+     "keywords": [
+      "risk assessment",
+      "resilience"
+     ],
+     "values": [
+      "target_setting",
+      "plan_test",
+      "risk_assessment"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "climate_risk_process",
+   "name": "Climate in risk management",
+   "standard_refs": [
+    "ESRS E1 IRO-1",
+    "IFRS S2 25"
+   ],
+   "dated": false,
+   "max_pages": 12,
+   "description": "One object is the company's risk management. Name it after the company.",
+   "search_queries": [
+    "climate risks integrated into enterprise risk management",
+    "climate change principal risk annual report",
+    "process to identify assess and monitor climate-related risks risk committee",
+    "sustainability risks included in the group risk management system",
+    "transition and physical climate risks part of group risk report"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "rp_integrated",
+     "name": "Climate in group risk management",
+     "type": "enum",
+     "definition": "yes: climate risks are part of the group's risk process. general_only: only sustainability or ESG risks in general are. no: the report says they are kept apart.",
+     "keywords": [
+      "enterprise risk management",
+      "integrated"
+     ],
+     "values": [
+      "yes",
+      "general_only",
+      "no"
+     ],
+     "not_to_use": "a list of climate risks alone"
+    },
+    {
+     "id": "rp_key_risk",
+     "name": "Climate is a principal risk",
+     "type": "boolean",
+     "definition": "True when climate stands as a principal or main risk of its own in the annual report.",
+     "keywords": [
+      "principal risk",
+      "key risk"
+     ],
+     "not_to_use": "a side remark under another risk"
+    }
+   ]
+  },
+  {
+   "type_id": "governance_body",
+   "name": "Board, committee or role",
+   "standard_refs": [
+    "ESRS 2 GOV-1",
+    "IFRS S2 6"
+   ],
+   "dated": false,
+   "max_pages": 20,
+   "description": "One object is one board, committee, executive function or named position that the report gives a task on climate, nature or AI. Name it as printed. Two committees are two objects. Use the full printed name with the same spelling throughout. A supervisory board and a managing board are two objects.",
+   "search_queries": [
+    "supervisory board oversight of climate-related matters",
+    "board committee sustainability responsibility climate targets",
+    "transition plan approved by the board",
+    "executive responsible for sustainability climate",
+    "board oversight of biodiversity water nature",
+    "board discussed artificial intelligence",
+    "executive leader responsible for artificial intelligence data digital chief AI officer",
+    "sustainability committee of the board missions oversees climate nature targets"
+   ],
+   "counter_queries": [],
+   "features": [
+    {
+     "id": "gb_level",
+     "name": "Kind of body",
+     "type": "enum",
+     "definition": "Kind of body or position. In a one-tier system the board of directors is supervisory_board.",
+     "keywords": [
+      "board",
+      "committee",
+      "executive"
+     ],
+     "values": [
+      "supervisory_board",
+      "board_committee",
+      "managing_board",
+      "board_member",
+      "executive_function",
+      "operational_team"
+     ]
+    },
+    {
+     "id": "gb_climate",
+     "name": "Responsible for climate",
+     "type": "enum",
+     "definition": "yes: climate is named as its task. general_only: only sustainability, environment or ESG in general is named. no: the report says it has no such task.",
+     "keywords": [
+      "climate",
+      "sustainability"
+     ],
+     "values": [
+      "yes",
+      "general_only",
+      "no"
+     ],
+     "not_to_use": "general responsibility for the company"
+    },
+    {
+     "id": "gb_climate_updates",
+     "name": "Climate reports per year",
+     "type": "number",
+     "definition": "How often a year the body is informed about climate: quarterly is 4, twice a year is 2.",
+     "keywords": [
+      "quarterly",
+      "at least once a year"
+     ],
+     "not_to_use": "all meetings of the body",
+     "rules": [
+      {
+       "rule_id": "esg_r35",
+       "formula": "[Climate reports per year] <= 24",
+       "examples": [
+        {
+         "values": {
+          "gb_climate_updates": 4
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "gb_climate_updates": 52
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gb_reviews_targets",
+     "name": "Reviews the climate targets",
+     "type": "enum",
+     "definition": "yes: the body reviews or monitors the climate targets. general_only: only sustainability goals in general.",
+     "keywords": [
+      "monitors",
+      "targets"
+     ],
+     "values": [
+      "yes",
+      "general_only",
+      "no"
+     ]
+    },
+    {
+     "id": "gb_reviews_plan",
+     "name": "Reviews the transition plan",
+     "type": "enum",
+     "definition": "yes: the body reviews the transition plan. general_only: only the sustainability strategy in general.",
+     "keywords": [
+      "transition plan"
+     ],
+     "values": [
+      "yes",
+      "general_only",
+      "no"
+     ],
+     "not_to_use": "targets alone"
+    },
+    {
+     "id": "gb_approves_plan",
+     "name": "Approves the transition plan",
+     "type": "enum",
+     "definition": "yes: the body approved or decides on the transition plan. general_only: only on the sustainability strategy in general.",
+     "keywords": [
+      "approved",
+      "transition plan"
+     ],
+     "values": [
+      "yes",
+      "general_only",
+      "no"
+     ],
+     "not_to_use": "targets alone",
+     "rules": [
+      {
+       "rule_id": "esg_r34",
+       "formula": "[Reviews the transition plan] != \"no\"",
+       "only_if": "[Approves the transition plan] = \"yes\"",
+       "if_broken": "note",
+       "examples": [
+        {
+         "values": {
+          "gb_approves_plan": "yes",
+          "gb_reviews_plan": "yes"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "gb_approves_plan": "yes",
+          "gb_reviews_plan": "no"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gb_nature",
+     "name": "Responsible for nature",
+     "type": "enum",
+     "definition": "yes: nature, biodiversity, water, forests or another natural resource is named as its task. general_only: only sustainability, environment or ESG.",
+     "keywords": [
+      "biodiversity",
+      "water",
+      "nature"
+     ],
+     "values": [
+      "yes",
+      "general_only",
+      "no"
+     ],
+     "not_to_use": "climate alone"
+    },
+    {
+     "id": "gb_nature_topic",
+     "name": "Nature topic it answers for",
+     "type": "enum",
+     "definition": "Topic named for this body or position.",
+     "keywords": [
+      "water",
+      "biodiversity"
+     ],
+     "values": [
+      "nature",
+      "water",
+      "pollution",
+      "waste_and_tailings",
+      "rehabilitation_and_closure",
+      "indigenous_rights"
+     ]
+    },
+    {
+     "id": "gb_nature_targets",
+     "name": "Monitors the nature targets",
+     "type": "enum",
+     "definition": "yes: the body follows the nature or water targets.",
+     "keywords": [
+      "monitors",
+      "targets"
+     ],
+     "values": [
+      "yes",
+      "general_only",
+      "no"
+     ]
+    },
+    {
+     "id": "gb_nature_updates",
+     "name": "Nature reports per year",
+     "type": "number",
+     "definition": "How often a year the body dealt with nature topics.",
+     "keywords": [
+      "twice a year"
+     ],
+     "not_to_use": "all meetings of the body"
+    },
+    {
+     "id": "gb_senior",
+     "name": "Belongs to top management",
+     "type": "boolean",
+     "definition": "True when the report says the person belongs to the managing board or executive committee.",
+     "keywords": [
+      "member of the executive committee"
+     ],
+     "not_to_use": "a title alone"
+    },
+    {
+     "id": "gb_ai_discussed",
+     "name": "Dealt with AI in the year",
+     "type": "boolean",
+     "definition": "True when the report says the body dealt with AI in the year.",
+     "keywords": [
+      "artificial intelligence",
+      "AI"
+     ],
+     "not_to_use": "AI only in the list of its tasks"
+    },
+    {
+     "id": "gb_ai_topic",
+     "name": "What was discussed about AI",
+     "type": "string",
+     "definition": "Topic of that discussion in a few words.",
+     "keywords": [
+      "artificial intelligence"
+     ],
+     "not_to_use": "a topic you assume"
+    },
+    {
+     "id": "gb_ai_responsible",
+     "name": "Responsible for AI",
+     "type": "enum",
+     "definition": "yes: AI is named as its task. general_only: only digitalisation or IT in general.",
+     "keywords": [
+      "AI",
+      "artificial intelligence"
+     ],
+     "values": [
+      "yes",
+      "general_only",
+      "no"
+     ],
+     "not_to_use": "a head of IT without a word on AI"
+    }
+   ]
+  },
+  {
+   "type_id": "climate_lobbying",
+   "name": "Climate policy work",
+   "standard_refs": [
+    "ESRS G1-5",
+    "TPT 4.3"
+   ],
+   "dated": false,
+   "max_pages": 12,
+   "description": "One object is the company's own climate policy work, or one published review of its industry associations. Name the first after the company.",
+   "search_queries": [
+    "lobbying aligned with the Paris Agreement",
+    "industry association climate policy alignment review",
+    "trade associations assessed misaligned climate positions",
+    "memberships in associations register review political engagement",
+    "responsible lobbying policy sustainability commitments"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "lo_paris",
+     "name": "Lobbying in line with Paris",
+     "type": "enum",
+     "definition": "yes: a commitment to run its own policy work in line with 1.5 °C or the Paris Agreement. general_only: only support for climate protection or for the Paris Agreement.",
+     "keywords": [
+      "Paris Agreement",
+      "advocacy"
+     ],
+     "values": [
+      "yes",
+      "general_only",
+      "no"
+     ],
+     "not_to_use": "a statement on policy only"
+    },
+    {
+     "id": "lo_associations",
+     "name": "Associations held to Paris",
+     "type": "enum",
+     "definition": "yes: a commitment to press for this in its associations too. general_only: only a dialogue with associations.",
+     "keywords": [
+      "trade associations"
+     ],
+     "values": [
+      "yes",
+      "general_only",
+      "no"
+     ],
+     "not_to_use": "a commitment for its own work only"
+    },
+    {
+     "id": "lo_reviewed",
+     "name": "Associations reviewed",
+     "type": "number",
+     "definition": "Printed number of associations whose climate position was checked.",
+     "keywords": [
+      "associations reviewed"
+     ],
+     "not_to_use": "the number of all memberships"
+    },
+    {
+     "id": "lo_misaligned",
+     "name": "Associations out of line",
+     "type": "number",
+     "definition": "Printed number of associations found out of line, partly or fully.",
+     "keywords": [
+      "misaligned",
+      "partially aligned"
+     ],
+     "not_to_use": "a number you count yourself",
+     "rules": [
+      {
+       "rule_id": "esg_r36",
+       "formula": "[Associations out of line] <= [Associations reviewed]",
+       "examples": [
+        {
+         "values": {
+          "lo_misaligned": 2,
+          "lo_reviewed": 25
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "lo_misaligned": 25,
+          "lo_reviewed": 2
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "lo_result",
+     "name": "Result of the review",
+     "type": "enum",
+     "definition": "Result the company states. not_reported when it did a review and gives no result.",
+     "keywords": [
+      "aligned",
+      "misaligned"
+     ],
+     "values": [
+      "aligned",
+      "misalignment_found",
+      "not_reported"
+     ],
+     "not_to_use": "your own judgement"
+    }
+   ]
+  },
+  {
+   "type_id": "climate_report",
+   "name": "Climate report by framework",
+   "standard_refs": [
+    "IFRS S2",
+    "ESRS E1"
+   ],
+   "dated": false,
+   "max_pages": 8,
+   "description": "One object is one framework for climate reporting the company names. Name it by the framework. A national version counts as the framework it follows: AASB S2 is issb.",
+   "search_queries": [
+    "report in line with TCFD recommendations index",
+    "IFRS S2 climate-related disclosures ISSB",
+    "AASB S2 climate statement"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "fr_framework",
+     "name": "Framework",
+     "type": "enum",
+     "definition": "The framework named.",
+     "keywords": [
+      "TCFD",
+      "IFRS S2",
+      "ISSB",
+      "AASB S2"
+     ],
+     "values": [
+      "tcfd",
+      "issb",
+      "esrs_e1",
+      "other"
+     ]
+    },
+    {
+     "id": "fr_use",
+     "name": "How it is used",
+     "type": "enum",
+     "definition": "reports: the company says its report follows it. partly: it names gaps or parts. supports_only: it only supports the framework or plans to follow it. no: it says it does not follow it.",
+     "keywords": [
+      "in line with",
+      "in accordance with"
+     ],
+     "values": [
+      "reports",
+      "partly",
+      "supports_only",
+      "no"
+     ],
+     "not_to_use": "a bare mention as reports"
+    }
+   ]
+  },
+  {
+   "type_id": "nature_assessment",
+   "name": "Nature assessment",
+   "standard_refs": [
+    "TNFD Strategy A",
+    "ESRS E4 IRO-1"
+   ],
+   "dated": false,
+   "max_pages": 12,
+   "description": "One object is one assessment of nature topics the company has done. Name it by its method or subject.",
+   "search_queries": [
+    "biodiversity assessment dependencies impacts TNFD LEAP",
+    "ENCORE IBAT WWF biodiversity risk filter assessment of sites",
+    "materiality assessment biodiversity water ecosystems result",
+    "water risk assessment sites WRI Aqueduct result"
+   ],
+   "counter_queries": [
+    "biodiversity is not material",
+    "no assessment of nature-related risks"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "20",
+    "21",
+    "23",
+    "24",
+    "26",
+    "31",
+    "32",
+    "351",
+    "353",
+    "36",
+    "37",
+    "38",
+    "39",
+    "41",
+    "42",
+    "43",
+    "47",
+    "50",
+    "61",
+    "63",
+    "68",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "na_performed",
+     "name": "Assessment done",
+     "type": "enum",
+     "definition": "yes: done for the company. partly: a pilot or only some sites, commodities or topics. planned: announced. no: the report says none was done.",
+     "keywords": [
+      "assessed",
+      "assessment"
+     ],
+     "values": [
+      "yes",
+      "partly",
+      "planned",
+      "no"
+     ],
+     "not_to_use": "a general materiality analysis that names no nature topic"
+    },
+    {
+     "id": "na_subject",
+     "name": "What was assessed",
+     "type": "enum",
+     "definition": "What the assessment looked at. several when more than one of them.",
+     "keywords": [
+      "dependencies",
+      "impacts"
+     ],
+     "values": [
+      "dependencies",
+      "impacts",
+      "risks",
+      "opportunities",
+      "several"
+     ]
+    },
+    {
+     "id": "na_result",
+     "name": "Result of the assessment",
+     "type": "enum",
+     "definition": "Whether the company calls nature topics material after the assessment.",
+     "keywords": [
+      "material",
+      "not material"
+     ],
+     "values": [
+      "material",
+      "not_material"
+     ],
+     "not_to_use": "silence"
+    },
+    {
+     "id": "na_approach",
+     "name": "Approach",
+     "type": "enum",
+     "definition": "Approach named for the assessment.",
+     "keywords": [
+      "LEAP",
+      "SBTN"
+     ],
+     "values": [
+      "tnfd_leap",
+      "sbtn",
+      "esrs",
+      "own",
+      "other"
+     ],
+     "not_to_use": "a framework named elsewhere in the report"
+    },
+    {
+     "id": "na_tool",
+     "name": "Tools used",
+     "type": "string",
+     "definition": "Tools named, separated by commas.",
+     "keywords": [
+      "ENCORE",
+      "IBAT",
+      "Aqueduct"
+     ],
+     "not_to_use": "a tool for climate alone"
+    },
+    {
+     "id": "na_stage",
+     "name": "Part of the value chain",
+     "type": "enum",
+     "definition": "Part of the value chain assessed.",
+     "keywords": [
+      "suppliers",
+      "own operations"
+     ],
+     "values": [
+      "own_operations",
+      "upstream",
+      "downstream",
+      "whole_chain"
+     ],
+     "not_to_use": "a stage you assume"
+    },
+    {
+     "id": "na_beyond_tier1",
+     "name": "Goes beyond direct suppliers",
+     "type": "boolean",
+     "definition": "True when the assessment reaches past direct suppliers or customers.",
+     "keywords": [
+      "raw material",
+      "tier"
+     ]
+    },
+    {
+     "id": "na_coverage_pct",
+     "name": "Share of sites assessed",
+     "type": "percentage",
+     "definition": "Printed share of sites or areas assessed.",
+     "keywords": [
+      "% of sites"
+     ],
+     "range": [
+      0,
+      100
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "nature_topic",
+   "name": "Dependency, impact, risk or opportunity on nature",
+   "standard_refs": [
+    "TNFD Strategy A",
+    "ESRS E4 SBM-3"
+   ],
+   "dated": false,
+   "max_pages": 18,
+   "description": "One object is one dependency on nature, impact on nature, nature risk or nature opportunity the company names for itself. Name it as printed, for example 'Water scarcity at own sites'. One topic named both as impact and as risk gives two objects. Leave out headings and collective phrases that name no topic, such as 'nature-related risks' or 'nature'. A topic that returns on other pages keeps its first name.",
+   "search_queries": [
+    "dependencies on ecosystem services water pollination",
+    "impacts on biodiversity land use change pollution",
+    "nature-related risks water scarcity biodiversity loss regulation",
+    "nature-related opportunities products restoration",
+    "financial effect of nature-related risks",
+    "drought water scarcity financial impact scenario",
+    "loss of permits quarry water biodiversity risk"
+   ],
+   "counter_queries": [
+    "no material nature-related risks",
+    "biodiversity is not a material topic"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "20",
+    "21",
+    "23",
+    "24",
+    "26",
+    "31",
+    "32",
+    "351",
+    "353",
+    "36",
+    "37",
+    "38",
+    "39",
+    "41",
+    "42",
+    "43",
+    "47",
+    "50",
+    "61",
+    "63",
+    "68",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "nt_kind",
+     "name": "Kind of nature topic",
+     "type": "enum",
+     "definition": "What the report calls it.",
+     "keywords": [
+      "dependency",
+      "impact",
+      "risk"
+     ],
+     "values": [
+      "dependency",
+      "impact",
+      "risk",
+      "opportunity"
+     ],
+     "not_to_use": "a climate risk without a link to nature; an impact on people alone"
+    },
+    {
+     "id": "nt_driver",
+     "name": "Driver of nature loss",
+     "type": "enum",
+     "definition": "Driver the report names for an impact.",
+     "keywords": [
+      "land use",
+      "pollution"
+     ],
+     "values": [
+      "land_or_sea_use_change",
+      "resource_use",
+      "pollution",
+      "invasive_species",
+      "climate_change"
+     ],
+     "not_to_use": "a driver you conclude"
+    },
+    {
+     "id": "nt_direction",
+     "name": "Direction of the impact",
+     "type": "enum",
+     "definition": "Whether an impact harms or helps nature.",
+     "keywords": [
+      "negative",
+      "positive"
+     ],
+     "values": [
+      "negative",
+      "positive"
+     ]
+    },
+    {
+     "id": "nt_category",
+     "name": "Category of the risk or opportunity",
+     "type": "enum",
+     "definition": "Category the report gives for a risk or an opportunity.",
+     "keywords": [
+      "physical",
+      "transition",
+      "reputation"
+     ],
+     "values": [
+      "physical_acute",
+      "physical_chronic",
+      "policy",
+      "market",
+      "technology",
+      "reputation",
+      "liability",
+      "systemic",
+      "resource_efficiency",
+      "products",
+      "financing",
+      "restoration",
+      "other"
+     ],
+     "not_to_use": "a category you conclude"
+    },
+    {
+     "id": "nt_stage",
+     "name": "Where in the value chain",
+     "type": "enum",
+     "definition": "Part of the value chain the topic stands for.",
+     "keywords": [
+      "supply chain",
+      "own operations"
+     ],
+     "values": [
+      "own_operations",
+      "upstream",
+      "downstream",
+      "whole_chain"
+     ]
+    },
+    {
+     "id": "nt_location",
+     "name": "Place",
+     "type": "string",
+     "definition": "Place, basin or region the report names for it.",
+     "keywords": [
+      "basin",
+      "region"
+     ],
+     "not_to_use": "the head office"
+    },
+    {
+     "id": "nt_horizon",
+     "name": "Time horizon",
+     "type": "enum",
+     "definition": "Time horizon given for the risk or opportunity.",
+     "keywords": [
+      "short term",
+      "long term"
+     ],
+     "values": [
+      "short",
+      "medium",
+      "long"
+     ]
+    },
+    {
+     "id": "nt_likelihood",
+     "name": "Likelihood",
+     "type": "string",
+     "definition": "Likelihood as printed.",
+     "keywords": [
+      "likely",
+      "probable"
+     ]
+    },
+    {
+     "id": "nt_item",
+     "name": "Figure affected by the nature topic",
+     "type": "enum",
+     "definition": "Financial figure the report names.",
+     "keywords": [
+      "revenue",
+      "costs"
+     ],
+     "values": [
+      "revenue",
+      "cost",
+      "profit",
+      "cash_flow",
+      "asset_value",
+      "liability",
+      "funding"
+     ]
+    },
+    {
+     "id": "nt_amount",
+     "name": "Amount for the nature topic",
+     "type": "currency_amount",
+     "definition": "Printed amount of the financial effect.",
+     "keywords": [
+      "amount",
+      "effect"
+     ],
+     "not_to_use": "a climate amount without a link to nature"
+    }
+   ]
+  },
+  {
+   "type_id": "sensitive_site",
+   "name": "Site in or near a sensitive area",
+   "standard_refs": [
+    "ESRS E4-5",
+    "TNFD Strategy D"
+   ],
+   "dated": false,
+   "max_pages": 14,
+   "description": "One object is one named site, or area of operation, in or near an ecologically sensitive area, or one the company calls a priority place for nature. Name it as printed.",
+   "search_queries": [
+    "sites in or near biodiversity-sensitive areas list",
+    "protected areas Natura 2000 key biodiversity areas site hectares",
+    "priority locations nature TNFD"
+   ],
+   "counter_queries": [
+    "no sites in or near biodiversity-sensitive areas"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "23",
+    "242",
+    "351",
+    "353",
+    "36",
+    "41",
+    "42",
+    "43",
+    "47",
+    "50",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "si_sensitive",
+     "name": "In or near a sensitive area",
+     "type": "boolean",
+     "definition": "True when the report says the site lies in or beside an ecologically sensitive area; false when it says it does not.",
+     "keywords": [
+      "protected area",
+      "adjacent"
+     ],
+     "not_to_use": "your own look at a map"
+    },
+    {
+     "id": "si_criterion",
+     "name": "Why it is sensitive",
+     "type": "enum",
+     "definition": "Reason the report gives.",
+     "keywords": [
+      "key biodiversity area",
+      "water stress"
+     ],
+     "values": [
+      "biodiversity_importance",
+      "high_integrity",
+      "rapid_decline",
+      "water_risk",
+      "ecosystem_services"
+     ]
+    },
+    {
+     "id": "si_priority",
+     "name": "Priority place",
+     "type": "boolean",
+     "definition": "True when the company calls the place a priority for nature.",
+     "keywords": [
+      "priority location"
+     ]
+    },
+    {
+     "id": "si_country",
+     "name": "Country of the site",
+     "type": "string",
+     "definition": "Country the site is in.",
+     "keywords": [
+      "country"
+     ]
+    },
+    {
+     "id": "si_basin",
+     "name": "River basin or landscape",
+     "type": "string",
+     "definition": "Basin, sea area or landscape named.",
+     "keywords": [
+      "basin",
+      "catchment"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "site_count",
+   "name": "Number of sites with a feature",
+   "standard_refs": [
+    "ESRS E4-5",
+    "GRI 304-1"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one group of own sites the report counts because of nature: sites in or near protected or other sensitive areas, in areas of water stress, or with a plan for biodiversity or water. For example 'Quarries near protected areas' or 'Sites with a biodiversity plan'. Name the feature and its denominator, since shares can rest on different totals. Do not read sites counted for heat, flood or another climate hazard, trials, audit visits, safety or certificates.",
+   "search_queries": [
+    "number of sites in or near biodiversity-sensitive areas",
+    "share of sites with biodiversity management plan",
+    "number of sites in areas of water stress",
+    "map or list of priority locations published"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "23",
+    "242",
+    "351",
+    "353",
+    "36",
+    "41",
+    "42",
+    "43",
+    "47",
+    "50",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "sn_count",
+     "name": "Sites with the feature",
+     "type": "number",
+     "definition": "Printed number of sites with the feature.",
+     "keywords": [
+      "number of sites"
+     ],
+     "not_to_use": "sites you count yourself, or sites of suppliers"
+    },
+    {
+     "id": "sn_total",
+     "name": "Sites in the total",
+     "type": "number",
+     "definition": "Printed number of all sites the share or the count refers to.",
+     "keywords": [
+      "total sites"
+     ],
+     "not_to_use": "another total from elsewhere in the report"
+    },
+    {
+     "id": "sn_share_pct",
+     "name": "Share of sites with the feature",
+     "type": "percentage",
+     "definition": "Printed share of sites with the feature.",
+     "keywords": [
+      "% of sites"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a share of area",
+     "rules": [
+      {
+       "rule_id": "esg_r48",
+       "formula": "about([Share of sites with the feature], 100 * [Sites with the feature] / [Sites in the total], 1)",
+       "examples": [
+        {
+         "values": {
+          "sn_share_pct": 20,
+          "sn_count": 20,
+          "sn_total": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "sn_share_pct": 82,
+          "sn_count": 20,
+          "sn_total": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sn_list",
+     "name": "Map or list published",
+     "type": "enum",
+     "definition": "Whether the report publishes a map or a list of these sites. none only when it says it does not.",
+     "keywords": [
+      "map",
+      "list"
+     ],
+     "values": [
+      "map",
+      "list",
+      "both",
+      "none"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "water",
+   "name": "Water",
+   "standard_refs": [
+    "ESRS E3-4",
+    "GRI 303"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is the group, or one named part of it, for which the report states water figures. Name the group's own figures after the company.",
+   "search_queries": [
+    "total water withdrawal m3 megalitres",
+    "water consumption and discharge",
+    "water withdrawal in areas of water stress",
+    "water consumption areas at high water risk"
+   ],
+   "counter_queries": [
+    "water is not material"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "20",
+    "21",
+    "23",
+    "24",
+    "26",
+    "31",
+    "32",
+    "351",
+    "353",
+    "36",
+    "41",
+    "42",
+    "43",
+    "61",
+    "63",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "wa_withdrawal_m3",
+     "name": "Water withdrawal",
+     "type": "number",
+     "definition": "Water taken in the year from all sources. When cooling water passed through is printed apart, take the total and name what it includes in the quote.",
+     "keywords": [
+      "withdrawal",
+      "abstraction"
+     ],
+     "unit": "m3",
+     "not_to_use": "water used, reused or saved",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r45",
+       "formula": "0.1 * year_before([Water withdrawal]) <= [Water withdrawal] <= 10 * year_before([Water withdrawal])",
+       "examples": [
+        {
+         "values": {
+          "wa_withdrawal_m3": 100,
+          "wa_withdrawal_m3@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "wa_withdrawal_m3": 100000,
+          "wa_withdrawal_m3@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "wa_consumption_m3",
+     "name": "Water consumption",
+     "type": "number",
+     "definition": "Water withdrawn and not returned in the year.",
+     "keywords": [
+      "consumption"
+     ],
+     "unit": "m3",
+     "not_to_use": "withdrawal that the report calls 'use'",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r40",
+       "formula": "[Water consumption] <= [Water withdrawal]",
+       "examples": [
+        {
+         "values": {
+          "wa_consumption_m3": 40,
+          "wa_withdrawal_m3": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "wa_consumption_m3": 140,
+          "wa_withdrawal_m3": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "esg_r41",
+       "formula": "about([Water consumption], [Water withdrawal] - [Water discharge], 5 %)",
+       "examples": [
+        {
+         "values": {
+          "wa_consumption_m3": 40,
+          "wa_withdrawal_m3": 100,
+          "wa_discharge_m3": 60
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "wa_consumption_m3": 60,
+          "wa_withdrawal_m3": 100,
+          "wa_discharge_m3": 60
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "wa_discharge_m3",
+     "name": "Water discharge",
+     "type": "number",
+     "definition": "Water returned in the year.",
+     "keywords": [
+      "discharge"
+     ],
+     "unit": "m3",
+     "not_to_use": "water treated for others",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r39",
+       "formula": "[Water discharge] <= [Water withdrawal] * 1.05",
+       "examples": [
+        {
+         "values": {
+          "wa_discharge_m3": 60,
+          "wa_withdrawal_m3": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "wa_discharge_m3": 160,
+          "wa_withdrawal_m3": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "wa_withdrawal_stress_m3",
+     "name": "Withdrawal in areas of water stress",
+     "type": "number",
+     "definition": "Water withdrawn in areas of high water stress or water risk, as the company defines them.",
+     "keywords": [
+      "water stress",
+      "water risk"
+     ],
+     "unit": "m3",
+     "not_to_use": "consumption in these areas",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r42",
+       "formula": "[Withdrawal in areas of water stress] <= [Water withdrawal]",
+       "examples": [
+        {
+         "values": {
+          "wa_withdrawal_stress_m3": 10,
+          "wa_withdrawal_m3": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "wa_withdrawal_stress_m3": 110,
+          "wa_withdrawal_m3": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "wa_consumption_stress_m3",
+     "name": "Consumption in areas of water stress",
+     "type": "number",
+     "definition": "Water consumed in areas of high water stress or water risk.",
+     "keywords": [
+      "water stress",
+      "water risk"
+     ],
+     "unit": "m3",
+     "not_to_use": "withdrawal in these areas",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r43",
+       "formula": "[Consumption in areas of water stress] <= [Water consumption]",
+       "examples": [
+        {
+         "values": {
+          "wa_consumption_stress_m3": 10,
+          "wa_consumption_m3": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "wa_consumption_stress_m3": 110,
+          "wa_consumption_m3": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "wa_stress_share_pct",
+     "name": "Share of withdrawal in water stress",
+     "type": "percentage",
+     "definition": "Printed share of water withdrawal that comes from areas of water stress.",
+     "keywords": [
+      "% of withdrawal",
+      "water stress"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a share of consumption or of sites",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r44",
+       "formula": "about([Share of withdrawal in water stress], 100 * [Withdrawal in areas of water stress] / [Water withdrawal], 1)",
+       "examples": [
+        {
+         "values": {
+          "wa_stress_share_pct": 10,
+          "wa_withdrawal_stress_m3": 10,
+          "wa_withdrawal_m3": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "wa_stress_share_pct": 40,
+          "wa_withdrawal_stress_m3": 10,
+          "wa_withdrawal_m3": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "waste",
+   "name": "Waste",
+   "standard_refs": [
+    "ESRS E5-5",
+    "GRI 306"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is the group, or one named part of it, or one named type of waste, for which the report states amounts. Name the group's own figures after the company.",
+   "search_queries": [
+    "total waste generated tonnes hazardous non-hazardous",
+    "hazardous waste radioactive waste total",
+    "waste by type mineral waste overburden",
+    "landfill diversion rate recycling rate operational waste"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "19",
+    "21",
+    "23",
+    "24",
+    "262",
+    "263",
+    "264",
+    "31",
+    "32",
+    "38",
+    "41",
+    "42",
+    "43",
+    "61",
+    "63",
+    "68",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "ws_total_t",
+     "name": "Total waste",
+     "type": "number",
+     "definition": "Waste generated in the year. When mineral waste or excavated soil is printed apart, take the total as printed and quote what it includes.",
+     "keywords": [
+      "total waste"
+     ],
+     "unit": "t",
+     "not_to_use": "waste collected from customers, or waste avoided",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r46",
+       "formula": "about([Total waste], [Hazardous waste] + [Non-hazardous waste], 2 %)",
+       "examples": [
+        {
+         "values": {
+          "ws_total_t": 100,
+          "ws_hazardous_t": 10,
+          "ws_nonhazardous_t": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ws_total_t": 100,
+          "ws_hazardous_t": 10,
+          "ws_nonhazardous_t": 50
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ws_hazardous_t",
+     "name": "Hazardous waste",
+     "type": "number",
+     "definition": "Hazardous waste generated in the year. An upper limit such as '<100' is no exact value: leave it out.",
+     "keywords": [
+      "hazardous"
+     ],
+     "unit": "t",
+     "not_to_use": "radioactive waste printed apart",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r47",
+       "formula": "[Hazardous waste] <= [Total waste]",
+       "examples": [
+        {
+         "values": {
+          "ws_hazardous_t": 10,
+          "ws_total_t": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ws_hazardous_t": 110,
+          "ws_total_t": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ws_nonhazardous_t",
+     "name": "Non-hazardous waste",
+     "type": "number",
+     "definition": "Non-hazardous waste generated in the year.",
+     "keywords": [
+      "non-hazardous"
+     ],
+     "unit": "t",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "ws_diverted_share_pct",
+     "name": "Share of waste kept out of landfill",
+     "type": "percentage",
+     "definition": "Printed share of waste not sent to landfill (diversion rate). Take a recycling rate only when no diversion rate is printed for the same object.",
+     "keywords": [
+      "landfill diversion",
+      "recycling rate",
+      "diverted from landfill"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a recycling rate printed beside a diversion rate; a target; recycled content of products; the rate of customers' waste",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type_id": "environmental_cost",
+   "name": "Fine or cost for environmental damage",
+   "standard_refs": [
+    "GRI 2-27",
+    "ESRS E2-6"
+   ],
+   "dated": false,
+   "max_pages": 12,
+   "description": "One object is one fine, settlement, clean-up cost or provision for damage to the environment, or the year's total of one kind. Name it as printed. A stated 'no significant fines' is an object of its own. Read a provision once with its balance at the end of the year, not its movements such as additions or use in the year.",
+   "search_queries": [
+    "environmental fines penalties non-compliance",
+    "provision environmental remediation",
+    "legal proceedings environmental contamination settlement",
+    "environmental clean-up obligations provisions note"
+   ],
+   "counter_queries": [
+    "no significant environmental fines",
+    "no material environmental provisions"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "20",
+    "21",
+    "23",
+    "24",
+    "26",
+    "31",
+    "32",
+    "351",
+    "353",
+    "36",
+    "37",
+    "38",
+    "39",
+    "41",
+    "42",
+    "43",
+    "47",
+    "50",
+    "61",
+    "63",
+    "68",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "ec_kind",
+     "name": "Kind of environmental cost",
+     "type": "enum",
+     "definition": "What the amount is for.",
+     "keywords": [
+      "fine",
+      "remediation",
+      "provision"
+     ],
+     "values": [
+      "fine_or_penalty",
+      "litigation",
+      "clean_up",
+      "write_off",
+      "compensation",
+      "closure_provision",
+      "other"
+     ],
+     "not_to_use": "social or tax penalties"
+    },
+    {
+     "id": "ec_state",
+     "name": "State of the cost",
+     "type": "enum",
+     "definition": "State by the report's own words. none_stated when it says there was none or none of note.",
+     "keywords": [
+      "paid",
+      "provision"
+     ],
+     "values": [
+      "paid",
+      "provisioned",
+      "pending",
+      "estimated",
+      "none_stated"
+     ],
+     "not_to_use": "silence as none_stated"
+    },
+    {
+     "id": "ec_amount",
+     "name": "Environmental cost",
+     "type": "currency_amount",
+     "definition": "Printed amount.",
+     "keywords": [
+      "amount"
+     ],
+     "not_to_use": "closure provisions mixed with other provisions; movements of a provision",
+     "rules": [
+      {
+       "rule_id": "esg_r49",
+       "formula": "[State of the cost] != \"none_stated\"",
+       "only_if": "found([Environmental cost])",
+       "examples": [
+        {
+         "values": {
+          "ec_amount": 5,
+          "ec_state": "paid"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ec_amount": 5,
+          "ec_state": "none_stated"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ],
+     "version": 2
+    },
+    {
+     "id": "ec_year",
+     "name": "Year of the environmental cost",
+     "type": "number",
+     "definition": "Year the amount belongs to.",
+     "keywords": [
+      "2025"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "the year of the damage"
+    }
+   ]
+  },
+  {
+   "type_id": "nature_target",
+   "name": "Nature target",
+   "standard_refs": [
+    "TNFD Metrics C",
+    "ESRS E4-4"
+   ],
+   "dated": false,
+   "max_pages": 18,
+   "description": "One object is one target for water, land, biodiversity, waste, chemicals, packaging, raw materials or another nature topic. Name it by topic and target year only, for example 'Biodiversity 2030', so that the same target has the same name on every page.",
+   "search_queries": [
+    "water target reduce withdrawal by 2030",
+    "biodiversity target sites with plans by 2030",
+    "deforestation-free sourcing target",
+    "waste recycled content packaging target",
+    "progress nature targets base year",
+    "goal acres hectares restore forest by",
+    "replenish water goal progress",
+    "reduce virgin plastic goal progress"
+   ],
+   "counter_queries": [
+    "has not set targets on biodiversity"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "20",
+    "21",
+    "23",
+    "24",
+    "26",
+    "31",
+    "32",
+    "351",
+    "353",
+    "36",
+    "37",
+    "38",
+    "39",
+    "41",
+    "42",
+    "43",
+    "47",
+    "50",
+    "61",
+    "63",
+    "68",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "nx_theme",
+     "name": "Topic of the nature target",
+     "type": "enum",
+     "definition": "Topic of the target.",
+     "keywords": [
+      "water",
+      "biodiversity",
+      "packaging"
+     ],
+     "values": [
+      "deforestation_free",
+      "water_use",
+      "water_quality",
+      "pollutants",
+      "hazardous_chemicals",
+      "waste",
+      "packaging",
+      "recycled_content",
+      "circularity",
+      "sustainable_sourcing",
+      "traceability",
+      "soil_health",
+      "food_loss",
+      "biodiversity",
+      "restoration",
+      "rehabilitation",
+      "take_back",
+      "other"
+     ],
+     "not_to_use": "a climate target"
+    },
+    {
+     "id": "nx_metric",
+     "name": "What the nature target measures",
+     "type": "string",
+     "definition": "Measure as printed, with its denominator.",
+     "keywords": [
+      "per tonne",
+      "% of sites"
+     ]
+    },
+    {
+     "id": "nx_target_value",
+     "name": "Nature target level",
+     "type": "number",
+     "definition": "Value to be reached with its unit. A cut is positive.",
+     "keywords": [
+      "by 2030",
+      "target"
+     ],
+     "not_to_use": "a value you work out",
+     "rules": [
+      {
+       "rule_id": "esg_r51",
+       "formula": "found([What the nature target measures])",
+       "only_if": "found([Nature target level])",
+       "examples": [
+        {
+         "values": {
+          "nx_target_value": 33,
+          "nx_metric": "water"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "nx_target_value": 33
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "nx_target_year",
+     "name": "Target year of the nature target",
+     "type": "number",
+     "definition": "Year by which it is to be reached.",
+     "keywords": [
+      "by 2030"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "a year of another target",
+     "rules": [
+      {
+       "rule_id": "esg_r50",
+       "formula": "[Target year of the nature target] > [Base year of the nature target]",
+       "examples": [
+        {
+         "values": {
+          "nx_target_year": 2030,
+          "nx_base_year": 2020
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "nx_target_year": 2020,
+          "nx_base_year": 2030
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "nx_base_year",
+     "name": "Base year of the nature target",
+     "type": "number",
+     "definition": "Year the target is measured against.",
+     "keywords": [
+      "baseline"
+     ],
+     "range": [
+      1900,
+      2100
+     ]
+    },
+    {
+     "id": "nx_base_value",
+     "name": "Base level of the nature target",
+     "type": "number",
+     "definition": "Printed level in the base year.",
+     "keywords": [
+      "baseline"
+     ]
+    },
+    {
+     "id": "nx_current_value",
+     "name": "Current level of the nature target",
+     "type": "number",
+     "definition": "Printed latest level, in the same measure as the target.",
+     "keywords": [
+      "progress",
+      "actual"
+     ],
+     "not_to_use": "a figure of another measure"
+    },
+    {
+     "id": "nx_current_year",
+     "name": "Year of the current nature level",
+     "type": "number",
+     "definition": "Year the current level is for.",
+     "keywords": [
+      "2025"
+     ],
+     "range": [
+      1900,
+      2100
+     ]
+    },
+    {
+     "id": "nx_status",
+     "name": "Status of the nature target",
+     "type": "enum",
+     "definition": "Status by the report's own words.",
+     "keywords": [
+      "achieved",
+      "on track"
+     ],
+     "values": [
+      "active",
+      "achieved",
+      "missed",
+      "withdrawn",
+      "replaced"
+     ],
+     "not_to_use": "your own judgement"
+    }
+   ]
+  },
+  {
+   "type_id": "nature_commitment",
+   "name": "Commitment on nature",
+   "standard_refs": [
+    "TNFD Strategy B",
+    "ESRS E4-2"
+   ],
+   "dated": false,
+   "max_pages": 10,
+   "description": "One object is one commitment on nature without a figure of its own, for example against deforestation. Name it as printed. The name is its topic in a few words, and one commitment is one object, however often the report repeats it.",
+   "search_queries": [
+    "no deforestation commitment",
+    "biodiversity policy commitment nature positive no net loss",
+    "commitment water stewardship no-go areas"
+   ],
+   "counter_queries": [
+    "does not have a deforestation policy"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "20",
+    "21",
+    "23",
+    "24",
+    "26",
+    "31",
+    "32",
+    "351",
+    "353",
+    "36",
+    "37",
+    "38",
+    "39",
+    "41",
+    "42",
+    "43",
+    "47",
+    "50",
+    "61",
+    "63",
+    "68",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "nc_topic",
+     "name": "Topic of the commitment",
+     "type": "enum",
+     "definition": "Topic of the commitment.",
+     "keywords": [
+      "deforestation",
+      "biodiversity"
+     ],
+     "values": [
+      "reduce_nature_loss",
+      "restore_ecosystems",
+      "no_deforestation_or_conversion",
+      "water",
+      "pollution",
+      "chemicals",
+      "packaging",
+      "circularity",
+      "responsible_supply_chain",
+      "no_go_areas",
+      "other"
+     ]
+    },
+    {
+     "id": "nc_strength",
+     "name": "Strength of the commitment",
+     "type": "enum",
+     "definition": "commitment: the company says it will do or has bound itself. intention: it aims, supports or works towards. none: it says it has none.",
+     "keywords": [
+      "committed",
+      "aim"
+     ],
+     "values": [
+      "commitment",
+      "intention",
+      "none"
+     ],
+     "not_to_use": "a mention in an index"
+    },
+    {
+     "id": "nc_statement",
+     "name": "The commitment",
+     "type": "string",
+     "definition": "Content in at most 20 words of the report.",
+     "keywords": [
+      "commit"
+     ],
+     "not_to_use": "your own summary of several commitments"
+    },
+    {
+     "id": "nc_applies",
+     "name": "Commitment applies to",
+     "type": "enum",
+     "definition": "Part of the value chain the commitment is for.",
+     "keywords": [
+      "own operations",
+      "suppliers"
+     ],
+     "values": [
+      "own_operations",
+      "upstream",
+      "downstream",
+      "whole_chain",
+      "outside_chain"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "nature_action",
+   "name": "Measure for nature",
+   "standard_refs": [
+    "ESRS E4-3",
+    "TNFD Strategy B"
+   ],
+   "dated": false,
+   "max_pages": 12,
+   "description": "One object is one named measure for nature: water, land, species, waste or pollution. Name it as printed. Read group-wide programmes first, single site examples only when there is no programme.",
+   "search_queries": [
+    "biodiversity measures restoration rehabilitation programme",
+    "water saving measures recycling plant",
+    "mitigation hierarchy avoid reduce restore"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "20",
+    "21",
+    "23",
+    "24",
+    "26",
+    "31",
+    "32",
+    "351",
+    "353",
+    "36",
+    "37",
+    "38",
+    "39",
+    "41",
+    "42",
+    "43",
+    "47",
+    "50",
+    "61",
+    "63",
+    "68",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "nn_status",
+     "name": "Status of the nature measure",
+     "type": "enum",
+     "definition": "Status by the report's own words.",
+     "keywords": [
+      "completed",
+      "ongoing"
+     ],
+     "values": [
+      "planned",
+      "in_progress",
+      "completed"
+     ],
+     "not_to_use": "a general intention"
+    },
+    {
+     "id": "nn_step",
+     "name": "Step of the mitigation hierarchy",
+     "type": "enum",
+     "definition": "Step the report names.",
+     "keywords": [
+      "avoid",
+      "restore",
+      "offset"
+     ],
+     "values": [
+      "avoid",
+      "reduce",
+      "restore",
+      "regenerate",
+      "transform",
+      "compensate"
+     ],
+     "not_to_use": "a step you conclude"
+    }
+   ]
+  },
+  {
+   "type_id": "indigenous_rights",
+   "name": "Rights of indigenous peoples",
+   "standard_refs": [
+    "ESRS S3-1",
+    "TNFD Governance C"
+   ],
+   "dated": false,
+   "max_pages": 8,
+   "description": "One object is the company's position on the rights of indigenous peoples. Name it after the company.",
+   "search_queries": [
+    "indigenous peoples free prior and informed consent FPIC",
+    "human rights policy UNDRIP ILO 169"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "23",
+    "242",
+    "351",
+    "353",
+    "36",
+    "41",
+    "42",
+    "43",
+    "47",
+    "50",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "ir_fpic",
+     "name": "Consent of indigenous peoples",
+     "type": "enum",
+     "definition": "yes: a commitment to free, prior and informed consent. general_only: respect for human or indigenous rights without FPIC. no: the report says it makes none.",
+     "keywords": [
+      "FPIC",
+      "consent"
+     ],
+     "values": [
+      "yes",
+      "general_only",
+      "no"
+     ],
+     "not_to_use": "FPIC as a mere example of an impact"
+    },
+    {
+     "id": "ir_instrument",
+     "name": "Conventions named",
+     "type": "string",
+     "definition": "Conventions the company commits to, separated by commas.",
+     "keywords": [
+      "UNDRIP",
+      "ILO 169",
+      "UNGP"
+     ],
+     "not_to_use": "a mention without a commitment"
+    },
+    {
+     "id": "ir_suppliers",
+     "name": "Applies to suppliers",
+     "type": "boolean",
+     "definition": "True when the commitment also binds suppliers.",
+     "keywords": [
+      "suppliers"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "supplier_requirement",
+   "name": "Requirement on suppliers about nature",
+   "standard_refs": [
+    "ESRS E4-2",
+    "TNFD Risk A"
+   ],
+   "dated": false,
+   "max_pages": 12,
+   "description": "One object is one requirement on suppliers about a nature topic. Name it as printed.",
+   "search_queries": [
+    "supplier code of conduct environment water deforestation requirements",
+    "suppliers must comply biodiversity waste chemicals",
+    "supplier code of conduct environmental protection obligations",
+    "suppliers must be deforestation-free sourcing policy"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "20",
+    "21",
+    "23",
+    "24",
+    "26",
+    "31",
+    "32",
+    "351",
+    "353",
+    "36",
+    "37",
+    "38",
+    "39",
+    "41",
+    "42",
+    "43",
+    "47",
+    "50",
+    "61",
+    "63",
+    "68",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "sr_topic",
+     "name": "Topic of the requirement",
+     "type": "enum",
+     "definition": "Topic of the requirement.",
+     "keywords": [
+      "water",
+      "deforestation"
+     ],
+     "values": [
+      "nature_general",
+      "deforestation",
+      "water",
+      "pollution",
+      "waste",
+      "chemicals",
+      "biodiversity",
+      "packaging",
+      "indigenous_rights",
+      "other"
+     ],
+     "not_to_use": "climate or labour alone"
+    },
+    {
+     "id": "sr_strength",
+     "name": "Mandatory or expected",
+     "type": "enum",
+     "definition": "mandatory: suppliers must, or a contract asks for it. expected: they should or are encouraged.",
+     "keywords": [
+      "must",
+      "should",
+      "expected"
+     ],
+     "values": [
+      "mandatory",
+      "expected"
+     ]
+    },
+    {
+     "id": "sr_tier",
+     "name": "Suppliers covered",
+     "type": "string",
+     "definition": "Which suppliers it covers, as printed.",
+     "keywords": [
+      "direct suppliers",
+      "tier 1"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "pay_plan",
+   "name": "Pay plan and its sustainability measures",
+   "standard_refs": [
+    "ESRS 2 GOV-3",
+    "IFRS S2 29(g)"
+   ],
+   "dated": true,
+   "max_pages": 20,
+   "description": "One object is one incentive plan of the managing board or executives, for example 'Annual bonus' or 'Performance share plan'. Name it as printed. When terms differ by person, state those of the chief executive. For a plan over several years, state the tranche that ends in the reporting year. One plan is one object: use the same name for it throughout, also when the report writes it in different ways.",
+   "search_queries": [
+    "remuneration report annual bonus ESG targets weighting",
+    "long-term incentive plan CO2 emissions target weight",
+    "climate-related considerations in executive remuneration",
+    "target achievement ESG measure actual result",
+    "ESG multiplier modifier factor bonus",
+    "annual incentive plan performance metrics weighting scorecard results",
+    "performance shares greenhouse gas reduction performance criterion",
+    "sustainability index CO2 intensity in executive bonus"
+   ],
+   "counter_queries": [
+    "remuneration is not linked to climate targets"
+   ],
+   "features": [
+    {
+     "id": "pp_type",
+     "name": "Term of the plan",
+     "type": "enum",
+     "definition": "short_term: measured over one year or less. long_term: over more than one year.",
+     "keywords": [
+      "annual",
+      "long-term"
+     ],
+     "values": [
+      "short_term",
+      "long_term",
+      "other"
+     ]
+    },
+    {
+     "id": "pp_recipients",
+     "name": "Who gets the plan",
+     "type": "enum",
+     "definition": "Widest group the plan is for.",
+     "keywords": [
+      "executive directors"
+     ],
+     "values": [
+      "managing_board",
+      "senior_management",
+      "wider_workforce"
+     ]
+    },
+    {
+     "id": "pp_climate_link",
+     "name": "How climate counts in the plan",
+     "type": "enum",
+     "definition": "own_weight: a climate measure with a weight of its own. part_of_group: climate is one measure in a group with one weight for the group. multiplier: it moves the result by a factor. gate: a condition for any payout. discretionary: the board weighs it freely. none: the report says climate does not count.",
+     "keywords": [
+      "CO2",
+      "climate",
+      "modifier"
+     ],
+     "values": [
+      "own_weight",
+      "part_of_group",
+      "multiplier",
+      "gate",
+      "discretionary",
+      "none"
+     ],
+     "not_to_use": "an ESG link that names no climate measure",
+     "rules": [
+      {
+       "rule_id": "esg_r62",
+       "formula": "found([Weight of the climate measure])",
+       "only_if": "[How climate counts in the plan] = \"own_weight\"",
+       "examples": [
+        {
+         "values": {
+          "pp_climate_link": "own_weight",
+          "pp_climate_weight_pct": 15
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pp_climate_link": "own_weight"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pp_climate_weight_pct",
+     "name": "Weight of the climate measure",
+     "type": "percentage",
+     "definition": "Printed weight of the climate measure in this plan. Only with a weight of its own.",
+     "keywords": [
+      "weighting",
+      "CO2"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the weight of a whole ESG or safety group, a multiplier range, or a share of total pay",
+     "rules": [
+      {
+       "rule_id": "esg_r60",
+       "formula": "[How climate counts in the plan] = \"own_weight\"",
+       "only_if": "found([Weight of the climate measure])",
+       "examples": [
+        {
+         "values": {
+          "pp_climate_weight_pct": 15,
+          "pp_climate_link": "own_weight"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pp_climate_weight_pct": 15,
+          "pp_climate_link": "part_of_group"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pp_group_weight_pct",
+     "name": "Weight of the group that holds climate",
+     "type": "percentage",
+     "definition": "Printed weight in this plan of the group of measures climate is part of.",
+     "keywords": [
+      "weighting",
+      "ESG",
+      "sustainability"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the weight of climate alone"
+    },
+    {
+     "id": "pp_group_measures",
+     "name": "Measures in that group",
+     "type": "number",
+     "definition": "Number of measures in the group, when the report says they count equally.",
+     "keywords": [
+      "equally weighted"
+     ],
+     "not_to_use": "a number when their weights differ or are not stated"
+    },
+    {
+     "id": "pp_esg_weight_pct",
+     "name": "Weight of all ESG measures",
+     "type": "percentage",
+     "definition": "Printed weight of all ESG measures in this plan together.",
+     "keywords": [
+      "ESG",
+      "sustainability",
+      "weighting"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the climate weight alone; the weight of one ESG measure when another one, such as safety, has a weight of its own (list those instead); a group that also holds goals outside ESG such as motivation",
+     "rules": [
+      {
+       "rule_id": "esg_r61",
+       "formula": "[Weight of the climate measure] <= [Weight of all ESG measures]",
+       "examples": [
+        {
+         "values": {
+          "pp_climate_weight_pct": 15,
+          "pp_esg_weight_pct": 30
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pp_climate_weight_pct": 40,
+          "pp_esg_weight_pct": 30
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ],
+     "version": 2
+    },
+    {
+     "id": "pp_esg_weight_list",
+     "name": "Weights of the single ESG measures",
+     "type": "string",
+     "definition": "Every ESG measure of this plan with a weight of its own, safety and diversity included, each with its printed weight, for example 'climate 15 %; safety 5 %'.",
+     "keywords": [
+      "weighting",
+      "safety",
+      "sustainability"
+     ],
+     "not_to_use": "financial measures; weights you work out"
+    },
+    {
+     "id": "pp_metric",
+     "name": "Climate measure in pay",
+     "type": "string",
+     "definition": "Climate measure as printed.",
+     "keywords": [
+      "CO2",
+      "emission intensity"
+     ]
+    },
+    {
+     "id": "pp_metric_scopes",
+     "name": "Scopes in the pay measure",
+     "type": "enum",
+     "definition": "Scopes named for the measure.",
+     "keywords": [
+      "Scope 1"
+     ],
+     "values": [
+      "s1",
+      "s2",
+      "s1_2",
+      "s3",
+      "s1_2_3",
+      "other"
+     ],
+     "not_to_use": "a scope you assume"
+    },
+    {
+     "id": "pp_reference",
+     "name": "What the pay goal rests on",
+     "type": "enum",
+     "definition": "What the report says the goal is taken from.",
+     "keywords": [
+      "climate target",
+      "roadmap"
+     ],
+     "values": [
+      "company_target",
+      "interim_step",
+      "operating_figure",
+      "other"
+     ]
+    },
+    {
+     "id": "pp_target_value",
+     "name": "Goal of the climate measure in pay",
+     "type": "number",
+     "definition": "Goal for full payout, with its unit.",
+     "keywords": [
+      "target",
+      "100%"
+     ],
+     "not_to_use": "an amount of money, the threshold or the maximum"
+    },
+    {
+     "id": "pp_achieved_value",
+     "name": "Result of the climate measure in pay",
+     "type": "number",
+     "definition": "Result reached, with its unit.",
+     "keywords": [
+      "actual",
+      "achieved"
+     ],
+     "not_to_use": "the payout in percent",
+     "rules": [
+      {
+       "rule_id": "esg_r63",
+       "formula": "0.2 * [Goal of the climate measure in pay] <= [Result of the climate measure in pay] <= 5 * [Goal of the climate measure in pay]",
+       "examples": [
+        {
+         "values": {
+          "pp_achieved_value": 95,
+          "pp_target_value": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pp_achieved_value": 120,
+          "pp_target_value": 0.5
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pp_goal_year",
+     "name": "Year of the pay goal",
+     "type": "number",
+     "definition": "Year the goal is for.",
+     "keywords": [
+      "2025",
+      "2027"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "the year of the payout"
+    }
+   ]
+  },
+  {
+   "type_id": "pay_total",
+   "name": "Total pay of a person or group",
+   "standard_refs": [
+    "ESRS 2 GOV-3",
+    "IFRS S2 29(g)"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one person or group whose total pay the report states. Read the chief executive and the managing board as a whole. Name it by role.",
+   "search_queries": [
+    "percentage of executive remuneration linked to climate",
+    "total target remuneration chief executive base salary bonus long-term incentive",
+    "total remuneration granted and due",
+    "percentage of total remuneration recognised linked to climate-related considerations",
+    "remuneration mix at target fixed pay short-term long-term incentive percent of total"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "pt_climate_share_total_pct",
+     "name": "Climate share of total pay",
+     "type": "percentage",
+     "definition": "Printed share of total pay, base salary included, that depends on climate measures.",
+     "keywords": [
+      "remuneration recognised",
+      "climate"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a share of variable pay",
+     "rules": [
+      {
+       "rule_id": "esg_r64",
+       "formula": "[Climate share of total pay] <= [Climate share of variable pay]",
+       "examples": [
+        {
+         "values": {
+          "pt_climate_share_total_pct": 8,
+          "pt_climate_share_variable_pct": 18
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pt_climate_share_total_pct": 18,
+          "pt_climate_share_variable_pct": 8
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pt_climate_share_variable_pct",
+     "name": "Climate share of variable pay",
+     "type": "percentage",
+     "definition": "Printed share of variable pay that depends on climate measures.",
+     "keywords": [
+      "variable remuneration",
+      "climate"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a share of total pay, or a weight in one plan"
+    },
+    {
+     "id": "pt_target_total",
+     "name": "Target pay in total",
+     "type": "currency_amount",
+     "definition": "Pay for the year at full target achievement, all parts together.",
+     "keywords": [
+      "target total remuneration"
+     ],
+     "not_to_use": "pay actually paid",
+     "rules": [
+      {
+       "rule_id": "esg_r65",
+       "formula": "sum_found([Target of the annual bonus], [Target of the long-term plan]) < [Target pay in total]",
+       "examples": [
+        {
+         "values": {
+          "pt_target_total": 100,
+          "pt_target_short_term": 30,
+          "pt_target_long_term": 40
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pt_target_total": 60,
+          "pt_target_short_term": 30,
+          "pt_target_long_term": 40
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pt_target_short_term",
+     "name": "Target of the annual bonus",
+     "type": "currency_amount",
+     "definition": "Annual bonus at full target achievement.",
+     "keywords": [
+      "target bonus"
+     ],
+     "not_to_use": "the maximum or the amount paid"
+    },
+    {
+     "id": "pt_target_long_term",
+     "name": "Target of the long-term plan",
+     "type": "currency_amount",
+     "definition": "Long-term award at full target achievement.",
+     "keywords": [
+      "target value",
+      "LTI"
+     ],
+     "not_to_use": "the maximum or the amount paid"
+    },
+    {
+     "id": "pt_short_term_share_pct",
+     "name": "Share of the annual bonus in target pay",
+     "type": "percentage",
+     "definition": "Printed share of the annual bonus in total pay at target, for example in a chart of the pay mix.",
+     "keywords": [
+      "pay mix",
+      "remuneration mix"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a percentage of base salary; the mix at maximum"
+    },
+    {
+     "id": "pt_long_term_share_pct",
+     "name": "Share of the long-term plan in target pay",
+     "type": "percentage",
+     "definition": "Printed share of the long-term award in total pay at target, for example in a chart of the pay mix.",
+     "keywords": [
+      "pay mix",
+      "remuneration mix"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a percentage of base salary; the mix at maximum"
+    }
+   ]
+  },
+  {
+   "type_id": "capital_spend",
+   "name": "Total capital spending",
+   "standard_refs": [
+    "IFRS S2 29(e)",
+    "IAS 7"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is the group, or one named segment, for which the report states capital spending. Name the group's own figures after the company. The name is the company or the segment alone, never words from the sentence or column beside it, and one segment keeps one name. Spending net of disposals has a field of its own.",
+   "search_queries": [
+    "capital expenditure total group cash flow",
+    "additions to property plant and equipment",
+    "capital expenditure guidance next year",
+    "capital expenditure by segment",
+    "purchases of property plant and equipment cash used in investing activities",
+    "capital expenditures were million compared with prior year"
+   ],
+   "counter_queries": [],
+   "features": [
+    {
+     "id": "cx_total",
+     "name": "Capital spending",
+     "type": "currency_amount",
+     "definition": "Capital spending of the year, as the financial report totals it.",
+     "keywords": [
+      "capital expenditure",
+      "capex"
+     ],
+     "not_to_use": "the denominator of the EU Taxonomy when it differs; acquisitions; net investing cash flow; spending net of disposals (own field)",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r73",
+       "formula": "0.2 * year_before([Capital spending]) <= [Capital spending] <= 5 * year_before([Capital spending])",
+       "examples": [
+        {
+         "values": {
+          "cx_total": 100,
+          "cx_total@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "cx_total": 100000,
+          "cx_total@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ],
+     "version": 2
+    },
+    {
+     "id": "cx_net_of_disposals",
+     "name": "Capital spending net of disposals",
+     "type": "currency_amount",
+     "definition": "Printed capital spending of the year after proceeds from disposals are taken off.",
+     "keywords": [
+      "net capital expenditure",
+      "net of disposals",
+      "net of proceeds"
+     ],
+     "not_to_use": "gross spending; a figure you work out",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "cx_planned",
+     "name": "Capital spending planned",
+     "type": "currency_amount",
+     "definition": "Capital spending planned for a coming period, as printed. State the period in the quote.",
+     "keywords": [
+      "budget",
+      "guidance",
+      "plan"
+     ],
+     "not_to_use": "spending of the year; a printed range (use low end and high end)",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ],
+      "span": [
+       "year",
+       "total"
+      ]
+     },
+     "version": 2
+    },
+    {
+     "id": "cx_planned_low",
+     "name": "Capital spending planned, low end",
+     "type": "currency_amount",
+     "definition": "Lower end of a printed range for a coming period.",
+     "keywords": [
+      "between"
+     ],
+     "not_to_use": "a single value",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ],
+      "span": [
+       "year",
+       "total"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r90",
+       "formula": "[Capital spending planned, low end] <= [Capital spending planned, high end]",
+       "examples": [
+        {
+         "values": {
+          "cx_planned_low": 10,
+          "cx_planned_high": 20
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "cx_planned_low": 20,
+          "cx_planned_high": 10
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cx_planned_high",
+     "name": "Capital spending planned, high end",
+     "type": "currency_amount",
+     "definition": "Upper end of a printed range for a coming period. 'Up to 5 billion' is a high end without a low end.",
+     "keywords": [
+      "between",
+      "up to"
+     ],
+     "not_to_use": "a single value",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ],
+      "span": [
+       "year",
+       "total"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type_id": "transition_spend",
+   "name": "Spending on the climate transition",
+   "standard_refs": [
+    "ESRS E1-3",
+    "IFRS S2 29(e)"
+   ],
+   "dated": false,
+   "max_pages": 16,
+   "description": "One object is one amount the company spends or plans to spend on cutting emissions or on climate protection. Name it by purpose and period, for example 'Climate investments 2026 to 2030'. An amount for one year and one for several years are two objects.",
+   "search_queries": [
+    "investments in decarbonisation million by 2030",
+    "transition plan capital expenditure amount",
+    "climate investments planned period",
+    "low-carbon capex spent in the year",
+    "investment linked to climate targets",
+    "capital budget next year billion low-carbon"
+   ],
+   "counter_queries": [
+    "does not disclose transition capex"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "ts_amount",
+     "name": "Transition spending",
+     "type": "currency_amount",
+     "definition": "Printed amount.",
+     "keywords": [
+      "invest",
+      "million"
+     ],
+     "not_to_use": "EU Taxonomy-aligned capex, unless the report itself calls it its climate investment; subsidies received",
+     "rules": [
+      {
+       "rule_id": "esg_r71",
+       "formula": "found([First year of the spending]) or found([Last year of the spending])",
+       "only_if": "found([Transition spending])",
+       "examples": [
+        {
+         "values": {
+          "ts_amount": 100,
+          "ts_end": 2030
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ts_amount": 100
+         },
+         "expect": "broken"
+        },
+        {
+         "values": {
+          "ts_amount": 100,
+          "ts_start": 2025
+         },
+         "expect": "kept"
+        }
+       ]
+      }
+     ],
+     "version": 2
+    },
+    {
+     "id": "ts_amount_low",
+     "name": "Transition spending, low end",
+     "type": "currency_amount",
+     "definition": "Lower end of a printed range.",
+     "keywords": [
+      "between"
+     ],
+     "not_to_use": "a single value",
+     "rules": [
+      {
+       "rule_id": "esg_r72",
+       "formula": "[Transition spending, low end] <= [Transition spending, high end]",
+       "examples": [
+        {
+         "values": {
+          "ts_amount_low": 10,
+          "ts_amount_high": 20
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ts_amount_low": 20,
+          "ts_amount_high": 10
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ts_amount_high",
+     "name": "Transition spending, high end",
+     "type": "currency_amount",
+     "definition": "Upper end of a printed range.",
+     "keywords": [
+      "up to"
+     ],
+     "not_to_use": "a single value"
+    },
+    {
+     "id": "ts_start",
+     "name": "First year of the spending",
+     "type": "number",
+     "definition": "First year of the period; for one year the same as the last year.",
+     "keywords": [
+      "from",
+      "since"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "rules": [
+      {
+       "rule_id": "esg_r70",
+       "formula": "[First year of the spending] <= [Last year of the spending]",
+       "examples": [
+        {
+         "values": {
+          "ts_start": 2026,
+          "ts_end": 2030
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ts_start": 2030,
+          "ts_end": 2026
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ts_end",
+     "name": "Last year of the spending",
+     "type": "number",
+     "definition": "Last year of the period; for one year that year, the same as the first year.",
+     "keywords": [
+      "by 2030",
+      "until"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "version": 2
+    },
+    {
+     "id": "ts_kind",
+     "name": "Investment or running cost",
+     "type": "enum",
+     "definition": "What the report calls the amount.",
+     "keywords": [
+      "capital expenditure",
+      "opex"
+     ],
+     "values": [
+      "capex",
+      "opex",
+      "both"
+     ],
+     "not_to_use": "a guess"
+    },
+    {
+     "id": "ts_status",
+     "name": "Planned or spent",
+     "type": "enum",
+     "definition": "Whether the money is spent or planned.",
+     "keywords": [
+      "planned",
+      "invested"
+     ],
+     "values": [
+      "planned",
+      "spent"
+     ]
+    },
+    {
+     "id": "ts_linked",
+     "name": "Tied to the climate targets",
+     "type": "enum",
+     "definition": "yes: the report ties the amount to its climate targets in so many words. no: it says it is not tied.",
+     "keywords": [
+      "climate targets",
+      "to achieve"
+     ],
+     "values": [
+      "yes",
+      "no"
+     ],
+     "not_to_use": "closeness in the text"
+    },
+    {
+     "id": "ts_lever",
+     "name": "Measure the money is for",
+     "type": "string",
+     "definition": "Measure or project the amount is for.",
+     "keywords": [
+      "for",
+      "project"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "eu_taxonomy",
+   "name": "EU Taxonomy figure",
+   "standard_refs": [
+    "Regulation 2020/852 Art. 8"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is one of the three key figures: Turnover, CapEx or OpEx of the group. Name it 'Turnover', 'CapEx' or 'OpEx'. Take the total lines of the table, never the lines of single activities. Eligible in the total includes aligned; the line 'eligible but not aligned' does not.",
+   "search_queries": [
+    "EU Taxonomy turnover aligned eligible proportion",
+    "EU Taxonomy CapEx aligned share total",
+    "Taxonomy OpEx KPI table A.1 A.2 B"
+   ],
+   "counter_queries": [
+    "not subject to the EU Taxonomy"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "20",
+    "21",
+    "22",
+    "23",
+    "24",
+    "25",
+    "26",
+    "27",
+    "28",
+    "29",
+    "30",
+    "31",
+    "32",
+    "33",
+    "35",
+    "36",
+    "37",
+    "38",
+    "39",
+    "41",
+    "42",
+    "43",
+    "47",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "61",
+    "63",
+    "68",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "tx_kpi",
+     "name": "Key figure",
+     "type": "enum",
+     "definition": "Which of the three it is.",
+     "keywords": [
+      "turnover",
+      "capex",
+      "opex"
+     ],
+     "values": [
+      "turnover",
+      "capex",
+      "opex"
+     ]
+    },
+    {
+     "id": "tx_aligned_pct",
+     "name": "Aligned share",
+     "type": "percentage",
+     "definition": "Share that is environmentally sustainable (aligned), total A.1.",
+     "keywords": [
+      "A.1",
+      "aligned"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the eligible share",
+     "rules": [
+      {
+       "rule_id": "esg_r74",
+       "formula": "[Aligned share] <= [Eligible share in total]",
+       "examples": [
+        {
+         "values": {
+          "tx_aligned_pct": 13,
+          "tx_eligible_pct": 46
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "tx_aligned_pct": 46,
+          "tx_eligible_pct": 13
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "esg_r75",
+       "formula": "about([Aligned share], 100 * [Aligned amount] / [Total amount by the Taxonomy], 0.5)",
+       "examples": [
+        {
+         "values": {
+          "tx_aligned_pct": 12,
+          "tx_aligned": 120,
+          "tx_total": 1000
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "tx_aligned_pct": 46,
+          "tx_aligned": 120,
+          "tx_total": 1000
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tx_eligible_only_pct",
+     "name": "Eligible but not aligned share",
+     "type": "percentage",
+     "definition": "Share that is eligible but not aligned, total A.2.",
+     "keywords": [
+      "A.2",
+      "not environmentally sustainable"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the sum of A.1 and A.2"
+    },
+    {
+     "id": "tx_eligible_pct",
+     "name": "Eligible share in total",
+     "type": "percentage",
+     "definition": "Share of all eligible activities, A.1 plus A.2.",
+     "keywords": [
+      "total A",
+      "eligible"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the line A.2 alone",
+     "rules": [
+      {
+       "rule_id": "esg_r76",
+       "formula": "about([Eligible share in total], [Aligned share] + [Eligible but not aligned share], 0.5)",
+       "examples": [
+        {
+         "values": {
+          "tx_eligible_pct": 46,
+          "tx_aligned_pct": 13,
+          "tx_eligible_only_pct": 33
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "tx_eligible_pct": 33,
+          "tx_aligned_pct": 13,
+          "tx_eligible_only_pct": 33
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tx_not_eligible_pct",
+     "name": "Not eligible share",
+     "type": "percentage",
+     "definition": "Share that is not eligible, line B.",
+     "keywords": [
+      "non-eligible"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "rules": [
+      {
+       "rule_id": "esg_r77",
+       "formula": "about([Aligned share] + [Eligible but not aligned share] + [Not eligible share], 100, 0.5)",
+       "examples": [
+        {
+         "values": {
+          "tx_not_eligible_pct": 54,
+          "tx_aligned_pct": 13,
+          "tx_eligible_only_pct": 33
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "tx_not_eligible_pct": 54,
+          "tx_aligned_pct": 13,
+          "tx_eligible_only_pct": 46
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tx_aligned",
+     "name": "Aligned amount",
+     "type": "currency_amount",
+     "definition": "Amount that is aligned, total A.1.",
+     "keywords": [
+      "A.1",
+      "aligned"
+     ],
+     "not_to_use": "the eligible amount"
+    },
+    {
+     "id": "tx_total",
+     "name": "Total amount by the Taxonomy",
+     "type": "currency_amount",
+     "definition": "Total of the key figure, A plus B.",
+     "keywords": [
+      "total A + B"
+     ],
+     "not_to_use": "capital spending from the cash flow statement"
+    }
+   ]
+  },
+  {
+   "type_id": "investment_rule",
+   "name": "Rule against carbon-intensive investment",
+   "standard_refs": [
+    "CA100+ 6",
+    "TPT 2"
+   ],
+   "dated": false,
+   "max_pages": 8,
+   "description": "One object is one rule by which the company limits new carbon-intensive investments. Name it as printed. An internal carbon price is no such rule.",
+   "search_queries": [
+    "no new investments in coal oil gas exploration policy",
+    "align future capital expenditure with 1.5 degree",
+    "phase out investment in unabated carbon-intensive assets"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "29",
+    "30",
+    "33",
+    "35",
+    "41",
+    "42",
+    "43",
+    "49",
+    "50",
+    "51",
+    "52",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "iv_kind",
+     "name": "Kind of rule",
+     "type": "enum",
+     "definition": "What the rule stops or asks for.",
+     "keywords": [
+      "no new",
+      "align"
+     ],
+     "values": [
+      "stop_new_exploration",
+      "stop_carbon_intensive_capex",
+      "align_all_capex",
+      "other"
+     ],
+     "not_to_use": "an internal carbon price"
+    },
+    {
+     "id": "iv_from",
+     "name": "Rule applies from",
+     "type": "number",
+     "definition": "Year from which the rule applies.",
+     "keywords": [
+      "from 2026"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "the year of publication"
+    },
+    {
+     "id": "iv_all",
+     "name": "Covers all investments",
+     "type": "boolean",
+     "definition": "True when the rule is for every investment; false when only for some, such as large projects.",
+     "keywords": [
+      "all investments"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "nature_spend",
+   "name": "Spending on nature",
+   "standard_refs": [
+    "ESRS E4-3",
+    "TNFD Metrics A"
+   ],
+   "dated": false,
+   "max_pages": 10,
+   "description": "One object is one amount spent or planned on water, land, species, waste or pollution. Name it by purpose. Do not read provisions and obligations for closure and restoration, which are environmental costs, nor purchases of carbon credits.",
+   "search_queries": [
+    "environmental protection expenditure water treatment investment",
+    "biodiversity restoration spending million",
+    "capital expenditure water waste pollution",
+    "recultivation restoration expenditure million year"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "20",
+    "21",
+    "23",
+    "24",
+    "26",
+    "31",
+    "32",
+    "351",
+    "353",
+    "36",
+    "37",
+    "38",
+    "39",
+    "41",
+    "42",
+    "43",
+    "47",
+    "50",
+    "61",
+    "63",
+    "68",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "ns_amount",
+     "name": "Spending on nature",
+     "type": "currency_amount",
+     "definition": "Printed amount.",
+     "keywords": [
+      "million",
+      "invest"
+     ],
+     "not_to_use": "climate spending without a link to nature; a provision, obligation or movement in the balance sheet; contracts with local or indigenous businesses as such",
+     "version": 2
+    },
+    {
+     "id": "ns_kind",
+     "name": "Kind of nature spending",
+     "type": "enum",
+     "definition": "What the report calls the amount.",
+     "keywords": [
+      "capital expenditure"
+     ],
+     "values": [
+      "capex",
+      "opex",
+      "rnd",
+      "financing",
+      "unspecified"
+     ]
+    },
+    {
+     "id": "ns_purpose",
+     "name": "Purpose of the nature spending",
+     "type": "string",
+     "definition": "Purpose in a few words.",
+     "keywords": [
+      "water",
+      "biodiversity"
+     ]
+    },
+    {
+     "id": "ns_status",
+     "name": "Nature money spent or planned",
+     "type": "enum",
+     "definition": "Whether the money is spent or planned.",
+     "keywords": [
+      "planned",
+      "spent"
+     ],
+     "values": [
+      "spent",
+      "planned"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "ai_use",
+   "name": "Use of AI",
+   "standard_refs": [
+    "ISO/IEC 42001",
+    "WBA"
+   ],
+   "dated": false,
+   "max_pages": 18,
+   "description": "One object is one AI system or area of use the company names, or its business with AI. Name it as printed, for example 'Kiln control'. 'AI' alone without a use is one object named after the company.",
+   "search_queries": [
+    "artificial intelligence used in production customer service",
+    "generative AI assistant employees",
+    "AI products and services revenue customers",
+    "AI investment amount savings",
+    "AI tool for employees documents assistant",
+    "machine learning algorithms predictive maintenance digital platform",
+    "AI data centers demand for our products",
+    "commitment to invest in AI company"
+   ],
+   "counter_queries": [],
+   "features": [
+    {
+     "id": "au_role",
+     "name": "Role of the company",
+     "type": "enum",
+     "definition": "What the company does with AI in this object.",
+     "keywords": [
+      "uses",
+      "develops",
+      "sells"
+     ],
+     "values": [
+      "develops_models",
+      "supplies_technology",
+      "sells_products_with_ai",
+      "uses_internally",
+      "invests_in_ai"
+     ],
+     "not_to_use": "a role concluded from its industry"
+    },
+    {
+     "id": "au_area",
+     "name": "Area of use",
+     "type": "enum",
+     "definition": "Where it is used.",
+     "keywords": [
+      "production",
+      "customer service"
+     ],
+     "values": [
+      "production",
+      "maintenance",
+      "logistics",
+      "customer_service",
+      "hr",
+      "finance",
+      "safety",
+      "product_development",
+      "marketing_sales",
+      "it_security",
+      "energy_management",
+      "other"
+     ],
+     "not_to_use": "an area you assume"
+    },
+    {
+     "id": "au_status",
+     "name": "Status of the use",
+     "type": "enum",
+     "definition": "Status in the reporting year.",
+     "keywords": [
+      "pilot",
+      "rolled out"
+     ],
+     "values": [
+      "planned",
+      "pilot",
+      "in_use",
+      "stopped"
+     ],
+     "not_to_use": "an announcement as in_use"
+    },
+    {
+     "id": "au_amount",
+     "name": "Amount for AI",
+     "type": "currency_amount",
+     "definition": "Printed amount the company itself puts down to AI.",
+     "keywords": [
+      "million",
+      "AI"
+     ],
+     "not_to_use": "digitalisation without an AI amount of its own",
+     "rules": [
+      {
+       "rule_id": "esg_r80",
+       "formula": "found([What the AI amount is]) and found([AI amount reached or planned])",
+       "only_if": "found([Amount for AI])",
+       "examples": [
+        {
+         "values": {
+          "au_amount": 100,
+          "au_amount_kind": "capex",
+          "au_amount_state": "actual"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "au_amount": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "au_amount_kind",
+     "name": "What the AI amount is",
+     "type": "enum",
+     "definition": "What the amount stands for.",
+     "keywords": [
+      "revenue",
+      "investment",
+      "saving"
+     ],
+     "values": [
+      "revenue",
+      "capex",
+      "opex",
+      "rnd",
+      "acquisition",
+      "contract_volume",
+      "saving"
+     ]
+    },
+    {
+     "id": "au_amount_state",
+     "name": "AI amount reached or planned",
+     "type": "enum",
+     "definition": "Whether the amount is reached or planned.",
+     "keywords": [
+      "planned"
+     ],
+     "values": [
+      "actual",
+      "planned"
+     ],
+     "not_to_use": "an intention as actual"
+    }
+   ]
+  },
+  {
+   "type_id": "ai_topic",
+   "name": "Risk or opportunity from AI",
+   "standard_refs": [
+    "SEC S-K 105",
+    "WBA"
+   ],
+   "dated": false,
+   "max_pages": 14,
+   "description": "One object is one risk or one opportunity from AI the company names for itself. Name it in a few words of the report. Read only what the company itself calls a risk, an opportunity or a benefit of AI. A tool in use is not an opportunity; it belongs to the use of AI. Points that say the same are one object.",
+   "search_queries": [
+    "risks from artificial intelligence risk factors",
+    "AI could cause errors bias legal liability",
+    "opportunities from AI efficiency new business",
+    "use of AI by us or competitors risk new technologies",
+    "AI increases productivity speed innovation",
+    "cyber attacks using AI"
+   ],
+   "counter_queries": [],
+   "features": [
+    {
+     "id": "at_side",
+     "name": "AI risk or opportunity",
+     "type": "enum",
+     "definition": "Whether the report calls it a risk or an opportunity.",
+     "keywords": [
+      "risk",
+      "opportunity"
+     ],
+     "values": [
+      "risk",
+      "opportunity"
+     ],
+     "rules": [
+      {
+       "rule_id": "esg_r81",
+       "formula": "found([Kind of AI risk]) and not found([Kind of AI opportunity])",
+       "only_if": "[AI risk or opportunity] = \"risk\"",
+       "examples": [
+        {
+         "values": {
+          "at_side": "risk",
+          "at_risk": "cyber"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "at_side": "risk",
+          "at_opportunity": "efficiency"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "at_risk",
+     "name": "Kind of AI risk",
+     "type": "enum",
+     "definition": "Kind of the risk. Leave it out for an opportunity.",
+     "keywords": [
+      "bias",
+      "liability"
+     ],
+     "values": [
+      "privacy",
+      "cyber",
+      "error_bias",
+      "legal",
+      "intellectual_property",
+      "competition",
+      "workforce",
+      "supplier_dependence",
+      "energy_demand",
+      "reputation",
+      "safety",
+      "misinformation",
+      "other"
+     ],
+     "not_to_use": "risks of other digital technology"
+    },
+    {
+     "id": "at_opportunity",
+     "name": "Kind of AI opportunity",
+     "type": "enum",
+     "definition": "Kind of the opportunity. Leave it out for a risk.",
+     "keywords": [
+      "efficiency",
+      "growth"
+     ],
+     "values": [
+      "revenue",
+      "efficiency",
+      "better_products",
+      "demand_for_own_products",
+      "innovation",
+      "safety",
+      "other"
+     ],
+     "not_to_use": "a general trend without a link to the company"
+    },
+    {
+     "id": "at_text",
+     "name": "What exactly about AI",
+     "type": "string",
+     "definition": "What it is, in at most 15 words of the report.",
+     "keywords": [
+      "AI"
+     ],
+     "not_to_use": "a whole paragraph"
+    }
+   ]
+  },
+  {
+   "type_id": "ai_rules",
+   "name": "Rules and risk process for AI",
+   "standard_refs": [
+    "ISO/IEC 42001",
+    "NIST AI RMF",
+    "EU AI Act"
+   ],
+   "dated": false,
+   "max_pages": 16,
+   "description": "One object is one policy, principle, banned use, framework, certificate or risk process for AI. Name it as printed, for example 'Responsible AI Principles' or 'Fairness'. Every principle and every framework is an object of its own.",
+   "search_queries": [
+    "responsible AI policy principles",
+    "AI governance framework NIST ISO 42001 EU AI Act",
+    "AI risk assessment process before deployment enterprise risk management",
+    "prohibited AI uses",
+    "responsible use of AI employees policy data protection",
+    "human judgement AI principles training"
+   ],
+   "counter_queries": [
+    "does not have an AI policy"
+   ],
+   "features": [
+    {
+     "id": "ar_kind",
+     "name": "Kind of AI rule",
+     "type": "enum",
+     "definition": "What the object is.",
+     "keywords": [
+      "policy",
+      "principle"
+     ],
+     "values": [
+      "policy",
+      "principle",
+      "banned_use",
+      "framework",
+      "certificate",
+      "risk_process"
+     ]
+    },
+    {
+     "id": "ar_policy_status",
+     "name": "Status of the AI policy",
+     "type": "enum",
+     "definition": "published: the report links or prints it. mentioned_only: it only says there is one. none: it says there is none.",
+     "keywords": [
+      "policy"
+     ],
+     "values": [
+      "published",
+      "mentioned_only",
+      "in_preparation",
+      "none"
+     ],
+     "not_to_use": "a missing word as none"
+    },
+    {
+     "id": "ar_scope",
+     "name": "Whom the AI rule binds",
+     "type": "enum",
+     "definition": "Widest group the rule is for.",
+     "keywords": [
+      "employees",
+      "suppliers"
+     ],
+     "values": [
+      "group",
+      "single_companies",
+      "suppliers",
+      "customers",
+      "contractors"
+     ],
+     "not_to_use": "a group you assume"
+    },
+    {
+     "id": "ar_framework_use",
+     "name": "How the framework is used",
+     "type": "enum",
+     "definition": "By the report's own words.",
+     "keywords": [
+      "certified",
+      "based on"
+     ],
+     "values": [
+      "certified",
+      "signed",
+      "applied",
+      "guided_by",
+      "mentioned"
+     ],
+     "not_to_use": "a stronger word than printed"
+    },
+    {
+     "id": "ar_process",
+     "name": "Risk process for AI",
+     "type": "enum",
+     "definition": "yes: the report describes a process that checks AI risks. general_only: only a general or cyber risk process. no: it says there is none.",
+     "keywords": [
+      "risk assessment",
+      "AI"
+     ],
+     "values": [
+      "yes",
+      "general_only",
+      "no"
+     ]
+    },
+    {
+     "id": "ar_integrated",
+     "name": "AI in group risk management",
+     "type": "boolean",
+     "definition": "True when AI risks are part of the group's risk process.",
+     "keywords": [
+      "enterprise risk management"
+     ],
+     "not_to_use": "cyber risks"
+    }
+   ]
+  },
+  {
+   "type_id": "ai_training",
+   "name": "Training on AI",
+   "standard_refs": [
+    "EU AI Act Art. 4"
+   ],
+   "dated": true,
+   "max_pages": 8,
+   "description": "One object is one training offer on AI. Name it as printed.",
+   "search_queries": [
+    "employees trained artificial intelligence training",
+    "AI academy AI literacy"
+   ],
+   "counter_queries": [],
+   "features": [
+    {
+     "id": "tr_topic",
+     "name": "Topic of the training",
+     "type": "enum",
+     "definition": "What it teaches.",
+     "keywords": [
+      "AI training",
+      "literacy"
+     ],
+     "values": [
+      "basics",
+      "responsible_use",
+      "law",
+      "technical_skills",
+      "human_oversight",
+      "risk",
+      "other"
+     ]
+    },
+    {
+     "id": "tr_audience",
+     "name": "Who is trained",
+     "type": "enum",
+     "definition": "Group it is for.",
+     "keywords": [
+      "employees",
+      "managers"
+     ],
+     "values": [
+      "all_employees",
+      "managers",
+      "developers",
+      "users",
+      "board",
+      "contractors"
+     ]
+    },
+    {
+     "id": "tr_people",
+     "name": "People trained",
+     "type": "number",
+     "definition": "Printed number of people trained.",
+     "keywords": [
+      "trained",
+      "participants"
+     ],
+     "not_to_use": "people invited, or hours"
+    }
+   ]
+  },
+  {
+   "type_id": "revenue_split",
+   "name": "Revenue by region or product",
+   "standard_refs": [
+    "IFRS 8.33",
+    "IFRS 15.114"
+   ],
+   "dated": true,
+   "max_pages": 16,
+   "description": "One object is one region, country or product line with its revenue, as the note prints it, or the group total. Name it as printed and start it with 'Region: ' or 'Product: '; name the total after the company. When two revenue tables stand on different bases (statutory and proportionate, or with and without pass-through revenue), read the statutory one.",
+   "search_queries": [
+    "revenue by geographical region country note",
+    "disaggregation of revenue by product",
+    "external revenue by country of customer",
+    "consolidated statement of income total revenue net sales",
+    "net sales by geographic area domestic international",
+    "key figures revenue of the group"
+   ],
+   "counter_queries": [],
+   "features": [
+    {
+     "id": "rv_kind",
+     "name": "Region, product or total",
+     "type": "enum",
+     "definition": "What the object is.",
+     "keywords": [
+      "region",
+      "country",
+      "product"
+     ],
+     "values": [
+      "region",
+      "product",
+      "group_total"
+     ],
+     "not_to_use": "a reportable segment that is neither"
+    },
+    {
+     "id": "rv_amount",
+     "name": "Revenue of the part",
+     "type": "currency_amount",
+     "definition": "Revenue with third parties of this region or product, or of the group.",
+     "keywords": [
+      "revenue",
+      "net sales"
+     ],
+     "not_to_use": "revenue between segments; order intake",
+     "range": [
+      -1000000000000000,
+      1000000000000000
+     ],
+     "version": 2
+    },
+    {
+     "id": "rv_basis",
+     "name": "How regions are assigned",
+     "type": "enum",
+     "definition": "Whether the region is that of the customer or of the company's own unit.",
+     "keywords": [
+      "location of customers"
+     ],
+     "values": [
+      "by_customer_location",
+      "by_company_location",
+      "not_stated"
+     ],
+     "not_to_use": "a guess"
+    }
+   ]
+  }
+ ]
+}

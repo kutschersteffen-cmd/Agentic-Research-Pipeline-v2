@@ -10846,6 +10846,103 @@
     "title": "CollectStarted",
     "type": "object"
    },
+   "ItemRejection": {
+    "properties": {
+     "rejected": {
+      "title": "Rejected",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "rejected"
+    ],
+    "title": "ItemRejection",
+    "type": "object"
+   },
+   "NewRules": {
+    "properties": {
+     "accept_denial": {
+      "title": "Accept Denial",
+      "type": "boolean"
+     },
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/Activity"
+      },
+      "minItems": 1,
+      "title": "Activities",
+      "type": "array"
+     },
+     "base_version": {
+      "title": "Base Version",
+      "type": "integer"
+     },
+     "denial_max_age_years": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Denial Max Age Years",
+      "type": "integer"
+     },
+     "involved_above_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Involved Above Pct",
+      "type": "number"
+     },
+     "max_unexplained_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Max Unexplained Pct",
+      "type": "number"
+     },
+     "min_confidence": {
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ],
+      "title": "Min Confidence",
+      "type": "string"
+     },
+     "nli_threshold": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Nli Threshold",
+      "type": "number"
+     },
+     "open_wording": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Open Wording",
+      "type": "array"
+     },
+     "require_search": {
+      "title": "Require Search",
+      "type": "boolean"
+     },
+     "use_profile": {
+      "title": "Use Profile",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "involved_above_pct",
+     "accept_denial",
+     "denial_max_age_years",
+     "max_unexplained_pct",
+     "min_confidence",
+     "use_profile",
+     "require_search",
+     "nli_threshold",
+     "open_wording",
+     "activities",
+     "base_version"
+    ],
+    "title": "NewRules",
+    "type": "object"
+   },
    "DraftRequest": {
     "properties": {
      "brief": {
@@ -30905,6 +31002,943 @@
     "title": "SourceKind",
     "type": "string"
    },
+   "Body": {
+    "additionalProperties": false,
+    "description": "What a person writes: 1 to 5 ways as text, the scope the inputs must fit, and the group list that `shares` sorts the parts into.",
+    "properties": {
+     "group": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GroupBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scope"
+     },
+     "ways": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "title": "Ways",
+      "type": "array"
+     }
+    },
+    "required": [
+     "ways"
+    ],
+    "title": "Body",
+    "type": "object"
+   },
+   "CalculationLine": {
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addon Id"
+     },
+     "calculation_id": {
+      "title": "Calculation Id",
+      "type": "string"
+     },
+     "counts": {
+      "$ref": "#/components/schemas/arp__domains__argus__calculations__views__Counts"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "has_draft": {
+      "title": "Has Draft",
+      "type": "boolean"
+     },
+     "has_suggestion": {
+      "title": "Has Suggestion",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "released_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released Version"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "calculation_id",
+     "field_id",
+     "addon_id",
+     "name",
+     "unit",
+     "released_version",
+     "has_draft",
+     "has_suggestion",
+     "counts"
+    ],
+    "title": "CalculationLine",
+    "type": "object"
+   },
+   "CalculationList": {
+    "properties": {
+     "calculations": {
+      "items": {
+       "$ref": "#/components/schemas/CalculationLine"
+      },
+      "title": "Calculations",
+      "type": "array"
+     },
+     "last_run_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Run At"
+     },
+     "running": {
+      "title": "Running",
+      "type": "boolean"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "year",
+     "last_run_at",
+     "running",
+     "calculations"
+    ],
+    "title": "CalculationList",
+    "type": "object"
+   },
+   "CalculationRef": {
+    "description": "What made a calculated value.",
+    "properties": {
+     "calculation_id": {
+      "title": "Calculation Id",
+      "type": "string"
+     },
+     "case_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Case Id"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "calculation_id",
+     "version"
+    ],
+    "title": "CalculationRef",
+    "type": "object"
+   },
+   "CalculationView": {
+    "properties": {
+     "calculation_id": {
+      "title": "Calculation Id",
+      "type": "string"
+     },
+     "draft": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Body"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "inputs": {
+      "items": {
+       "$ref": "#/components/schemas/InputCoverage"
+      },
+      "title": "Inputs",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "released": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Body"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rev": {
+      "title": "Rev",
+      "type": "integer"
+     },
+     "suggestion": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Body"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/Version"
+      },
+      "title": "Versions",
+      "type": "array"
+     },
+     "years": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "required": [
+     "calculation_id",
+     "rev",
+     "name",
+     "unit",
+     "released",
+     "draft",
+     "suggestion",
+     "versions",
+     "years",
+     "inputs"
+    ],
+    "title": "CalculationView",
+    "type": "object"
+   },
+   "GroupBody": {
+    "additionalProperties": false,
+    "properties": {
+     "choices": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 60,
+      "minItems": 2,
+      "title": "Choices",
+      "type": "array"
+     },
+     "name": {
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "choices"
+    ],
+    "title": "GroupBody",
+    "type": "object"
+   },
+   "InputCoverage": {
+    "properties": {
+     "companies_with_value": {
+      "title": "Companies With Value",
+      "type": "integer"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "field_id",
+     "name",
+     "companies_with_value"
+    ],
+    "title": "InputCoverage",
+    "type": "object"
+   },
+   "InputView": {
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "item_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Key"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "origin": {
+      "enum": [
+       "read",
+       "pick",
+       "own",
+       "left_out"
+      ],
+      "title": "Origin",
+      "type": "string"
+     },
+     "part": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Part"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "None when nothing was found.",
+      "title": "Status"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "field_id",
+     "name",
+     "year",
+     "part",
+     "value",
+     "unit",
+     "status",
+     "origin",
+     "run_id",
+     "item_key"
+    ],
+    "title": "InputView",
+    "type": "object"
+   },
+   "NewCalculation": {
+    "additionalProperties": false,
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addon Id"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "field_id"
+    ],
+    "title": "NewCalculation",
+    "type": "object"
+   },
+   "Queued": {
+    "properties": {
+     "queued": {
+      "title": "Queued",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "queued"
+    ],
+    "title": "Queued",
+    "type": "object"
+   },
+   "Release": {
+    "additionalProperties": false,
+    "properties": {
+     "rev": {
+      "title": "Rev",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "rev"
+    ],
+    "title": "Release",
+    "type": "object"
+   },
+   "ResultView": {
+    "properties": {
+     "case_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Case Id"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "gap": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gap"
+     },
+     "inputs": {
+      "items": {
+       "$ref": "#/components/schemas/InputView"
+      },
+      "title": "Inputs",
+      "type": "array"
+     },
+     "open_case": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Open Case"
+     },
+     "parts": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/ShareView"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parts"
+     },
+     "printed": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Printed"
+     },
+     "printed_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The printed value's own unit when it could not be converted to `unit`; else null, and it is in `unit`.",
+      "title": "Printed Unit"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "released_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released Value"
+     },
+     "state": {
+      "enum": [
+       "refused",
+       "missing",
+       "check",
+       "waiting",
+       "calculated"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "way": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Way"
+     },
+     "worked": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Worked"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company_id",
+     "year",
+     "state",
+     "value",
+     "unit",
+     "parts",
+     "reason",
+     "way",
+     "worked",
+     "inputs",
+     "printed",
+     "gap"
+    ],
+    "title": "ResultView",
+    "type": "object"
+   },
+   "Results": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ResultView"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "year",
+     "rows"
+    ],
+    "title": "Results",
+    "type": "object"
+   },
+   "SaveDraft": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Body"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "None discards the draft."
+     },
+     "rev": {
+      "title": "Rev",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "rev",
+     "body"
+    ],
+    "title": "SaveDraft",
+    "type": "object"
+   },
+   "ShareView": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     }
+    },
+    "required": [
+     "name",
+     "share"
+    ],
+    "title": "ShareView",
+    "type": "object"
+   },
+   "TryRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "$ref": "#/components/schemas/Body"
+     },
+     "case": {
+      "description": "A case for one company comes with slice 4.",
+      "title": "Case",
+      "type": "null"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "body",
+     "year"
+    ],
+    "title": "TryRequest",
+    "type": "object"
+   },
+   "TryResult": {
+    "properties": {
+     "errors": {
+      "items": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/WayError"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Errors",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ResultView"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "works_for": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Works For",
+      "type": "array"
+     }
+    },
+    "required": [
+     "errors",
+     "works_for",
+     "rows"
+    ],
+    "title": "TryResult",
+    "type": "object"
+   },
+   "Version": {
+    "properties": {
+     "body": {
+      "$ref": "#/components/schemas/Body"
+     },
+     "released_at": {
+      "title": "Released At",
+      "type": "string"
+     },
+     "released_by": {
+      "title": "Released By",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "body",
+     "released_by",
+     "released_at"
+    ],
+    "title": "Version",
+    "type": "object"
+   },
+   "WayDraftRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "text": {
+      "description": "What to calculate, in plain words; at most 1,000 characters.",
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "WayDraftRequest",
+    "type": "object"
+   },
+   "WayDrafted": {
+    "properties": {
+     "ways": {
+      "description": "One proposed way. It is only a proposal: nothing is stored.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Ways",
+      "type": "array"
+     }
+    },
+    "required": [
+     "ways"
+    ],
+    "title": "WayDrafted",
+    "type": "object"
+   },
+   "WayError": {
+    "properties": {
+     "end": {
+      "title": "End",
+      "type": "integer"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "start": {
+      "title": "Start",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "message",
+     "start",
+     "end"
+    ],
+    "title": "WayError",
+    "type": "object"
+   },
+   "arp__domains__argus__calculations__views__Counts": {
+    "properties": {
+     "calculated": {
+      "default": 0,
+      "title": "Calculated",
+      "type": "integer"
+     },
+     "check": {
+      "default": 0,
+      "title": "Check",
+      "type": "integer"
+     },
+     "missing": {
+      "default": 0,
+      "title": "Missing",
+      "type": "integer"
+     },
+     "refused": {
+      "default": 0,
+      "title": "Refused",
+      "type": "integer"
+     },
+     "waiting": {
+      "default": 0,
+      "title": "Waiting",
+      "type": "integer"
+     }
+    },
+    "title": "Counts",
+    "type": "object"
+   },
    "HeldCompany": {
     "properties": {
      "country": {
@@ -34919,6 +35953,1210 @@
     "title": "TaxonomyUse",
     "type": "object"
    },
+   "Block": {
+    "description": "A text of the company an activity could be part of. Without `text` nothing can be said about it.",
+    "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RevenueAmount"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "segment",
+       "other",
+       "profile"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "nace": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Nace",
+      "type": "array"
+     },
+     "segment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Segment"
+     },
+     "source": {
+      "$ref": "#/components/schemas/TextSource",
+      "default": {}
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     }
+    },
+    "required": [
+     "id",
+     "kind"
+    ],
+    "title": "Block",
+    "type": "object"
+   },
+   "DroppedCorrection": {
+    "description": "A person's answer the new collection could not keep, because no block has the same kind, segment and text.",
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "answer": {
+      "enum": [
+       "stated",
+       "denied",
+       "possible",
+       "unlikely",
+       "unclear"
+      ],
+      "title": "Answer",
+      "type": "string"
+     },
+     "corrected_by": {
+      "title": "Corrected By",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "segment",
+       "other",
+       "profile"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "segment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Segment"
+     }
+    },
+    "required": [
+     "kind",
+     "segment",
+     "activity",
+     "answer",
+     "note",
+     "corrected_by"
+    ],
+    "title": "DroppedCorrection",
+    "type": "object"
+   },
+   "Item": {
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "added_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Added By"
+     },
+     "block": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Block"
+     },
+     "doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Id"
+     },
+     "doc_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Year"
+     },
+     "effect": {
+      "enum": [
+       "for",
+       "against",
+       "neutral",
+       "open"
+      ],
+      "title": "Effect",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "fit",
+       "passage",
+       "published",
+       "analyst"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "rejected_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rejected By"
+     },
+     "share_high_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High Pct"
+     },
+     "share_low_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low Pct"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "required": [
+     "activity",
+     "effect",
+     "kind"
+    ],
+    "title": "Item",
+    "type": "object"
+   },
+   "RevenueAmount": {
+    "properties": {
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value"
+    ],
+    "title": "RevenueAmount",
+    "type": "object"
+   },
+   "TextSource": {
+    "description": "Where a text stands. `doc_year` is the financial year the document reports on, None when it is unknown.",
+    "properties": {
+     "doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Id"
+     },
+     "doc_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Year"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     }
+    },
+    "title": "TextSource",
+    "type": "object"
+   },
+   "ActivityVerdict": {
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "changed_since_confirmed": {
+      "title": "Changed Since Confirmed",
+      "type": "boolean"
+     },
+     "confidence": {
+      "anyOf": [
+       {
+        "enum": [
+         "high",
+         "medium",
+         "low"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence"
+     },
+     "confirmed": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VerdictConfirmation"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "denial_counts": {
+      "title": "Denial Counts",
+      "type": "boolean"
+     },
+     "denial_reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Denial Reasons",
+      "type": "array"
+     },
+     "evidence_outdated": {
+      "default": false,
+      "title": "Evidence Outdated",
+      "type": "boolean"
+     },
+     "fits": {
+      "items": {
+       "$ref": "#/components/schemas/JudgedFit"
+      },
+      "title": "Fits",
+      "type": "array"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/Item"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "reasons": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "search": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SearchSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "verdict": {
+      "enum": [
+       "no_statement",
+       "involved",
+       "limited",
+       "not_involved_stated",
+       "not_involved_derived"
+      ],
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "verdict",
+     "activity",
+     "name",
+     "fits",
+     "items",
+     "denial_counts",
+     "denial_reasons",
+     "search",
+     "confirmed",
+     "changed_since_confirmed"
+    ],
+    "title": "ActivityVerdict",
+    "type": "object"
+   },
+   "InvolvementOverview": {
+    "properties": {
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/ActivityVerdict"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "blocks": {
+      "items": {
+       "$ref": "#/components/schemas/Block"
+      },
+      "title": "Blocks",
+      "type": "array"
+     },
+     "collected_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Collected At"
+     },
+     "collection": {
+      "enum": [
+       "none",
+       "running",
+       "failed",
+       "done"
+      ],
+      "title": "Collection",
+      "type": "string"
+     },
+     "collection_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Collection Error"
+     },
+     "dropped_corrections": {
+      "items": {
+       "$ref": "#/components/schemas/DroppedCorrection"
+      },
+      "title": "Dropped Corrections",
+      "type": "array"
+     },
+     "evidence_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Version"
+     },
+     "newer_year_available": {
+      "title": "Newer Year Available",
+      "type": "boolean"
+     },
+     "rules_version": {
+      "title": "Rules Version",
+      "type": "integer"
+     },
+     "unexplained_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unexplained Pct"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "year",
+     "newer_year_available",
+     "collection",
+     "evidence_version",
+     "rules_version",
+     "unexplained_pct",
+     "blocks",
+     "dropped_corrections",
+     "activities"
+    ],
+    "title": "InvolvementOverview",
+    "type": "object"
+   },
+   "JudgedFit": {
+    "description": "A fit as the rules read it: `answer` is the one after the signals, `level` how sure an `unlikely` is.",
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "answer": {
+      "enum": [
+       "stated",
+       "denied",
+       "possible",
+       "unlikely",
+       "unclear"
+      ],
+      "title": "Answer",
+      "type": "string"
+     },
+     "block": {
+      "title": "Block",
+      "type": "string"
+     },
+     "corrected_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corrected By"
+     },
+     "entailment": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entailment"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "enum": [
+         "high",
+         "medium",
+         "low"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     }
+    },
+    "required": [
+     "block",
+     "activity",
+     "answer",
+     "level"
+    ],
+    "title": "JudgedFit",
+    "type": "object"
+   },
+   "RulesPreview": {
+    "description": "Number of verdicts per kind over the newest year of every company with evidence.",
+    "properties": {
+     "after": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "no_statement",
+        "involved",
+        "limited",
+        "not_involved_stated",
+        "not_involved_derived"
+       ]
+      },
+      "title": "After",
+      "type": "object"
+     },
+     "before": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "no_statement",
+        "involved",
+        "limited",
+        "not_involved_stated",
+        "not_involved_derived"
+       ]
+      },
+      "title": "Before",
+      "type": "object"
+     }
+    },
+    "required": [
+     "before",
+     "after"
+    ],
+    "title": "RulesPreview",
+    "type": "object"
+   },
+   "SearchSummary": {
+    "properties": {
+     "documents": {
+      "title": "Documents",
+      "type": "integer"
+     },
+     "passages": {
+      "title": "Passages",
+      "type": "integer"
+     },
+     "search_complete": {
+      "title": "Search Complete",
+      "type": "boolean"
+     },
+     "words": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "required": [
+     "words",
+     "documents",
+     "passages",
+     "search_complete"
+    ],
+    "title": "SearchSummary",
+    "type": "object"
+   },
+   "FitCorrection": {
+    "properties": {
+     "answer": {
+      "enum": [
+       "stated",
+       "denied",
+       "possible",
+       "unlikely"
+      ],
+      "title": "Answer",
+      "type": "string"
+     },
+     "note": {
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+     }
+    },
+    "required": [
+     "answer",
+     "note"
+    ],
+    "title": "FitCorrection",
+    "type": "object"
+   },
+   "NewItem": {
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "doc_id": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Id"
+     },
+     "doc_year": {
+      "anyOf": [
+       {
+        "maximum": 2100.0,
+        "minimum": 1900.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Year"
+     },
+     "effect": {
+      "enum": [
+       "for",
+       "against",
+       "neutral",
+       "open"
+      ],
+      "title": "Effect",
+      "type": "string"
+     },
+     "note": {
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "pattern": "^https?://\\S+$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "required": [
+     "activity",
+     "effect",
+     "note"
+    ],
+    "title": "NewItem",
+    "type": "object"
+   },
+   "SeenVerdict": {
+    "description": "What the person confirms: the verdict they read, and the versions it came from.",
+    "properties": {
+     "evidence_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Version"
+     },
+     "rules_version": {
+      "title": "Rules Version",
+      "type": "integer"
+     },
+     "verdict": {
+      "enum": [
+       "no_statement",
+       "involved",
+       "limited",
+       "not_involved_stated",
+       "not_involved_derived"
+      ],
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "verdict",
+     "rules_version",
+     "evidence_version"
+    ],
+    "title": "SeenVerdict",
+    "type": "object"
+   },
+   "VerdictConfirmation": {
+    "properties": {
+     "confirmed_at": {
+      "title": "Confirmed At",
+      "type": "string"
+     },
+     "confirmed_by": {
+      "title": "Confirmed By",
+      "type": "string"
+     },
+     "evidence_version": {
+      "title": "Evidence Version",
+      "type": "integer"
+     },
+     "item_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Item Ids",
+      "type": "array"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "rules_version": {
+      "title": "Rules Version",
+      "type": "integer"
+     },
+     "verdict": {
+      "enum": [
+       "no_statement",
+       "involved",
+       "limited",
+       "not_involved_stated",
+       "not_involved_derived"
+      ],
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "verdict",
+     "reasons",
+     "rules_version",
+     "evidence_version",
+     "item_ids",
+     "confirmed_by",
+     "confirmed_at"
+    ],
+    "title": "VerdictConfirmation",
+    "type": "object"
+   },
+   "Activity": {
+    "properties": {
+     "definition": {
+      "minLength": 1,
+      "title": "Definition",
+      "type": "string"
+     },
+     "id": {
+      "pattern": "^[a-z0-9_]+$",
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "published_ids": {
+      "additionalProperties": {
+       "enum": [
+        "proves",
+        "proves_part",
+        "includes",
+        "covers"
+       ],
+       "type": "string"
+      },
+      "default": {},
+      "title": "Published Ids",
+      "type": "object"
+     },
+     "related_nace": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Related Nace",
+      "type": "array"
+     },
+     "search_words": {
+      "items": {
+       "minLength": 1,
+       "pattern": "^[^\"]*$",
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Search Words",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "definition",
+     "search_words",
+     "related_nace"
+    ],
+    "title": "Activity",
+    "type": "object"
+   },
+   "RulesVersion": {
+    "properties": {
+     "accept_denial": {
+      "title": "Accept Denial",
+      "type": "boolean"
+     },
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/Activity"
+      },
+      "minItems": 1,
+      "title": "Activities",
+      "type": "array"
+     },
+     "denial_max_age_years": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Denial Max Age Years",
+      "type": "integer"
+     },
+     "involved_above_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Involved Above Pct",
+      "type": "number"
+     },
+     "max_unexplained_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Max Unexplained Pct",
+      "type": "number"
+     },
+     "min_confidence": {
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ],
+      "title": "Min Confidence",
+      "type": "string"
+     },
+     "nli_threshold": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Nli Threshold",
+      "type": "number"
+     },
+     "open_wording": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Open Wording",
+      "type": "array"
+     },
+     "require_search": {
+      "title": "Require Search",
+      "type": "boolean"
+     },
+     "saved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved At"
+     },
+     "saved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved By"
+     },
+     "use_profile": {
+      "title": "Use Profile",
+      "type": "boolean"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "involved_above_pct",
+     "accept_denial",
+     "denial_max_age_years",
+     "max_unexplained_pct",
+     "min_confidence",
+     "use_profile",
+     "require_search",
+     "nli_threshold",
+     "open_wording",
+     "activities",
+     "version"
+    ],
+    "title": "RulesVersion",
+    "type": "object"
+   },
+   "VerdictRules": {
+    "properties": {
+     "accept_denial": {
+      "title": "Accept Denial",
+      "type": "boolean"
+     },
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/Activity"
+      },
+      "minItems": 1,
+      "title": "Activities",
+      "type": "array"
+     },
+     "denial_max_age_years": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Denial Max Age Years",
+      "type": "integer"
+     },
+     "involved_above_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Involved Above Pct",
+      "type": "number"
+     },
+     "max_unexplained_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Max Unexplained Pct",
+      "type": "number"
+     },
+     "min_confidence": {
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ],
+      "title": "Min Confidence",
+      "type": "string"
+     },
+     "nli_threshold": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Nli Threshold",
+      "type": "number"
+     },
+     "open_wording": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Open Wording",
+      "type": "array"
+     },
+     "require_search": {
+      "title": "Require Search",
+      "type": "boolean"
+     },
+     "use_profile": {
+      "title": "Use Profile",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "involved_above_pct",
+     "accept_denial",
+     "denial_max_age_years",
+     "max_unexplained_pct",
+     "min_confidence",
+     "use_profile",
+     "require_search",
+     "nli_threshold",
+     "open_wording",
+     "activities"
+    ],
+    "title": "VerdictRules",
+    "type": "object"
+   },
    "AcceptedYear": {
     "additionalProperties": false,
     "properties": {
@@ -35530,6 +37768,43 @@
     "title": "Dataset",
     "type": "object"
    },
+   "DatasetCalculation": {
+    "properties": {
+     "calculation_id": {
+      "title": "Calculation Id",
+      "type": "string"
+     },
+     "case_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Case Id"
+     },
+     "inputs": {
+      "items": {
+       "$ref": "#/components/schemas/InputView"
+      },
+      "title": "Inputs",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "calculation_id",
+     "version",
+     "inputs"
+    ],
+    "title": "DatasetCalculation",
+    "type": "object"
+   },
    "DatasetCounts": {
     "properties": {
      "approved": {
@@ -35648,6 +37923,16 @@
    },
    "DatasetValue": {
     "properties": {
+     "calculation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DatasetCalculation"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "company": {
       "title": "Company",
       "type": "string"
@@ -35665,8 +37950,15 @@
       "type": "string"
      },
      "item_key": {
-      "title": "Item Key",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Key"
      },
      "page": {
       "anyOf": [
@@ -35702,8 +37994,15 @@
       "title": "Reviewer"
      },
      "run_id": {
-      "title": "Run Id",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
      },
      "status": {
       "title": "Status",
@@ -36958,6 +39257,82 @@
     "title": "Source",
     "type": "object"
    },
+   "AddedSchemaField": {
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "schema_ref": {
+      "$ref": "#/components/schemas/SchemaRef"
+     }
+    },
+    "required": [
+     "field_id",
+     "schema_ref"
+    ],
+    "title": "AddedSchemaField",
+    "type": "object"
+   },
+   "NewSchemaField": {
+    "additionalProperties": false,
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "None: the project's main schema.",
+      "title": "Addon Id"
+     },
+     "data_type": {
+      "enum": [
+       "number",
+       "amount",
+       "percentage",
+       "text"
+      ],
+      "title": "Data Type",
+      "type": "string"
+     },
+     "description": {
+      "description": "What the field means, for the model that reads the reports.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "name",
+     "data_type",
+     "description"
+    ],
+    "title": "NewSchemaField",
+    "type": "object"
+   },
    "ProjectFieldReadiness": {
     "properties": {
      "decided": {
@@ -37048,6 +39423,17 @@
    },
    "MatrixCell": {
     "properties": {
+     "calculation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CalculationRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Set for a `calculated` value this step made: `run_id` and `item_key` are null then."
+     },
      "company_id": {
       "title": "Company Id",
       "type": "string"
@@ -37062,12 +39448,26 @@
       "type": "boolean"
      },
      "item_key": {
-      "title": "Item Key",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Key"
      },
      "run_id": {
-      "title": "Run Id",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
      },
      "schema_version": {
       "anyOf": [
@@ -37372,6 +39772,17 @@
    },
    "ResultCell": {
     "properties": {
+     "calculation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CalculationRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The calculation that made a `calculated` value of its own; left out for every value of a run."
+     },
      "needs_review": {
       "title": "Needs Review",
       "type": "boolean"
@@ -38796,29 +41207,6 @@
     "title": "Cell",
     "type": "object"
    },
-   "Counts": {
-    "properties": {
-     "failed": {
-      "title": "Failed",
-      "type": "integer"
-     },
-     "review": {
-      "title": "Review",
-      "type": "integer"
-     },
-     "values": {
-      "title": "Values",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "values",
-     "review",
-     "failed"
-    ],
-    "title": "Counts",
-    "type": "object"
-   },
    "DryRow": {
     "properties": {
      "a": {
@@ -39054,7 +41442,7 @@
      "counts": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Counts"
+        "$ref": "#/components/schemas/arp__domains__argus__projects__workbench__Counts"
        },
        {
         "type": "null"
@@ -39084,6 +41472,29 @@
      "counts"
     ],
     "title": "VariantRun",
+    "type": "object"
+   },
+   "arp__domains__argus__projects__workbench__Counts": {
+    "properties": {
+     "failed": {
+      "title": "Failed",
+      "type": "integer"
+     },
+     "review": {
+      "title": "Review",
+      "type": "integer"
+     },
+     "values": {
+      "title": "Values",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "values",
+     "review",
+     "failed"
+    ],
+    "title": "Counts",
     "type": "object"
    },
    "arp__domains__argus__projects__workbench__Started": {
@@ -62961,6 +65372,17 @@
       ],
       "title": "Numerator Field Id"
      },
+     "object_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Object Type"
+     },
      "provider_codes": {
       "default": [],
       "items": {
@@ -78278,8 +80700,7 @@
      },
      "values": {
       "items": {
-       "additionalProperties": true,
-       "type": "object"
+       "$ref": "#/components/schemas/BarrierValue"
       },
       "title": "Values",
       "type": "array"
@@ -79634,6 +82055,37 @@
      "primary_sources"
     ],
     "title": "BarrierCriterion",
+    "type": "object"
+   },
+   "BarrierRefreshCoverage": {
+    "properties": {
+     "automatable": {
+      "title": "Automatable",
+      "type": "integer"
+     },
+     "enabled_patterns": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Enabled Patterns",
+      "type": "array"
+     },
+     "manual": {
+      "title": "Manual",
+      "type": "integer"
+     },
+     "total_sources": {
+      "title": "Total Sources",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total_sources",
+     "automatable",
+     "manual",
+     "enabled_patterns"
+    ],
+    "title": "BarrierRefreshCoverage",
     "type": "object"
    },
    "BarrierScore": {
@@ -83539,6 +85991,511 @@
      "reason"
     ],
     "title": "UnreadSource",
+    "type": "object"
+   },
+   "ConditionResult": {
+    "properties": {
+     "clause": {
+      "default": "",
+      "title": "Clause",
+      "type": "string"
+     },
+     "fact": {
+      "title": "Fact",
+      "type": "string"
+     },
+     "outcome": {
+      "enum": [
+       "pass",
+       "fail",
+       "unknown",
+       "mixed"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     },
+     "text": {
+      "default": "",
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fact",
+     "outcome"
+    ],
+    "title": "ConditionResult",
+    "type": "object"
+   },
+   "LevelResult": {
+    "properties": {
+     "conditions": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ConditionResult"
+      },
+      "title": "Conditions",
+      "type": "array"
+     },
+     "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+     },
+     "outcome": {
+      "enum": [
+       "pass",
+       "fail",
+       "unknown",
+       "mixed"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     },
+     "text": {
+      "default": "",
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "outcome"
+    ],
+    "title": "LevelResult",
+    "type": "object"
+   },
+   "Result": {
+    "properties": {
+     "confidence": {
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ],
+      "title": "Confidence",
+      "type": "string"
+     },
+     "levels": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LevelResult"
+      },
+      "default": {},
+      "title": "Levels",
+      "type": "object"
+     },
+     "missing_facts": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing Facts",
+      "type": "array"
+     },
+     "notes": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "open_params": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Open Params",
+      "type": "array"
+     },
+     "rating": {
+      "enum": [
+       "H",
+       "M",
+       "L",
+       "not_rated",
+       "conflict"
+      ],
+      "title": "Rating",
+      "type": "string"
+     },
+     "rule_book_version": {
+      "title": "Rule Book Version",
+      "type": "integer"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "snapshot": {
+      "additionalProperties": true,
+      "title": "Snapshot",
+      "type": "object"
+     },
+     "values": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/BarrierValue"
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "run_id",
+     "rating",
+     "confidence",
+     "rule_book_version",
+     "snapshot"
+    ],
+    "title": "Result",
+    "type": "object"
+   },
+   "BarrierCell": {
+    "description": "The current rating, the latest derivation (ratified or not) and everything that happened to the cell.",
+    "properties": {
+     "basis": {
+      "default": "hand_rated",
+      "enum": [
+       "hand_rated",
+       "derived"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "category": {
+      "$ref": "#/components/schemas/Pillar"
+     },
+     "code": {
+      "pattern": "^[A-Z]{3}-[TRDE]\\d+$",
+      "title": "Code",
+      "type": "string"
+     },
+     "confidence": {
+      "$ref": "#/components/schemas/Confidence"
+     },
+     "criterion": {
+      "title": "Criterion",
+      "type": "string"
+     },
+     "evidence": {
+      "description": "The prose justification for this rating, with the figures it rests on.",
+      "title": "Evidence",
+      "type": "string"
+     },
+     "flags": {
+      "default": [],
+      "description": "Reasons to doubt the rating, e.g. 'Not re-derived: missing ...'.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/BarrierHistoryEntry"
+      },
+      "title": "History",
+      "type": "array"
+     },
+     "last_verified": {
+      "description": "ISO date this cell was last checked against its sources. Drives staleness, not confidence.",
+      "title": "Last Verified",
+      "type": "string"
+     },
+     "latest_result": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Result"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "ratified_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "user_id of the person whose decision made the derived rating current; null when hand-rated.",
+      "title": "Ratified By"
+     },
+     "rating": {
+      "$ref": "#/components/schemas/Rating"
+     },
+     "refresh_enabled": {
+      "title": "Refresh Enabled",
+      "type": "boolean"
+     },
+     "region": {
+      "$ref": "#/components/schemas/Region"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "source": {
+      "description": "Free-text source attribution as recorded by the analyst; not a registry key.",
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "sector",
+     "category",
+     "criterion",
+     "region",
+     "rating",
+     "confidence",
+     "evidence",
+     "source",
+     "last_verified",
+     "latest_result",
+     "history",
+     "refresh_enabled"
+    ],
+    "title": "BarrierCell",
+    "type": "object"
+   },
+   "BarrierHistoryEntry": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "basis": {
+      "enum": [
+       "hand_rated",
+       "derived"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "By"
+     },
+     "decision": {
+      "title": "Decision",
+      "type": "string"
+     },
+     "fact": {
+      "title": "Fact",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "rating",
+       "fact",
+       "choice",
+       "decision"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "rating": {
+      "title": "Rating",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "at",
+     "by",
+     "kind"
+    ],
+    "title": "BarrierHistoryEntry",
+    "type": "object"
+   },
+   "BarrierValue": {
+    "description": "One value a rating rests on, as the cell and the company's transition section serve it.",
+    "properties": {
+     "confidence": {
+      "$ref": "#/components/schemas/Confidence"
+     },
+     "counted": {
+      "title": "Counted",
+      "type": "boolean"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "entered_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entered By"
+     },
+     "extracted": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Extracted"
+     },
+     "fact": {
+      "title": "Fact",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "locator": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Locator"
+     },
+     "machine_checked": {
+      "title": "Machine Checked",
+      "type": "boolean"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "shown": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Shown"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "title": "BarrierValue",
     "type": "object"
    },
    "HTTPValidationError": {
@@ -89244,6 +92201,547 @@
     ]
    }
   },
+  "/api/argus/projects/{project_id}/calculations": {
+   "get": {
+    "operationId": "list_calculations_api_argus_projects__project_id__calculations_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalculationList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Calculations",
+    "tags": [
+     "argus"
+    ]
+   },
+   "post": {
+    "operationId": "create_calculation_api_argus_projects__project_id__calculations_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewCalculation"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalculationView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Calculation",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calculations/run": {
+   "post": {
+    "operationId": "run_calculations_api_argus_projects__project_id__calculations_run_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Queued"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Run Calculations",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calculations/{calculation_id}": {
+   "delete": {
+    "operationId": "remove_calculation_api_argus_projects__project_id__calculations__calculation_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Calculation",
+    "tags": [
+     "argus"
+    ]
+   },
+   "get": {
+    "operationId": "get_calculation_api_argus_projects__project_id__calculations__calculation_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalculationView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Calculation",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calculations/{calculation_id}/draft": {
+   "put": {
+    "operationId": "save_draft_api_argus_projects__project_id__calculations__calculation_id__draft_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SaveDraft"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalculationView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Draft",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calculations/{calculation_id}/formula-draft": {
+   "post": {
+    "description": "A way a model wrote for a sentence. Only a proposal: nothing is stored.",
+    "operationId": "formula_draft_api_argus_projects__project_id__calculations__calculation_id__formula_draft_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WayDraftRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WayDrafted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Formula Draft",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calculations/{calculation_id}/release": {
+   "post": {
+    "operationId": "release_calculation_api_argus_projects__project_id__calculations__calculation_id__release_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Release"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalculationView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Release Calculation",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calculations/{calculation_id}/results": {
+   "get": {
+    "description": "The stored results of the released version, for the year (that of Results by default).",
+    "operationId": "get_results_api_argus_projects__project_id__calculations__calculation_id__results_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Results"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Results",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calculations/{calculation_id}/try": {
+   "post": {
+    "description": "What the formula gives for every company in the year. Nothing is stored.",
+    "operationId": "try_calculation_api_argus_projects__project_id__calculations__calculation_id__try_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TryRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TryResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Try Calculation",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/projects/{project_id}/calibration": {
    "post": {
     "description": "Reads the project's reviewed runs and checked values and proposes changes; a model is asked only with `wording`. Poll\n`GET .../calibration/{id}`.",
@@ -90643,6 +94141,59 @@
      }
     },
     "summary": "Compare Schema",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/schema/fields": {
+   "post": {
+    "description": "A field in the next released version of the project's own schema (or an add-on's).",
+    "operationId": "add_schema_field_api_argus_projects__project_id__schema_fields_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewSchemaField"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AddedSchemaField"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Schema Field",
     "tags": [
      "argus"
     ]
@@ -93454,6 +97005,65 @@
     ]
    }
   },
+  "/api/companies/{ref}/involvement": {
+   "get": {
+    "description": "Every activity with its proposed verdict and the evidence behind it; by default of the newest year with evidence.",
+    "operationId": "get_involvement_api_companies__ref__involvement_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InvolvementOverview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Involvement",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
   "/api/companies/{ref}/involvement/collect": {
    "post": {
     "description": "Starts collecting the evidence for what the company does and does not do, for its newest year with revenue by segment.",
@@ -93492,6 +97102,357 @@
      }
     },
     "summary": "Collect Involvement Evidence",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/involvement/export.xlsx": {
+   "get": {
+    "description": "The verdicts, the evidence and the rules as an Excel file.",
+    "operationId": "export_involvement_api_companies__ref__involvement_export_xlsx_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Involvement",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/involvement/fits/{block}/{activity}": {
+   "put": {
+    "description": "Replaces the model's answer whether the activity can be part of the block.",
+    "operationId": "correct_involvement_fit_api_companies__ref__involvement_fits__block___activity__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "block",
+      "required": true,
+      "schema": {
+       "title": "Block",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "activity",
+      "required": true,
+      "schema": {
+       "title": "Activity",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FitCorrection"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Correct Involvement Fit",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/involvement/items": {
+   "post": {
+    "operationId": "add_involvement_item_api_companies__ref__involvement_items_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewItem"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Item"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Involvement Item",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/involvement/items/{item_id}": {
+   "put": {
+    "description": "Rejects an item, or takes the rejection back. A rejected item no longer counts.",
+    "operationId": "reject_involvement_item_api_companies__ref__involvement_items__item_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "item_id",
+      "required": true,
+      "schema": {
+       "title": "Item Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ItemRejection"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reject Involvement Item",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/involvement/{activity}/confirm": {
+   "post": {
+    "operationId": "confirm_involvement_verdict_api_companies__ref__involvement__activity__confirm_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "activity",
+      "required": true,
+      "schema": {
+       "title": "Activity",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SeenVerdict"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VerdictConfirmation"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Confirm Involvement Verdict",
     "tags": [
      "companies"
     ]
@@ -109256,6 +113217,108 @@
     "summary": "Post Withdraw",
     "tags": [
      "inbox"
+    ]
+   }
+  },
+  "/api/involvement/rules": {
+   "get": {
+    "operationId": "get_involvement_rules_api_involvement_rules_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RulesVersion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Involvement Rules",
+    "tags": [
+     "companies"
+    ]
+   },
+   "put": {
+    "operationId": "save_involvement_rules_api_involvement_rules_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewRules"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RulesVersion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Involvement Rules",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/involvement/rules/preview": {
+   "post": {
+    "description": "How many verdicts of each kind there would be with these rules. Saves nothing.",
+    "operationId": "preview_involvement_rules_api_involvement_rules_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VerdictRules"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RulesPreview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Involvement Rules",
+    "tags": [
+     "companies"
     ]
    }
   },
@@ -128477,9 +132540,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
-         "title": "Response Get Cell Api Transition Barrier Cells  Code   Region  Get",
-         "type": "object"
+         "$ref": "#/components/schemas/BarrierCell"
         }
        }
       },
@@ -128818,9 +132879,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
-         "title": "Response Get Refresh Coverage Api Transition Barrier Refresh Coverage Get",
-         "type": "object"
+         "$ref": "#/components/schemas/BarrierRefreshCoverage"
         }
        }
       },

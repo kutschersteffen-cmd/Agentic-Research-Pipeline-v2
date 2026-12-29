@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import mimetypes
 from pathlib import Path
 from typing import Literal
@@ -17,6 +18,7 @@ from arp.db.companies import universe_key
 from arp.db.company_view import resolve_ref
 from arp.db.documents import get_document
 from arp.db.session import require_dsn, transaction
+from arp.domains.argus import report_reading
 from arp.ingestion.parsing import DEFAULT_CHUNK_CHARS, DEFAULT_OVERLAP_CHARS, chunk_document
 from arp.ingestion.pdf_page import FULL_SCALE, THUMB_SCALE, find_boxes, render_page
 from arp.retrieval.index import sections_of_document
@@ -79,6 +81,7 @@ async def upload_document(
         n += 1
         dest_path = dest_dir / f"{Path(safe_name).stem}-{n}{Path(safe_name).suffix}"
     dest_path.write_bytes(data)
+    await asyncio.to_thread(report_reading.queue, dest_path, settings)
     return {"path": str(dest_path)}
 
 

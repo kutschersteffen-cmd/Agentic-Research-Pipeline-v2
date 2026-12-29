@@ -14,7 +14,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, PrivateAttr
 
 from arp.config import Settings
-from arp.core.auth import ROLE_RANK, Principal
+from arp.core.auth import ROLE_RANK, Principal, needs_second_person
 from arp.db.runs import RunStore
 from arp.stewardship.config_store import StreamStore
 from arp.storage.document_store import DocumentContentStore
@@ -234,15 +234,11 @@ def for_viewer(part: Part, place: Place) -> Part:
 
 def place_for(principal: Principal, *, authors: Iterable[str | None] = (), role: str = "approver") -> Place:
     """Where a part goes for a person who wrote it, whose role is too low, or who may decide it, in this order."""
-    if not principal.approves_own and _same(principal.user_id) in {_same(a) for a in authors if a}:
+    if needs_second_person(principal.user_id, authors, principal.approves_own):
         return Place(waiting=True, note=WROTE)
     if ROLE_RANK[principal.role] < ROLE_RANK[role]:
         return Place(note=f"You can read this. Only people with the role “{role.capitalize()}” decide.")
     return Place()
-
-
-def _same(user_id: str) -> str:
-    return user_id.strip().lower()
 
 
 def used_elsewhere(workspace: str) -> HTTPException:

@@ -13,6 +13,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from arp.schemas.transition_barrier import BarrierValue
 from arp.transition_data.render import _with_unit, render_group
 from arp.transition_data.rule_book import CriterionRules
 
@@ -48,15 +49,18 @@ class Value:
     url: str | None = None  # the fetched source's address, for an extracted value (an upload opens by document_id)
 
 
+Outcome = Literal["pass", "fail", "unknown", "mixed"]  # mixed: combinations disagree
+
+
 class ConditionResult(BaseModel):
     fact: str
     text: str = ""
-    outcome: str  # pass | fail | unknown | mixed (combinations disagree)
+    outcome: Outcome
     clause: str = ""
 
 
 class LevelResult(BaseModel):
-    outcome: str
+    outcome: Outcome
     text: str = ""
     detail: str = ""
     conditions: list[ConditionResult] = []
@@ -72,7 +76,7 @@ class Result(BaseModel):
     rule_book_version: int
     snapshot: dict
     levels: dict[str, LevelResult] = {}
-    values: list[dict] = []
+    values: list[BarrierValue] = []
 
 
 def fact_confidence(tier: str | None, as_of: date | None, max_age_days: int | None, today: date, has_document: bool) -> str:

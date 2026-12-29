@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, Row, create_engine, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.pool import NullPool
 
@@ -121,6 +121,8 @@ def enqueue(dsn: str, kind: str, params: dict, *, run_id: str | None = None, bat
             raise RunBusy(f"Run {run_id} already has a worker") from None
         if "uq_jobs_active_plan" in str(exc):
             raise RunBusy(f"Plan {params.get('plan_id')} already has a worker") from None
+        if "uq_jobs_queued_calculations" in str(exc):
+            raise RunBusy(f"Project {params.get('project_id')} already waits to calculate") from None
         raise
     if (collected := _COLLECTED.get()) is not None:
         collected.append(job_id)
@@ -237,6 +239,14 @@ def has_active_job(dsn: str, kind: str, key: str, value: str) -> bool:
             {"kind": kind, "key": key, "value": value}))
 
 
+def latest_job(dsn: str, kind: str, key: str, value: str) -> Row | None:
+    """`status`, `error` and `created_at` of the newest job of `kind` whose `params->>key` is `value`."""
+    with get_engine(dsn).connect() as conn:
+        return conn.execute(text(
+            "SELECT status, error, created_at FROM jobs WHERE kind = :kind AND params->>:key = :value ORDER BY id DESC LIMIT 1"),
+            {"kind": kind, "key": key, "value": value}).first()
+
+
 def runs_with_active_job(dsn: str, run_ids: list[str]) -> set[str]:
     """Those of `run_ids` with a `queued` or `running` job: a resumed run is only marked running once a worker takes it."""
     with get_engine(dsn).connect() as conn:
@@ -281,7 +291,7 @@ _CLAIM = text("""
         WHERE j.status = 'queued' AND j.kind = ANY(CAST(:kinds AS text[]))
           AND (CAST(:only AS bigint) IS NULL OR j.id = CAST(:only AS bigint))
           AND (j.batch_id IS NULL OR NOT EXISTS (
-                SELECT 1 FROM jobs b WHERE b.batch_id = j.batch_id AND b.batch_index < j.batch_index
+                SELECT 1 FROM jobs b WHERE b.batch_id = j.batch_id AND (b.batch_index, b.id) < (j.batch_index, j.id)
                 AND b.status IN ('queued', 'running')))
         ORDER BY j.created_at, j.id LIMIT 1 FOR UPDATE SKIP LOCKED)
     RETURNING id, kind, params, run_id, attempts

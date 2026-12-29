@@ -1,7 +1,7 @@
 // One meaning, one icon, everywhere (DESIGN.md, "Icons"). The drawings come from Lucide; the main sidebar keeps its own (lineIcons.ts).
 // Add a meaning here rather than importing a drawing in a component.
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, AtSign, Ban, Blocks, BookOpenText, Building2, CalendarClock, CalendarDays, ChartColumn, ChartPie, Check, ChevronRight, ChevronsUp, CircleAlert, CircleCheck,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, AtSign, Ban, Blocks, BookOpenText, Building2, CalendarClock, CalendarDays, Calculator, ChartColumn, ChartPie, Check, ChevronRight, ChevronsUp, CircleAlert, CircleCheck,
   CircleDashed, CircleX, ClipboardCheck, ClockAlert, Coins, Copy, Download, ExternalLink, Eye, Factory, FileText, Image, Folder, Gavel, Globe, Handshake,
   History, Info, Landmark, LayoutDashboard, Leaf, ListChecks, ListFilter, LoaderCircle, Mail, MessagesSquare, Mic, Microscope, Minus, Network, NotebookPen, Palette, Pencil,
   Phone, Play, Plus, RefreshCw, Route, Save, Scale, ScrollText, Search, Send, Shield, ShieldCheck, ShieldX, SlidersHorizontal, Square, Stamp, Table2, Target,
@@ -17,7 +17,7 @@ export const ICONS = {
   // Topics
   ESG: Leaf, Emissions: Factory, Transition: Route, Finance: Coins, Market: TrendingUp, Security: Shield,
   // Screens
-  Overview: LayoutDashboard, Results: Table2, Analytics: ChartColumn, Review: ClipboardCheck, Progress: ListChecks, History, Research: Microscope,
+  Overview: LayoutDashboard, Results: Table2, Calculation: Calculator, Analytics: ChartColumn, Review: ClipboardCheck, Progress: ListChecks, History, Research: Microscope,
   Source: TextSearch, Settings: SlidersHorizontal, Graph: Network, Activities: Blocks,
   // Actions
   Add: Plus, Start: Play, Stop: Square, Image, Next: ArrowRight, Deeper: ChevronRight, Back: ArrowLeft, Search, Upload, Download, Edit: Pencil, Copy, Undo: Undo2, Save, Send, Remove: Trash2, Refresh: RefreshCw,
@@ -31,7 +31,7 @@ export type IconName = keyof typeof ICONS;
 
 /** The icon of a page, by the name its pane or tab shows. A name that is not here gets no icon; the level under a page in a left pane has none (`.wb-sub`). */
 export const PAGE_ICONS: Partial<Record<string, IconName>> = {
-  Overview: "Overview", Companies: "Company", "Extraction Profile": "Settings", Check: "Check", Progress: "Progress", Review: "Review", Results: "Results", Inspector: "Source",
+  Overview: "Overview", Companies: "Company", "Extraction Profile": "Settings", Check: "Check", Progress: "Progress", Review: "Review", Results: "Results", Calculations: "Calculation", Inspector: "Source",
   "Open reviews": "Review", "Run history": "History", "Research Desk": "Research", Documents: "Document", Setup: "Settings", Workbench: "Source", Runs: "History", Calibration: "Check",
   "Themes & Radar": "Theme", "Theme Graph": "Graph", Activities: "Activities", Schema: "Settings",
   Research: "Research",

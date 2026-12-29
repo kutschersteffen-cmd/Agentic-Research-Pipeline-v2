@@ -33,6 +33,7 @@ from arp.domains.argus.projects import (
     final_check,
     findings,
     measure,
+    new_field,
     readiness,
     reviewed,
     rules,
@@ -238,6 +239,14 @@ async def save_rules(
 ) -> Project:
     """The next released version of the project's own schema with these rule changes."""
     return await asyncio.to_thread(rules.save_rules, project_id, principal.user_id, body)
+
+
+@router.post("/{project_id}/schema/fields", status_code=201)
+async def add_schema_field(
+    project_id: str, body: new_field.NewSchemaField, principal: Principal = Depends(require_role("analyst")),
+) -> new_field.AddedSchemaField:
+    """A field in the next released version of the project's own schema (or an add-on's)."""
+    return await asyncio.to_thread(new_field.add_field, project_id, principal.user_id, body)
 
 
 @router.put("/{project_id}/review-rules")

@@ -146,6 +146,8 @@ def _stored(dsn: str, stamp: str) -> ScreenData:
         return ScreenData(found["cube"].encode(), found["etag"], found["repeats"])
     with transaction(dsn) as session:
         data = _build(session, stamp)
+    if _stamp(dsn) != stamp:  # votes changed meanwhile: `data` does not belong to this stamp
+        return data
     repo.put("latest", {
         "made_of": made_of, "cube": data.cube.decode(), "etag": data.etag, "repeats": json.loads(json.dumps(data.repeats, default=date.isoformat)),
     })  # fmt: skip
@@ -155,9 +157,12 @@ def _stored(dsn: str, stamp: str) -> ScreenData:
 _kept: vote_index.Kept[ScreenData] = vote_index.Kept()
 
 
+def _stamp(dsn: str) -> str:
+    with transaction(dsn) as session:
+        return vote_index.stamp(session)
+
+
 def screen_data(dsn: str) -> ScreenData:
     """Kept in memory, else read from Postgres, else made of the stored votes and stored. Takes one connection at a time, and
     none while it waits for another request that makes the file; else a crowd of waiting requests would use up the pool."""
-    with transaction(dsn) as session:
-        stamp = vote_index.stamp(session)
-    return _kept.get(stamp, lambda: _stored(dsn, stamp))
+    return _kept.get(lambda: _stamp(dsn), lambda stamp: _stored(dsn, stamp))
