@@ -638,14 +638,15 @@ To update: `git pull`, then `scripts/launch_jupyter.sh down` and `up`.
 
 The document search asks the official filing register of a company's country, after SEC EDGAR and ESEF and before the web
 search. The country is the first two letters of the company's ISIN. `ARP_FILING_REGISTERS` lists the registers in use (comma
-separated, default `fr`; empty turns the step off). `arp discover registers` sends each register in use one small request and
+separated, default `fr,br`; empty turns the step off). `arp discover registers` sends each register in use one small request and
 prints one line each; run it once in a new environment. It exits with 1 when a register does not answer.
 
 | Register | Setting name | Hosts (for a network allow list) | Source and terms |
 |---|---|---|---|
 | France (`fr`), AMF | none, no key | `www.info-financiere.gouv.fr` (the list), `fr.ftp.opendatasoft.com` (the report files) | info-financiere.gouv.fr, Licence Ouverte (Etalab 2.0); the site allows 5,000 requests a day. Name the source when you publish a figure. |
+| Brazil (`br`), CVM | none, no key | `dados.cvm.gov.br` (the lists of filings and stock codes), `www.rad.cvm.gov.br` (the report files; it may refuse a cloud address with 403, then step 2 shows the title and a link) | dados.cvm.gov.br, Open Database Licence (ODbL). Name the source when you publish a figure. Its robots.txt asks for 10 seconds between two requests; ARP reads only `/dados/` and keeps the list files for 7 days. |
 
-ARP asks a register one request at a time with a pause between two requests (France: 1 second), asks again after 5, 10 and
+ARP asks a register one request at a time with a pause between two requests (France 1 second, Brazil 10), asks again after 5, 10 and
 20 seconds when a register answers 429 or 5xx, and stops asking a host that answers 403. Use `ARP_DISCOVERY_USER_AGENT` to say
 who is asking. Where ARP cannot load a report, step 2 of an Argus extraction shows its title and a link to the register.
 

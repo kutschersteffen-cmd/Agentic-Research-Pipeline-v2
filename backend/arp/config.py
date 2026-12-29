@@ -11,7 +11,7 @@ from arp.core.fixed_model import refuse_latest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-KNOWN_FILING_REGISTERS = ("fr",)  # each slice of spec national-filing-registers adds its register
+KNOWN_FILING_REGISTERS = ("fr", "br")  # each slice of spec national-filing-registers adds its register
 
 
 def _register_names(value: str) -> list[str]:
@@ -494,7 +494,7 @@ class Settings(BaseSettings):
     )
     esef_index_url: str = Field(default="https://filings.xbrl.org", description="filings.xbrl.org-style ESEF filing index.")
     filing_registers: str = Field(
-        default="fr",
+        default="fr,br",
         description="The national filing registers the document search asks, comma separated (arp/discovery/registers). "
         "Empty turns the step off. Known: " + ", ".join(KNOWN_FILING_REGISTERS) + ".",
     )
