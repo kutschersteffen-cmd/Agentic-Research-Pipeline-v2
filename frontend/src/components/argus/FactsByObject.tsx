@@ -79,7 +79,7 @@ export function FactsByObject({ record, objectFields, onSource, onDecided }: Pro
                         <td>
                           {factStatus(f)}
                           {waiting.includes(itemKey) && needsReview(f) ? <small className="muted"> waiting for a second reviewer</small>
-                            : needsReview(f) && <button type="button" className="secondary" disabled={busy !== null} onClick={() => void approve(f, itemKey)}><Icon name="Approve" />Approve</button>}
+                            : needsReview(f) && <button type="button" className="secondary" disabled={busy !== null} aria-busy={busy === itemKey} onClick={() => void approve(f, itemKey)}><Icon name="Approve" />Approve</button>}
                         </td>
                         <td>{f.citations.length > 0 ? <button type="button" className="link-button" aria-label={`Source of ${fieldTitle(f.field_name)}, ${o.name}`} onClick={() => onSource(f)}>{page ? `p. ${page}` : "Source"}</button> : "—"}</td>
                       </tr>

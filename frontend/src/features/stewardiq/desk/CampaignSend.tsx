@@ -38,7 +38,7 @@ function ToRead({ campaign, part: p }: PartProps) {
         {error && <p className="error-text" role="alert">{detailOf(error)}</p>}
       </div>
       {p.readBy ? <span className="muted">Read by {p.readBy}</span>
-        : campaign.may_approve ? <button type="button" className="wg-button" aria-label={`Mark as read: ${p.label}`} disabled={text === undefined || change.isPending} onClick={() => change.mutate((version) => campaigns.read(campaign.id, version, p.key))}>Mark as read</button>
+        : campaign.may_approve ? <button type="button" className="wg-button" aria-label={`Mark as read: ${p.label}`} disabled={text === undefined || change.isPending} aria-busy={change.isPending} onClick={() => change.mutate((version) => campaigns.read(campaign.id, version, p.key))}>Mark as read</button>
           : <span className="muted">Not read yet</span>}
     </li>
   );
@@ -88,8 +88,8 @@ function ReplyTable({ campaign, mayChange }: { campaign: Campaign; mayChange: bo
                 <td className={l.reply === "address_not_valid" ? "dk-amber" : undefined}>{l.reply && REPLIES[l.reply]}</td>
                 <td className="dk-day">{l.replied_on && dayMonth(l.replied_on)}</td>
                 {mayChange && <td className="r">
-                  {l.reply === "waiting" && <button type="button" className="link-button" aria-label={`Address not valid: ${l.company}`} disabled={change.isPending} onClick={() => set(l, "address_not_valid")}>Address not valid</button>}
-                  {l.reply === "address_not_valid" && <button type="button" className="link-button" aria-label={`Address is valid: ${l.company}`} disabled={change.isPending} onClick={() => set(l, "waiting")}>Address is valid</button>}
+                  {l.reply === "waiting" && <button type="button" className="link-button" aria-label={`Address not valid: ${l.company}`} disabled={change.isPending} aria-busy={change.isPending} onClick={() => set(l, "address_not_valid")}>Address not valid</button>}
+                  {l.reply === "address_not_valid" && <button type="button" className="link-button" aria-label={`Address is valid: ${l.company}`} disabled={change.isPending} aria-busy={change.isPending} onClick={() => set(l, "waiting")}>Address is valid</button>}
                 </td>}
               </tr>
             ))}
@@ -113,7 +113,7 @@ function Replies({ campaign, mayChange }: { campaign: Campaign; mayChange: boole
         <b>{of("answered")} of {letters.length} answered</b><span className="muted">Sent on {dayMonth(campaign.sent_on)}</span>
         <span className="pf-end wg-actions">
           <Download many onDownload={(format, each) => downloadCampaign(campaign.id, format, each)} />
-          {mayChange && waiting > 0 && <button type="button" className="wg-button" disabled={reminder.isPending} onClick={() => reminder.mutate(() => remind(campaign.id), { onSuccess: ({ id }) => void navigate(campaignPath(id).slice(1)) })}>Remind {waiting} still waiting</button>}
+          {mayChange && waiting > 0 && <button type="button" className="wg-button" disabled={reminder.isPending} aria-busy={reminder.isPending} onClick={() => reminder.mutate(() => remind(campaign.id), { onSuccess: ({ id }) => void navigate(campaignPath(id).slice(1)) })}>Remind {waiting} still waiting</button>}
         </span>
       </div>
       {reminder.isError && <p className="error-text" role="alert">{detailOf(reminder.error)}</p>}

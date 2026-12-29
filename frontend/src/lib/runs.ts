@@ -106,6 +106,17 @@ export function ago(iso: string, now: Date = new Date()): string {
 }
 
 /** A poll answered 404: the run no longer exists, so polling stops. */
+/** A running run saves itself whenever a company is done. Nothing for this long is worth saying; it does not mean that the run failed. */
+const QUIET_MINUTES = 10;
+
+/** `No update for 12 min` for a running run that has gone quiet, else null. One that waits for a batch has its own line. */
+export function quietText(run: Pick<RunManifest, "status" | "updated_at" | "batch_wait">, now = Date.now()): string | null {
+  if (run.status !== "running" || run.batch_wait) return null;
+  const minutes = Math.floor((now - Date.parse(run.updated_at)) / 60_000);
+  if (!(minutes >= QUIET_MINUTES)) return null;
+  return minutes < 60 ? `No update for ${minutes} min` : `No update for ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
 export const runGone = (message: string) => message.startsWith("404:");
 
 /** What a run's progress counts: an emerging-themes scan counts mentions, every other run companies. */

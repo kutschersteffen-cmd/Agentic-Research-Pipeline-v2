@@ -12,6 +12,7 @@ import { AgentMark } from "./AgentMark";
 import { ReadSection, TurnCard } from "./TurnCard";
 import { Icon } from "./Icon";
 import { LoadError } from "./LoadError";
+import { WorkingLine } from "./ElapsedLine";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -96,7 +97,7 @@ function ThisChat({ chat }: { chat: AskChatState }) {
             <p className="ask-question">{asking ?? error!.question}</p>
             {asking !== null ? (
               <>
-                <p className="ask-working loading" role="status">{streamStatus || "Working…"}</p>
+                <WorkingLine className="ask-working">{streamStatus || "Question sent, waiting for ARP"}</WorkingLine>
                 {streamReads.map((r, i) => <ReadSection key={`${r.capability}-${i}`} read={r} />)}
                 {streamText && <div className="ask-stream-preview">{streamText}</div>}
               </>

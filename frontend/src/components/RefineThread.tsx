@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
 import { announce } from "../lib/announce";
 import {
-  overflowing, refineChanged, refineErrorText, refineHistory, refineProgress, refineResultLines, refineRunning, refineTitle,
+  overflowing, refineChanged, refineErrorText, refineHistory, refineProgress, refineResultLines, refineRunning, refineTitle, refineWorkText,
   type RefineKind,
 } from "../lib/agent";
 import { usePoll } from "../lib/poll";
@@ -12,6 +12,7 @@ import { STATUS_BADGE } from "../lib/rfp";
 import { useChartWidth } from "../lib/useChartWidth";
 import type { RefineThread, RefineTurn, RefineTurnOut, ReportManifest, RfpProject } from "../types";
 import { Icon } from "./Icon";
+import { WorkingLine } from "./ElapsedLine";
 import { apiMessage } from "../lib/apiError";
 
 const RUNNING_MS = 1000; // while a turn runs: the turn and the document
@@ -136,7 +137,7 @@ export function useRefine(doc: RefineDocRef | null) {
     setError(null);
     const r = await api.refineWrite(`/api/refine/${doc.kind}/${encodeURIComponent(doc.docId)}/turns`, { message, history: refineHistory(turns) });
     const refused = r.status === 202 ? null : refineErrorText(r.status, r.body);
-    if (refused === null) await reload(); // shows the new turn as `Working…`
+    if (refused === null) await reload(); // shows the new turn as running
     else if (shown.current === asked) setError(refused);
     setPosting(false);
     return refused;
@@ -201,7 +202,7 @@ export function RefineStream({ refine, emptyLine }: { refine: Refine; emptyLine:
             <li key={t.turn_id} className="ask-turn">
               <p className="ask-question"><span className="refine-who">{t.user_id}</span> {t.message}</p>
               <div className="ask-card refine-reply">
-                {t.status === "running" ? <p className="muted loading" role="status">Working…</p>
+                {t.status === "running" ? <WorkingLine since={t.created_at}>{refineWorkText(doc.kind, t)}</WorkingLine>
                   : t.status === "failed" ? <p className="error-text">{t.error ?? "The change failed."}</p>
                   : <p>{t.reply}</p>}
                 {t.status === "undone" && <p><span className="chip refine-undone">undone</span></p>}

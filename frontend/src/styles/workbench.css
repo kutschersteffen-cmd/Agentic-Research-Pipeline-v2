@@ -41,6 +41,9 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .wb-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-rail hr { width: 100%; height: 0; margin: 6px 0; border: 0; border-top: 1px solid var(--arp-line); }
 .wb-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--arp-amber); color: var(--arp-ground); font: 600 11px/18px var(--font-mono); text-align: center; }
+/* Nobody knows whether something waits: the place of the count, without the signal. */
+.wb-unknown { flex: none; box-sizing: border-box; min-width: 18px; border: 1px solid var(--arp-cardEdge); border-radius: 999px; background: var(--arp-card); color: var(--arp-ink2); font: 600 11px/16px var(--font-mono); text-align: center; }
+.wb-spot .wb-unknown { position: absolute; top: 2px; right: 10px; }
 /* The list of More (on a phone: of Menu) and the account, beside the rail. The top keeps the whole list in a low window. */
 .wb-menu-pop, .wb-account-pop { position: fixed; top: clamp(8px, 100dvh - 420px, 200px); left: calc(var(--nav-w) + 4px); z-index: 80; box-sizing: border-box; max-height: calc(100dvh - 16px); overflow-y: auto; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-menu); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
 .wb-menu-pop { width: 208px; padding: 8px; }
@@ -228,6 +231,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
   .wb-menu { flex: none; }
   .wb-menu > button[data-here="true"] { background: var(--arp-sel); color: var(--arp-ink); }
   .wb-rail a, .wb-rail button { justify-content: center; width: 44px; height: 44px; padding: 0; }
+  .wb-rail .wb-unknown { position: absolute; top: 2px; right: 2px; }
   .wb-rail .wb-count { position: absolute; top: 2px; right: 2px; min-width: 16px; padding: 0 3px; font-size: 10px; line-height: 16px; }
   /* The foot (Account, Workspace pane) is a column of the bar beside the scrolling objects and workspaces, never on top of them (F2-02). */
   .wb-rail-end { display: flex; flex: none; gap: 2px; padding: 0 0 0 6px; box-shadow: -1px 0 0 var(--arp-line); }
