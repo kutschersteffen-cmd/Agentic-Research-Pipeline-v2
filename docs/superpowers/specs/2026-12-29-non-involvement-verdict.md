@@ -1,6 +1,6 @@
 # Controversial activities: say what a company does not do, with the evidence behind it
 
-Status: approved by Steffen on 2026-12-29 (decision card, at 3c87e55); trade as its own activity: his choice the same day, this wording (at 315fd82) approved by the project coordinator under his standing delegation; three published marks that prove less (AC-15, AC-79; at 67be9e1): approved by the project coordinator the same day
+Status: approved by Steffen on 2026-12-29 (decision card, at 3c87e55); trade as its own activity: his choice the same day, this wording (at 315fd82) approved by the project coordinator under his standing delegation; three published marks that prove less (AC-15, AC-79; at 67be9e1): approved by the project coordinator the same day; revenue in no segment, rejected denials and dropped corrections (AC-83 to AC-86): change of the same day
 Slug: `non-involvement-verdict`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency.
 Size: `L`, three slices, one PR each, in the order 1 → 2 → 3. Each PR says `Spec: non-involvement-verdict` and lists its
@@ -139,8 +139,10 @@ and quote. A corrected fit is kept when a block of the same kind, segment and te
 | `activities` | the 22 below | id, name, definition, search words, related industries (NACE prefixes) |
 
 **Unexplained revenue.** `unexplained_pct` = (|consolidation and other| + |external revenue of segments without text| + |amounts
-labelled "other" in the remaining segments|) ÷ group revenue × 100, at most 100. All amounts come from one period and one
-currency; otherwise, or without group revenue, it is null and counts as above every limit. The limit is compared unrounded; texts
+labelled "other" in the remaining segments| + |the gap|) ÷ group revenue × 100, at most 100. The gap is group revenue − external
+revenue of all segments − consolidation and other (0 when not published): revenue that no published segment shows. All amounts come
+from one period and one currency; otherwise, without group revenue, or when a segment or an "other" amount has no figure, it is null
+and counts as above every limit. The limit is compared unrounded; texts
 show one decimal.
 
 **Verdict**, first line that applies. Rejected items do not count.
@@ -155,7 +157,9 @@ show one decimal.
 | `limited` | everything else | No sign confirmed, evidence incomplete |
 
 Segments without text and "other" blocks count only through `unexplained_pct`. An "other" block that is `stated` makes a `for`
-item like any block. A verdict has `reasons`, one per rule that was not met, with the values:
+item like any block. A `denied` fit whose `against` items are all rejected counts as `possible`. While a correction listed under
+`dropped_corrections` had said `stated` or `possible`, the verdict for its activity is `limited` instead of `not_involved_*`, with a
+reason, until a person sets a fit for this activity again. A verdict has `reasons`, one per rule that was not met, with the values:
 `Unexplained revenue 5.1 %, limit 1 %.` `not_involved_derived` has a confidence, the lowest level among its blocks; the others
 have none.
 
@@ -342,5 +346,9 @@ Every row that uses the demo company starts with `arp involvement seed-demo`.
 | AC-80 | 1 | the bundled rules | read the activities | 22 ids; the seven `_trade` ids each have a product id without `_trade` | unit |
 | AC-81 | 2 | AC-28 with a `for` item only for tobacco trade | verdict | tobacco trade `involved`, tobacco production `not_involved_derived` | unit |
 | AC-82 | 2 | golden texts: a supermarket that sells cigarettes; a maker of its own cigarette brands | the run of AC-58 | tobacco trade `stated` and production not `stated`; production `stated` and trade not `stated` | golden |
+| AC-83 | 2 | group 1000, two segments with text of 300 each, all blocks `unlikely` and `high`, search complete, no "consolidation and other" published | verdict | `unexplained_pct` 40.0, `limited` | unit |
+| AC-84 | 2 | AC-28 with a segment that has text and no amount | verdict | `unexplained_pct` null, `limited` | unit |
+| AC-85 | 2 | AC-28, but one block `denied` | the analyst rejects its `against` item | `not_involved_stated` before, `limited` after | unit |
+| AC-86 | 2 | AC-28, an analyst had set a segment to `stated`, the next collection dropped the correction | verdict; then the analyst sets the segment to `unlikely` | `limited` with a reason; then `not_involved_derived` | unit |
 
 Must not change: the answers of `search_sections` (AC-21) and the company ledger (AC-77).
