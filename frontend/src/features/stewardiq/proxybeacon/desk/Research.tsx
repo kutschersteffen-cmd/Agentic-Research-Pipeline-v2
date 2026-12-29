@@ -13,7 +13,7 @@ import { policyKeys } from "../policies";
 import { factName, itemFacts, missingFacts, readBlind, reviewKeys, reviewsApi, writeBlind, type RatingIn } from "../reviews";
 import { SourceDocument } from "../SourceDocument";
 import { errorDetail, voteKeys, votesApi, type MeetingDetail, type MeetingFact, type MeetingItem, type TraceEntry } from "../votes";
-import { BallotItems, EarlierVersion, type Judgement } from "./BallotItems";
+import { BallotItems, EarlierVersion, Unevaluated, type Judgement } from "./BallotItems";
 import { isAgainst } from "./format";
 import { Committees } from "./Committees";
 import { FactTable, Sources } from "./Facts";
@@ -190,8 +190,9 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
         </p>
         {failed && <p className="error-text" role="alert">{sentence(failed)}</p>}
         {viewed.isHouse && viewed.policy && !data.frozen_at && <EarlierVersion items={data.items} version={viewed.policy.version} meetingId={meetingId} canWrite={canWrite} />}
+        <Unevaluated open={data.items.filter((i) => !judgement(i)).length} all={data.items.length} meetingId={meetingId} canWrite={canWrite} />
         <BallotItems
-          ticker={p.ticker ?? ""} items={data.items} judged={judgement} ratings={ratings} facts={data.facts} names={names} blind={blind} meetingId={meetingId}
+          ticker={p.ticker ?? ""} items={data.items} judged={judgement} ratings={ratings} facts={data.facts} names={names} blind={blind}
           canWrite={canWrite} decidable={viewed.isHouse} busy={busy}
           onDecide={decide}
           onConfirm={(i, direction) => void run(i, () => rate.mutateAsync({ item: i.item_id, body: { direction: direction as RatingIn["direction"] } }))}

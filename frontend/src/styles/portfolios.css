@@ -120,3 +120,5 @@
 .wg-edit .pf-picks legend { padding: 0 0 4px; color: var(--arp-ink2); font-size: 13px; }
 .wg-edit .pf-pick { display: flex; align-items: center; gap: 8px; }
 .wg-edit .pf-pick input { margin: 0; }
+
+@media (max-width: 759px) { .pf-page .pf-filters .pf-wide, .pf-page .pf-filters .pf-wide > select { width: 100%; max-width: none; } } /* a choice is as wide as the page, so a long name is read in full */
