@@ -8,6 +8,7 @@ import { answerOf } from "./askAnswer";
 import { FigureTable } from "./FigureTable";
 import { askPortfolio, portfoliosQuery, ruleFieldsQuery } from "./queries";
 import { Icon } from "../../../components/Icon";
+import { WorkingLine } from "../../../components/ElapsedLine";
 
 const EXAMPLES = ["How much do we hold in Energy?", "What is our exposure by sector?", "How much do we hold in France?"];
 
@@ -32,7 +33,7 @@ export function AskPanel({ portfolio, onClose }: { portfolio: S["PortfolioPositi
           </>
         )}
         {!ask.isIdle && <p className="pf-question">{ask.variables}</p>}
-        {ask.isPending && <p className="muted loading" role="status">Working on it…</p>}
+        {ask.isPending && <WorkingLine>Turning the question into a query and counting the holdings</WorkingLine>}
         {ask.isError && <p className="error-text" role="alert">Ask could not answer this question. Try again.</p>}
         {ask.data && <Answer answer={ask.data} portfolio={portfolio} />}
         <form className="wg-edit" data-box="chat" onSubmit={submit}>

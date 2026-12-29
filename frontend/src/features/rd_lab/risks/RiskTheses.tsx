@@ -1,6 +1,7 @@
 import { LoadError } from "../../../components/LoadError";
 import { Failure, Loading, Note, Pill, useRights } from "../../../pages/theme-builder/parts";
 import { THESES, decideThesis, proposeTheses, useRiskAction, useTheses, type Thesis } from "./api";
+import { clock } from "../../../lib/runs";
 import { Report } from "./parts";
 import type { RiskProps } from "./RiskPage";
 
@@ -17,7 +18,7 @@ export function RiskTheses({ risks, at }: RiskProps) {
   const running = data.run?.state === "running", open = data.theses.filter((t) => !t.choice).length;
   return (
     <>
-      {running && <Note><span className="rs-wheel" aria-hidden="true" /><strong>ARP reads what the companies say and looks for theses</strong><br />You can leave this page.</Note>}
+      {running && <Note><span className="rs-wheel" aria-hidden="true" /><strong>ARP reads what the companies say and looks for theses</strong><br />Started {clock(data.run!.started_at)} by {data.run!.started_by}. You can leave this page.</Note>}
       {data.run?.state === "failed" && <Note tone="bad"><strong>No theses were written</strong><br />{data.run.error}</Note>}
       {open > 0 && !running && <Note tone="warn"><strong>{open === 1 ? "1 thesis waits for you" : `${open} theses wait for you`}</strong><br />Decide which ones are researched. The rest is only watched.</Note>}
       {!running && canEdit && (
@@ -54,8 +55,8 @@ function OneThesis({ riskKey, thesis }: { riskKey: string; thesis: Thesis }) {
       })}</div>
       <div className="cr-decide">
         <span className="muted">Would act on: {thesis.acts_on}</span>
-        {thesis.choice ? <><span>{CHOICES[thesis.choice]}</span>{thesis.folder_id && <a className="button-link" href={`#/research/${thesis.folder_id}`}>Open the research folder</a>}{canEdit && !thesis.folder_id && <button type="button" className="secondary" disabled={decide.isPending} onClick={() => decide.mutate(null)}>Change</button>}</>
-          : canEdit && <><button type="button" className="secondary" disabled={decide.isPending} onClick={() => decide.mutate("watch")}>Watch only</button><button type="button" disabled={decide.isPending} onClick={() => decide.mutate("research")}>Research it</button></>}
+        {thesis.choice ? <><span>{CHOICES[thesis.choice]}</span>{thesis.folder_id && <a className="button-link" href={`#/research/${thesis.folder_id}`}>Open the research folder</a>}{canEdit && !thesis.folder_id && <button type="button" className="secondary" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate(null)}>Change</button>}</>
+          : canEdit && <><button type="button" className="secondary" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate("watch")}>Watch only</button><button type="button" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate("research")}>Research it</button></>}
       </div>
       <Failure of={decide.error} />
     </section>
