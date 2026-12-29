@@ -74,21 +74,23 @@ _TOKENS = re.compile(
 _SAME_SIGN = {"≤": "<=", "≥": ">=", "≠": "!=", "×": "*", "÷": "/", "−": "-"}
 
 
-def _tokens(text: str) -> list[_Token]:
-    text = text.rstrip()
+def _tokens(text: str, start: int, end: int) -> list[_Token]:
+    end = start + len(text[start:end].rstrip())
     out = []
-    for m in _TOKENS.finditer(text):
+    for m in _TOKENS.finditer(text, start, end):
         kind = m.lastgroup
         value = _SAME_SIGN.get(m[kind], m[kind]) if kind == "sign" else m[kind]
         out.append(_Token("end" if kind == "unfinished" else kind, value, m.start(kind) - (kind in ("field", "text")), m.end(), m[0].strip()))
-    return [*out, _Token("end", "", len(text), len(text), "")]
+    return [*out, _Token("end", "", end, end, "")]
 
 
 class _Parser:
     """Spelling and structure only: field names stay as typed, kinds and units are not looked at. One method per level, loosest first."""
 
-    def __init__(self, text: str) -> None:
-        self.tokens, self.at, self.nested = _tokens(text), 0, 0
+    usage = USAGE
+
+    def __init__(self, text: str, start: int = 0, end: int | None = None) -> None:
+        self.tokens, self.at, self.nested = _tokens(text, start, len(text) if end is None else end), 0, 0
 
     @property
     def token(self) -> _Token:
@@ -108,7 +110,7 @@ class _Parser:
             return FormulaError(NOT_FINISHED, span)
         if token.value == "%":
             return FormulaError(PERCENT_SIGN, span)
-        if token.kind == "word" and token.value.lower() not in {*USAGE, "yes", "no", "and", "or", "not"}:
+        if token.kind == "word" and token.value.lower() not in {*self.usage, "yes", "no", "and", "or", "not"}:
             return FormulaError(f"“{token.typed}” is not a function. Field names stand in [ ].", span)
         return FormulaError(misfit(token.typed), span)
 
@@ -196,7 +198,7 @@ class _Parser:
             return self.number(number)
         if word := self.take("word", "yes", "no"):
             return self.node(start, value=word.value.lower() == "yes")
-        if self.token.kind == "word" and self.token.value.lower() in USAGE:
+        if self.token.kind == "word" and self.token.value.lower() in self.usage:
             return self.call()
         if self.take("sign", "("):
             node = self.deeper(self.either)
@@ -219,17 +221,20 @@ class _Parser:
         self.at += 1
         name = word.value.lower()
         if not self.take("sign", "("):
-            raise FormulaError(USAGE[name], (word.start, word.end))
+            raise FormulaError(self.usage[name], (word.start, word.end))
         args, percent = self.deeper(lambda: self.arguments(name))
-        parts = _call_parts(name, args, percent)
+        parts = self.call_parts(name, args, percent)
         if parts is None:
-            raise FormulaError(USAGE[name], (word.start, self.tokens[self.at - 1].end))
+            raise FormulaError(self.usage[name], (word.start, self.tokens[self.at - 1].end))
         node = self.node(word.start, call=name, **parts)
         if len(node.get("question", "")) > MAX_QUESTION:
             raise FormulaError(LONG_QUESTION, args[0].span)
         if "field" in node:
             node.name_span = args[0].name_span
         return node
+
+    def call_parts(self, name: str, args: list[_Node], percent: bool) -> dict[str, Any] | None:
+        return _call_parts(name, args, percent)
 
     def arguments(self, name: str) -> tuple[list[_Node], bool]:
         """The parts between the parentheses, and whether the last one had a % behind it."""

@@ -50,6 +50,8 @@ def is_number(value: Any) -> bool:
 
 
 def children(node: Tree) -> list[Tree]:
+    if "year" in node:
+        return [node["year"]]
     if "op" in node:
         return [node["left"], node["right"]]
     if "not" in node:
@@ -72,6 +74,7 @@ class Read:
     years_back: int = 0
     all_rows: bool = False
     question: str | None = None
+    year: int | None = None  # a calculation names the year itself
     dated: bool = field(default=False, compare=False)  # the formula reads an earlier year too, so a row without a period will not do
 
     @property
