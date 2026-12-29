@@ -134,15 +134,26 @@ def check_fits(draft: FitDraft, blocks: list[Block], activities: list[Activity])
             for b in blocks for a in activities]
 
 
-async def read_fits(company: str, blocks: list[Block], activities: list[Activity], llm: LLMClient) -> list[Fit]:
-    with_text = [b for b in blocks if b.text]
-    if not with_text:
-        return check_fits(FitDraft(), blocks, activities)
+async def _ask_fits(company: str, blocks: list[Block], activities: list[Activity], llm: LLMClient, only: str = "") -> list[FitLine]:
     listed = "\n".join(f"- {a.id} ({a.name}): {a.definition}" for a in activities)
-    texts = "\n\n".join(f"[block={b.id}{f' | segment={b.segment}' if b.segment else ''}]\n{b.text}" for b in with_text)
+    texts = "\n\n".join(f"[block={b.id}{f' | segment={b.segment}' if b.segment else ''}]\n{b.text}" for b in blocks)
     draft, _ = await llm.complete_structured(
-        system=_FIT, prompt=f"Company: {company}\n\nActivities:\n{listed}\n\nBlocks:\n{texts}", output_model=FitDraft, max_tokens=_FIT_TOKENS)
-    return check_fits(draft, blocks, activities)
+        system=_FIT, prompt=f"Company: {company}\n\nActivities:\n{listed}\n\nBlocks:\n{texts}{only}", output_model=FitDraft, max_tokens=_FIT_TOKENS)
+    return draft.fits
+
+
+async def read_fits(company: str, blocks: list[Block], activities: list[Activity], llm: LLMClient) -> list[Fit]:
+    """Pairs the model leaves out are asked once more; `check_fits` makes those still missing `possible`."""
+    pairs = {(b.id, a.id) for b in blocks if b.text for a in activities}
+    if not pairs:
+        return check_fits(FitDraft(), blocks, activities)
+    lines = await _ask_fits(company, [b for b in blocks if b.text], activities, llm)
+    if missing := pairs - {(x.block, x.activity) for x in lines}:
+        left_out = {b.id: [a.id for a in activities if (b.id, a.id) in missing] for b in blocks}
+        only = "\n\nAnswer only for these pairs, every one of them:\n" + "\n".join(f"- {b}: {', '.join(ids)}" for b, ids in left_out.items() if ids)
+        again = await _ask_fits(company, [b for b in blocks if left_out[b.id]], [a for a in activities if a.id in {i for _, i in missing}], llm, only)
+        lines += [x for x in again if (x.block, x.activity) in missing]
+    return check_fits(FitDraft(fits=lines), blocks, activities)
 
 
 # --- passages -------------------------------------------------------------------------------------------------------
