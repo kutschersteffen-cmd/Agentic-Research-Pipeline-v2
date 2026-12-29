@@ -1,6 +1,7 @@
 """The shared manners of the filing registers (spec national-filing-registers, decision 7), against a mock server."""
 
 import gzip
+import logging
 
 import httpx
 import pytest
@@ -47,7 +48,8 @@ def make(tmp_path, monkeypatch):
         async def sleep(seconds):
             slept.append(seconds)
 
-        settings = Settings(documents_dir=tmp_path / "docs", cache_dir=tmp_path / "cache", discovery_state_dir=tmp_path / "state")
+        settings = Settings(documents_dir=tmp_path / "docs", cache_dir=tmp_path / "cache", discovery_state_dir=tmp_path / "state",
+                            edinet_api_key="kx-test-0123456789")
         return RegisterSession(settings, transport=httpx.MockTransport(handler), sleep=sleep), asked, slept
 
     return build
@@ -133,4 +135,22 @@ async def test_a_list_that_answered_resets_the_count(make):
     session, asked, _ = make(503, 503, 503, 503, 200, 503)
     statuses = [(await session.get_list("fr", f"{URL}?c={i}"))[0] for i in range(4)]
     assert statuses == [503, 200, 503, 503] and len(asked) == 4 + 1 + 4 + 4
+    await session.aclose()
+
+
+async def test_the_key_goes_to_its_own_host_only_and_stays_out_of_what_is_kept_and_logged(make, caplog):
+    session, asked, _ = make(200)
+    caplog.set_level(logging.INFO, logger="httpx")
+    _, keyed = await session.get("jp", "https://api.edinet-fsa.go.jp/api/v2/documents.json?date=2026-03-27&type=2")
+    _, other = await session.get("jp", "https://disclosure2dl.edinet-fsa.go.jp/searchdocument/codelist/Edinetcode.zip")
+    assert asked[0].endswith("type=2&Subscription-Key=kx-test-0123456789") and "Subscription-Key" not in asked[1]
+    assert "kx-test" not in str(keyed.request.url) and "kx-test" not in str(other.request.url)
+    assert "api.edinet-fsa.go.jp" in caplog.text and "kx-test" not in caplog.text
+    await session.aclose()
+
+
+async def test_an_error_inside_a_200_answer_is_tried_again_like_a_429(make):
+    session, asked, slept = make((200, b'{"StatusCode": 429, "message": "Too many requests"}'), 200)
+    status, response = await session.get("jp", "https://api.edinet-fsa.go.jp/api/v2/documents.json?date=2026-03-27&type=2")
+    assert (status, slept, len(asked)) == (200, [5], 2) and response.content == b""
     await session.aclose()

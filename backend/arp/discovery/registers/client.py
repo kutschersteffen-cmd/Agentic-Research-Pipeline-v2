@@ -9,7 +9,10 @@ captures and change events. With ARP_STANDINS_DIR set, the answers come from reg
 from __future__ import annotations
 
 import asyncio
+import json
+import logging
 from collections.abc import Awaitable, Callable
+from urllib.parse import quote
 
 import httpx
 
@@ -27,10 +30,53 @@ PAUSE_SECONDS = {"fr": 1.0, "br": 10.0, "jp": 3.0, "kr": 1.0}  # between two req
 RETRY_SECONDS = (5, 10, 20)  # after a 429 or 5xx, in place of the pause
 _LISTS_IN_A_ROW = 2  # lists that gave up before a register gets no further request in the run
 _REDIRECTS = {301, 302, 303, 307, 308}
+# Registers with a key: (the host the key goes to, the query parameter that carries it, the setting that holds it, its name).
+# A key is added to a request just before it is sent, never to the address ARP keeps, stores or logs.
+KEYED = {"jp": ("api.edinet-fsa.go.jp", "Subscription-Key", "edinet_api_key", "ARP_EDINET_API_KEY")}
+_EMBEDS_ERRORS = {"jp"}  # registers that report an error inside a 200 answer
 
 
 def _should_retry(status: int) -> bool:
     return status == 429 or 500 <= status < 600
+
+
+def embedded_status(content: bytes) -> int | None:
+    """The error EDINET reports inside a 200 answer, `{"StatusCode": 429, ...}` or `{"metadata": {"status": "404"}}`; else None."""
+    if len(content) > 4000 or b"tatus" not in content:
+        return None
+    try:
+        data = json.loads(content)
+        code = data.get("StatusCode") or data.get("statusCode") or (data.get("metadata") or {}).get("status")
+        return int(code) if code and int(code) != 200 else None
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+class _HideKeys(logging.Filter):
+    """httpx logs the full address of every request it sends, and a key is part of it while it is sent: the keys of the
+    session are blanked in what httpx logs."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.keys: set[str] = set()
+
+    def _hide(self, value):
+        if not isinstance(value, (str, httpx.URL)):
+            return value
+        text = str(value)
+        for key in self.keys:
+            text = text.replace(key, "***").replace(quote(key, safe=""), "***")
+        return text
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg = self._hide(record.msg)
+        if isinstance(record.args, tuple):
+            record.args = tuple(self._hide(a) for a in record.args)
+        return True
+
+
+_HIDE_KEYS = _HideKeys()
+logging.getLogger("httpx").addFilter(_HIDE_KEYS)
 
 
 class RegisterSession:
@@ -45,6 +91,8 @@ class RegisterSession:
         self._statuses: dict[str, int] = {}
         self._list_misses: dict[str, tuple[int, int]] = {}  # register: (lists in a row that gave up, the last status)
         self._redirects: dict[str, str] = {}
+        self._keys_refused: set[str] = set()
+        _HIDE_KEYS.keys |= {key for register in KEYED if (key := self.key(register))}
         self._inner: httpx.AsyncClient | None = None
         self._store = blob_store_for(IndexingConfig.from_settings(settings))
 
@@ -61,12 +109,31 @@ class RegisterSession:
 
     async def get(self, register: str, url: str) -> tuple[int, httpx.Response | None]:
         """`(status, response)`; status 0 and no response when the register could not be reached."""
+        return await self.send(register, "GET", url)
+
+    async def send(self, register: str, method: str, url: str, **body) -> tuple[int, httpx.Response | None]:
         try:
             async with self.client(register) as client:
-                response = await client.get(url)
+                response = await client.request(method, url, **body)
         except (httpx.HTTPError, UnsafeURLError):
             return 0, None
         return response.status_code, response
+
+    def key(self, register: str) -> str | None:
+        """The key of a register that needs one (the setting is empty: None)."""
+        secret = getattr(self.settings, KEYED[register][2], None)
+        return (secret.get_secret_value().strip() or None) if secret else None
+
+    def key_refused(self, register: str) -> bool:
+        return register in self._keys_refused
+
+    def refuse_key(self, register: str) -> None:
+        """The register refused the key: it gets no further request in this run."""
+        self._keys_refused.add(register)
+
+    def turn(self, name: str) -> asyncio.Lock:
+        """A lock for work that must not run twice at the same time, such as reading one day of a register."""
+        return self._locks.setdefault(name, asyncio.Lock())
 
     async def download(self, company: CompanyRef, candidate: CandidateDocumentLink, register: str,
                        known: dict[str, DiscoveredDocument]) -> list[DiscoveredDocument]:
@@ -76,14 +143,14 @@ class RegisterSession:
             max_bytes=self.settings.max_download_bytes, check_hosts=self.settings.standins_dir is None,
         )
 
-    async def get_list(self, register: str, url: str) -> tuple[int, httpx.Response | None]:
+    async def get_list(self, register: str, url: str, method: str = "GET", **body) -> tuple[int, httpx.Response | None]:
         """`get` for a company's list. Lists take turns: after two in a row that gave up, the next ones are not asked and
         get the status of the last one (checked in the turn, so companies that search at the same time are counted)."""
         async with self._list_lock(register):
             misses, status = self._list_misses.get(register, (0, 0))
             if misses >= _LISTS_IN_A_ROW:
                 return status, None
-            status, response = await self.get(register, url)
+            status, response = await self.send(register, method, url, **body)
             self._list_misses[register] = (0, 0) if status == 200 else (misses + 1, status)
             return status, response
 
@@ -127,9 +194,11 @@ class RegisterTransport(httpx.AsyncBaseTransport):
             for wait in (None, *RETRY_SECONDS):
                 await self._pause(wait)
                 response = await self._ask(request)
-                if response.status_code == 403:
+                status = embedded_status(response.content) if self._register in _EMBEDS_ERRORS and response.status_code == 200 else None
+                status = status or response.status_code
+                if status == 403:
                     session._blocked.add(blocked)
-                if response.status_code == 403 or wait == RETRY_SECONDS[-1] or not _should_retry(response.status_code):
+                if status == 403 or wait == RETRY_SECONDS[-1] or not _should_retry(status):
                     return response
         raise AssertionError("unreachable")  # the loop returns on its last wait
 
@@ -162,13 +231,22 @@ class RegisterTransport(httpx.AsyncBaseTransport):
 
     async def _answer(self, request: httpx.Request) -> httpx.Response:
         session = self._session
+        keyed = self._with_key(request)
         if folder := session.settings.standins_dir:
-            standins.register_call(folder, self._register, str(request.url), False)
+            standins.register_call(folder, self._register, str(request.url), keyed is not request)
             return standins.register_answer(folder, str(request.url), request)
         if session._inner is None:
             session._inner = httpx.AsyncClient(transport=session._transport, timeout=30.0, follow_redirects=False)
-        sent = await session._inner.send(request, stream=True)
-        return await _buffered(sent, request, session.settings.max_download_bytes)
+        sent = await session._inner.send(keyed, stream=True)
+        return await _buffered(sent, request, session.settings.max_download_bytes)  # bound to the request without the key
+
+    def _with_key(self, request: httpx.Request) -> httpx.Request:
+        """`request`, or a copy of it that carries the register's key when it goes to the host the key belongs to."""
+        entry = KEYED.get(self._register)
+        key = self._session.key(self._register) if entry else None
+        if not entry or not key or request.url.host != entry[0]:
+            return request
+        return httpx.Request(request.method, request.url.copy_add_param(entry[1], key), headers=request.headers, content=request.content)
 
 
 async def _buffered(sent: httpx.Response, request: httpx.Request, max_bytes: int) -> httpx.Response:

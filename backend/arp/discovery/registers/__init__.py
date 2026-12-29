@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 from datetime import date
 
-from arp.discovery.registers import france, notes
+from arp.discovery.registers import france, japan, notes
 from arp.discovery.registers.client import RegisterSession
 from arp.discovery.registers.result import RegisterResult
 from arp.schemas.common import CompanyRef, DocType
@@ -15,7 +15,7 @@ from arp.schemas.discovery import DiscoveredDocument
 
 logger = logging.getLogger(__name__)
 
-_FETCH = {france.REGISTER: france.fetch}
+_FETCH = {france.REGISTER: france.fetch, japan.REGISTER: japan.fetch}
 
 
 async def search_registers(session: RegisterSession, company: CompanyRef, doc_types: list[DocType] | None, today: date,

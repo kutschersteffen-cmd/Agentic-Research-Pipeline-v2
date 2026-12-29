@@ -638,14 +638,18 @@ To update: `git pull`, then `scripts/launch_jupyter.sh down` and `up`.
 
 The document search asks the official filing register of a company's country, after SEC EDGAR and ESEF and before the web
 search. The country is the first two letters of the company's ISIN. `ARP_FILING_REGISTERS` lists the registers in use (comma
-separated, default `fr`; empty turns the step off). `arp discover registers` sends each register in use one small request and
+separated, default `fr,jp`; empty turns the step off). `arp discover registers` sends each register in use one small request and
 prints one line each; run it once in a new environment. It exits with 1 when a register does not answer.
 
 | Register | Setting name | Hosts (for a network allow list) | Source and terms |
 |---|---|---|---|
 | France (`fr`), AMF | none, no key | `www.info-financiere.gouv.fr` (the list), `fr.ftp.opendatasoft.com` (the report files) | info-financiere.gouv.fr, Licence Ouverte (Etalab 2.0); the site allows 5,000 requests a day. Name the source when you publish a figure. |
+| Japan (`jp`), EDINET of the Financial Services Agency | `ARP_EDINET_API_KEY` (free; apply for it on the EDINET site) | `api.edinet-fsa.go.jp` (the lists and the report PDFs), `disclosure2dl.edinet-fsa.go.jp` (the company code list), `api.openfigi.com` (turns an ISIN into the Tokyo stock code; only the ISIN is sent) | EDINET, Public Data License 1.0; name the source when you publish a figure. Loading outside the API is forbidden and so is much traffic in a short time: ARP asks every 3 seconds. |
 
-ARP asks a register one request at a time with a pause between two requests (France: 1 second), asks again after 5, 10 and
+A register that needs a key is not contacted until the setting holds it; step 2 then says "needs a key". The key goes only to its
+own host while a request is sent, and ARP writes it to no log, stored link or answer; put it in `backend/.env`, never in the repository.
+
+ARP asks a register one request at a time with a pause between two requests (France: 1 second, Japan: 3 seconds), asks again after 5, 10 and
 20 seconds when a register answers 429 or 5xx, and stops asking a host that answers 403. Use `ARP_DISCOVERY_USER_AGENT` to say
 who is asking. Where ARP cannot load a report, step 2 of an Argus extraction shows its title and a link to the register.
 

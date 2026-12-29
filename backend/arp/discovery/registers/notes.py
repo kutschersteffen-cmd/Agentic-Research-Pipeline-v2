@@ -41,3 +41,21 @@ def none(register: str, doc_type: str) -> RegisterNote:
 def unavailable(register: str, status: int | str) -> RegisterNote:
     return RegisterNote(register=register, state="unavailable",
                         message=f"{REGISTER_LABELS[register]} did not answer ({_status_text(status)}).")
+
+
+def not_mapped(register: str, isin: str) -> RegisterNote:
+    return RegisterNote(register=register, state="not_mapped", message=f"{REGISTER_LABELS[register]}: no company found for ISIN {isin}.")
+
+
+def needs_key(register: str, setting: str) -> RegisterNote:
+    return RegisterNote(register=register, state="needs_key", message=f"{REGISTER_LABELS[register]} needs a key: set {setting}.")
+
+
+def key_refused(register: str, setting: str) -> RegisterNote:
+    return RegisterNote(register=register, state="key_refused", message=f"{REGISTER_LABELS[register]} refused the key in {setting}.")
+
+
+def code_unknown(register: str, status: int | str) -> RegisterNote:
+    """OpenFIGI, which turns an ISIN into the Japanese stock code, did not answer."""
+    return RegisterNote(register=register, state="unavailable",
+                        message=f"{REGISTER_LABELS[register]}: OpenFIGI did not answer ({_status_text(status)}), so the company code is unknown.")
