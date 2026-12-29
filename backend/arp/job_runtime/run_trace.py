@@ -28,6 +28,7 @@ from arp.schemas.common import DocumentChunk
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
+Written = TypeVar("Written")
 
 # A call made with the verifier client is a verifier call, unless its answer type says otherwise.
 _ROLE_BY_ANSWER = {"AdjudicatorOutput": "adjudicator", "PageReading": "vision", "GateAnswer": "gate",
@@ -66,13 +67,14 @@ def now() -> datetime:
     return datetime.now(UTC)
 
 
-async def _write(write: Callable[..., None], *args: Any) -> None:
-    """Runs a store write off the event loop. A failure never reaches the run: it is counted in the step counts."""
+async def _write(write: Callable[..., Written], *args: Any) -> Written | None:
+    """Runs a store write off the event loop. A failure never reaches the run: it is counted in the step counts, and None returned."""
     try:
-        await asyncio.to_thread(write, *args)
+        return await asyncio.to_thread(write, *args)
     except Exception:  # noqa: BLE001 - the trace is a nice-to-have and must never fail a run
         logger.warning("could not write the run trace", exc_info=True)
         record_step("trace_write_failed", 0.0)
+        return None
 
 
 @contextmanager
@@ -235,7 +237,8 @@ async def stored_checkpoints(company_key: str) -> dict[str, list[dict]]:
 
 
 class RecordingClient:
-    """Wraps an `LLMClient`: every call made inside a field scope is stored with its prompt, answer, usage and chunks.
+    """Wraps an `LLMClient`: every call made inside a field scope is stored with its prompt, answer, usage and chunks,
+    and the usage it returns names the stored call (`call_ids`).
     `role` is what the client's calls are, unless the answer type says otherwise (`_ROLE_BY_ANSWER`)."""
 
     def __init__(self, client: LLMClient, role: str, configured_model: str | None) -> None:
@@ -257,8 +260,8 @@ class RecordingClient:
         except Exception as exc:
             await _write(run.recorder.record_call, record.failed(exc, time.perf_counter() - started))
             raise
-        await _write(run.recorder.record_call, record.answered(answer, usage, time.perf_counter() - started))
-        return answer, usage
+        call_id = await _write(run.recorder.record_call, record.answered(answer, usage, time.perf_counter() - started))
+        return answer, usage if call_id is None else usage.model_copy(update={"call_ids": [call_id]})
 
 
 @dataclass

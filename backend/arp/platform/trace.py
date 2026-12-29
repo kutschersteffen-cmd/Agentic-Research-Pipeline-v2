@@ -81,7 +81,9 @@ class TraceRecorder(Protocol):
 
     def record_stage(self, *events: StageRecord) -> None: ...
 
-    def record_call(self, call: CallRecord) -> None: ...
+    def record_call(self, call: CallRecord) -> int | None:
+        """Stores the call and returns its id; None when nothing is recorded."""
+        ...
 
     def load_checkpoints(self, run_id: str, company_key: str) -> dict[str, list[dict]]:
         """The company's checkpointed fields from every attempt so far: field id -> the field's stored rows."""
@@ -98,8 +100,8 @@ class _NoRecorder:
     def record_stage(self, *events: StageRecord) -> None:
         pass
 
-    def record_call(self, call: CallRecord) -> None:
-        pass
+    def record_call(self, call: CallRecord) -> int | None:
+        return None
 
     def load_checkpoints(self, run_id: str, company_key: str) -> dict[str, list[dict]]:
         return {}

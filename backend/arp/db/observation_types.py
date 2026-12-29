@@ -57,6 +57,7 @@ class ObservationIn:
     source_id: int | None = None
     load_id: int | None = None
     citations: list[CitationIn] = field(default_factory=list)
+    call_ids: list[int] = field(default_factory=list)  # the stored model calls behind the value (`model_calls.call_id`)
     conflicting_sources: bool = False
     trial: bool = False
     held: bool = False

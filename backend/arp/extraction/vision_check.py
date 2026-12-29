@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from arp.checks.numeric import candidates
 from arp.ingestion.pdf_page import render_page
-from arp.platform.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage, joined_call_ids
 from arp.schemas.common import Citation, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import ExtractedField, FieldDefinition, ValueState
 from arp.schemas.review import ReasonCode
@@ -71,6 +71,7 @@ def _merge_usage(acc: LLMUsage | None, usage: LLMUsage | None) -> LLMUsage | Non
         "cache_read_tokens": acc.cache_read_tokens + usage.cache_read_tokens,
         "cache_creation_tokens": acc.cache_creation_tokens + usage.cache_creation_tokens,
         "attempts": acc.attempts + usage.attempts,
+        "call_ids": joined_call_ids(acc, usage),
     })
 
 

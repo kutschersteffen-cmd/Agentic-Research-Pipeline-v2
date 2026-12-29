@@ -54,7 +54,7 @@ class PostgresTraceRecorder:
                     status=e.status, started_at=e.started_at, ended_at=e.ended_at, error=_jsonb_safe(e.error),
                     checkpoint=e.checkpoint, result=_jsonb_safe(e.result)))
 
-    def record_call(self, call: CallRecord) -> None:
+    def record_call(self, call: CallRecord) -> int:
         settings = get_settings()
         secrets = (settings.anthropic_api_key, settings.gemini_api_key)
         with transaction() as s:
@@ -79,6 +79,7 @@ class PostgresTraceRecorder:
                     "SELECT :call_id, chunk_id, :rank, :sent FROM document_chunks WHERE chunk_id = :chunk_id "
                     "ON CONFLICT DO NOTHING"),
                     [{"call_id": row.call_id, "chunk_id": c.chunk_id, "rank": c.rank, "sent": c.sent} for c in call.chunks])
+            return row.call_id
 
     def load_checkpoints(self, run_id: str, company_key: str) -> dict[str, list[dict]]:
         with transaction() as s:

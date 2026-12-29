@@ -263,8 +263,9 @@ async def test_model_call_counts_unchanged(tmp_path, fake_llm):  # AC-28, AC-29,
 
 
 def _normalised(body: dict, run_id: str) -> str:
-    """Two runs differ only in run id and timestamps."""
-    return re.sub(r'"\d{4}-\d\d-\d\dT[^"]*"', '"TS"', json.dumps(body, sort_keys=True).replace(run_id, "RUN"))
+    """Two runs differ only in run id, timestamps and the ids of their stored model calls."""
+    text = re.sub(r'"\d{4}-\d\d-\d\dT[^"]*"', '"TS"', json.dumps(body, sort_keys=True).replace(run_id, "RUN"))
+    return re.sub(r'"call_ids": \[[\d, ]*\]', '"call_ids": "IDS"', text)
 
 
 async def test_results_unchanged_by_traces(tmp_path, fake_llm, monkeypatch):  # AC-25 stand-in

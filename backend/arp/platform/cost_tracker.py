@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
-from arp.platform.llm.base import LLMUsage
+from arp.platform.llm.base import LLMUsage, joined_call_ids
 
 # List prices (USD per 1M tokens). Update as pricing changes; this only
 # drives the informational cost estimate shown in run manifests, never
@@ -84,4 +84,5 @@ def combine_usage(*usages: LLMUsage) -> LLMUsage:
         cached=all(u.cached for u in usages) if usages else False,
         partly_cached=any(u.cached or u.partly_cached for u in usages),
         batch=any(u.batch for u in live),
+        call_ids=joined_call_ids(*usages),
     )

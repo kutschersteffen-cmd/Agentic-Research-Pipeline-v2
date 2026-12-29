@@ -42,6 +42,8 @@ class FactCandidate(BaseModel):
     item_key: str
     restated: bool = False
     restated_by_doc_id: str | None = None
+    # (period_end, basis) of the value in the run's result, before a reviewer's correction; never stored or shown
+    observed_as: tuple[str | None, str] | None = Field(default=None, exclude=True)
 
 
 class Fact(FactCandidate):
@@ -69,6 +71,7 @@ class VersionPlan:
     kind: Literal["insert", "reconfirm", "older"]
     fact: Fact | None
     closes: Fact | None = None
+    observed_as: tuple[str | None, str] | None = None  # see FactCandidate
 
 
 def plan_version(current: Fact | None, cand: FactCandidate, *, release_id: str, now: str) -> VersionPlan:
@@ -84,9 +87,9 @@ def plan_version(current: Fact | None, cand: FactCandidate, *, release_id: str, 
         release_id=release_id,
     )
     if current is None:
-        return VersionPlan("insert", new)
+        return VersionPlan("insert", new, observed_as=cand.observed_as)
     closes = current.model_copy(update={"valid_to": now, "superseded_by": new.fact_id})
-    return VersionPlan("insert", new, closes)
+    return VersionPlan("insert", new, closes, cand.observed_as)
 
 
 class Release(BaseModel):
@@ -207,6 +210,29 @@ def _key_company(s, issuer_key: str, scheme: str | None):
 
     known = s.scalar(select(M.company_id).where(M.issuer_key == issuer_key, M.company_id.is_not(None)).limit(1))
     return known or company_for(s, issuer_key=issuer_key, issuer_scheme=scheme or "INTERNAL")
+
+
+def _observation_of(s, plan: VersionPlan, company_id) -> int | None:
+    """The stored value a new version comes from: the run's newest observation of the value as the run found it. A run that
+    found the accepted value again stored none: then the current company fact's, if that fact has the published value and unit."""
+    from sqlalchemy import String, cast, func, select
+
+    from arp.db.models import CompanyFact, FieldObservation
+
+    fact, o, c = plan.fact, FieldObservation, CompanyFact
+    period_end, basis = plan.observed_as or (fact.period_end, fact.basis)
+    own = s.scalar(
+        select(o.id)
+        .where(o.run_id == fact.source_run_id, o.company_id == company_id, o.field_id == fact.field_id,
+               func.coalesce(cast(o.period_end, String), "") == (period_end or ""), o.basis == basis)
+        .order_by(o.id.desc()).limit(1))
+    if own is not None:
+        return own
+    current = s.execute(
+        select(c.observation_id, c.value, c.canonical_unit, o.unit).join(o, o.id == c.observation_id)
+        .where(c.company_id == company_id, c.field_id == fact.field_id, cast(c.period_end, String) == fact.period_end,
+               c.basis == fact.basis, c.valid_to.is_(None))).first()
+    return current.observation_id if current and same_fact_value(current, fact) else None
 
 
 def _fact(row) -> Fact:
@@ -357,7 +383,8 @@ class PublishStore:
                 for p in plans:
                     if p.kind == "insert":
                         company_of[p.fact.fact_id] = company(p.fact.issuer_key, p.fact.issuer_scheme)
-                        s.add(M(**p.fact.model_dump(mode="json"), company_id=company_of[p.fact.fact_id]))
+                        company_id = company_of[p.fact.fact_id]
+                        s.add(M(**p.fact.model_dump(mode="json"), company_id=company_id, observation_id=_observation_of(s, p, company_id)))
                         s.flush()  # the closing UPDATE's superseded_by FK needs the new row
                         if p.closes is not None:
                             self._close(s, p.closes)
@@ -435,7 +462,10 @@ class PublishStore:
                 )
                 if res.rowcount != 1:
                     raise ConcurrentPublish(f"release {release.release_id} was already withdrawn")
-                s.add_all(M(**f.model_dump(mode="json"), company_id=company_of[f.fact_id]) for f in restores)
+                restored = select(M.fact_id, M.observation_id).where(M.fact_id.in_([f.restored_from for f in restores]))
+                observation_of = {fact_id: observation_id for fact_id, observation_id in s.execute(restored)}
+                s.add_all(M(**f.model_dump(mode="json"), company_id=company_of[f.fact_id], observation_id=observation_of[f.restored_from])
+                          for f in restores)
                 s.flush()  # each close's superseded_by FK needs its restored copy
                 for f in closes:
                     self._close(s, f)
