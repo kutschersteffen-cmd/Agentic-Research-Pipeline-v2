@@ -105,7 +105,7 @@ def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: M
     """The result for the company the `cells` belong to; rows for segments stand in them newest run first, without rejected ones.
     `answers`: part name -> a choice of the group list, `Not assigned` or `Leave out`."""
     held = _Cells(cells, calculation.fields)
-    way, made = _first_way(calculation, held, year)
+    way, made, asked = _first_way(calculation, held, year)
     cell = held.single.get((calculation.result.id, year))
     printed = _printed(calculation.result, cell)
     result = Result(
@@ -113,6 +113,8 @@ def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: M
         unit=_unit_text(calculation.result, printed),
         inputs=held.inputs(made.reads, year),
         printed=printed.value if printed else cell and cell.value,
+        printed_unit=None if printed or cell is None or cell.value is None else cell.unit,
+        reads=asked,
     )
     if made.refused:
         return replace(result, state="refused", reason=made.refused)
@@ -131,17 +133,19 @@ def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: M
     return replace(result, state=state, reason=reason, way=way)
 
 
-def _first_way(calculation: Calculation, held: _Cells, year: int) -> tuple[int, Calculated]:
-    """The first way that lacks no input, with its number; else the first that is refused, or the way that lacks the fewest."""
-    tried = []
+def _first_way(calculation: Calculation, held: _Cells, year: int) -> tuple[int, Calculated, tuple[Read, ...]]:
+    """The first way that lacks no input, with its number; else the first that is refused, or the way that lacks the fewest.
+    The reads of every way that was tried come last: a result stays right only while none of them has changed."""
+    tried: list[tuple[int, Calculated]] = []
     for n, tree in enumerate(calculation.ways, 1):
         made = calculate(tree, calculation.fields, held.facts, year)
-        if not made.missing and not made.refused:
-            return n, made
         tried.append((n, made))
-        if not made.missing:
-            break  # refused and lacks nothing: no reason to look further
-    return min(tried, key=lambda way: 0 if way[1].refused else len(way[1].missing))
+        if not made.missing:  # it works, or it is refused and lacks nothing: no reason to look further
+            break
+    asked = tuple(dict.fromkeys(read for _, made in tried for read in made.reads))
+    last = tried[-1]
+    best = last if not last[1].missing and not last[1].refused else min(tried, key=lambda way: 0 if way[1].refused else len(way[1].missing))
+    return *best, asked
 
 
 def _unit_text(f: FormulaField, number: Fact | None) -> str | None:
@@ -196,3 +200,19 @@ def _state(note: str | None, inputs: tuple[Input, ...]) -> tuple[State, str | No
     # An input without a cell gets here only as a part that `sum_found` left out: nobody has looked for it yet.
     still_open = dict.fromkeys(i.name for i in inputs if i.cell is None or not i.cell.is_settled)
     return ("waiting", f"Waits for review of {', '.join(still_open)}") if still_open else ("calculated", None)
+
+
+def held(cells: Iterable[Cell]) -> _Cells:
+    """The cells of one company, indexed once for many `fingerprint`s."""
+    return _Cells(cells, [])
+
+
+def fingerprint(cells: Iterable[Cell] | _Cells, reads: Iterable[Read]) -> list:
+    """What the cells say about each read: the value, unit, basis, scale and whether it is settled, and for rows of segments the run and
+    each row's own. Equal fingerprints mean the same result."""
+    found = cells if isinstance(cells, _Cells) else held(cells)
+    return [[r.field_id, r.year, r.all_rows, [_seen(c, r.all_rows) for c in found.of(r)]] for r in reads]
+
+
+def _seen(cell: Cell, row: bool) -> list:
+    return [cell.value, cell.unit, cell.basis, cell.hidden_scale, cell.is_settled, *((cell.run_id,) if row else ())]

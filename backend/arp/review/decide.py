@@ -20,6 +20,7 @@ from arp.discovery.review import apply_decision
 from arp.grounding import ground_citations
 from arp.job_runtime.history import PriorValue, last_decided_before
 from arp.job_runtime.review_queue import FINAL_STATES, agrees, append_decision, effective_decisions, same_value
+from arp.platform.hooks import request_calculations
 from arp.review.context import _state, _text, build_context, write_snapshot
 from arp.review.items import get_item
 from arp.review.quality import drop_confirmed_correction, record_confirmed_correction
@@ -212,7 +213,10 @@ def decide(
     settings: Settings, content_store: DocumentContentStore | None,
 ) -> dict:
     with run_store.lock(run_id):
-        return _decide_locked(run_store, run_id, item_key, req, principal, settings=settings, content_store=content_store)
+        out = _decide_locked(run_store, run_id, item_key, req, principal, settings=settings, content_store=content_store)
+    if out["state"] in FINAL_STATES:
+        request_calculations(run_store, run_id, settings)  # after the lock: the decision is committed when a worker reads it
+    return out
 
 
 def _ground_correction_if_needed(
@@ -430,6 +434,7 @@ def bulk_accept(
             )
             if out["second_reasons"]:
                 second.append(it.item_key)
+    request_calculations(run_store, req.run_id, settings)  # once, after the lock
     return {"accepted": len(keys), "second_review": second}
 
 
@@ -461,3 +466,4 @@ def reopen(run_store: RunStore, run_id: str, item_key: str, principal: Principal
         })
         if item.state == "second_done":
             drop_confirmed_correction(run_id, item_key, settings)
+    request_calculations(run_store, run_id, settings)

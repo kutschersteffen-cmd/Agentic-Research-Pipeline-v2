@@ -12,9 +12,11 @@ from arp.domains.data_hub.states.store import DatasetHead, Person
 
 
 def _handed_over(project: Project, dataset: datasets.Dataset) -> HandedOver:
+    own = [value for value in dataset.values if value.calculation is None]  # what a calculation made stays in the project
+    counts = dataset.counts.model_copy(update={"approved": dataset.counts.approved - (len(dataset.values) - len(own))})
     head = DatasetHead(project_id=project.project_id, project=project.name, addon_id=dataset.addon_id, year=dataset.year, version=dataset.version,
-                       **dataset.counts.model_dump())  # fmt: skip
-    return HandedOver(head=head, values=[value.model_dump(mode="json") for value in dataset.values])
+                       **counts.model_dump())  # fmt: skip
+    return HandedOver(head=head, values=[value.model_dump(mode="json", exclude={"calculation"}) for value in own])
 
 
 def take(project: Project, dataset: datasets.Dataset, user: Principal, settings: Settings) -> tuple[list[views.HubLoad], str]:
