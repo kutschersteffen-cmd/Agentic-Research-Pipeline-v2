@@ -99,9 +99,9 @@ indexed documents. Words, number of indexed documents and all passages are store
 
 | Effect | From |
 |---|---|
-| `for` (involved) | fit `stated`, passage `sells`, published amount above 0 that `proves` or `proves_part` the activity, analyst |
-| `against` | fit `denied`, passage `denied`, published amount whose high value is 0 and that `proves` the activity, analyst |
-| `neutral` | passage `own_use` or `mention`, a published amount of 0 that only `proves_part` or `covers` the activity, analyst |
+| `for` (involved) | fit `stated`, passage `sells`, published amount above 0 that `proves` the activity, analyst |
+| `against` | fit `denied`, passage `denied`, published amount whose high value is 0, analyst |
+| `neutral` | passage `own_use` or `mention`, analyst |
 | `open` | passage without a sort; a published amount above 0 that only `covers` the activity |
 
 `doc_year` is the financial year the document reports on, from `fiscal_period` of its `SourceDocument`, else null; never the
@@ -212,11 +212,10 @@ Company page, tab Ledger, new block "What the company does not do" after "Segmen
 Controversial weapons, nuclear weapons, other defence, civilian firearms, tobacco, alcohol, gambling, adult entertainment,
 thermal coal, oil, gas, unconventional oil and gas, nuclear power, carbon-intensive power generation, palm oil. The builder
 writes definitions, words and NACE prefixes into `standard_rules.json`; the owner reviews them in the PR. The ten ids of
-`sch_segment_revenue` keep their meaning through `published_ids` on each activity, each marked `proves` (the id is as wide as the definition), `proves_part` (it is narrower, so a 0
-says nothing about the rest) or `covers` (it is about other activities too):
-`thermal_coal_mining` proves a part of thermal coal; `coal_power` proves a part of carbon-intensive power generation and covers
-thermal coal; `nuclear_power` and `unconventional_oil_gas` prove a part of the activity of the same name; `oil_gas_production`
-covers oil and covers gas; `conventional_weapons` proves other defence; the others prove the activity of the same name.
+`sch_segment_revenue` keep their meaning through `published_ids` on each activity, each marked `proves` or `covers`:
+`thermal_coal_mining` proves thermal coal; `coal_power` proves carbon-intensive power generation and covers thermal coal;
+`oil_gas_production` covers oil and covers gas; `conventional_weapons` proves other defence; the others prove the activity of
+the same name.
 
 ## Cost and real-model runs
 
