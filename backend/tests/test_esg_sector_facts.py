@@ -41,7 +41,7 @@ EARLIER = {  # sha256 of the JSON of each earlier preset (without `created_at`) 
     "sch_facts_pay": "0d9799a0768f32e5a5e6d82a159aab0b4c69566dedfb53941df845d70bec79ad",
     "sch_facts_green_bonds": "e3f56b55cb74f2d530aea20c02f261c7abb5da200d2648497dbffacfc7f7efe6",
 }
-GENERAL_WITHOUT_REVENUE = "a6e199264bd32d415ffc13c128c2c5934a330e175380cde9902207aa6fcdf241"  # the general preset on main b7e0c9e, without `rv_amount`
+GENERAL_WITHOUT_REVENUE = "05a5aee9e4d4640693d229a09d5335b7cccd42cc0461835f4e8913c79eb3dcc1"  # the general preset without `rv_amount`, after the corrections of its first run
 
 
 def _asked(isic_code: str) -> list[str]:

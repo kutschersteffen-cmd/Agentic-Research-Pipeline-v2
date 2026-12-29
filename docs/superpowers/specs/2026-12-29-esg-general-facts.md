@@ -9,8 +9,8 @@ line `Rows: AC-…`.
 ## Summary
 
 For the ESG analysts who collect climate, nature, pay, capital spending and AI data from company reports. ARP gets one
-schema for the data every company is asked for: 39 object types with 238 fields. Each field says what counts and what
-does not. 53 check rules compare the values of one object with each other, for example Scope 1 plus Scope 2 with
+schema for the data every company is asked for: 39 object types with 245 fields. Each field says what counts and what
+does not. 54 check rules compare the values of one object with each other, for example Scope 1 plus Scope 2 with
 the printed total. Today a field of an object type can hold no rule at all; slice 1 allows formula rules there and makes
 them read only the values of the same object.
 
@@ -97,9 +97,15 @@ schema version is released only when each rule has a kept and a broken example t
 
 **Content.** `backend/arp/presets/data/facts_esg_general.json` is copied unchanged from the project file
 `esg-schema/facts_esg_general.json`, sha256
-`fe27c6569a42244d7257acdc38901bb3341f53eaada46cdc9e34df4d66973c51`.
+`57dcb6bc061e622988627b1f71a8a58b06ee8383cf5a49c96d128a6021828e22`.
 The builder does not rewrite definitions, queries or rules. A problem found in the content is reported to the thread
 that wrote this spec, which delivers a new file and changes the hash here.
+
+**Changed after the first run with a model (2026-12-29).** Two annual reports were read with this preset. The content was corrected
+where the reading showed a fault: seven new fields (renewable share of electricity, share of waste kept out of landfill, both ends of
+a planned capital spending range, weights of the single ESG measures, shares of the bonus and the long-term plan in target pay), one
+new rule for that range, two rules that raised false alarms (`esg_r33`, `esg_r71`), and clearer instructions on what an object is and
+how it is named. Changed fields have a higher field version.
 
 **Data file format.** Two new optional keys; the three existing data files stay as they are.
 
@@ -158,7 +164,7 @@ preset contains and keep the exact list.
 | `ghg_emissions` | One object is the group, or one named part of it (segment, region, country, site, product line), for which the report states greenhouse gas emissions | 24 | 8 | 34 |
 | `ghg_intensity` | One object is one intensity measure the report prints: emissions divided by revenue, by a product, by floor area or by another unit of activity | 3 | 0 | 34 |
 | `assurance` | One object is one external assurance engagement on sustainability data | 5 | 0 | 34 |
-| `energy` | One object is the group, or one named part of it, for which the report states energy use | 6 | 3 | 34 |
+| `energy` | One object is the group, or one named part of it, for which the report states energy use | 7 | 3 | 34 |
 | `climate_target` | One object is one target to cut greenhouse gas emissions, or the net-zero goal | 18 | 6 | 34 |
 | `transition_plan` | One object is a document or chapter that the company itself calls a transition plan, climate action plan or decarbonisation plan | 3 | 0 | 34 |
 | `lever` | One object is one named measure or project that cuts emissions, for example a fuel switch, a new plant or a capture project | 6 | 1 | 34 |
@@ -173,18 +179,18 @@ preset contains and keep the exact list.
 | `nature_assessment` | One object is one assessment of nature topics the company has done | 8 | 0 | 39 |
 | `nature_topic` | One object is one dependency on nature, impact on nature, nature risk or nature opportunity the company names for itself | 10 | 0 | 39 |
 | `sensitive_site` | One object is one named site, or area of operation, in or near an ecologically sensitive area, or one the company calls a priority place for nature | 5 | 0 | 28 |
-| `site_count` | One object is one group of own sites with a feature the report counts, for example 'Quarries near protected areas' or 'Sites with a biodiversity plan' | 4 | 1 | 28 |
+| `site_count` | One object is one group of own sites the report counts because of nature: sites in or near protected or other sensitive areas, in areas of water stress, or with a plan for biodiversity or water | 4 | 1 | 28 |
 | `water` | One object is the group, or one named part of it, for which the report states water figures | 6 | 7 | 33 |
-| `waste` | One object is the group, or one named part of it, or one named type of waste, for which the report states amounts | 3 | 2 | 22 |
+| `waste` | One object is the group, or one named part of it, or one named type of waste, for which the report states amounts | 4 | 2 | 22 |
 | `environmental_cost` | One object is one fine, settlement, clean-up cost or provision for damage to the environment, or the year's total of one kind | 4 | 1 | 39 |
 | `nature_target` | One object is one target for water, land, biodiversity, waste, chemicals, packaging, raw materials or another nature topic | 9 | 2 | 39 |
 | `nature_commitment` | One object is one commitment on nature without a figure of its own, for example against deforestation | 4 | 0 | 39 |
 | `nature_action` | One object is one named measure for nature: water, land, species, waste or pollution | 2 | 0 | 39 |
 | `indigenous_rights` | One object is the company's position on the rights of indigenous peoples | 3 | 0 | 28 |
 | `supplier_requirement` | One object is one requirement on suppliers about a nature topic | 3 | 0 | 39 |
-| `pay_plan` | One object is one incentive plan of the managing board or executives, for example 'Annual bonus' or 'Performance share plan' | 13 | 4 | all |
-| `pay_total` | One object is one person or group whose total pay the report states | 5 | 2 | 34 |
-| `capital_spend` | One object is the group, or one named segment, for which the report states capital spending | 2 | 1 | all |
+| `pay_plan` | One object is one incentive plan of the managing board or executives, for example 'Annual bonus' or 'Performance share plan' | 14 | 4 | all |
+| `pay_total` | One object is one person or group whose total pay the report states | 7 | 2 | 34 |
+| `capital_spend` | One object is the group, or one named segment, for which the report states capital spending | 4 | 2 | all |
 | `transition_spend` | One object is one amount the company spends or plans to spend on cutting emissions or on climate protection | 9 | 3 | 34 |
 | `eu_taxonomy` | One object is one of the three key figures: Turnover, CapEx or OpEx of the group | 7 | 4 | 49 |
 | `investment_rule` | One object is one rule by which the company limits new carbon-intensive investments | 3 | 0 | 34 |
@@ -227,12 +233,12 @@ the check `rule.<rule_id>` on the named row, and all values are for the fiscal y
 | AC-15 | `T` with the rule `jump` on `s1`: `[Scope 1] <= 5 * year_before([Scope 1])`; `s1` of `group` is 100 for 2025, with no value for 2024; `s1` of `plant-a` is 1 for 2024, `level=site` | the checks run | `jump` on the 2025 row of `group` is `not_applicable` with the reason `missing` | unit |
 | AC-16 | `T`, but `flat` holds the rule `cross`: `[Flat] >= [Scope 1]`; `flat` is 5; `s1` of `group` is 1 and `s1` of `plant-a` is 2 | the checks run | `cross` on the `flat` row is `not_applicable` with the reason `several_values`, as before the change | unit |
 | AC-17 | a schema without object types whose field `total` holds the formula `[Total] = [Part A] + [Part B]`; for 2025 `Total` 30 with basis `reported`, `Part A` 10 with basis `reported` and 99 with basis `restated`, `Part B` 20 with basis `reported` | the checks run | that rule on `Total` is `pass`, as before the change | unit |
-| AC-18 | the app with slice 2 | `GET /api/extraction/presets/sch_facts_esg_general` | 200; 39 `object_types`, 238 `fields`, 53 rules over all fields, all of kind `formula`, with 53 different rule ids | holdout |
+| AC-18 | the app with slice 2 | `GET /api/extraction/presets/sch_facts_esg_general` | 200; 39 `object_types`, 245 `fields`, 54 rules over all fields, all of kind `formula`, with 54 different rule ids | holdout |
 | AC-19 | the app with slice 2 | `arp extract presets list` runs | prints all earlier presets in their order, and `sch_facts_esg_general` directly after `sch_facts_green_bonds` | holdout |
 | AC-20 | the app with slice 2 | an analyst calls `POST /api/extraction/presets/sch_facts_esg_general/install`, then an approver releases that version as in AC-1 | 200 and 200; the released version has `release_flag` true | holdout |
-| AC-21 | a company with ISIC code 2394 | the applicability rules of the preset's fields are applied | all 238 fields of the 39 types apply | unit |
-| AC-22 | a company with ISIC code 5510 | as AC-21 | exactly the 51 fields of `governance_body`, `pay_plan`, `capital_spend`, `ai_use`, `ai_topic`, `ai_rules`, `ai_training` and `revenue_split` apply | unit |
-| AC-23 | a company without any ISIC code | as AC-21 | all 238 fields apply | unit |
+| AC-21 | a company with ISIC code 2394 | the applicability rules of the preset's fields are applied | all 245 fields of the 39 types apply | unit |
+| AC-22 | a company with ISIC code 5510 | as AC-21 | exactly the 54 fields of `governance_body`, `pay_plan`, `capital_spend`, `ai_use`, `ai_topic`, `ai_rules`, `ai_training` and `revenue_split` apply | unit |
+| AC-23 | a company without any ISIC code | as AC-21 | all 245 fields apply | unit |
 | AC-24 | the preset | each rule is tried on its own examples | every example comes out as it states; each rule has at least one `kept` and one `broken` | unit |
 | AC-25 | the data file in the repo | its sha256 is computed | it equals the hash in this spec | unit |
 | AC-26 | a data file whose feature has a rule `r1` with the formula `[Scope 1] = [No such field]` | the preset is built | an error that contains `r1` | unit |

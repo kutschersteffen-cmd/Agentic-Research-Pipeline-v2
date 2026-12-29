@@ -1288,6 +1288,31 @@
        ]
       }
      ]
+    },
+    {
+     "id": "en_renewable_power_share_pct",
+     "name": "Renewable share of electricity",
+     "type": "percentage",
+     "definition": "Printed share of renewable electricity in the electricity the object uses, also when it stands in a sentence such as 'half of our electricity comes from renewable sources'.",
+     "keywords": [
+      "renewable electricity",
+      "electricity from renewables"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share in total energy; a target; the mix of power generated for sale",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
     }
    ]
   },
@@ -1300,7 +1325,7 @@
    ],
    "dated": false,
    "max_pages": 20,
-   "description": "One object is one target to cut greenhouse gas emissions, or the net-zero goal. Name it by scopes, kind and target year, for example 'Scope 1 and 2 intensity target 2030'. A gross and a net target, or a target for one business line and one for the group, are different objects. All figures of an object belong to that one target. Progress counts here when the report measures it against this target.",
+   "description": "One object is one target to cut greenhouse gas emissions, or the net-zero goal. Name it by scopes, kind and target year, for example 'Scope 1 and 2 intensity target 2030'. A gross and a net target, or a target for one business line and one for the group, are different objects. All figures of an object belong to that one target. Progress counts here when the report measures it against this target. Use the same name for the same target on every page.",
    "search_queries": [
     "climate targets reduce greenhouse gas emissions by 2030",
     "base year target year absolute reduction percent",
@@ -1416,7 +1441,7 @@
      "id": "ct_reduction_pct",
      "name": "Target reduction",
      "type": "percentage",
-     "definition": "The cut the target aims for in percent of the base year, as a positive number.",
+     "definition": "The cut the target aims for in percent of the base year, as a positive number. Where a range is printed, take the lower end and quote the range.",
      "keywords": [
       "reduce by",
       "reduction"
@@ -1455,7 +1480,8 @@
         }
        ]
       }
-     ]
+     ],
+     "version": 2
     },
     {
      "id": "ct_target_value",
@@ -2102,7 +2128,7 @@
    ],
    "dated": false,
    "max_pages": 12,
-   "description": "One object is one assumption or outside condition the plan or the targets depend on. Name it in a few words of the report.",
+   "description": "One object is one assumption or outside condition the plan or the targets depend on. Name it in a few words of the report. Conditions that say the same in other words are one object.",
    "search_queries": [
     "key assumptions and dependencies of the transition plan",
     "targets depend on policy technology availability",
@@ -2206,7 +2232,7 @@
    ],
    "dated": true,
    "max_pages": 12,
-   "description": "One object is the company's use of carbon credits as a whole, or one named programme or standard. Name the whole after the company.",
+   "description": "One object is the company's use of carbon credits as a whole, or one named programme or standard. Name the whole after the company. When a table prints subtotals and a grand total of credits, the object of the whole company takes the grand total, and each named programme its own subtotal.",
    "search_queries": [
     "carbon credits retired cancelled voluntary offsets",
     "use of carbon credits towards climate targets",
@@ -2274,7 +2300,7 @@
      "id": "cc_volume_t",
      "name": "Carbon credits retired",
      "type": "number",
-     "definition": "Credits retired or cancelled for the company in the year.",
+     "definition": "Credits retired or cancelled for the company in the year. For the whole company the grand total of all programmes, not a subtotal.",
      "keywords": [
       "retired",
       "cancelled"
@@ -2303,7 +2329,8 @@
         }
        ]
       }
-     ]
+     ],
+     "version": 2
     },
     {
      "id": "cc_action",
@@ -2600,8 +2627,8 @@
      "rules": [
       {
        "rule_id": "esg_r33",
-       "formula": "not found([Amount at risk or in play])",
-       "only_if": "found([Why no amount is given])",
+       "formula": "not found([Amount at risk or in play]) or [Amount at risk or in play] = 0",
+       "only_if": "[Why no amount is given] = \"not_material\"",
        "examples": [
         {
          "values": {
@@ -2615,10 +2642,18 @@
           "cr_amount": 20
          },
          "expect": "broken"
+        },
+        {
+         "values": {
+          "cr_no_amount": "not_material",
+          "cr_amount": 0
+         },
+         "expect": "kept"
         }
        ]
       }
-     ]
+     ],
+     "version": 2
     }
    ]
   },
@@ -2834,7 +2869,7 @@
    ],
    "dated": false,
    "max_pages": 20,
-   "description": "One object is one board, committee, executive function or named position that the report gives a task on climate, nature or AI. Name it as printed. Two committees are two objects.",
+   "description": "One object is one board, committee, executive function or named position that the report gives a task on climate, nature or AI. Name it as printed. Two committees are two objects. Use the full name with the same spelling throughout, and 'Board of Directors' for the board as a whole.",
    "search_queries": [
     "supervisory board oversight of climate-related matters",
     "board committee sustainability responsibility climate targets",
@@ -2842,7 +2877,7 @@
     "executive responsible for sustainability climate",
     "board oversight of biodiversity water nature",
     "board discussed artificial intelligence",
-    "responsibility for artificial intelligence chief AI officer",
+    "executive leader responsible for artificial intelligence data digital chief AI officer",
     "sustainability committee of the board missions oversees climate nature targets"
    ],
    "counter_queries": [],
@@ -3521,7 +3556,7 @@
    ],
    "dated": false,
    "max_pages": 18,
-   "description": "One object is one dependency on nature, impact on nature, nature risk or nature opportunity the company names for itself. Name it as printed, for example 'Water scarcity at own sites'. One topic named both as impact and as risk gives two objects.",
+   "description": "One object is one dependency on nature, impact on nature, nature risk or nature opportunity the company names for itself. Name it as printed, for example 'Water scarcity at own sites'. One topic named both as impact and as risk gives two objects. Leave out headings and collective phrases that name no topic, such as 'nature-related risks' or 'nature'. A topic that returns on other pages keeps its first name.",
    "search_queries": [
     "dependencies on ecosystem services water pollination",
     "impacts on biodiversity land use change pollution",
@@ -3854,7 +3889,7 @@
    ],
    "dated": true,
    "max_pages": 12,
-   "description": "One object is one group of own sites with a feature the report counts, for example 'Quarries near protected areas' or 'Sites with a biodiversity plan'. Name the feature and its denominator, since shares can rest on different totals.",
+   "description": "One object is one group of own sites the report counts because of nature: sites in or near protected or other sensitive areas, in areas of water stress, or with a plan for biodiversity or water. For example 'Quarries near protected areas' or 'Sites with a biodiversity plan'. Name the feature and its denominator, since shares can rest on different totals. Do not read sites counted for heat, flood or another climate hazard, trials, audit visits, safety or certificates.",
    "search_queries": [
     "number of sites in or near biodiversity-sensitive areas",
     "share of sites with biodiversity management plan",
@@ -4328,7 +4363,8 @@
    "search_queries": [
     "total waste generated tonnes hazardous non-hazardous",
     "hazardous waste radioactive waste total",
-    "waste by type mineral waste overburden"
+    "waste by type mineral waste overburden",
+    "landfill diversion rate recycling rate operational waste"
    ],
    "counter_queries": [],
    "sector_codes": [
@@ -4463,6 +4499,32 @@
        "product"
       ]
      }
+    },
+    {
+     "id": "ws_diverted_share_pct",
+     "name": "Share of waste kept out of landfill",
+     "type": "percentage",
+     "definition": "Printed share of waste that was recycled, reused or otherwise not sent to landfill.",
+     "keywords": [
+      "landfill diversion",
+      "recycling rate",
+      "diverted from landfill"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target; recycled content of products; the rate of customers' waste",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
     }
    ]
   },
@@ -4475,7 +4537,7 @@
    ],
    "dated": false,
    "max_pages": 12,
-   "description": "One object is one fine, settlement, clean-up cost or provision for damage to the environment, or the year's total of one kind. Name it as printed. A stated 'no significant fines' is an object of its own.",
+   "description": "One object is one fine, settlement, clean-up cost or provision for damage to the environment, or the year's total of one kind. Name it as printed. A stated 'no significant fines' is an object of its own. Read a provision once with its balance at the end of the year, not its movements such as additions or use in the year.",
    "search_queries": [
     "environmental fines penalties non-compliance",
     "provision environmental remediation",
@@ -4575,7 +4637,7 @@
      "keywords": [
       "amount"
      ],
-     "not_to_use": "closure provisions mixed with other provisions",
+     "not_to_use": "closure provisions mixed with other provisions; movements of a provision",
      "rules": [
       {
        "rule_id": "esg_r49",
@@ -4598,7 +4660,8 @@
         }
        ]
       }
-     ]
+     ],
+     "version": 2
     },
     {
      "id": "ec_year",
@@ -4625,7 +4688,7 @@
    ],
    "dated": false,
    "max_pages": 18,
-   "description": "One object is one target for water, land, biodiversity, waste, chemicals, packaging, raw materials or another nature topic. Name it by topic and target year.",
+   "description": "One object is one target for water, land, biodiversity, waste, chemicals, packaging, raw materials or another nature topic. Name it by topic and target year only, for example 'Biodiversity 2030', so that the same target has the same name on every page.",
    "search_queries": [
     "water target reduce withdrawal by 2030",
     "biodiversity target sites with plans by 2030",
@@ -4867,7 +4930,7 @@
    ],
    "dated": false,
    "max_pages": 10,
-   "description": "One object is one commitment on nature without a figure of its own, for example against deforestation. Name it as printed.",
+   "description": "One object is one commitment on nature without a figure of its own, for example against deforestation. Name it as printed. The name is its topic in a few words, and one commitment is one object, however often the report repeats it.",
    "search_queries": [
     "no deforestation commitment",
     "biodiversity policy commitment nature positive no net loss",
@@ -5285,7 +5348,7 @@
    ],
    "dated": true,
    "max_pages": 20,
-   "description": "One object is one incentive plan of the managing board or executives, for example 'Annual bonus' or 'Performance share plan'. Name it as printed. When terms differ by person, state those of the chief executive. For a plan over several years, state the tranche that ends in the reporting year.",
+   "description": "One object is one incentive plan of the managing board or executives, for example 'Annual bonus' or 'Performance share plan'. Name it as printed. When terms differ by person, state those of the chief executive. For a plan over several years, state the tranche that ends in the reporting year. One plan is one object: use the same name for it throughout, also when the report writes it in different ways.",
    "search_queries": [
     "remuneration report annual bonus ESG targets weighting",
     "long-term incentive plan CO2 emissions target weight",
@@ -5449,7 +5512,7 @@
       0,
       100
      ],
-     "not_to_use": "the climate weight alone, or a group that also holds goals outside ESG such as motivation",
+     "not_to_use": "the climate weight alone; the weight of one ESG measure when another one, such as safety, has a weight of its own (list those instead); a group that also holds goals outside ESG such as motivation",
      "rules": [
       {
        "rule_id": "esg_r61",
@@ -5471,7 +5534,20 @@
         }
        ]
       }
-     ]
+     ],
+     "version": 2
+    },
+    {
+     "id": "pp_esg_weight_list",
+     "name": "Weights of the single ESG measures",
+     "type": "string",
+     "definition": "Every ESG measure of this plan with a weight of its own, safety and diversity included, each with its printed weight, for example 'climate 15 %; safety 5 %'.",
+     "keywords": [
+      "weighting",
+      "safety",
+      "sustainability"
+     ],
+     "not_to_use": "financial measures; weights you work out"
     },
     {
      "id": "pp_metric",
@@ -5592,7 +5668,8 @@
     "percentage of executive remuneration linked to climate",
     "total target remuneration chief executive base salary bonus long-term incentive",
     "total remuneration granted and due",
-    "percentage of total remuneration recognised linked to climate-related considerations"
+    "percentage of total remuneration recognised linked to climate-related considerations",
+    "remuneration mix at target fixed pay short-term long-term incentive percent of total"
    ],
    "counter_queries": [],
    "sector_codes": [
@@ -5738,6 +5815,36 @@
       "LTI"
      ],
      "not_to_use": "the maximum or the amount paid"
+    },
+    {
+     "id": "pt_short_term_share_pct",
+     "name": "Share of the annual bonus in target pay",
+     "type": "percentage",
+     "definition": "Printed share of the annual bonus in total pay at target, for example in a chart of the pay mix.",
+     "keywords": [
+      "pay mix",
+      "remuneration mix"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a percentage of base salary; the mix at maximum"
+    },
+    {
+     "id": "pt_long_term_share_pct",
+     "name": "Share of the long-term plan in target pay",
+     "type": "percentage",
+     "definition": "Printed share of the long-term award in total pay at target, for example in a chart of the pay mix.",
+     "keywords": [
+      "pay mix",
+      "remuneration mix"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a percentage of base salary; the mix at maximum"
     }
    ]
   },
@@ -5750,7 +5857,7 @@
    ],
    "dated": true,
    "max_pages": 12,
-   "description": "One object is the group, or one named segment, for which the report states capital spending. Name the group's own figures after the company.",
+   "description": "One object is the group, or one named segment, for which the report states capital spending. Name the group's own figures after the company. The name is the company or the segment alone, never words from the sentence or column beside it, and one segment keeps one name. Where gross spending and spending net of disposals are both printed, read both as two facts: gross, and net.",
    "search_queries": [
     "capital expenditure total group cash flow",
     "additions to property plant and equipment",
@@ -5779,6 +5886,10 @@
        "country",
        "site",
        "product"
+      ],
+      "net": [
+       "gross",
+       "net"
       ]
      },
      "rules": [
@@ -5802,7 +5913,8 @@
         }
        ]
       }
-     ]
+     ],
+     "version": 2
     },
     {
      "id": "cx_planned",
@@ -5814,7 +5926,79 @@
       "guidance",
       "plan"
      ],
-     "not_to_use": "spending of the year",
+     "not_to_use": "spending of the year; a printed range (use low end and high end)",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ],
+      "span": [
+       "year",
+       "total"
+      ]
+     },
+     "version": 2
+    },
+    {
+     "id": "cx_planned_low",
+     "name": "Capital spending planned, low end",
+     "type": "currency_amount",
+     "definition": "Lower end of a printed range for a coming period.",
+     "keywords": [
+      "between"
+     ],
+     "not_to_use": "a single value",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ],
+      "span": [
+       "year",
+       "total"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_r90",
+       "formula": "[Capital spending planned, low end] <= [Capital spending planned, high end]",
+       "examples": [
+        {
+         "values": {
+          "cx_planned_low": 10,
+          "cx_planned_high": 20
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "cx_planned_low": 20,
+          "cx_planned_high": 10
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cx_planned_high",
+     "name": "Capital spending planned, high end",
+     "type": "currency_amount",
+     "definition": "Upper end of a printed range for a coming period. 'Up to 5 billion' is a high end without a low end.",
+     "keywords": [
+      "between",
+      "up to"
+     ],
+     "not_to_use": "a single value",
      "distinguish": {
       "level": [
        "group",
@@ -5903,7 +6087,7 @@
      "rules": [
       {
        "rule_id": "esg_r71",
-       "formula": "found([Last year of the spending])",
+       "formula": "found([First year of the spending]) or found([Last year of the spending])",
        "only_if": "found([Transition spending])",
        "examples": [
         {
@@ -5918,10 +6102,18 @@
           "ts_amount": 100
          },
          "expect": "broken"
+        },
+        {
+         "values": {
+          "ts_amount": 100,
+          "ts_start": 2025
+         },
+         "expect": "kept"
         }
        ]
       }
-     ]
+     ],
+     "version": 2
     },
     {
      "id": "ts_amount_low",
@@ -6005,7 +6197,7 @@
      "id": "ts_end",
      "name": "Last year of the spending",
      "type": "number",
-     "definition": "Last year of the period.",
+     "definition": "Last year of the period; for one year that year, the same as the first year.",
      "keywords": [
       "by 2030",
       "until"
@@ -6013,7 +6205,8 @@
      "range": [
       1900,
       2100
-     ]
+     ],
+     "version": 2
     },
     {
      "id": "ts_kind",
@@ -6434,7 +6627,7 @@
    ],
    "dated": false,
    "max_pages": 10,
-   "description": "One object is one amount spent or planned on water, land, species, waste or pollution. Name it by purpose.",
+   "description": "One object is one amount spent or planned on water, land, species, waste or pollution. Name it by purpose. Do not read provisions and obligations for closure and restoration, which are environmental costs, nor purchases of carbon credits.",
    "search_queries": [
     "environmental protection expenditure water treatment investment",
     "biodiversity restoration spending million",
@@ -6493,7 +6686,8 @@
       "million",
       "invest"
      ],
-     "not_to_use": "climate spending without a link to nature"
+     "not_to_use": "climate spending without a link to nature; a provision, obligation or movement in the balance sheet; contracts with local or indigenous businesses as such",
+     "version": 2
     },
     {
      "id": "ns_kind",
@@ -6699,7 +6893,7 @@
    ],
    "dated": false,
    "max_pages": 14,
-   "description": "One object is one risk or one opportunity from AI the company names for itself. Name it in a few words of the report.",
+   "description": "One object is one risk or one opportunity from AI the company names for itself. Name it in a few words of the report. Read only what the company itself calls a risk, an opportunity or a benefit of AI. A tool in use is not an opportunity; it belongs to the use of AI. Points that say the same are one object.",
    "search_queries": [
     "risks from artificial intelligence risk factors",
     "AI could cause errors bias legal liability",
@@ -7037,7 +7231,10 @@
       "net sales"
      ],
      "not_to_use": "revenue between segments; order intake",
-     "range": [-1000000000000000, 1000000000000000],
+     "range": [
+      -1000000000000000,
+      1000000000000000
+     ],
      "version": 2
     },
     {

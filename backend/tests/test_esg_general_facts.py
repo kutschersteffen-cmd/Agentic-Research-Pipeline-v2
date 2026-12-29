@@ -20,7 +20,7 @@ from arp.schemas.rules import FormulaRule
 from tests.test_presets_infra import _client
 
 DATA = Path(vocabulary.__file__).parent / "data"
-HASH = "fe27c6569a42244d7257acdc38901bb3341f53eaada46cdc9e34df4d66973c51"
+HASH = "57dcb6bc061e622988627b1f71a8a58b06ee8383cf5a49c96d128a6021828e22"
 EVERYONE = {"governance_body", "pay_plan", "capital_spend", "ai_use", "ai_topic", "ai_rules", "ai_training", "revenue_split"}
 SCHEMA = build_esg_general_facts_schema()
 
@@ -34,9 +34,9 @@ def test_the_data_file_is_the_one_the_spec_names():  # AC-25
     assert hashlib.sha256((DATA / "facts_esg_general.json").read_bytes()).hexdigest() == HASH
 
 
-def test_the_preset_has_39_types_238_fields_and_53_formula_rules():  # AC-18
+def test_the_preset_has_39_types_245_fields_and_54_formula_rules():  # AC-18
     rules = [r for f in SCHEMA.fields for r in f.rules]
-    assert (len(SCHEMA.object_types), len(SCHEMA.fields), len(rules), len({r.rule_id for r in rules})) == (39, 238, 53, 53)
+    assert (len(SCHEMA.object_types), len(SCHEMA.fields), len(rules), len({r.rule_id for r in rules})) == (39, 245, 54, 54)
     assert all(isinstance(r, FormulaRule) for r in rules)
 
 
@@ -45,7 +45,7 @@ def test_the_preset_is_served_with_its_object_types_fields_and_rules(tmp_path): 
     assert body.status_code == 200
     schema = body.json()
     rules = [r for f in schema["fields"] for r in f.get("rules", [])]
-    assert (len(schema["object_types"]), len(schema["fields"]), len(rules), len({r["rule_id"] for r in rules})) == (39, 238, 53, 53)
+    assert (len(schema["object_types"]), len(schema["fields"]), len(rules), len({r["rule_id"] for r in rules})) == (39, 245, 54, 54)
     assert {r["kind"] for r in rules} == {"formula"}
 
 
@@ -53,7 +53,7 @@ def test_the_preset_list_keeps_the_earlier_presets_and_adds_the_new_one():  # AC
     out = CliRunner().invoke(extract_app, ["presets", "list"]).output.splitlines()
     ids = [line.split("\t")[0] for line in out]
     assert ids == list(PRESETS) and ids[ids.index("sch_facts_green_bonds") + 1] == "sch_facts_esg_general"
-    assert "sch_facts_esg_general\tESG general facts\t238 fields" in out
+    assert "sch_facts_esg_general\tESG general facts\t245 fields" in out
 
 
 def test_a_company_in_cement_is_asked_everything():  # AC-21
@@ -62,11 +62,11 @@ def test_a_company_in_cement_is_asked_everything():  # AC-21
 
 def test_a_hotel_is_asked_only_what_has_no_sector():  # AC-22
     asked = set(_asked("5510"))
-    assert asked == {f.field_id for f in SCHEMA.fields if f.object_type in EVERYONE} and len(asked) == 51
+    assert asked == {f.field_id for f in SCHEMA.fields if f.object_type in EVERYONE} and len(asked) == 54
 
 
 def test_a_company_without_a_sector_code_is_asked_everything():  # AC-23
-    assert len(_asked(None)) == 238
+    assert len(_asked(None)) == 245
 
 
 def test_every_rule_does_what_its_examples_say_and_has_both_kinds():  # AC-24
