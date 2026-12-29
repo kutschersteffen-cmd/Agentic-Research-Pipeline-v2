@@ -271,6 +271,80 @@ def test_each_segment_is_looked_up_by_its_name(world):
     assert description in prompts[0]
 
 
+def _prompt_of_segments(world) -> str:
+    prompts = []
+
+    def answer(prompt):
+        prompts.append(prompt)
+        return reading.SegmentsDraft()
+
+    world.llm.segments = answer
+    world.collect()
+    return prompts[0]
+
+
+def test_the_segment_note_is_read_by_its_heading(world):
+    """Tables full of the words of the query rank before the note, whose own text has none of them."""
+    tables = "".join(f"# Table {i}\nReportable segments, segment information, segment reporting, revenue by segment, other revenue {i}. A products, B customers.\n"
+                     for i in range(40))
+    note = "Steel pipes for ships are the core of our offer."
+    chapter = "Roofs of every shape leave the plant."
+    body = f"# 3. Reported segments\n{note}\n# B\n{chapter}\n"
+    world.document("ar", f"{tables}{body}", "Annual report 2025")
+    prompt = _prompt_of_segments(world)
+    assert prompt.index(note) < prompt.index(chapter) < prompt.index("# Table")
+
+
+def test_a_heading_is_found_for_a_name_a_table_broke_into_lines():
+    text = "# 2.1 Africa-Mediterranean-Western Asia\nCement and concrete for the markets of the region.\n# Europe\nCement for homes.\n"
+    report = SourceDocument(doc_id="ar", company_id="acme", doc_type="annual_report", title="Annual report 2025", full_text=text)
+    (found,) = involvement._headed_sections(report, ["Africa- \x07Mediterranean- \x07Western Asia"])
+    assert "for the markets of the region" in found.text
+
+
+def test_a_description_has_the_page_it_stands_on(world):
+    first = "# Reported segments\nThe segments are set out below.\n"
+    world.store.store("key_ar", key_kind="file_bytes", parser_version="pv1", source_suffix=".txt", byte_size=1,
+                      text=f"{first}{A_TEXT} {B_TEXT}\n", page_breaks=[0, len(first)])
+    world.store.register_document(doc_id="ar", company_id="acme", doc_type="annual_report", content_key="key_ar", title="Annual report 2025",
+                                  local_path=None, source_url=None)
+    assert [(b.text, b.source.page) for b in world.collect().blocks[:2]] == [(A_TEXT, 2), (B_TEXT, 2)]
+
+
+def test_a_quote_that_only_names_the_segment_is_no_description(world):
+    world.document("ar", f"# Segment information\nThe A business unit of the Group. {B_TEXT}\n", "Annual report 2025")
+    world.llm.segments = lambda prompt: reading.SegmentsDraft(segments=[
+        reading.SegmentText(number=1, quote="The A business unit of the Group"), reading.SegmentText(number=2, quote=B_TEXT)])
+    evidence = world.collect()
+    assert [b.text for b in evidence.blocks[:2]] == [None, B_TEXT]
+    assert {f.answer for f in evidence.fits if f.block == "segment-1"} == {"unclear"}
+
+
+_ROW = "| ESRS 2 SBM-1 | Involvement in activities related to tobacco | {} |"
+
+
+@pytest.mark.parametrize(("text", "quote", "effect"), [
+    (_ROW.format("not material"), "Involvement in activities related to tobacco | not material", "neutral"),
+    (_ROW.format("not material"), "Involvement in activities related to tobacco", "neutral"),  # the row says it, the quote does not
+    (_ROW.format("nicht wesentlich"), "related to tobacco", "neutral"),
+    ("Our revenue from tobacco is not material.", "revenue from tobacco is not material", "open"),  # it may well have some
+    ("We do not make tobacco. Biodiversity is not material.", "We do not make tobacco", "against"),
+])
+def test_not_material_is_no_denial_whatever_the_model_says(world, text, quote, effect):
+    world.document("ar", f"# Index\n{text}\n", "Annual report 2025")
+    world.index()
+    world.llm.sorts = _sort_all("denied", quote)
+    assert _items(world.collect(), "tobacco") == [("passage", effect)]
+
+
+def test_not_material_in_a_description_is_no_denial(world):
+    world.document("ar", REPORT.replace(B_TEXT, f"{B_TEXT} Tobacco is not material."), "Annual report 2025")
+    world.llm.segments = lambda prompt: reading.SegmentsDraft(segments=[reading.SegmentText(number=2, quote=f"{B_TEXT} Tobacco is not material.")])
+    world.llm.fits = lambda prompt: reading.FitDraft(fits=[reading.FitLine(block="segment-2", activity="tobacco", answer="denied", quote="Tobacco is not material")])
+    fit = next(f for f in world.collect().fits if (f.block, f.activity) == ("segment-2", "tobacco"))
+    assert fit.answer == "possible"
+
+
 def test_own_use_is_neutral(world):  # AC-13
     world.document("ar", "# Energy\nOur own plant burns lignite.\n", "Annual report 2025")
     world.index()
