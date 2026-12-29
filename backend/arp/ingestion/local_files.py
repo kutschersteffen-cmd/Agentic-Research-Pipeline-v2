@@ -27,6 +27,7 @@ from arp.core.zip_guard import check_zip
 from arp.db.doc_identity import CORRECTION_MARKERS, assign_identity, published_at_for
 from arp.ingestion import esef
 from arp.ingestion.base import DocumentSource
+from arp.ingestion.docling_tables import keep_the_picture
 from arp.ingestion.html_text import extract_html_text
 from arp.ingestion.intake import IntakeResult, IntakeState, append_intake, check_intake
 from arp.ingestion.markdown_tables import extract_markdown_table_spans
@@ -213,6 +214,7 @@ def _docling_converter(ocr: bool = True, tf_mode: str = "accurate"):
     from docling.datamodel.pipeline_options import PdfPipelineOptions, TableFormerMode
     from docling.document_converter import DocumentConverter, PdfFormatOption
 
+    keep_the_picture()
     options = PdfPipelineOptions(do_ocr=ocr)
     if tf_mode == "fast":
         options.table_structure_options.mode = TableFormerMode.FAST
