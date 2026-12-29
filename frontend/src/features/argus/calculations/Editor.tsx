@@ -34,6 +34,8 @@ const FUNCTIONS: [call: string, meaning: string][] = [
   ["abs(a)", "a without its sign"],
   ["shares([Parts], [Group], [Total])", "the share of each group in the total; the whole last line"],
 ];
+/** The choices a person typed, one per line, without the empty lines. */
+const choicesOf = (text: string) => text.split("\n").map((c) => c.trim()).filter(Boolean);
 const wayLabel = (i: number, n: number) => (n === 1 ? "Formula" : i === 0 ? "Way 1" : `Way ${i + 1}, used when way ${i} lacks an input`);
 const asProblem = (e: { message: string; start: number; end: number } | null): Problem | null => (e ? { part: "formula", message: e.message, start: e.start, end: e.end, unknown: null } : null);
 
@@ -57,6 +59,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
   const change = (next: CalculationBody) => setEdit(sameBody(next, saved) ? null : next);
   const setWay = (i: number, text: string) => change({ ...body, ways: body.ways.map((w, j) => (j === i ? text : w)) });
   const asked = useDebounced(body, 400);
+  const [scopeOpen, setScopeOpen] = useState<boolean | null>(null); // null: open while a scope, a group list or `shares` is in use; a person's own choice wins
   const [choiceText, setChoiceText] = useState<string | null>(null); // the choices as typed, with their empty lines; the body holds the others
   const groupIncomplete = !!body.group && body.group.choices.length < 2;
   const checking = edit !== null && !sameBody(asked, body); // the 400 ms before the typed text is checked
@@ -207,7 +210,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
         <summary>What a formula can do</summary>
         <ul className="swb-functions">{FUNCTIONS.map(([call, meaning]) => <li key={call}><span className="mono">{call}</span> <span className="muted">{meaning}</span></li>)}</ul>
       </details>
-      <details className="calc-more" open={!!body.scope || !!body.group || body.ways.some((w) => /shares\(/.test(w))}>
+      <details className="calc-more" open={scopeOpen ?? (!!body.scope || !!body.group || body.ways.some((w) => /shares\(/.test(w)))} onToggle={(e) => setScopeOpen(e.currentTarget.open)}>
         <summary>Scope and group list</summary>
         <div className="calc-form">
           <label className="field-label">Scope the inputs must cover
@@ -215,12 +218,12 @@ export function Editor({ project, calculationId, companyId, search }: { project:
           </label>
           <label className="field-label">Group list
             <input value={body.group?.name ?? ""} maxLength={60} disabled={!canEdit} placeholder="For example Industry"
-              onChange={(e) => change({ ...body, group: e.target.value ? { name: e.target.value, choices: body.group?.choices ?? [] } : null })} />
+              onChange={(e) => change({ ...body, group: e.target.value ? { name: e.target.value, choices: body.group?.choices ?? choicesOf(choiceText ?? "") } : null })} />
           </label>
           {body.group && (
             <label className="field-label">Choices of the group list, one per line
               <textarea rows={4} value={choiceText ?? body.group.choices.join("\n")} disabled={!canEdit}
-                onChange={(e) => { setChoiceText(e.target.value); change({ ...body, group: { name: body.group!.name, choices: e.target.value.split("\n").map((c) => c.trim()).filter(Boolean) } }); }} />
+                onChange={(e) => { setChoiceText(e.target.value); change({ ...body, group: { name: body.group!.name, choices: choicesOf(e.target.value) } }); }} />
             </label>
           )}
           {groupIncomplete && <p className="muted" role="status">A group list needs at least two choices.</p>}

@@ -218,6 +218,18 @@ describe("what the review of the tab found", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(w.draft).toEqual({ ...body("[Renewable energy] / [Total energy use] * 100"), group: { name: "Industry", choices: ["Steel", "Cement"] } }));
   });
+  it("keeps the choices and the open section while the name of the group list is changed", async () => {
+    stub();
+    mount("c1");
+    fireEvent.click(await screen.findByText("Scope and group list"));
+    fireEvent.change(await screen.findByLabelText("Group list"), { target: { value: "Industry" } });
+    fireEvent.change(screen.getByLabelText("Choices of the group list, one per line"), { target: { value: "Steel\nCement" } });
+    fireEvent.change(screen.getByLabelText("Group list"), { target: { value: "" } });
+    expect(screen.getByLabelText("Group list")).toBeTruthy(); // the section stays open
+    fireEvent.change(screen.getByLabelText("Group list"), { target: { value: "Sector" } });
+    expect((screen.getByLabelText("Choices of the group list, one per line") as HTMLTextAreaElement).value).toBe("Steel\nCement");
+    expect(screen.queryByText("A group list needs at least two choices.")).toBeNull();
+  });
   it("keeps the typed text after a save conflict and says that saving replaces the other person's draft", async () => {
     stub({ conflict: true });
     mount("c1");

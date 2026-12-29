@@ -54,3 +54,6 @@
 .calc-lines li > :first-child, .calc-input > div > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .calc-input { padding: 8px 0; border-bottom: 1px solid var(--arp-line); font-size: 13px; }
 .calc-input .muted { justify-content: flex-start; }
+
+/* The head stays in view while the rows pass; with collapsed borders the row above shows a cut line over it. */
+.calc-table > table.plain-table { border-collapse: separate; border-spacing: 0; }
