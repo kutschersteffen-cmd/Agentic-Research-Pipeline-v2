@@ -94,12 +94,13 @@ def test_a_damaged_report_is_named_and_the_others_are_copied(tmp_path):
         "rep_a": {"manifest.json": ""}, "rep_b": {"manifest.json": "[]"},
         "rep_c": {"manifest.json": ReportManifest(report_id="rep_c", title="Half").model_dump_json(), "deck.json": '{"title": "x", "sl'},
         "rep_d": {"manifest.json": ReportManifest(report_id="rep_d", title="Nul\x00 inside").model_dump_json()},
+        "rep_e": {"manifest.json": ReportManifest(report_id="rep_e", title="NaN").model_dump_json()[:-1] + ', "x": NaN}'},
     }.items():
         (tmp_path / "reports" / report_id).mkdir(parents=True)
         for name, content in files.items():
             (tmp_path / "reports" / report_id / name).write_text(content)
     imported, skipped = store.import_files()
-    assert imported == 1 and [line.split(":")[0] for line in skipped] == [f"skipped report rep_{x}" for x in "abc"]
+    assert imported == 1 and [line.split(":")[0] for line in skipped] == [f"skipped report rep_{x}" for x in "abce"]
     assert [m.title for m in store.list_reports()] == ["Nul inside"]
 
 

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 
 from arp.config import get_settings
 from arp.core.atomic_io import atomic_write_bytes, atomic_write_text, read_text_utf8
@@ -157,7 +158,7 @@ class ReportingStore:
             try:
                 self._import_report(report_id, path.parent)
                 imported += 1
-            except (OSError, ValueError) as exc:  # one damaged report must not stop the others
+            except (OSError, ValueError, DBAPIError) as exc:  # one damaged report must not stop the others
                 skipped.append(f"skipped report {report_id}: {str(exc).splitlines()[0]}")
         return imported, skipped
 

@@ -129,6 +129,8 @@ def import_files(settings: Settings) -> tuple[int, int, list[str]]:
             skipped.append(f"skipped damaged line {n} in {known}")
     try:
         stored = json.loads(read_text_utf8(gold)) if gold.exists() else []
+        if not isinstance(stored, list):
+            raise ValueError("not a list")
     except (OSError, ValueError):
         stored = []
         skipped.append(f"skipped unreadable file {gold}")

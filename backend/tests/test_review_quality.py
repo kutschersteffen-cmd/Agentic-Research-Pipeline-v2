@@ -268,12 +268,13 @@ def test_the_files_of_an_older_version_are_copied_once(qenv):
     assert import_files(settings) == (0, 0, []) and confirmed_corrections(settings) == []
 
 
-def test_damaged_quality_files_are_named_and_the_rest_is_copied(qenv):
+@pytest.mark.parametrize("cases_file", ["", "null"])
+def test_damaged_quality_files_are_named_and_the_rest_is_copied(qenv, cases_file):
     settings = qenv[-1] if isinstance(qenv, tuple) else qenv
     folder = settings.review_quality_dir
     folder.mkdir()
     (folder / "known.jsonl").write_text('{"case_id": "c"}\n[]\n{"run_id": "r", "item_key": "i"}\n')
-    (folder / "extraction_cases.json").write_text("")
+    (folder / "extraction_cases.json").write_text(cases_file)
     answers, cases, skipped = import_files(settings)
     assert (answers, cases) == (1, 0)
     assert skipped == [f"skipped damaged line {n} in {folder / 'known.jsonl'}" for n in (1, 2)] + [f"skipped unreadable file {folder / 'extraction_cases.json'}"]
