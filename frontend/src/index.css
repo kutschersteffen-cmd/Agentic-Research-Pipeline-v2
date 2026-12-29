@@ -1167,6 +1167,17 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 .trail-citations li + li, .trail-decisions li + li { margin-top: var(--s-2); }
 .trail-citations .badge { margin-left: var(--s-1); }
 .trail-citations q { display: block; quotes: none; }
+.trail-version > h3 { margin: var(--s-3) 0 var(--s-1); color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
+.trail-steps, .trail-published { margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.trail-steps span { overflow-wrap: anywhere; }
+.trail-steps strong { font-weight: 500; }
+.trail-steps time { white-space: nowrap; }
+.trail-steps p { margin: 0; }
+.trail-steps .step-detail { padding: var(--s-1) 0 var(--s-3); }
+button.trail-step { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); width: 100%; min-height: 44px; margin: 0; padding: var(--s-1) 0; background: none; color: inherit; font: inherit; text-align: left; }
+.trail-step::after { flex: none; color: var(--accent); font-weight: 600; content: "Show" / ""; }
+.trail-step[aria-expanded="true"]::after { content: "Hide" / ""; }
+.trail-step:hover::after { text-decoration: underline; }
 .company-status .status-pill, .company-status .proposed-tag { white-space: nowrap; }
 /* Long field ids (prov:msci_esg:carbon_intensity) wrap here, so the table keeps its share beside the trail. */
 .company-facts td:first-child, .company-facts .link-button { white-space: normal; overflow-wrap: anywhere; text-align: left; }

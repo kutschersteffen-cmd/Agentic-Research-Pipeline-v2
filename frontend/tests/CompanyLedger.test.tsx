@@ -84,7 +84,7 @@ const TRAIL = {
   basis: "", company_id: "c-lin", fact_id: 2, field_id: "prov:strata_sec_xbrl:revenue", period_end: "2025-12-31",
   versions: [{
     fact_id: 2, citations: [{ title: "Linde 10-K", page: 4, role: "primary", grounded: true, quote: "Sales 34,000", source_filename: null, source_url: "https://sec.example/lin", company_id: "c-lin", doc_type: "10-K" }],
-    decisions: [], load: { source_name: "SEC XBRL filings", fetched_at: "2026-12-05T08:00:00Z" }, status: "auto_accepted", superseded_by: null,
+    calls: [], calls_state: "none", decisions: [], published: [], load: { source_name: "SEC XBRL filings", fetched_at: "2026-12-05T08:00:00Z" }, status: "auto_accepted", superseded_by: null,
     observation: { source_kind: "provider", value: 34000, unit: "USD million", run_id: null, confidence: null, route: null }, valid_from: "2026-12-05T08:00:00Z", valid_to: null, value: 34000,
   }],
 };

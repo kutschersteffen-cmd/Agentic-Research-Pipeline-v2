@@ -1,14 +1,16 @@
 import { api } from "../../api/client";
 import { FileLink } from "../../components/FileLink";
 import { valueLabel } from "../../lib/fieldValue";
+import { dateText } from "../../lib/runs";
 import type { ExtractedField, FactCitation, FactTrail } from "../../types";
 import { FactStatus } from "./FactsTable";
+import { ModelSteps } from "./ModelSteps";
 import { sourceLabel } from "./companyQuery";
 
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "now");
 
 /** Where one fact's value came from, newest version first: the observation, its citations (each opens the document at its
- * page), the provider load and every review decision. The content of the `Source` tab; `Close source` ends it. */
+ * page), its model calls, the provider load, every review decision and what it was published as. The content of the `Source` tab; `Close source` ends it. */
 export function FactTrailPanel({ trail, error, onClose, onOpenCitation }: {
   trail: FactTrail | null;
   error: string;
@@ -65,6 +67,7 @@ export function FactTrailPanel({ trail, error, onClose, onOpenCitation }: {
                   ))}
                 </ul>
               )}
+              <ModelSteps version={v} />
               {v.decisions.length > 0 && (
                 <ul className="trail-decisions">
                   {v.decisions.map((d, i) => (
@@ -75,6 +78,18 @@ export function FactTrailPanel({ trail, error, onClose, onOpenCitation }: {
                     </li>
                   ))}
                 </ul>
+              )}
+              {v.published.length > 0 && (
+                <>
+                  <h3>Published</h3>
+                  <ul className="trail-published">
+                    {v.published.map((p) => (
+                      <li key={p.fact_id}>
+                        Version {p.version} · {dateText(p.valid_from)}{p.restored && ", restored"}{p.withdrawn_at && `, withdrawn ${dateText(p.withdrawn_at)}`}
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
             </li>
           ))}

@@ -247,7 +247,7 @@ H_TRANSITION = in_scope("Heavy-Duty Road Transport", no_capex(80.0, "ACT Core D0
 K_TRAIL = {"fact_id": K_FACT, "company_id": "573359bf-ad4f-459c-b47b-b6850829cbfc", "field_id": "tc_alt_fuel_share_pct",
            "period_end": "2025-12-31", "basis": "", "versions": [{
                "fact_id": K_FACT, "status": "approved", "value": 14, "valid_from": "2026-10-22T07:09:20Z", "valid_to": None,
-               "superseded_by": None, "load": None, "decisions": [],
+               "superseded_by": None, "load": None, "decisions": [], "calls": [], "calls_state": "none", "published": [],
                "observation": {"id": 60, "source_kind": "extraction", "run_id": "seed", "value": 14, "value_state": "found",
                                "unit": "%", "confidence": None, "route": "review", "created_at": "2026-10-22T07:09:19Z"},
                "citations": [{"doc_id": "P8", "title": K_DOC, "page": 12, "role": "primary", "grounded": False,
