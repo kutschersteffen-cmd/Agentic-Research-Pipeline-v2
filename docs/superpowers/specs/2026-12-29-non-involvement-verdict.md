@@ -1,6 +1,6 @@
 # Non-involvement verdict: say what a company does not do, with the evidence behind it
 
-Status: Draft 2026-12-29, spec-critic rounds 1 and 2 worked in, waiting for the owner's approval
+Status: approved by Steffen on 2026-12-29 (decision card, at 3c87e55); spec-critic rounds 1 and 2 worked in
 Slug: `non-involvement-verdict`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency.
 Size: `L`, three slices, one PR each, in the order 1 → 2 → 3. Each PR says `Spec: non-involvement-verdict` and lists its
