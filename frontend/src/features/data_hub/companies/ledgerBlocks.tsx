@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { countryName } from "../../../lib/country";
 import type { CompanyRating, S } from "../../../types";
 import { CompanyDocuments } from "./CompanyDocuments";
+import { ControversialActivities } from "./ControversialActivities";
 import { FinancialsTable } from "./FinancialsTable";
 import { CompanyFacts, EngagementAndVotes, Portfolios, ProvidersAndRuns, Ratings, Relations, RiskFactors, Section, ThemesAndDrivers, TransitionValues } from "./LedgerSections";
 import type { OpenFact } from "./Marks";
@@ -9,6 +10,7 @@ import { RevenueBars } from "./RevenueBars";
 import { financialsOf, newest, shareOf } from "./companyFinancials";
 import type { useHolders } from "./companyQueries";
 import { dateText, lastActivity, lastAgm, type EngagementRow, type Meeting } from "./companyStewardship";
+import { hasEvidence, notInvolved, type ActivityVerdict, type Overview } from "./involvement";
 import { industryOf, orderedAxes, pctText, risksByTheme, segmentName, valueText, weightText } from "./ledgerFormat";
 
 /** One topic of the ledger. `body` is null when nothing is stored for it. */
@@ -21,6 +23,7 @@ export type LedgerData = {
   relations: S["RelationsContent"]; transition: S["TransitionContent"]; sources: S["SourcesContent"];
   risks: S["RiskFactorOut"][]; groups: S["PortfolioGroup"][]; engagements: EngagementRow[]; meetings: Meeting[];
   holders: ReturnType<typeof useHolders>["holders"]; ratings: CompanyRating[]; files: number;
+  involvement: Overview | undefined;
   failed: Set<string>; // the ids of the blocks whose data could not be loaded
 };
 
@@ -53,6 +56,14 @@ function segments({ segments: { axes: stored } }: LedgerData): Block {
     id: "segments", title: "Segments and regions", count: plural(axes.length, "breakdown"),
     summary: largest && `Largest: ${segmentName(largest.name, axes[0].axis)}${largest.share_pct != null ? ` ${pctText(largest.share_pct)}` : ""}`,
     body: axes.length ? <RevenueBars axes={axes} /> : null,
+  };
+}
+
+function involvement({ head, involvement: o }: LedgerData, onOpen: (a: ActivityVerdict) => void, open: string | null): Block {
+  return {
+    id: "involvement", title: "Controversial activities", count: o && hasEvidence(o) ? `FY${o.year}` : undefined,
+    summary: o && (hasEvidence(o) ? `Not involved in ${notInvolved(o)} of ${o.activities.length} activities` : "No evidence yet"),
+    body: o ? <ControversialActivities companyId={head.id} overview={o} open={open} onOpen={onOpen} /> : null,
   };
 }
 
@@ -131,7 +142,7 @@ function documents({ head, sources: c, files }: LedgerData): Block {
 const pageHref = (head: S["LedgerHead"], tab: string) => `#/companies/${encodeURIComponent(head.id)}/${tab}`;
 
 /** The ledger's blocks in the order they are shown (spec company-page, "Ledger blocks"). */
-export const ledgerBlocks = (data: LedgerData, onFact: OpenFact): Block[] => [
-  company(data, onFact), financials(data, onFact), segments(data), risks(data), transition(data, onFact), themes(data),
+export const ledgerBlocks = (data: LedgerData, onFact: OpenFact, onActivity: (a: ActivityVerdict) => void, activity: string | null = null): Block[] => [
+  company(data, onFact), financials(data, onFact), segments(data), involvement(data, onActivity, activity), risks(data), transition(data, onFact), themes(data),
   stewardship(data), relations(data), portfolios(data), ratings(data), documents(data),
 ];

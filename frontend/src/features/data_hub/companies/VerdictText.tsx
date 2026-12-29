@@ -1,0 +1,7 @@
+import { VERDICTS, type ActivityVerdict } from "./involvement";
+
+const TONE: Record<ActivityVerdict["verdict"], string> = {
+  no_statement: "badge-neutral", involved: "badge-low", limited: "badge-mid", not_involved_stated: "badge-high", not_involved_derived: "badge-high",
+};
+/** A verdict as its words with the square of its colour. */
+export const VerdictText = ({ verdict }: { verdict: ActivityVerdict["verdict"] }) => <span className={`badge ${TONE[verdict]}`}>{VERDICTS[verdict]}</span>;
