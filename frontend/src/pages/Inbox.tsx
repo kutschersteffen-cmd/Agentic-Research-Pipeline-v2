@@ -1,8 +1,10 @@
 import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { LoadFailed, RowsLoading } from "../components/inbox/States";
 import { Facts } from "../components/inbox/PartBody";
+import { tone, type Decided } from "../components/inbox/decided";
+import { SettledRow, type Settled } from "../components/inbox/SettledRow";
 import { useCollect } from "../components/inbox/useCollect";
 import { useTaskPanel } from "../components/inbox/useTaskPanel";
 import { StepTabs } from "../components/StepTabs";
@@ -40,10 +42,7 @@ const since = (iso: string | null | undefined) => (iso ? dayMonth(iso) : "");
 const whenDone = (iso: string) => (isToday(iso) ? clock(iso) : dayMonth(iso));
 const doneKey = (r: DoneRow) => `${r.task} ${r.key} ${r.at}`;
 
-/** The colour of a decision: green approved, blue changed by a person, grey for the rest. */
-const tone = (label: string) => (label === "Changed" ? "changed" : /^(Approved|Released|Adopted|Started again)/.test(label) ? "good" : "settled");
-
-type Row = { key: string; cells: ReactNode[]; /** When it came: a list by time has a heading for each group. */ group?: string; /** Stands before the first cell's text and takes its own clicks. */ before?: ReactNode };
+type Row = { key: string; cells: ReactNode[]; /** When it came: a list by time has a heading for each group. */ group?: string; /** Stands before the first cell's text and takes its own clicks. */ before?: ReactNode; /** A row that draws itself. */ whole?: ReactNode };
 /** One list of the Inbox: always the same columns and the same height, so nothing moves while someone types or decides. */
 function List({ name, columns, rows, chosen, onPick }: { name: string; columns: string[]; rows: Row[]; chosen: string | null; onPick: (key: string) => void }) {
   const across = useNarrow("(max-width: 759px)") ? Math.min(2, columns.length) : columns.length; // a phone shows two columns
@@ -56,9 +55,9 @@ function List({ name, columns, rows, chosen, onPick }: { name: string; columns: 
           {rows.map((r, i) => (
             <Fragment key={r.key}>
             {byTime && r.group && r.group !== rows[i - 1]?.group && <tr className="ibx-when"><th colSpan={across} scope="colgroup">{r.group}</th></tr>}
-            <tr data-row={r.key} aria-selected={r.key === chosen} onClick={() => onPick(r.key)}>
+            {r.whole || <tr data-row={r.key} aria-selected={r.key === chosen} onClick={() => onPick(r.key)}>
               {r.cells.map((c, i) => <td key={columns[i]} className={i === 0 && r.before ? "ibx-with-tick" : undefined}>{i === 0 ? <>{r.before}<button type="button" className="inbox-pick">{c}</button></> : c}</td>)}
-            </tr>
+            </tr>}
             </Fragment>
           ))}
         </tbody>
@@ -135,7 +134,9 @@ export function Inbox({ search }: { search: string }) {
   const you = inbox.data?.you ?? NO_TASKS;
   const others = inbox.data?.waiting ?? NO_TASKS;
   const arrivals = useArrivals(inbox.data?.you, tab, id);
-  const tasks = tab === "waiting" ? others : arrivals.shown;
+  const waits = tab === "waiting" ? others : arrivals.shown;
+  const [settled, setSettled] = useState<Settled | null>(null); // the task whose last part was just decided
+  const tasks = useMemo(() => (tab === "you" && settled && !waits.some((t) => t.id === settled.row.id) ? waits.toSpliced(settled.index, 0, settled.row) : waits), [tab, settled, waits]);
   const [listed, setListed] = useState<string | null>(null); // the task whose parts replace the list of tasks
   const [picked, setPicked] = useState<string | null>(null); // the chosen row of Done
   const asList = id !== null && listed === id;
@@ -148,11 +149,35 @@ export function Inbox({ search }: { search: string }) {
   };
 
   const task = useTaskPanel({
-    id, waiting: tab === "waiting", row: tasks.find((t) => t.id === id), next: arrivals.shown.find((t) => t.id !== id), asList,
-    onList: showParts, onOpen: (to) => go("you", to), onClose: () => go(tab, null),
+    id, waiting: tab === "waiting", row: waits.find((t) => t.id === id), next: arrivals.shown.find((t) => t.id !== id), asList,
+    onList: showParts, onOpen: (to) => go("you", to), onClose: () => go(tab, null), onDecided: settle,
   });
   const shownPart = useMemo(() => (task.partKey !== null && task.part ? { key: task.partKey, part: task.part } : null), [task.partKey, task.part]);
   const collect = useCollect({ task: id, parts: task.detail?.parts ?? NO_PARTS, columns: task.detail?.columns ?? NO_COLUMNS, shown: shownPart, on: tab === "you" });
+  /** The last decision on a task stays in its row, where the list is in view; a further decision ends the one before. */
+  function settle(decided: Decided, last: boolean): boolean {
+    const row = last && docked && tab === "you" && !asList ? mine.shown.find((t) => t.id === decided.task) : undefined;
+    setSettled(row ? { decided, row, index: waits.indexOf(row) } : null);
+    return row !== undefined;
+  }
+  const queryClient = useQueryClient();
+  async function undo({ decided, row, index }: Settled) {
+    const change = (to: Partial<Settled> | null) => setSettled((s) => (s?.decided === decided ? to && { ...s, ...to } : s));
+    change({ pending: true, error: undefined });
+    try {
+      await reopenPart(decided.task, decided.key, decided.at);
+    } catch (err) {
+      return setSettled({ decided, row, index, error: detailOf(err) }); // also when a further decision has taken its place: nobody may think that it was undone
+    }
+    // The task is back at once, not only when the list has been read again.
+    queryClient.setQueryData(inboxQuery.queryKey, (d) => d && (d.you.some((t) => t.id === row.id) ? d : { ...d, you: d.you.toSpliced(index, 0, row) }));
+    task.reopened(decided.task, decided.key);
+    change(null);
+    announce(`Open again: ${decided.title}`);
+    requestAnimationFrame(() => { // the button that had the focus is gone
+      if (document.activeElement === document.body) document.querySelector<HTMLElement>(`.inbox-table [data-row="${CSS.escape(row.id)}"] .inbox-pick`)?.focus();
+    });
+  }
   const doneRows = done.data?.rows ?? NO_ROWS;
   const runs = useRuns();
   const known = useMemo(() => runsToKnow(runs.runs ?? []), [runs.runs]);
@@ -200,8 +225,11 @@ export function Inbox({ search }: { search: string }) {
     list = {
       name: yours ? "For you" : "Waiting for others", columns: yours ? ["Task", "Workspace", "Open", ...(due ? ["Due"] : []), "Since"] : ["Task", "Workspace", "Waits for", "Since"], search: mine.search,
       chosen: id, pick: (key) => go(tab, key),
-      rows: mine.shown.map((t) => ({ key: t.id, group: mostOpen && yours ? undefined : timeGroup(t.since), cells: yours ? [named(t), t.workspace, openText(t), ...(due ? [<span key="d" className="ibx-due">{dueText(t.due)}</span>] : []), since(t.since)] : [named(t), t.workspace, t.waits_for, since(t.since)] })),
+      rows: mine.shown.map((t) => ({ key: t.id, group: mostOpen && yours ? undefined : timeGroup(t.since), whole: yours && settled?.row.id === t.id && settledRow(settled, due ? 5 : 4), cells: yours ? [named(t), t.workspace, openText(t), ...(due ? [<span key="d" className="ibx-due">{dueText(t.due)}</span>] : []), since(t.since)] : [named(t), t.workspace, t.waits_for, since(t.since)] })),
     };
+  }
+  function settledRow(s: Settled, columns: number): ReactNode {
+    return <SettledRow key={s.row.id} settled={s} columns={columns} chosen={s.row.id === id} onPick={() => pick(s.row.id)} onUndo={() => void undo(s)} onGone={() => setSettled(null)} />;
   }
   const pick = (key: string) => {
     list.pick(key);
@@ -251,7 +279,7 @@ export function Inbox({ search }: { search: string }) {
   return (
     <section className="inbox" aria-label="Inbox">
       <header className="page-bar"><h1>Inbox</h1></header>
-      <StepTabs label="Inbox lists" active={tab} onSelect={(t) => { setListed(null); setPicked(null); go(t as Tab, null); }}
+      <StepTabs label="Inbox lists" active={tab} onSelect={(t) => { setListed(null); setPicked(null); setSettled(null); go(t as Tab, null); }}
         tabs={[{ id: "you", label: "For you", badge: you.length }, { id: "waiting", label: "Waiting for others", badge: others.length }, { id: "info", label: "Recent runs" }, { id: "done", label: "Done" }]} />
       {asList && <div className="inbox-back"><button type="button" className="ibx-ghost" onClick={() => setListed(null)}><Icon name="Back" />Back to all tasks</button><h2>{task.detail?.title}</h2></div>}
       {body()}

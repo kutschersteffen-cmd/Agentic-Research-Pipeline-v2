@@ -30,6 +30,19 @@
 .ibx-status[data-tone="good"] { color: var(--arp-green); }
 .ibx-status[data-tone="changed"] { color: var(--arp-run); }
 
+/* A task just decided keeps its place for a while, with Undo, then folds away. */
+.ibx-fold { display: grid; grid-template-rows: 1fr; }
+.ibx-fold > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 0; overflow: hidden; }
+.ibx-settled small .ibx-status { vertical-align: top; }
+.ibx-fold button { flex: none; margin: 0; }
+.inbox-table small.ibx-error { color: var(--arp-red); }
+@media (prefers-reduced-motion: no-preference) {
+  .ibx-settled td { transition: padding var(--dur-slow) var(--ease-out); }
+  .ibx-fold { transition: grid-template-rows var(--dur-slow) var(--ease-out), opacity var(--dur) var(--ease); }
+}
+.inbox-table .ibx-settled[data-leaving] td { padding-block: 0; }
+.ibx-settled[data-leaving] .ibx-fold { grid-template-rows: 0fr; opacity: 0; }
+
 .ibx-order { margin-left: auto; }
 .ibx-new { flex: none; margin: 0 0 0 auto; }
 .ibx-new + .ibx-order { margin-left: 0; }
