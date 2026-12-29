@@ -35,7 +35,8 @@ class _Metrics:
         return [extracted("tp_h_scope1_emissions", "Scope 1 emissions"), extracted("a_capex", "Capex"), extracted("b_capex", "Capex"),
                 extracted("na_waste_hazardous_t", "Hazardous waste"), extracted("ws_hazardous_t", "Hazardous waste", "waste"),
                 extracted("sk_oilgas_methane_t", "Methane emissions"), extracted("mt_emissions_t", "Methane emissions", "methane"),
-                extracted("x_methane_t", "Methane emissions"), extracted("a_flare", "Gas flared", "methane"), extracted("b_flare", "Gas flared", "methane")]
+                extracted("x_methane_t", "Methane emissions"), extracted("a_flare", "Gas flared", "methane"), extracted("b_flare", "Gas flared", "methane"),
+                extracted("pg_capacity", "Installed capacity", "power_generation"), extracted("gb_installed_capacity", "Installed capacity")]
 
     def overlays(self):
         return [MetricOverlay(field_id="scope1_emissions", synonyms=["GHG scope 1"])]
@@ -80,6 +81,16 @@ def test_a_name_shared_with_a_field_of_an_object_type_takes_the_one_that_is_not(
     for name in ("Methane emissions", "Gas flared"):  # two plain metrics, or none: still a tie
         with pytest.raises(ReadArgError, match=f'Several metrics are called "{name}"'):
             resolve_read_args("aggregate_holdings", {"metric_id": name}, WHO)
+
+
+def test_the_capacity_of_financed_projects_is_not_the_capacity_of_a_company(metrics):
+    with pytest.raises(ReadArgError, match='Several metrics are called "Installed capacity"'):
+        resolve_read_args("aggregate_holdings", {"metric_id": "Installed capacity"}, WHO)
+
+
+def test_a_field_id_written_with_spaces_finds_its_own_field_before_names_are_compared(metrics):
+    for text, field_id in (("pg capacity", "pg_capacity"), ("ws hazardous t", "ws_hazardous_t"), ("gb installed capacity", "gb_installed_capacity")):
+        assert resolve_read_args("aggregate_holdings", {"metric_id": text}, WHO)["metric_id"] == field_id
 
 
 def test_an_unknown_metric_error_lists_similar_names(metrics):  # AC-5
