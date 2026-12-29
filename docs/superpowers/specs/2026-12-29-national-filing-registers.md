@@ -41,7 +41,8 @@ the report's title, date and link instead. Whether the server answers from the o
    A company listed in France with a Dutch ISIN (Airbus) is not in this step.
 3. **One report per type.** The newest annual report, for Brazil also the newest sustainability report, filed in the last 548
    days (the limit ESEF uses). Older years are not collected. An annual report keeps today's type label `10-K`.
-4. **No double work.** An annual report that ESEF found and that is current is not searched again in a register. An annual
+4. **No double work.** An annual report that ESEF found and that is current is not searched again in a register; a sustainability
+   report still is. An annual
    report loaded from a register replaces the web search for the annual report, as with ESEF. A report that is only listed does not.
 5. **A register failure never fails the search.** It becomes a note on the company.
 6. **Keys** are the settings `ARP_EDINET_API_KEY` and `ARP_OPENDART_API_KEY`. Without a key the register is not contacted. A key
@@ -50,14 +51,15 @@ the report's title, date and link instead. Whether the server answers from the o
    robots.txt), Japan 3 s, Korea 1 s. The full pause stands before every request to a register except the first one of a run,
    whichever host of that register it goes to, report files included. The requests carry the setting `discovery_user_agent`. On 429 or
    5xx ARP asks again after 5, 10 and 20 s (in place of the pause) and then gives up. On 403 it does not ask again: that host gets
-   no further request in the same run, and the other companies get the same note.
+   no further request in the same run, and the other companies get the same note. The same holds when a register's lists gave up on two
+   companies in a row.
 8. **OpenFIGI for Japan only.** It turns an ISIN into the Japanese stock code; only the ISIN is sent. A ticker that ARP holds is
    used first when it looks like a Tokyo code: a digit and three digits or capital letters, then nothing, or a dot or space and a suffix.
 9. **A switch.** `ARP_FILING_REGISTERS` lists the registers in use; empty turns the step off. Each slice adds its register to the
    default: `fr`, then `fr,br`, `fr,br,jp`, `fr,br,jp,kr`. An unknown name stops the start with a message that lists the known ones.
 10. **Financial years that end by June.** Argus expects last year's report. A register report whose period ended in January to June
    of the year after the expected one also passes that check, because most of its financial year lies in the expected year. This matters for Japan, where most
-   years end on 31 March. The line shows the year of the period end.
+   years end on 31 March, and for French companies such as Alstom. Built in slice 1. The line shows the year of the period end.
 
 ## Terms read on 2026-12-29
 
@@ -208,7 +210,7 @@ After slice 1 `openwiki/` needs an update for the document search.
 
 "Flow" is an Argus project with source "Official filings", `ARP_ESEF_ENABLED=false` and the stand-ins; "search" is
 `POST /argus/flows/{id}/documents/find` until the run has ended; "note" is `register_notes` in `GET /argus/flows/{id}`. Dates such as
-"40 days ago" count from the day of the test. Rows per PR: slice 1 AC-1 to AC-25, AC-90 and AC-91; slice 2 AC-30 to AC-43; slice 3 AC-50 to
+"40 days ago" count from the day of the test. Rows per PR: slice 1 AC-1 to AC-27, AC-90 and AC-91; slice 2 AC-30 to AC-43; slice 3 AC-50 to
 AC-67; slice 4 AC-70 to AC-77.
 
 | ID | Given | When | Then (observable, exact) | Checked by |
@@ -238,6 +240,8 @@ AC-67; slice 4 AC-70 to AC-77.
 | AC-23 | the packages listed hold no report, a PDF titled "Rapport financier annuel 2025" is listed too | search | the PDF is loaded | holdout |
 | AC-24 | two FR companies as in AC-6 | search both, then search one of them again (`company_id`) | both still have their note | holdout |
 | AC-25 | only a PDF titled "Rapport financier annuel 2025", which answers 404 | search | `listed` with "(404)" and the PDF's address as `link` | holdout |
+| AC-26 | four FR companies; the register answers 503 to every request | search | eight requests to the register; all four have `unavailable` with (503) | unit |
+| AC-27 | a French report whose period ended on 31 March of the year after the expected one | step 2 | `✓ <company>, <year of the period end>`, the file passes the check | unit |
 | AC-30 | BR company, the lists hold its annual statements and a sustainability report, both links give a PDF | search for both types | two files, types `10-K` and `sustainability_report`, source `filings` | holdout |
 | AC-31 | as AC-30, the report server answers 403 | search | no file; two notes `listed`, each with title, filing day, "(403)" and `Link_Download` as `link`; one request to the report server | holdout |
 | AC-32 | two BR companies, the report server answers 403 | search | both have a `listed` note; one request to the report server | holdout |
