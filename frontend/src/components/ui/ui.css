@@ -162,3 +162,15 @@ td .ui-avatar { width: 24px; height: 24px; }
 :root:root:root .ui-facet > .ui-facet-more { justify-content: flex-start; color: var(--arp-teal); font-size: 13px; }
 @media (pointer: coarse) { :root:root:root .ui-facet > button { height: 44px; } }
 @media (prefers-reduced-motion: no-preference) { .ui-facet i { transition: width var(--dur-slow) var(--ease-out); } }
+
+/* On a phone a list comes from the lower edge, full width, and is pulled down by its handle */
+.ui-grab { display: none; }
+@media (max-width: 759px) {
+  .ui-layer > :has(> .ui-sheet) { position: fixed !important; inset: auto 0 0 !important; transform: none !important; }
+  .ui-pop.ui-sheet { width: 100%; max-width: none; max-height: 75dvh; padding: 0 8px calc(12px + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: var(--r-xl, 14px) var(--r-xl, 14px) 0 0; box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.32); animation: ui-up var(--dur-slow) var(--ease-out); }
+  .ui-sheet .ui-item { min-height: 44px; font-size: 16px; }
+  .ui-grab { display: block; height: 24px; touch-action: none; cursor: grab; }
+  .ui-grab::before { content: ""; display: block; width: 36px; height: 4px; margin: 0 auto; translate: 0 8px; border-radius: 2px; background: var(--arp-segEdge); }
+}
+@keyframes ui-up { from { translate: 0 100%; } }
+@media (prefers-reduced-motion: reduce) { .ui-pop.ui-sheet { animation: none; } }

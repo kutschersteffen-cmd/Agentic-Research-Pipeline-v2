@@ -3,6 +3,7 @@ import { createContext, use, useRef, useState, type ReactNode } from "react";
 import { Menu as Base } from "@base-ui/react/menu";
 import { Icon } from "../Icon";
 import { useLayer, type PopProps } from "./layer";
+import { useSheet } from "./useSheet";
 
 const Close = createContext(() => {});
 
@@ -11,6 +12,7 @@ export function Menu({ label, name, className = "secondary", align = "left", dis
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const { place, portal } = useLayer();
+  const grab = useSheet(() => setOpen(false));
   const close = () => { button.current?.focus(); setOpen(false); }; // the focus first: a window that the choice opens gives it back there
   return (
     <Base.Root open={open} onOpenChange={setOpen} modal={false}>
@@ -18,7 +20,7 @@ export function Menu({ label, name, className = "secondary", align = "left", dis
       {place}
       <Base.Portal {...portal}>
         <Base.Positioner align={align === "right" ? "end" : "start"} sideOffset={4} collisionPadding={8}>
-          <Base.Popup className="ui-pop ui-menu"><Close value={close}>{children}</Close></Base.Popup>
+          <Base.Popup className="ui-pop ui-menu ui-sheet"><div {...grab} /><Close value={close}>{children}</Close></Base.Popup>
         </Base.Positioner>
       </Base.Portal>
     </Base.Root>
