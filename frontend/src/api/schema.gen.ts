@@ -38456,6 +38456,8 @@ export interface components {
             name: string;
             /** Numerator Field Id */
             numerator_field_id?: string | null;
+            /** Object Type */
+            object_type?: string | null;
             /**
              * Provider Codes
              * @default []
