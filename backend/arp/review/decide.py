@@ -213,7 +213,10 @@ def decide(
     settings: Settings, content_store: DocumentContentStore | None,
 ) -> dict:
     with run_store.lock(run_id):
-        return _decide_locked(run_store, run_id, item_key, req, principal, settings=settings, content_store=content_store)
+        out = _decide_locked(run_store, run_id, item_key, req, principal, settings=settings, content_store=content_store)
+    if out["state"] in FINAL_STATES:
+        request_calculations(run_store, run_id, settings)  # after the lock: the decision is committed when a worker reads it
+    return out
 
 
 def _ground_correction_if_needed(
@@ -335,8 +338,6 @@ def _decide_locked(
     ))
     after = _state(run_store, run_id, item_key)
     _run_post_decision_hooks(settings, run_id, item_key, item, s, after, step, bundle)
-    if after.state in FINAL_STATES:
-        request_calculations(run_store, run_id, settings)
     return {"state": after.state, "snapshot_id": snapshot_id, "second_reasons": reasons if second_required else []}
 
 
@@ -433,6 +434,7 @@ def bulk_accept(
             )
             if out["second_reasons"]:
                 second.append(it.item_key)
+    request_calculations(run_store, req.run_id, settings)  # once, after the lock
     return {"accepted": len(keys), "second_review": second}
 
 

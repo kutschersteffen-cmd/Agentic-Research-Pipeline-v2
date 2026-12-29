@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
+from dataclasses import replace
+from functools import cache
 
 from arp.argus.flows import FlowStore
 from arp.config import Settings, get_settings
 from arp.core.rule_formula import FormulaError, Tree
 from arp.db.runs import RunStore
-from arp.domains.argus.calculations import compute, step, store
+from arp.domains.argus.calculations import compute, overlay, step, store
 from arp.domains.argus.calculations.fields import ProjectSchemas, can_be_calculated, project_schemas
 from arp.domains.argus.calculations.model import Calculation, Cell, Result
 from arp.domains.argus.calculations.solve import solve
@@ -191,9 +193,14 @@ def try_out(project: Project, calculation_id: str, req: TryRequest, run_store: R
                  for tree in per_way]
     released = _stored_calculation(row, schemas)
     before = {c: _released_value(released, cells, c, req.year) for c in companies} if released else {}
-    rows = [_row_view(company, req.year, calculate(trees, company) if trees else Result("missing", reason="Write a formula."), before.get(company))
-            for company in companies]
+    numbers = [n for n, tree in enumerate(per_way, 1) if tree is not None]  # a way's number counts the ways with an error too
+    rows = [_row_view(company, req.year, _numbered(calculate(trees, company), numbers) if trees else Result("missing", reason="Write a formula."),
+                      before.get(company)) for company in companies]
     return TryResult(errors=errors, works_for=works_for, rows=rows)
+
+
+def _numbered(result: Result, numbers: list[int]) -> Result:
+    return replace(result, way=numbers[result.way - 1]) if result.way else result
 
 
 def _released_value(released: tuple[Calculation, dict], cells: dict[str, list[Cell]], company: str, year: int) -> float | str | None:
@@ -213,6 +220,8 @@ def listing(project: Project, run_store: RunStore, flows: FlowStore) -> Calculat
     rows = store.list_rows(project.project_id)
     schemas = project_schemas(project)
     results_of = store.current_results(r.calculation_id for r in rows)
+    load = cache(lambda: project_results.calculation_cells(project, run_store, flows))  # read once for all calculations, and only when a row exists
+    results_of = {k: overlay.current(found, load) for k, found in results_of.items()}
     year = project_results.default_year(project, run_store, flows) or max(
         (r.year for found in results_of.values() for r in found), default=None)
     lines = [
@@ -226,7 +235,8 @@ def listing(project: Project, run_store: RunStore, flows: FlowStore) -> Calculat
 
 def results(project: Project, calculation_id: str, year: int | None, run_store: RunStore, flows: FlowStore) -> Results:
     row = store.get_row(project.project_id, calculation_id)
-    found = [r for r in store.current_results([calculation_id])[calculation_id] if r.version == row.released_version]
+    found = overlay.current([r for r in store.current_results([calculation_id])[calculation_id] if r.version == row.released_version],
+                            lambda: project_results.calculation_cells(project, run_store, flows))
     shown = year if year is not None else project_results.default_year(project, run_store, flows) or max((r.year for r in found), default=None)
     return Results(year=shown, rows=[_view_of(r.company_id, r.year, r.result) for r in found if r.year == shown])
 

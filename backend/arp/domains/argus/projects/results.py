@@ -268,6 +268,7 @@ class MatrixCell(BaseModel):
     hidden_scale: bool = Field(description="The report states a scale the unit lacks (1.2 \"€\" for \"€1.2 billion\"): do not compare the value.")
     schema_version: int | None
     calculation: CalculationRef | None = Field(default=None, description="Set for a `calculated` value this step made: `run_id` and `item_key` are null then.")
+    calculation_inputs: list = Field(default_factory=list, exclude=True)  # what that value was calculated from, read with it
 
 
 class UnitBase(BaseModel):
@@ -338,7 +339,7 @@ def _with_calculated(cells: list[MatrixCell], project: Project, addon_id: str | 
         if (own := at.get((v.company_id, v.field_id, v.year))) is None or own.value is None:
             at[v.company_id, v.field_id, v.year] = MatrixCell(
                 company_id=v.company_id, field_id=v.field_id, year=v.year, value=v.value, unit=v.unit, status="calculated", run_id=None, item_key=None,
-                hidden_scale=False, schema_version=None,
+                hidden_scale=False, schema_version=None, calculation_inputs=v.inputs,
                 calculation=CalculationRef(calculation_id=v.calculation_id, version=v.version, case_id=v.case_id))
     return list(at.values())
 

@@ -373,3 +373,62 @@ def test_the_step_makes_no_model_call_and_a_data_set_hands_over_no_calculated_va
     assert len(calculated) == 1 and made["data_hub"] == {"state_name": "New state"}
     [load] = p.client.get("/api/data-hub/state").json()["new"]["loads"]
     assert load["rows"] == len(made["values"]) - len(calculated)
+
+
+def test_the_step_is_asked_for_after_the_decision_is_committed_and_once_per_bulk_call(p, monkeypatch):  # AC-20, review of PR 1304
+    from arp.api.auth import Principal
+    from arp.platform import hooks
+    from arp.review import decide as review
+    from arp.schemas.review import BulkAcceptRequest, BulkItem, ItemDecisionRequest
+
+    asked = []
+    monkeypatch.setattr(hooks, "_calculation_trigger", lambda store, run_id, settings: asked.append(store.is_locked_here(run_id)))
+    monkeypatch.setattr(review, "_decide_locked", lambda *a, **k: {"state": "final", "second_reasons": []})
+    monkeypatch.setattr(review, "_bulk_refusal", lambda *a, **k: None)
+    who = Principal(user_id="u", name="U", role="analyst")
+    review.decide(p.run_store, "r1", "k", ItemDecisionRequest(decision="approve", reason_code="confirmed", context_etag="e"), who, settings=p.settings, content_store=None)
+    review.bulk_accept(p.run_store, BulkAcceptRequest(run_id="r1", items=[BulkItem(item_key=f"k{n}", context_etag="e") for n in range(5)]), who,
+                       settings=p.settings, content_store=None)
+    assert asked == [False, False]  # one ask for the decision, one for the five items, neither while the run is locked
+
+
+def test_a_result_that_is_not_current_is_not_listed_or_counted(p):  # AC-23, answer of the spec thread
+    made = p.release("Renewable share", W1)
+    p.step()
+    url = f"{CALC}/{made['calculation_id']}/results"
+    assert p.client.get(CALC).json()["calculations"][0]["counts"]["calculated"] == 1
+    assert [r["state"] for r in p.client.get(url).json()["rows"] if r["company_id"] == p.b] == ["calculated"]
+    _store(p.run_store, "r2", {p.b: [_f("Total energy use", 5_000_000)]}, started=NOW.replace(year=NOW.year + 1))  # the worker has not run
+    assert p.client.get(CALC).json()["calculations"][0]["counts"]["calculated"] == 0
+    assert [r for r in p.client.get(url).json()["rows"] if r["company_id"] == p.b] == []
+    p.step()
+    assert [r["value"] for r in p.client.get(url).json()["rows"] if r["company_id"] == p.b] == [pytest.approx(25.2172, abs=1e-4)]
+
+
+def test_a_data_set_never_pairs_a_value_with_inputs_of_another_step(p, monkeypatch):  # review of PR 1304, item 3
+    from arp.domains.argus.calculations import store
+
+    p.release("Renewable share", W1)
+    p.step()
+    real = store.calculated_rows
+    monkeypatch.setattr(store, "calculated_rows", lambda *a: _then(p, real, *a))  # a step runs right after the stored value was read
+    made = p.client.post(f"{ESG}/datasets", json={"year": 2025}).json()
+    shown = [v for v in made["values"] if v["company_id"] == p.b and v["field_id"] == _fid("Renewable share")]
+    assert [[i["value"] for i in v["calculation"]["inputs"]] for v in shown] in ([], [[1_260_860, 5_263_457]])  # never inputs that are not its own
+    assert shown == []  # the input changed before the cells were read: the stored value is no longer current
+
+
+def _then(p, real, *args):
+    found = real(*args)
+    _store(p.run_store, "r9", {p.b: [_f("Total energy use", 5_000_000)]}, started=NOW.replace(year=NOW.year + 2))
+    p.step()
+    return found
+
+
+def test_a_way_with_an_error_keeps_its_number_and_a_group_list_has_its_own_names(p):  # review of PR 1304, items 4 and 5
+    one = p.try_("Renewable share", "[Nope]", W1)
+    assert one["works_for"] == [0, 1] and one["rows"][p.b]["way"] == 2
+    made = p.create("Revenue by industry")
+    for choices in (["A", "A"], ["A", "Not assigned"], ["Leave out", "A"], ["Not in a segment", "A"]):
+        bad = p.client.put(f"{CALC}/{made['calculation_id']}/draft", json={"rev": made["rev"], "body": {"ways": [S], "group": {"name": "Industry", "choices": choices}}})
+        assert bad.status_code == 422, choices

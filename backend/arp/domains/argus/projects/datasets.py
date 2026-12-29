@@ -15,7 +15,6 @@ from arp.config import Settings
 from arp.core.csv_safe import csv_row
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.runs import RunStore
-from arp.domains.argus.calculations import store as calculations
 from arp.domains.argus.calculations.views import CalculationRef, InputView
 from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.results import MatrixCell, ProjectMatrix, matrix, schema_ref_of
@@ -120,8 +119,7 @@ def _calculation_of(c: MatrixCell) -> DatasetCalculation | None:
     """What a calculated value was made from, as the step stored it."""
     if c.calculation is None:
         return None
-    stored = calculations.result_of(c.calculation.calculation_id, c.company_id, c.year) or {"inputs": []}
-    return DatasetCalculation(**c.calculation.model_dump(), inputs=[InputView(**i) for i in stored["inputs"]])
+    return DatasetCalculation(**c.calculation.model_dump(), inputs=[InputView(**i) for i in c.calculation_inputs])
 
 
 def create_dataset(project: Project, req: DatasetRequest, by: str, settings: Settings, run_store: RunStore, flows: FlowStore) -> Dataset:

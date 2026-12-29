@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from arp.domains.argus.calculations.shares import LEAVE_OUT, NO_SEGMENT, NOT_ASSIGNED
 
 Origin = Literal["read", "pick", "own", "left_out"]
 STATES = ("refused", "missing", "check", "waiting", "calculated")
@@ -23,6 +25,18 @@ class GroupBody(BaseModel):
 
     name: str = Field(min_length=1, max_length=60)
     choices: list[str] = Field(min_length=2, max_length=60)
+
+    @field_validator("choices")
+    @classmethod
+    def _own_names(cls, choices: list[str]) -> list[str]:
+        """A choice is told apart by its name, and three names are the step's own."""
+        names = [c.strip() for c in choices]
+        if len(set(names)) != len(names):
+            raise ValueError("A choice appears twice.")
+        taken = {n for n in names if n in (NOT_ASSIGNED, NO_SEGMENT, LEAVE_OUT)}
+        if taken:
+            raise ValueError(f"“{sorted(taken)[0]}” is a name the calculation uses itself.")
+        return choices
 
 
 class Body(BaseModel):

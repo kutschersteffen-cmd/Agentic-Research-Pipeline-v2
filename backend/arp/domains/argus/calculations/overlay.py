@@ -22,22 +22,30 @@ class CalculatedValue:
     calculation_id: str
     version: int
     case_id: str | None
+    inputs: list
+
+
+def current(stored: list[store.StoredResult], load_cells: Callable[[], Mapping[str, list[Cell]]]) -> list[store.StoredResult]:
+    """The stored results whose watched cells are what they were. Every state counts: a result that is not current is a row the step has
+    not replaced yet. `load_cells` is called only when there is a row."""
+    if not stored:
+        return []
+    cells, indexed = load_cells(), {}
+    found = []
+    for row in stored:
+        if row.company_id not in indexed:
+            indexed[row.company_id] = held(cells.get(row.company_id, ()))
+        if fingerprint(indexed[row.company_id], [Read(field_id, year=year, all_rows=all_rows) for field_id, year, all_rows, _ in row.watched]) == row.watched:
+            found.append(row)
+    return found
 
 
 def calculated_values(project_id: str, addon_id: str | None, load_cells: Callable[[], Mapping[str, list[Cell]]]) -> list[CalculatedValue]:
     """The current results in state `calculated` of the calculations that fill a field of this schema. `load_cells` is called only when
     there is one, so a project without calculations pays nothing."""
     rows = store.calculated_rows(project_id, addon_id)
-    if not rows:
-        return []
-    cells, indexed = load_cells(), {}
-    found = []
-    for calculation, stored in rows:
-        if stored.company_id not in indexed:
-            indexed[stored.company_id] = held(cells.get(stored.company_id, ()))
-        reads = [Read(field_id, year=year, all_rows=all_rows) for field_id, year, all_rows, _ in stored.watched]
-        if fingerprint(indexed[stored.company_id], reads) == stored.watched and stored.result["value"] is not None:
-            found.append(CalculatedValue(
-                stored.company_id, stored.year, calculation.field_id, stored.result["value"], stored.result["unit"], stored.calculation_id,
-                stored.version, stored.case_id))
-    return found
+    fields = {stored.calculation_id: calculation.field_id for calculation, stored in rows}
+    return [CalculatedValue(
+        stored.company_id, stored.year, fields[stored.calculation_id], stored.result["value"], stored.result["unit"], stored.calculation_id,
+        stored.version, stored.case_id, stored.result["inputs"])
+        for stored in current([stored for _, stored in rows if stored.result["value"] is not None], load_cells)]

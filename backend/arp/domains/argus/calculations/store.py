@@ -168,13 +168,6 @@ def calculated_rows(project_id: str, addon_id: str | None) -> list[tuple[Row, St
                 for m, r in session.execute(query)]
 
 
-def result_of(calculation_id: str, company_id: str, year: int) -> dict | None:
-    with transaction() as session:
-        return session.scalar(select(CalculationResult.result).where(
-            CalculationResult.calculation_id == calculation_id, CalculationResult.company_id == company_id, CalculationResult.year == year,
-            CalculationResult.replaced_at.is_(None)))
-
-
 def write_results(session, calculation_id: str, fresh: dict[tuple[str, int], tuple[int, str | None, str, dict, list]]) -> int:
     """Makes `fresh` ((company, year) -> version, case, state, result, watched) the current rows; only what differs is written.
     A row that is not in `fresh` any more ends. Returns how many rows were written."""
