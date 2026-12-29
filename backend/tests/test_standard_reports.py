@@ -43,6 +43,8 @@ from arp.reporting.standard.content import (
 from arp.stewardship.universe import HouseUniverseSetting
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 URL = "/api/reports/standard"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 

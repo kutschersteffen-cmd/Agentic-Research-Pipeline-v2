@@ -143,7 +143,7 @@ the document's source url. The cost of both calls is part of the company's cost.
 
 - *Shares.* The four shares of both models without the nulls, each cut to 0 to 100. `share_low` is the smallest, `share_high`
   the largest; both null if there is none.
-- *Level.* High from `revenue_exposure_pure_play_threshold` (50 %), Medium from `revenue_exposure_significant_threshold` (20 %), else Low. If all
+- *Level.* High from `revenue_exposure_pure_play_threshold` (50 %), Medium from `SIGNIFICANT_SHARE` (20 %), else Low. If all
   shares lie in one band, that is the level. If they do not, if there is no share, or if the largest is 0: `Unclear`.
 - *Items.* Shown if the quote was found and the check says `supported`; an item the check does not name counts as not supported.
 - *Management* of a shown item: `stated` if there is a text, its quote was found and the check says `management_supported`;

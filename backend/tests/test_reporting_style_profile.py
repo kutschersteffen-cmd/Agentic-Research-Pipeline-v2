@@ -1,7 +1,10 @@
+import pytest
 from pptx import Presentation
 
 from arp.reporting.style_profile import extract_style_profile, ingest_template
 from arp.storage.reporting_store import ReportingStore
+
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
 
 
 def _make_blank_pptx(path) -> None:

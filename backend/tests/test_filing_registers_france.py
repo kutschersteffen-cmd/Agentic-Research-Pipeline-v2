@@ -486,11 +486,36 @@ async def test_a_register_that_raises_becomes_a_note(tmp_path, monkeypatch, capl
 
 def test_the_file_name_keeps_the_year_of_the_title():  # AC-1, AC-27
     from arp.db.doc_identity import reporting_year
-    from arp.discovery.registers.france import Filing, file_title
+    from arp.discovery.registers.names import file_title
 
-    url = "https://files.example.test/FC144619472_20260318.zip"
-    short = file_title(Filing(date(2026, 3, 18), "Document d'enregistrement universel 2025", RD, url))
+    short = file_title("Document d'enregistrement universel 2025", "FC144619472_20260318")
     assert short == "Document-d-enregistrement-universel-2025-FC144619472_20260318" and reporting_year(short, "") == 2025
-    assert reporting_year(file_title(Filing(date(2026, 6, 12), "Rapport financier annuel", AFAR, url)), "") is None
-    long = file_title(Filing(date(2026, 3, 18), "Document d'enregistrement universel " * 6, RD, url))
+    assert reporting_year(file_title("Rapport financier annuel", "FC144619472_20260318"), "") is None
+    long = file_title("Document d'enregistrement universel " * 6, "FC144619472_20260318")
     assert len(long) <= 80 and long.endswith("-FC144619472_20260318")
+
+
+@pytest.mark.parametrize(("doc_types", "asked"), [(None, [["sustainability_report"]]), (["10-K"], []), (["sustainability_report"], [["sustainability_report"]])])
+async def test_a_current_esef_filing_still_asks_the_register_for_the_sustainability_report(tmp_path, monkeypatch, doc_types, asked):  # AC-17
+    from arp.schemas.common import CompanyRef, DocType, SourceDocument
+
+    pipeline, settings, detector, session, _ = _pipeline(tmp_path, monkeypatch)
+    seen = []
+
+    async def spy(session, company, types, today, known):
+        seen.append([t.value for t in types])
+        return pipeline.RegisterResult()
+
+    monkeypatch.setattr(pipeline, "search_registers", spy)
+
+    class Esef:
+        async def fetch(self, company, doc_types):
+            return [SourceDocument(company_id=company.company_id, doc_type=DocType.ANNUAL_REPORT_10K, title="ESEF", full_text="x",
+                                   source_url="https://filings.xbrl.org/a.zip", fiscal_period=(date.today() - timedelta(days=200)).isoformat(),
+                                   sha256="a")]
+
+    company = CompanyRef(company_id="air", name="Air Liquide", isin=ISIN, lei="969500MMPQVHK671GT54")
+    await pipeline._discover_for_company(company, settings=settings, search_client=_NoSearch(), change_detector=detector,
+                                         doc_types=[DocType(t) for t in doc_types] if doc_types else None, esef=Esef(),
+                                         registers=session, web=False)
+    assert seen == asked

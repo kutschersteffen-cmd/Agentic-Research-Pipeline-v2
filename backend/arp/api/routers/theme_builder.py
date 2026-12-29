@@ -427,7 +427,10 @@ def export(body: ExportIn, t: ThemeBench = Depends(theme_bench)) -> rd_lab.Redac
     refs = _rated_refs(t)
     with transaction(t.b.dsn) as session:
         known = dict(zip(refs, with_registry_ids(session, list(refs.values())), strict=True))
-    return ratings.export_ratings(ratings.workspace_of(t.b.workspaces, t.taxonomy), t.taxonomy, t.b.ratings(t.taxonomy), known, body.audience)
+    rows = t.b.ratings(t.taxonomy)
+    stored = {run_id: reading.stored_readings(t.b.runs, run_id) for run_id in {r.run_id for r in rows}}
+    cells = {r.company_id: reading.export_cells(stored[r.run_id][r.company_id]).model_dump() for r in rows if r.company_id in stored[r.run_id]}
+    return ratings.export_ratings(ratings.workspace_of(t.b.workspaces, t.taxonomy), t.taxonomy, rows, known, body.audience, cells)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/send", response_model=ThemeState)

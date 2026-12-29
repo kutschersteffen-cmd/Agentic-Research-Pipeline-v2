@@ -30,6 +30,8 @@ from arp.storage.reporting_store import ReportingStore
 from tests.fixtures.frame_template import frame_fonts, make_frame_pptx
 from tests.fixtures.stress_deck import stress_deck
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 EPS = QuantitativeDataset(dataset_id="eps", name="EPS growth 2025", columns=[DatasetColumn(name="v")], rows=[{"v": i} for i in range(6)])
 GOLDEN = Path(__file__).parent / "golden" / "legacy_stress_shapes.json"
 

@@ -49,6 +49,9 @@ from arp.storage.taxonomy_store import TaxonomyStore
 from arp.storage.topic_store import TopicStateStore
 from arp.text_clustering import cluster_tags
 
+# Reseeded UMAP/HDBSCAN reruns for the pre-LLM cluster-stability gate; a cluster must survive most of them.
+CLUSTER_STABILITY_RERUNS = 3
+
 logger = logging.getLogger(__name__)
 
 
@@ -454,7 +457,7 @@ async def execute_emerging_themes_run(
             company_ids_by_mention,
             period,
             min_cluster_size=settings.emerging_themes_min_cluster_size,
-            stability_reruns=settings.emerging_themes_cluster_stability_reruns,
+            stability_reruns=CLUSTER_STABILITY_RERUNS,
         )
     except ImportError as exc:
         job_manager.finish_run(run_id, error=f"Clustering dependencies missing ({exc}). Install the `emerging_themes` extra: pip install -e '.[emerging_themes]'.")

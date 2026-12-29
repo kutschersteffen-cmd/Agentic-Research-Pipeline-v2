@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -195,6 +196,14 @@ def _golden(tmp_path, monkeypatch, labels: dict[str, str], answers: dict | None 
     file = tmp_path / "cases.jsonl"
     file.write_text(json.dumps(case) + "\n\n")
     return asyncio.run(golden.score(golden.load_cases(file), rules(use_profile=False), _Model()))
+
+
+def test_the_golden_set_has_ten_companies_and_ten_denied_pairs():  # AC-58
+    cases = [c for c in golden.load_cases(Path(__file__).parent / "golden" / "involvement" / "cases.jsonl") if c.labels]
+    labels = [label for c in cases for label in c.labels.values()]
+    assert len(cases) == 10
+    assert labels.count("denied") >= 10
+    assert {activity for c in cases for activity in c.labels} == {a.id for a in STANDARD.activities}
 
 
 def test_the_golden_run_counts_the_derived_pairs(tmp_path, monkeypatch):  # AC-60

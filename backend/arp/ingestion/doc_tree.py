@@ -19,6 +19,8 @@ from arp.job_runtime.run_trace import recording
 from arp.schemas.common import SourceDocument, now_iso
 from arp.storage.parsed_content_cache import DOC_TREE_SCHEMA
 
+LEAF_CHARS = 6000  # characters of a leaf's text sent for its summary
+
 logger = logging.getLogger(__name__)
 
 TREE_VERSION = 1
@@ -150,7 +152,7 @@ async def _summarise(doc: SourceDocument, root: TreeNode, settings: Settings) ->
 
 
 async def _summarise_batch(client, doc: SourceDocument, batch: list[TreeNode], settings: Settings) -> None:
-    blocks = [_parent_block(n) if n.children else _leaf_block(doc, n, settings.tree_leaf_chars) for n in batch]
+    blocks = [_parent_block(n) if n.children else _leaf_block(doc, n, LEAF_CHARS) for n in batch]
     prompt = f"Document: {doc.title}\n\n" + "\n\n---\n\n".join(blocks)
     try:
         answer, usage = await client.complete_structured(system=_SYSTEM, prompt=prompt, output_model=TreeSummaries)

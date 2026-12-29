@@ -119,7 +119,7 @@ def _in_sector(schema: DataPointSchema, sector: str, universe: list[tuple[str, s
     with transaction() as session:
         ids = [uuid.UUID(i) for i, _, _ in universe]
         isic = dict(session.execute(select(Company.id, Company.isic_code).where(Company.id.in_(ids))).all())
-        activities = activity_codes(ids, min_pct=get_settings().sector_activity_min_pct, session=session)
+        activities = activity_codes(ids, session=session)
 
     def applies(rid: str, name: str) -> bool:
         company = CompanyRef(company_id=rid, name=name, isic_code=isic.get(uuid.UUID(rid)), activity_codes=activities.get(uuid.UUID(rid), []))

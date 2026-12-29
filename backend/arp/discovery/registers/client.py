@@ -9,8 +9,10 @@ captures and change events. With ARP_STANDINS_DIR set, the answers come from reg
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
+import time
 from collections.abc import Awaitable, Callable
 from typing import TypeVar
 from urllib.parse import quote
@@ -19,6 +21,7 @@ import httpx
 
 from arp import standins
 from arp.config import Settings
+from arp.core.atomic_io import atomic_write_bytes, atomic_write_text
 from arp.discovery.crawler import CandidateDocumentLink
 from arp.discovery.downloader import download_documents
 from arp.net_safety import UnsafeURLError, ssrf_guard_request_hook
@@ -69,12 +72,10 @@ class _HideKeys(logging.Filter):
         self.keys: set[str] = set()
 
     def _hide(self, value):
-        if not isinstance(value, (str, httpx.URL)):
-            return value
-        text = str(value)
+        text = str(value)  # also the headers httpcore logs at DEBUG, where a redirect's Location could repeat the key
         for key in self.keys:
             text = text.replace(key, "***").replace(quote(key, safe=""), "***")
-        return text
+        return text if text != str(value) or isinstance(value, httpx.URL) else value
 
     def filter(self, record: logging.LogRecord) -> bool:
         record.msg = self._hide(record.msg)
@@ -84,7 +85,8 @@ class _HideKeys(logging.Filter):
 
 
 _HIDE_KEYS = _HideKeys()
-logging.getLogger("httpx").addFilter(_HIDE_KEYS)
+for _name in ("httpx", "httpcore.http11", "httpcore.connection"):  # a filter belongs to the logger the record is logged to
+    logging.getLogger(_name).addFilter(_HIDE_KEYS)
 
 
 class RegisterSession:
@@ -155,6 +157,37 @@ class RegisterSession:
     def turn(self, name: str) -> asyncio.Lock:
         """A lock for work that must not run twice at the same time, such as reading one day of a register."""
         return self._locks.setdefault(name, asyncio.Lock())
+
+    async def get_kept(self, register: str, url: str, keep_days: float, readable: Callable[[bytes], bool] = bool) -> tuple[int, bytes | None]:
+        """`(status, body)` of a list file: the copy kept in the cache folder when it is younger than `keep_days`, else
+        asked and kept. Only a 200 that `readable` accepts is kept (a maintenance page is not), and an answer it does not accept
+        is status 0. Under stand-ins a kept copy counts only while registers.json is unchanged."""
+        async with self._key_lock(url):
+            stem = hashlib.sha256(url.encode()).hexdigest()
+            folder = self.settings.cache_dir / "registers"
+            body_path, meta_path = folder / f"{stem}.bin", folder / f"{stem}.json"
+            stamp = self._standin_stamp()
+            try:
+                meta = json.loads(meta_path.read_text())
+                if meta["stamp"] == stamp and time.time() - meta["at"] < keep_days * 86400 and readable(kept := body_path.read_bytes()):
+                    return 200, kept
+            except (OSError, ValueError, KeyError):
+                pass
+            status, response = await self.get(register, url)
+            if status != 200 or response is None:
+                return status, None
+            if not readable(response.content):
+                return 0, None
+            folder.mkdir(parents=True, exist_ok=True)
+            atomic_write_bytes(body_path, response.content)
+            atomic_write_text(meta_path, json.dumps({"at": time.time(), "stamp": stamp}))
+            return 200, response.content
+
+    def _standin_stamp(self) -> str | None:
+        if (folder := self.settings.standins_dir) is None:
+            return None
+        path = folder / "registers.json"
+        return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else ""
 
     async def download(self, company: CompanyRef, candidate: CandidateDocumentLink, register: str,
                        known: dict[str, DiscoveredDocument]) -> list[DiscoveredDocument]:

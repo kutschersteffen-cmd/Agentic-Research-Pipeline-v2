@@ -12,7 +12,7 @@ import logging
 import re
 import zipfile
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -82,6 +82,23 @@ def check_answer(session: RegisterSession, status: int, response) -> None:
         raise Stop(notes.unavailable(REGISTER, status))
 
 
+def check_url() -> str:
+    yesterday = (datetime.now(UTC) + timedelta(hours=9) - timedelta(days=1)).date().isoformat()  # yesterday in Tokyo
+    return f"{API}/documents.json?date={yesterday}&type=2"
+
+
+async def check(session: RegisterSession, today: date) -> list[tuple[bool, str]]:
+    """The line of `arp discover registers`: one list request."""
+    try:
+        if not session.key(REGISTER):
+            raise Stop(notes.needs_key(REGISTER, _SETTING))
+        status, response = await session.get(REGISTER, check_url())
+        check_answer(session, status, response)
+    except Stop as stop:
+        return [(False, stop.note.message)]
+    return [(True, f"{notes.REGISTER_LABELS[REGISTER]}: ok")]
+
+
 async def _securities_code(session: RegisterSession, kept: Kept, company: CompanyRef, isin: str) -> str | None:
     """The four characters of the company's Tokyo securities code: its ticker, else what OpenFIGI says for its ISIN."""
     if code := tokyo_code(company.ticker):
@@ -111,18 +128,29 @@ def _parse_code_list(content: bytes) -> dict[str, list[str]]:
     return {row[11]: [row[0], row[5]] for row in rows if len(row) > 11 and row[11].strip()}
 
 
-async def _edinet_code(session: RegisterSession, kept: Kept, code: str) -> list[str] | None:
+def _readable_code_list(body: bytes) -> bool:
+    try:
+        _parse_code_list(body)
+    except (zipfile.BadZipFile, StopIteration, UnicodeDecodeError, csv.Error):
+        return False
+    return True
+
+
+async def _code_list(session: RegisterSession) -> tuple[dict[str, list[str]], Stop | None]:
+    """The code list (a file kept in the cache folder for 30 days), or why there is none."""
+    status, body = await session.get_kept(REGISTER, CODE_LIST_URL, 30, _readable_code_list)
+    if status == 401:
+        return {}, _refused(session)
+    if status != 200 or body is None:
+        return {}, Stop(notes.unavailable(REGISTER, status if status else "unreadable answer"))
+    return _parse_code_list(body), None
+
+
+async def _edinet_code(session: RegisterSession, code: str) -> list[str] | None:
     """`[EDINET code, year end "3月31日"]` of the company with the securities code `code` + "0", else None."""
-    async with session.turn("jp:codes"):  # companies that search at the same time read the list once
-        codes = kept.get("edinetcode", timedelta(days=30))
-        if codes is None:
-            status, response = await session.get_list(REGISTER, CODE_LIST_URL)
-            check_answer(session, status, response)
-            try:
-                codes = _parse_code_list(response.content)
-            except (zipfile.BadZipFile, StopIteration, UnicodeDecodeError, csv.Error):
-                raise Stop(notes.unavailable(REGISTER, "unreadable answer")) from None
-            kept.put("edinetcode", codes)
+    codes, why = await session.once("jp:codes", lambda: _code_list(session))  # read once per run, however many companies ask
+    if why:
+        raise why
     return codes.get(code + "0")
 
 
@@ -198,7 +226,7 @@ async def _load(session: RegisterSession, company: CompanyRef, report: Report, e
 async def _search(session: RegisterSession, company: CompanyRef, isin: str, today: date, known: dict[str, DiscoveredDocument]) -> RegisterResult:
     kept = Kept(session.settings)
     code = await _securities_code(session, kept, company, isin)
-    entry = await _edinet_code(session, kept, code) if code else None
+    entry = await _edinet_code(session, code) if code else None
     if not entry:
         return RegisterResult(notes=[notes.not_mapped(REGISTER, isin)])
     edinet_code, year_end = entry

@@ -312,9 +312,9 @@ def test_an_error_body_instead_of_a_pdf_is_no_report(client, reg, pg):
 
 
 def test_the_check_command(reg):
-    from arp.discovery.registers.check import CHECK_URLS
+    from arp.discovery.registers.japan import check_url
 
-    url = CHECK_URLS["jp"]()
+    url = check_url()
     reg.answers[url] = {"status": 200, "body": NO_RESULTS}
     reg.save()
     runner = CliRunner()
@@ -358,3 +358,14 @@ def test_a_young_day_is_read_once_per_run_and_again_in_the_next(client, reg, pg,
     assert len(first) == len(set(first)) > 0
     search(client, pg, fid)
     assert len(reg.day_requests()) == 2 * len(first)
+
+
+def test_an_unreadable_code_list_is_asked_once_per_run_and_not_kept(client, reg, pg):  # review S4, J-leftover
+    reg.save()
+    reg.answers[CODE_LIST_URL] = {"status": 200, "body": "<html>maintenance</html>"}
+    (reg.folder / "registers.json").write_text(json.dumps(reg.answers))
+    view = search(client, pg, flow(client, TOYOTA + SONY))
+    assert reg.urls().count(CODE_LIST_URL) == 1
+    assert {n["state"] for n in view["register_notes"]} == {"unavailable"}
+    reg.save()  # the register is back (registers.json changed, so a kept copy would not count either)
+    assert len(search(client, pg, flow(client, TOYOTA))["register_notes"]) >= 1 and reg.urls().count(CODE_LIST_URL) == 2

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 
 from arp.domains.argus.involvement import collect, items, merge, reading
@@ -10,6 +12,7 @@ from arp.domains.argus.involvement.items import PublishedRevenue
 from arp.domains.argus.involvement.level import judge
 from arp.domains.argus.involvement.model import Block, Evidence, Fit, Item, Passage, RevenueAmount, SearchRecord, TextSource
 from arp.domains.argus.involvement.rules import standard_rules
+from arp.platform.llm.base import LLMUsage
 from arp.schemas.segment_fields import ACTIVITIES
 
 RULES = standard_rules()
@@ -92,6 +95,45 @@ def test_a_quote_that_only_nearly_matches_does_not_count():
 
 def test_a_pair_the_model_left_out_is_possible():
     assert _fits()[0].answer == "possible"
+
+
+class LeavesPairsOut:
+    """Gives the next of its answers at each call."""
+
+    def __init__(self, *answers: list[tuple[str, str, str]]):
+        self.answers, self.prompts = list(answers), []
+
+    async def complete_structured(self, *, prompt, output_model, **_):
+        self.prompts.append(prompt)
+        return output_model(fits=[{"block": b, "activity": a, "answer": answer} for b, a, answer in self.answers.pop(0)]), LLMUsage()
+
+
+def _read(llm):
+    blocks = [Block(id="cars", kind="segment", text="We sell cars."), Block(id="toys", kind="segment", text="We sell toys."), Block(id="empty", kind="segment")]
+    fits = asyncio.run(reading.read_fits("Acme", blocks, [GAMBLING, BY_ID["oil"]], llm))
+    return {(f.block, f.activity): f.answer for f in fits if f.block != "empty"}
+
+
+def test_only_the_pairs_left_out_are_asked_once_more():
+    llm = LeavesPairsOut([("cars", "gambling", "unlikely"), ("cars", "oil", "unlikely"), ("toys", "gambling", "unlikely")],
+                         [("toys", "oil", "unlikely"), ("cars", "oil", "possible")])
+    assert set(_read(llm).values()) == {"unlikely"}  # the second answer for cars and oil was not asked for
+    assert len(llm.prompts) == 2
+    assert "- toys: oil" in llm.prompts[1]
+    assert "We sell cars." not in llm.prompts[1]
+    assert GAMBLING.definition not in llm.prompts[1]
+
+
+def test_a_pair_left_out_twice_stays_possible():
+    llm = LeavesPairsOut([("cars", "gambling", "unlikely")], [("cars", "oil", "unlikely")])
+    assert _read(llm) == {("cars", "gambling"): "unlikely", ("cars", "oil"): "unlikely", ("toys", "gambling"): "possible", ("toys", "oil"): "possible"}
+    assert len(llm.prompts) == 2
+
+
+def test_a_complete_answer_is_not_asked_again():
+    llm = LeavesPairsOut([(b, a, "unlikely") for b in ("cars", "toys") for a in ("gambling", "oil")])
+    assert set(_read(llm).values()) == {"unlikely"}
+    assert len(llm.prompts) == 1
 
 
 def test_of_two_answers_for_a_pair_the_one_that_says_most_counts():

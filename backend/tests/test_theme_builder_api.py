@@ -4,6 +4,8 @@ run, unclear assignments, corrections, export and hand-over. Real Postgres; the 
 from __future__ import annotations
 
 import asyncio
+import csv
+import io
 import os
 from types import SimpleNamespace
 from uuid import UUID
@@ -119,9 +121,10 @@ class Env:
 
     def finished_run(
         self, state: dict, results: dict[str, tuple[str, bool]], failed: tuple[str, ...] = (), also_sure: str = "", readings: dict[str, dict] | None = None,
+        rejected_too: str = "",
     ) -> str:
         """A finished run with one match per company: (exposure, flagged as unclear). `also_sure` has a second activity, rated High for sure.
-        `readings` are stored company readings by company id."""
+        `readings` are stored company readings by company id. `rejected_too` has a second flagged match that a reviewer rejected (0.9), beside the first, which a reviewer approved."""
         companies = [c for c in REFS if c.company_id in {*results, *failed}]
         manifest = JobManager(self.runs).create_run(
             "theme", {"taxonomy_id": state["taxonomy_id"], "taxonomy_version": state["version"]}, len(companies), companies=companies)
@@ -138,7 +141,10 @@ class Env:
                 "adjudicator_rationale": "Because.", "flagged_for_review": unclear, "evidence_status": evidence, "generated_at": now_iso(),
                 "citations": [{"doc_id": "d1", "doc_type": "10-K", "quote": "We make electrolysers.", "page": 3, "company_id": ref.company_id, "source_filename": "report.pdf"}]}
             sure = match | {"activity_id": "other", "exposure_estimate": "pure_play", "verdict": "include", "flagged_for_review": False}
-            self.runs.append_result(manifest.run_id, {"company_id": ref.company_id, "company_matches": [match, sure] if ref.company_id == also_sure else [match],
+            matches = [match, sure] if ref.company_id == also_sure else [match]
+            if ref.company_id == rejected_too:
+                matches = [match | {"review_decision": "approve"}, match | {"activity_id": "other", "confidence": 0.9, "adjudicator_rationale": "Rejected one.", "review_decision": "reject"}]
+            self.runs.append_result(manifest.run_id, {"company_id": ref.company_id, "company_matches": matches,
                                                       **({"company_reading": readings[ref.company_id]} if ref.company_id in (readings or {}) else {})})
             if unclear:
                 self.runs.append_review_item(manifest.run_id, {"item_key": f"{ref.company_id}:{activity.activity_id}", **match})
@@ -767,6 +773,42 @@ def test_a_submitted_list_keeps_the_reading_it_was_submitted_with(env):  # AC-28
     env.call("POST", f"{at(state)}/ratings-submit")
     env.finished_run(state, {"NEL": ("pure_play", False), "GHS": ("pure_play", False)}, readings={"NEL": stored(10, 12, 10, 12), "GHS": stored(5, 5)})
     assert env.call("GET", f"{at(state)}/ratings/NEL/reading")["share_low"] == 71
+
+
+def test_the_export_ends_with_the_reading_of_each_company_and_leaves_it_out_when_public_and_non_public(env):  # AC-42, AC-43
+    state = env.approved_theme()
+    risks = [("Copper prices", True, "Hedges copper.", True, True), ("Quiet", True, None, True, True), ("Lost quote", False, None, True, True)]
+    env.finished_run(state, {"NEL": ("pure_play", False), "GHS": ("minor", False), "SAP": ("pure_play", False)},
+                     readings={"NEL": stored(70.96, 78, 71, 78, risks), "GHS": stored(10.04, 10.04, 10, 10)})
+    env.call("POST", f"{at(state)}/ratings/GHS/correction", {"rating": "Medium", "reason": "Private knowledge", "non_public": True})
+    env.call("POST", f"{at(state)}/ratings-submit")
+    env.user = BEN
+    state = env.judge(state, "ratings-approve")
+    rows = lambda audience: {r["company_id"]: r for r in csv.DictReader(io.StringIO(env.call("POST", f"{at(state)}/export", {"audience": audience})["csv"]))}  # noqa: E731
+    cells = lambda row: [row[c] for c in ("share_low_pct", "share_high_pct", "coal_gas_power_pct", "risks", "opportunities")]  # noqa: E731
+    assert list(rows("internal")["NEL"])[-5:] == ["share_low_pct", "share_high_pct", "coal_gas_power_pct", "risks", "opportunities"]
+    internal = rows("internal")
+    assert cells(internal["NEL"]) == ["71", "78", "48", "Copper prices (p. 3): Hedges copper. | Quiet (p. 3): not mentioned", ""]
+    assert cells(internal["GHS"])[:3] == ["10", "10", "48"] and cells(internal["SAP"]) == ["", "", "", "", ""]
+    public = rows("public")
+    assert cells(public["GHS"]) == ["", "", "", "", ""] and cells(public["NEL"]) == cells(internal["NEL"])
+
+
+def test_a_risk_title_that_starts_like_a_formula_stays_text_in_the_export(env):
+    state = env.approved_theme()
+    env.finished_run(state, {"NEL": ("pure_play", False)}, readings={"NEL": stored(71, 78, 71, 78, [("=2+5 Formula", True, "Hedges copper.", True, True)])})
+    env.call("POST", f"{at(state)}/ratings-submit")
+    env.user = BEN
+    state = env.judge(state, "ratings-approve")
+    [row] = csv.DictReader(io.StringIO(env.call("POST", f"{at(state)}/export", {"audience": "internal"})["csv"]))
+    assert row["risks"].startswith("'=2+5 Formula")
+
+
+def test_a_match_a_reviewer_rejected_does_not_speak_for_a_company_with_a_reading(env):
+    state = env.approved_theme()
+    env.finished_run(state, {"NEL": ("significant", True)}, rejected_too="NEL", readings={"NEL": stored(60, 60, 60, 60)})
+    [row] = env.call("GET", f"{at(state)}/ratings")
+    assert (row["rating"], row["rationale"], row["decision"]) == ("High", "Because.", "belongs")  # the approved 0.6 match, not the rejected 0.9 one
 
 
 def test_a_company_in_by_a_persons_decision_takes_the_level_of_its_reading(env):  # AC-16, AC-17, AC-47, AC-51, AC-52

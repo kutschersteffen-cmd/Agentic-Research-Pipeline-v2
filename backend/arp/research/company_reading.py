@@ -20,6 +20,7 @@ from arp.db.company_universe import ANNUAL_DOC_TYPES
 from arp.domains.argus.public import document_evidence, format_evidence, merge_evidence
 from arp.grounding import ground_citations
 from arp.platform.llm.base import LLMClient, LLMUsage
+from arp.research.revenue_exposure.resolver import SIGNIFICANT_SHARE
 from arp.schemas.common import Citation, DocumentChunk, SourceDocument
 from arp.schemas.thematic import CompanyMatch, MatchVerdict, ThemeDefinition
 
@@ -128,7 +129,7 @@ def level_of(low: float | None, high: float | None, settings: Settings) -> Level
     def band(pct: float) -> Level:
         if pct >= round(settings.revenue_exposure_pure_play_threshold * 100, 9):
             return "High"
-        return "Medium" if pct >= round(settings.revenue_exposure_significant_threshold * 100, 9) else "Low"
+        return "Medium" if pct >= round(SIGNIFICANT_SHARE * 100, 9) else "Low"
 
     return band(low) if band(low) == band(high) else "Unclear"
 

@@ -207,3 +207,12 @@ async def test_a_host_that_fails_does_not_stop_the_lists_of_another_host(make):
     status, _ = await session.get_list("jp", EDINET)
     assert status == 200 and len(asked) == 9
     await session.aclose()
+
+
+async def test_a_kept_file_must_be_readable(make):
+    session, asked, _ = make((200, b"<html>maintenance</html>"), (200, b"PK-good"))
+    readable = lambda body: body.startswith(b"PK")  # noqa: E731
+    assert await session.get_kept("br", URL, 7, readable) == (0, None)
+    assert await session.get_kept("br", URL, 7, readable) == (200, b"PK-good")  # the page was not kept: asked again
+    assert await session.get_kept("br", URL, 7, readable) == (200, b"PK-good") and len(asked) == 2  # the good one is kept
+    await session.aclose()
