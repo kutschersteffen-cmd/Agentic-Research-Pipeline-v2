@@ -3307,6 +3307,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ref}/involvement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Involvement
+         * @description Every activity with its proposed verdict and the evidence behind it; by default of the newest year with evidence.
+         */
+        get: operations["get_involvement_api_companies__ref__involvement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{ref}/involvement/collect": {
         parameters: {
             query?: never;
@@ -3321,6 +3341,80 @@ export interface paths {
          * @description Starts collecting the evidence for what the company does and does not do, for its newest year with revenue by segment.
          */
         post: operations["collect_involvement_evidence_api_companies__ref__involvement_collect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ref}/involvement/fits/{block}/{activity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct Involvement Fit
+         * @description Replaces the model's answer whether the activity can be part of the block.
+         */
+        put: operations["correct_involvement_fit_api_companies__ref__involvement_fits__block___activity__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ref}/involvement/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Involvement Item */
+        post: operations["add_involvement_item_api_companies__ref__involvement_items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ref}/involvement/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reject Involvement Item
+         * @description Rejects an item, or takes the rejection back. A rejected item no longer counts.
+         */
+        put: operations["reject_involvement_item_api_companies__ref__involvement_items__item_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ref}/involvement/{activity}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Involvement Verdict */
+        post: operations["confirm_involvement_verdict_api_companies__ref__involvement__activity__confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8882,6 +8976,44 @@ export interface paths {
          * @description Take back what of the viewer's own work still waits for a second person.
          */
         post: operations["post_withdraw_api_inbox_withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/involvement/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Involvement Rules */
+        get: operations["get_involvement_rules_api_involvement_rules_get"];
+        /** Save Involvement Rules */
+        put: operations["save_involvement_rules_api_involvement_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/involvement/rules/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Involvement Rules
+         * @description How many verdicts of each kind there would be with these rules. Saves nothing.
+         */
+        post: operations["preview_involvement_rules_api_involvement_rules_preview_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -20035,6 +20167,39 @@ export interface components {
              */
             collection: "running";
         };
+        /** ItemRejection */
+        ItemRejection: {
+            /** Rejected */
+            rejected: boolean;
+        };
+        /** NewRules */
+        NewRules: {
+            /** Accept Denial */
+            accept_denial: boolean;
+            /** Activities */
+            activities: components["schemas"]["Activity"][];
+            /** Base Version */
+            base_version: number;
+            /** Denial Max Age Years */
+            denial_max_age_years: number;
+            /** Involved Above Pct */
+            involved_above_pct: number;
+            /** Max Unexplained Pct */
+            max_unexplained_pct: number;
+            /**
+             * Min Confidence
+             * @enum {string}
+             */
+            min_confidence: "high" | "medium" | "low";
+            /** Nli Threshold */
+            nli_threshold: number;
+            /** Open Wording */
+            open_wording: string[];
+            /** Require Search */
+            require_search: boolean;
+            /** Use Profile */
+            use_profile: boolean;
+        };
         /** DraftRequest */
         DraftRequest: {
             /** Brief */
@@ -28251,6 +28416,368 @@ export interface components {
              * @description What proves it, or what the criterion asks for and the report does not say.
              */
             why: string;
+        };
+        /**
+         * Block
+         * @description A text of the company an activity could be part of. Without `text` nothing can be said about it.
+         */
+        Block: {
+            amount?: components["schemas"]["RevenueAmount"] | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "segment" | "other" | "profile";
+            /**
+             * Nace
+             * @default []
+             */
+            nace: string[];
+            /** Segment */
+            segment?: string | null;
+            /** @default {} */
+            source: components["schemas"]["TextSource"];
+            /** Text */
+            text?: string | null;
+        };
+        /**
+         * DroppedCorrection
+         * @description A person's answer the new collection could not keep, because no block has the same kind, segment and text.
+         */
+        DroppedCorrection: {
+            /** Activity */
+            activity: string;
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "stated" | "denied" | "possible" | "unlikely" | "unclear";
+            /** Corrected By */
+            corrected_by: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "segment" | "other" | "profile";
+            /** Note */
+            note: string | null;
+            /** Segment */
+            segment: string | null;
+        };
+        /** Item */
+        Item: {
+            /** Activity */
+            activity: string;
+            /** Added By */
+            added_by?: string | null;
+            /** Block */
+            block?: string | null;
+            /** Doc Id */
+            doc_id?: string | null;
+            /** Doc Year */
+            doc_year?: number | null;
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "for" | "against" | "neutral" | "open";
+            /** Id */
+            id?: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "fit" | "passage" | "published" | "analyst";
+            /** Note */
+            note?: string | null;
+            /** Page */
+            page?: number | null;
+            /** Quote */
+            quote?: string | null;
+            /** Rejected By */
+            rejected_by?: string | null;
+            /** Share High Pct */
+            share_high_pct?: number | null;
+            /** Share Low Pct */
+            share_low_pct?: number | null;
+            /** Url */
+            url?: string | null;
+        };
+        /** RevenueAmount */
+        RevenueAmount: {
+            /** Unit */
+            unit?: string | null;
+            /** Value */
+            value: number;
+        };
+        /**
+         * TextSource
+         * @description Where a text stands. `doc_year` is the financial year the document reports on, None when it is unknown.
+         */
+        TextSource: {
+            /** Doc Id */
+            doc_id?: string | null;
+            /** Doc Year */
+            doc_year?: number | null;
+            /** Page */
+            page?: number | null;
+        };
+        /** ActivityVerdict */
+        ActivityVerdict: {
+            /** Activity */
+            activity: string;
+            /** Changed Since Confirmed */
+            changed_since_confirmed: boolean;
+            /** Confidence */
+            confidence?: ("high" | "medium" | "low") | null;
+            confirmed: components["schemas"]["VerdictConfirmation"] | null;
+            /**
+             * Evidence Outdated
+             * @default false
+             */
+            evidence_outdated: boolean;
+            /** Fits */
+            fits: components["schemas"]["JudgedFit"][];
+            /** Items */
+            items: components["schemas"]["Item"][];
+            /** Name */
+            name: string;
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: string[];
+            search: components["schemas"]["SearchSummary"] | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "no_statement" | "involved" | "limited" | "not_involved_stated" | "not_involved_derived";
+        };
+        /** InvolvementOverview */
+        InvolvementOverview: {
+            /** Activities */
+            activities: components["schemas"]["ActivityVerdict"][];
+            /** Blocks */
+            blocks: components["schemas"]["Block"][];
+            /** Collected At */
+            collected_at?: string | null;
+            /**
+             * Collection
+             * @enum {string}
+             */
+            collection: "none" | "running" | "failed" | "done";
+            /** Collection Error */
+            collection_error?: string | null;
+            /** Dropped Corrections */
+            dropped_corrections: components["schemas"]["DroppedCorrection"][];
+            /** Evidence Version */
+            evidence_version: number | null;
+            /** Newer Year Available */
+            newer_year_available: boolean;
+            /** Rules Version */
+            rules_version: number;
+            /** Unexplained Pct */
+            unexplained_pct: number | null;
+            /** Year */
+            year: number | null;
+        };
+        /**
+         * JudgedFit
+         * @description A fit as the rules read it: `answer` is the one after the signals, `level` how sure an `unlikely` is.
+         */
+        JudgedFit: {
+            /** Activity */
+            activity: string;
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "stated" | "denied" | "possible" | "unlikely" | "unclear";
+            /** Block */
+            block: string;
+            /** Corrected By */
+            corrected_by?: string | null;
+            /** Entailment */
+            entailment?: number | null;
+            /** Level */
+            level: ("high" | "medium" | "low") | null;
+            /** Note */
+            note?: string | null;
+            /** Quote */
+            quote?: string | null;
+        };
+        /**
+         * RulesPreview
+         * @description Number of verdicts per kind over the newest year of every company with evidence.
+         */
+        RulesPreview: {
+            /** After */
+            after: {
+                [key: string]: number;
+            };
+            /** Before */
+            before: {
+                [key: string]: number;
+            };
+        };
+        /** SearchSummary */
+        SearchSummary: {
+            /** Documents */
+            documents: number;
+            /** Passages */
+            passages: number;
+            /** Search Complete */
+            search_complete: boolean;
+            /** Words */
+            words: string[];
+        };
+        /** FitCorrection */
+        FitCorrection: {
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "stated" | "denied" | "possible" | "unlikely";
+            /** Note */
+            note: string;
+        };
+        /** NewItem */
+        NewItem: {
+            /** Activity */
+            activity: string;
+            /** Doc Id */
+            doc_id?: string | null;
+            /** Doc Year */
+            doc_year?: number | null;
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "for" | "against" | "neutral" | "open";
+            /** Note */
+            note: string;
+            /** Page */
+            page?: number | null;
+            /** Quote */
+            quote?: string | null;
+            /** Url */
+            url?: string | null;
+        };
+        /**
+         * SeenVerdict
+         * @description What the person confirms: the verdict they read, and the versions it came from.
+         */
+        SeenVerdict: {
+            /** Evidence Version */
+            evidence_version: number | null;
+            /** Rules Version */
+            rules_version: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "no_statement" | "involved" | "limited" | "not_involved_stated" | "not_involved_derived";
+        };
+        /** VerdictConfirmation */
+        VerdictConfirmation: {
+            /** Confirmed At */
+            confirmed_at: string;
+            /** Confirmed By */
+            confirmed_by: string;
+            /** Evidence Version */
+            evidence_version: number;
+            /** Item Ids */
+            item_ids: string[];
+            /** Reasons */
+            reasons: string[];
+            /** Rules Version */
+            rules_version: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "no_statement" | "involved" | "limited" | "not_involved_stated" | "not_involved_derived";
+        };
+        /** Activity */
+        Activity: {
+            /** Definition */
+            definition: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Published Ids
+             * @default {}
+             */
+            published_ids: {
+                [key: string]: "proves" | "proves_part" | "includes" | "covers";
+            };
+            /** Related Nace */
+            related_nace: string[];
+            /** Search Words */
+            search_words: string[];
+        };
+        /** RulesVersion */
+        RulesVersion: {
+            /** Accept Denial */
+            accept_denial: boolean;
+            /** Activities */
+            activities: components["schemas"]["Activity"][];
+            /** Denial Max Age Years */
+            denial_max_age_years: number;
+            /** Involved Above Pct */
+            involved_above_pct: number;
+            /** Max Unexplained Pct */
+            max_unexplained_pct: number;
+            /**
+             * Min Confidence
+             * @enum {string}
+             */
+            min_confidence: "high" | "medium" | "low";
+            /** Nli Threshold */
+            nli_threshold: number;
+            /** Open Wording */
+            open_wording: string[];
+            /** Require Search */
+            require_search: boolean;
+            /** Saved At */
+            saved_at?: string | null;
+            /** Saved By */
+            saved_by?: string | null;
+            /** Use Profile */
+            use_profile: boolean;
+            /** Version */
+            version: number;
+        };
+        /** VerdictRules */
+        VerdictRules: {
+            /** Accept Denial */
+            accept_denial: boolean;
+            /** Activities */
+            activities: components["schemas"]["Activity"][];
+            /** Denial Max Age Years */
+            denial_max_age_years: number;
+            /** Involved Above Pct */
+            involved_above_pct: number;
+            /** Max Unexplained Pct */
+            max_unexplained_pct: number;
+            /**
+             * Min Confidence
+             * @enum {string}
+             */
+            min_confidence: "high" | "medium" | "low";
+            /** Nli Threshold */
+            nli_threshold: number;
+            /** Open Wording */
+            open_wording: string[];
+            /** Require Search */
+            require_search: boolean;
+            /** Use Profile */
+            use_profile: boolean;
         };
         /** AcceptedYear */
         AcceptedYear: {
@@ -52305,6 +52832,39 @@ export interface operations {
             };
         };
     };
+    get_involvement_api_companies__ref__involvement_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvolvementOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     collect_involvement_evidence_api_companies__ref__involvement_collect_post: {
         parameters: {
             query?: never;
@@ -52323,6 +52883,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CollectStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_involvement_fit_api_companies__ref__involvement_fits__block___activity__put: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                ref: string;
+                block: string;
+                activity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FitCorrection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_involvement_item_api_companies__ref__involvement_items_post: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewItem"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Item"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_involvement_item_api_companies__ref__involvement_items__item_id__put: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                ref: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemRejection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_involvement_verdict_api_companies__ref__involvement__activity__confirm_post: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                ref: string;
+                activity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenVerdict"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerdictConfirmation"];
                 };
             };
             /** @description Validation Error */
@@ -62700,6 +63408,92 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_involvement_rules_api_involvement_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesVersion"];
+                };
+            };
+        };
+    };
+    save_involvement_rules_api_involvement_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewRules"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesVersion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_involvement_rules_api_involvement_rules_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerdictRules"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesPreview"];
+                };
             };
             /** @description Validation Error */
             422: {

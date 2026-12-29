@@ -14,7 +14,7 @@ from arp.db import models as m
 from arp.db.origin_facts import OriginFact, origin_facts, segment_facts
 from arp.db.session import transaction
 from arp.domains.argus.involvement.items import PublishedRevenue
-from arp.domains.argus.involvement.model import Amount, Source
+from arp.domains.argus.involvement.model import RevenueAmount, TextSource
 from arp.schemas.company_profile_fields import DESCRIPTION
 from arp.schemas.segment_fields import ACT_HIGH, ACT_LOW, EXTERNAL, GROUP, NACE_SHARE, OTHER
 
@@ -22,19 +22,19 @@ from arp.schemas.segment_fields import ACT_HIGH, ACT_LOW, EXTERNAL, GROUP, NACE_
 @dataclass(frozen=True)
 class Segment:
     name: str
-    amount: Amount
+    amount: RevenueAmount
     nace: list[str]
 
 
 @dataclass(frozen=True)
 class Published:
     year: int
-    group: Amount | None
-    consolidation: Amount | None
+    group: RevenueAmount | None
+    consolidation: RevenueAmount | None
     segments: list[Segment]
     revenue: list[PublishedRevenue]
     profile: str | None
-    profile_source: Source
+    profile_source: TextSource
 
 
 @dataclass(frozen=True)
@@ -44,12 +44,12 @@ class _Cited:
     quote: str | None
 
 
-def _amount(fact: OriginFact | None) -> Amount | None:
+def _amount(fact: OriginFact | None) -> RevenueAmount | None:
     if fact is None or (fact.canonical_value is None and fact.value is None):
         return None
     if fact.canonical_value is None:
-        return Amount(value=float(fact.value), unit=fact.unit)
-    return Amount(value=float(fact.canonical_value), unit=fact.canonical_unit)
+        return RevenueAmount(value=float(fact.value), unit=fact.unit)
+    return RevenueAmount(value=float(fact.canonical_value), unit=fact.canonical_unit)
 
 
 def _citations(observation_ids: Iterable[int]) -> dict[int, _Cited]:
@@ -60,8 +60,8 @@ def _citations(observation_ids: Iterable[int]) -> dict[int, _Cited]:
         return {obs: _Cited(doc_id, page, quote) for obs, doc_id, page, quote in rows}
 
 
-def _source(cited: _Cited | None, period_end: date | None) -> Source:
-    return Source(doc_id=cited and cited.doc_id, page=cited and cited.page, doc_year=fiscal_year_of(period_end) if period_end else None)
+def _source(cited: _Cited | None, period_end: date | None) -> TextSource:
+    return TextSource(doc_id=cited and cited.doc_id, page=cited and cited.page, doc_year=fiscal_year_of(period_end) if period_end else None)
 
 
 def _segments(facts: list[OriginFact]) -> list[Segment]:
@@ -89,10 +89,10 @@ def _revenue(facts: list[OriginFact]) -> list[PublishedRevenue]:
     return out
 
 
-def _profile(company_id: UUID) -> tuple[str | None, Source]:
+def _profile(company_id: UUID) -> tuple[str | None, TextSource]:
     newest = max(origin_facts([DESCRIPTION], [company_id]), key=lambda f: (f.period_end or date.min, f.valid_from), default=None)
     if newest is None or not newest.value:
-        return None, Source()
+        return None, TextSource()
     return str(newest.value), _source(_citations([newest.observation_id]).get(newest.observation_id), newest.period_end)
 
 

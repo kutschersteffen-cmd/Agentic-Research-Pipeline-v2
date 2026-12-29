@@ -141,6 +141,7 @@ You sort passages from a company's documents by what they say about ONE business
 - mention: anything else, such as a market report, a law, a supplier, a customer, a minority stake or another meaning of the word.
 Rules:
 - Making a product and trading products somebody else made are separate activities. A passage about the other one is a mention.
+  When a passage gives no sign of who made the product, leave it out; a shop or a supplier that sells many makers' goods trades them.
 - Judge only what the passage says. Leave a passage out when it does not let you decide.
 - `quote` is the EXACT, VERBATIM substring of the passage that shows it."""
 

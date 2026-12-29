@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, Row, create_engine, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.pool import NullPool
 
@@ -237,6 +237,14 @@ def has_active_job(dsn: str, kind: str, key: str, value: str) -> bool:
         return bool(conn.scalar(text(
             "SELECT EXISTS (SELECT 1 FROM jobs WHERE kind = :kind AND status IN ('queued', 'running') AND params->>:key = :value)"),
             {"kind": kind, "key": key, "value": value}))
+
+
+def latest_job(dsn: str, kind: str, key: str, value: str) -> Row | None:
+    """`status`, `error` and `created_at` of the newest job of `kind` whose `params->>key` is `value`."""
+    with get_engine(dsn).connect() as conn:
+        return conn.execute(text(
+            "SELECT status, error, created_at FROM jobs WHERE kind = :kind AND params->>:key = :value ORDER BY id DESC LIMIT 1"),
+            {"kind": kind, "key": key, "value": value}).first()
 
 
 def runs_with_active_job(dsn: str, run_ids: list[str]) -> set[str]:
