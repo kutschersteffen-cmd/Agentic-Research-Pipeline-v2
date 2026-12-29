@@ -20,7 +20,7 @@ from arp.schemas.rules import FormulaRule
 from tests.test_presets_infra import _client
 
 DATA = Path(vocabulary.__file__).parent / "data"
-HASH = "afa20a7bfadaaa3cf99021e6f4a7d2d41ea9857eab52119382a475169119dd6f"
+HASH = "fe27c6569a42244d7257acdc38901bb3341f53eaada46cdc9e34df4d66973c51"
 EVERYONE = {"governance_body", "pay_plan", "capital_spend", "ai_use", "ai_topic", "ai_rules", "ai_training", "revenue_split"}
 SCHEMA = build_esg_general_facts_schema()
 
@@ -168,3 +168,20 @@ async def test_a_negative_revenue_line_such_as_eliminations_passes_the_plausibil
                          grounded=True, value_state="found", period_end="2025-12-31")
     ctx = CheckContext(company=CompanyRef(company_id="c1", name="A"), issuer_key="k", schema=SCHEMA, documents_by_id={}, record_fields=[row])
     assert [c.check_id for c in await run_checks(spec, row, ctx) if is_failing(c) and c.check_id.startswith("plausibility.")] == []
+
+
+@pytest.mark.usefixtures("pg")
+def test_a_register_that_released_the_first_content_takes_the_corrected_revenue_field_and_the_sector_preset():
+    """`rv_amount` once had no range; its changed content is field version 2, so a released register accepts it."""
+    from arp.db.fields import SchemaRegistry
+    from arp.schemas.datapoints import CheckConfig
+
+    first = SCHEMA.model_copy(update={"fields": [
+        f.model_copy(update={"version": 1, "check_config": CheckConfig(non_negative=True)}) if f.field_id == "rv_amount" else f for f in SCHEMA.fields]})
+    registry = SchemaRegistry()
+    registry.release_builtin(first, released_by="system:builtin")
+    for preset_id in ("sch_facts_esg_general", "sch_facts_esg_sector"):
+        _, released = registry.release_builtin(PRESETS[preset_id](), released_by="system:builtin")
+        assert released
+    revenue = next(f for f in registry.latest_released("sch_facts_esg_general").fields if f.field_id == "rv_amount")
+    assert (revenue.version, revenue.check_config.min_value) == (2, -1e15)

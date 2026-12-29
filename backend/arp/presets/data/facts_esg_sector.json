@@ -128,7 +128,7 @@
    ]
   },
   {
-   "type_id": "production",
+   "type_id": "product_output",
    "name": "Production volume",
    "standard_refs": [
     "GRI 11",
@@ -4630,6 +4630,7 @@
       "net absolute emissions"
      ],
      "not_to_use": "Scope 1 and 2 emissions of the company; an intensity",
+     "range": [-1000000000000000, 1000000000000000],
      "distinguish": {
       "gas": [
        "co2",
@@ -6188,7 +6189,8 @@
       "g CO2e/MJ",
       "life cycle"
      ],
-     "not_to_use": "a cut in percent"
+     "not_to_use": "a cut in percent",
+     "range": [-1000000000000000, 1000000000000000]
     },
     {
      "id": "bf_certified_pct",

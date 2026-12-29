@@ -20,9 +20,9 @@ from arp.schemas.datapoints import ExtractedField, FieldDataType, FieldDefinitio
 from arp.schemas.rules import FormulaRule
 from tests.test_presets_infra import _client
 
-HASH = "1c7030c96a8f9db388e655b0e742c4163d7f3c098ae039ab7bdf9ef0434ddc68"
+HASH = "6674e9b102c87f029f07c9318b60f2110241bfedafa072474c2c2a1e82a65c47"
 SCHEMA, GENERAL = build_esg_sector_facts_schema(), build_esg_general_facts_schema()
-CEMENT_TYPES = {"sector_intensity", "production", "land_use", "land_conversion", "recycled_material", "ccus", "fossil_capex", "fossil_exit", "kiln_fuel",
+CEMENT_TYPES = {"sector_intensity", "product_output", "land_use", "land_conversion", "recycled_material", "ccus", "fossil_capex", "fossil_exit", "kiln_fuel",
                 "low_carbon_product"}
 EARLIER = {  # sha256 of the JSON of each earlier preset (without `created_at`) as built on the base of this change
     "sch_green_lowcarbon": "2a70210ca7fd04bcfbdb7342ca58e474d6ad85850bfe5969d61ef3990a12e619",
@@ -40,8 +40,8 @@ EARLIER = {  # sha256 of the JSON of each earlier preset (without `created_at`) 
     "sch_facts_cement": "a2aefd263b086bb02caa596353b0f648b0b4fc8aef60fa1e8e5346772c2501fc",
     "sch_facts_pay": "0d9799a0768f32e5a5e6d82a159aab0b4c69566dedfb53941df845d70bec79ad",
     "sch_facts_green_bonds": "e3f56b55cb74f2d530aea20c02f261c7abb5da200d2648497dbffacfc7f7efe6",
-    "sch_facts_esg_general": "ace284d9d9754afc506258b4146e5a5053e891d2e633dd280f36cedcde37d355",
 }
+GENERAL_WITHOUT_REVENUE = "a6e199264bd32d415ffc13c128c2c5934a330e175380cde9902207aa6fcdf241"  # the general preset on main b7e0c9e, without `rv_amount`
 
 
 def _asked(isic_code: str) -> list[str]:
@@ -83,11 +83,13 @@ def test_a_software_company_is_asked_nothing():  # AC-5
     assert _asked("6201") == []
 
 
-def test_the_two_esg_presets_share_no_id():  # AC-6
+def test_the_sector_preset_shares_no_id_with_any_other_preset():  # AC-6
     def ids(schema) -> list[set[str]]:
         return [{f.field_id for f in schema.fields}, {t.type_id for t in schema.object_types}, {r.rule_id for f in schema.fields for r in f.rules}]
 
-    assert [a & b for a, b in zip(ids(GENERAL), ids(SCHEMA), strict=True)] == [set(), set(), set()]
+    for preset_id, build in PRESETS.items():
+        if preset_id != "sch_facts_esg_sector":
+            assert [a & b for a, b in zip(ids(build()), ids(SCHEMA), strict=True)] == [set(), set(), set()], preset_id
 
 
 def test_every_rule_does_what_its_examples_say_and_has_both_kinds():  # AC-7
@@ -105,6 +107,12 @@ def test_the_data_file_is_the_one_the_spec_names():  # AC-8
 def test_the_earlier_presets_are_as_before(preset_id):  # AC-9
     dump = PRESETS[preset_id]().model_dump(mode="json", exclude={"created_at"})
     assert hashlib.sha256(json.dumps(dump, sort_keys=True).encode()).hexdigest() == EARLIER[preset_id]
+
+
+def test_the_general_preset_is_as_before_except_for_the_revenue_of_a_part():  # AC-9
+    dump = GENERAL.model_dump(mode="json", exclude={"created_at"})
+    dump["fields"] = [f for f in dump["fields"] if f["field_id"] != "rv_amount"]
+    assert hashlib.sha256(json.dumps(dump, sort_keys=True).encode()).hexdigest() == GENERAL_WITHOUT_REVENUE
 
 
 def _percentage(field: FieldDefinition, value: float):
