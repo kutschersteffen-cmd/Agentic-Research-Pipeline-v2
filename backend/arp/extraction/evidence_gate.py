@@ -1,6 +1,6 @@
 """Evidence gate (evidence-gate spec): a cheap model drops retrieved passages that cannot help answer a field, before
 the extraction call. Off unless a run opens one (`gate_run`); it fails open (any failure keeps every passage), and
-after `evidence_gate_breaker` failures in a row it switches itself off for the rest of the run."""
+after `BREAKER` failures in a row it switches itself off for the rest of the run."""
 
 from __future__ import annotations
 

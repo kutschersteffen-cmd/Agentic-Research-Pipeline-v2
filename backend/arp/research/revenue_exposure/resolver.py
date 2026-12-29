@@ -43,9 +43,7 @@ def band_exposure(revenue_pct: float, settings: Settings) -> ExposureEstimate:
         return ExposureEstimate.PURE_PLAY
     if revenue_pct >= SIGNIFICANT_SHARE:
         return ExposureEstimate.SIGNIFICANT
-    if revenue_pct >= settings.revenue_exposure_minor_threshold:
-        return ExposureEstimate.MINOR
-    return ExposureEstimate.NONE
+    return ExposureEstimate.MINOR if revenue_pct > 0 else ExposureEstimate.NONE  # a very small business still counts, if the report proves it
 
 
 def resolve_from_catalogue(

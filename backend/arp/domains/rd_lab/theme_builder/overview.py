@@ -34,6 +34,7 @@ class RatingsSummary(BaseModel):
     reason: str | None = None
     rated: int
     unclear: int
+    unclear_levels: int  # ratings whose revenue shares do not agree on one exposure level
     sent_at: str | None = None
     sent_count: int = 0
 
@@ -96,6 +97,8 @@ def _next_of_approved(run: RunManifest | None, ratings: RatingsSummary, new_fili
         return "companies", "No company has a result yet: check the run"
     if ratings.state == "in_review":
         return "results", "The ratings wait for approval"
+    if ratings.unclear_levels:
+        return "results", f"Choose the exposure of {_count(ratings.unclear_levels, 'company', 'companies')}"
     if ratings.state == "sent_back":
         return "results", "Change what the approver asked for"
     if ratings.state == "draft":
@@ -109,7 +112,8 @@ def theme_state(
     approved = taxonomy.status == TaxonomyStatus.RATIFIED
     ratings = RatingsSummary(
         state=ratings_state(workspace, record), submitted_by=workspace.submitted_by, submission=submission_of(workspace), reason=record.ratings_reason,
-        rated=sum(r.rating != "None" for r in rows), unclear=sum(r.decision == "open" for r in rows), sent_at=record.sent_at, sent_count=record.sent_count)
+        rated=sum(r.rating != "None" for r in rows), unclear=sum(r.decision == "open" for r in rows),
+        unclear_levels=sum(r.rating == "Unclear" for r in rows), sent_at=record.sent_at, sent_count=record.sent_count)
     state = {
         "status": "approved" if approved else record.sign_off.state, "boxes": boxes[0], "boxes_open": boxes[1],
         "new_filings": new_filing_count(rows) if approved and rows else 0,

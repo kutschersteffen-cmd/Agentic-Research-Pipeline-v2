@@ -21,6 +21,7 @@ from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.step_tally import cancel_requested, tally_run
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
 from arp.platform.llm.base import BatchRequestFailed, LLMClient, LLMUsage
+from arp.research.company_reading import StoredReading, read_company
 from arp.research.field_budget import request_budgeted_fields
 from arp.research.funnel import FunnelQuery, funnel_query
 from arp.research.funnel_thresholds import thresholds_for
@@ -49,6 +50,7 @@ class CompanyMatchesResult:
     def __init__(
         self, matches: list[CompanyMatch], usage: LLMUsage, cost_usd: float,
         isic_code: str | None = None, isic_from_model: bool = False, risk: RiskAssessment | None = None,
+        reading: StoredReading | None = None,
     ) -> None:
         self.matches = matches
         self.usage = usage
@@ -56,6 +58,7 @@ class CompanyMatchesResult:
         self.isic_code = isic_code
         self.isic_from_model = isic_from_model
         self.risk = risk
+        self.reading = reading
 
 
 class Screening(BaseModel):
@@ -151,6 +154,7 @@ async def _match_company(
     deep: set[tuple[str, str]] | None = None,
     budget: int | None = None,
     screening: bool = False,
+    company_reading: bool = False,
 ) -> CompanyMatchesResult:
     """One company's matches. Three ways to run it. Alone: every pair goes the whole way. With `screening`: the
     screening phase, where a pair that would go to the debate stops before it (`not_assessed`). With the company's
@@ -222,6 +226,11 @@ async def _match_company(
     if theme.kind == "risk" and not screening:  # the screening phase has no final matches to assess
         risk, risk_usages = await assess_risk(theme, documents, matches, llm)
         usages.extend(risk_usages)
+    reading = None
+    if company_reading and theme.kind == "activity" and not screening:
+        reading, reading_usages = await read_company(
+            theme, company.name, documents, matches, llm=llm, verifier_llm=verifier_llm, settings=settings)
+        usages.extend(reading_usages)
 
     # Per-usage-model cost (see extraction/pipeline.py for the same fix):
     # usages can now mix llm_model (Advocate/Opposing/Adjudicator, ISIC
@@ -231,7 +240,7 @@ async def _match_company(
     isic_from_model = company_sector is not None
     result = CompanyMatchesResult(
         matches, combine_usage(*usages) if usages else LLMUsage(), cost, isic_code=company_sector, isic_from_model=isic_from_model,
-        risk=risk,
+        risk=risk, reading=reading,
     )
     return _with_screen_cost(result, screen)
 
@@ -253,6 +262,7 @@ def create_theme_run(
     deep_check_budget: int | None = None,
     field_request_budget: int = 0,
     resolver_extract: bool = False,
+    company_reading: bool = False,
 ) -> str:
     """Creates the run manifest synchronously (fast, file-only) so an API
     caller gets a run_id back immediately; execute_theme_run does the actual
@@ -292,6 +302,7 @@ def create_theme_run(
             "extraction_schema_version": extraction_schema.version if extraction_schema else None,
             "deep_check_budget": deep_check_budget,
             "field_request_budget": field_request_budget,
+            "company_reading": company_reading,
         },
         len(companies),
         model=settings.llm_model,
@@ -455,7 +466,8 @@ async def execute_theme_run(
     def match(company: CompanyRef, **phase) -> Awaitable[CompanyMatchesResult]:
         return _match_company(
             company, theme, registry=registry, llm=llm, verifier_llm=verifier_llm, settings=settings, indirect_model=indirect_model,
-            revenue_resolver=revenue_resolver, rd_resolver=rd_resolver, schema=schema, search_plans=search_plans, **phase)
+            revenue_resolver=revenue_resolver, rd_resolver=rd_resolver, schema=schema, search_plans=search_plans,
+            company_reading=bool(params.get("company_reading")), **phase)
 
     budget = params.get("deep_check_budget")
     field_budget = params.get("field_request_budget") or 0
@@ -496,6 +508,7 @@ async def execute_theme_run(
             result_to_json=lambda r: {
                 "company_matches": [m.model_dump(mode="json") for m in r.matches],
                 **({"risk": r.risk.model_dump(mode="json")} if theme.kind == "risk" else {}),
+                **({"company_reading": r.reading.model_dump(mode="json")} if r.reading else {}),
             },
             review_items=theme_review_items,
             cost_usd=lambda r: r.cost_usd,

@@ -11,6 +11,13 @@ from arp.core.fixed_model import refuse_latest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+KNOWN_FILING_REGISTERS = ("fr",)  # each slice of spec national-filing-registers adds its register
+
+
+def _register_names(value: str) -> list[str]:
+    return [n.strip().lower() for n in value.split(",") if n.strip()]
+
+
 class Settings(BaseSettings):
     """Central runtime configuration, loaded from environment / .env."""
 
@@ -486,6 +493,11 @@ class Settings(BaseSettings):
         "On by default; ARP_ESEF_ENABLED=false turns it off. ESEF files already on disk (.xhtml, .zip) are read either way.",
     )
     esef_index_url: str = Field(default="https://filings.xbrl.org", description="filings.xbrl.org-style ESEF filing index.")
+    filing_registers: str = Field(
+        default="fr",
+        description="The national filing registers the document search asks, comma separated (arp/discovery/registers). "
+        "Empty turns the step off. Known: " + ", ".join(KNOWN_FILING_REGISTERS) + ".",
+    )
 
     # Indirect (input-output) exposure tier. Off unless value_chain_dir is set
     # (or a run asks for the bundled sample); see docs/METHODOLOGY.md.
@@ -707,6 +719,18 @@ class Settings(BaseSettings):
         description="Model calls of extraction runs (prompts, answers, chunks) older than this are deleted nightly by the "
         "worker; 0 keeps them forever.",
     )
+
+    @field_validator("filing_registers")
+    @classmethod
+    def _known_registers(cls, value: str) -> str:
+        unknown = [n for n in _register_names(value) if n not in KNOWN_FILING_REGISTERS]
+        if unknown:
+            raise ValueError(f"ARP_FILING_REGISTERS names {', '.join(unknown)}; known registers: {', '.join(KNOWN_FILING_REGISTERS)}.")
+        return value
+
+    @property
+    def filing_register_names(self) -> list[str]:
+        return _register_names(self.filing_registers)
 
     @field_validator("model_device", mode="before")
     @classmethod

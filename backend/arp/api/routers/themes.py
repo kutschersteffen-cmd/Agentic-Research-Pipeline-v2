@@ -35,6 +35,7 @@ from arp.storage.taxonomy_store import TaxonomyStore
 from arp.storage.xbrl_store import XbrlStore
 
 router = APIRouter(prefix="/api/themes", tags=["themes"])
+READING_WITH_BUDGET = "The company reading does not work with a deep-check or field-request budget."
 
 
 class RunRequest(BaseModel):
@@ -84,6 +85,14 @@ class RunRequest(BaseModel):
             "the source `budget_exhausted`."
         ),
     )
+    company_reading: bool = Field(
+        default=False,
+        description=(
+            "Also read each company's newest annual report for the share of revenue that belongs to the theme, risks, "
+            "opportunities and how they are managed (two more model calls per company). Not with a deep-check or "
+            "field-request budget."
+        ),
+    )
 
 
 @router.post("/runs")
@@ -94,6 +103,8 @@ async def start_theme_run(
     registry: DocumentSourceRegistry = Depends(get_registry),
     taxonomy_store: TaxonomyStore = Depends(get_taxonomy_store),
 ) -> dict:
+    if req.company_reading and (req.deep_check_budget is not None or req.field_request_budget > 0):
+        raise HTTPException(400, READING_WITH_BUDGET)
     settings = batch_settings(settings, req.batch)
     if req.theme is not None:
         raise HTTPException(400, THEME_NOT_ALLOWED)
@@ -171,6 +182,7 @@ async def start_theme_run(
             extraction_schema=schema,
             deep_check_budget=req.deep_check_budget,
             field_request_budget=req.field_request_budget,
+            company_reading=req.company_reading,
         )
 
     run_id = schedule_job("theme_run", create_fn=_create, settings=settings, run_store=run_store)

@@ -286,6 +286,24 @@ def golden_set_rule_questions(
         raise typer.Exit(1)
 
 
+@golden_set_app.command("company-reading")
+def golden_set_company_reading(
+    cases: Path = typer.Option(..., "--cases", exists=True, dir_okay=False, help="One JSON object per line: company, theme, passages (passage_id, text, page) and level."),
+) -> None:
+    """Reads the stored passages of each case with the real models and compares the level with the person's. By hand only; it costs money."""
+    from arp.domains.rd_lab.theme_builder.reading_golden import load_cases, run_company_reading
+
+    settings = get_settings()
+    llm, verifier = build_llm_client(settings), build_verifier_llm_client(settings)
+    report = asyncio.run(run_company_reading(load_cases(cases), llm, verifier, settings))
+    for r in report.results:
+        typer.echo(f"{'ok  ' if r.got in ('Unclear', r.expected) else 'FAIL'} {r.company}: expected {r.expected}, got {r.got}")
+    typer.echo(f"decided wrong {report.wrong}, unclear {report.unclear} of {len(report.results)}; quotes found {report.quotes_found:.0%}, "
+               f"items accepted {report.items_accepted:.0%}; cost {report.cost_usd:.2f} USD")
+    if not report.ok:
+        raise typer.Exit(1)
+
+
 @golden_set_app.command("run-roles")
 def golden_set_run_roles(
     cases_file: Path = typer.Option(
@@ -318,7 +336,7 @@ def golden_set_run_roles(
 @golden_set_app.command("seed-known-answers")
 def golden_set_seed_known_answers(
     count: int = typer.Option(
-        None, "--count", min=1, help="Items to seed. Defaults to known_answer_rate times the open review items (at least 1)."
+        None, "--count", min=1, help="Items to seed. Defaults to KNOWN_ANSWER_RATE times the open review items (at least 1)."
     ),
     seed: int = typer.Option(None, "--seed", help="Random seed, for a repeatable choice of cases."),
 ) -> None:
