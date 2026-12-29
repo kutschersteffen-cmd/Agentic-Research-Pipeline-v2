@@ -300,6 +300,11 @@ def _registry_rows(dsn: str, companies: list[UUID] | None, *, stale: bool = Fals
     yield from rows
 
 
+def read_document(row: Document, store: DocumentContentStore) -> SourceDocument | None:
+    """The registered document with its text, as it is indexed; None when it cannot be read."""
+    return _load(row, store)
+
+
 def _load(row: Document, store: DocumentContentStore) -> SourceDocument | None:
     """The document's parsed text from the content store, parsing its local file first when the cache has none.
     shortcut: a web-sourced document nobody parsed yet counts as unreadable; fetching it is `arp documents warm`."""

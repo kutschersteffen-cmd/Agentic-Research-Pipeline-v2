@@ -1,0 +1,179 @@
+"""Non-involvement verdict, slice 1, the parts without a database: levels, checked answers, effects, document years, merging."""
+
+from __future__ import annotations
+
+import pytest
+
+from arp.domains.argus.involvement import collect, items, merge, reading
+from arp.domains.argus.involvement.documents import document_year
+from arp.domains.argus.involvement.items import PublishedRevenue
+from arp.domains.argus.involvement.level import judge
+from arp.domains.argus.involvement.model import Amount, Block, Evidence, Fit, Item, Passage, SearchRecord, Source
+from arp.domains.argus.involvement.rules import standard_rules
+from arp.schemas.segment_fields import ACTIVITIES
+
+RULES = standard_rules()
+BY_ID = {a.id: a for a in RULES.activities}
+GAMBLING = BY_ID["gambling"]
+
+
+def judged(text="We make cars.", nace=("29.10",), entailment: float | None = 0.1, answer="unlikely"):
+    block = Block(id="segment-1", kind="segment", text=text, nace=list(nace))
+    return judge(Fit(block="segment-1", activity="gambling", answer=answer, entailment=entailment), block, GAMBLING, RULES)
+
+
+def test_an_unrelated_activity_is_unlikely_with_a_high_level():  # AC-4
+    assert judged() == ("unlikely", "high")
+
+
+@pytest.mark.parametrize("text", ["We make cars, among other things.", "AMONG OTHER THINGS cars", "Sonstiges und Autos"])
+def test_open_wording_lowers_the_level_by_one(text):  # AC-5
+    assert judged(text) == ("unlikely", "medium")
+
+
+def test_a_related_industry_makes_it_possible():  # AC-6
+    assert judged(nace=["29.10", "92.00"]) == ("possible", None)
+
+
+@pytest.mark.parametrize(("entailment", "expected"), [(0.9, ("possible", None)), (0.8, ("possible", None)), (0.79, ("unlikely", "high"))])
+def test_entailment_from_the_threshold_on_makes_it_possible(entailment, expected):  # AC-7
+    assert judged(entailment=entailment) == expected
+
+
+def test_a_missing_entailment_score_lowers_the_level_by_one():  # AC-8
+    assert judged(entailment=None) == ("unlikely", "medium")
+
+
+def test_the_level_never_falls_below_low():
+    assert judged("Cars, among other things.", nace=[], entailment=None) == ("unlikely", "low")
+
+
+def test_only_unlikely_is_changed_by_the_signals():
+    assert judged(answer="denied", nace=["92.00"], entailment=1.0) == ("denied", None)
+
+
+def test_the_fifteen_activities_cover_every_published_id_once_as_proof_or_cover():
+    assert len(BY_ID) == 15
+    meaning = {(p, a.id): how for a in RULES.activities for p, how in a.published_ids.items()}
+    assert {p for p, _ in meaning} == set(ACTIVITIES)
+    assert {k: v for k, v in meaning.items() if v == "covers"} == {
+        ("coal_power", "thermal_coal"): "covers", ("oil_gas_production", "oil"): "covers", ("oil_gas_production", "gas"): "covers"}
+    assert meaning["coal_power", "carbon_intensive_power"] == meaning["conventional_weapons", "other_defence"] == "proves"
+    assert all(a.definition and a.search_words and len(a.search_words) == len(set(a.search_words)) for a in RULES.activities)
+
+
+# --- the model's answers --------------------------------------------------------------------------------------------
+
+
+def _fits(*lines):
+    block = Block(id="segment-1", kind="segment", text="We do not run casinos. We sell cars.")
+    draft = reading.FitDraft(fits=[reading.FitLine(block="segment-1", activity="gambling", answer=a, quote=q) for a, q in lines])
+    return reading.check_fits(draft, [block, Block(id="segment-2", kind="segment")], [GAMBLING])
+
+
+def test_a_quote_that_is_not_in_the_block_makes_the_answer_possible():  # AC-2
+    assert [(f.answer, f.quote) for f in _fits(("stated", "We run casinos."))] == [("possible", None), ("unclear", None)]
+    assert _fits(("denied", None))[0].answer == "possible"
+
+
+def test_a_quote_that_only_nearly_matches_does_not_count():
+    assert _fits(("stated", "We do run casinos. We sell cars."))[0].answer == "possible"
+
+
+def test_a_pair_the_model_left_out_is_possible():
+    assert _fits()[0].answer == "possible"
+
+
+def test_of_two_answers_for_a_pair_the_one_that_says_most_counts():
+    assert _fits(("denied", "We do not run casinos."), ("unlikely", None))[0].answer == "denied"
+
+
+# --- effects --------------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("effect", "doc_year", "expected"), [
+    ("for", 2025, "for"), ("for", 2026, "for"), ("for", 2023, "neutral"), ("open", 2024, "neutral"), ("for", None, "for"), ("open", None, "open"),
+    ("against", 2025, "against"), ("against", 2023, "against"), ("against", None, "neutral"), ("neutral", None, "neutral")])
+def test_what_a_document_of_another_year_still_shows(effect, doc_year, expected):
+    assert items.effect_in(2025, effect, doc_year) == expected
+
+
+@pytest.mark.parametrize(("sort", "expected"), [("sells", "for"), ("denied", "against"), ("own_use", "neutral"), ("mention", "neutral"), (None, "open")])
+def test_the_sort_of_a_passage_decides_its_effect(sort, expected):  # AC-13
+    passage = Passage(chunk_id="c", text="All of it.", source=Source(doc_id="d", doc_year=2025, page=4), sort=sort, quote=sort and "of it")
+    (item,) = items.passage_items([SearchRecord(activity="gas", words=[], documents=1, passages=[passage], search_complete=True)], 2025)
+    assert (item.effect, item.quote, item.doc_id, item.page) == (expected, "of it" if sort else "All of it.", "d", 4)
+
+
+def _published(published_id, low, high, group=1000.0):
+    revenue = PublishedRevenue(published_id, low and Amount(value=low[0], unit="EUR"), high and Amount(value=high[0], unit="EUR"), None, Source(doc_year=2025))
+    out = items.published_items([revenue], RULES.activities, group and Amount(value=group, unit="EUR"), 2025)
+    return sorted((i.activity, i.effect, i.share_low_pct, i.share_high_pct) for i in out)
+
+
+def test_oil_and_gas_revenue_proves_neither():  # AC-14
+    assert _published("oil_gas_production", (100,), (100,)) == [("gas", "open", 10, 10), ("oil", "open", 10, 10)]
+
+
+def test_a_zero_amount_speaks_against_the_activity():  # AC-15
+    assert _published("tobacco", (0,), (0,)) == [("tobacco", "against", 0, 0)]
+
+
+def test_a_zero_of_an_id_that_only_covers_an_activity_says_nothing_about_it():
+    assert _published("coal_power", (0,), (0,)) == [("carbon_intensive_power", "against", 0, 0), ("thermal_coal", "neutral", 0, 0)]
+
+
+def test_coal_power_proves_power_generation_and_leaves_thermal_coal_open():  # AC-69
+    assert _published("coal_power", (100,), (100,)) == [("carbon_intensive_power", "for", 10, 10), ("thermal_coal", "open", 10, 10)]
+
+
+def test_a_share_needs_the_same_unit_and_group_revenue():
+    assert _published("tobacco", (5,), None) == [("tobacco", "for", 0.5, 0.5)]
+    assert _published("tobacco", (5,), (5,), group=None) == [("tobacco", "for", None, None)]
+
+
+# --- the year of a document -----------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("title", "text", "expected"), [
+    ("Annual report 2025", "Published in March 2026", 2025),  # AC-71
+    ("Acme 10-K (period 2025-12-31)", "", 2025), ("Acme 10-K (period 2026-01-03)", "", 2025), ("Acme 10-K (period 2026-01-31)", "", 2026),
+    ("Acme ESEF annual report (2025-12-31)", "", 2025),
+    ("Acme 10-K (2026-02-14)", "For the fiscal year ended December 31, 2025", 2025), ("Acme 10-K (2026-02-14)", "", None),
+    ("report.pdf", "Acme Annual Report 2024", 2024), ("report.pdf", "Acme", None)])
+def test_the_year_is_the_one_reported_on_never_the_filing_date(title, text, expected):
+    assert document_year(title, text) == expected
+
+
+# --- a new collection -----------------------------------------------------------------------------------------------
+
+
+def _evidence(blocks, fits=(), found=()):
+    return Evidence(company_id="c", year=2025, collected_at="t", group_revenue=None, consolidation=None, blocks=blocks, fits=list(fits),
+                    searches=[], items=list(found), activity_hashes={})
+
+
+def test_rejections_and_an_analysts_items_are_kept():
+    old = [Item(activity="gas", effect="open", kind="passage", quote="q", doc_id="d", rejected_by="u1"),
+           Item(activity="oil", effect="for", kind="analyst", note="n", url="https://example.org", added_by="u1"),
+           Item(activity="oil", effect="for", kind="passage", quote="gone", doc_id="d")]
+    new = [Item(activity="gas", effect="for", kind="passage", quote="q", doc_id="d"), Item(activity="oil", effect="for", kind="passage", quote="q", doc_id="d")]
+    kept = merge.keep_items(new, old)
+    assert [(i.activity, i.quote, i.rejected_by, i.added_by) for i in kept] == [("gas", "q", "u1", None), ("oil", "q", None, None), ("oil", None, None, "u1")]
+
+
+def test_a_corrected_fit_follows_its_block_and_is_listed_when_the_text_changed():
+    correction = dict(activity="gas", answer="denied", note="Asked them.", corrected_by="u1")
+    old = _evidence([Block(id="segment-1", kind="segment", segment="A", text="a"), Block(id="segment-2", kind="segment", segment="B", text="b")],
+                    [Fit(block="segment-1", **correction), Fit(block="segment-2", **correction)])
+    blocks = [Block(id="segment-1", kind="segment", segment="B", text="b2"), Block(id="segment-2", kind="segment", segment="A", text="a")]
+    fits, dropped = merge.keep_corrections([Fit(block=b.id, activity="gas", answer="possible") for b in blocks], blocks, old)
+    assert [(f.block, f.answer) for f in fits] == [("segment-1", "possible"), ("segment-2", "denied")]
+    assert [(d.segment, d.activity, d.answer, d.corrected_by) for d in dropped] == [("B", "gas", "denied", "u1")]
+    (item,) = items.fit_items(fits, blocks, 2025)
+    assert (item.effect, item.note, item.added_by, item.doc_year) == ("against", "Asked them.", "u1", 2025)
+
+
+def test_an_amount_the_model_read_is_stored_in_the_published_unit():
+    assert collect._canonical(12.5, "EUR million") == Amount(value=12_500_000, unit="EUR")
+    assert collect._canonical(None, "EUR") is None
