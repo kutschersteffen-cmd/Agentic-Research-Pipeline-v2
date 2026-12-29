@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
 
 import pytest
-from sqlalchemy import Text, func, update
+from sqlalchemy import Text, func, select, update
 
 from arp.api.routers.stewardship_voting_stats import Cube
 from arp.db.engine import get_engine
@@ -146,6 +146,45 @@ def test_a_value_the_file_shows_moves_the_stamp(own, table, column, value):  # n
         s.execute(update(table).values({column: value}))
     with transaction(own) as s:
         assert vote_index.stamp(s) != before
+
+
+def test_two_votes_that_swap_their_values_move_the_stamp(own):  # noqa: F811
+    """A corrected upload where two votes were mixed up: the same values, on other items."""
+    stamps = set()
+    with transaction(own) as s:
+        keys = sorted(s.scalars(select(VoteDecisionModel.decision_id)))
+        s.execute(update(VoteDecisionModel).values(vote="for", against_management=False))
+    for key in keys:  # the one vote against sits on another item each time
+        with transaction(own) as s:
+            s.execute(update(VoteDecisionModel).values(against_management=VoteDecisionModel.decision_id == key))
+        with transaction(own) as s:
+            stamps.add(vote_index.stamp(s))
+    assert len(keys) > 4 and len(stamps) == len(keys)
+
+
+def test_a_file_that_a_write_overtook_is_not_kept(client, own, monkeypatch):  # noqa: F811
+    """The country changes while the file is made and changes back: the next reader must not get the other country."""
+    def country(value):
+        with transaction(own) as s:
+            s.execute(update(VoteMeetingModel).values(country=value))
+
+    def countries():
+        return {m[3] for m in _cube(client)["meetings"]}
+
+    country("FR")
+    build = vote_cube._build
+
+    def overtaken(session, stamp):
+        country("JP")
+        return build(session, stamp)
+
+    monkeypatch.setattr(vote_cube, "_build", overtaken)
+    assert countries() == {"JP"}
+    monkeypatch.setattr(vote_cube, "_build", build)
+    country("FR")
+    assert countries() == {"FR"}
+    _restart(monkeypatch)
+    assert countries() == {"FR"}
 
 
 def test_cube_counts_like_the_statistics(client, own, filed):  # AC-102  # noqa: F811

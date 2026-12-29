@@ -12,7 +12,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Generic, TypeVar
 
-from sqlalchemy import func, literal, select, union_all
+from sqlalchemy import ColumnElement, Text, cast, func, literal, select, union_all
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
@@ -57,13 +57,18 @@ def stamp(session: Session) -> str:
 
 @kept
 def _values_stamp(dsn: str) -> list[tuple]:
-    """Per table the number of rows and the sum of their hashes; each hash includes the row's key, so swapped values count."""
+    """Per table the number of rows and the sum of their hashes."""
     parts = [
-        select(literal(n), func.count(), func.sum(func.hash_record_extended(func.row(*columns), 0))).where(_VOTED_ON.get(table, literal(True)))
+        select(literal(n), func.count(), func.sum(_row_hash(*columns))).where(_VOTED_ON.get(table, literal(True)))
         for n, (table, columns) in enumerate(_READ.items())
     ]
     with transaction(dsn) as session:
         return sorted(tuple(r) for r in session.execute(union_all(*parts)))
+
+
+def _row_hash(*columns) -> ColumnElement:
+    """Hashed twice: a record's hash adds up the hashes of its columns, so in a sum over rows two swapped values cancel out."""
+    return func.hashtextextended(cast(func.hash_record_extended(func.row(*columns), 0), Text), 0)
 
 
 def _read_labels(session: Session) -> dict[str, Labels]:
@@ -89,11 +94,15 @@ class Kept(Generic[T]):
         self._lock = Lock()
         self._kept: tuple[str, T] | None = None
 
-    def get(self, stamp: str, make: Callable[[], T]) -> T:
+    def get(self, stamp: Callable[[], str], make: Callable[[str], T]) -> T:
         with self._lock:  # the first request after a load computes, the others wait for it
-            if self._kept is None or self._kept[0] != stamp:
-                self._kept = (stamp, make())
-            return self._kept[1]
+            now = stamp()
+            if self._kept is not None and self._kept[0] == now:
+                return self._kept[1]
+            value = make(now)
+            if stamp() == now:  # else a write came in between, and `value` may hold it: a later change back would show it again
+                self._kept = (now, value)
+            return value
 
 
 _labels: Kept[dict[str, Labels]] = Kept()
@@ -101,7 +110,7 @@ _labels: Kept[dict[str, Labels]] = Kept()
 
 def labels(session: Session) -> dict[str, Labels]:
     """The labels of every item, by item id."""
-    return _labels.get(stamp(session), lambda: _read_labels(session))
+    return _labels.get(lambda: stamp(session), lambda _stamp: _read_labels(session))
 
 
 def matching_items(
