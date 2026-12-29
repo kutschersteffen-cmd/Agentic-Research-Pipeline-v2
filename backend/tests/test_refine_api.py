@@ -36,6 +36,8 @@ from arp.schemas.reporting import (
 )
 from arp.storage.reporting_store import ReportingStore
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 TODAY = date(2026, 11, 14)
 USERS = {n: Principal(user_id=n, name=n, role=r) for n, r in
          [("alice", "analyst"), ("bob", "approver"), ("carol", "approver"), ("vic", "viewer")]}
@@ -748,11 +750,9 @@ def test_failed_deck_write_does_not_block_undo(env, R, monkeypatch):  # review: 
 
 
 def test_undo_on_deleted_report_404(env, R):  # review (optional): undo did not check the document
-    import shutil
-
     env.ops([SET_TEXT])
     env.wait(env.turn("deck", R))
-    shutil.rmtree(env.reports.reports_dir / R)
+    env.reports.delete_report(R)
     r = env.undo("deck", R)
     assert (r.status_code, r.json()["detail"]) == (404, "Report not found")
     assert not (env.reports.reports_dir / R).exists()

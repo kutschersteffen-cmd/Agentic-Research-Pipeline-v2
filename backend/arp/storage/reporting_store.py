@@ -4,8 +4,14 @@ import json
 import shutil
 from pathlib import Path
 
+from pydantic import BaseModel
+from sqlalchemy import text
+
+from arp.config import get_settings
 from arp.core.atomic_io import atomic_write_bytes, atomic_write_text, read_text_utf8
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
+from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.session import require_dsn, transaction
 from arp.schemas.common import new_id, now_iso
 from arp.schemas.reporting import (
     Deck,
@@ -20,14 +26,18 @@ from arp.schemas.reporting import (
 )
 from arp.storage.report_images import ImageError, LoadedImage, check_focus, check_name, decode_image
 
+# What a report consists of besides its rendered files, one `app_documents` namespace each, keyed by report id.
+MANIFESTS, REQUESTS, PLANS, STORYLINES, DECKS, FINDINGS = (
+    "report_manifests", "report_requests", "report_plans", "report_storylines", "report_decks", "report_findings")
+# The file each one was before it moved to Postgres.
+_OLD_FILES = {MANIFESTS: "manifest.json", REQUESTS: "request.json", PLANS: "plan.json", STORYLINES: "storyline.json",
+              DECKS: "deck.json", FINDINGS: "findings.json"}
+
 
 class ReportingStore:
-    """File-based persistence for report generation -- one directory per
-    report under `reports/<report_id>/`, and one per ingested template
-    style under `report_templates/<template_id>/`, and one per staged image
-    upload under `report_images/<image_id>/`. Same write-then-rename
-    atomicity convention as RunStore/TaxonomyStore; no database.
-    """
+    """A report's manifest, request, plan, storyline, deck and findings are JSON documents in Postgres. Files stay files:
+    rendered output, previews and images under `reports/<report_id>/`, a template's style under
+    `report_templates/<template_id>/`, a staged image upload under `report_images/<image_id>/`."""
 
     def __init__(self, reports_dir: Path, templates_dir: Path, images_dir: Path | None = None) -> None:
         self.reports_dir = reports_dir
@@ -41,91 +51,106 @@ class ReportingStore:
         d.mkdir(parents=True, exist_ok=True)
         return d
 
-    def manifest_path(self, report_id: str) -> Path:
-        return self.report_dir(report_id) / "manifest.json"
-
-    def request_path(self, report_id: str) -> Path:
-        return self.report_dir(report_id) / "request.json"
-
-    def plan_path(self, report_id: str) -> Path:
-        return self.report_dir(report_id) / "plan.json"
-
     def output_path(self, report_id: str, filename: str) -> Path:
         return self.report_dir(report_id) / filename
 
     def preview_dir(self, report_id: str) -> Path:
         return self.report_dir(report_id) / "preview"
 
+    @staticmethod
+    def _documents(namespace: str) -> JsonDocumentRepo:
+        return JsonDocumentRepo(require_dsn(get_settings()), namespace)
+
+    def _save(self, namespace: str, report_id: str, document: BaseModel) -> None:
+        self._documents(namespace).put(safe_id(report_id, label="report_id"), document.model_dump(mode="json"))
+
+    def _load(self, namespace: str, report_id: str) -> dict | None:
+        return self._documents(namespace).get(safe_id(report_id, label="report_id"))
+
     def save_manifest(self, manifest: ReportManifest) -> None:
         manifest.updated_at = now_iso()
-        atomic_write_text(self.manifest_path(manifest.report_id), manifest.model_dump_json(indent=2))
+        self._save(MANIFESTS, manifest.report_id, manifest)
 
     def load_manifest(self, report_id: str) -> ReportManifest | None:
-        path = self.manifest_path(report_id)
-        if not path.exists():
+        document = self._load(MANIFESTS, report_id)
+        if document is None:
             return None
-        return self._with_has_deck(ReportManifest.model_validate_json(read_text_utf8(path)), path.parent)
-
-    @staticmethod
-    def _with_has_deck(manifest: ReportManifest, folder: Path) -> ReportManifest:
-        manifest.has_deck = (folder / "deck.json").exists()  # read, not stored: a deck written by any path counts
+        manifest = ReportManifest.model_validate(document)
+        manifest.has_deck = self._documents(DECKS).exists(report_id)
         return manifest
 
     def save_request(self, report_id: str, request: ReportRequest) -> None:
-        atomic_write_text(self.request_path(report_id), request.model_dump_json(indent=2))
+        self._save(REQUESTS, report_id, request)
 
     def load_request(self, report_id: str) -> ReportRequest | None:
-        path = self.request_path(report_id)
-        if not path.exists():
-            return None
-        return ReportRequest.model_validate_json(read_text_utf8(path))
+        document = self._load(REQUESTS, report_id)
+        return ReportRequest.model_validate(document) if document is not None else None
 
     def save_plan(self, report_id: str, plan: ReportPlan) -> None:
-        atomic_write_text(self.plan_path(report_id), plan.model_dump_json(indent=2))
+        self._save(PLANS, report_id, plan)
 
     def load_plan(self, report_id: str) -> ReportPlan | None:
-        path = self.plan_path(report_id)
-        if not path.exists():
-            return None
-        return ReportPlan.model_validate_json(read_text_utf8(path))
+        document = self._load(PLANS, report_id)
+        return ReportPlan.model_validate(document) if document is not None else None
 
-    # House deck: storyline.json (approved by a human), deck.json (filled slides), findings.json.
+    # House deck: the storyline (approved by a human), the deck (filled slides), the findings.
 
     def save_storyline(self, report_id: str, storyline: Storyline) -> None:
-        atomic_write_text(self.report_dir(report_id) / "storyline.json", storyline.model_dump_json(indent=2))
+        self._save(STORYLINES, report_id, storyline)
 
     def load_storyline(self, report_id: str) -> Storyline | None:
-        path = self.report_dir(report_id) / "storyline.json"
-        return Storyline.model_validate_json(read_text_utf8(path)) if path.exists() else None
+        document = self._load(STORYLINES, report_id)
+        return Storyline.model_validate(document) if document is not None else None
 
     def save_deck(self, report_id: str, deck: Deck) -> None:
-        atomic_write_text(self.report_dir(report_id) / "deck.json", deck.model_dump_json(indent=2))
+        self._save(DECKS, report_id, deck)
 
     def load_deck(self, report_id: str) -> Deck | None:
-        path = self.report_dir(report_id) / "deck.json"
-        return Deck.model_validate_json(read_text_utf8(path)) if path.exists() else None
+        document = self._load(DECKS, report_id)
+        return Deck.model_validate(document) if document is not None else None
 
     def save_findings(self, report_id: str, findings: list[Finding]) -> None:
-        atomic_write_text(self.report_dir(report_id) / "findings.json", json.dumps([f.model_dump() for f in findings], indent=2))
+        self._documents(FINDINGS).put(safe_id(report_id, label="report_id"), {"findings": [f.model_dump(mode="json") for f in findings]})
 
     def load_findings(self, report_id: str) -> list[Finding]:
-        path = self.report_dir(report_id) / "findings.json"
-        return [Finding.model_validate(f) for f in json.loads(read_text_utf8(path))] if path.exists() else []
+        document = self._load(FINDINGS, report_id) or {"findings": []}
+        return [Finding.model_validate(f) for f in document["findings"]]
 
     def list_reports(self) -> list[ReportManifest]:
+        with transaction(require_dsn(get_settings())) as session:
+            rows = session.execute(text("""
+                SELECT payload, EXISTS (SELECT 1 FROM app_documents d WHERE d.namespace = :decks AND d.doc_key = m.doc_key)
+                FROM app_documents m WHERE namespace = :manifests"""), {"manifests": MANIFESTS, "decks": DECKS}).all()
         manifests: list[ReportManifest] = []
-        if not self.reports_dir.exists():
-            return manifests
-        for d in self.reports_dir.iterdir():
-            mp = d / "manifest.json"
-            if not mp.exists():
-                continue
+        for document, has_deck in rows:
             try:
-                manifests.append(self._with_has_deck(ReportManifest.model_validate_json(read_text_utf8(mp)), d))
-            except (json.JSONDecodeError, OSError, ValueError):
+                manifest = ReportManifest.model_validate(document)
+            except ValueError:  # written by a version with other fields
                 continue
-        # newest first; the folder name is a random id and says nothing about age
+            manifest.has_deck = has_deck
+            manifests.append(manifest)
+        # newest first; the id is random and says nothing about age
         return sorted(manifests, key=lambda m: (m.created_at, m.report_id), reverse=True)
+
+    def delete_report(self, report_id: str) -> None:
+        shutil.rmtree(self.report_dir(report_id))
+        for namespace in _OLD_FILES:
+            self._documents(namespace).delete(report_id)
+
+    def import_files(self) -> int:
+        """`arp db init-postgres`: copies the reports that older versions kept as JSON files into Postgres and returns how many.
+        A report that is there already stays as it is; the files are not touched."""
+        imported = 0
+        for path in sorted(self.reports_dir.glob("*/manifest.json")):
+            report_id = path.parent.name
+            if self._documents(MANIFESTS).exists(report_id):
+                continue
+            for namespace, name in reversed(_OLD_FILES.items()):  # the manifest last: with it the report counts as copied
+                if (file := path.parent / name).exists():
+                    document = json.loads(read_text_utf8(file))
+                    self._documents(namespace).put_if_absent(report_id, {"findings": document} if namespace == FINDINGS else document)
+            imported += 1
+        return imported
 
     # ---- images (house deck) ----
 

@@ -1,6 +1,8 @@
 """`ReportManifest.presentation` and the `create_and_plan` keyword arguments (spec presentation-agent, slice 1)."""
 from __future__ import annotations
 
+import pytest
+
 from arp.reporting.service import ReportingService
 from arp.schemas.reporting import (
     Deck,
@@ -14,6 +16,8 @@ from arp.schemas.reporting import (
     StorylineSlide,
 )
 from arp.storage.reporting_store import ReportingStore
+
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
 
 _REQ = ReportRequest(title="T", qualitative_notes="notes", layout=LayoutInstructions(output_format=OutputFormat.HOUSE_DECK))
 _ORIGIN = PresentationOrigin(created_by="alice", source_kind="brief")

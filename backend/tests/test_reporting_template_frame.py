@@ -12,6 +12,8 @@ from arp.schemas.reporting import TemplateStyleProfile
 from arp.storage.reporting_store import ReportingStore
 from tests.fixtures.frame_template import frame_fonts, make_frame_pptx
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 
 def test_old_profile_loads_with_null_frame():
     old = {"template_id": "tpl_old", "source_filename": "a.pptx", "slide_width_emu": 12192000, "slide_height_emu": 6858000, "stored_path": "x"}
