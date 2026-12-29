@@ -920,6 +920,9 @@ describe("step 5, Results", () => {
       await press("Needs me 1");
       expect(screen.getAllByRole("row").slice(1).map((r) => r.querySelector("td")!.textContent)).toEqual(["Beta"]);
       expect(screen.getByRole("button", { name: "Choose the exposure of Beta" }).textContent).toBe("Choose");
+      fireEvent.click(screen.getByRole("button", { name: "Choose the exposure of Beta" })); // AC-58
+      expect(await screen.findByText("Choose the exposure of Beta")).toBeTruthy();
+      expect(isOff(screen.getByRole("button", { name: "Save correction" }))).toBe(true);
     });
     it("chooses the exposure of an unclear company with the reason and the sum at hand, and never offers Unclear (AC-32, AC-58)", async () => {
       stub();
