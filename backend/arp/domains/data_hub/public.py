@@ -8,6 +8,7 @@ import arp.domains.data_hub.sec_library as sec_library
 import arp.domains.data_hub.sec_load as sec_load
 import arp.domains.data_hub.sec_run as sec_run
 from arp.db.origin_facts import copies_of, origin_facts
+from arp.domains.data_hub.across_companies import ReportSection, last_reported_year, report_sections, sections_saying
 from arp.domains.data_hub.backbone import CodeView, DuplicateCode, MissingFile, import_backbone
 from arp.domains.data_hub.backbone import lookup as lookup_backbone_code
 from arp.domains.data_hub.changes import merge_companies, merge_preview, undo_change
@@ -128,6 +129,9 @@ __all__ = [
     "merge_preview",
     "newest_annual_report",
     "report_text",
+    "ReportSection",
+    "report_sections", "sections_saying",
+    "last_reported_year",
     "reports_since",
     "newest_filing_figures",
     "origin_facts",

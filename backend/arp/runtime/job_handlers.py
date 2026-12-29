@@ -36,6 +36,7 @@ from arp.domains.argus.projects import analysis, calibration
 from arp.domains.data_hub import public as data_hub
 from arp.domains.data_hub.public import library_intake
 from arp.domains.rd_lab import theme_graph
+from arp.domains.rd_lab.company_risks import run as company_risks_run
 from arp.domains.rd_lab.research_folder import run as research_run
 from arp.domains.rd_lab.research_folder import watch_run
 from arp.domains.rd_lab.theme_builder import proposals as theme_proposals
@@ -573,6 +574,20 @@ async def research_folder(params: dict) -> None:
 
 def research_folder_gave_up(params: dict, error: str) -> None:
     research_run.gave_up(require_dsn(restore_settings(params.get("settings") or {})), params["folder_id"])
+
+
+async def company_risks(params: dict) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    dsn = require_dsn(settings)
+    filings = EdgarDocumentSource(settings.edgar_user_agent, settings.cache_dir)
+    tools = company_risks_run.Tools(
+        model=lambda: build_llm_client(settings), model_name=settings.llm_model,
+        report_text=lambda filing: data_hub.sec_library.older_section(dsn, filings, filing, "risk_factors"))
+    await company_risks_run.run(dsn, params, tools)
+
+
+def company_risks_gave_up(params: dict, error: str) -> None:
+    company_risks_run.gave_up(require_dsn(restore_settings(params.get("settings") or {})), params["task"])
 
 
 async def research_watch(params: dict) -> None:

@@ -1,5 +1,6 @@
 import { PaneGroup, PaneRow } from "../../components/workbench/PaneRows";
 import { ResearchNav, ResearchSteps } from "../../features/rd_lab/research/ResearchNav";
+import { RisksNav } from "../../features/rd_lab/risks/RisksNav";
 import type { WorkspaceState } from "../../lib/runningNow";
 import { useWorkspaceStates } from "../../lib/useInbox";
 import { isNotFound } from "../../lib/apiError";
@@ -61,6 +62,7 @@ export function ThemeLabNav({ address, theme = null, unread = null, onRadar = fa
           <ResearchNav />
         </PaneGroup>
         <ResearchSteps />
+        <RisksNav />
         <PaneGroup title="Theme" add={{ href: graphHref("choose"), label: "New theme graph" }}>
           <PaneRow name="Overview" to={ref || here === "overview" ? overviewHref(ref) : null} current={here === "overview" && "page"} />
           {STEPS.map(([step, label]) => {
