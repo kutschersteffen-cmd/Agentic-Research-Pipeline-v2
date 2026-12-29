@@ -1,6 +1,6 @@
 # Theme Lab: how the list came about, stage by stage
 
-Status: Draft 2026-12-29
+Status: Approved 2026-12-29 (owner tapped "Freigeben und bauen" on the card for PR 1344 at 43855e3)
 Slug: `theme-lab-stages`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency, no model call.
 Size: `M`, two slices, one PR each: 1 backend, 2 screen. Each PR says `Spec: theme-lab-stages`; the slice 1 PR adds a line `Rows:`

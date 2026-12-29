@@ -1,6 +1,6 @@
 # Theme Lab: the analyst sets every filter of a run, and saves it as a profile or a study
 
-Status: Draft 2026-12-29
+Status: Approved 2026-12-29 (owner tapped "Freigeben und bauen" on the card for PR 1344 at 43855e3)
 Slug: `theme-lab-run-settings`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency. With the default settings a run makes the same model calls as today
 (where `ARP_EVIDENCE_MAX_CHUNKS` is not set; the number of passages now comes from the settings of the theme).
