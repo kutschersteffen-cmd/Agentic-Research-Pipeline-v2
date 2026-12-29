@@ -85,6 +85,9 @@ class _Text(_Writer):
             return self.calculation(node)
         if "call" in node:
             return self.call(node)
+        for named in ("step", "group"):  # of a calculation
+            if named in node:
+                return f"[{node[named]}]"
         return self.name(node["field"]) if "field" in node else self.constant(node["value"])
 
     def constant(self, value: bool | float | str) -> str:
@@ -93,7 +96,7 @@ class _Text(_Writer):
         return ("yes" if value else "no") if isinstance(value, bool) else number_text(value)
 
     def call(self, node: Tree) -> str:
-        parts = [self.name(node["field"])] if "field" in node else [self.write(a) for a in node.get("args", [])]
+        parts = ([self.name(node["field"])] if "field" in node else []) + [self.write(a) for a in node.get("args", [])]
         parts += [number_text(node[k]) + unit for k, unit in (("years", ""), ("abs", ""), ("pct", " %")) if k in node]
         parts += [f'"{node["question"]}"'] if "question" in node else []
         return f"{node['call']}({', '.join(parts)})"
@@ -138,6 +141,8 @@ class _Sentence(_Writer):
             return self.calculation(node)
         if "call" in node:
             return self.call(node)
+        if "step" in node:
+            return node["step"]
         return self.name(node["field"]) if "field" in node else shown(node["value"])
 
     def call(self, node: Tree) -> str:
@@ -153,6 +158,8 @@ class _Sentence(_Writer):
         if call == "answer":
             return f"the report says yes to “{node['question']}”"
         name = self.name(node["field"])
+        if call == "value_in":
+            return f"{name} in {self.inside(args[0], _ALONE)}"
         if call in ("falls", "rises"):
             return f"{name} {call} over {node['years']} years"
         return {"year_before": f"{name} a year earlier", "total": f"the total of all {name} rows", "found": f"{name} is reported"}[call]
