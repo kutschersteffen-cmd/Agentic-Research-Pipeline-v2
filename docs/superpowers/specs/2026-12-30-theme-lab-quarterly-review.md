@@ -1,6 +1,6 @@
 # Theme Lab: the quarterly review of a list
 
-Status: Draft 2026-12-30
+Status: Approved 2026-12-30 (by the coordinator of the project under the owner's delegation "entscheidungskarten darfst du für mich beantworten", not by a tap; PR 1348 at 57ba984)
 Slug: `theme-lab-quarterly-review`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency, no additional model call.
 Size: `L`, two slices, one PR each: 1 backend, 2 the page. Each PR says `Spec: theme-lab-quarterly-review`; the slice 1 PR adds a line `Rows:` with its ids from "Slices", the PR of slice 2 has none.
