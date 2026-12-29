@@ -77,6 +77,7 @@ from arp.api.routers import (
     inbox,
     involvement,
     mcp,
+    originals,
     outputs,
     plans,
     portfolio,
@@ -228,6 +229,7 @@ app.include_router(preview_hits.router, dependencies=[Depends(require_role("view
 app.include_router(schema_cases.router, dependencies=[Depends(authorize)])
 app.include_router(schema_versions.router, dependencies=[Depends(authorize)])
 app.include_router(documents.router, dependencies=[Depends(authorize)])
+app.include_router(originals.router, dependencies=[Depends(authorize)])
 app.include_router(discovery.router, dependencies=[Depends(authorize)])
 app.include_router(plans.router, dependencies=[Depends(authorize)])
 app.include_router(agent_board.router, dependencies=[Depends(authorize)])

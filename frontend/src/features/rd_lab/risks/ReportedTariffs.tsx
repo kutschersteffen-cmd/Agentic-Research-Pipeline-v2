@@ -28,7 +28,7 @@ export function ReportedTariffs({ risks }: { risks: Risks }) {
             <thead><tr><th>Company</th><th className="tb-number">Cost</th><th className="tb-number rs-wide">Share of revenue</th><th className="tb-number cr-w-lost">Lost operating income</th></tr></thead>
             <tbody>{shown.map((c) => (
               <tr key={c.company}>
-                <td><a href={companyHref(risks.companies[c.company].company_id)}>{nameOf(c)}</a><small className="rs-under">“{c.quote}” <Report url={risks.companies[c.company].url} /></small></td>
+                <td><a href={companyHref(risks.companies[c.company].company_id)}>{nameOf(c)}</a><small className="rs-under">“{c.quote}” <Report url={risks.companies[c.company].url} quote={c.quote} /></small></td>
                 <td className="tb-number">{number(c.usd_m)}</td>
                 <td className="tb-number rs-wide">{ofAll(c.revenue_share)}</td>
                 <td className="tb-number"><Income of={c} /></td>
@@ -43,7 +43,7 @@ export function ReportedTariffs({ risks }: { risks: Risks }) {
         <section className="tb-section">
           <h2>Paid and refunded</h2>
           <p>Tariffs also tie up cash: they are paid at the border, and a refund comes months later.</p>
-          <div className="cr-window" tabIndex={0} role="region" aria-label="Paid and refunded"><ul className="cr-quotes">{data.cash.map((c) => <li key={c.company}><a href={companyHref(risks.companies[c.company].company_id)}>{nameOf(c)}</a><blockquote>{c.quote}</blockquote><Report url={risks.companies[c.company].url}>Annual report</Report></li>)}</ul></div>
+          <div className="cr-window" tabIndex={0} role="region" aria-label="Paid and refunded"><ul className="cr-quotes">{data.cash.map((c) => <li key={c.company}><a href={companyHref(risks.companies[c.company].company_id)}>{nameOf(c)}</a><blockquote>{c.quote}</blockquote><Report url={risks.companies[c.company].url} quote={c.quote}>Annual report</Report></li>)}</ul></div>
         </section>
       )}
       <p className="cr-foot">Found by a rule in the whole annual report, not by a model. Forecasts and amounts in other currencies are left out, so a company can be missing here.</p>

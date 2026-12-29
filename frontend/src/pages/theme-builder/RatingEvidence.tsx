@@ -1,4 +1,4 @@
-import { FileLink } from "../../components/FileLink";
+import { OriginalLink } from "../../components/OriginalPage";
 import { API_BASE } from "../../api/client";
 import type { CompanyRating } from "./themeApi";
 
@@ -10,7 +10,7 @@ export function SourceQuote({ source }: { source: Source }) {
   return (
     <>
       <blockquote>“{source.quote}”</blockquote>
-      <p>{source.url ? <FileLink url={source.url.startsWith("/") ? `${API_BASE}${source.url}` : source.url} name={source.title} open>{where}</FileLink> : where}</p>
+      <p>{source.url ? <OriginalLink title={source.title} src={source.url.startsWith("/") ? `${API_BASE}${source.url}` : source.url} quote={source.quote} page={source.page}>{where}</OriginalLink> : where}</p>
     </>
   );
 }

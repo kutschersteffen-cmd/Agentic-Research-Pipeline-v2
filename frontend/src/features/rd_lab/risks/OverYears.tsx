@@ -110,6 +110,6 @@ const Counts = ({ rows, onPick }: { rows: Row[]; onPick: (row: Row) => void }) =
 const Moved = ({ title, rows }: { title: string; rows: Years["risks"][string]["added"] }) => (
   <section>
     <h3>{title}: {rows.length}</h3>
-    {rows.length ? <div className="cr-window cr-low" tabIndex={0} role="region" aria-label={title}><ul className="cr-quotes">{rows.map((m) => <li key={m.company_id}><a href={companyHref(m.company_id)}>{m.name}</a><p>{m.heading} <Report url={m.url} /></p></li>)}</ul></div> : <p className="muted">None.</p>}
+    {rows.length ? <div className="cr-window cr-low" tabIndex={0} role="region" aria-label={title}><ul className="cr-quotes">{rows.map((m) => <li key={m.company_id}><a href={companyHref(m.company_id)}>{m.name}</a><p>{m.heading} <Report url={m.url} quote={m.heading} /></p></li>)}</ul></div> : <p className="muted">None.</p>}
   </section>
 );

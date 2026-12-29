@@ -1,3 +1,4 @@
+import { OriginalLink } from "../../components/OriginalPage";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { typedApi, unwrap } from "../../api/typedClient";
@@ -94,7 +95,7 @@ function SourceQuote({ source }: { source: Source }) {
     <>
       {source.quote && <blockquote>“{long && !showAll ? `${source.quote.slice(0, 400)}…` : source.quote}”</blockquote>}
       {long && <button type="button" className="secondary" onClick={() => setShowAll(!showAll)}>{showAll ? "Show less" : "Show all"}</button>}
-      <p>{source.url ? <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a> : source.title}{source.page ? `, page ${source.page}` : ""}</p>
+      <p>{source.url ? <OriginalLink title={source.title} src={source.url} quote={source.quote} page={source.page}>{source.title}</OriginalLink> : source.title}{source.page ? `, page ${source.page}` : ""}</p>
     </>
   );
 }

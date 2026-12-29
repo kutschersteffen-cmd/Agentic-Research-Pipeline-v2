@@ -1,0 +1,6 @@
+/* Inside the frame of an HTML original (HtmlOriginal): a filing is paper, so it is white in both palettes; the app's tokens do not reach in here. */
+html { background: #fff; color: #000; }
+body { box-sizing: content-box; margin: 0 auto !important; }
+mark { background: rgb(42 111 191 / 0.3); color: inherit; }
+/* Stands for a picture that is not stored. */
+img:not([src]) { display: inline-block; box-sizing: border-box; width: 0.8em; height: 0.8em; overflow: hidden; border: 1px solid #888; background: #ddd; color: transparent; vertical-align: middle; }

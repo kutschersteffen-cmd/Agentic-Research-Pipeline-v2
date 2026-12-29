@@ -1,3 +1,4 @@
+import { OriginalLink } from "./OriginalPage";
 import { api } from "../api/client";
 import { webSourceUrl } from "../lib/themeBuilder";
 import type { Citation } from "../types";
@@ -41,6 +42,7 @@ export function CitationList({ citations, onOpenSource }: Props) {
                     title: `${c.source_filename}${c.page ? ` — p. ${c.page}` : c.sheet ? ` — ${c.sheet}` : ""}`,
                     src: `${api.documentRawUrl(c.company_id!, c.doc_type, c.source_filename!)}${c.page ? `#page=${c.page}` : ""}`,
                     quote: c.quote,
+                    page: c.page,
                   })
                 }
               >
@@ -51,9 +53,7 @@ export function CitationList({ citations, onOpenSource }: Props) {
           {c.grounded && webSourceUrl(c) && (
             <>
               {" "}
-              <a className="link-button" href={webSourceUrl(c)!} target="_blank" rel="noopener noreferrer">
-                view source
-              </a>
+              <OriginalLink className="link-button" title={docTypeLabel(c.doc_type)} src={webSourceUrl(c)!} quote={c.quote} page={c.page}>view source</OriginalLink>
             </>
           )}
         </li>

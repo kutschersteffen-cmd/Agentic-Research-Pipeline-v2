@@ -1,3 +1,4 @@
+import { OriginalLink } from "../../../../components/OriginalPage";
 import "./proxy.css";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -71,7 +72,7 @@ function FactPanel({ page, row, entry }: { page: MeetingPage; row: Missing; entr
   const filing = page.document;
   return (
     <div className="pxu-panel">
-      {filing && <p>{filing.title}{filing.source_url && <> <a href={filing.source_url} target="_blank" rel="noreferrer">Open the filing</a></>}</p>}
+      {filing && <p>{filing.title}{filing.source_url && <> <OriginalLink title={filing.title ?? "Filing"} src={filing.source_url}>Open the filing</OriginalLink></>}</p>}
       {canEdit && entry && <FactForm page={page} row={row} entry={entry} />}
       <section>
         <h3 className="aprj-sub">Not in the filing?</h3>
