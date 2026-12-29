@@ -286,7 +286,8 @@ def open_for_run(workspaces: ThemeWorkspaceStore, builder: BuilderStore, taxonom
 
 
 def export_ratings(workspace: ThemeWorkspace, taxonomy: Taxonomy, rows: list[CompanyRating], refs: dict[str, CompanyRef],
-                   audience: Literal["public", "internal"]) -> RedactedExportResult:
+                   audience: Literal["public", "internal"], readings: dict[str, dict[str, str]]) -> RedactedExportResult:
+    """`readings`: the export cells of each company that has a reading (`reading.export_cells`)."""
     if workspace.lifecycle_state != "ratified":
         raise GovernanceError("The ratings are not approved yet.", 409)
     named = workspace.model_copy(update={"taxonomy_id": taxonomy.taxonomy_id, "taxonomy_version": taxonomy.version})
@@ -294,5 +295,5 @@ def export_ratings(workspace: ThemeWorkspace, taxonomy: Taxonomy, rows: list[Com
         ExportRow(
             company_id=r.company_id, name=r.name, isin=refs[r.company_id].isin or "", lei=refs[r.company_id].lei or "", exposure=r.rating, provenance=r.source.title if r.source else "",
             quote=r.source.quote if r.source else "", filing_url=(r.source.url or "") if r.source else "",
-            mnpi=r.correction is not None and r.correction.non_public)
+            mnpi=r.correction is not None and r.correction.non_public, **readings.get(r.company_id, {}))
         for r in rows if r.rating != "None"]))

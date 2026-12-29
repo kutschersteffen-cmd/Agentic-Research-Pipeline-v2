@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { stepHref } from "./address";
 import { Failure, Field, FileDrop, ListWindow, Loading, Note, SidePanel, StepPage, count, usePick, useRights } from "./parts";
+import { ReadingChoice, useReadingChoice } from "./ReadingChoice";
 import { RunProgress } from "./RunProgress";
 import { chooseCompanies, refOf, startRun, useCompanyList, useCompanySources, useRunView, useThemeAction, type ThemeCompanies, type CompanyScope, type ThemeState } from "./themeApi";
 import { Icon } from "../../components/Icon";
@@ -48,7 +49,8 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
   const list = useCompanyList(ref);
   const { picked, pick, close } = usePick<Row>();
   const choose = useThemeAction((scope: CompanyScope) => chooseCompanies(ref, scope));
-  const start = useThemeAction((ids: string[]) => startRun(ref, ids), onStarted);
+  const [reading, setReading] = useReadingChoice();
+  const start = useThemeAction((ids: string[]) => startRun(ref, ids, reading), onStarted);
   const scope = list.data?.scope;
   const toRead = (list.data?.rows ?? []).filter((r) => r.action === "read").map((r) => r.company_id);
   const locked = theme.ratings.state === "in_review";
@@ -74,6 +76,7 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
           <Filter label="Sectors" options={list.data.sectors} chosen={scope.sectors ?? []} disabled={!canEdit || !scope.source_id || choose.isPending} onChange={(sectors) => choose.mutate({ ...scope, sectors })} />
         </div>
       )}
+      {list.data && <ReadingChoice value={reading} onChange={setReading} disabled={!canEdit || locked} />}
       {(list.isPending || choose.isPending) && <Loading />}
       {list.data && !choose.isPending && !scope?.source_id && <Note>Choose an index or portfolio to see its companies.</Note>}
       {list.data && !choose.isPending && scope?.source_id && <Note>{summary(list.data)}</Note>}

@@ -4,6 +4,8 @@ run, unclear assignments, corrections, export and hand-over. Real Postgres; the 
 from __future__ import annotations
 
 import asyncio
+import csv
+import io
 import os
 from types import SimpleNamespace
 from uuid import UUID
@@ -767,6 +769,25 @@ def test_a_submitted_list_keeps_the_reading_it_was_submitted_with(env):  # AC-28
     env.call("POST", f"{at(state)}/ratings-submit")
     env.finished_run(state, {"NEL": ("pure_play", False), "GHS": ("pure_play", False)}, readings={"NEL": stored(10, 12, 10, 12), "GHS": stored(5, 5)})
     assert env.call("GET", f"{at(state)}/ratings/NEL/reading")["share_low"] == 71
+
+
+def test_the_export_ends_with_the_reading_of_each_company_and_leaves_it_out_when_public_and_non_public(env):  # AC-42, AC-43
+    state = env.approved_theme()
+    risks = [("Copper prices", True, "Hedges copper.", True, True), ("Quiet", True, None, True, True), ("Lost quote", False, None, True, True)]
+    env.finished_run(state, {"NEL": ("pure_play", False), "GHS": ("minor", False), "SAP": ("pure_play", False)},
+                     readings={"NEL": stored(70.96, 78, 71, 78, risks), "GHS": stored(10.04, 10.04, 10, 10)})
+    env.call("POST", f"{at(state)}/ratings/GHS/correction", {"rating": "Medium", "reason": "Private knowledge", "non_public": True})
+    env.call("POST", f"{at(state)}/ratings-submit")
+    env.user = BEN
+    state = env.judge(state, "ratings-approve")
+    rows = lambda audience: {r["company_id"]: r for r in csv.DictReader(io.StringIO(env.call("POST", f"{at(state)}/export", {"audience": audience})["csv"]))}  # noqa: E731
+    cells = lambda row: [row[c] for c in ("share_low_pct", "share_high_pct", "coal_gas_power_pct", "risks", "opportunities")]  # noqa: E731
+    assert list(rows("internal")["NEL"])[-5:] == ["share_low_pct", "share_high_pct", "coal_gas_power_pct", "risks", "opportunities"]
+    internal = rows("internal")
+    assert cells(internal["NEL"]) == ["71", "78", "48", "Copper prices (p. 3): Hedges copper. | Quiet (p. 3): not mentioned", ""]
+    assert cells(internal["GHS"])[:3] == ["10", "10", "48"] and cells(internal["SAP"]) == ["", "", "", "", ""]
+    public = rows("public")
+    assert cells(public["GHS"]) == ["", "", "", "", ""] and cells(public["NEL"]) == cells(internal["NEL"])
 
 
 def test_a_company_in_by_a_persons_decision_takes_the_level_of_its_reading(env):  # AC-16, AC-17, AC-47, AC-51, AC-52

@@ -126,10 +126,47 @@ def view(stored: StoredReading) -> CompanyReading:
         document=ReadingDocument(title=stored.document.title, url=stored.document.url))
 
 
-def stored_reading_of(run_store: RunStore, run_id: str, company_id: str) -> StoredReading | None:
-    """The reading in the company's result row of the run, as the run stored it."""
+def stored_readings(run_store: RunStore, run_id: str) -> dict[str, StoredReading]:
+    """The readings in the result rows of the run, as the run stored them, by company."""
+    found: dict[str, StoredReading] = {}
     for row in run_store.read_results(run_id):
         matches = row.get("company_matches") or []
-        if (matches[0]["company_id"] if matches else row.get("company_id")) == company_id:
-            return stored_reading(row.get("company_reading"))
-    return None
+        stored = stored_reading(row.get("company_reading"))
+        if stored:
+            found[matches[0]["company_id"] if matches else row.get("company_id")] = stored
+    return found
+
+
+def stored_reading_of(run_store: RunStore, run_id: str, company_id: str) -> StoredReading | None:
+    return stored_readings(run_store, run_id).get(company_id)
+
+
+class ExportCells(BaseModel):
+    """What the export file prints of a reading, in the columns `READING_COLUMNS`."""
+
+    share_low_pct: str = ""
+    share_high_pct: str = ""
+    coal_gas_power_pct: str = ""
+    risks: str = ""
+    opportunities: str = ""
+
+
+def _number(value: float | None) -> str:
+    return "" if value is None else f"{round(value, 1):g}"
+
+
+_MANAGEMENT_WORDS = {"not_mentioned": "not mentioned", "not_proven": "not proven"}
+
+
+def _cell(items: list[ReadingItem]) -> str:
+    """`title (p. 12): what the company does`, the items joined with ` | `."""
+    return " | ".join(
+        f"{i.title}{f' (p. {i.source.page})' if i.source.page else ''}: {i.management if i.management_state == 'stated' else _MANAGEMENT_WORDS[i.management_state]}"
+        for i in items)
+
+
+def export_cells(stored: StoredReading) -> ExportCells:
+    shown = view(stored)
+    return ExportCells(
+        share_low_pct=_number(shown.share_low), share_high_pct=_number(shown.share_high), coal_gas_power_pct=_number(shown.fossil_power_pct),
+        risks=_cell(shown.risks), opportunities=_cell(shown.opportunities))

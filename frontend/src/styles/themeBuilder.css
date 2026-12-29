@@ -53,6 +53,7 @@
 .tb-form > .tb-field { max-width: 920px; }
 .tb-check { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 13px; font-weight: 400; }
 .tb-check input { margin: 3px 0 0; }
+.tb-check small { display: block; color: var(--arp-ink2); font-size: 13px; }
 .tb-pick { position: relative; display: flex; flex-direction: column; flex: 0 0 auto; gap: 5px; width: 9.5rem; color: var(--arp-ink2); font-size: 13px; }
 .tb-pick details { position: relative; }
 .tb-pick summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; min-height: 32px; padding: 5px 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); color: var(--arp-ink); font-size: 13px; cursor: pointer; list-style: none; }
@@ -128,6 +129,11 @@
 .tb-pane button.tb-link { margin: 0; min-height: 0; padding: 0; border: 0; background: none; color: var(--arp-teal); font: inherit; text-align: left; white-space: normal; }
 .tb-pane button.tb-link:hover { background: none; filter: none; text-decoration: underline; }
 .tb-pane small { display: block; color: var(--arp-ink2); font-size: 13px; }
+.tb-pane h4 { margin: 0; color: var(--arp-ink2); font-size: 13px; font-weight: 600; }
+.tb-item { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--arp-line); }
+.tb-biz { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.tb-biz > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); }
+.tb-biz > li > span:nth-child(2) { text-align: right; }
 .tb-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; }
 .tb-facts dt { color: var(--arp-ink2); }
 .tb-facts dd { margin: 0; }
@@ -146,6 +152,9 @@
 }
 .tb-w-verdict { width: 92px; }
 .tb-w-exposure { width: 150px; }
+.tb-w-share { width: 130px; }
+.tb-w-risks { width: 80px; }
+@media (max-width: 1100px) { .tb-table .tb-w-confidence { display: none; } } /* with the two columns of the reading there is no room for it beside the buttons */
 .tb-w-confidence { width: 104px; }
 .tb-w-review { width: 150px; }
 .tb-table .proposed-tag { margin: 0; vertical-align: middle; }

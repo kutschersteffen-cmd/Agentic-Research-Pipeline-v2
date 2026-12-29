@@ -28,6 +28,7 @@ from arp.domains.rd_lab.workspace_store import (
 
 SNAPSHOT_NAMESPACE = "theme_workspace_snapshot"
 REDACTED_MARKER = "[REDACTED - MNPI]"
+READING_COLUMNS = ("share_low_pct", "share_high_pct", "coal_gas_power_pct", "risks", "opportunities")  # the last five columns of the export
 
 
 class _SnapshotRepo(Protocol):
@@ -99,6 +100,12 @@ class ExportRow(BaseModel):
     filing_url: str = ""
     mnpi: bool = False
     stale: bool = False
+    # What the company reading found (spec theme-company-reading), as the file prints it; empty without a reading.
+    share_low_pct: str = ""
+    share_high_pct: str = ""
+    coal_gas_power_pct: str = ""
+    risks: str = ""
+    opportunities: str = ""
 
 
 class RedactedExportRequest(BaseModel):
@@ -271,6 +278,7 @@ def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> Red
                         "provenance": REDACTED_MARKER,
                         "quote": REDACTED_MARKER,
                         "filing_url": "",
+                        **dict.fromkeys(READING_COLUMNS, ""),
                     }
                 )
             )
@@ -295,6 +303,7 @@ def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> Red
             "filing_url",
             "mnpi",
             "stale",
+            *READING_COLUMNS,
         ]
     )
     ratified_iso = ws.ratified_at.isoformat() if ws.ratified_at else ""
@@ -315,6 +324,7 @@ def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> Red
                 r.filing_url,
                 str(r.mnpi).lower(),
                 str(r.stale).lower(),
+                *(getattr(r, column) for column in READING_COLUMNS),
             ]
         )
 
