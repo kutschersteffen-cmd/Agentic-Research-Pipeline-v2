@@ -27,9 +27,11 @@ class ReportSection(NamedTuple):
 
 
 def report_sections(dsn: str, section: SectionName | None) -> list[ReportSection]:
-    """By company name; without a section only which companies have a report. Only the asked section is read: the reports together are over 200 MB."""
+    """By company name; without a section only which companies have a report, with neither address nor text. Only the
+    asked section is read: the reports together are over 200 MB, and even the address needs the whole report unpacked."""
     query = text("""
-        SELECT c.id::text, c.name, coalesce(nullif(c.sector, 'Unknown'), ''), d.doc_key, d.payload #>> '{filing,url}',
+        SELECT c.id::text, c.name, coalesce(nullif(c.sector, 'Unknown'), ''), d.doc_key,
+               CASE WHEN :section <> '' THEN d.payload #>> '{filing,url}' END,
                CASE WHEN :section <> '' THEN
                  jsonb_path_query_first(d.payload, '$.sections[*] ? (@.name == $name).text', jsonb_build_object('name', cast(:section as text))) #>> '{}'
                END
