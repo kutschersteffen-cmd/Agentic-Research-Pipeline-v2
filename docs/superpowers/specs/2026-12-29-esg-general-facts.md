@@ -112,7 +112,7 @@ that wrote this spec, which delivers a new file and changes the hash here.
 
 **Registration.** `build_esg_general_facts_schema()` in `presets/fact_vocabulary.py`, entered in `PRESETS` after
 `sch_facts_green_bonds`. It is installed like every preset: `arp extract presets install sch_facts_esg_general`,
-the preset list in the app, or `presets install-builtins`, which the demo-pack import calls and which also releases it.
+its install endpoint, or `presets install-builtins`, which the demo-pack import calls and which also releases it.
 Its fields appear in the metric list at once, as those of every preset. No run starts by itself.
 
 **Who is asked.** A company without an ISIC code is asked everything, as today. With a code, an object type is asked
@@ -226,7 +226,7 @@ the check `rule.<rule_id>` on the named row, and all values are for the fiscal y
 | AC-16 | `T`, but `flat` holds the rule `cross`: `[Flat] >= [Scope 1]`; `flat` is 5; `s1` of `group` is 1 and `s1` of `plant-a` is 2 | the checks run | `cross` on the `flat` row is `not_applicable` with the reason `several_values`, as before the change | unit |
 | AC-17 | a schema without object types whose field `total` holds the formula `[Total] = [Part A] + [Part B]`; for 2025 `Total` 30 with basis `reported`, `Part A` 10 with basis `reported` and 99 with basis `restated`, `Part B` 20 with basis `reported` | the checks run | that rule on `Total` is `pass`, as before the change | unit |
 | AC-18 | the app with slice 2 | `GET /api/extraction/presets/sch_facts_esg_general` | 200; 39 `object_types`, 238 `fields`, 53 rules over all fields, all of kind `formula`, with 53 different rule ids | holdout |
-| AC-19 | the app with slice 2 | `GET /api/extraction/presets` | all earlier presets in their order, and `sch_facts_esg_general` directly after `sch_facts_green_bonds` | holdout |
+| AC-19 | the app with slice 2 | `arp extract presets list` runs | prints all earlier presets in their order, and `sch_facts_esg_general` directly after `sch_facts_green_bonds` | holdout |
 | AC-20 | the app with slice 2 | an analyst calls `POST /api/extraction/presets/sch_facts_esg_general/install`, then an approver releases that version as in AC-1 | 200 and 200; the released version has `release_flag` true | holdout |
 | AC-21 | a company with ISIC code 2394 | the applicability rules of the preset's fields are applied | all 238 fields of the 39 types apply | unit |
 | AC-22 | a company with ISIC code 5510 | as AC-21 | exactly the 51 fields of `governance_body`, `pay_plan`, `capital_spend`, `ai_use`, `ai_topic`, `ai_rules`, `ai_training` and `revenue_split` apply | unit |
