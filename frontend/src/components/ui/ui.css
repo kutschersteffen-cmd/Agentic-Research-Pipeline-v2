@@ -141,3 +141,8 @@ td .ui-avatar { width: 24px; height: 24px; }
 .ui-ring { flex: none; fill: none; stroke: var(--arp-segEdge); stroke-width: 2; }
 .ui-ring circle + circle { stroke: var(--arp-run); transition: stroke-dashoffset var(--dur-slow) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .ui-ring circle + circle { transition: none; } }
+
+/* A value in a row that can be changed there */
+:root:root:root .ui-quiet { width: 100%; margin-left: -8px; padding: 0 24px 0 8px; border-color: transparent; background: none; color: inherit; text-align: left; }
+:root:root:root tr:hover .ui-quiet:not(:disabled) { border-color: var(--arp-line); }
+:root:root:root .ui-quiet:not(:disabled):is(:hover, :focus-visible, [data-popup-open]) { border-color: var(--field-border); background: var(--field-fill) var(--select-arrow) no-repeat right 6px center; }

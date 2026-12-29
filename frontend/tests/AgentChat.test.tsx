@@ -20,6 +20,7 @@ const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.str
 
 let stored: AgentTurn[];
 let calls: string[];
+let engagements: unknown[];
 let sent: AgentTurn;
 /** The stream of the next question: its events so far, closed by the test. */
 let stream: { push: (chunk: string) => void; end: () => void };
@@ -27,6 +28,7 @@ let stream: { push: (chunk: string) => void; end: () => void };
 beforeEach(() => {
   stored = [];
   calls = [];
+  engagements = [];
   vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   window.HTMLElement.prototype.scrollTo = vi.fn();
@@ -45,6 +47,8 @@ beforeEach(() => {
       return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
     }
     if (key === "POST /api/agent/turns/u1/propose") return json(sent);
+    if (key === "GET /api/engagement/desk/engagements") return json({ engagements });
+    if (key === "GET /api/companies") return json([{ id: "c1", name: "Allianz SE" }, { id: "c2", name: "Alstom SA" }]);
     if (key === "GET /api/agent/turn-threads/t1") return json(stored);
     if (key === "GET /api/agent/turn-threads") return json(stored.length ? [{ thread_id: "t1", title: Q, workspace: "home", updated_at: "2026-12-22T10:00:00Z", turns: stored.length, status: "done", exploration_ids: [], plan_ids: [] }] : []);
     return json([]);
@@ -210,5 +214,38 @@ describe("asking on Agent ARP", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send for approval" }));
     expect((await screen.findByRole("link", { name: "Open in the Inbox" })).getAttribute("href")).toBe("#/inbox?task=action%3Aact_1");
     expect(screen.queryByRole("button", { name: "Send for approval" })).toBeNull();
+  });
+});
+
+describe("the ideas of December 2026", () => {
+  it("says in one line what ARP did, and shows the steps on request", async () => {
+    stored = [turn()];
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    const talk = within(await screen.findByRole("region", { name: "Conversation" }));
+    const line = await talk.findByRole("button", { name: /^\d+ steps?, 2 s$/ });
+    expect(talk.queryByText("Read the holdings")).toBeNull();
+    fireEvent.click(line);
+    expect(talk.getByText("Read the holdings")).toBeTruthy();
+  });
+
+  it("shows at a company's name how our engagement stands", async () => {
+    engagements = [{ engagement_id: "e1", company: "SAP SE", goal: "Publish a target.", purpose: "change", step: "Contacted", next_step: null, no_reply_days: 61, lead: "Ana Ber", escalation: [] }];
+    stored = [turn()];
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "SAP, open engagement" }));
+    expect(await screen.findByText("None for 61 days")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open the engagement" }).getAttribute("href")).toBe("#/engagements/e1");
+  });
+
+  it("offers the companies ARP knows after an @, and puts the picked name into the question", async () => {
+    render(<AgentScreen />);
+    const field = within(await screen.findByRole("form", { name: "Chat box" })).getByRole<HTMLTextAreaElement>("textbox");
+    fireEvent.change(field, { target: { value: "What is open at @al", selectionStart: 19 } });
+    const list = await screen.findByRole("listbox", { name: "Companies" });
+    expect(within(list).getAllByRole("option").map((o) => o.textContent)).toEqual(["Allianz SE", "Alstom SA"]);
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(field.value).toBe("What is open at Alstom SA ");
+    expect(calls).not.toContain("POST /api/agent/turns/stream"); // Enter took the name, it did not send
   });
 });

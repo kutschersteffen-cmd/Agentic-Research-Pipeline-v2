@@ -12,14 +12,15 @@ const byGroup = <T extends string>(options: Option<T>[]) => {
   return groups;
 };
 
-/** A list to pick one of. Inside a `<label>` it takes its name from there, else from `name`. */
-export function Select<T extends string>({ name, id, value, options, disabled, onChange }: {
-  name?: string; id?: string; value: T; options: Option<T>[]; disabled?: boolean; onChange: (value: T) => void;
+/** A list to pick one of. Inside a `<label>` it takes its name from there, else from `name`. `quiet`: a value in a table row that can be
+ * changed there; it looks like the text of the row until the pointer or the focus is on it. */
+export function Select<T extends string>({ name, id, value, options, disabled, quiet, onChange }: {
+  name?: string; id?: string; value: T; options: Option<T>[]; disabled?: boolean; quiet?: boolean; onChange: (value: T) => void;
 }) {
   const { place, portal } = useListLayer();
   return (
     <Base.Root value={value} items={options} disabled={disabled} modal={false} onValueChange={(v) => { if (v !== null) onChange(v); }}>
-      <Base.Trigger id={id} aria-label={name} className="ui-select"><Base.Value /></Base.Trigger>
+      <Base.Trigger id={id} aria-label={name} className={quiet ? "ui-select ui-quiet" : "ui-select"}><Base.Value /></Base.Trigger>
       {place}
       <Base.Portal {...portal}>
         <Base.Positioner align="start" sideOffset={4} collisionPadding={8} alignItemWithTrigger={false}>

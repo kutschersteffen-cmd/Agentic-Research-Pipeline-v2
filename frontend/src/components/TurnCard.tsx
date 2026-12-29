@@ -1,5 +1,5 @@
 import { CopyButton } from "./CopyButton";
-import { Fragment, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { scanTurnDisclosure } from "../lib/disclosureGuard";
 import { calculationFile, companyTable, copyTurnToClipboard, downloadTurnFile, plainRows, readCalculation, tableColumns } from "../lib/turnExport";
 import type { TurnFileFormat } from "../lib/turnExport";
@@ -8,6 +8,7 @@ import { Icon } from "./Icon";
 import { reportOf, type Report } from "../lib/report";
 import { ReportFigure, ReportVotes } from "./ReportFigure";
 import { apiMessage } from "../lib/apiError";
+import { useLiveNames } from "../lib/liveNames";
 
 type Row = Record<string, unknown>;
 const ROWS_SHOWN = 10;
@@ -37,17 +38,23 @@ function downloadCsv(columns: string[], rows: Row[], filename: string) {
   URL.revokeObjectURL(url);
 }
 
+/** Words of an answer; around it, a page can say what stands for the names in them (`LiveNames`). */
+function Words({ children }: { children: string }) {
+  const show = useLiveNames();
+  return <>{show ? show(children) : children}</>;
+}
+
 /** Safe inline Markdown for bold (`**…**`) and code (`` `…` ``) without dangerouslySetInnerHTML. */
 function renderInline(text: string): ReactNode[] {
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-      return <strong key={i}>{part.slice(2, -2)}</strong>;
+      return <strong key={i}><Words>{part.slice(2, -2)}</Words></strong>;
     }
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
       return <code key={i} className="mono">{part.slice(1, -1)}</code>;
     }
-    return <Fragment key={i}>{part}</Fragment>;
+    return <Words key={i}>{part}</Words>;
   });
 }
 

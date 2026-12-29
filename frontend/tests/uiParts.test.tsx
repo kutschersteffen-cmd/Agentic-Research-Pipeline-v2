@@ -9,6 +9,7 @@ import { Tooltips } from "../src/components/ui/Tooltips";
 import { HOLD_MS, HoldButton } from "../src/components/ui/HoldButton";
 import { HiddenRows } from "../src/components/ui/HiddenRows";
 import { changeOf, PartBody } from "../src/components/inbox/PartBody";
+import { pickIn } from "./pick";
 
 afterEach(cleanup);
 
@@ -232,4 +233,11 @@ describe("the old and the new value of a part", () => {
     expect(document.querySelector("ins")!.textContent).toBe("912 kt");
     expect([...document.querySelectorAll(".ibx-facts dt")].map((d) => d.textContent)).toEqual(["Company"]);
   });
+});
+
+it("a value in a row is changed there", async () => {
+  const change = vi.fn();
+  render(<Select quiet name="Lead" value="Ana" options={[{ value: "Ana", label: "Ana" }, { value: "Ben", label: "Ben" }]} onChange={change} />);
+  await pickIn(screen.getByRole("combobox", { name: "Lead" }), "Ben");
+  expect(change).toHaveBeenCalledWith("Ben");
 });
