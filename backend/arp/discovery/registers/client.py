@@ -76,15 +76,16 @@ class RegisterSession:
             max_bytes=self.settings.max_download_bytes, check_hosts=self.settings.standins_dir is None,
         )
 
-    def list_answered(self, register: str, status: int) -> None:
-        """Count the register's list answers: two that gave up in a row stop the run's requests to its lists."""
-        misses = self._list_misses.get(register, (0, 0))[0]
-        self._list_misses[register] = (0, 0) if status == 200 else (misses + 1, status)
-
-    def lists_gave_up(self, register: str) -> int | None:
-        """The status the last list gave when two in a row gave up; None while the register is still worth asking."""
-        misses, status = self._list_misses.get(register, (0, 0))
-        return status if misses >= _LISTS_IN_A_ROW else None
+    async def get_list(self, register: str, url: str) -> tuple[int, httpx.Response | None]:
+        """`get` for a company's list. Lists take turns: after two in a row that gave up, the next ones are not asked and
+        get the status of the last one (checked in the turn, so companies that search at the same time are counted)."""
+        async with self._list_lock(register):
+            misses, status = self._list_misses.get(register, (0, 0))
+            if misses >= _LISTS_IN_A_ROW:
+                return status, None
+            status, response = await self.get(register, url)
+            self._list_misses[register] = (0, 0) if status == 200 else (misses + 1, status)
+            return status, response
 
     def last_status(self, url: str) -> int | None:
         """The status the register gave for `url`, after its redirects; 0 when nothing came back, None when it was not asked."""
@@ -99,6 +100,9 @@ class RegisterSession:
 
     def _lock(self, register: str) -> asyncio.Lock:
         return self._locks.setdefault(register, asyncio.Lock())
+
+    def _list_lock(self, register: str) -> asyncio.Lock:
+        return self._locks.setdefault(f"{register}:lists", asyncio.Lock())  # always taken before the register's own lock
 
     def record(self, url: httpx.URL, status: int, location: str | None = None) -> None:
         self._statuses[str(url)] = status

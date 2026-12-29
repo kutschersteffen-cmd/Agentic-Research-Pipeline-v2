@@ -365,7 +365,7 @@ def test_a_pdf_is_the_fallback_when_the_packages_hold_no_report(client, reg, pg,
     reg.file("r.pdf", make_pdf(tmp_path / "r.pdf", ["Air Liquide Annual Report 2024", FILLER], n_pages=2), content_type="application/pdf")
     reg.save()
     view = search(client, pg, flow(client, AIR))
-    assert [f["filename"] for f in view["files"]] == [f"Rapport-financier-annuel-2024-{date.today() - timedelta(days=20)}.pdf"]
+    assert [f["filename"] for f in view["files"]] == ["Rapport-financier-annuel-2024-r.pdf"]
     assert view["files"][0]["passes"]
     reg.lists(OTHER, row(10, "Rapport", "bad.zip", AFAR), row(20, "Rapport financier annuel 2024", "r.pdf", AFAR))
     reg.answers[FILE.format("r.pdf")] = {"status": 404}
@@ -480,3 +480,15 @@ async def test_a_register_that_raises_becomes_a_note(tmp_path, monkeypatch, capl
                                                   registers=session, web=False)
     assert [n.message for n in result.register_notes] == ["French register (AMF) did not answer (no connection)."]
     assert any(r.exc_info and "broken" in str(r.exc_info[1]) for r in caplog.records)  # the traceback is in the log
+
+
+def test_the_file_name_keeps_the_year_of_the_title():  # AC-1, AC-27
+    from arp.db.doc_identity import reporting_year
+    from arp.discovery.registers.france import Filing, file_title
+
+    url = "https://files.example.test/FC144619472_20260318.zip"
+    short = file_title(Filing(date(2026, 3, 18), "Document d'enregistrement universel 2025", RD, url))
+    assert short == "Document-d-enregistrement-universel-2025-FC144619472_20260318" and reporting_year(short, "") == 2025
+    assert reporting_year(file_title(Filing(date(2026, 6, 12), "Rapport financier annuel", AFAR, url)), "") is None
+    long = file_title(Filing(date(2026, 3, 18), "Document d'enregistrement universel " * 6, RD, url))
+    assert len(long) <= 80 and long.endswith("-FC144619472_20260318")

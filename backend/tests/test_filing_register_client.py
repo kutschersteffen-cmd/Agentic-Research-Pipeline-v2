@@ -113,3 +113,24 @@ async def test_an_answer_over_the_size_cap_is_a_failed_request(make):
     session.settings.max_download_bytes = 10
     assert await session.get("fr", URL) == (0, None)
     await session.aclose()
+
+
+async def test_lists_that_search_at_the_same_time_stop_after_two_gave_up(make):
+    import asyncio
+
+    session, asked, _ = make(503)
+
+    async def yielding(seconds):  # the other companies get their turn while one waits
+        await asyncio.sleep(0)
+
+    session._sleep = yielding
+    answers = await asyncio.gather(*(session.get_list("fr", f"{URL}?c={i}") for i in range(4)))
+    assert [a[0] for a in answers] == [503] * 4 and len(asked) == 8
+    await session.aclose()
+
+
+async def test_a_list_that_answered_resets_the_count(make):
+    session, asked, _ = make(503, 503, 503, 503, 200, 503)
+    statuses = [(await session.get_list("fr", f"{URL}?c={i}"))[0] for i in range(4)]
+    assert statuses == [503, 200, 503, 503] and len(asked) == 4 + 1 + 4 + 4
+    await session.aclose()
