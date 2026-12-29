@@ -1812,6 +1812,133 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/calculations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Calculations */
+        get: operations["list_calculations_api_argus_projects__project_id__calculations_get"];
+        put?: never;
+        /** Create Calculation */
+        post: operations["create_calculation_api_argus_projects__project_id__calculations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calculations/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Calculations */
+        post: operations["run_calculations_api_argus_projects__project_id__calculations_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calculations/{calculation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Calculation */
+        get: operations["get_calculation_api_argus_projects__project_id__calculations__calculation_id__get"];
+        put?: never;
+        post?: never;
+        /** Remove Calculation */
+        delete: operations["remove_calculation_api_argus_projects__project_id__calculations__calculation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calculations/{calculation_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Draft */
+        put: operations["save_draft_api_argus_projects__project_id__calculations__calculation_id__draft_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calculations/{calculation_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release Calculation */
+        post: operations["release_calculation_api_argus_projects__project_id__calculations__calculation_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calculations/{calculation_id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Results
+         * @description The stored results of the released version, for the year (that of Results by default).
+         */
+        get: operations["get_results_api_argus_projects__project_id__calculations__calculation_id__results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calculations/{calculation_id}/try": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try Calculation
+         * @description What the formula gives for every company in the year. Nothing is stored.
+         */
+        post: operations["try_calculation_api_argus_projects__project_id__calculations__calculation_id__try_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/calibration": {
         parameters: {
             query?: never;
@@ -26178,6 +26305,271 @@ export interface components {
          * @enum {string}
          */
         SourceKind: "extraction" | "provider" | "xbrl" | "manual";
+        /**
+         * Body
+         * @description What a person writes: 1 to 5 ways as text, the scope the inputs must fit, and the group list that `shares` sorts the parts into.
+         */
+        Body: {
+            group?: components["schemas"]["GroupBody"] | null;
+            /** Scope */
+            scope?: string | null;
+            /** Ways */
+            ways: string[];
+        };
+        /** CalculationLine */
+        CalculationLine: {
+            /** Addon Id */
+            addon_id: string | null;
+            /** Calculation Id */
+            calculation_id: string;
+            counts: components["schemas"]["arp__domains__argus__calculations__views__Counts"];
+            /** Field Id */
+            field_id: string;
+            /** Has Draft */
+            has_draft: boolean;
+            /** Has Suggestion */
+            has_suggestion: boolean;
+            /** Name */
+            name: string;
+            /** Released Version */
+            released_version: number | null;
+            /** Unit */
+            unit: string | null;
+        };
+        /** CalculationList */
+        CalculationList: {
+            /** Calculations */
+            calculations: components["schemas"]["CalculationLine"][];
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Running */
+            running: boolean;
+            /** Year */
+            year: number | null;
+        };
+        /**
+         * CalculationRef
+         * @description What made a calculated value.
+         */
+        CalculationRef: {
+            /** Calculation Id */
+            calculation_id: string;
+            /** Case Id */
+            case_id?: string | null;
+            /** Version */
+            version: number;
+        };
+        /** CalculationView */
+        CalculationView: {
+            /** Calculation Id */
+            calculation_id: string;
+            draft: components["schemas"]["Body"] | null;
+            /** Inputs */
+            inputs: components["schemas"]["InputCoverage"][];
+            /** Name */
+            name: string;
+            released: components["schemas"]["Body"] | null;
+            /** Rev */
+            rev: number;
+            suggestion: components["schemas"]["Body"] | null;
+            /** Unit */
+            unit: string | null;
+            /** Versions */
+            versions: components["schemas"]["Version"][];
+            /** Years */
+            years: number[];
+        };
+        /** GroupBody */
+        GroupBody: {
+            /** Choices */
+            choices: string[];
+            /** Name */
+            name: string;
+        };
+        /** InputCoverage */
+        InputCoverage: {
+            /** Companies With Value */
+            companies_with_value: number;
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+        };
+        /** InputView */
+        InputView: {
+            /** Field Id */
+            field_id: string;
+            /** Item Key */
+            item_key: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "read" | "pick" | "own" | "left_out";
+            /** Part */
+            part: string | null;
+            /** Run Id */
+            run_id: string | null;
+            /**
+             * Status
+             * @description None when nothing was found.
+             */
+            status: string | null;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number | string | boolean | null;
+            /** Year */
+            year: number;
+        };
+        /** NewCalculation */
+        NewCalculation: {
+            /** Addon Id */
+            addon_id?: string | null;
+            /** Field Id */
+            field_id: string;
+        };
+        /** Queued */
+        Queued: {
+            /** Queued */
+            queued: boolean;
+        };
+        /** Release */
+        Release: {
+            /** Rev */
+            rev: number;
+        };
+        /** ResultView */
+        ResultView: {
+            /** Case Id */
+            case_id?: string | null;
+            /** Company Id */
+            company_id: string;
+            /** Gap */
+            gap: number | null;
+            /** Inputs */
+            inputs: components["schemas"]["InputView"][];
+            /** Open Case */
+            open_case?: string | null;
+            /** Parts */
+            parts: components["schemas"]["ShareView"][] | null;
+            /** Printed */
+            printed: number | string | boolean | null;
+            /**
+             * Printed Unit
+             * @description The printed value's own unit when it could not be converted to `unit`; else null, and it is in `unit`.
+             */
+            printed_unit?: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Released Value */
+            released_value?: number | string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "refused" | "missing" | "check" | "waiting" | "calculated";
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number | string | null;
+            /** Way */
+            way: number | null;
+            /** Worked */
+            worked: string | null;
+            /** Year */
+            year: number;
+        };
+        /** Results */
+        Results: {
+            /** Rows */
+            rows: components["schemas"]["ResultView"][];
+            /** Year */
+            year: number | null;
+        };
+        /** SaveDraft */
+        SaveDraft: {
+            /** @description None discards the draft. */
+            body: components["schemas"]["Body"] | null;
+            /** Rev */
+            rev: number;
+        };
+        /** ShareView */
+        ShareView: {
+            /** Name */
+            name: string;
+            /** Share */
+            share: number;
+        };
+        /** TryRequest */
+        TryRequest: {
+            body: components["schemas"]["Body"];
+            /**
+             * Case
+             * @description A case for one company comes with slice 4.
+             */
+            case?: null;
+            /** Year */
+            year: number;
+        };
+        /** TryResult */
+        TryResult: {
+            /** Errors */
+            errors: (components["schemas"]["WayError"] | null)[];
+            /** Rows */
+            rows: components["schemas"]["ResultView"][];
+            /** Works For */
+            works_for: number[];
+        };
+        /** Version */
+        Version: {
+            body: components["schemas"]["Body"];
+            /** Released At */
+            released_at: string;
+            /** Released By */
+            released_by: string;
+            /** Version */
+            version: number;
+        };
+        /** WayError */
+        WayError: {
+            /** End */
+            end: number;
+            /** Message */
+            message: string;
+            /** Start */
+            start: number;
+        };
+        /** Counts */
+        arp__domains__argus__calculations__views__Counts: {
+            /**
+             * Calculated
+             * @default 0
+             */
+            calculated: number;
+            /**
+             * Check
+             * @default 0
+             */
+            check: number;
+            /**
+             * Missing
+             * @default 0
+             */
+            missing: number;
+            /**
+             * Refused
+             * @default 0
+             */
+            refused: number;
+            /**
+             * Waiting
+             * @default 0
+             */
+            waiting: number;
+        };
         /** HeldCompany */
         HeldCompany: {
             /** Country */
@@ -28056,6 +28448,17 @@ export interface components {
             /** Year */
             year: number;
         };
+        /** DatasetCalculation */
+        DatasetCalculation: {
+            /** Calculation Id */
+            calculation_id: string;
+            /** Case Id */
+            case_id?: string | null;
+            /** Inputs */
+            inputs: components["schemas"]["InputView"][];
+            /** Version */
+            version: number;
+        };
         /** DatasetCounts */
         DatasetCounts: {
             /** Approved */
@@ -28094,6 +28497,7 @@ export interface components {
         };
         /** DatasetValue */
         DatasetValue: {
+            calculation?: components["schemas"]["DatasetCalculation"] | null;
             /** Company */
             company: string;
             /** Company Id */
@@ -28103,7 +28507,7 @@ export interface components {
             /** Field Id */
             field_id: string;
             /** Item Key */
-            item_key: string;
+            item_key: string | null;
             /** Page */
             page: number | null;
             /** Quote */
@@ -28111,7 +28515,7 @@ export interface components {
             /** Reviewer */
             reviewer: string | null;
             /** Run Id */
-            run_id: string;
+            run_id: string | null;
             /** Status */
             status: string;
             /** Unit */
@@ -28726,6 +29130,8 @@ export interface components {
         };
         /** MatrixCell */
         MatrixCell: {
+            /** @description Set for a `calculated` value this step made: `run_id` and `item_key` are null then. */
+            calculation?: components["schemas"]["CalculationRef"] | null;
             /** Company Id */
             company_id: string;
             /** Field Id */
@@ -28736,9 +29142,9 @@ export interface components {
              */
             hidden_scale: boolean;
             /** Item Key */
-            item_key: string;
+            item_key: string | null;
             /** Run Id */
-            run_id: string;
+            run_id: string | null;
             /** Schema Version */
             schema_version: number | null;
             /**
@@ -28837,6 +29243,8 @@ export interface components {
         };
         /** ResultCell */
         ResultCell: {
+            /** @description The calculation that made a `calculated` value of its own; null for every value of a run. */
+            calculation?: components["schemas"]["CalculationRef"] | null;
             /** Needs Review */
             needs_review: boolean;
             /** Schema Version */
@@ -29317,15 +29725,6 @@ export interface components {
             /** Value */
             value: string | number | boolean | null;
         };
-        /** Counts */
-        Counts: {
-            /** Failed */
-            failed: number;
-            /** Review */
-            review: number;
-            /** Values */
-            values: number;
-        };
         /** DryRow */
         DryRow: {
             a: components["schemas"]["Cell"];
@@ -29410,11 +29809,20 @@ export interface components {
             /** Cost Usd */
             cost_usd: number;
             /** @description Null until both runs have finished. */
-            counts: components["schemas"]["Counts"] | null;
+            counts: components["schemas"]["arp__domains__argus__projects__workbench__Counts"] | null;
             /** @description Against the checked values the project learns from; left out without one. */
             measured?: components["schemas"]["Measured"] | null;
             /** Run Id */
             run_id: string;
+        };
+        /** Counts */
+        arp__domains__argus__projects__workbench__Counts: {
+            /** Failed */
+            failed: number;
+            /** Review */
+            review: number;
+            /** Values */
+            values: number;
         };
         /** Started */
         arp__domains__argus__projects__workbench__Started: {
@@ -48890,6 +49298,307 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calculations_api_argus_projects__project_id__calculations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculationList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_calculation_api_argus_projects__project_id__calculations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCalculation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_calculations_api_argus_projects__project_id__calculations_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Queued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calculation_api_argus_projects__project_id__calculations__calculation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_calculation_api_argus_projects__project_id__calculations__calculation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_draft_api_argus_projects__project_id__calculations__calculation_id__draft_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveDraft"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_calculation_api_argus_projects__project_id__calculations__calculation_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Release"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_results_api_argus_projects__project_id__calculations__calculation_id__results_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Results"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    try_calculation_api_argus_projects__project_id__calculations__calculation_id__try_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TryResult"];
                 };
             };
             /** @description Validation Error */

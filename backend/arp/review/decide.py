@@ -20,6 +20,7 @@ from arp.discovery.review import apply_decision
 from arp.grounding import ground_citations
 from arp.job_runtime.history import PriorValue, last_decided_before
 from arp.job_runtime.review_queue import FINAL_STATES, agrees, append_decision, effective_decisions, same_value
+from arp.platform.hooks import request_calculations
 from arp.review.context import _state, _text, build_context, write_snapshot
 from arp.review.items import get_item
 from arp.review.quality import drop_confirmed_correction, record_confirmed_correction
@@ -334,6 +335,8 @@ def _decide_locked(
     ))
     after = _state(run_store, run_id, item_key)
     _run_post_decision_hooks(settings, run_id, item_key, item, s, after, step, bundle)
+    if after.state in FINAL_STATES:
+        request_calculations(run_store, run_id, settings)
     return {"state": after.state, "snapshot_id": snapshot_id, "second_reasons": reasons if second_required else []}
 
 
@@ -461,3 +464,4 @@ def reopen(run_store: RunStore, run_id: str, item_key: str, principal: Principal
         })
         if item.state == "second_done":
             drop_confirmed_correction(run_id, item_key, settings)
+    request_calculations(run_store, run_id, settings)

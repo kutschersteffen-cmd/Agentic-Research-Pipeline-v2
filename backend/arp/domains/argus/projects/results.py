@@ -6,12 +6,13 @@ from __future__ import annotations
 import csv
 import io
 import uuid
+from collections import defaultdict
 
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from arp.argus.flows import FlowStore, safe_key
-from arp.argus.ledger_grid import GridCell, Status, busiest_year, cells_keeping_decided, companies_with_value
+from arp.argus.ledger_grid import GridCell, Status, busiest_year, cells_keeping_decided, companies_with_value, segment_cells
 from arp.argus.run_list import run_list
 from arp.config import get_settings
 from arp.core.auth import Principal
@@ -22,6 +23,9 @@ from arp.db.models import Company
 from arp.db.origin_facts import activity_codes
 from arp.db.runs import RunStore
 from arp.db.session import transaction
+from arp.domains.argus.calculations import overlay
+from arp.domains.argus.calculations.model import Cell
+from arp.domains.argus.calculations.views import CalculationRef
 from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
 from arp.normalise.value import base_unit
@@ -54,6 +58,7 @@ class ResultCell(BaseModel):
     status: str
     needs_review: bool
     schema_version: int | None
+    calculation: CalculationRef | None = Field(default=None, description="The calculation that made a `calculated` value of its own; null for every value of a run.")
 
 
 class ResultRow(BaseModel):
@@ -188,8 +193,49 @@ def results(project: Project, run_store: RunStore, flows: FlowStore, addon_id: s
             values[c.company_id][c.field_id] = ResultCell(
                 value=c.value, unit=c.unit, status=c.status, needs_review=c.status == "needs_you",
                 schema_version=_schema_version(run_store, c.run_id, versions))
+    _fill_gaps(project, addon_id, run_store, flows, year, wanted, values)
     return ProjectResults(
         year=year, fields=fields, sectors=sectors, rows=[ResultRow(company_id=i, name=n, values=values[i]) for i, n, _ in universe])
+
+
+def _fill_gaps(project: Project, addon_id: str | None, run_store: RunStore, flows: FlowStore, year: int | None, wanted: set[str],
+               values: dict[str, dict[str, ResultCell]]) -> None:
+    """A calculated value stands where the field has no value of a run; a printed one is never replaced."""
+    for v in overlay.calculated_values(project.project_id, addon_id, lambda: calculation_cells(project, run_store, flows)):
+        shown = values.get(v.company_id, {}).get(v.field_id)
+        if v.year == year and v.field_id in wanted and v.company_id in values and (shown is None or shown.value is None):
+            values[v.company_id][v.field_id] = ResultCell(
+                value=v.value, unit=v.unit, status="calculated", needs_review=False, schema_version=None,
+                calculation=CalculationRef(calculation_id=v.calculation_id, version=v.version, case_id=v.case_id))
+
+
+def companies_of(project: Project) -> list[str]:
+    """The registry ids of the project's companies, in universe order."""
+    return [rid for rid, _, _ in _universe(project)]
+
+
+def default_year(project: Project, run_store: RunStore, flows: FlowStore) -> int | None:
+    """The year `results` shows for the main schema."""
+    schema = _schema(project.schema_ref)
+    return _year_shown(_cells(project.schema_ref, run_store, flows, _universe(project), _inputs(schema))) if schema else None
+
+
+def calculation_cells(project: Project, run_store: RunStore, flows: FlowStore) -> dict[str, list[Cell]]:
+    """Every cell of every schema of the project by company (the registry id), with the rows for segments: what the calculations read."""
+    universe = _universe(project)
+    companies = {key.lower(): rid for rid, _, key in universe}
+    out: dict[str, list[Cell]] = defaultdict(list)
+    for ref in [project.schema_ref, *(a.schema_ref for a in project.addons)]:
+        schema = _schema(ref)
+        if schema is None:
+            continue
+        grid = _cells(ref, run_store, flows, universe, _inputs(schema))
+        rows = segment_cells(run_store, _flow_years(flows), fields={f.field_id for f in schema.fields}, companies=set(companies))
+        for c in rows:
+            c.company_id = companies[c.company_id.lower()]
+        for c in [*grid, *rows]:
+            out[c.company_id].append(Cell(c.field_id, c.year, c.value, c.unit, c.status, c.basis, c.hidden_scale, c.run_id, c.item_key))
+    return out
 
 
 class MatrixCompany(BaseModel):
@@ -210,10 +256,11 @@ class MatrixCell(BaseModel):
     value: int | float | str | bool | None
     unit: str | None
     status: Status
-    run_id: str
-    item_key: str
+    run_id: str | None
+    item_key: str | None
     hidden_scale: bool = Field(description="The report states a scale the unit lacks (1.2 \"€\" for \"€1.2 billion\"): do not compare the value.")
     schema_version: int | None
+    calculation: CalculationRef | None = Field(default=None, description="Set for a `calculated` value this step made: `run_id` and `item_key` are null then.")
 
 
 class UnitBase(BaseModel):
@@ -260,14 +307,33 @@ def matrix(project: Project, run_store: RunStore, flows: FlowStore, years: int =
     versions: dict[str, int | None] = {}
     row = {rid: n for n, (rid, _, _) in enumerate(universe)}
     column = {f.field_id: n for n, f in enumerate(schema.fields)} if schema else {}
+    shown_cells = [MatrixCell(**c.model_dump(), hidden_scale=c.hidden_scale, schema_version=_schema_version(run_store, c.run_id, versions))
+                   for c in cells if c.year in shown]
+    shown_cells = _with_calculated(shown_cells, project, addon_id, run_store, flows, set(shown), set(column), set(row))
     return ProjectMatrix(
         years=shown, default_year=default_year,
         companies=[MatrixCompany(company_id=i, name=n, sector=sectors.get(i)) for i, n, _ in universe],
         fields=[MatrixField(field_id=f.field_id, source_field_id=f.source_field_id, name=f.name, unit=f.unit, data_type=f.data_type)
                 for f in (schema.fields if schema else [])],
         units=_unit_bases({c.unit for c in cells} | {f.unit for f in (schema.fields if schema else [])}),
-        cells=[MatrixCell(**c.model_dump(), hidden_scale=c.hidden_scale, schema_version=_schema_version(run_store, c.run_id, versions))
-               for c in sorted(cells, key=lambda c: (row[c.company_id], column[c.field_id], -c.year)) if c.year in shown])
+        cells=sorted(shown_cells, key=lambda c: (row[c.company_id], column[c.field_id], -c.year)))
+
+
+def _with_calculated(cells: list[MatrixCell], project: Project, addon_id: str | None, run_store: RunStore, flows: FlowStore,
+                     years: set[int], fields: set[str], companies: set[str]) -> list[MatrixCell]:
+    """The cells with a calculated value in each gap: where the field has no cell, or a cell without a value."""
+    found = overlay.calculated_values(project.project_id, addon_id, lambda: calculation_cells(project, run_store, flows))
+    found = [v for v in found if v.year in years and v.field_id in fields and v.company_id in companies]
+    if not found:
+        return cells
+    at = {(c.company_id, c.field_id, c.year): c for c in cells}
+    for v in found:
+        if (own := at.get((v.company_id, v.field_id, v.year))) is None or own.value is None:
+            at[v.company_id, v.field_id, v.year] = MatrixCell(
+                company_id=v.company_id, field_id=v.field_id, year=v.year, value=v.value, unit=v.unit, status="calculated", run_id=None, item_key=None,
+                hidden_scale=False, schema_version=None,
+                calculation=CalculationRef(calculation_id=v.calculation_id, version=v.version, case_id=v.case_id))
+    return list(at.values())
 
 
 def results_csv(project: Project, run_store: RunStore, flows: FlowStore, addon_id: str | None = None, sector: str | None = None) -> str:

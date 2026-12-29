@@ -6,6 +6,7 @@ from arp.argus.flows import FlowStore
 from arp.checks.modality import classify_modality
 from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
+from arp.domains.argus.calculations.step import after_run_or_decision as queue_calculations
 from arp.domains.argus.projects.datasets import all_datasets
 from arp.domains.argus.projects.model import Source as ProjectSource
 from arp.domains.argus.projects.model import ThemeRating
@@ -79,6 +80,7 @@ __all__ = [
     "format_evidence",
     "list_projects",
     "project_results",
+    "queue_calculations",
     "queue_for_review",
     "refresh_or_run",
     "release_schema",

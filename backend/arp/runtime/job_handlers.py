@@ -31,6 +31,7 @@ from arp.db import models as m
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
+from arp.domains.argus.calculations import step as calculation_step
 from arp.domains.argus.green_bonds import report_search
 from arp.domains.argus.projects import analysis, calibration
 from arp.domains.data_hub import public as data_hub
@@ -693,6 +694,10 @@ def vote_gap_fill_gave_up(params: dict, error: str) -> None:
     if error == "interrupted":
         error = "The search was interrupted. Start it again."
     voting_gaps.fail(require_dsn(restore_settings(params.get("settings") or {})), params["meeting_id"], error)
+
+
+async def project_calculations(params: dict) -> None:
+    await asyncio.to_thread(calculation_step.run, params["project_id"], restore_settings(params.get("settings") or {}))
 
 
 async def project_calibration(params: dict) -> None:

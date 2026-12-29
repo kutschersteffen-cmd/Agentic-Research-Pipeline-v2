@@ -15,6 +15,8 @@ from arp.config import Settings
 from arp.core.csv_safe import csv_row
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.runs import RunStore
+from arp.domains.argus.calculations import store as calculations
+from arp.domains.argus.calculations.views import CalculationRef, InputView
 from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.results import MatrixCell, ProjectMatrix, matrix, schema_ref_of
 from arp.domains.argus.projects.store import Conflict, NotFound
@@ -41,6 +43,10 @@ class DatasetCounts(BaseModel):
     open: int
 
 
+class DatasetCalculation(CalculationRef):
+    inputs: list[InputView]
+
+
 class DatasetValue(BaseModel):
     company_id: str
     company: str
@@ -49,11 +55,12 @@ class DatasetValue(BaseModel):
     value: int | float | str | bool | None
     unit: str | None
     status: str
-    run_id: str
-    item_key: str
+    run_id: str | None
+    item_key: str | None
     page: int | None
     quote: str | None
     reviewer: str | None
+    calculation: DatasetCalculation | None = None
 
 
 class DatasetInfo(BaseModel):
@@ -99,12 +106,22 @@ def _values(cells: list[MatrixCell], table: ProjectMatrix, run_store: RunStore) 
     fields = {f.field_id: f.name for f in table.fields}
     keys: dict[str, set[str]] = {}
     for c in cells:
-        keys.setdefault(c.run_id, set()).add(c.item_key)
+        if c.run_id is not None:
+            keys.setdefault(c.run_id, set()).add(c.item_key)
     origins = {run_id: _origins(run_store, run_id, wanted) for run_id, wanted in keys.items()}
     unknown = {"page": None, "quote": None, "reviewer": None}
     return [DatasetValue(
         company_id=c.company_id, company=companies[c.company_id], field_id=c.field_id, field=fields[c.field_id], value=c.value, unit=c.unit,
-        status=c.status, run_id=c.run_id, item_key=c.item_key, **origins[c.run_id].get(c.item_key, unknown)) for c in cells]
+        status=c.status, run_id=c.run_id, item_key=c.item_key, calculation=_calculation_of(c),
+        **(origins[c.run_id].get(c.item_key, unknown) if c.run_id is not None else unknown)) for c in cells]
+
+
+def _calculation_of(c: MatrixCell) -> DatasetCalculation | None:
+    """What a calculated value was made from, as the step stored it."""
+    if c.calculation is None:
+        return None
+    stored = calculations.result_of(c.calculation.calculation_id, c.company_id, c.year) or {"inputs": []}
+    return DatasetCalculation(**c.calculation.model_dump(), inputs=[InputView(**i) for i in stored["inputs"]])
 
 
 def create_dataset(project: Project, req: DatasetRequest, by: str, settings: Settings, run_store: RunStore, flows: FlowStore) -> Dataset:
@@ -163,7 +180,9 @@ def get_dataset(project_id: str, version: int, settings: Settings) -> Dataset:
 def dataset_csv(dataset: Dataset) -> str:
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\r\n")
-    writer.writerow(CSV_COLUMNS)
+    calculated = any(v.calculation for v in dataset.values)
+    writer.writerow((*CSV_COLUMNS, "calculation") if calculated else CSV_COLUMNS)
     for v in dataset.values:
-        writer.writerow(csv_row(getattr(v, c) for c in CSV_COLUMNS))
+        row = [getattr(v, c) for c in CSV_COLUMNS]
+        writer.writerow(csv_row([*row, f"version {v.calculation.version}" if v.calculation else ""] if calculated else row))
     return out.getvalue()

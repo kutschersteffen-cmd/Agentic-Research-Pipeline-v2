@@ -6,7 +6,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 
 from arp.db.runs import RunStore
-from arp.platform.hooks import get_exposure_sync
+from arp.platform.hooks import get_exposure_sync, request_calculations
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest, new_id
 
@@ -142,6 +142,8 @@ class JobManager:
         manifest = self._update(run_id, fn)
         if manifest.run_type == "theme" and manifest.status in (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED):
             self._sync_exposures(run_id)
+        if manifest.run_type == "extraction" and manifest.status in (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED):
+            request_calculations(self.store, run_id)
         return manifest
 
     def _sync_exposures(self, run_id: str) -> None:
