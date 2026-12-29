@@ -19,6 +19,8 @@ from arp.standins import StandInLLMClient
 from arp.storage.reporting_store import ReportingStore
 from tests.job_helpers import reap_refine_turns
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 TODAY = date(2026, 11, 14)
 
 

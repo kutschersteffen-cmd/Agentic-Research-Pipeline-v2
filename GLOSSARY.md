@@ -46,6 +46,10 @@ _Avoid_: lock (that is the short read-modify-write on a run's record)
 **Company**:
 One row of `companies`, with its identifiers (ISIN, CIK, ticker, ...) in `company_identifiers`. `CompanyRef` is the small reference passed between packages. Merging two companies keeps one and re-points everything that referred to the other.
 
+**Filing register**:
+The official place where the listed companies of a country must file their reports (France: AMF, via info-financiere.gouv.fr). The document search asks the one of the country in a company's ISIN (`arp/discovery/registers/`). It is not the identity register, which holds company identifiers.
+_Avoid_: register (alone), national database
+
 **Document chunk**:
 A passage of a parsed document stored in `document_chunks` (the document's sections are in `document_sections`); what retrieval searches and what a citation points back to.
 

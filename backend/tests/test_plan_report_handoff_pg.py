@@ -18,6 +18,8 @@ from arp.storage.reporting_store import ReportingStore
 from tests.plan_fixtures import plan, step
 from tests.postgres_helpers import replace_results
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 STORYLINE = {"title": "Board pack", "slides": [
     {"headline": "Acme revenue", "purpose": "compare", "visual": "chart", "chart_kind": "bar", "source_refs": ["run_run_1"]}],
     "closing": [{"text": "Review the numbers"}, {"text": "Agree next steps"}]}

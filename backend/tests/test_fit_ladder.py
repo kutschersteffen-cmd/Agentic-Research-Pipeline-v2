@@ -33,6 +33,8 @@ from arp.schemas.visuals import Chart, ComparisonTable, KpiRow, NextAction, Next
 from arp.storage.reporting_store import ReportingStore
 from tests.fixtures.frame_template import frame_fonts, make_frame_pptx
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 _HOUSE = LayoutInstructions(output_format=OutputFormat.HOUSE_DECK)
 
 

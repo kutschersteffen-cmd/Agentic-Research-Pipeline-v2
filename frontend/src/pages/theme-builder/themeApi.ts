@@ -11,6 +11,7 @@ export type CompanyScope = Schemas["CompanyScope"];
 export type ThemeCompanies = Schemas["ThemeCompanies"];
 export type RunView = Schemas["RunView"];
 export type CompanyRating = Schemas["CompanyRating"];
+export type CompanyReading = Schemas["CompanyReading"];
 
 /** Why no model read a company's report. Its rating is None because the search found nothing, not because a model judged it. */
 export const NOT_READ: Record<NonNullable<CompanyRating["not_read"]>, string> = {
@@ -94,6 +95,16 @@ export const useRatings = (t: ThemeRef, submission: string | null | undefined) =
     queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/ratings", { params: at(t) })),
   });
 
+/** What the run read in the company's report; null without a reading. Not asked for a rating that has none. */
+export const useReading = (t: ThemeRef, rating: CompanyRating | undefined) =>
+  useQuery({
+    queryKey: ["theme-builder", "reading", t.taxonomyId, t.version, rating?.company_id, rating?.run_id],
+    enabled: rating?.risks != null,
+    queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/ratings/{company_id}/reading", {
+      params: { path: { ...at(t).path, company_id: rating!.company_id } },
+    })),
+  });
+
 export const useCompanySources = () =>
   useQuery({ queryKey: ["rd-lab-universe-sources"], queryFn: async () => unwrap(await typedApi.GET("/api/rd-lab/universe-sources")).sources });
 
@@ -146,8 +157,9 @@ export const buildSchema = async (t: ThemeRef) =>
 export const chooseCompanies = async (t: ThemeRef, body: CompanyScope) =>
   unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/companies", { params: at(t), body }));
 
-export const startRun = async (t: ThemeRef, companyIds: string[]) =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/run", { params: at(t), body: { company_ids: companyIds } }));
+/** `companyReading`: also read revenue share, risks and opportunities, which takes two more model calls for each company. */
+export const startRun = async (t: ThemeRef, companyIds: string[], companyReading: boolean) =>
+  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/run", { params: at(t), body: { company_ids: companyIds, company_reading: companyReading } as Schemas["RunIn"] }));
 
 export const decideCompany = async (t: ThemeRef, companyId: string, decision: "belongs" | "left_out" | "open") =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment", {

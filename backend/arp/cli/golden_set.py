@@ -29,11 +29,14 @@ from arp.job_runtime.review_queue import live_decisions
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
 from arp.presets.registry import PRESETS
 from arp.review.items import list_open_items
-from arp.review.quality import seed_known_answers
+from arp.review.quality import confirmed_corrections, seed_known_answers
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.golden_set import FactCase, FactReport, TaggedReport
 from arp.schemas.review import ReviewDecision
+
+# Known-answer items seeded per open review item when `golden-set seed-known-answers` gets no --count.
+KNOWN_ANSWER_RATE = 0.05
 
 golden_set_app = typer.Typer(help="Golden-set regression testing for the extraction pipeline -- run before every prompt/model change reaches a real batch.")
 
@@ -202,6 +205,7 @@ def golden_set_run(
         True, help="Exit with a non-zero status if any case fails -- for wiring into CI before a prompt/model change ships."
     ),
     long: bool = typer.Option(False, "--long", help="Run the long-document cases (real filing excerpts with distractors)."),
+    corrections: bool = typer.Option(False, "--corrections", help="Run the corrections that a second reviewer confirmed in this database."),
     gate: str = typer.Option(
         None, "--gate", help="on|off: run with the evidence gate forced on or off, and print the extractor input tokens.",
     ),
@@ -215,7 +219,7 @@ def golden_set_run(
     settings = get_settings()
     llm = build_llm_client(settings)
     verifier_llm = build_verifier_llm_client(settings)
-    cases = load_golden_set_cases(cases_file, long=long)
+    cases = confirmed_corrections(settings) if corrections else load_golden_set_cases(cases_file, long=long)
     typer.echo(f"Running {len(cases)} golden-set case(s) against {settings.llm_model} / verifier {settings.llm_verifier_model}...")
     if gate not in (None, "on", "off"):
         raise typer.BadParameter("--gate takes on or off")
@@ -283,6 +287,24 @@ def golden_set_rule_questions(
         raise typer.Exit(1)
 
 
+@golden_set_app.command("company-reading")
+def golden_set_company_reading(
+    cases: Path = typer.Option(..., "--cases", exists=True, dir_okay=False, help="One JSON object per line: company, theme, passages (passage_id, text, page) and level."),
+) -> None:
+    """Reads the stored passages of each case with the real models and compares the level with the person's. By hand only; it costs money."""
+    from arp.domains.rd_lab.theme_builder.reading_golden import load_cases, run_company_reading
+
+    settings = get_settings()
+    llm, verifier = build_llm_client(settings), build_verifier_llm_client(settings)
+    report = asyncio.run(run_company_reading(load_cases(cases), llm, verifier, settings))
+    for r in report.results:
+        typer.echo(f"{'ok  ' if r.got in ('Unclear', r.expected) else 'FAIL'} {r.company}: expected {r.expected}, got {r.got}")
+    typer.echo(f"decided wrong {report.wrong}, unclear {report.unclear} of {len(report.results)}; quotes found {report.quotes_found:.0%}, "
+               f"items accepted {report.items_accepted:.0%}; cost {report.cost_usd:.2f} USD")
+    if not report.ok:
+        raise typer.Exit(1)
+
+
 @golden_set_app.command("run-roles")
 def golden_set_run_roles(
     cases_file: Path = typer.Option(
@@ -315,18 +337,18 @@ def golden_set_run_roles(
 @golden_set_app.command("seed-known-answers")
 def golden_set_seed_known_answers(
     count: int = typer.Option(
-        None, "--count", min=1, help="Items to seed. Defaults to known_answer_rate times the open review items (at least 1)."
+        None, "--count", min=1, help="Items to seed. Defaults to KNOWN_ANSWER_RATE times the open review items (at least 1)."
     ),
     seed: int = typer.Option(None, "--seed", help="Random seed, for a repeatable choice of cases."),
 ) -> None:
     """Seeds known-answer items into the review queue as one trial extraction run: half carry
-    the gold value, half a wrong copy. Which items they are is kept in review_quality_dir only;
+    the gold value, half a wrong copy. Which items they are is kept apart, in Postgres;
     reviewers see ordinary items. Accuracy shows per reviewer in GET /api/review/quality."""
     settings = get_settings()
     run_store = _run_store()
     if count is None:
         system = Principal(user_id="system", name="system", role="approver")
-        count = max(1, round(settings.known_answer_rate * len(list_open_items(run_store, system))))
+        count = max(1, round(KNOWN_ANSWER_RATE * len(list_open_items(run_store, system))))
     run_id = seed_known_answers(run_store, settings, count=count, seed=seed)
     typer.echo(f"Seeded {count} known-answer item(s) in trial run {run_id}.")
 

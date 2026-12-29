@@ -1,6 +1,6 @@
 """Evidence gate (evidence-gate spec): a cheap model drops retrieved passages that cannot help answer a field, before
 the extraction call. Off unless a run opens one (`gate_run`); it fails open (any failure keeps every passage), and
-after `evidence_gate_breaker` failures in a row it switches itself off for the rest of the run."""
+after `BREAKER` failures in a row it switches itself off for the rest of the run."""
 
 from __future__ import annotations
 
@@ -18,6 +18,10 @@ from arp.job_runtime.run_trace import recording
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocumentChunk
 from arp.schemas.datapoints import FieldDefinition
+
+MIN_KEEP = 3  # top-ranked passages the gate always keeps
+BREAKER = 3  # gate failures in a row that switch it off for the run
+TIMEOUT_S = 20.0  # seconds before a gate call counts as failed
 
 logger = logging.getLogger(__name__)
 
@@ -108,8 +112,7 @@ def gate_run(settings: Settings, run_id: str = "", llm: LLMClient | None = None,
         from arp.llm.factory import build_llm_client
 
         llm = recording(build_llm_client(settings, model=settings.evidence_gate_model), "gate", settings.evidence_gate_model)
-    gate = EvidenceGate(llm, settings.evidence_gate_min_keep, settings.evidence_gate_breaker,
-                        settings.evidence_gate_timeout_s, run_id)
+    gate = EvidenceGate(llm, MIN_KEEP, BREAKER, TIMEOUT_S, run_id)
     token = _current.set(gate)
     try:
         yield gate

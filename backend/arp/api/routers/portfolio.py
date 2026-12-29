@@ -327,7 +327,7 @@ def evaluate_monitoring_now(store: PostgresPortfolioStore = Depends(get_portfoli
     the scheduler uses (see monitoring/scheduler.py), same discipline as
     discovery's manual-vs-scheduled split."""
     threshold_alerts = monitoring_evaluator.evaluate_threshold_rules(store)
-    news_alerts = monitoring_evaluator.evaluate_news_triggers(store, min_severity=settings.portfolio_monitoring_news_min_severity)
+    news_alerts = monitoring_evaluator.evaluate_news_triggers(store)
     return {"threshold_alerts_raised": len(threshold_alerts), "news_alerts_raised": len(news_alerts)}
 
 

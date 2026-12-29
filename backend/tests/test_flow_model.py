@@ -1,6 +1,8 @@
 """The model part of flow slides: storyline and slide fill offer `flow`, retry then fallback, `layout_flows` in
 `build_house_deck`, and later stages leave flows alone (spec house-deck-flowchart-slides, slice 5)."""
 
+import pytest
+
 from arp.reporting.house_pipeline import build_house_deck
 from arp.reporting.lint import lint_deck
 from arp.reporting.slide_fill import SlotRewrite, fill_slide
@@ -18,6 +20,8 @@ from arp.schemas.reporting import (
 from arp.schemas.visuals import Flow, NextAction
 from arp.storage.reporting_store import ReportingStore
 from tests.test_flow_layout import F1, F4
+
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
 
 _REQ = ReportRequest(title="T", qualitative_notes="Review flow.", layout=LayoutInstructions(output_format=OutputFormat.HOUSE_DECK))
 _SLIDE = StorylineSlide(headline="Weak plans go to the decision log", purpose="Show the review path", rationale="A process", visual="flow")

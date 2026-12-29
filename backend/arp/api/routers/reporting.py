@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-import shutil
 import tempfile
 from pathlib import Path
 
@@ -10,7 +9,7 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 
 from arp.api.deps import get_llm_client, get_reporting_store, read_capped, settings_dep
 from arp.config import Settings
-from arp.core.safe_path import UnsafeIdentifierError, safe_id
+from arp.core.safe_path import UnsafeIdentifierError
 from arp.refine.deck_ops import NO_DECK
 from arp.reporting.datasets import parse_tabular_upload
 from arp.reporting.html_render import render_deck_html
@@ -148,13 +147,11 @@ _DISCARDABLE = (ReportStatus.PLAN_READY, ReportStatus.STORYLINE_READY, ReportSta
 
 @router.delete("/{report_id}", status_code=204)
 def discard_report(report_id: str, store: ReportingStore = Depends(get_reporting_store)) -> None:
-    """Removes an unfinished report's folder. A finished one, or one still being worked on, is never removed."""
+    """Removes an unfinished report. A finished one, or one still being worked on, is never removed."""
     try:
-        folder = store.reports_dir / safe_id(report_id, label="report_id")
+        manifest = store.load_manifest(report_id)
     except UnsafeIdentifierError:
         raise HTTPException(404, "Report not found") from None
-    # exists() first: load_manifest goes through report_dir(), which would create the folder it is asked about
-    manifest = store.load_manifest(report_id) if folder.exists() else None
     if manifest is None:
         raise HTTPException(404, "Report not found")
     if manifest.status not in _DISCARDABLE:
@@ -162,14 +159,14 @@ def discard_report(report_id: str, store: ReportingStore = Depends(get_reporting
     if manifest.output_filename:
         # a failed re-render sets a finished report to `failed` and keeps its output: that file was delivered
         raise HTTPException(409, f"Only an unfinished report can be discarded (status: {manifest.status.value}, with a finished output).")
-    shutil.rmtree(folder)
+    store.delete_report(report_id)
 
 
 @router.get("/{report_id}/images/{name}")
 def get_report_image(report_id: str, name: str, store: ReportingStore = Depends(get_reporting_store)) -> Response:
     """A stored report image, as registered (EXIF-rotated JPEGs upright)."""
     try:
-        if not (store.reports_dir / safe_id(report_id, label="report_id") / "manifest.json").exists():  # load_manifest would create the dir
+        if store.load_manifest(report_id) is None:
             raise HTTPException(404, "Report not found")
         request = store.load_request(report_id)
         entry = next((e for e in (request.images if request else []) if e.name == name), None)

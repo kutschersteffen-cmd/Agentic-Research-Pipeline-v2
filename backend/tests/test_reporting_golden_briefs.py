@@ -5,6 +5,7 @@ scripted text is written clean on purpose: if a rule starts firing here, the rul
 """
 
 
+import pytest
 from pypdf import PdfReader
 
 from arp.config import Settings
@@ -24,6 +25,8 @@ from arp.schemas.reporting import (
 )
 from arp.storage.reporting_store import ReportingStore
 from tests.postgres_helpers import replace_results
+
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
 
 
 def _settings(tmp_path) -> Settings:

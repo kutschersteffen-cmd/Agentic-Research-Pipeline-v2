@@ -5,7 +5,18 @@ import { NOT_READ, type CompanyRating } from "./themeApi";
 type Tier = CompanyRating["rating"];
 export const TIERS = ["High", "Medium", "Low", "None"] as const;
 /** How much of its business a company does in the theme, in the words of the run. */
-export const EXPOSURE: Record<Tier, string> = { High: "Pure play", Medium: "Significant", Low: "Minor", None: "None" };
+export const EXPOSURE: Record<Tier, string> = { Unclear: "Unclear", High: "Pure play", Medium: "Significant", Low: "Minor", None: "None" };
+
+/** A rating the reading could not settle: a person chooses its exposure. */
+export const isUnclear = (r: CompanyRating) => r.rating === "Unclear";
+
+/** The share of revenue of a reading, rounded to one decimal place first: `52.7 to 79.3 %`, `90.7 %`; `–` without a reading. */
+export function shareText(r: Pick<CompanyRating, "share_low" | "share_high" | "risks">) {
+  if (r.risks == null) return "–";
+  if (r.share_low == null || r.share_high == null) return "Not stated";
+  const [low, high] = [r.share_low, r.share_high].map((x) => Math.round(x * 10) / 10);
+  return low === high ? `${low} %` : `${low} to ${high} %`;
+}
 
 /** The reason to show in place of the rating; a correction by a person is a rating again. */
 export const notRead = (r: CompanyRating) => (r.not_read && !r.correction ? NOT_READ[r.not_read] : null);
@@ -14,23 +25,30 @@ export const notRead = (r: CompanyRating) => (r.not_read && !r.correction ? NOT_
 export function ratingCounts(all: CompanyRating[]) {
   const rows = all.filter((r) => r.decision !== "left_out");
   const read = rows.filter((r) => !notRead(r));
-  const parts = TIERS.flatMap((t) => { const n = read.filter((r) => r.rating === t).length; return n ? [`${n} ${EXPOSURE[t]}`] : []; });
+  const parts = (["Unclear", ...TIERS] as const).flatMap((t) => { const n = read.filter((r) => r.rating === t).length; return n ? [`${n} ${EXPOSURE[t]}`] : []; });
   const without = rows.length - read.length;
   if (without > 0) parts.push(`${without} without a search word or a matching passage, not read by the model`);
   const leftOut = all.filter((r) => r.decision === "left_out").map((r) => r.name);
   return `${count(rows.length, "company", "companies")}${parts.length ? `: ${parts.join(", ")}` : ""}.${leftOut.length ? ` Left out: ${leftOut.join(", ")}.` : ""}`;
 }
 
-export const RatingHeads = () => <><th className="tb-w-verdict">Verdict</th><th className="tb-w-exposure">Exposure</th><th className="tb-w-confidence">Confidence</th></>;
+/** `reading`: the table also has the columns of the company reading, between the exposure and the confidence. */
+export const RatingHeads = ({ reading = false }: { reading?: boolean }) => (
+  <><th className="tb-w-verdict">Verdict</th><th className="tb-w-exposure">Exposure</th>{reading && <><th className="tb-w-share">Share of revenue</th><th className="tb-w-risks">Risks / Opp.</th></>}<th className="tb-w-confidence">Confidence</th></>
+);
 
 /** The verdict, the exposure and the confidence of a company, the first and the last in colour. */
-export function RatingCells({ of }: { of: CompanyRating }) {
+export function RatingCells({ of, reading = false }: { of: CompanyRating; reading?: boolean }) {
   const reason = notRead(of);
-  if (reason) return <><td>–</td><td>{reason}</td><td className="tb-w-confidence">–</td></>;
+  if (reason) return <><td>–</td><td>{reason}</td>{reading && <><td className="tb-nowrap tb-w-share">–</td><td className="tb-nowrap tb-w-risks">–</td></>}<td className="tb-w-confidence">–</td></>;
   return (
     <>
       <td><VerdictBadge verdict={of.verdict ?? (of.rating === "None" ? "exclude" : "include")} /></td>
       <td>{of.rating === "High" ? <strong>{EXPOSURE.High}</strong> : EXPOSURE[of.rating]}</td>
+      {reading && <>
+        <td className="tb-nowrap tb-w-share" data-label="Share of revenue">{shareText(of)}</td>
+        <td className="tb-nowrap tb-w-risks" data-label="Risks / Opp.">{of.risks == null ? "–" : `${of.risks} / ${of.opportunities}`}</td>
+      </>}
       <td className="tb-w-confidence"><ConfidenceBadge value={of.confidence} /></td>
     </>
   );

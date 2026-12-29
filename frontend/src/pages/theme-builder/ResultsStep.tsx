@@ -2,10 +2,12 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { saveBlob } from "../../api/client";
 import { stepHref } from "./address";
-import { Failure, Field, ListWindow, Loading, Note, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "./parts";
+import { Failure, Field, Loading, Note, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { RatingEvidence } from "./RatingEvidence";
-import { EXPOSURE, RatingCells, RatingHeads, ReviewTag, TIERS, notRead, ratingCounts } from "./RatingCells";
-import { act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useRunView, useThemeAction, type CompanyRating, type PlainAction, type ThemeState } from "./themeApi";
+import { EXPOSURE, TIERS, isUnclear, notRead, ratingCounts } from "./RatingCells";
+import { RatingsList } from "./RatingsList";
+import { ReadingPanel, whyUnclear } from "./ReadingView";
+import { act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useReading, useRunView, useThemeAction, type CompanyRating, type CompanyReading, type PlainAction, type ThemeState } from "./themeApi";
 import { ThemeRisks } from "../../features/rd_lab/risks/ThemeRisks";
 import { Icon } from "../../components/Icon";
 import { SendPanel, type SendUniverse } from "../../components/SendPanel";
@@ -50,12 +52,12 @@ const inList = (r: CompanyRating) => r.decision !== "left_out";
 /** A person decided that it belongs, but the run gave no rating: it needs a correction. */
 const noRating = (r: CompanyRating) => r.decision === "belongs" && r.rating === "None";
 const SHOWS: [Show, string, (r: CompanyRating) => boolean][] = [
-  ["all", "All", inList], ["needs", "Needs me", (r) => r.decision === "open" || noRating(r)], ["exposed", "Exposed", (r) => inList(r) && r.rating !== "None"], ["excluded", "Excluded", (r) => r.rating === "None" && !noRating(r)],
+  ["all", "All", inList], ["needs", "Needs me", (r) => r.decision === "open" || noRating(r) || isUnclear(r)], ["exposed", "Exposed", (r) => inList(r) && r.rating !== "None"], ["excluded", "Excluded", (r) => r.rating === "None" && !noRating(r)],
 ];
 
 /** The companies the panel Save or send offers, by their exposure: not those rated None, still waiting for a decision, or left out by a person. */
 const SEND_TIERS: [Tier, string][] = (["High", "Medium", "Low"] as const).map((t) => [t, `${t} exposure (${EXPOSURE[t]})`]);
-const sendable = (r: CompanyRating) => r.decision !== "open" && r.decision !== "left_out" && r.rating !== "None";
+const sendable = (r: CompanyRating) => r.decision !== "open" && r.decision !== "left_out" && r.rating !== "None" && !isUnclear(r);
 
 /** `old`: the rows are of the submit before, the new ones are on their way. */
 function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState; rows: CompanyRating[]; old: boolean; onSendUniverse: SendUniverse }) {
@@ -63,6 +65,7 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
   const { canEdit, mayApprove, approvesOwn, submitted } = useRights();
   const { picked, pick, close } = usePick<Panel>();
   const run = useRunView(ref);
+  const unclearRows = rows.filter((r) => inList(r) && isUnclear(r));
   const unread = run.data?.rows.filter((r) => r.status === "no_report").length ?? 0;
   const [show, setShow] = useState<Show>("all");
   const [saved, setSaved] = useState<string | null>(null);
@@ -82,10 +85,11 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
   const editable = canEdit && (state === "draft" || state === "sent_back");
   const row = picked && "id" in picked ? rows.find((r) => r.company_id === picked.id) : undefined;
   const just = rows.find((r) => r.company_id === saved && r.correction);
+  const reading = useReading(ref, row);
   return (
     <StepPage title="Results" theme={theme} question={QUESTION} intro={introOf(theme, complete, mine, approvesOwn)} actions={<>
       {editable && <a className="button-link secondary" href={stepHref("companies", ref)}><Icon name="Back" />Back</a>}
-      {editable && <button type="button" disabled={!complete || unrated.length > 0 || step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-submit")}>Submit ratings</button>}
+      {editable && <button type="button" disabled={!complete || unrated.length > 0 || unclearRows.length > 0 || step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-submit")}>Submit ratings</button>}
       {state === "in_review" && mine && <button type="button" className="secondary" disabled={step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-take-back")}>Take back</button>}
       {state === "in_review" && mayApprove(submitted_by) && <>
         {!mine && <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>}
@@ -99,6 +103,11 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
       {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
       {state === "in_review" && mine && !mayApprove(submitted_by) && <Note tone="warn">Waiting for approval. You cannot approve your own ratings: another approver signs in and finds the theme under Themes &amp; Radar.</Note>}
       {!complete && editable && <Note tone={unclear > 0 ? "warn" : undefined} action={<a className="button-link secondary" href={stepHref("companies", ref)}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
+      {unclearRows.length > 0 && (
+        <Note tone="warn" action={editable && <button type="button" onClick={() => pick({ kind: "correct", id: unclearRows[0].company_id })}>Choose</button>}>
+          {count(unclearRows.length, "company has", "companies have")} an unclear exposure. Choose it before you submit the ratings.
+        </Note>
+      )}
       {complete && editable && unrated.length > 0 && <Note tone="warn">{unrated.map((r) => r.name).join(", ")}: you decided that {unrated.length === 1 ? "it belongs" : "they belong"} to the theme, but the run gave no rating. Correct the rating before you submit.</Note>}
       {just?.correction && editable && (
         <Note action={<button type="button" className="secondary" disabled={correct.isPending} aria-busy={correct.isPending} onClick={() => correct.mutate({ id: just.company_id, rating: just.correction!.before, reason: UNDONE, non_public: false })}><Icon name="Undo" />Undo</button>}>
@@ -109,38 +118,23 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
       {state === "approved" && <Export theme={theme} />}
       <p className="muted">{ratingCounts(rows)}</p>
       {unread > 0 && <p className="muted">{count(unread, "company is", "companies are")} missing here because the last run found no report. <a href={stepHref("companies", ref)}>See which ones</a></p>}
-      <ListWindow rows={shown} of={rows.length} name={(r) => r.name} find="Find a company" head={<div className="seg" role="group" aria-label="Which companies">
-        {SHOWS.map(([id, label, fits]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label} {rows.filter(fits).length}</button>)}
-      </div>}>{(found) => (
-        <table className="tb-table phone-rows" aria-label="Ratings">
-          <thead><tr><th>Company</th><RatingHeads /><th className="tb-w-review">Review</th><th className="tb-w-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
-          <tbody>
-            {found.map((r) => (
-              <tr key={r.company_id} aria-selected={row === r}>
-                <td><strong>{r.name}</strong></td>
-                <RatingCells of={r} />
-                <td><ReviewTag of={r} /></td>
-                <td data-do>
-                  <div className="tb-actions">
-                    <button type="button" className="secondary" aria-label={`Source for ${r.name}`} onClick={() => pick({ kind: "source", id: r.company_id })}>Source</button>
-                    {editable && inList(r) && <button type="button" className="secondary" aria-label={`Correct ${r.name}`} onClick={() => pick({ kind: "correct", id: r.company_id })}><Icon name="Edit" />Correct</button>}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}</ListWindow>
+      <RatingsList
+        rows={shown} of={rows.length} selected={row} canCorrect={(r) => editable && inList(r)}
+        onSource={(r) => pick({ kind: "source", id: r.company_id })} onCorrect={(r) => pick({ kind: "correct", id: r.company_id })}
+        head={<div className="seg" role="group" aria-label="Which companies">
+          {SHOWS.map(([id, label, fits]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label} {rows.filter(fits).length}</button>)}
+        </div>}
+      />
       <ThemeRisks taxonomyId={ref.taxonomyId} />
-      {row && picked?.kind === "source" && <SourcePanel row={row} onCorrect={editable && inList(row) ? () => pick({ kind: "correct", id: row.company_id }) : undefined} onClose={close} />}
-      {row && picked?.kind === "correct" && <CorrectPanel key={row.company_id} row={row} busy={correct.isPending} error={correct.error} onSave={(c) => correct.mutate({ id: row.company_id, ...c })} onClose={close} />}
+      {row && picked?.kind === "source" && <SourcePanel row={row} reading={reading} onCorrect={editable && inList(row) ? () => pick({ kind: "correct", id: row.company_id }) : undefined} onClose={close} />}
+      {row && picked?.kind === "correct" && <CorrectPanel key={row.company_id} row={row} reading={reading.data} busy={correct.isPending} error={correct.error} onSave={(c) => correct.mutate({ id: row.company_id, ...c })} onClose={close} />}
       {picked?.kind === "sendBack" && <ReasonPanel title="Send back" label="What has to change?" confirm="Send back" busy={back.isPending} error={back.error} onConfirm={(text) => back.mutate(text)} onClose={close} />}
       {picked?.kind === "saveSend" && (
         <SendPanel
           title="Save or send" start="universe" name={`${theme.name}, version ${theme.version}`} onSendUniverse={onSendUniverse} onClose={close}
           groups={SEND_TIERS.map(([tier, label]) => ({ label, ids: rows.filter((r) => sendable(r) && r.rating === tier).map((r) => r.company_id) }))}
           names={Object.fromEntries(rows.map((r) => [r.company_id, r.name]))}
-          notes={[...(waiting > 0 ? [`${count(waiting, "company still waits", "companies still wait")} for a decision and ${waiting === 1 ? "is" : "are"} left out.`] : []), ...(state === "approved" ? [] : ["These ratings are not approved yet."])]}
+          notes={[...(unclearRows.length > 0 ? [`${count(unclearRows.length, "company has", "companies have")} an unclear exposure and ${unclearRows.length === 1 ? "is" : "are"} left out.`] : []), ...(waiting > 0 ? [`${count(waiting, "company still waits", "companies still wait")} for a decision and ${waiting === 1 ? "is" : "are"} left out.`] : []), ...(state === "approved" ? [] : ["These ratings are not approved yet."])]}
         />
       )}
       {picked?.kind === "send" && (
@@ -163,32 +157,52 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
 
 const UNDONE = "Correction undone";
 
-function SourcePanel({ row, onCorrect, onClose }: { row: CompanyRating; onCorrect?: () => void; onClose: () => void }) {
+type ReadingState = ReturnType<typeof useReading>;
+
+function SourcePanel({ row, reading, onCorrect, onClose }: { row: CompanyRating; reading: ReadingState; onCorrect?: () => void; onClose: () => void }) {
+  const exposure = (
+    <>
+      <p>{!notRead(row) && `Confidence ${Math.round(row.confidence * 100)}%. `}Activity: {row.activity}.</p>
+      <RatingEvidence rating={row} reason={notRead(row) ? "What ARP did" : "Why ARP rated it so"} />
+    </>
+  );
   return (
     <SidePanel title={row.name} onClose={onClose}>
-      <h3>{notRead(row) ?? `Exposure: ${EXPOSURE[row.rating]}`}</h3>
-      <p>{!notRead(row) && `Confidence ${Math.round(row.confidence * 100)}%. `}Activity: {row.activity}.</p>
-      {row.correction && <p>Corrected by {row.correction.by}: from {EXPOSURE[row.correction.before]} to {EXPOSURE[row.rating]}. Reason: “{row.correction.reason}”</p>}
-      <RatingEvidence rating={row} reason={notRead(row) ? "What ARP did" : "Why ARP rated it so"} />
+      {row.risks == null ? (
+        <>
+          <h3>{notRead(row) ?? `Exposure: ${EXPOSURE[row.rating]}`}</h3>
+          {row.correction && <p>Corrected by {row.correction.by}: from {EXPOSURE[row.correction.before]} to {EXPOSURE[row.rating]}. Reason: “{row.correction.reason}”</p>}
+          {exposure}
+        </>
+      ) : <ReadingPanel row={row} reading={reading.data} error={reading.error} exposure={exposure} />}
       {onCorrect && <div className="tb-actions"><button type="button" className="secondary" onClick={onCorrect}><Icon name="Edit" />Correct rating</button></div>}
     </SidePanel>
   );
 }
 
-function CorrectPanel({ row, busy, error, onSave, onClose }: { row: CompanyRating; busy: boolean; error: unknown; onSave: (c: Omit<Correction, "id">) => void; onClose: () => void }) {
-  const [rating, setRating] = useState<Tier>(row.rating);
+/** Correct the exposure of a company; for an unclear one nothing is chosen at the start, and the reason and the sum are at hand. */
+function CorrectPanel({ row, reading, busy, error, onSave, onClose }: { row: CompanyRating; reading: CompanyReading | null | undefined; busy: boolean; error: unknown; onSave: (c: Omit<Correction, "id">) => void; onClose: () => void }) {
+  const unclear = isUnclear(row);
+  const [rating, setRating] = useState<Tier | "">(unclear ? "" : row.rating);
   const [reason, setReason] = useState("");
   const [nonPublic, setNonPublic] = useState(row.correction?.non_public ?? false);
   return (
-    <SidePanel title={`Correct ${row.name}`} onClose={onClose}>
-      <Field label="New exposure"><select value={rating} onChange={(e) => setRating(e.target.value as Tier)}>{TIERS.map((t) => <option key={t} value={t}>{EXPOSURE[t]}</option>)}</select></Field>
+    <SidePanel title={unclear ? `Choose the exposure of ${row.name}` : `Correct ${row.name}`} onClose={onClose}>
+      {unclear && <p>{whyUnclear(row)}</p>}
+      <Field label="New exposure">
+        <select value={rating} onChange={(e) => setRating(e.target.value as Tier | "")}>
+          {unclear && <option value="" disabled>Choose a level</option>}
+          {TIERS.map((t) => <option key={t} value={t}>{EXPOSURE[t]}</option>)}
+        </select>
+      </Field>
       <Field label="Why?"><textarea rows={4} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} /></Field>
       <label className="tb-check"><input type="checkbox" checked={nonPublic} onChange={(e) => setNonPublic(e.target.checked)} />This rests on non-public information. Leave it out of public exports.</label>
       <Failure of={error} />
       <div className="tb-actions">
-        <button type="button" disabled={busy || rating === row.rating || !reason.trim()} aria-busy={busy} onClick={() => onSave({ rating, reason: reason.trim(), non_public: nonPublic })}><Icon name="Save" />Save correction</button>
+        <button type="button" disabled={busy || !rating || rating === row.rating || !reason.trim()} aria-busy={busy} onClick={() => rating && onSave({ rating, reason: reason.trim(), non_public: nonPublic })}><Icon name="Save" />Save correction</button>
         <button type="button" className="secondary" onClick={onClose}>Cancel</button>
       </div>
+      {unclear && reading && <><h3>The calculation</h3><p>{reading.calculation}</p><h3>What the check says</h3><p>{reading.share_note}</p></>}
     </SidePanel>
   );
 }

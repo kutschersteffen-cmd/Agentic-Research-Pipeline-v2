@@ -16,6 +16,8 @@ from arp.schemas.visuals import Cover, Figure, ImageItem, ImageVisual, Points
 from arp.storage.reporting_store import ReportingStore
 from tests.test_reporting_image_hero import FILES, _box
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 POINTS = ["one two three four five", "six seven eight nine ten", "eleven twelve thirteen fourteen fifteen"]
 CAPS = {"quad": "Red and blue", "tall": "Green over black", "quad2": "Same as first", "small": "Small red tile", "huge": "Very large red"}
 

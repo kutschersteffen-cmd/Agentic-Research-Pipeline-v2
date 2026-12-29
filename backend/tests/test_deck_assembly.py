@@ -1,5 +1,7 @@
 """Task 9: deck settings, the storyline prompt and deck assembly (spec rows AC-16, AC-17, AC-33)."""
 
+import pytest
+
 from arp.reporting.browser import measure
 from arp.reporting.house_pipeline import build_house_deck
 from arp.reporting.html_render import render_deck_html
@@ -20,6 +22,8 @@ from arp.schemas.reporting import (
 )
 from arp.schemas.visuals import Cover, NextAction, Points, SectionPlan
 from arp.storage.reporting_store import ReportingStore
+
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
 
 _HOUSE = LayoutInstructions(output_format=OutputFormat.HOUSE_DECK)
 

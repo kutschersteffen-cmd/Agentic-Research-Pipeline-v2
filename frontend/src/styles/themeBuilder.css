@@ -53,6 +53,7 @@
 .tb-form > .tb-field { max-width: 920px; }
 .tb-check { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 13px; font-weight: 400; }
 .tb-check input { margin: 3px 0 0; }
+.tb-check small { display: block; color: var(--arp-ink2); font-size: 13px; }
 .tb-pick { position: relative; display: flex; flex-direction: column; flex: 0 0 auto; gap: 5px; width: 9.5rem; color: var(--arp-ink2); font-size: 13px; }
 .tb-pick details { position: relative; }
 .tb-pick summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; min-height: 32px; padding: 5px 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); color: var(--arp-ink); font-size: 13px; cursor: pointer; list-style: none; }
@@ -68,6 +69,7 @@
 
 /* Tables: a long one scrolls inside, its head stays. */
 .tb-table-wrap { max-width: 100%; overflow-x: auto; }
+.tb-table-wrap:has(.tb-ratings) { container-type: inline-size; }
 .tb-table-wrap[data-long="true"] { height: clamp(360px, 100dvh - 440px, 640px); overflow-y: auto; }
 .tb-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .tb-page .tb-list-head > input { box-sizing: border-box; width: 260px; max-width: 100%; height: 32px; min-height: 0; margin: 0 0 0 auto; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: 400 var(--text-control)/1.4 var(--font-sans); }
@@ -128,6 +130,11 @@
 .tb-pane button.tb-link { margin: 0; min-height: 0; padding: 0; border: 0; background: none; color: var(--arp-teal); font: inherit; text-align: left; white-space: normal; }
 .tb-pane button.tb-link:hover { background: none; filter: none; text-decoration: underline; }
 .tb-pane small { display: block; color: var(--arp-ink2); font-size: 13px; }
+.tb-pane h4 { margin: 0; color: var(--arp-ink2); font-size: 13px; font-weight: 600; }
+.tb-item { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--arp-line); }
+.tb-biz { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.tb-biz > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); }
+.tb-biz > li > span:nth-child(2) { text-align: right; }
 .tb-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; }
 .tb-facts dt { color: var(--arp-ink2); }
 .tb-facts dd { margin: 0; }
@@ -146,7 +153,22 @@
 }
 .tb-w-verdict { width: 92px; }
 .tb-w-exposure { width: 150px; }
+.tb-w-share { width: 130px; }
+.tb-w-risks { width: 80px; }
+/* The ratings list has two more columns than the other tables. Beside an open panel it has no room for Confidence, and what is
+   left scrolls sideways while the buttons stay in view. */
+.tb-ratings :is(.tb-w-verdict, .tb-w-review) { width: 96px; }
+.tb-ratings .tb-w-exposure { width: 112px; }
+.tb-ratings .tb-w-share { width: 124px; }
+.tb-ratings .tb-w-risks { width: 92px; white-space: nowrap; }
+@container (max-width: 980px) { .tb-ratings .tb-w-confidence { display: none; } }
+@media (min-width: 760px) {
+  .tb-ratings :is(th, td):last-child { position: sticky; right: 0; z-index: 1; background: var(--arp-ground); }
+  .tb-ratings th:last-child { z-index: 2; } /* above the buttons that scroll under the head */
+  .tb-ratings tr[aria-selected="true"] > td:last-child { background: var(--arp-sel); }
+}
 .tb-w-confidence { width: 104px; }
+.tb-ratings .tb-company { min-width: 150px; overflow-wrap: anywhere; } /* a name breaks inside a word only when one word alone is wider than the column */
 .tb-w-review { width: 150px; }
 .tb-table .proposed-tag { margin: 0; vertical-align: middle; }
 .tb-table-wrap > .muted { margin: 12px 0 0; }

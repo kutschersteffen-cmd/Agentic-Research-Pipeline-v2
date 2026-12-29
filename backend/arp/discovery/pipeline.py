@@ -13,6 +13,9 @@ from arp.discovery.change_detector import ChangeDetector
 from arp.discovery.crawler import CrawlConfig, HomepageUnreachableError, crawl_for_documents
 from arp.discovery.downloader import download_documents
 from arp.discovery.refresh import refresh_hook
+from arp.discovery.registers import search_registers
+from arp.discovery.registers.client import RegisterSession
+from arp.discovery.registers.result import RegisterResult
 from arp.discovery.report_finding import search_candidates, select_candidates
 from arp.discovery.review import review_items
 from arp.discovery.site_check import check_homepage
@@ -38,6 +41,7 @@ async def _discover_for_company(
     doc_types: list[DocType] | None,
     edgar: EdgarDocumentSource | None = None,
     esef: EsefDocumentSource | None = None,
+    registers: RegisterSession | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
     today: date | None = None,
     sleep=asyncio.sleep,
@@ -49,9 +53,15 @@ async def _discover_for_company(
         doc_types = [*doc_types, DocType.ANNUAL_REPORT_10K]  # the sources label every annual report 10-K
     filings = await _edgar_filings(company, edgar, doc_types) if edgar and company.cik else []
     esef_docs, esef_current = await _esef_documents(company, esef, doc_types, today) if esef else ([], False)
+    register = RegisterResult()
+    if registers:  # a current ESEF filing is the annual report already: the register is asked for the sustainability report only
+        wanted = [DocType.SUSTAINABILITY_REPORT] if esef_current else doc_types
+        if not esef_current or not doc_types or DocType.SUSTAINABILITY_REPORT in doc_types:
+            register = await search_registers(registers, company, wanted, today, change_detector.known_documents(company.company_id))
+    have_annual = esef_current or register.annual_loaded
     expected_year = expected_year or today.year - 1
     types = [t for t in (DocType.ANNUAL_REPORT_10K, DocType.SUSTAINABILITY_REPORT) if not doc_types or t in doc_types]
-    if esef_current:
+    if have_annual:
         types = [t for t in types if t != DocType.ANNUAL_REPORT_10K]
     search_cands = await search_candidates(
         company, search_client, expected_year, types, delay=settings.discovery_request_delay_seconds, sleep=sleep
@@ -74,8 +84,6 @@ async def _discover_for_company(
     if homepage:
         crawl_config = CrawlConfig(
             user_agent=settings.discovery_user_agent,
-            max_depth=settings.discovery_max_crawl_depth,
-            max_pages=settings.discovery_max_pages_per_company,
             request_delay_seconds=settings.discovery_request_delay_seconds,
             expected_year=expected_year,
         )
@@ -83,7 +91,7 @@ async def _discover_for_company(
             crawl_cands = await crawl_for_documents(homepage, crawl_config, transport=transport, sleep=sleep)
         except HomepageUnreachableError as exc:
             unreachable, crawl_error = True, str(exc)
-    candidates = select_candidates(crawl_cands, search_cands, homepage, expected_year, skip_annual=esef_current)
+    candidates = select_candidates(crawl_cands, search_cands, homepage, expected_year, skip_annual=have_annual)
     if doc_types:
         candidates = [c for c in candidates if c.doc_type in doc_types]
 
@@ -92,7 +100,7 @@ async def _discover_for_company(
         store=blob_store_for(IndexingConfig.from_settings(settings)), trigger="discovery", transport=transport,
         known=change_detector.known_documents(company.company_id), max_bytes=settings.max_download_bytes,
     ) if candidates else []
-    events = await change_detector.diff_and_record(company, esef_docs + downloaded)
+    events = await change_detector.diff_and_record(company, esef_docs + register.documents + downloaded)
 
     return DiscoveryCompanyResult(
         company_id=company.company_id,
@@ -101,7 +109,8 @@ async def _discover_for_company(
         homepage_check=check,
         homepage_unreachable=unreachable,
         crawl_error=crawl_error,
-        documents_found=filings + esef_docs + downloaded,
+        documents_found=filings + esef_docs + register.documents + downloaded,
+        register_notes=register.notes,
         new_events=events,
     )
 
@@ -203,11 +212,13 @@ async def execute_discovery_run(
     else:
         esef_source = None
 
+    registers = RegisterSession(settings, transport=transport, sleep=sleep or asyncio.sleep) if settings.filing_register_names else None
+
     async def _worker(company: CompanyRef) -> DiscoveryCompanyResult:
         return await _discover_for_company(
             company, settings=settings, search_client=search_client, change_detector=change_detector, doc_types=doc_types,
-            edgar=edgar_source, esef=esef_source, transport=transport, today=today, sleep=sleep or asyncio.sleep, web=web,
-            expected_year=expected_year,
+            edgar=edgar_source, esef=esef_source, registers=registers, transport=transport, today=today,
+            sleep=sleep or asyncio.sleep, web=web, expected_year=expected_year,
         )
 
     manifest = run_store.load_manifest(run_id)
@@ -231,16 +242,20 @@ async def execute_discovery_run(
         current = run_store.load_manifest(run_id)
         current.review_count = len({q["item_key"] for q in run_store.read_review_queue(run_id)})
         run_store.save_manifest(current)
-    await run_batch(
-        companies,
-        item_key=lambda c: c.company_id,
-        worker=_worker,
-        sinks=run_sinks(run_store, run_id),
-        concurrency=settings.max_concurrent_downloads,
-        result_to_json=lambda r: r.model_dump(mode="json"),
-        on_error=_on_error,
-        write_result=_write_result,
-    )
+    try:
+        await run_batch(
+            companies,
+            item_key=lambda c: c.company_id,
+            worker=_worker,
+            sinks=run_sinks(run_store, run_id),
+            concurrency=settings.max_concurrent_downloads,
+            result_to_json=lambda r: r.model_dump(mode="json"),
+            on_error=_on_error,
+            write_result=_write_result,
+        )
+    finally:
+        if registers:
+            await registers.aclose()
 
     job_manager.finish_run(run_id)
     return run_id
