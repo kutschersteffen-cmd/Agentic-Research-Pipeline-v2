@@ -25,8 +25,10 @@ from pathlib import Path
 
 CFG = Path("setup.cfg")  # mutmut's fallback config; written per file, removed afterwards
 SHOW_SURVIVORS = 5
-FILE_TIMEOUT_MINUTES = 10  # a file that needs longer is reported as timed out; at 30 min a few such files used up the whole nightly budget
-_NOTHING_COVERED = "could not find any test case for any mutant"  # mutmut 3.8 stops with exit 1
+FILE_TIMEOUT_MINUTES = 10  # a file that needs longer is judged on the mutants it got to; at 30 min a few such files used up the whole nightly budget
+# mutmut 3.8 stops with exit 1 when no test runs a mutant: an empty __init__.py, or a file with only models.
+_NOTHING_COVERED = ("could not find any test case for any mutant", "Unable to force test failures")
+MAX_LEFT_OUT = 3  # tests that fail in mutmut's copy without any mutant, left out one by one
 # Inside mutmut's backend/mutants/ copy, config.py's REPO_ROOT resolves to backend/, so every
 # selected test that reads repo files (docs/, schemas/, ...) fails before a mutant runs.
 SKIP = {
@@ -78,13 +80,16 @@ def tests_for(path: str) -> list[str]:
     return sorted(str(t) for t in Path("tests").rglob("test_*.py") if pattern.search(t.read_text(errors="ignore")))
 
 
-def mutate(path: str, tests: list[str]) -> dict[str, list[str]]:
-    """Run mutmut on one file; return mutant names grouped by outcome ("error": mutmut's last output lines)."""
+def mutate(path: str, tests: list[str], left_out: tuple[str, ...] = ()) -> dict[str, list[str]]:
+    """Run mutmut on one file; return mutant names grouped by outcome ("error": mutmut's last output lines, "timeout":
+    present when the time ran out, beside the mutants judged until then). A test that fails before any mutant runs, for
+    example because it needs the real repo layout, is left out (`left_out`) and the file runs again."""
     selection = "".join(f"\n    {t}" for t in tests)
     CFG.write_text(
         f"[mutmut]\nsource_paths = arp/\nonly_mutate = {path}\nmutate_only_covered_lines = true\n"
         "also_copy =\n    scripts/\n    alembic.ini\n    migrations/\n"  # tests run inside mutants/: test_mutation_check.py reads scripts/, test_alembic_pg.py alembic.ini
         f"pytest_add_cli_args_test_selection ={selection}\n"
+        + ("pytest_add_cli_args =" + "".join(f"\n    --deselect={t}" for t in left_out) + "\n" if left_out else "")
     )
     shutil.rmtree("mutants", ignore_errors=True)
     # Same REPO_ROOT problem as SKIP: tests that start the API check the rule book, so point at the real one.
@@ -93,15 +98,21 @@ def mutate(path: str, tests: list[str]) -> dict[str, list[str]]:
         "ARP_TRANSITION_BARRIER_DATA_DIR": str(Path("arp/transition_barrier/data").resolve()),
         "ARP_TRANSITION_ALIGNMENT_DATA_DIR": str(Path("arp/transition_alignment/data").resolve()),
     }
+    groups: dict[str, list[str]] = {}
+    run = None
     try:
         run = subprocess.run(["mutmut", "run"], capture_output=True, text=True, timeout=FILE_TIMEOUT_MINUTES * 60, env=env)
-    except subprocess.TimeoutExpired:  # a module imported by most tests (arp/api/main.py, deps.py): report, go on
-        return {"timeout": []}
+    except subprocess.TimeoutExpired:  # a module many slow tests run
+        groups["timeout"] = []
+        # run() kills mutmut only. Its forks would go on and write into the database the next file's tests use.
+        subprocess.run(["pkill", "-9", "-f", "mutmut run"])
     out = subprocess.run(["mutmut", "results", "--all", "true"], capture_output=True, text=True).stdout
-    groups: dict[str, list[str]] = {}
-    if run.returncode != 0 and _NOTHING_COVERED in run.stdout:  # e.g. an empty __init__.py: nothing to judge
+    if run and run.returncode != 0 and any(words in run.stdout for words in _NOTHING_COVERED):
         groups["uncovered"] = []
-    elif run.returncode != 0:  # e.g. a selected test fails before any mutant runs
+    elif run and run.returncode != 0:
+        failing = re.search(r"^FAILED (tests/\S+::\S+)", run.stdout, re.MULTILINE)
+        if failing and failing[1] not in left_out and len(left_out) < MAX_LEFT_OUT:
+            return mutate(path, tests, (*left_out, failing[1]))
         groups["error"] = (run.stdout + run.stderr).strip().splitlines()[-3:]
     for line in out.splitlines():
         name, sep, outcome = line.strip().rpartition(": ")
@@ -125,6 +136,17 @@ def link_repo_root(src: Path = Path(".."), dst: Path = Path(".")) -> list[Path]:
         elif entry.is_dir() and target.is_dir() and entry.resolve() != target.resolve():
             made += link_repo_root(entry, target)
     return made
+
+
+def score_of(groups: dict[str, list[str]]) -> str:
+    killed, survived = len(groups.get("killed", [])), len(groups.get("survived", []))
+    if not killed + survived:
+        return "–"
+    score = f"{100 * killed / (killed + survived):.0f}%"
+    if "timeout" in groups:
+        score += f" of those judged in {FILE_TIMEOUT_MINUTES} min, {len(groups.get('not checked', []))} left"
+    return score
+
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -165,18 +187,17 @@ def main() -> int:
             if "uncovered" in g:
                 lines.append(f"| `{f}` | {len(tests)} | – | – | no mutant is covered by these tests |")
                 continue
-            if "timeout" in g:
-                lines.append(f"| `{f}` | {len(tests)} | – | – | **timed out** after {FILE_TIMEOUT_MINUTES} min: too many tests import it to mutate in CI |")
+            killed, survived = len(g.get("killed", [])), len(g.get("survived", []))
+            if "timeout" in g and not killed + survived:
+                lines.append(f"| `{f}` | {len(tests)} | – | – | **timed out** after {FILE_TIMEOUT_MINUTES} min, before the first mutant was judged |")
                 continue
             if "error" in g:
                 lines.append(f"| `{f}` | {len(tests)} | – | – | **mutmut failed**: {' / '.join(g['error'])[-160:]} |")
                 failed = True
                 continue
-            killed, survived = len(g.get("killed", [])), len(g.get("survived", []))
             total_killed += killed
             total_survived += survived
-            score = f"{100 * killed / (killed + survived):.0f}%" if killed + survived else "–"
-            lines.append(f"| `{f}` | {len(tests)} | {killed} | {survived} | {score} |")
+            lines.append(f"| `{f}` | {len(tests)} | {killed} | {survived} | {score_of(g)} |")
             for name in g.get("survived", [])[:SHOW_SURVIVORS]:
                 diff = subprocess.run(["mutmut", "show", name], capture_output=True, text=True).stdout.strip()
                 details += [f"<details><summary>{name}</summary>", "", "```diff", diff, "```", "</details>", ""]
