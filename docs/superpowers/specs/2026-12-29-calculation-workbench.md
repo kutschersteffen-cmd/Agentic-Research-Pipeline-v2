@@ -1,6 +1,6 @@
 # Calculation workbench
 
-Status: approved by Steffen on 2026-12-29 (decision card); five details of slice 1 added after its review (AC-11e to AC-11h), chosen by the coordinator under Steffen's standing rule for decision cards. Steffen chose the direction on 2026-12-29 (three decision cards): formulas only, Argus projects first, write this spec.
+Status: approved by Steffen on 2026-12-29 (decision card); five details of slice 1 added after its review (AC-11e to AC-11h), chosen by the coordinator under Steffen's standing rule for decision cards. Slice 6 (values per object) added the same day, its direction chosen by the coordinator under the same rule. Steffen chose the direction on 2026-12-29 (three decision cards): formulas only, Argus projects first, write this spec.
 
 Builds on `2026-12-23-rule-formulas.md` ("the formula spec") and `2026-12-21-argus-projects.md`, both on `main`.
 
@@ -29,6 +29,7 @@ Where this spec differs from them, this spec wins; the differences are listed be
 - Calculations outside Argus projects, and calculated values of this step on the company page, in the company ledger, in company facts, in publishing or in what the Data Hub takes over. That is a later spec.
 - Changing the eight computed fields of schemas (`ComputedFrom`), derived yes/no fields, the 20 key figures, or the Green Bonds calculation.
 - A calculation that reads the result of another calculation. Steps and ways cover the known cases.
+- `total`, `shares` or any sum over objects, and one result per object (see "Values per object"): a calculation gives one result per company and year.
 - Estimates, currency conversion, values from outside the reports.
 - Entering the ESG formulas into the ESG project (its field list is not decided yet) and any paid extraction run.
 - The tab on a phone: like Setup and Workbench it says that it needs a computer screen.
@@ -121,7 +122,7 @@ Removing a calculation ends its results. Its versions, cases and old results sta
 
 ## Where calculated values appear
 
-In `results`, `matrix`, `results.csv` and data sets a current result in state `calculated` stands where the result field's cell is absent or has no value, with status `calculated`. The rules for the year shown do not change: a year needs a printed value to be the default year.
+In `results`, `matrix`, `results.csv` and data sets a current result in state `calculated` stands where the result field's cell is absent or has no value, with status `calculated`. The rules for the year shown do not change: a year needs a printed value to be the default year (one exception from slice 6 on, see "Values per object").
 In `matrix` and data sets such a value has `run_id` and `item_key` null and the new key `calculation` `{calculation_id, version, case_id}`; every other cell has `calculation` null. `ResultCell` gets the same key. In a data set `calculation` also has `inputs` (as in `Result` below), and its CSV gets a last column `calculation` only when it holds such a value: `version <n>` for a calculated value, empty for the others.
 The project's standard report reads the same results and so shows calculated values. What the Data Hub takes over from a data set leaves out the values whose `calculation` is not null; values of `ComputedFrom` fields still arrive, as today.
 In the panel of a calculated value, `Open the calculation` leads to the company's page in the tab.
@@ -150,6 +151,41 @@ Own, picked and left-out inputs count as settled. Each `values` entry also store
 
 States: `suggested` (by the agent), `proposed`, `approved`, `rejected`, `withdrawn`, `ended`. Saving gives `proposed`. Taking a suggestion makes it `proposed` with that person as author and withdraws an existing proposed one; discarding it makes it `rejected`. Until the approval the general result stays; the case shows its own result beside it. A second person approves or rejects (409 `Someone else has to decide this case.`); without sign-in, where one person approves everything (`approves_own`), the same person may.
 The author withdraws. Approving ends the approved case before it. `Return to the general formula` ends an approved one; any analyst may. A company, year and calculation has at most one `proposed` (saving again withdraws the old one) and at most one `approved` case.
+
+## Values per object
+
+Slice 6. A field with an `object_type` (`arp/schemas/object_types.py`) has one row per object and year, such as each climate target, and one per
+answer in its `distinguish`, such as Scope 2 by location and by market. Its rows have the basis `object:<type_id>:<slug>[:<key>=<answer>…]`. Up to slice 5 a formula
+finds no value for such a field. From slice 6 on it reads exactly one row per field and year, or says why not.
+
+Two settings of the calculation, new optional keys of `Body`:
+
+- `figures`: `{key: answer}` for the keys of `DISTINGUISH` except `per`. Without an entry `level` is `group` and `net` is `gross`; the other keys have no default. An unknown key or answer: 422. An entry or default counts only for a field whose `distinguish` allows that answer; for any other field the key has no entry.
+- `objects`: `{type_id: name}`, the object to read for every company, such as `CapEx` for the type `eu_taxonomy`. An unknown `type_id`: 422. When two schemas of the project have the same `type_id`, the name counts for both, and each is read on its own.
+
+Rows with the same slug in their basis are one object. It is shown under the `object_name` of its newest run. A name means the object with a row whose `object_name` gives the same `slug_of(name, None, [])`, whatever slug its basis has.
+
+A formula reads an object field in this order:
+
+1. **Rows.** The object rows of the field for the company and year, without rejected ones. For one type and year they come from one run: the newest with a settled row of a field of that type the way reads, else the newest. An undated type (`dated` false) stands in the run's reporting year, as its rows do today. When no run has an object row of the field for the year, the field's cell counts, as for other fields: it says that nothing was found.
+2. **Answers.** For each key the field distinguishes and that has an entry or a default, only rows with that answer stay. A row without an answer to the key stays only when no row of the same object, field and year has one. For `net` such a row counts as gross. For every other key the field distinguishes, `timing` excepted and also without an entry, the result needs a look when that row is read: `<F>: the report does not say <key>.`
+3. **Object.** All fields of one type are read from one object, also for `year_before` and `value_in`. It is the one the approved case names, else the one of `objects`, else the only one left after step 2 that has a value for every field of the type the way reads in the result's year. Several such objects refuse the result: `Several objects of <type name>: <names, sorted, with commas>. Choose one.` When no object has them all, the one that lacks the fewest counts, the first by name on a tie, and what it lacks is missing; if the way would still give a value (`sum_found`), a tie is refused with the same message. A case or `objects` naming an object the company lacks in that year makes the fields of the type missing; no other object is taken. A way that reads the type only in other years counts those years instead.
+4. **One value.** When rows of the object still differ in a key without an entry, the result is refused: `<F> has values for <answers>. Choose one.` It names the answers of the first differing key in the order of `DISTINGUISH`, in that order, joined with commas and a last `and`; for `per` by name. A row without an answer to that key counts as another answer, named last as `not stated`. `per` can only be settled with `pick` in a case.
+
+Ways, units, settled and open inputs then work as for any cell; only the row read counts as an input. The check `Check scope` ignores object rows.
+The checks have this order: changed input, scope, unanswered key, sum of the parts, unanswered parts. For "current", a stored result watches all object rows of the fields it read, with run, basis, value, unit, `hidden_scale` and settled or open status.
+
+- A field with an `object_type` cannot be a result field: 422 `<F> has one value per object. Choose a field with one value per company.` A printed value per object is used as the first way, for example way 1 `[Renewable share of energy]`, way 2 the formula over the amounts.
+- `total([F])` and `shares` with an object field: `<F> has values per object. total and shares read segments only.`
+- A case gets the key `objects` (`{type_id: name}`), which wins over the calculation's. Like `parts` it counts for the company's other years without an approved case that has `objects`. `pick` may name any stored row of the field for the company and year; it stands for the read whatever its object and answers. Reads that a case replaces with `values` take no part in steps 1 to 4. For such a read the entry stores all object rows of the field for the company and year, as for "current"; any change among them gives `<F> changed after the case was approved.`
+- `Input` gets `object` (the name as printed, else null) and `answers` (`{key: answer}`, else `{}`). `Result` gets `objects`: for each object type the way reads `{type_id, name, options: [names], chosen: name or null}`, else `[]`. In every state `options` has all objects with a row left after step 2, by name; `chosen` is the object read, null when none was. Stored results leave the new keys out when they are empty; the API fills them in.
+- When today's rule gives the shown schema (main or add-on) no year, its default year is the newest year with a current `calculated` result for a field of that schema; a schema with object fields only would else show nothing. The same holds for `matrix` (`default_year` and `years`) and data sets.
+- `companies_with_value` counts companies with a row that fits `figures`, in any year.
+- Editor: under the scope `Which figures`, one choice per key the read fields distinguish, and `Which object`, a text field per object type with the names found in the project as suggestions. Both stand there only when the formula reads an object field.
+- Case panel: an input shows object and answers in small text (`Alpha SE, group`). `Which object` lists the options of `objects`; the choice belongs to the case and needs a reason and an approval like every other.
+- The agent's capabilities take and show the new keys.
+
+Extraction, rules, Review, Results and the storage of rows do not change. The matching follows the check rules of the ESG preset (same object type and slug, equal answers), which another spec adds.
 
 ## The agent
 
@@ -222,8 +258,9 @@ Under `/api/argus/projects/{project_id}`. Errors as in the projects API: 404, 40
 | 3 | Tab: list, editor, table, `Write the formula`, `Add a field` | normal |
 | 4 | Cases: API and panel, `parts` | normal |
 | 5 | Agent capabilities and suggestions | normal |
+| 6 | Values per object: `figures`, `objects`, in the engine, API, editor, case panel and capabilities | normal |
 
-One PR per slice, in this order. After slice 4 an analyst can do everything. Slice 2 creates all four tables, so slices 4 and 5 need no migration.
+One PR per slice, in this order. After slice 4 an analyst can do everything. Slice 2 creates all four tables, so slices 4 to 6 need no migration.
 
 ## Differences from the prototype and the plan
 
@@ -326,6 +363,52 @@ the amounts `Total revenue`, `Segment revenue` (EUR), the percentages `Renewable
 | AC-61 | 5 | the agent proposed a case for Gamma | the step runs; then a person takes it and a person approves it | the result stays `missing`; then `calculated` | unit |
 | AC-61b | 5 | `W1` released, no draft, a formula suggested with `propose_calculation` (not through MCP, which only reads) | open the calculation, `Use it`; reload | the blue `Proposed` box is gone, the formula stands in the way, `Draft of version 2`; the released version is unchanged | unit |
 | AC-62 | 5 | the capability catalog | list the capabilities of domain `argus` that contain `calculation` | exactly the five of the table, with their effects; none releases or approves | unit |
+
+Slice 6. `Q` is a project added for the test with the companies `Alpha`, `Beta`, `Gamma` and an own schema. Object types: `Energy use` (`energy`, dated) with `Energy total` and `Energy renewable` (MWh, `level` group or segment);
+`Emissions` (`emissions`, dated) with `Scope 2` (t, `level` group or segment, `s2` location or market); `Climate target` (`target`, undated) with `Base level` and `Current level` (t, `net` gross or net); `Taxonomy figure` (`taxonomy`, dated) with `Aligned amount` and `Total amount` (EUR).
+Fields with one value per company: `Green share`, `Target change`, `Aligned share` (percentages), `Scope 2 used` (t). All rows are approved and for 2025, the reporting year of the run, unless said otherwise:
+
+- Alpha: object `Alpha SE`, `level` group: Energy total 400, Energy renewable 100; Scope 2 location 50, market 20. Object `Power`, `level` segment: Energy total 300, Energy renewable 90. Taxonomy: `Turnover` 10 of 100, `CapEx` 30 of 120.
+- Beta: targets `Scope 1 and 2 target 2030` with Base level 200, Current level 160, and `Scope 3 target 2030` with 1,000 and 900.
+- Gamma: target `A` with only Base level 100, target `B` with only Current level 50.
+
+`G` is `[Energy renewable] / [Energy total] * 100` for `Green share`, `T` is `([Current level] / [Base level] - 1) * 100` for `Target change`, `X` is `[Aligned amount] / [Total amount] * 100` for `Aligned share`.
+
+| ID | Slice | Given | When | Then (observable, exact) | Checked by |
+|----|---|-------|------|--------------------------|------------|
+| AC-90 | 6 | `Q` | try `G` | Alpha: `calculated`, `value` 25; both inputs have `object` `Alpha SE` and `answers` `{"level": "group"}` | holdout |
+| AC-91 | 6 | `Q` | try `G` with `figures` `{"level": "segment"}` | Alpha: 30, both inputs with `object` `Power` | holdout |
+| AC-92 | 6 | `Q`, calculation for `Scope 2 used` | try `[Scope 2]`; then with `figures` `{"s2": "market"}` | Alpha: `refused`, `Scope 2 has values for location and market. Choose one.`; then `calculated`, 20 | holdout |
+| AC-93 | 6 | Alpha's group row of Energy total has no answer for `level` | try `G` | Alpha: 25, `check`, `Energy total: the report does not say level.` | holdout |
+| AC-94 | 6 | the rows of Beta's `Scope 1 and 2 target 2030` have no answer for `net`; `Scope 3 target 2030` is left out | try `T` | Beta: `calculated`, -20 | holdout |
+| AC-95 | 6 | `Q` | try `T` | Beta: `refused`, `Several objects of Climate target: Scope 1 and 2 target 2030, Scope 3 target 2030. Choose one.`; `objects[0].options` has both names, `chosen` null | holdout |
+| AC-96 | 6 | `Q` | try `T` | Gamma: `missing`, `Missing: Current level`; `objects[0]` has `options` `["A", "B"]` and `chosen` `A` | holdout |
+| AC-97 | 6 | `Q` | try `X`; then with `objects` `{"taxonomy": "CapEx"}` | Alpha: `refused`, `Several objects of Taxonomy figure: CapEx, Turnover. Choose one.`; then 25 | holdout |
+| AC-98 | 6 | `T` released | approve a case for Beta with `objects` `{"target": "Scope 1 and 2 target 2030"}` and a reason; after the step | the stored result for 2025 is `calculated`, -20, with `case_id`; before the approval it was `refused` | holdout |
+| AC-99 | 6 | a 2024 run with Alpha SE, group: Energy total 500, and `Power`, segment: 350 | try `([Energy total] / year_before([Energy total]) - 1) * 100` for `Green share` | Alpha, 2025: -20 | holdout |
+| AC-100 | 6 | a newer run with Alpha SE, group: only Energy total 800, approved | try `G` | Alpha: `missing`, `Missing: Energy renewable`; values of two runs are never combined in one year | holdout |
+| AC-101 | 6 | `G` released, Alpha calculated, the worker stopped | correct Alpha SE's Energy total to 200 in Review | `GET …/results` has no value for Alpha; after a start of the worker and the step 50 | unit |
+| AC-102 | 6 | Alpha's group row of Energy total is not decided | try `G` | Alpha: `waiting`, `Waits for review of Energy total`; the open or settled state of the row of `Power` changes nothing | holdout |
+| AC-103 | 6 | `Q` | `POST /calculations` for `Energy total` | 422 `Energy total has one value per object. Choose a field with one value per company.`; `New calculation` does not offer it | holdout |
+| AC-104 | 6 | `Q` | try `total([Energy total])` | the error `Energy total has values per object. total and shares read segments only.` | holdout |
+| AC-105 | 6 | `Q` | try with `figures` `{"level": "planet"}` | 422; nothing is stored | holdout |
+| AC-106 | 6 | the editor for `Scope 2 used` | type `[Scope 2]`, choose `market` under `Which figures`, `Release`; wait; open `Results`; reload | Alpha shows the message of AC-92, then `20.0 t`; Results shows Alpha's 20 as calculated, also after the reload | holdout |
+| AC-107 | 6 | `T` released, the page of Beta | choose `Scope 1 and 2 target 2030` under `Which object`, a reason, save, `Approve`; reload | `-20.0 %` and `Own case, approved` | holdout |
+| AC-108 | 6 | editor with `Which figures` and `Which object`, case panel with 8 objects with long names, dark and light | look at them at 1440 × 960 | as AC-55 | evaluator |
+| AC-109 | 6 | project `P` with stored results, made before slice 6 | the step runs with slice 6 | no row in `calculation_results` is written or replaced; Results is unchanged | unit |
+| AC-110 | 6 | the basis of Beta's `Scope 1 and 2 target 2030` has the slug `ghg-target`, its `object_name` stays | try `T` with `objects` `{"target": "Scope 1 and 2 target 2030"}` | Beta: `calculated`, -20 | holdout |
+| AC-111 | 6 | a field `Bond amount` (EUR) whose `level` allows only `bond` and `portfolio`, with one row, `level` bond, 7, for Alpha | try `[Bond amount]` for a field in EUR | Alpha: `calculated`, 7 | holdout |
+| AC-112 | 6 | Alpha has no object `CapEx`, only `Turnover` | try `X` with `objects` `{"taxonomy": "CapEx"}` | `missing`, `Missing: Aligned amount, Total amount` | holdout |
+| AC-113 | 6 | Alpha has one group row of Scope 2, 50, without an answer for `s2` | try `[Scope 2]` for `Scope 2 used` | 50, `check`, `Scope 2: the report does not say s2.` | holdout |
+| AC-113b | 6 | Alpha has two group rows of Scope 2: `s2` location 50, and 20 without an answer | try `[Scope 2]` for `Scope 2 used` | `refused`, `Scope 2 has values for location and not stated. Choose one.` | holdout |
+| AC-114 | 6 | `Q` | try `T` for Beta with a case whose `values` pick 200 and 160 of `Scope 1 and 2 target 2030`, without `objects` | `calculated`, -20, both inputs with `origin` `pick` | holdout |
+| AC-114b | 6 | AC-114's case approved | a newer run stores another approved Current level for one of Beta's targets; after the step | `check`, `Current level changed after the case was approved.` | holdout |
+| AC-115 | 6 | `Q` | try `sum_found([Base level], [Current level])` for `Scope 2 used` | Gamma: `refused`, `Several objects of Climate target: A, B. Choose one.` | holdout |
+| AC-116 | 6 | AC-98's approved case; a run for 2024 with the same two targets and values | the step runs | Beta's result for 2024 is `calculated`, -20 | holdout |
+| AC-117 | 6 | `Q` has no row or cell of a field with one value per company; `G` released | after the step `GET …/results` without a year | `year` 2025, Alpha's `Green share` 25 | holdout |
+| AC-118 | 6 | `Q` | try with `objects` `{"planet": "X"}` | 422 | holdout |
+| AC-119 | 6 | `Q`, a draft `G`; then the draft with `figures` `{"level": "segment"}`; Gamma has one group row of Energy total | `GET /calculations/{id}` | `companies_with_value` of Energy total is 2, then 1 | holdout |
+| AC-120 | 6 | `T` with AC-98's `objects` as a case | the agent calls `propose_calculation_case`; `explain_calculation` after a person took and approved it | the case is `suggested` with `objects`; the explanation names the object of both inputs | unit |
 
 State rules, in the new model `backend/tests/state_models/test_calculations.py`:
 
