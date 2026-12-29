@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import bisect
+import difflib
 import re
 import unicodedata
 from dataclasses import dataclass
-from difflib import SequenceMatcher
 from functools import lru_cache
 from html import unescape
 from pathlib import Path
@@ -135,6 +135,29 @@ def _inside(m: Match, spans: list[tuple[int, int]]) -> bool:
     return any(s <= m.char_start and m.char_end <= e for s, e in spans)
 
 
+def _longest_match(source: str, quote: str, threshold: float) -> difflib.Match | None:
+    """The block SequenceMatcher.find_longest_match finds, or None when that block covers less than `threshold` of the
+    quote. A block of at least `need` characters always holds the middle of the quote, so only its occurrences count."""
+    size = len(quote)
+    if not 0.5 < threshold <= 1:  # then no part of the quote is sure to be in every long enough block
+        return difflib.SequenceMatcher(None, source, quote, autojunk=False).find_longest_match(0, len(source), 0, size)
+    need = next(n for n in range(max(0, int(threshold * size) - 1), size + 1) if n / size >= threshold)
+    middle, best = quote[size - need : need], None
+    at = source.find(middle)
+    while at != -1:
+        a, b = at, size - need
+        while a > 0 and b > 0 and source[a - 1] == quote[b - 1]:
+            a, b = a - 1, b - 1
+        end_a, end_b = at + len(middle), need
+        while end_a < len(source) and end_b < size and source[end_a] == quote[end_b]:
+            end_a, end_b = end_a + 1, end_b + 1
+        found = difflib.Match(a, b, end_b - b)
+        if found.size >= need and (best is None or (-found.size, a, b) < (-best.size, best.a, best.b)):
+            best = found  # the longest, then the first in the source, then the first in the quote
+        at = source.find(middle, at + 1)
+    return best
+
+
 def _find_in_span(quote: str, source_text: str, fuzzy_threshold: float, lo: int, hi: int) -> Match | None:
     """Raw, normalised, then fuzzy search restricted to source_text[lo:hi]."""
     idx = source_text.find(quote, lo, hi)
@@ -152,8 +175,9 @@ def _find_in_span(quote: str, source_text: str, fuzzy_threshold: float, lo: int,
         return Match(offsets[idx], offsets[idx + len(norm_quote) - 1] + 1, "normalised", 1.0)
     if len(norm_quote) < SHORT_QUOTE_CHARS:  # short quotes never take the fuzzy path
         return None
-    matcher = SequenceMatcher(None, norm_source[n_lo:n_hi], norm_quote, autojunk=False)
-    m = matcher.find_longest_match(0, n_hi - n_lo, 0, len(norm_quote))
+    m = _longest_match(norm_source[n_lo:n_hi], norm_quote, fuzzy_threshold)
+    if m is None:
+        return None
     coverage = m.size / max(len(norm_quote), 1)
     if coverage >= fuzzy_threshold and m.size > 0:
         # a digit outside the matched block is a number the matcher glossed over (2025 vs 2026)
