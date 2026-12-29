@@ -1,6 +1,6 @@
 # Controversial activities: say what a company does not do, with the evidence behind it
 
-Status: approved by Steffen on 2026-12-29 (decision card, at 3c87e55); trade as its own activity: his choice the same day, this wording (at 315fd82) approved by the project coordinator under his standing delegation
+Status: approved by Steffen on 2026-12-29 (decision card, at 3c87e55); trade as its own activity: his choice the same day, this wording (at 315fd82) approved by the project coordinator under his standing delegation; two published ids that prove less (AC-15, AC-79): change of the same day
 Slug: `non-involvement-verdict`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency.
 Size: `L`, three slices, one PR each, in the order 1 → 2 → 3. Each PR says `Spec: non-involvement-verdict` and lists its
@@ -218,7 +218,7 @@ generation, palm oil.
 
 Seven for trade, with the id of the product plus `_trade`: `tobacco_trade`, `alcohol_trade`, `civilian_firearms_trade`,
 `thermal_coal_trade`, `oil_trade`, `gas_trade`, `palm_oil_trade`. The ids of the seven products stay as they are; their names become "Tobacco production" and "Tobacco trade", and so on.
-This split comes as its own PR between slices 1 and 2 (`Rows: AC-15, AC-78, AC-79, AC-80`); slice 1 is built with fifteen.
+This split comes as its own PR between slices 1 and 2 (PR 1305, AC-78 and AC-80); slice 1 is built with fifteen.
 
 - **Production:** growing, mining, extracting, making, refining or transporting the product, selling one's own product, and
   royalties from it.
@@ -236,8 +236,10 @@ of `sch_segment_revenue` keep their meaning through `published_ids` on each acti
 | `includes` | wider and contains the whole activity | `open` | `against` |
 | `covers` | about other activities too, or overlaps only partly | `open` | `neutral` |
 
-`tobacco` includes tobacco production and tobacco trade; `palm_oil` includes palm oil production and palm oil trade.
-`thermal_coal_mining` proves thermal coal production and says nothing about trade. `coal_power` proves a part of carbon-intensive
+`tobacco` includes tobacco production and covers tobacco trade; `palm_oil` includes palm oil production and covers palm oil trade.
+A 0 there says nothing about trade: the usual European disclosure (ESRS 2 SBM-1) asks only for growing and making tobacco, so a
+supermarket can report 0. `thermal_coal_mining` proves a part of thermal coal production, which also counts transport and
+royalties, and says nothing about trade. Slice 2 sets these marks (AC-15, AC-79); PR 1305 still had the wider ones. `coal_power` proves a part of carbon-intensive
 power generation and covers thermal coal production; `nuclear_power` and `unconventional_oil_gas` prove a part of the activity of
 the same name; `oil_gas_production` covers oil production and gas production; `conventional_weapons` proves other defence;
 `gambling` and `controversial_weapons` prove the activity of the same name.
@@ -272,7 +274,7 @@ Every row that uses the demo company starts with `arp involvement seed-demo`.
 | AC-12 | 1 | no document of the company is indexed | collect | `search_complete` false | unit |
 | AC-13 | 1 | a passage sorted `own_use` | collect | an item `neutral` | unit |
 | AC-14 | 1 | published `oil_gas_production` 100 of group revenue 1000, nothing else | collect | one `open` item for oil and one for gas, no `for` item | unit |
-| AC-15 | 1 | published `tobacco` with low and high 0 | collect | an `against` item for tobacco production and one for tobacco trade | unit |
+| AC-15 | 2 | published `tobacco` with low and high 0 | collect | an `against` item for tobacco production, a `neutral` item for tobacco trade | unit |
 | AC-16 | 1 | a passage `sells` from a 2023 document, verdict year 2025 | collect | the item is `neutral` | unit |
 | AC-17 | 1 | company without published segment revenue, analyst | `POST …/collect` | `409`, `Extract revenue by segment first.` | holdout |
 | AC-18 | 1 | viewer | `POST …/collect` | `403` | holdout |
@@ -336,7 +338,7 @@ Every row that uses the demo company starts with `arp involvement seed-demo`.
 | AC-76 | 2 | demo company; an item is added after the analyst read the verdict | confirm with the old `evidence_version` | `409`, `The verdict changed. Read it again.` | holdout |
 | AC-77 | 1 | must not change: a company without evidence | the company ledger over the API | same body as on 320b40e | unit |
 | AC-78 | 1 | published `tobacco` 100 of group revenue 1000, nothing else | collect | an `open` item for tobacco production and one for tobacco trade, no `for` item | unit |
-| AC-79 | 1 | published `thermal_coal_mining` with low and high 0 | collect | an `against` item for thermal coal production, no item for thermal coal trade | unit |
+| AC-79 | 2 | published `thermal_coal_mining` with low and high 0 | collect | a `neutral` item for thermal coal production, no item for thermal coal trade | unit |
 | AC-80 | 1 | the bundled rules | read the activities | 22 ids; the seven `_trade` ids each have a product id without `_trade` | unit |
 | AC-81 | 2 | AC-28 with a `for` item only for tobacco trade | verdict | tobacco trade `involved`, tobacco production `not_involved_derived` | unit |
 | AC-82 | 2 | golden texts: a supermarket that sells cigarettes; a maker of its own cigarette brands | the run of AC-58 | tobacco trade `stated` and production not `stated`; production `stated` and trade not `stated` | golden |
