@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Literal
 
@@ -91,8 +92,9 @@ Rules:
 
 def segment_basis(name: str) -> str:
     """`segment:<name>`: `/`, `:` and `|` in the name become a space (they separate parts of an item key), and so do the
-    control characters some PDFs hold: the model leaves them out when it repeats a name."""
-    return "segment:" + " ".join(re.sub(r"[/:|\x00-\x1f\x7f-\x9f]", " ", name).split())
+    control characters some PDFs hold; soft hyphens and other invisible signs go. The model leaves them all out when it repeats a name."""
+    visible = "".join(c for c in name if unicodedata.category(c) != "Cf")
+    return "segment:" + " ".join(re.sub(r"[/:|\x00-\x1f\x7f-\x9f]", " ", visible).split())
 
 
 @dataclass

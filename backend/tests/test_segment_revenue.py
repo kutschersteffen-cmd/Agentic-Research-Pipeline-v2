@@ -144,13 +144,18 @@ async def test_an_elimination_is_left_out_when_the_external_revenues_are_the_gro
     assert [c.outcome for r in of(rows, "seg_revenue_group") for c in r.checks if c.check_id == "segments.sum"] == ["pass"]
 
 
-async def test_a_control_character_in_a_name_does_not_part_a_segment_from_its_classes(tmp_path, fake_llm):
+@pytest.mark.parametrize(("printed", "clean"), [
+    ("Africa- \x07Mediterranean- \x07Western Asia", "Africa- Mediterranean- Western Asia"),
+    ("Africa- \u00adMediterranean- \u00adWestern Asia", "Africa- Mediterranean- Western Asia"),
+    ("Medi\u00adterranean", "Mediterranean"),
+])
+async def test_an_unseen_character_in_a_name_does_not_part_a_segment_from_its_classes(tmp_path, fake_llm, printed, clean):
     draft = amounts()
-    draft.segments[0].name.value = "Grid- \x07North"
-    share = classes(ShareDraft(segment="Grid- North", nace="35.13", share_pct=100, estimated=True))
+    draft.segments[0].name.value = printed
+    share = classes(ShareDraft(segment=clean, nace="35.13", share_pct=100, estimated=True))
     rows, _ = await _rows(tmp_path, fake_llm, {"AmountsDraft": [draft], "ClassifyDraft": [share]})
-    assert [r.basis for r in of(rows, "seg_revenue_external")][0] == "segment:Grid- North"
-    assert [r.basis for r in of(rows, "seg_nace_share_pct")] == ["segment:Grid- North nace:35.13"]
+    assert [r.basis for r in of(rows, "seg_revenue_external")][0] == f"segment:{clean}"
+    assert [r.basis for r in of(rows, "seg_nace_share_pct")] == [f"segment:{clean} nace:35.13"]
 
 
 async def test_ac49_nace_shares_must_add_up_per_segment(tmp_path, fake_llm):  # AC-49

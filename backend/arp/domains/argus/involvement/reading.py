@@ -102,8 +102,8 @@ _FIT = """\
 You judge whether a business activity can be part of what a text about a company describes. Answer for EVERY pair of a block and
 an activity, by their ids, with one of:
 - stated: the text names the activity as something the company sells. `quote` is required.
-- denied: the text says the company does not do the activity, the whole of it as defined. `quote` is required. When it denies only a
-  part, such as one fuel or one product of several, answer for the parts it leaves out.
+- denied: the text names the activity and says the company does not do it, the whole of it as defined; a denial of one part, such as
+  one fuel of several, is not enough. `quote` is required.
 - possible: the activity is not named, but it is related to the named products, or the wording leaves room for it.
 - unlikely: the activity is not named and is unrelated to every named product.
 Rules:
