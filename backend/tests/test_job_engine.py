@@ -30,6 +30,7 @@ from arp.job_runtime.jobs import (
     RunBusy,
     enqueue,
     enqueue_run,
+    join_in_process_jobs,
     recover,
     register_kind,
     restore_settings,
@@ -381,6 +382,7 @@ def test_a_run_started_through_the_api_completes_in_the_process(pg, tmp_path, mo
         while store.load_manifest(run_id).status != JobStatus.COMPLETED and time.monotonic() < deadline:
             time.sleep(0.05)
     assert store.load_manifest(run_id).status == JobStatus.COMPLETED
+    join_in_process_jobs()  # the job is marked done a moment after its run
     [job] = jobs(pg)
     assert (job["kind"], job["status"], job["run_id"], job["params"]["mode"]) == ("run", "done", run_id, "start")
 

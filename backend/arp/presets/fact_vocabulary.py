@@ -15,6 +15,7 @@ CEMENT_SCHEMA_ID = "sch_facts_cement"
 PAY_SCHEMA_ID = "sch_facts_pay"
 GREEN_BONDS_SCHEMA_ID = "sch_facts_green_bonds"
 ESG_GENERAL_SCHEMA_ID = "sch_facts_esg_general"
+ESG_SECTOR_SCHEMA_ID = "sch_facts_esg_sector"
 
 _DATA = Path(__file__).parent / "data"
 
@@ -33,6 +34,10 @@ def build_green_bond_facts_schema() -> DataPointSchema:
 
 def build_esg_general_facts_schema() -> DataPointSchema:
     return _schema("facts_esg_general.json")
+
+
+def build_esg_sector_facts_schema() -> DataPointSchema:
+    return _schema("facts_esg_sector.json")
 
 
 def _schema(file_name: str) -> DataPointSchema:
@@ -68,7 +73,7 @@ def _field(feature: dict, type_id: str, sector_codes: list[str]) -> FieldDefinit
         field_id=feature["id"], name=feature["name"], description=feature["definition"], data_type=feature["type"],
         unit=feature.get("unit"), allowed_values=feature.get("values"), seed_keywords=feature["keywords"],
         extraction_instructions=f"Do not use: {feature['not_to_use']}" if "not_to_use" in feature else "",
-        required=False, high_risk=False, version=1, check_config=CheckConfig(min_value=low, max_value=high, non_negative=amount and low is None),
+        required=False, high_risk=False, version=feature.get("version", 1), check_config=CheckConfig(min_value=low, max_value=high, non_negative=amount and low is None),
         applicability_rules=ApplicabilityRules(sector_codes=sector_codes) if sector_codes else None,
         object_type=type_id, distinguish=feature.get("distinguish", {}),
     )
