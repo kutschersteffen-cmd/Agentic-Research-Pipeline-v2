@@ -10425,7 +10425,7 @@ export interface paths {
         post?: never;
         /**
          * Discard Report
-         * @description Removes an unfinished report's folder. A finished one, or one still being worked on, is never removed.
+         * @description Removes an unfinished report. A finished one, or one still being worked on, is never removed.
          */
         delete: operations["discard_report_api_reports__report_id__delete"];
         options?: never;
