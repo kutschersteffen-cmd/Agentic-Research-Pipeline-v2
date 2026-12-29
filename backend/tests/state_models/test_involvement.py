@@ -31,7 +31,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # The production files this model checks (from backend/) and the commit they were last read against.
 COVERS = ("arp/domains/argus/involvement/collect.py", "arp/domains/argus/involvement/merge.py",
           "arp/domains/argus/involvement/review.py", "arp/domains/argus/involvement/verdict.py")
-SYNC = "ac9fb6dba"
+SYNC = "02108c7f4"
 
 YEAR, ACTIVITY = 2025, "gambling"
 SOURCE = TextSource(doc_id="ar", doc_year=YEAR)
