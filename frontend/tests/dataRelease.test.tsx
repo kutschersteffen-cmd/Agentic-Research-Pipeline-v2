@@ -350,6 +350,21 @@ describe("the pages below", () => {
     expect(files.downloadFile).toHaveBeenCalledWith("/api/data-hub/states/s2/positions.csv?portfolio=P1&kind=sold", "positions.csv");
   });
 
+  it("shows the values in use while the button is held, two lines of one company as one", async () => {
+    const answer = typed.GET.getMockImplementation()!;
+    const held = [{ name: "Alpha", market_value_eur: 6_000_000 }, { name: "Beta", market_value_eur: 90_000_000 }, { name: "Alpha", market_value_eur: 4_000_000 }];
+    typed.GET.mockImplementation(async (path: string, options?: object) => (path === "/api/portfolio/positions" ? { data: { positions: held } } : answer(path, options)));
+    open("preview/P1");
+    const button = await screen.findByRole("button", { name: "Hold for 31 Oct 2026" });
+    const row = () => screen.getByText("Alpha").closest("tr")!.textContent;
+    const now = row();
+    expect(now).toContain("11.9");
+    fireEvent.pointerDown(button);
+    expect(row()).toContain("10.0");
+    expect(screen.getByText("In use now, 31 Oct 2026")).toBeTruthy();
+    fireEvent.pointerUp(button);
+    expect(row()).toBe(now);
+  });
   it("previews a portfolio and says what everyone else sees (AC-76)", async () => {
     open("preview/P1");
     expect(await screen.findByText("Preview. Everyone else sees 31 Oct 2026.")).toBeTruthy();

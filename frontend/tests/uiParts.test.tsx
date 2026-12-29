@@ -10,6 +10,8 @@ import { HOLD_MS, HoldButton } from "../src/components/ui/HoldButton";
 import { HiddenRows } from "../src/components/ui/HiddenRows";
 import { changeOf, PartBody } from "../src/components/inbox/PartBody";
 import { pickIn } from "./pick";
+import { FacetBars } from "../src/components/ui/FacetBars";
+import { PeekButton } from "../src/components/ui/PeekButton";
 
 afterEach(cleanup);
 
@@ -324,4 +326,28 @@ it("a value in a row is changed there", async () => {
   render(<Select quiet name="Lead" value="Ana" options={[{ value: "Ana", label: "Ana" }, { value: "Ben", label: "Ben" }]} onChange={change} />);
   await pickIn(screen.getByRole("combobox", { name: "Lead" }), "Ben");
   expect(change).toHaveBeenCalledWith("Ben");
+});
+
+it("the bars show counts, filter, and take the filter back", () => {
+  const change = vi.fn();
+  const rows = ["A", "B", "C", "D", "E", "F"].map((value, i) => ({ value, count: 60 - i * 10 }));
+  const { rerender } = render(<FacetBars label="Sector" rows={rows} value="" onChange={change} />);
+  expect(screen.queryByRole("button", { name: /^F/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /^B/ }));
+  expect(change).toHaveBeenLastCalledWith("B");
+  rerender(<FacetBars label="Sector" rows={rows} value="F" onChange={change} />);
+  const chosen = screen.getByRole("button", { name: /^F/ }); // the chosen one stays in sight
+  expect(chosen.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(chosen);
+  expect(change).toHaveBeenLastCalledWith("");
+});
+
+it("peeking lasts as long as the button is held", () => {
+  const peek = vi.fn();
+  const { rerender } = render(<PeekButton peeking={false} onPeek={peek}>Hold for 30 Jun</PeekButton>);
+  fireEvent.pointerDown(screen.getByRole("button"));
+  expect(peek).toHaveBeenLastCalledWith(true);
+  rerender(<PeekButton peeking onPeek={peek}>Hold for 30 Jun</PeekButton>);
+  fireEvent.pointerUp(screen.getByRole("button"));
+  expect(peek).toHaveBeenLastCalledWith(false);
 });
