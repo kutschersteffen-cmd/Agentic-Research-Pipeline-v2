@@ -121,9 +121,10 @@ class Env:
 
     def finished_run(
         self, state: dict, results: dict[str, tuple[str, bool]], failed: tuple[str, ...] = (), also_sure: str = "", readings: dict[str, dict] | None = None,
+        rejected_too: str = "",
     ) -> str:
         """A finished run with one match per company: (exposure, flagged as unclear). `also_sure` has a second activity, rated High for sure.
-        `readings` are stored company readings by company id."""
+        `readings` are stored company readings by company id. `rejected_too` has a second flagged match that a reviewer rejected (0.9), beside the first, which a reviewer approved."""
         companies = [c for c in REFS if c.company_id in {*results, *failed}]
         manifest = JobManager(self.runs).create_run(
             "theme", {"taxonomy_id": state["taxonomy_id"], "taxonomy_version": state["version"]}, len(companies), companies=companies)
@@ -140,7 +141,10 @@ class Env:
                 "adjudicator_rationale": "Because.", "flagged_for_review": unclear, "evidence_status": evidence, "generated_at": now_iso(),
                 "citations": [{"doc_id": "d1", "doc_type": "10-K", "quote": "We make electrolysers.", "page": 3, "company_id": ref.company_id, "source_filename": "report.pdf"}]}
             sure = match | {"activity_id": "other", "exposure_estimate": "pure_play", "verdict": "include", "flagged_for_review": False}
-            self.runs.append_result(manifest.run_id, {"company_id": ref.company_id, "company_matches": [match, sure] if ref.company_id == also_sure else [match],
+            matches = [match, sure] if ref.company_id == also_sure else [match]
+            if ref.company_id == rejected_too:
+                matches = [match | {"review_decision": "approve"}, match | {"activity_id": "other", "confidence": 0.9, "adjudicator_rationale": "Rejected one.", "review_decision": "reject"}]
+            self.runs.append_result(manifest.run_id, {"company_id": ref.company_id, "company_matches": matches,
                                                       **({"company_reading": readings[ref.company_id]} if ref.company_id in (readings or {}) else {})})
             if unclear:
                 self.runs.append_review_item(manifest.run_id, {"item_key": f"{ref.company_id}:{activity.activity_id}", **match})
@@ -788,6 +792,13 @@ def test_the_export_ends_with_the_reading_of_each_company_and_leaves_it_out_when
     assert cells(internal["GHS"])[:3] == ["10", "10", "48"] and cells(internal["SAP"]) == ["", "", "", "", ""]
     public = rows("public")
     assert cells(public["GHS"]) == ["", "", "", "", ""] and cells(public["NEL"]) == cells(internal["NEL"])
+
+
+def test_a_match_a_reviewer_rejected_does_not_speak_for_a_company_with_a_reading(env):
+    state = env.approved_theme()
+    env.finished_run(state, {"NEL": ("significant", True)}, rejected_too="NEL", readings={"NEL": stored(60, 60, 60, 60)})
+    [row] = env.call("GET", f"{at(state)}/ratings")
+    assert (row["rating"], row["rationale"], row["decision"]) == ("High", "Because.", "belongs")  # the approved 0.6 match, not the rejected 0.9 one
 
 
 def test_a_company_in_by_a_persons_decision_takes_the_level_of_its_reading(env):  # AC-16, AC-17, AC-47, AC-51, AC-52

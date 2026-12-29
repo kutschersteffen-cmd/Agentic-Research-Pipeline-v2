@@ -119,8 +119,8 @@ def _decision(matches: list[dict]) -> Decision | None:
 
 
 def _in_matches(matches: list[dict], decision: Decision | None) -> list[dict]:
-    """The matches that put the company in the theme: the ones that include it, and the unclear ones a person has to decide."""
-    return [m for m in matches if m["verdict"] == "include" or (decision in ("open", "belongs") and m.get("flagged_for_review"))]
+    """The matches that put the company in the theme: the ones that include it, and the unclear ones a person has to decide. A reviewer's rejection takes a match out."""
+    return [m for m in matches if m.get("review_decision") != "reject" and (m["verdict"] == "include" or (decision in ("open", "belongs") and m.get("flagged_for_review")))]
 
 
 def _reading_level(matches: list[dict], decision: Decision | None, reading: StoredReading | None) -> Level | None:
