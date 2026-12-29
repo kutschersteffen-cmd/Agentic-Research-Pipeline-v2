@@ -10,9 +10,11 @@ from arp.presets.eu_taxonomy import SCHEMA_ID as EU_TAXONOMY_SCHEMA_ID
 from arp.presets.eu_taxonomy import build_eu_taxonomy_schema
 from arp.presets.fact_vocabulary import (
     CEMENT_SCHEMA_ID,
+    ESG_GENERAL_SCHEMA_ID,
     GREEN_BONDS_SCHEMA_ID,
     PAY_SCHEMA_ID,
     build_cement_facts_schema,
+    build_esg_general_facts_schema,
     build_green_bond_facts_schema,
     build_pay_facts_schema,
 )
@@ -55,6 +57,7 @@ PRESETS: dict[str, Callable[[], DataPointSchema]] = {
     CEMENT_SCHEMA_ID: build_cement_facts_schema,
     PAY_SCHEMA_ID: build_pay_facts_schema,
     GREEN_BONDS_SCHEMA_ID: build_green_bond_facts_schema,
+    ESG_GENERAL_SCHEMA_ID: build_esg_general_facts_schema,
 }
 
 

@@ -298,12 +298,12 @@ def test_overlay_adds_synonyms_and_policy_without_touching_field_definitions(pg,
 
     before = definition_row()
     with transaction(pg) as s:
-        s.add(m.SemanticMetricOverlay(field_id="t_capex", synonyms=["capital spend"], aggregation_policy="latest"))
-    resp = client.get("/api/semantic/metrics", params={"q": "capital spend"})
+        s.add(m.SemanticMetricOverlay(field_id="t_capex", synonyms=["quarterly outlay"], aggregation_policy="latest"))
+    resp = client.get("/api/semantic/metrics", params={"q": "quarterly outlay"})
     assert resp.status_code == 200
     body = resp.json()
     assert [x["field_id"] for x in body] == ["t_capex"]
-    assert body[0]["aggregation_policy"] == "latest" and body[0]["synonyms"] == ["capital spend"]
+    assert body[0]["aggregation_policy"] == "latest" and body[0]["synonyms"] == ["quarterly outlay"]
     assert definition_row() == before
 
 

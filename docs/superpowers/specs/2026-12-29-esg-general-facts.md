@@ -134,6 +134,8 @@ preset contains and keep the exact list.
   not found.
 - Slugs carry the comparison. When the model names one object in two ways, its values are not compared and the rule is
   not checked. Rules with `found(…)` or `sum_found(…)` can then raise a false alarm, which a person clears in review.
+- Rows are matched against the checked row only, not against each other. If the checked row leaves a distinction open, two partners
+  that contradict each other on it can be read together; the worst case is a needless review.
 - The rule editor's own check (`/api/extraction/rules/formula/check`) does not know the limits for object types; saving
   the schema refuses the rule.
 - As for every new schema, values go to review until a field's first audit.

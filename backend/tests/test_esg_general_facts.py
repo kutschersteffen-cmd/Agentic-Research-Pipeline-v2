@@ -1,0 +1,158 @@
+"""Spec esg-general-facts, slice 2: the preset `sch_facts_esg_general` and the data file that holds it."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+import arp.presets.fact_vocabulary as vocabulary
+from arp.cli.extraction import extract_app
+from arp.planning.applicability import plan_fields
+from arp.presets.fact_vocabulary import build_esg_general_facts_schema
+from arp.presets.registry import PRESETS
+from arp.schemas.common import CompanyRef
+from arp.schemas.datapoints import DataPointSchema
+from arp.schemas.rules import FormulaRule
+from tests.test_presets_infra import _client
+
+DATA = Path(vocabulary.__file__).parent / "data"
+HASH = "569b2b37c14c25ac2e51de82029b12b09bfe89fb38fab389a72b5cd5d2cf84f0"
+EVERYONE = {"governance_body", "pay_plan", "capital_spend", "ai_use", "ai_topic", "ai_rules", "ai_training", "revenue_split"}
+SCHEMA = build_esg_general_facts_schema()
+
+
+def _asked(isic_code: str | None) -> list[str]:
+    asked, _ = plan_fields(SCHEMA, CompanyRef(company_id="c1", name="A", isic_code=isic_code))
+    return [f.field_id for f in asked]
+
+
+def test_the_data_file_is_the_one_the_spec_names():  # AC-25
+    assert hashlib.sha256((DATA / "facts_esg_general.json").read_bytes()).hexdigest() == HASH
+
+
+def test_the_preset_has_39_types_238_fields_and_53_formula_rules():  # AC-18
+    rules = [r for f in SCHEMA.fields for r in f.rules]
+    assert (len(SCHEMA.object_types), len(SCHEMA.fields), len(rules), len({r.rule_id for r in rules})) == (39, 238, 53, 53)
+    assert all(isinstance(r, FormulaRule) for r in rules)
+
+
+def test_the_preset_is_served_with_its_object_types_fields_and_rules(tmp_path):  # AC-18
+    body = _client(tmp_path, "viewer").get("/api/extraction/presets/sch_facts_esg_general")
+    assert body.status_code == 200
+    schema = body.json()
+    rules = [r for f in schema["fields"] for r in f.get("rules", [])]
+    assert (len(schema["object_types"]), len(schema["fields"]), len(rules), len({r["rule_id"] for r in rules})) == (39, 238, 53, 53)
+    assert {r["kind"] for r in rules} == {"formula"}
+
+
+def test_the_preset_list_keeps_the_earlier_presets_and_ends_with_the_new_one():  # AC-19
+    out = CliRunner().invoke(extract_app, ["presets", "list"]).output.splitlines()
+    ids = [line.split("\t")[0] for line in out]
+    assert ids == list(PRESETS) and ids[ids.index("sch_facts_green_bonds") + 1] == "sch_facts_esg_general"
+    assert out[-1] == "sch_facts_esg_general\tESG general facts\t238 fields"
+
+
+def test_a_company_in_cement_is_asked_everything():  # AC-21
+    assert _asked("2394") == [f.field_id for f in SCHEMA.fields]
+
+
+def test_a_hotel_is_asked_only_what_has_no_sector():  # AC-22
+    asked = set(_asked("5510"))
+    assert asked == {f.field_id for f in SCHEMA.fields if f.object_type in EVERYONE} and len(asked) == 51
+
+
+def test_a_company_without_a_sector_code_is_asked_everything():  # AC-23
+    assert len(_asked(None)) == 238
+
+
+def test_every_rule_does_what_its_examples_say_and_has_both_kinds():  # AC-24
+    assert SCHEMA.release_problem() is None
+    for f in SCHEMA.fields:
+        for rule in f.rules:
+            assert {e.expect for e in rule.examples} >= {"kept", "broken"}, rule.rule_id
+
+
+def _file(rule: dict) -> dict:
+    return {
+        "schema_id": "sch_x", "name": "X", "description": "d", "sector_codes": [], "doc_types": [],
+        "object_types": [{
+            "type_id": "emissions", "name": "Emissions", "description": "d", "search_queries": ["q"],
+            "features": [{"id": "f1", "name": "Scope 1", "type": "number", "definition": "d", "keywords": ["k"], "unit": "tCO2e", "rules": [rule]}]}]}
+
+
+def test_a_rule_that_reads_a_field_that_does_not_exist_stops_the_build_and_names_the_rule(tmp_path, monkeypatch):  # AC-26
+    (tmp_path / "x.json").write_text(json.dumps(_file({"rule_id": "r1", "formula": "[Scope 1] = [No such field]", "examples": []})))
+    monkeypatch.setattr(vocabulary, "_DATA", tmp_path)
+    with pytest.raises(ValueError, match="r1"):
+        vocabulary._schema("x.json")
+
+
+def test_a_type_without_a_sector_list_takes_the_one_of_the_file(tmp_path, monkeypatch):
+    data = _file({"rule_id": "r1", "formula": "[Scope 1] >= 0", "examples": [{"values": {"f1": 1}, "expect": "kept"}, {"values": {"f1": -1}, "expect": "broken"}]})
+    data["sector_codes"] = ["24"]
+    (tmp_path / "x.json").write_text(json.dumps(data))
+    monkeypatch.setattr(vocabulary, "_DATA", tmp_path)
+    assert vocabulary._schema("x.json").fields[0].applicability_rules.sector_codes == ["24"]
+
+
+MAIN = {  # sha256 of the JSON of each preset (without `created_at`) as built on main a324d34, before the data file gained rules
+    "build_cement_facts_schema": "a2aefd263b086bb02caa596353b0f648b0b4fc8aef60fa1e8e5346772c2501fc",
+    "build_pay_facts_schema": "0d9799a0768f32e5a5e6d82a159aab0b4c69566dedfb53941df845d70bec79ad",
+    "build_green_bond_facts_schema": "e3f56b55cb74f2d530aea20c02f261c7abb5da200d2648497dbffacfc7f7efe6",
+}
+
+
+@pytest.mark.parametrize("builder", MAIN)
+def test_the_three_earlier_presets_are_as_on_main(builder):  # AC-27
+    dump = getattr(vocabulary, builder)().model_dump(mode="json", exclude={"created_at"})
+    assert hashlib.sha256(json.dumps(dump, sort_keys=True).encode()).hexdigest() == MAIN[builder]
+
+
+def test_the_preset_is_installed_and_released(pg, tmp_path):  # AC-20
+    installed = _client(tmp_path, "analyst").post("/api/extraction/presets/sch_facts_esg_general/install")
+    assert installed.status_code == 200
+    released = _client(tmp_path, "approver").post(f"/api/extraction/schemas/sch_facts_esg_general/versions/{installed.json()['version']}/release")
+    assert released.status_code == 200 and DataPointSchema.model_validate(released.json()).release_flag
+
+
+# --- A run with the preset and a stand-in for the model (AC-28, AC-29) ---
+
+LINES = [  # field, quote, value, answers
+    ("es_s1_t", "Scope 1 emissions of the group were 100 tCO2e", 100, {"level": "group", "net": "gross", "gas": "co2e"}),
+    ("es_s2_t", "Scope 2 market-based emissions of the group were 10 tCO2e", 10, {"level": "group", "s2": "market"}),
+    ("es_s2_t", "Scope 2 location-based emissions of the group were 90 tCO2e", 90, {"level": "group", "s2": "location"}),
+]
+
+
+async def _run_with_total(total: int):
+    from tests.test_object_types import _document, _fact, _Models, _object, _page, _run
+
+    together = f"Scope 1 and 2 emissions together were {total} tCO2e"
+    page = _page(*(quote for _, quote, _, _ in LINES), together)
+    facts = [_fact(value, quote, field_id=field_id, unit="tCO2e", page=1, **answers) for field_id, quote, value, answers in LINES]
+    facts.append(_fact(total, together, field_id="es_s12_t", unit="tCO2e", page=1, level="group", s2="market", net="gross"))
+    llm = _Models(lambda _reading, prompt: [_object(*facts)] if "Object type: Greenhouse gas emissions" in prompt else [])
+    return await _run(llm, SCHEMA, _document([page]))
+
+
+def _total_row(rows):
+    return next(r for r in rows if r.field_id == "es_s12_t")
+
+
+@pytest.mark.usefixtures("pg")
+async def test_a_total_that_does_not_add_up_goes_to_review():  # AC-28
+    rows = await _run_with_total(190)
+    (check,) = [c for c in _total_row(rows).checks if c.check_id == "rule.esg_r01"]
+    assert check.outcome == "fail" and _total_row(rows).route == "review"
+    assert [r.field_id for r in rows if "check:rule.esg_r01" in r.route_reasons] == ["es_s12_t"]
+
+
+@pytest.mark.usefixtures("pg")
+async def test_a_total_that_adds_up_is_kept():  # AC-29
+    rows = await _run_with_total(110)
+    (check,) = [c for c in _total_row(rows).checks if c.check_id == "rule.esg_r01"]
+    assert check.outcome == "pass" and not [r for r in rows if "check:rule.esg_r01" in r.route_reasons]
