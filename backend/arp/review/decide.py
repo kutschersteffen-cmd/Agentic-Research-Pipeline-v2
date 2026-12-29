@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from arp.checks.numeric import NUMERIC_TYPES, candidates, parse_number
 from arp.config import Settings
-from arp.core.auth import ROLE_RANK
+from arp.core.auth import ROLE_RANK, is_author, needs_second_person
 from arp.core.computed_inputs import INPUT_CHANGED, changed_inputs
 from arp.core.review_state import REOPEN
 from arp.core.whole_numbers import spaced_thousands
@@ -173,7 +173,7 @@ def _check_kind(kind: str, req: ItemDecisionRequest, principal: Principal) -> No
 def _step(s, req: ItemDecisionRequest, principal: Principal, *, rating_change: bool = False) -> str:
     approver = ROLE_RANK[principal.role] >= ROLE_RANK["approver"]
     if s.state == "first_done":
-        if principal.user_id == s.first.get("user_id"):
+        if is_author(principal.user_id, [s.first.get("user_id")]):
             if principal.approves_own:
                 return "first"  # nobody else will confirm it: decide it again, now for good
             raise DecisionError(409, "second review must be a different person")
@@ -183,7 +183,7 @@ def _step(s, req: ItemDecisionRequest, principal: Principal, *, rating_change: b
     if s.state == "disagreed":
         if not approver:
             raise DecisionError(403, "a disagreement is resolved by an approver")
-        if not principal.approves_own and principal.user_id in {s.first.get("user_id"), s.second.get("user_id")}:
+        if needs_second_person(principal.user_id, [s.first.get("user_id"), s.second.get("user_id")], principal.approves_own):
             raise DecisionError(409, "the resolver must not be a reviewer of this item")
         if req.decision == "escalate":
             raise DecisionError(422, "a disagreement is resolved, not escalated")
@@ -294,7 +294,7 @@ def _decide_locked(
         raise DecisionError(404, "Review item not found")
     kind = item.kind.value
     barrier = kind == "barrier_cell"
-    if barrier and not principal.approves_own and principal.user_id in item.payload["entered_by"]:
+    if barrier and needs_second_person(principal.user_id, item.payload["entered_by"], principal.approves_own):
         raise DecisionError(409, ENTERED_FACT)
     if kind == "other" and item.run_type != "extraction":
         raise DecisionError(400, "decide this item through its run's review endpoint")
@@ -365,7 +365,7 @@ def _barrier_refusal(run_store: RunStore, run_id: str, it: BulkItem, principal: 
         return "a rating change is not bulk-accepted"
     if item.payload["kind"] != "unchanged":
         return "no rating proposed"
-    if not principal.approves_own and principal.user_id in item.payload["entered_by"]:
+    if needs_second_person(principal.user_id, item.payload["entered_by"], principal.approves_own):
         return ENTERED_FACT
     if item.state != "pending" or item.escalated:
         return "is not pending" if item.state != "pending" else "is escalated"

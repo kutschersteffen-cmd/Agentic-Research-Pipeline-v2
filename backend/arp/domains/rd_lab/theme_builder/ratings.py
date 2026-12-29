@@ -14,6 +14,7 @@ from urllib.parse import quote
 
 from pydantic import BaseModel
 
+from arp.core.auth import needs_second_person
 from arp.db.runs import RunStore
 from arp.domains.rd_lab.governance import (
     ExportRow,
@@ -223,7 +224,7 @@ def _require_submission(workspace: ThemeWorkspace, submission: str | None) -> No
 
 def approve_ratings(workspaces: ThemeWorkspaceStore, snapshots, taxonomy: Taxonomy, user: str, submission: str, approves_own: bool = False) -> None:
     workspace = workspace_of(workspaces, taxonomy)
-    if workspace.submitted_by == user and not approves_own:
+    if needs_second_person(user, [workspace.submitted_by], approves_own):
         raise GovernanceError("You submitted these ratings. Another person has to approve them.", 403)
     _require_submission(workspace, submission)
     ratify_workspace(workspaces, snapshots, workspace.taxonomy_id, RatifyWorkspaceRequest(

@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from arp.core.auth import Principal
+from arp.core.auth import Principal, needs_second_person
 from arp.core.errors import ClientInputError
 from arp.db.change_journal import InTheWay, undo
 from arp.db.session import transaction
@@ -309,7 +309,7 @@ def _refuse_while_sent(session: Session) -> None:
 
 
 def _refuse_own(author: Person | None, by: Principal) -> None:
-    if author and author.user_id == by.user_id and not by.approves_own:
+    if author and needs_second_person(by.user_id, [author.user_id], by.approves_own):
         raise SecondPersonNeeded("A second person has to release this.")
 
 

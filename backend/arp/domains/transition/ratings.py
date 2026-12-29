@@ -15,6 +15,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy import func, select
 
 from arp.config import get_settings
+from arp.core.auth import needs_second_person
 from arp.core.csv_safe import csv_text
 from arp.db import models as m
 from arp.db.json_document_repo import JsonDocumentRepo
@@ -371,7 +372,7 @@ def approve_override(rating_id: str, version: int, issuer_ref: str, by: str, let
         override = (doc or {}).get(key)
         if override is None:
             raise NotFound(f"no override for {issuer_ref} in rating {rating_id} version {version}")
-        if override["proposed_by"] == by and not approves_own:
+        if needs_second_person(by, [override["proposed_by"]], approves_own):
             raise Forbidden("the proposer cannot approve their own override")
         if letter is not None and override["letter"] != letter:
             raise Conflict(f"the proposed letter is now {override['letter']}, not {letter}; review it again")
