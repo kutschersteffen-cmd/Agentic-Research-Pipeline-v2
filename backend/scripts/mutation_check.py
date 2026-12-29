@@ -81,8 +81,8 @@ def tests_for(path: str) -> list[str]:
 
 
 def mutate(path: str, tests: list[str], left_out: tuple[str, ...] = ()) -> dict[str, list[str]]:
-    """Run mutmut on one file; return mutant names grouped by outcome ("error": mutmut's last output lines, "timeout":
-    present when the time ran out, beside the mutants judged until then). A test that fails before any mutant runs, for
+    """Run mutmut on one file; return mutant names grouped by outcome ("error": mutmut's last output lines,
+    "out_of_time": present when the time ran out, beside the mutants judged until then; "timeout" is a single mutant that ran too long). A test that fails before any mutant runs, for
     example because it needs the real repo layout, is left out (`left_out`) and the file runs again."""
     selection = "".join(f"\n    {t}" for t in tests)
     CFG.write_text(
@@ -98,14 +98,15 @@ def mutate(path: str, tests: list[str], left_out: tuple[str, ...] = ()) -> dict[
         "ARP_TRANSITION_BARRIER_DATA_DIR": str(Path("arp/transition_barrier/data").resolve()),
         "ARP_TRANSITION_ALIGNMENT_DATA_DIR": str(Path("arp/transition_alignment/data").resolve()),
     }
-    groups: dict[str, list[str]] = {}
+    groups: dict[str, list[str]] = {"left_out": list(left_out)} if left_out else {}
     run = None
     try:
         run = subprocess.run(["mutmut", "run"], capture_output=True, text=True, timeout=FILE_TIMEOUT_MINUTES * 60, env=env)
     except subprocess.TimeoutExpired:  # a module many slow tests run
-        groups["timeout"] = []
+        groups["out_of_time"] = []
         # run() kills mutmut only. Its forks would go on and write into the database the next file's tests use.
-        subprocess.run(["pkill", "-9", "-f", "mutmut run"])
+        # A fork that judges a mutant is called "mutmut: <mutant>", the pool's workers keep the name "mutmut run".
+        subprocess.run(["pkill", "-9", "-f", "^mutmut: |mutmut run"])
     out = subprocess.run(["mutmut", "results", "--all", "true"], capture_output=True, text=True).stdout
     if run and run.returncode != 0 and any(words in run.stdout for words in _NOTHING_COVERED):
         groups["uncovered"] = []
@@ -143,9 +144,13 @@ def score_of(groups: dict[str, list[str]]) -> str:
     if not killed + survived:
         return "–"
     score = f"{100 * killed / (killed + survived):.0f}%"
-    if "timeout" in groups:
+    if "out_of_time" in groups:
         score += f" of those judged in {FILE_TIMEOUT_MINUTES} min, {len(groups.get('not checked', []))} left"
     return score
+
+
+def left_out_of(groups: dict[str, list[str]]) -> str:
+    return f"; without {', '.join(groups['left_out'])}, which fails without a mutant" if groups.get("left_out") else ""
 
 
 def main() -> int:
@@ -188,7 +193,7 @@ def main() -> int:
                 lines.append(f"| `{f}` | {len(tests)} | – | – | no mutant is covered by these tests |")
                 continue
             killed, survived = len(g.get("killed", [])), len(g.get("survived", []))
-            if "timeout" in g and not killed + survived:
+            if "out_of_time" in g and not killed + survived:
                 lines.append(f"| `{f}` | {len(tests)} | – | – | **timed out** after {FILE_TIMEOUT_MINUTES} min, before the first mutant was judged |")
                 continue
             if "error" in g:
@@ -197,7 +202,7 @@ def main() -> int:
                 continue
             total_killed += killed
             total_survived += survived
-            lines.append(f"| `{f}` | {len(tests)} | {killed} | {survived} | {score_of(g)} |")
+            lines.append(f"| `{f}` | {len(tests)} | {killed} | {survived} | {score_of(g)}{left_out_of(g)} |")
             for name in g.get("survived", [])[:SHOW_SURVIVORS]:
                 diff = subprocess.run(["mutmut", "show", name], capture_output=True, text=True).stdout.strip()
                 details += [f"<details><summary>{name}</summary>", "", "```diff", diff, "```", "</details>", ""]

@@ -125,7 +125,7 @@ def test_a_mutmut_timeout_is_reported_not_raised(monkeypatch, tmp_path):
         return _Run(0)
 
     monkeypatch.setattr(mutation_check.subprocess, "run", run)
-    assert mutation_check.mutate("arp/x.py", ["tests/test_x.py"]) == {"timeout": []}
+    assert mutation_check.mutate("arp/x.py", ["tests/test_x.py"]) == {"out_of_time": []}
 
 
 def test_a_timed_out_file_keeps_the_mutants_judged_until_then(monkeypatch, tmp_path, capsys):
@@ -141,7 +141,13 @@ def test_a_timed_out_file_keeps_the_mutants_judged_until_then(monkeypatch, tmp_p
     monkeypatch.setattr(mutation_check.subprocess, "run", run)
     assert _main(monkeypatch, ["arp/x.py"], mutation_check.mutate) == 0
     assert "| `arp/x.py` | 1 | 3 | 1 | 75% of those judged in 10 min, 1 left |" in capsys.readouterr().out
-    assert ran[1] == ["pkill", "-9", "-f", "mutmut run"]  # its forks would write into the next file's database
+    assert ran[1] == ["pkill", "-9", "-f", "^mutmut: |mutmut run"]  # its forks would write into the next file's database
+
+
+def test_a_mutant_that_ran_too_long_does_not_make_the_file_out_of_time_and_left_out_tests_are_named(monkeypatch, capsys):
+    groups = {"killed": ["a"], "timeout": ["b"], "left_out": ["tests/test_x.py::test_docs"]}
+    assert _main(monkeypatch, ["arp/x.py"], lambda path, tests: groups) == 0
+    assert "| 1 | 0 | 100%; without tests/test_x.py::test_docs, which fails without a mutant |" in capsys.readouterr().out
 
 
 def test_a_test_that_fails_without_a_mutant_is_left_out_and_the_file_runs_again(monkeypatch, tmp_path):
@@ -155,7 +161,8 @@ def test_a_test_that_fails_without_a_mutant_is_left_out_and_the_file_runs_again(
         return _Run(0, "    x_f__mutmut_1: killed\n")
 
     monkeypatch.setattr(mutation_check.subprocess, "run", run)
-    assert mutation_check.mutate("arp/x.py", ["tests/test_x.py"]) == {"killed": ["x_f__mutmut_1"]}
+    assert mutation_check.mutate("arp/x.py", ["tests/test_x.py"]) == {
+        "left_out": ["tests/test_x.py::test_docs"], "killed": ["x_f__mutmut_1"]}
     assert "--deselect=tests/test_x.py::test_docs" in configs[1] and "--deselect" not in configs[0]
 
 
@@ -164,7 +171,7 @@ def test_a_timed_out_file_is_listed_and_the_next_file_still_runs(monkeypatch, ca
 
     def mutate(path, tests):
         ran.append(path)
-        return {"timeout": []} if path == "arp/api/main.py" else {"killed": ["m1"]}
+        return {"out_of_time": []} if path == "arp/api/main.py" else {"killed": ["m1"]}
 
     assert _main(monkeypatch, ["arp/api/main.py", "arp/y.py"], mutate) == 0
     out = capsys.readouterr().out
