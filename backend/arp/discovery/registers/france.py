@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 REGISTER = "fr"
 LIST_URL = "https://www.info-financiere.gouv.fr/api/explore/v2.1/catalog/datasets/flux-amf-new-prod/records"
+CHECK_URL = LIST_URL + "?limit=1"
 REGISTRATION_DOCUMENT = "Registration document"
 ANNUAL_FINANCIAL_REPORT = "Annual financial and audit reports"
 _PACKAGE_SUFFIXES = (".zip", ".xbri", ".xhtml")
@@ -153,3 +154,10 @@ async def fetch(session: RegisterSession, company: CompanyRef, isin: str, doc_ty
         filing, why = first_failure
         return RegisterResult(notes=[notes.listed(REGISTER, DocType.ANNUAL_REPORT_10K.value, filing.title, filing.day.isoformat(), why, filing.url)])
     return RegisterResult(notes=[notes.none(REGISTER, DocType.ANNUAL_REPORT_10K.value)])
+
+
+async def check(session: RegisterSession, today: date) -> list[tuple[bool, str]]:
+    """The line of `arp discover registers`: one small request to the list."""
+    status, _ = await session.get(REGISTER, CHECK_URL)
+    label = notes.REGISTER_LABELS[REGISTER]
+    return [(True, f"{label}: ok") if status == 200 else (False, notes.unavailable(REGISTER, status).message)]

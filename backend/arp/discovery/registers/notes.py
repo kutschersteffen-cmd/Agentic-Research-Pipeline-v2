@@ -41,3 +41,8 @@ def none(register: str, doc_type: str) -> RegisterNote:
 def unavailable(register: str, status: int | str) -> RegisterNote:
     return RegisterNote(register=register, state="unavailable",
                         message=f"{REGISTER_LABELS[register]} did not answer ({_status_text(status)}).")
+
+
+def not_mapped(register: str, isin: str) -> RegisterNote:
+    return RegisterNote(register=register, state="not_mapped",
+                        message=f"{REGISTER_LABELS[register]}: no company found for ISIN {isin}.")
