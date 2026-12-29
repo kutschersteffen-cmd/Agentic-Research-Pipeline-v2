@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import warnings
 from contextlib import nullcontext
 from datetime import datetime
 from pathlib import Path
@@ -70,6 +71,7 @@ from arp.review.context import build_context
 from arp.review.items import list_open_items
 from arp.schemas.common import CompanyRef, DocType, now_iso
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
+from arp.schemas.discovery import RegisterNote
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.xbrl_store import XbrlStore
@@ -88,12 +90,21 @@ class DiscoveryStatus(BaseModel):
     status: str
 
 
+with warnings.catch_warnings():
+    warnings.filterwarnings("ignore", message='Field name "register"')  # as in RegisterNote
+
+    class FlowRegisterNote(RegisterNote):
+        register: Literal["fr", "br", "jp", "kr"] = Field(..., description="fr, br, jp or kr.")
+        company_id: str
+
+
 class ArgusFlowView(ArgusFlow):
     rows: list[FlowRow] = []
     files: list[FlowFile] = []
     discovery: DiscoveryStatus | None = None
     identity: DiscoveryStatus | None = None  # the flow's identity run, so step 1 can say how it ended
     repeat_rows: list[RepeatRow] = []
+    register_notes: list[FlowRegisterNote] = []  # per company, the notes of the last search that included it
 
 
 class FlowList(BaseModel):
@@ -250,11 +261,27 @@ class Viewer:
 
         files = self.files(flow, count_pages)
         view = ArgusFlowView(**flow.model_dump(), rows=rows, files=files, discovery=status_of(flow.discovery_run_id),
-                             identity=status_of(flow.identity_run_id), repeat_rows=self.repeats(flow, files))
+                             identity=status_of(flow.identity_run_id), repeat_rows=self.repeats(flow, files),
+                             register_notes=self.register_notes(flow))
         run = self.run_store.load_manifest(flow.run_id) if flow.run_id else None
         if run and str(getattr(run.status, "value", run.status)) not in ("pending", "running"):
             view.step = 5  # the run is over: its results are the flow's furthest step
         return view
+
+    def register_notes(self, flow: ArgusFlow) -> list[FlowRegisterNote]:
+        """For each company, the filing register notes of the newest search whose result row includes it."""
+        wanted = {c.company_id for c in flow.companies}
+        runs = [r for r in (flow.discovery_run_id, *reversed(flow.earlier_discovery_runs)) if r]
+        found: dict[str, list[FlowRegisterNote]] = {}
+        # shortcut: reads every result row of the flow's searches on each read of the flow, newest first and until each company
+        # has a row; keep the notes on the flow when searches pile up
+        for run_id in runs:
+            for row in self.run_store.read_results(run_id):
+                if row.get("company_id") in wanted and row["company_id"] not in found:
+                    found[row["company_id"]] = [FlowRegisterNote(company_id=row["company_id"], **n) for n in row.get("register_notes", [])]
+            if len(found) == len(wanted):
+                break
+        return [n for c in flow.companies for n in found.get(c.company_id, [])]
 
     @property
     def checks_dir(self) -> Path:
@@ -566,7 +593,13 @@ async def find_documents(
                                   expected_year=expected_year(flow))
     JobManager(run_store).set_started_by(run_id, principal.user_id, principal.name)
     enqueue_new_run(run_store, run_id, settings)
-    return view(store.update(flow_id, lambda f: setattr(f, "discovery_run_id", run_id)))
+
+    def start(f: ArgusFlow) -> None:
+        if f.discovery_run_id:
+            f.earlier_discovery_runs.append(f.discovery_run_id)
+        f.discovery_run_id = run_id
+
+    return view(store.update(flow_id, start))
 
 
 @router.post("/flows/{flow_id}/assist", dependencies=[Depends(require_role("analyst"))])

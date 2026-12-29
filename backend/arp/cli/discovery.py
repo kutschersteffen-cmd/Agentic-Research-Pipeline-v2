@@ -10,6 +10,7 @@ from arp.config import get_settings
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
 from arp.discovery.pipeline import create_discovery_run
+from arp.discovery.registers.check import check_registers
 from arp.discovery.scheduler import DiscoveryScheduler
 from arp.job_runtime.jobs import enqueue_new_run
 from arp.schemas.common import DocType
@@ -47,6 +48,17 @@ def discover_run(
         for r in unreachable:
             typer.echo(f"  {r['company_id']}: {r.get('crawl_error')}", err=True)
 
+
+
+@discover_app.command("registers")
+def discover_registers() -> None:
+    """Asks each national filing register in use (ARP_FILING_REGISTERS) one small request and prints one line each.
+    Exit code 1 when a register does not answer."""
+    lines = asyncio.run(check_registers(get_settings()))
+    for _, line in lines:
+        typer.echo(line)
+    if not all(ok for ok, _ in lines):
+        raise typer.Exit(1)
 
 
 @discover_app.command("schedule")

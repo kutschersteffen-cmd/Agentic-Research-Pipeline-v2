@@ -17764,6 +17764,11 @@ export interface components {
              */
             doc_types: components["schemas"]["DocType"][];
             /**
+             * Earlier Discovery Runs
+             * @default []
+             */
+            earlier_discovery_runs: string[];
+            /**
              * Field Rules
              * @default {}
              */
@@ -17803,6 +17808,11 @@ export interface components {
             project_review?: {
                 [key: string]: unknown;
             } | null;
+            /**
+             * Register Notes
+             * @default []
+             */
+            register_notes: components["schemas"]["FlowRegisterNote"][];
             /**
              * Repeat
              * @default {}
@@ -17996,6 +18006,34 @@ export interface components {
             source?: ("upload" | "import" | "filings" | "filings_web") | null;
             /** Step */
             step?: number | null;
+        };
+        /** FlowRegisterNote */
+        FlowRegisterNote: {
+            /** Company Id */
+            company_id: string;
+            /**
+             * Doc Type
+             * @description The report type; None when the note is about the register as a whole.
+             */
+            doc_type?: string | null;
+            /**
+             * Link
+             * @description Where the register lists the report, when it could not be loaded.
+             */
+            link?: string | null;
+            /** Message */
+            message: string;
+            /**
+             * Register
+             * @description fr, br, jp or kr.
+             * @enum {string}
+             */
+            register: "fr" | "br" | "jp" | "kr";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "loaded" | "listed" | "none" | "not_mapped" | "needs_key" | "key_refused" | "limit" | "unavailable";
         };
         /** FlowRules */
         FlowRules: {
@@ -24890,6 +24928,11 @@ export interface components {
              * @default []
              */
             doc_types: components["schemas"]["DocType"][];
+            /**
+             * Earlier Discovery Runs
+             * @default []
+             */
+            earlier_discovery_runs: string[];
             /**
              * Field Rules
              * @default {}
