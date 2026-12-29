@@ -2,6 +2,7 @@
 """Slice 2 of spec national-filing-registers: the Brazilian register (AC-30..38, AC-40, AC-42)."""
 
 import io
+import shutil
 import zipfile
 from datetime import date, timedelta
 from pathlib import Path
@@ -9,6 +10,7 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from arp.cli import app as cli_app
+from arp.config import get_settings
 from arp.discovery.registers.brazil import CODES_URL, FILINGS_URL
 from tests.pdf_fixtures import FILLER, make_pdf
 from tests.test_filing_registers_france import Registers, client, flow, notes, reg, search  # noqa: F401
@@ -27,7 +29,7 @@ def ago(days: int) -> str:
 
 
 def ipe(cnpj: str, period_ago: int, category: str, kind: str, name: str, filed_ago: int = 30, version: int = 1, subject: str = "") -> str:
-    return f"{cnpj};Petrobras;9512;{ago(period_ago)};{category};{kind};;{subject};{ago(filed_ago)};AP - Apresentação;1;{version};{LINK.format(name)}"
+    return f"{cnpj};Petrobras;9512;{ago(period_ago)};{category};{kind};;{subject};{ago(filed_ago)};AP - Apresentação;{name[:-4]};{version};{LINK.format(name)}"
 
 
 def archive(member: str, lines: list[str]) -> bytes:
@@ -178,3 +180,19 @@ def test_the_check_command(reg, tmp_path, monkeypatch):  # AC-40
     good = CliRunner().invoke(cli_app, ["discover", "registers"])
     assert (good.exit_code, good.output.splitlines()) == (0, ["Brazilian register (CVM): ok", "Brazilian register (CVM), reports: ok"])
     get_settings.cache_clear()
+
+
+def test_a_page_does_not_delete_the_good_report_of_the_same_subject(client, reg, pg, tmp_path):  # AC-38
+    lists(reg, [ipe(CNPJ, 90, "Dados", STATEMENTS, "first.pdf", subject="DFP")])
+    empty_year(reg, YEAR - 1)
+    pdf(reg, tmp_path, "first.pdf")
+    reg.save()
+    fid = company(client)
+    [first] = search(client, pg, fid)["files"]
+    lists(reg, [ipe(CNPJ, 90, "Dados", STATEMENTS, "first.pdf", subject="DFP"), ipe(CNPJ, 30, "Dados", STATEMENTS, "page.pdf", subject="DFP")])
+    reg.answers[LINK.format("page.pdf")] = {"status": 200, "headers": {"content-type": "application/pdf"}, "body": "<html>erro</html>"}
+    reg.save()
+    session_cache = Path(get_settings().cache_dir) / "registers"
+    shutil.rmtree(session_cache, ignore_errors=True)  # the kept lists are from the first run
+    view = search(client, pg, fid)
+    assert [f["filename"] for f in view["files"]] == [first["filename"]]

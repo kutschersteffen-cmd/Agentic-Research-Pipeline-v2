@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
@@ -15,6 +14,7 @@ import arp.discovery.registers.notes as notes
 from arp.db.doc_identity import reporting_year
 from arp.discovery.crawler import CandidateDocumentLink
 from arp.discovery.registers.client import RegisterSession
+from arp.discovery.registers.names import file_title
 from arp.discovery.registers.result import RegisterResult
 from arp.ingestion.esef import parse_file
 from arp.schemas.common import CompanyRef, DocType
@@ -33,7 +33,6 @@ _NOT_A_REPORT_PDF = (*_NOT_AN_ANNUAL_REPORT, "mise à disposition", "availabilit
 _CURRENT_DAYS = 548  # the limit ESEF uses for a current annual report
 _LATE_DAYS = 180  # an annual financial report this much after the registration document is the newer annual report
 _MAX_TRIES = 3
-_UNSAFE = re.compile(r"[^a-zA-Z0-9._-]+")  # what the downloader turns into "-" in a file name
 
 
 @dataclass(frozen=True)
@@ -46,13 +45,6 @@ class Filing:
     @property
     def suffix(self) -> str:
         return Path(urlparse(self.url).path).suffix.lower()
-
-
-def file_title(filing: Filing) -> str:
-    """The file's name: the title and the register's file number, which keeps files of one title apart (a broken one is deleted,
-    a good one must stay). The number has no year, so the title's year stays the file's year; both fit the 80 characters kept."""
-    number = _UNSAFE.sub("-", Path(urlparse(filing.url).path).stem)[-30:]
-    return f"{_UNSAFE.sub('-', filing.title).strip('-')[:79 - len(number)]}-{number}"
 
 
 def list_url(isin: str) -> str:
@@ -108,7 +100,7 @@ def package_period_end(path: Path) -> str | None:
 async def _load(session: RegisterSession, company: CompanyRef, filing: Filing, known: dict[str, DiscoveredDocument]
                 ) -> tuple[DiscoveredDocument | None, int | str]:
     """The filing as a stored document, or why not: the status the register gave, 0 for no connection, or a text."""
-    candidate = CandidateDocumentLink(url=filing.url, doc_type=DocType.ANNUAL_REPORT_10K, link_text=file_title(filing))
+    candidate = CandidateDocumentLink(url=filing.url, doc_type=DocType.ANNUAL_REPORT_10K, link_text=file_title(filing.title, Path(urlparse(filing.url).path).stem))
     stored = await session.download(company, candidate, REGISTER, known)
     if not stored:
         status = session.last_status(filing.url)

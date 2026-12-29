@@ -54,8 +54,10 @@ async def _discover_for_company(
     filings = await _edgar_filings(company, edgar, doc_types) if edgar and company.cik else []
     esef_docs, esef_current = await _esef_documents(company, esef, doc_types, today) if esef else ([], False)
     register = RegisterResult()
-    if registers and not esef_current:  # a current ESEF filing is the annual report already
-        register = await search_registers(registers, company, doc_types, today, change_detector.known_documents(company.company_id))
+    if registers:  # a current ESEF filing is the annual report already: the register is asked for the sustainability report only
+        wanted = [DocType.SUSTAINABILITY_REPORT] if esef_current else doc_types
+        if not esef_current or not doc_types or DocType.SUSTAINABILITY_REPORT in doc_types:
+            register = await search_registers(registers, company, wanted, today, change_detector.known_documents(company.company_id))
     have_annual = esef_current or register.annual_loaded
     expected_year = expected_year or today.year - 1
     types = [t for t in (DocType.ANNUAL_REPORT_10K, DocType.SUSTAINABILITY_REPORT) if not doc_types or t in doc_types]

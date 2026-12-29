@@ -16,6 +16,7 @@ from pathlib import Path
 import arp.discovery.registers.notes as notes
 from arp.discovery.crawler import CandidateDocumentLink
 from arp.discovery.registers.client import RegisterSession
+from arp.discovery.registers.names import file_title
 from arp.discovery.registers.result import RegisterResult
 from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.discovery import DiscoveredDocument
@@ -45,6 +46,7 @@ class Filing:
     kind: str
     subject: str
     link: str
+    protocol: str
 
     @property
     def title(self) -> str:
@@ -83,7 +85,8 @@ def _filing(row: dict) -> Filing | None:
     if not (period and filed and row.get("Link_Download")):
         return None
     version = int(row["Versao"]) if (row.get("Versao") or "").isdigit() else 0
-    return Filing(row.get("CNPJ_Companhia", ""), period, filed, version, category, kind, row.get("Assunto", ""), row["Link_Download"])
+    return Filing(row.get("CNPJ_Companhia", ""), period, filed, version, category, kind, row.get("Assunto", ""), row["Link_Download"],
+                  row.get("Protocolo_Entrega", ""))
 
 
 def read_lists(filing_files: list[bytes], code_files: list[bytes]) -> Lists:
@@ -133,7 +136,7 @@ async def _fetch_lists(session: RegisterSession, today: date) -> Lists | int:
 async def _load(session: RegisterSession, company: CompanyRef, filing: Filing, doc_type: str,
                 known: dict[str, DiscoveredDocument]) -> tuple[DiscoveredDocument | None, int | str]:
     """The report as a stored document, or why not: the status the server gave, 0 for no connection, or a text."""
-    candidate = CandidateDocumentLink(url=filing.link, doc_type=DocType(doc_type), link_text=filing.title)
+    candidate = CandidateDocumentLink(url=filing.link, doc_type=DocType(doc_type), link_text=file_title(filing.title, filing.protocol))
     stored = await session.download(company, candidate, REGISTER, known)
     if stored and Path(stored[0].local_path).read_bytes()[:5] == b"%PDF-":
         update = {"filing_register": REGISTER, "company_match": "identifier",
