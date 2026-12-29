@@ -191,7 +191,7 @@ def indicators(
                 "issuer_id": iid,
                 "company": issuer["name"],
                 "sector": issuer["sector"],
-                "identifier": iid.removeprefix("isin_"),
+                "identifier": issuer.get("identifier") or iid,
                 "engaged": engaged_,
                 "last_topics": topics,
                 "norms_violation": _observed(norms, False) if norms is not None and isinstance(norms.value, bool) else None,

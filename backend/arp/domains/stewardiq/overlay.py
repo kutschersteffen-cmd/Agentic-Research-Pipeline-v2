@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import text
 
+from arp.db.companies import registry_ids
 from arp.db.session import transaction
 from arp.schemas.common import new_id
 from arp.stewardship.house import house_build
@@ -187,8 +188,11 @@ def create_exception(
         rows, _ = _holdings(names, funds, m["portfolio_ids"])
         if company_id is None:
             raise ValueError("company_id is required")
-        if company_id not in {r["company_id"] for r in rows}:
+        with transaction(dsn) as s:
+            held_as = str(registry_ids(s, [company_id]).get(company_id, company_id))  # an older id still names its company
+        if held_as not in {r["company_id"] for r in rows}:
             raise ValueError(f"Company {company_id} is not held by mandate {mandate_id}")
+        company_id = held_as
     exception_id = new_id("cexc")
     with transaction(dsn) as s:
         s.execute(

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
-from arp.db.company_view import resolve_ref
+from arp.db.companies import company_for
 from arp.db.postgres_models import StwCompanyModel
 
 
@@ -16,15 +16,17 @@ def _safe(key: str) -> bool:
 
 
 def _company(s, company_id: str | None, isin: str | None) -> str | None:
-    """The stewardship company key this row names: `company_id`, else the normalised ISIN, if a stw_companies
-    row or the registry knows it."""
-    if company_id and _safe(company_id) and (s.get(StwCompanyModel, company_id) or resolve_ref(s, f"UNIVERSE:{company_id}")):
-        return company_id
-    if isin:
-        isin = "".join(isin.split()).upper()
-        key = f"isin_{isin}"
-        if _safe(key) and (s.get(StwCompanyModel, key) or resolve_ref(s, f"ISIN:{isin}")):
-            return key
+    """The stewardship company this row names by `company_id`, else by its ISIN: a stored one, under the registry id of the
+    company or under the key as given (`isin_<ISIN>`), else the registry company it will be stored under."""
+    isin = "".join((isin or "").split()).upper()
+    for key, found in ((company_id, company_for(s, universe_id=company_id)), (isin and f"isin_{isin}", isin and company_for(s, isin=isin))):
+        if not key or not _safe(key):
+            continue
+        ids = [str(found), key] if found else [key]
+        if stored := next((i for i in ids if s.get(StwCompanyModel, i)), None):
+            return stored
+        if found:
+            return ids[0]
     return None
 
 

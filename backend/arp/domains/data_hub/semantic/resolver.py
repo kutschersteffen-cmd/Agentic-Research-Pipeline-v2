@@ -8,14 +8,14 @@ from collections import defaultdict
 from functools import lru_cache
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from arp.core.gics import sector_name
 from arp.db import models as m
 from arp.db.companies import normalise_identifier
 from arp.db.company_merge import not_merged_away
 from arp.db.company_view import resolve_ref
-from arp.db.postgres_models import CompanyModel, PortfolioModel, SecurityModel, StwCompanyModel
+from arp.db.postgres_models import PortfolioModel, SecurityModel, StwCompanyModel
 from arp.db.session import transaction
 from arp.platform.semantic.ports import CompanyInfo, NameHit
 
@@ -152,25 +152,14 @@ class PostgresEntityResolver:
 
 
 def legacy_keys(session, company_uuids: list[str]) -> dict[str, set[str]]:
-    """company UUID -> the legacy (universe, PostgresPortfolioStore) company ids that name it, original case kept: the
-    `UNIVERSE` aliases matched case-insensitively against `legacy_companies` (and as stored and lower-cased), plus
-    the securities' universe ids."""
+    """company UUID -> the ids that name it in stored rows and older files: its own and its `UNIVERSE` aliases, as stored
+    and lower-cased."""
     ids = [u for c in company_uuids if (u := _uuid(c)) is not None]
-    out: dict[str, set[str]] = {str(u): set() for u in ids}
+    out: dict[str, set[str]] = {str(u): {str(u)} for u in ids}
     if not ids:
         return out
-    universe = {
-        v: str(cid) for cid, v in session.execute(
-            select(m.CompanyIdentifier.company_id, m.CompanyIdentifier.value).where(
-                m.CompanyIdentifier.company_id.in_(ids), m.CompanyIdentifier.scheme == m.IdScheme.UNIVERSE,
-                m.CompanyIdentifier.valid_to.is_(None)))
-    }
-    if universe:
-        for legacy in session.scalars(select(CompanyModel.company_id).where(func.upper(CompanyModel.company_id).in_(universe))):
-            out[universe[legacy.upper()]].add(legacy)
-        for v, cid in universe.items():  # the alias is stored upper-cased; universe ids are usually lower-case
-            out[cid] |= {v, v.lower()}
-    for cid, legacy in session.execute(select(SecurityModel.company_uuid, SecurityModel.company_id).where(
-            SecurityModel.company_uuid.in_(ids), SecurityModel.company_id.is_not(None))):
-        out[str(cid)].add(legacy)
+    for cid, value in session.execute(select(m.CompanyIdentifier.company_id, m.CompanyIdentifier.value).where(
+            m.CompanyIdentifier.company_id.in_(ids), m.CompanyIdentifier.scheme == m.IdScheme.UNIVERSE,
+            m.CompanyIdentifier.valid_to.is_(None))):
+        out[str(cid)] |= {value, value.lower()}  # the alias is stored upper-cased; the ids in files are usually lower-case
     return out

@@ -129,7 +129,6 @@ def test_legacy_tables_and_keys_are_kept(pg):
         with engine(pg).begin() as c:
             c.execute(text("DROP TABLE document_registry"))
     insp = inspect(engine(pg))
-    assert "legacy_companies" in insp.get_table_names()
     assert {"issuer_key", "issuer_scheme"} <= {c["name"] for c in insp.get_columns("published_facts")}
     uniques = {u["name"]: u["column_names"] for u in insp.get_unique_constraints("published_facts")}
     assert uniques["uq_published_facts_key_version"] == ["issuer_key", "field_id", "period_end", "basis", "version"]

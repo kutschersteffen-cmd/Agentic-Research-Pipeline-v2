@@ -3,15 +3,18 @@ through identifier aliases (`company_identifiers`)."""
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
+from collections.abc import Collection
+from contextlib import suppress
 from dataclasses import dataclass, field
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import String, cast, literal, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from arp.core.gics import sector_name
+from arp.core.regions import country_name
 from arp.db.company_merge import move_rows, refuse_unless_mergeable
 from arp.db.models import Company, CompanyIdentifier, IdScheme
 from arp.schemas.common import CompanyRef
@@ -58,7 +61,8 @@ def company_for(
     isin: str | None = None, universe_id: str | None = None,
 ) -> UUID | None:
     """The company a legacy-keyed row names, or None: an INTERNAL issuer key that is a company UUID
-    (followed through a merge), else the active LEI, UNIVERSE or ISIN alias. Never creates one."""
+    (followed through a merge), else the active LEI alias, the
+    registry id or UNIVERSE alias `universe_id` is, or the ISIN alias. Never creates one."""
     if issuer_key and issuer_scheme == "INTERNAL":
         try:
             key = UUID(issuer_key)
@@ -69,10 +73,49 @@ def company_for(
             if merged or session.get(Company, key):
                 return merged or key
     lei = issuer_key if issuer_scheme == "LEI" else None
-    for scheme, value in ((IdScheme.LEI, lei), (IdScheme.UNIVERSE, universe_id), (IdScheme.ISIN, isin)):
-        if value and normalise_identifier(scheme, value) and (found := _active(session, scheme, value)):
-            return found
-    return None
+    if lei and (found := _active(session, IdScheme.LEI, lei)):
+        return found
+    if universe_id and (found := registry_ids(session, [universe_id]).get(universe_id)):
+        return found
+    return _active(session, IdScheme.ISIN, isin) if isin else None
+
+
+def registry_ids(session: Session, keys: Collection[str]) -> dict[str, UUID]:
+    """The company each of `keys` names: its registry id (followed through a merge) or an older id, kept as a `UNIVERSE`
+    alias. A key that names no company is left out."""
+    if not keys:
+        return {}
+    spellings: dict[str, list[str]] = defaultdict(list)
+    for key in keys:
+        spellings[normalise_identifier(IdScheme.UNIVERSE, key)].append(key)
+    own: dict[UUID, list[str]] = defaultdict(list)
+    for key in keys:
+        with suppress(ValueError):
+            own[UUID(key)].append(key)
+    # one query, in the order of what counts: the company's own id, then MERGED_INTO, then an alias
+    named = select(literal("").label("scheme"), cast(Company.id, String), Company.id).where(Company.id.in_(own)).union_all(
+        select(CompanyIdentifier.scheme, CompanyIdentifier.value, CompanyIdentifier.company_id).where(
+            CompanyIdentifier.scheme.in_([IdScheme.UNIVERSE, IdScheme.MERGED_INTO]), CompanyIdentifier.value.in_(spellings),
+            CompanyIdentifier.valid_to.is_(None))).order_by("scheme")
+    return {key: company_id for scheme, value, company_id in session.execute(named)
+            for key in (spellings[value] if scheme else own[company_id])}
+
+
+def add_issuer_ids(session: Session, issuers: dict[str, list[tuple[str, str]]]) -> None:
+    """Records the id a Security Master file gives an issuer as an older id of its company, so that files which name the issuer
+    find it. `issuers`: the (scheme, value) identifiers of each. An issuer of no company, or of several, is left out."""
+    ids = {issuer: [(scheme, normalise_identifier(scheme, value)) for scheme, value in given] for issuer, given in issuers.items()}
+    values = {value for given in ids.values() for _, value in given}
+    owner = {(scheme, value): company_id for scheme, value, company_id in session.execute(
+        select(CompanyIdentifier.scheme, CompanyIdentifier.value, CompanyIdentifier.company_id).where(
+            CompanyIdentifier.value.in_(values), CompanyIdentifier.valid_to.is_(None)))}
+    known = registry_ids(session, issuers)
+    new: dict[str, UUID] = {}
+    for issuer, given in ids.items():
+        owners = {owner[i] for i in given if i in owner}
+        if issuer not in known and len(owners) == 1:
+            new.setdefault(normalise_identifier(IdScheme.UNIVERSE, issuer), owners.pop())
+    session.add_all(CompanyIdentifier(company_id=company_id, scheme=str(IdScheme.UNIVERSE), value=value) for value, company_id in new.items())
 
 
 def run_company(company: Company, company_id: str, activity_codes: list[str]) -> CompanyRef:
@@ -126,6 +169,8 @@ def resolve_company(session: Session, company: CompanyRef) -> Resolution:
     attrs = {
         k: v for k, v in company.model_dump(include={"country", "sector", "isic_code", "fiscal_year_end", "regimes"}).items() if v
     }
+    if company.country:
+        attrs["country"] = country_name(company.country)
     return resolve(session, identifiers_of(company), name=company.name, allow_create=True, attrs=attrs)
 
 

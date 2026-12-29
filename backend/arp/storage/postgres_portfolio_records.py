@@ -15,8 +15,10 @@ from typing import NamedTuple
 from sqlalchemy import Text, cast, func, insert, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.orm import Session
 
 from arp.core.safe_path import safe_id
+from arp.db.companies import registry_ids
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.postgres_models import HoldingsRevisionModel, PortfolioEventModel, PortfolioObservationModel
 from arp.db.session import transaction
@@ -42,13 +44,22 @@ def _json(model) -> dict:
     return model.model_dump(mode="json")
 
 
-def _pair(obs: DataPointObservation) -> tuple[str, str]:
-    """The observation's (company_id, field_id), both checked by safe_id."""
-    return safe_id(obs.company_id, label="company_id"), safe_id(obs.field_id, label="field_id")
+def company_keys(session: Session, given: Collection[str]) -> dict[str, str]:
+    """The id each company is stored under: its registry id. An id no company has stays as given."""
+    known = registry_ids(session, set(given))
+    return {key: str(known.get(key, key)) for key in given}
 
 
-def _obs_row(company_id: str, field_id: str, payload: dict) -> dict:
-    return {"company_id": company_id, "field_id": field_id, "observed_at": str(payload.get("observed_at", "")),
+def _by_registry_id(session: Session, new: list[DataPointObservation]) -> list[DataPointObservation]:
+    for obs in new:
+        safe_id(obs.company_id, label="company_id"), safe_id(obs.field_id, label="field_id")
+    keys = company_keys(session, {obs.company_id for obs in new})
+    return [obs.model_copy(update={"company_id": keys[obs.company_id]}) for obs in new]
+
+
+def _obs_row(obs: DataPointObservation) -> dict:
+    payload = _json(obs)
+    return {"company_id": obs.company_id, "field_id": obs.field_id, "observed_at": str(payload.get("observed_at", "")),
             "source": str(payload.get("source", "")), "payload": payload}
 
 
@@ -82,7 +93,7 @@ class Observed(NamedTuple):
     observed_at: str
 
 
-History = Mapping[str, Mapping[str, list[Observed]]]  # universe key -> field -> observations in the order written
+History = Mapping[str, Mapping[str, list[Observed]]]  # company -> field -> observations in the order written
 
 
 @kept
@@ -115,6 +126,8 @@ class PortfolioRecords:
     # --- groups (versioned: latest save of an id wins) ---
 
     def save_group(self, group: PortfolioGroup) -> None:
+        if group.kind == "companies":
+            group = PortfolioGroup.model_validate({**group.model_dump(), "members": self._keys(group.members)})
         self._docs("portfolio_groups").update(
             group.group_id, lambda cur: {"versions": [*(cur or {"versions": []})["versions"], _json(group)]}
         )
@@ -129,7 +142,7 @@ class PortfolioRecords:
     # --- alert rules ---
 
     def save_rule(self, rule: AlertRule) -> None:
-        self._docs("alert_rules").put(rule.rule_id, _json(rule))
+        self._docs("alert_rules").put(rule.rule_id, _json(rule) | {"company_ids": self._keys(rule.company_ids)})
 
     def delete_rule(self, rule_id: str) -> bool:
         """Removes the rule; its alerts stay in the event log. False when no such rule is stored."""
@@ -192,17 +205,31 @@ class PortfolioRecords:
     def append_holdings_audit(self, row: dict) -> None:
         self._append("holdings_audit", row)
 
+    def _keys(self, company_ids: list[str]) -> list[str]:
+        if not company_ids:
+            return []
+        with self._session() as session:
+            keys = company_keys(session, company_ids)
+        return list(dict.fromkeys(keys[i] for i in company_ids))
+
+    def _key(self, company_id: str | None) -> str | None:
+        return self._keys([company_id])[0] if company_id is not None else None
+
+    def _append_about(self, stream: str, item: NewsItem | NewsRiskFlag) -> None:
+        item = item.model_copy(update={"company_id": self._key(item.company_id)})
+        self._append(stream, _json(item), company_id=item.company_id)
+
     def append_news(self, item: NewsItem) -> None:
-        self._append("news", _json(item), company_id=item.company_id)
+        self._append_about("news", item)
 
     def list_news(self, company_id: str | None = None) -> list[NewsItem]:
-        return [NewsItem.model_validate(p) for p in self._lines("news", company_id=company_id)]
+        return [NewsItem.model_validate(p) for p in self._lines("news", company_id=self._key(company_id))]
 
     def append_flag(self, flag: NewsRiskFlag) -> None:
-        self._append("risk_flag", _json(flag), company_id=flag.company_id)
+        self._append_about("risk_flag", flag)
 
     def list_flags(self, company_id: str | None = None) -> list[NewsRiskFlag]:
-        return [NewsRiskFlag.model_validate(p) for p in self._lines("risk_flag", company_id=company_id)]
+        return [NewsRiskFlag.model_validate(p) for p in self._lines("risk_flag", company_id=self._key(company_id))]
 
     # --- holdings revisions (write-once) ---
 
@@ -247,8 +274,8 @@ class PortfolioRecords:
 
     def append_observations(self, new: list[DataPointObservation]) -> None:
         """In the order given: of two for one company and field the later one counts."""
-        rows = [_obs_row(*_pair(obs), _json(obs)) for obs in new]
         with self._session() as session:
+            rows = [_obs_row(obs) for obs in _by_registry_id(session, new)]
             for start in range(0, len(rows), _BATCH):
                 session.execute(insert(PortfolioObservationModel), rows[start:start + _BATCH])
             session.commit()
@@ -257,35 +284,35 @@ class PortfolioRecords:
         """Appends the observations whose (company, field, source, period, value) is not stored yet, 5,000 rows per
         insert, and returns how many; a re-run adds nothing."""
         M = PortfolioObservationModel
-        for obs in new:
-            _pair(obs)
         stored = select(M.company_id, M.field_id, M.source, func.coalesce(M.payload["period"].astext, ""), M.payload["value"])
         with self._session() as session:
+            new = _by_registry_id(session, new)
             have = {tuple(row) for row in session.execute(stored.where(M.field_id.in_({o.field_id for o in new})))}
             fresh = [o for o in new if (o.company_id, o.field_id, o.source, o.period, o.value) not in have]
-            rows = [_obs_row(o.company_id, o.field_id, _json(o)) for o in fresh]
+            rows = [_obs_row(o) for o in fresh]
             for start in range(0, len(rows), _BATCH):
                 session.execute(insert(M), rows[start:start + _BATCH])
             session.commit()
         return len(fresh)
 
     def load_observations(self, company_id: str, field_id: str) -> list[DataPointObservation]:
-        stmt = select(PortfolioObservationModel.payload).where(
-            PortfolioObservationModel.company_id == company_id, PortfolioObservationModel.field_id == field_id
-        ).order_by(PortfolioObservationModel.id)
+        M = PortfolioObservationModel
         with self._session() as session:
+            key = company_keys(session, [company_id])[company_id]
+            stmt = select(M.payload).where(M.company_id == key, M.field_id == field_id).order_by(M.id)
             return [DataPointObservation.model_validate(p) for p in session.scalars(stmt)]
 
     def load_field_observations(self, company_ids: Collection[str] | None, field_id: str) -> dict[str, list[DataPointObservation]]:
-        """`load_observations` of one field for many companies in one query; a company without any is absent.
+        """`load_observations` of one field for many companies in one query; a company without any is absent,
+        the others are under their registry id.
         `company_ids` None: every company that has any."""
         M = PortfolioObservationModel
         # the payload as text, parsed once by pydantic-core, is faster than psycopg's JSON decode plus validation
         stmt = select(M.company_id, cast(M.payload, Text)).where(M.field_id == field_id).order_by(M.id)
-        if company_ids is not None:
-            stmt = stmt.where(M.company_id.in_(list(company_ids)))
         out: dict[str, list[DataPointObservation]] = {}
         with self._session() as session:
+            if company_ids is not None:
+                stmt = stmt.where(M.company_id.in_(set(company_keys(session, company_ids).values())))
             rows = session.execute(stmt).all()
         with _gc_paused():
             for company_id, payload in rows:
@@ -303,8 +330,9 @@ class PortfolioRecords:
     def latest_observation(self, company_id: str, field_id: str, as_of: str | None = None) -> DataPointObservation | None:
         """The latest observation on or before `as_of` (None or "" = no limit), a real one before a simulated one."""
         M = PortfolioObservationModel
-        stmt = select(M.payload).where(M.company_id == company_id, M.field_id == field_id)
         with self._session() as session:
+            key = company_keys(session, [company_id])[company_id]
+            stmt = select(M.payload).where(M.company_id == key, M.field_id == field_id)
             payload = session.scalar(_latest_first(stmt, as_of).limit(1))
         return None if payload is None else DataPointObservation.model_validate(payload)
 

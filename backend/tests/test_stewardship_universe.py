@@ -16,6 +16,7 @@ from arp.schemas.portfolio_monitoring import Alert, AlertCategory
 from arp.stewardship import house, monitoring, sample
 from arp.stewardship.universe import HouseUniverseSetting, from_portfolio, held_isins, latest_observations
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+from tests.postgres_helpers import registry_id
 
 
 @pytest.fixture
@@ -25,10 +26,10 @@ def universe(pg):
     return from_portfolio(store)
 
 
-def test_held_companies_in_the_sample_shape(universe):
+def test_held_companies_in_the_sample_shape(universe, pg):
     assert universe["source"] == "portfolio"
     ids = {i["issuer_id"] for i in universe["issuers"]}
-    assert "isin_DE0005190003" in ids and not any(i.startswith("SYN") for i in ids)
+    assert registry_id(pg, "isin_DE0005190003") in ids and not any(i.startswith("SYN") for i in ids)
     weights = [i["holding"]["index_weight_pct"] for i in universe["issuers"]]
     assert sum(weights) == pytest.approx(100, abs=0.1)
     assert all("score.clti" in i["fields"] for i in universe["issuers"])  # placeholder, labelled in the note
@@ -61,11 +62,12 @@ def test_cash_funds_and_futures_are_no_companies(pg):
     assert [(i["name"], i["holding"]["index_weight_pct"]) for i in issuers] == [("SAP", 100.0)]
 
 
-def test_a_portfolio_alert_reaches_stewardship_on_held_companies(universe, tmp_path):
-    alert = Alert(category=AlertCategory.NEWS_CONTROVERSY, scope_id="isin_DE0005190003", company_id="isin_DE0005190003")
+def test_a_portfolio_alert_reaches_stewardship_on_held_companies(universe, tmp_path, pg):
+    bmw = registry_id(pg, "isin_DE0005190003")
+    alert = Alert(category=AlertCategory.NEWS_CONTROVERSY, scope_id=bmw, company_id=bmw)
     loaded = sample.load_sample(tmp_path / "fw", votes=[], alerts=[alert], base=json.loads(json.dumps(universe)))
     raised = [t for t in monitoring.evaluate(monitoring.load_graph(), loaded, []) if t["rule"] == "portfolio_news_controversy"]
-    assert [t["issuer_id"] for t in raised] == ["isin_DE0005190003"]
+    assert [t["issuer_id"] for t in raised] == [bmw]
 
 
 def test_the_setting_needs_a_known_source_and_a_name(pg):

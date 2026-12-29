@@ -45,10 +45,10 @@ def test_every_write_changes_the_version(statement):
 
 
 def test_a_company_update_changes_the_version():
-    # AC-10: legacy_companies
+    # AC-10: companies
     settings = get_settings()
     before = universe.input_version(settings)
-    _sql("UPDATE legacy_companies SET name = name || 'x' WHERE company_id = 'C1'")
+    _sql("UPDATE companies SET name = name || 'x' WHERE id = (SELECT company_id FROM company_identifiers WHERE value = 'C1')")
     assert universe.input_version(settings) != before
 
 

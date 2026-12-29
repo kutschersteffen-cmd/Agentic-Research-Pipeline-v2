@@ -232,7 +232,6 @@ def create_company(session: Session, new: NewCompany, by: Principal) -> DataChan
         session.add(company)
         session.flush()
         session.add_all(CompanyIdentifier(company_id=company.id, scheme=scheme, value=value) for scheme, value in identifiers)
-        matching.text_key(session, company.id)
         for scheme, value in identifiers:
             follow_isin(session, scheme, value, company)
     return change
@@ -240,7 +239,6 @@ def create_company(session: Session, new: NewCompany, by: Principal) -> DataChan
 
 def add_identifier(session: Session, company_id: UUID, new: NewIdentifier, by: Principal) -> DataChange:
     company, value = _company(session, company_id), _checked(session, new.scheme, new.value)
-    matching.text_key(session, company.id)  # before the change, see to_match.match
     with recording(session, IDENTIFIER, f"Added {new.scheme} {value} to {company.name}", by, _of(company)) as change:
         session.add(CompanyIdentifier(company_id=company.id, scheme=new.scheme, value=value))
         follow_isin(session, new.scheme, value, company)
@@ -257,7 +255,6 @@ def correct_identifier(session: Session, company_id: UUID, identifier_id: int, c
     value, on = _checked(session, row.scheme, correction.value), correction.on or date.today()
     if on > date.today():
         raise NotValid("The day cannot be in the future.")
-    matching.text_key(session, company.id)  # before the change, see to_match.match
     with recording(session, IDENTIFIER, f"Changed {row.scheme} {row.value} of {company.name} to {value}", by, _of(company)) as change:
         if correction.kind == "typo":
             wrong, row.value = row.value, value

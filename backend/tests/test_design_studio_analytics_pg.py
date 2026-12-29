@@ -179,7 +179,7 @@ def test_a_saved_universe_carries_the_identifiers_the_register_holds_and_guesses
     assert (by_name["Nel ASA"].isin, by_name["Nel ASA"].lei, by_name["Nel ASA"].cik) == (None, None, None)
 
 
-def test_a_company_that_the_registry_does_not_know_is_sent_by_its_universe_id(api, world, monkeypatch):
+def test_a_company_is_also_sent_by_an_older_id_of_its(api, world, monkeypatch):
     _house(monkeypatch, "comp_a", "comp_b")
     monkeypatch.setattr("arp.api.routers.design_studio_send.save_universe", lambda s, refs, name: {"path": f"/u/{name}", "company_count": len(refs)})
     ids = [world["a"], "comp_b", "comp_nope"]

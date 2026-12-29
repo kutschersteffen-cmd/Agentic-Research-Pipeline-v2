@@ -194,8 +194,10 @@ def from_portfolio(
         holdings_out.extend(latest)
     now = _value_by_company(latest, held)
     before = _value_by_security_company(store.market_value_by_security(dates[-2]), held) if len(dates) > 1 else {}
+    isins = held_isins(store, latest, securities, resolutions)
     if held_isins_out is not None:
-        held_isins_out.update(held_isins(store, latest, securities, resolutions))
+        held_isins_out.update(isins)
+    first_isin = {company_id: isin for isin, company_id in reversed(isins.items())}
     total = sum(now.values())
     observed: dict[str, dict] = defaultdict(dict)
     simulated: set[str] = set()
@@ -213,9 +215,10 @@ def from_portfolio(
             {
                 "issuer_id": company_id,
                 "name": company.name if company else company_id,
+                "identifier": first_isin.get(company_id),
                 "region": (company.country if company else None) or "unknown",
                 "sector": (company.sector if company else None) or "unknown",
-                "fields": {"score.clti": placeholder_clti(company_id), **observed[company_id]},
+                "fields": {"score.clti": placeholder_clti(f"isin_{isin}" if (isin := first_isin.get(company_id)) else company_id), **observed[company_id]},
                 "holding": {
                     # No benchmark here: the weight is the company's share of all house holdings.
                     "index_weight_pct": round(value / total * 100, 3) if total else None,
@@ -241,7 +244,7 @@ def from_portfolio(
 # works out the inputs' version first (the shared check below); nothing is stored, nothing is read from another
 # process. Owner decision 16 Nov 2026: build once, rebuild when a holdings, data or settings input changes.
 
-_VERSION_TABLES = ("holdings", "securities", "legacy_companies", "security_resolutions", "portfolios", "portfolio_observations")
+_VERSION_TABLES = ("holdings", "securities", "companies", "company_identifiers", "security_resolutions", "portfolios", "portfolio_observations")
 _SECTORS_SQL = "SELECT coalesce(sum(hashtextextended(r::text, 0)), 0) FROM app_documents r WHERE namespace = 'issuer_sectors'"
 
 

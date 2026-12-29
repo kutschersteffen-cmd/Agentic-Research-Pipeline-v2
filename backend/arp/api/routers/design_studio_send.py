@@ -1,7 +1,6 @@
 """Design Studio, send the companies of a filtered Portfolio analytics table on (spec design-studio-redesign, slice 6):
-save them as a universe, or propose them to a StewardIQ programme. The companies arrive as registry UUIDs, or as
-universe ids when the registry does not know them yet; the legacy stores name them by universe id, so each UUID is mapped
-through `legacy_keys` and the ones with no match are `skipped`, except those whose name the caller gives (`names`): a theme's
+save them as a universe, or propose them to a StewardIQ programme. The companies arrive as registry ids or
+older ids of theirs; each is looked up under every id of its company, and the ones with no match are `skipped`, except those whose name the caller gives (`names`): a theme's
 companies are not always in the portfolio data, and a saved universe keeps them with their own id and name. A saved company also carries the ISIN, LEI and CIK the company register
 holds, so a universe can go straight into Argus; where the register holds none the field stays empty."""
 
@@ -17,12 +16,13 @@ from arp.api.deps import get_portfolio_store, settings_dep
 from arp.api.routers.universe import save_universe
 from arp.config import Settings
 from arp.core.auth import Principal
+from arp.db.companies import registry_ids
 from arp.db.company_universe import with_registry_ids
 from arp.db.session import require_dsn, transaction
 from arp.domains.data_hub.public import legacy_keys
 from arp.domains.stewardiq import public as stewardiq
 from arp.schemas.common import CompanyRef
-from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, portfolio_directories
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, as_run_companies, portfolio_directories
 
 router = APIRouter(prefix="/api/design-studio", tags=["design-studio"])
 
@@ -59,8 +59,9 @@ class HandoffResponse(BaseModel):
 def _first_known(company_ids: list[str], known, settings: Settings) -> dict[str, str]:
     """company id -> the first (sorted) universe id that names it and is in `known`; ids with none are left out."""
     with transaction(require_dsn(settings)) as session:
-        keys = legacy_keys(session, company_ids)
-    return {cid: found[0] for cid in company_ids if (found := sorted(k for k in keys.get(cid, {cid}) if k in known))}
+        registry = {given: str(found) for given, found in registry_ids(session, company_ids).items()}
+        keys = legacy_keys(session, list(registry.values()))
+    return {cid: found[0] for cid in company_ids if (found := sorted(k for k in keys.get(registry.get(cid, cid), {cid}) if k in known))}
 
 
 @router.post("/universe", status_code=201, response_model=UniverseResponse)
@@ -74,7 +75,8 @@ def save_company_universe(
     kept = [i for i in ids if i in mapped or req.names.get(i, "").strip()]
     if not kept:
         raise HTTPException(422, "None of these companies has a universe id.")
-    chosen = [companies[mapped[i]] if i in mapped else _own(i, req.names[i].strip()) for i in kept]
+    held = dict(zip(mapped, as_run_companies(store, [companies[key] for key in mapped.values()]), strict=True))
+    chosen = [held.get(i) or _own(i, req.names[i].strip()) for i in kept]
     with transaction(require_dsn(settings)) as session:
         chosen = with_registry_ids(session, chosen)  # ISIN, LEI and CIK the register holds; what it does not hold stays empty
     saved = save_universe(settings, chosen, req.name)

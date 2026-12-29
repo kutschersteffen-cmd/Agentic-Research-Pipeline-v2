@@ -42,7 +42,7 @@ CLIMATE_FIELDS = ["climate_scope1_tco2e", "climate_scope2_tco2e", "climate_scope
                   "climate_evic_eur_m", "climate_green_revenue_pct"]
 MERCEDES = {"mercedes_eq", "mercedes_bond1"}
 # `arp showcase load` alone on a fresh Postgres schema, as on main (captured at 7085a7e)
-LOAD_ALONE_COMPANIES = 2585
+LOAD_ALONE_COMPANIES = 2538  # 47 fewer than then: cash, derivative and fund lines are no companies any more
 LOAD_ALONE_OBSERVATIONS_PER_FIELD = 6  # one simulated value a month, 2026-06 to 2026-11
 DEUTSCHE_BANK = ("isin_DE0005140008", "DEUTSCHE BANK AG", "Germany", "Financials")
 
@@ -54,21 +54,25 @@ def seeded(pg):
     return store, summary
 
 
-def _rows(store):
-    return {c.company_id: (c.name, c.country, c.sector) for c in store.list_companies()}
+def _id(store, key):
+    return store.get_company(key).company_id
+
+
+def _ids(store):
+    return {_id(store, key) for key in T_KEYS}
 
 
 def _assert_t_once(store):
     companies = store.list_companies()
     for key, name, country, sector in T.values():
-        [row] = [c for c in companies if c.company_id == key]
+        [row] = [c for c in companies if c.company_id == _id(store, key)]
         assert (row.name, row.country, row.sector) == (name, country, sector)
-    assert not {c.company_id for c in companies} & OLD_SLUGS
+    assert store.list_companies(OLD_SLUGS) == []
 
 
 def test_companies_are_the_t_keys(seeded):  # AC-5
     store, summary = seeded
-    assert {c.company_id for c in store.list_companies()} == T_KEYS and len(store.list_companies()) == 15
+    assert {c.company_id for c in store.list_companies()} == _ids(store) and len(store.list_companies()) == 15
     assert summary.company_count == 15 and summary.security_count == 24
     assert summary.climate_mismatch_companies == ["isin_FR0000120271", "isin_GB00BP6MXD84"]
     _assert_t_once(store)
@@ -81,7 +85,7 @@ def test_securities_keep_their_ids_and_point_at_the_t_keys(seeded):  # AC-6, AC-
     assert set(securities) == expected and len(securities) == 24
     for sid, security in securities.items():
         slug = sid.rsplit("_", 1)[0]
-        assert security.company_id == (None if sid == "unmapped_note_1" else T[slug][0])
+        assert security.company_id == (None if sid == "unmapped_note_1" else _id(store, T[slug][0]))
     assert securities["totalenergies_eq"].name == "TOTALENERGIES (Ordinary Shares)"
     assert securities["totalenergies_bond1"].name == "TOTALENERGIES 3.25% 2030"
     assert (securities["mercedes_eq"].isin, securities["mercedes_bond1"].isin) == ("DE0MOCK00020", "DE0MOCK0005B")
@@ -108,7 +112,7 @@ def test_holdings_are_as_on_main_apart_from_the_mercedes_swap(seeded):  # AC-10,
 
 def test_news_moves_to_the_t_keys_with_the_same_headlines(seeded):  # AC-13, AC-14
     store, _ = seeded
-    assert {n.company_id for n in store.list_news()} <= T_KEYS
+    assert {n.company_id for n in store.list_news()} <= _ids(store)
     for slug, (key, *_) in T.items():
         assert sorted(n.headline for n in store.list_news(key)) == ON_MAIN["headlines"].get(slug, [])
 
@@ -147,7 +151,8 @@ def test_load_then_seed_keeps_one_row_per_company(pg_store):  # AC-20, AC-21, AC
     store, run_load = pg_store
     run_load()
     assert len(store.list_companies()) == LOAD_ALONE_COMPANIES
-    assert _rows(store)[DEUTSCHE_BANK[0]] == DEUTSCHE_BANK[1:]
+    bank = store.get_company(DEUTSCHE_BANK[0])
+    assert (bank.name, bank.country, bank.sector) == DEUTSCHE_BANK[1:]
     for field in CLIMATE_FIELDS:
         assert len(store.load_observations(DEUTSCHE_BANK[0], field)) == LOAD_ALONE_OBSERVATIONS_PER_FIELD
     asyncio.run(generate_demo_dataset(store))

@@ -21,7 +21,7 @@ from arp.stewardship.notes import NoteLog
 from arp.stewardship.programmes import ProgrammeLog, UnknownProgramme
 from arp.stewardship.trigger_store import TriggerStore
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.issuer_sectors import IssuerSectorStore, apply_master
+from arp.storage.issuer_sectors import IssuerSectorStore, apply_master_all
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.storage.topic_store import TopicStateStore
 
@@ -53,7 +53,7 @@ def test_issuer_sector_store_pg_round_trip(pg):
     assert store.get("c1") == {}
     store.replace({"c1": {"nace_code": "35.11", "nace_rev": "2"}})
     assert store.get("c1") == {"nace_code": "35.11", "nace_rev": "2"}
-    updated = apply_master(CompanyRef(company_id="c1", name="Acme"), store)
+    [updated] = apply_master_all([CompanyRef(company_id="c1", name="Acme")], store)
     assert updated.nace_code == "35.11"
 
 

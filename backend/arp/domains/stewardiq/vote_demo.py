@@ -23,7 +23,7 @@ from datetime import UTC, date, datetime, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from arp.config import get_settings
 from arp.core.errors import ClientInputError
@@ -31,6 +31,7 @@ from arp.db import companies
 from arp.db.models import IdScheme
 from arp.db.postgres_models import StwCompanyModel, VoteDocumentModel, VoteGovernanceFactModel, VoteMeetingModel
 from arp.db.session import transaction
+from arp.db.stewardship_keys import _company
 from arp.domains.stewardiq import vote_builder, vote_figures, vote_store
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
 from arp.platform.storage.document_blob_store import blob_store_for, upload_or_fail
@@ -63,8 +64,9 @@ def html_text(raw: str) -> str:
 
 
 def _stw_company(s, isin: str) -> str | None:
-    """The stewardship company of an ISIN; `isin_<ISIN>` is how intake and seed-demo key companies."""
-    return s.scalar(select(StwCompanyModel.company_id).where(func.lower(StwCompanyModel.company_id) == f"isin_{isin}".lower()))
+    """The stewardship company of an ISIN, if one is stored."""
+    found = _company(s, None, isin)
+    return found if found and s.get(StwCompanyModel, found) else None
 
 
 def _meeting(s, isin: str, meeting_date: str) -> str:

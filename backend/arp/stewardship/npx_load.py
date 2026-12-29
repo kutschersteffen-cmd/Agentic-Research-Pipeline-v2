@@ -131,7 +131,7 @@ class _Companies:
 
     def __init__(self, s) -> None:
         self.s = s
-        self.stw = {c.lower(): c for c in s.scalars(select(StwCompanyModel.company_id))}
+        self.stw = set(s.scalars(select(StwCompanyModel.company_id)))
         self.cache: dict[tuple[str | None, str | None], str | None] = {}
 
     def __call__(self, isin: str | None, cusip: str | None) -> str | None:
@@ -140,21 +140,11 @@ class _Companies:
         return self.cache[isin, cusip]
 
     def _match(self, isin: str | None, cusip: str | None) -> str | None:
-        for ref, own in ((isin and f"ISIN:{isin}", isin and f"isin_{isin}"), (cusip and f"CUSIP:{cusip}", None)):
+        for ref, own in ((isin and f"ISIN:{isin}", f"isin_{isin}"), (cusip and f"CUSIP:{cusip}", None)):
             uid = ref and resolve_ref(self.s, ref)
-            if not uid:
-                continue
-            universe = self.s.scalars(
-                select(m.CompanyIdentifier.value).where(
-                    m.CompanyIdentifier.company_id == uid,
-                    m.CompanyIdentifier.scheme == m.IdScheme.UNIVERSE,
-                    m.CompanyIdentifier.valid_to.is_(None),
-                )
-            ).all()
-            # `isin_<ISIN>` is how intake and seed-demo key companies; the registry stores UNIVERSE values upper-cased
-            for key in (own, *universe):
-                if key and key.lower() in self.stw:
-                    return self.stw[key.lower()]
+            # a record opened before the registry knew the company keeps its key `isin_<ISIN>`
+            if found := uid and next((key for key in (str(uid), own) if key in self.stw), None):
+                return found
         return None
 
 

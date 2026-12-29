@@ -1,17 +1,22 @@
 """The portfolio store (arp/storage/portfolio_store_factory.py builds it): portfolios, securities,
-companies (`legacy_companies`), holdings snapshots and security resolutions in Postgres, and the side records
+holdings snapshots and security resolutions in Postgres, and the side records
 (groups, alert rules, holders, event logs, holdings revisions, observations: arp/storage/postgres_portfolio_records.py).
 """
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from collections.abc import Collection, Iterator, Mapping
 from typing import NamedTuple
 from uuid import UUID
 
-from arp.db.companies import normalise_identifier
+from sqlalchemy.orm import Session
+
+from arp.db.companies import company_for, normalise_identifier, registry_ids, resolve_company, universe_keys
+from arp.db.company_merge import not_merged_away
 from arp.db.engine import get_engine
+from arp.db.models import Company, CompanyIdentifier, IdScheme
 from arp.db.table_versions import kept
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import (
@@ -22,8 +27,8 @@ from arp.schemas.portfolio import (
     SecurityResolution,
 )
 from arp.schemas.value_chain import LinkRule
-from arp.storage.issuer_sectors import IssuerSectorStore, apply_master, apply_master_all
-from arp.storage.postgres_portfolio_records import PortfolioRecords
+from arp.storage.issuer_sectors import IssuerSectorStore, apply_master_all
+from arp.storage.postgres_portfolio_records import PortfolioRecords, company_keys
 
 Identifier = tuple[str, str]  # scheme, value
 
@@ -85,15 +90,14 @@ class PostgresPortfolioStore(PortfolioRecords):
     # --- securities -------------------------------------------------------
 
     def save_security(self, security: SecurityRef) -> None:
-        from arp.db.companies import company_for
         from arp.db.postgres_models import SecurityModel
 
         with self._session() as session:
+            company = company_for(session, isin=security.isin, universe_id=security.company_id)
             session.merge(
                 SecurityModel(
                     security_id=security.security_id, isin=security.isin, name=security.name,
-                    asset_class=security.asset_class, currency=security.currency, company_id=security.company_id,
-                    company_uuid=company_for(session, isin=security.isin, universe_id=security.company_id),
+                    asset_class=security.asset_class, currency=security.currency, company_id=_text(company), company_uuid=company,
                 )
             )
             session.commit()
@@ -109,62 +113,66 @@ class PostgresPortfolioStore(PortfolioRecords):
         wanted = None if security_ids is None else set(security_ids)
         return [s for s in _all_securities(self._dsn) if wanted is None or s.security_id in wanted]
 
-    # --- companies --------------------------------------------------------
+    # --- companies: the registry (`companies`), known by its own id or an older one ---
 
-    def save_company(self, company: CompanyRef) -> None:
-        from arp.db.postgres_models import CompanyModel
-
+    def save_company(self, company: CompanyRef) -> str:
+        """The company of the registry `company` names, a new one when it names none. What the registry has stays; what it
+        lacks is filled in. Returns its id."""
         with self._session() as session:
-            session.merge(
-                CompanyModel(
-                    company_id=company.company_id, name=company.name, ticker=company.ticker, website=company.website,
-                    cik=company.cik, country=company.country, sector=company.sector, isic_code=company.isic_code,
-                    nace_code=company.nace_code, nace_rev=company.nace_rev, gics_code=company.gics_code,
-                )
-            )
+            known = registry_ids(session, [company.company_id]).get(company.company_id) or resolve_company(session, company).company_id
+            if known is None:
+                raise ValueError(f"the identifiers of {company.name!r} belong to different companies")
+            row = session.get_one(Company, known)
+            row.country, row.sector, row.isic_code = row.country or company.country, row.sector or company.sector, row.isic_code or company.isic_code
             session.commit()
+            return str(row.id)
 
     def get_company(self, company_id: str) -> CompanyRef | None:
-        from arp.db.postgres_models import CompanyModel
-
-        with self._session() as session:
-            row = session.get(CompanyModel, company_id)
-            return None if row is None else self._with_master(_company_from_row(row))
+        return next(iter(self.list_companies([company_id])), None)
 
     def list_companies(self, company_ids: Collection[str] | None = None) -> list[CompanyRef]:
-        wanted = None if company_ids is None else set(company_ids)
-        return apply_master_all([c for c in _all_companies(self._dsn) if wanted is None or c.company_id in wanted], self._sectors)
-
-    def _with_master(self, company: CompanyRef) -> CompanyRef:
-        return apply_master(company, self._sectors) if self._sectors else company
+        """Every company, or those `company_ids` name."""
+        listed = _all_companies(self._dsn)
+        if company_ids is not None:
+            wanted = set(company_ids)
+            if older := wanted - {c.company_id for c in listed}:
+                with self._session() as session:
+                    wanted |= set(company_keys(session, older).values())
+            listed = [c for c in listed if c.company_id in wanted]
+        return apply_master_all(listed, self._sectors)
 
     # --- value-chain link rules -------------------------------------------
+
+    @staticmethod
+    def _subject(session: Session, subject: str) -> str:
+        """`company:<id>` with the registry id of the company; any other subject as it is."""
+        kind, _, ref = subject.partition(":")
+        return f"company:{company_keys(session, [ref])[ref]}" if kind == "company" else subject
 
     def save_link_rule(self, subject: str, rule: LinkRule) -> None:
         from arp.db.postgres_models import LinkRuleModel
 
         with self._session() as session:
-            session.merge(LinkRuleModel(subject=subject, **rule.model_dump()))
+            session.merge(LinkRuleModel(subject=self._subject(session, subject), **rule.model_dump()))
             session.commit()
 
     def get_link_rule(self, subject: str) -> LinkRule | None:
         from arp.db.postgres_models import LinkRuleModel
 
         with self._session() as session:
-            row = session.get(LinkRuleModel, subject)
+            row = session.get(LinkRuleModel, self._subject(session, subject))
             return None if row is None else LinkRule(kind=row.kind, parts=row.parts, set_by=row.set_by, set_at=row.set_at)
 
     # --- security resolutions ----------------------------------------------
 
     def save_resolution(self, resolution: SecurityResolution) -> None:
-        from arp.db.companies import company_for
         from arp.db.postgres_models import SecurityResolutionModel
 
         with self._session() as session:
+            company = company_for(session, universe_id=resolution.company_id)
             session.merge(
                 SecurityResolutionModel(
-                    security_id=resolution.security_id, company_id=resolution.company_id,
-                    company_uuid=company_for(session, universe_id=resolution.company_id),
+                    security_id=resolution.security_id, company_id=_text(company) or resolution.company_id, company_uuid=company,
                     confidence=resolution.confidence, method=resolution.method,
                     needs_review=resolution.needs_review, resolved_at=resolution.resolved_at,
                 )
@@ -212,7 +220,6 @@ class PostgresPortfolioStore(PortfolioRecords):
 
         from sqlalchemy import delete
 
-        from arp.db.companies import company_for
         from arp.db.postgres_models import HoldingModel
 
         with self._session() as session:
@@ -370,16 +377,16 @@ class PostgresPortfolioStore(PortfolioRecords):
         """
         from sqlalchemy import func
 
-        from arp.db.postgres_models import CompanyModel, HoldingModel, SecurityModel
+        from arp.db.postgres_models import HoldingModel, SecurityModel
 
         columns = {
             "portfolio_id": HoldingModel.portfolio_id,
             "asset_class": SecurityModel.asset_class,
             "currency": SecurityModel.currency,
             "company_id": SecurityModel.company_id,
-            "company_name": func.coalesce(CompanyModel.name, SecurityModel.name),
-            "sector": CompanyModel.sector,
-            "country": CompanyModel.country,
+            "company_name": func.coalesce(Company.name, SecurityModel.name),
+            "sector": Company.sector,
+            "country": Company.country,
         }
         if dimension not in columns:
             raise ValueError(f"Unknown aggregation dimension: {dimension!r}. Valid: {tuple(columns)}")
@@ -411,7 +418,7 @@ class PostgresPortfolioStore(PortfolioRecords):
         """
         from sqlalchemy import func, select
 
-        from arp.db.postgres_models import CompanyModel, HoldingModel, SecurityModel
+        from arp.db.postgres_models import HoldingModel, SecurityModel
 
         group_col = self._dimension_column(group_by)
         latest, on_clause = self._holdings_as_of_join(as_of_date, portfolio_ids)
@@ -422,7 +429,7 @@ class PostgresPortfolioStore(PortfolioRecords):
             # Outer joins, so a holding whose security or issuer is missing
             # still contributes to the total, grouped under "(unresolved)" rather than dropped.
             .outerjoin(SecurityModel, SecurityModel.security_id == HoldingModel.security_id)
-            .outerjoin(CompanyModel, CompanyModel.company_id == SecurityModel.company_id)
+            .outerjoin(Company, Company.id == SecurityModel.company_uuid)
         )
         for key, value in (security_filter or {}).items():
             stmt = stmt.where(self._dimension_column(key) == value)
@@ -448,13 +455,21 @@ def _all_securities(dsn: str) -> list[SecurityRef]:
 
 @kept
 def _all_companies(dsn: str) -> list[CompanyRef]:
-    from sqlalchemy import select
+    from sqlalchemy import cast, select
     from sqlalchemy.orm import Session
+    from sqlalchemy.types import String
 
-    from arp.db.postgres_models import CompanyModel
-
+    of = CompanyIdentifier
     with Session(get_engine(dsn)) as session:
-        return [_company_from_row(r) for r in session.scalars(select(CompanyModel).order_by(CompanyModel.company_id))]
+        ids: dict[tuple[UUID, str], str] = {}
+        for company_id, scheme, value in session.execute(select(of.company_id, of.scheme, of.value).where(
+                of.scheme.in_([IdScheme.TICKER, IdScheme.CIK]), of.valid_to.is_(None)).order_by(of.id)):
+            ids.setdefault((company_id, scheme), value)
+        rows = session.execute(select(Company.id, Company.name, Company.country, Company.sector, Company.isic_code)
+                               .where(not_merged_away()).order_by(cast(Company.id, String)))
+        return [CompanyRef(company_id=str(i), entity_id=i, name=name, country=country, sector=sector, isic_code=isic,
+                           ticker=ids.get((i, IdScheme.TICKER)), cik=ids.get((i, IdScheme.CIK)))
+                for i, name, country, sector, isic in rows]
 
 
 @kept
@@ -477,14 +492,14 @@ def positions_by_identifier(store: PostgresPortfolioStore, day: str) -> dict[Ide
     return dict(out)
 
 
-def _issuer_identifiers(holding: Holding, universe_id: str | None) -> Iterator[Identifier]:
+def _issuer_identifiers(holding: Holding, company_id: str | None) -> Iterator[Identifier]:
     if holding.isin:
         yield "ISIN", normalise_identifier("ISIN", holding.isin)
     if holding.issuer_key:
         scheme = holding.issuer_scheme or "LEI"  # INTERNAL: the id of our company record, as written
         yield scheme, holding.issuer_key if scheme == "INTERNAL" else normalise_identifier(scheme, holding.issuer_key)
-    if universe_id:
-        yield "UNIVERSE", normalise_identifier("UNIVERSE", universe_id)
+    if company_id:
+        yield "INTERNAL", company_id
 
 
 def _holding_from_row(row) -> Holding:
@@ -504,12 +519,8 @@ def _security_from_row(row) -> SecurityRef:
     )
 
 
-def _company_from_row(row) -> CompanyRef:
-    return CompanyRef(
-        company_id=row.company_id, name=row.name, ticker=row.ticker, website=row.website, cik=row.cik,
-        country=row.country, sector=row.sector, isic_code=row.isic_code,
-        nace_code=row.nace_code, nace_rev=row.nace_rev or "2", gics_code=row.gics_code,
-    )
+def _text(company_id: UUID | None) -> str | None:
+    return None if company_id is None else str(company_id)
 
 
 def _resolution_from_row(row) -> SecurityResolution:
@@ -547,3 +558,16 @@ def portfolio_directories(
                 securities[sid] = sec.model_copy(update={"company_id": res.company_id})
     listed = store.list_companies() if security_ids is None else store.list_companies({s.company_id for s in securities.values() if s.company_id})
     return securities, {c.company_id: c for c in listed}
+
+
+def as_run_companies(store: PostgresPortfolioStore, companies: list[CompanyRef]) -> list[CompanyRef]:
+    """The companies under the ids their runs and documents are filed under, which stay as they were: `isin_<ISIN>` of a
+    security where that is an older id of the company, else its universe key."""
+    wanted = {c.company_id: c.entity_id for c in companies if c.entity_id}
+    isins = {f"isin_{s.isin}": s.company_id for s in store.list_securities() if s.isin and s.company_id in wanted}
+    with store._session() as session:
+        by_isin = {str(company): key for key, company in sorted(registry_ids(session, isins).items(), reverse=True) if str(company) == isins[key]}
+        keys = universe_keys(session, [i for key, i in wanted.items() if key not in by_isin])
+    keys = {i: re.sub("^isin_(.*)", lambda isin: f"isin_{isin[1].upper()}", key.lower()) for i, key in keys.items()}  # an alias is stored in upper case
+    return [c.model_copy(update={"company_id": by_isin.get(c.company_id) or keys[wanted[c.company_id]]})
+            if c.company_id in wanted else c for c in companies]
