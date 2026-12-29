@@ -20,7 +20,7 @@ from arp.schemas.rules import FormulaRule
 from tests.test_presets_infra import _client
 
 DATA = Path(vocabulary.__file__).parent / "data"
-HASH = "569b2b37c14c25ac2e51de82029b12b09bfe89fb38fab389a72b5cd5d2cf84f0"
+HASH = "fe27c6569a42244d7257acdc38901bb3341f53eaada46cdc9e34df4d66973c51"
 EVERYONE = {"governance_body", "pay_plan", "capital_spend", "ai_use", "ai_topic", "ai_rules", "ai_training", "revenue_split"}
 SCHEMA = build_esg_general_facts_schema()
 
@@ -49,11 +49,11 @@ def test_the_preset_is_served_with_its_object_types_fields_and_rules(tmp_path): 
     assert {r["kind"] for r in rules} == {"formula"}
 
 
-def test_the_preset_list_keeps_the_earlier_presets_and_ends_with_the_new_one():  # AC-19
+def test_the_preset_list_keeps_the_earlier_presets_and_adds_the_new_one():  # AC-19
     out = CliRunner().invoke(extract_app, ["presets", "list"]).output.splitlines()
     ids = [line.split("\t")[0] for line in out]
     assert ids == list(PRESETS) and ids[ids.index("sch_facts_green_bonds") + 1] == "sch_facts_esg_general"
-    assert out[-1] == "sch_facts_esg_general\tESG general facts\t238 fields"
+    assert "sch_facts_esg_general\tESG general facts\t238 fields" in out
 
 
 def test_a_company_in_cement_is_asked_everything():  # AC-21
@@ -156,3 +156,32 @@ async def test_a_total_that_adds_up_is_kept():  # AC-29
     rows = await _run_with_total(110)
     (check,) = [c for c in _total_row(rows).checks if c.check_id == "rule.esg_r01"]
     assert check.outcome == "pass" and not [r for r in rows if "check:rule.esg_r01" in r.route_reasons]
+
+
+async def test_a_negative_revenue_line_such_as_eliminations_passes_the_plausibility_checks():
+    from arp.checks.runner import run_checks
+    from arp.checks.types import CheckContext
+    from arp.schemas.datapoints import ExtractedField, is_failing
+
+    spec = next(f for f in SCHEMA.fields if f.field_id == "rv_amount")
+    row = ExtractedField(field_id="rv_amount", field_name=spec.name, value=-500_000_000, canonical_value=-5e8, canonical_unit=spec.unit, confidence=1,
+                         grounded=True, value_state="found", period_end="2025-12-31")
+    ctx = CheckContext(company=CompanyRef(company_id="c1", name="A"), issuer_key="k", schema=SCHEMA, documents_by_id={}, record_fields=[row])
+    assert [c.check_id for c in await run_checks(spec, row, ctx) if is_failing(c) and c.check_id.startswith("plausibility.")] == []
+
+
+@pytest.mark.usefixtures("pg")
+def test_a_register_that_released_the_first_content_takes_the_corrected_revenue_field_and_the_sector_preset():
+    """`rv_amount` once had no range; its changed content is field version 2, so a released register accepts it."""
+    from arp.db.fields import SchemaRegistry
+    from arp.schemas.datapoints import CheckConfig
+
+    first = SCHEMA.model_copy(update={"fields": [
+        f.model_copy(update={"version": 1, "check_config": CheckConfig(non_negative=True)}) if f.field_id == "rv_amount" else f for f in SCHEMA.fields]})
+    registry = SchemaRegistry()
+    registry.release_builtin(first, released_by="system:builtin")
+    for preset_id in ("sch_facts_esg_general", "sch_facts_esg_sector"):
+        _, released = registry.release_builtin(PRESETS[preset_id](), released_by="system:builtin")
+        assert released
+    revenue = next(f for f in registry.latest_released("sch_facts_esg_general").fields if f.field_id == "rv_amount")
+    assert (revenue.version, revenue.check_config.min_value) == (2, -1e15)

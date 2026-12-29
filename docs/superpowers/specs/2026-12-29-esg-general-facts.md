@@ -97,7 +97,7 @@ schema version is released only when each rule has a kept and a broken example t
 
 **Content.** `backend/arp/presets/data/facts_esg_general.json` is copied unchanged from the project file
 `esg-schema/facts_esg_general.json`, sha256
-`569b2b37c14c25ac2e51de82029b12b09bfe89fb38fab389a72b5cd5d2cf84f0`.
+`fe27c6569a42244d7257acdc38901bb3341f53eaada46cdc9e34df4d66973c51`.
 The builder does not rewrite definitions, queries or rules. A problem found in the content is reported to the thread
 that wrote this spec, which delivers a new file and changes the hash here.
 
