@@ -66,7 +66,7 @@ def test_pyproject_moves_optional_stacks_out_of_core_dependencies() -> None:
 
     for extra_name in ("parsing", "reporting", "embeddings", "rdf", "all"):
         assert extra_name in extras and extras[extra_name], f"missing optional extra: {extra_name}"
-    assert extras["all"] == ["arp[parsing,reporting,embeddings,rdf]"]
+    assert extras["all"] == ["arp[parsing,reporting,embeddings,rdf,risks]"]
 
 
 def test_core_entrypoints_import_without_optional_extras() -> None:

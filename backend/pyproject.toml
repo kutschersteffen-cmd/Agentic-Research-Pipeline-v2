@@ -93,9 +93,13 @@ rdf = [
     "rdflib>=7.6.0,<8",
     "pyshacl>=0.40.2,<0.41",
 ]
+# Sorting the risk statements of annual reports (arp/domains/rd_lab/company_risks/).
+risks = [
+    "scikit-learn>=1.4,<1.14",  # 1.14 drops LogisticRegression(C=...)
+]
 # Convenience bundle installing all standard optional feature stacks (excluding GPU/PyTorch models).
 all = [
-    "arp[parsing,reporting,embeddings,rdf]",
+    "arp[parsing,reporting,embeddings,rdf,risks]",
 ]
 # Emerging Themes Scanner (arp/emerging_themes/): embedding-based
 # clustering with lineage tracking across an entire investment universe's
@@ -152,6 +156,7 @@ include = ["arp*"]
 "arp.agent.skills" = ["*/SKILL.md"]
 "arp.domains.stewardiq" = ["data/*.json"]
 "arp.domains.rd_lab" = ["theme_graph_shapes.ttl", "data/*.csv"]
+"arp.domains.rd_lab.company_risks" = ["read_by_hand.json"]
 "arp.research" = ["data/*.json"]
 "arp.risk_view" = ["data/*.json"]
 "arp.emerging_themes" = ["reference/*.csv"]

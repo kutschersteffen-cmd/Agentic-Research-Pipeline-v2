@@ -147,6 +147,23 @@
     "flat": true,
     "max_sql": 6
   },
+  "GET /api/company-risks": {
+    "flat": true,
+    "max_sql": 5
+  },
+  "GET /api/company-risks/namers": {
+    "skip": "needs data the seed does not write: a collection of risk statements"
+  },
+  "GET /api/company-risks/overview": {
+    "skip": "needs data the seed does not write: a collection of risk statements"
+  },
+  "GET /api/company-risks/tariffs/reported": {
+    "skip": "needs data the seed does not write: a collection of risk statements"
+  },
+  "GET /api/company-risks/years": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/data-hub/changes": {
     "flat": true,
     "max_sql": 1

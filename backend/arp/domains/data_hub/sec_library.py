@@ -17,7 +17,7 @@ from arp.ingestion.html_text import extract_html_text
 from arp.ingestion.vote_results import say_on_pay_result
 
 SINCE = date(2024, 1, 1)
-_FILINGS, _REPORT = "sec_filings", "sec_annual_report"
+_FILINGS, _REPORT, _OLDER = "sec_filings", "sec_annual_report", "sec_older_section"
 # Each kind of filing the page offers as a filter; the forms as SEC names them, amendments included. Everything else (insider trades,
 # prospectus supplements of banks by the thousand) is not kept.
 Kind = Literal["annual", "interim", "event", "proxy", "ownership", "other"]
@@ -98,6 +98,18 @@ async def _last_vote_on_pay(source: EdgarDocumentSource, found: list[SecFiling],
 def vote_on_pay(filing: SecFiling, html: str) -> VoteOnPay | None:
     result = say_on_pay_result(html)
     return result and VoteOnPay(accession=filing.accession, support_pct=result["support_pct"], votes_for=result["for"], votes_against=result["against"])
+
+
+async def older_section(dsn: str, source: EdgarDocumentSource, filing: SecFiling, name: SectionName) -> str:
+    """One section of a report that is not the newest one; empty when it is not found. Kept, so that SEC is asked once per report.
+    Raises httpx.HTTPError."""
+    kept, key = JsonDocumentRepo(dsn, _OLDER), f"{filing.accession}:{name}"
+    if stored := kept.get(key):
+        return str(stored["text"])
+    read = sections(extract_html_text(await source.fetch_html(filing.url)), filing.form)
+    text = next(s.text for s in read if s.name == name)
+    kept.put(key, {"text": text})
+    return text
 
 
 def kind_of(form: str) -> Kind:
