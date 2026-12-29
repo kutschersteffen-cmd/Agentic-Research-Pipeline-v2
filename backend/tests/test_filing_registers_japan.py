@@ -369,3 +369,15 @@ def test_an_unreadable_code_list_is_asked_once_per_run_and_not_kept(client, reg,
     assert {n["state"] for n in view["register_notes"]} == {"unavailable"}
     reg.save()  # the register is back (registers.json changed, so a kept copy would not count either)
     assert len(search(client, pg, flow(client, TOYOTA))["register_notes"]) >= 1 and reg.urls().count(CODE_LIST_URL) == 2
+
+
+def test_a_code_list_damaged_inside_is_not_readable():  # review M1
+    from arp.discovery.registers.japan import _readable_code_list
+
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:  # a deflated member: damage in its data is a zlib error
+        z.writestr("EdinetcodeDlInfo.csv", "".join(f"E{i:05d},内国法人,上場,有,{i * 7},3月31日,社名,N,ナ,所在地,輸送用機器,{i}0,1\r\n" for i in range(400)).encode("cp932"))
+    good = out.getvalue()
+    damaged = bytearray(good)
+    damaged[60:64] = b"\xff\xff\xff\xff"  # inside the member's data, the directory at the end stays intact
+    assert _readable_code_list(good) and not _readable_code_list(bytes(damaged))

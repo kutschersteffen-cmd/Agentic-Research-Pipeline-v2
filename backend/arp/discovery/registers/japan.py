@@ -11,6 +11,7 @@ import io
 import logging
 import re
 import zipfile
+import zlib
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -131,7 +132,7 @@ def _parse_code_list(content: bytes) -> dict[str, list[str]]:
 def _readable_code_list(body: bytes) -> bool:
     try:
         _parse_code_list(body)
-    except (zipfile.BadZipFile, StopIteration, UnicodeDecodeError, csv.Error):
+    except (zipfile.BadZipFile, StopIteration, UnicodeDecodeError, csv.Error, zlib.error, RuntimeError, EOFError):
         return False
     return True
 
