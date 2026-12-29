@@ -1293,7 +1293,7 @@
      "id": "en_renewable_power_share_pct",
      "name": "Renewable share of electricity",
      "type": "percentage",
-     "definition": "Printed share of renewable electricity in the electricity the object uses, also when it stands in a sentence such as 'half of our electricity comes from renewable sources'.",
+     "definition": "Printed share of renewable electricity in the electricity the object uses, also when it stands in a sentence such as '40 % of the electricity we use comes from renewable sources'.",
      "keywords": [
       "renewable electricity",
       "electricity from renewables"
@@ -2869,7 +2869,7 @@
    ],
    "dated": false,
    "max_pages": 20,
-   "description": "One object is one board, committee, executive function or named position that the report gives a task on climate, nature or AI. Name it as printed. Two committees are two objects. Use the full name with the same spelling throughout, and 'Board of Directors' for the board as a whole.",
+   "description": "One object is one board, committee, executive function or named position that the report gives a task on climate, nature or AI. Name it as printed. Two committees are two objects. Use the full printed name with the same spelling throughout. A supervisory board and a managing board are two objects.",
    "search_queries": [
     "supervisory board oversight of climate-related matters",
     "board committee sustainability responsibility climate targets",
@@ -4504,7 +4504,7 @@
      "id": "ws_diverted_share_pct",
      "name": "Share of waste kept out of landfill",
      "type": "percentage",
-     "definition": "Printed share of waste that was recycled, reused or otherwise not sent to landfill.",
+     "definition": "Printed share of waste not sent to landfill (diversion rate). Take a recycling rate only when no diversion rate is printed for the same object.",
      "keywords": [
       "landfill diversion",
       "recycling rate",
@@ -4514,7 +4514,7 @@
       0,
       100
      ],
-     "not_to_use": "a target; recycled content of products; the rate of customers' waste",
+     "not_to_use": "a recycling rate printed beside a diversion rate; a target; recycled content of products; the rate of customers' waste",
      "distinguish": {
       "level": [
        "group",
@@ -5857,7 +5857,7 @@
    ],
    "dated": true,
    "max_pages": 12,
-   "description": "One object is the group, or one named segment, for which the report states capital spending. Name the group's own figures after the company. The name is the company or the segment alone, never words from the sentence or column beside it, and one segment keeps one name. Where gross spending and spending net of disposals are both printed, read both as two facts: gross, and net.",
+   "description": "One object is the group, or one named segment, for which the report states capital spending. Name the group's own figures after the company. The name is the company or the segment alone, never words from the sentence or column beside it, and one segment keeps one name. Spending net of disposals has a field of its own.",
    "search_queries": [
     "capital expenditure total group cash flow",
     "additions to property plant and equipment",
@@ -5877,7 +5877,7 @@
       "capital expenditure",
       "capex"
      ],
-     "not_to_use": "the denominator of the EU Taxonomy when it differs; acquisitions; net investing cash flow",
+     "not_to_use": "the denominator of the EU Taxonomy when it differs; acquisitions; net investing cash flow; spending net of disposals (own field)",
      "distinguish": {
       "level": [
        "group",
@@ -5886,10 +5886,6 @@
        "country",
        "site",
        "product"
-      ],
-      "net": [
-       "gross",
-       "net"
       ]
      },
      "rules": [
@@ -5915,6 +5911,28 @@
       }
      ],
      "version": 2
+    },
+    {
+     "id": "cx_net_of_disposals",
+     "name": "Capital spending net of disposals",
+     "type": "currency_amount",
+     "definition": "Printed capital spending of the year after proceeds from disposals are taken off.",
+     "keywords": [
+      "net capital expenditure",
+      "net of disposals",
+      "net of proceeds"
+     ],
+     "not_to_use": "gross spending; a figure you work out",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
     },
     {
      "id": "cx_planned",

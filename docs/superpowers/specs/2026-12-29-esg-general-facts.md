@@ -9,7 +9,7 @@ line `Rows: AC-…`.
 ## Summary
 
 For the ESG analysts who collect climate, nature, pay, capital spending and AI data from company reports. ARP gets one
-schema for the data every company is asked for: 39 object types with 245 fields. Each field says what counts and what
+schema for the data every company is asked for: 39 object types with 246 fields. Each field says what counts and what
 does not. 54 check rules compare the values of one object with each other, for example Scope 1 plus Scope 2 with
 the printed total. Today a field of an object type can hold no rule at all; slice 1 allows formula rules there and makes
 them read only the values of the same object.
@@ -97,12 +97,12 @@ schema version is released only when each rule has a kept and a broken example t
 
 **Content.** `backend/arp/presets/data/facts_esg_general.json` is copied unchanged from the project file
 `esg-schema/facts_esg_general.json`, sha256
-`57dcb6bc061e622988627b1f71a8a58b06ee8383cf5a49c96d128a6021828e22`.
+`782e54add51da516d37ef61f733a5b2e7a66a018cbd27520284e6766cd4c1949`.
 The builder does not rewrite definitions, queries or rules. A problem found in the content is reported to the thread
 that wrote this spec, which delivers a new file and changes the hash here.
 
 **Changed after the first run with a model (2026-12-29).** Two annual reports were read with this preset. The content was corrected
-where the reading showed a fault: seven new fields (renewable share of electricity, share of waste kept out of landfill, both ends of
+where the reading showed a fault: eight new fields (capital spending net of disposals, renewable share of electricity, share of waste kept out of landfill, both ends of
 a planned capital spending range, weights of the single ESG measures, shares of the bonus and the long-term plan in target pay), one
 new rule for that range, two rules that raised false alarms (`esg_r33`, `esg_r71`), and clearer instructions on what an object is and
 how it is named. Changed fields have a higher field version.
@@ -190,7 +190,7 @@ preset contains and keep the exact list.
 | `supplier_requirement` | One object is one requirement on suppliers about a nature topic | 3 | 0 | 39 |
 | `pay_plan` | One object is one incentive plan of the managing board or executives, for example 'Annual bonus' or 'Performance share plan' | 14 | 4 | all |
 | `pay_total` | One object is one person or group whose total pay the report states | 7 | 2 | 34 |
-| `capital_spend` | One object is the group, or one named segment, for which the report states capital spending | 4 | 2 | all |
+| `capital_spend` | One object is the group, or one named segment, for which the report states capital spending | 5 | 2 | all |
 | `transition_spend` | One object is one amount the company spends or plans to spend on cutting emissions or on climate protection | 9 | 3 | 34 |
 | `eu_taxonomy` | One object is one of the three key figures: Turnover, CapEx or OpEx of the group | 7 | 4 | 49 |
 | `investment_rule` | One object is one rule by which the company limits new carbon-intensive investments | 3 | 0 | 34 |
@@ -233,12 +233,12 @@ the check `rule.<rule_id>` on the named row, and all values are for the fiscal y
 | AC-15 | `T` with the rule `jump` on `s1`: `[Scope 1] <= 5 * year_before([Scope 1])`; `s1` of `group` is 100 for 2025, with no value for 2024; `s1` of `plant-a` is 1 for 2024, `level=site` | the checks run | `jump` on the 2025 row of `group` is `not_applicable` with the reason `missing` | unit |
 | AC-16 | `T`, but `flat` holds the rule `cross`: `[Flat] >= [Scope 1]`; `flat` is 5; `s1` of `group` is 1 and `s1` of `plant-a` is 2 | the checks run | `cross` on the `flat` row is `not_applicable` with the reason `several_values`, as before the change | unit |
 | AC-17 | a schema without object types whose field `total` holds the formula `[Total] = [Part A] + [Part B]`; for 2025 `Total` 30 with basis `reported`, `Part A` 10 with basis `reported` and 99 with basis `restated`, `Part B` 20 with basis `reported` | the checks run | that rule on `Total` is `pass`, as before the change | unit |
-| AC-18 | the app with slice 2 | `GET /api/extraction/presets/sch_facts_esg_general` | 200; 39 `object_types`, 245 `fields`, 54 rules over all fields, all of kind `formula`, with 54 different rule ids | holdout |
+| AC-18 | the app with slice 2 | `GET /api/extraction/presets/sch_facts_esg_general` | 200; 39 `object_types`, 246 `fields`, 54 rules over all fields, all of kind `formula`, with 54 different rule ids | holdout |
 | AC-19 | the app with slice 2 | `arp extract presets list` runs | prints all earlier presets in their order, and `sch_facts_esg_general` directly after `sch_facts_green_bonds` | holdout |
 | AC-20 | the app with slice 2 | an analyst calls `POST /api/extraction/presets/sch_facts_esg_general/install`, then an approver releases that version as in AC-1 | 200 and 200; the released version has `release_flag` true | holdout |
-| AC-21 | a company with ISIC code 2394 | the applicability rules of the preset's fields are applied | all 245 fields of the 39 types apply | unit |
-| AC-22 | a company with ISIC code 5510 | as AC-21 | exactly the 54 fields of `governance_body`, `pay_plan`, `capital_spend`, `ai_use`, `ai_topic`, `ai_rules`, `ai_training` and `revenue_split` apply | unit |
-| AC-23 | a company without any ISIC code | as AC-21 | all 245 fields apply | unit |
+| AC-21 | a company with ISIC code 2394 | the applicability rules of the preset's fields are applied | all 246 fields of the 39 types apply | unit |
+| AC-22 | a company with ISIC code 5510 | as AC-21 | exactly the 55 fields of `governance_body`, `pay_plan`, `capital_spend`, `ai_use`, `ai_topic`, `ai_rules`, `ai_training` and `revenue_split` apply | unit |
+| AC-23 | a company without any ISIC code | as AC-21 | all 246 fields apply | unit |
 | AC-24 | the preset | each rule is tried on its own examples | every example comes out as it states; each rule has at least one `kept` and one `broken` | unit |
 | AC-25 | the data file in the repo | its sha256 is computed | it equals the hash in this spec | unit |
 | AC-26 | a data file whose feature has a rule `r1` with the formula `[Scope 1] = [No such field]` | the preset is built | an error that contains `r1` | unit |
