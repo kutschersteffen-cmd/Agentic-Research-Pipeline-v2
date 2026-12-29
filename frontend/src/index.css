@@ -750,6 +750,7 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 .progress-bar-fill { background: var(--accent); height: 100%; transform-origin: left; transition: transform var(--dur-slow) var(--ease-out); }
 
 .run-progress-header { display: flex; justify-content: space-between; align-items: center; }
+.run-quiet { display: block; color: var(--muted); font-size: var(--text-xs); } /* a running run that has not reported for a while */
 .run-progress-stats { display: flex; gap: var(--s-4); flex-wrap: wrap; color: var(--muted); font-size: var(--text-sm); }
 
 .review-item { border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: var(--s-2) var(--s-3); margin-bottom: var(--s-3); scroll-margin-top: var(--s-4); }

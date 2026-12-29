@@ -206,7 +206,7 @@ describe("the panel over the page, below 1280 px (AC-13)", () => {
 });
 
 describe("asking (AC-45 to AC-47, AC-53, AC-54)", () => {
-  it("sends the question with the page's context, shows Working… while it is out, then the answer; the next question continues the thread", async () => {
+  it("sends the question with the page's context, says that it waits for ARP while it is out, then the answer; the next question continues the thread", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
     await openPanel();
@@ -214,7 +214,7 @@ describe("asking (AC-45 to AC-47, AC-53, AC-54)", () => {
     press("Enter");
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toEqual({ question: "zzqx which runs failed", context: { workspace: "home" } });
-    expect(screen.getByText("Working…")).toBeTruthy();
+    expect(screen.getByText("Question sent, waiting for ARP")).toBeTruthy();
     answer({ question: "zzqx which runs failed" });
     await waitFor(() => expect(panel()!.querySelectorAll("div.ask-card")).toHaveLength(1));
     expect(screen.getByText("zzqx which runs failed")).toBeTruthy();

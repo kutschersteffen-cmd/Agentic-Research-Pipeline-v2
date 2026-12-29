@@ -125,7 +125,7 @@ export function useTaskPanel({ id, waiting, row, next, asList, onList, onOpen, o
   const line = last && (
     <p className="ibx-undo" role="status">
       <span>{last.title}: {last.waiting ? `${last.label}, a second person confirms` : last.label}</span>
-      {last.reopen && <button type="button" className="link-button" disabled={busy} onClick={() => void reopen(last.key, last.title, last.at)}>Undo</button>}
+      {last.reopen && <button type="button" className="link-button" disabled={busy} aria-busy={busy} onClick={() => void reopen(last.key, last.title, last.at)}>Undo</button>}
     </p>
   );
 
@@ -139,7 +139,7 @@ export function useTaskPanel({ id, waiting, row, next, asList, onList, onOpen, o
         {shown.note && <p className="ibx-note">{shown.note}</p>}
         {(decided?.reopen || (waiting && row?.withdraw)) && (
           <div className="ibx-buttons">
-            {decided?.reopen && !waiting && <button type="button" className="ibx-ghost" disabled={busy} onClick={() => void reopen(partKey!, shown.title, decided.at)}>Open again</button>}
+            {decided?.reopen && !waiting && <button type="button" className="ibx-ghost" disabled={busy} aria-busy={busy} onClick={() => void reopen(partKey!, shown.title, decided.at)}>Open again</button>}
             {waiting && row?.withdraw && <button type="button" className="ibx-ghost" disabled={busy} aria-busy={busy} onClick={() => void withdraw()}>Withdraw</button>}
           </div>
         )}

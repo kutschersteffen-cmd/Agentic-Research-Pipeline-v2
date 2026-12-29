@@ -253,7 +253,7 @@ function App() {
   // The rail's Inbox count: the tasks for you, refreshed on every navigation, after every decision and every 30 s.
   const inbox = useInboxCount();
   const stateOf = useWorkspaceStates();
-  const inboxCount = inbox.failed ? 0 : inbox.count; // a count nobody received is unknown, never zero: the badge goes
+  const inboxCount = inbox.failed ? "?" : inbox.count || null; // a count nobody received is unknown, never zero: the badge goes and a neutral mark stands there
   const openValues = useOpenValues(active === "argus");
   const recentRunsData = useQuery({ ...runListQuery, select: newestRuns }).data;
   const recentRuns = useMemo(() => recentRunsData ?? [], [recentRunsData]);
@@ -397,7 +397,7 @@ function App() {
       <div className="wb-rail-wrap">
         <Rail
           hash={`#${location.pathname}`}
-          inbox={inboxCount || null}
+          inbox={inboxCount}
           stateOf={stateOf}
           panelShown={panel.shown}
           onPanel={() => { setAskInPanel(true); if (panel.shown) panel.hide(); else panel.show(); }}

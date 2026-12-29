@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import { MoreMenu } from "../components/argus/MoreMenu";
 import { RunName } from "../components/argus/RunName";
 import { ScreenHead } from "../components/argus/ScreenHead";
+import { QuietRun } from "../components/QuietRun";
 import { FactsByObject } from "../components/argus/FactsByObject";
 import { ObjectResults } from "../components/argus/ObjectResults";
 import { Fold } from "../components/workbench/Fold";
@@ -333,6 +334,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
         {manifest?.status === "running" && <button type="button" className="secondary" disabled={stopping} aria-busy={stopping} onClick={() => void stop()}><Icon name="Stop" />Stop run</button>}
       </ScreenHead>
       {stopError && <p className="error-text" role="alert">The run could not be stopped: {stopError}.</p>}
+      {manifest && <QuietRun run={manifest} />}
       {manifest && runEndLine(manifest) && <p className="muted" role="status">{runEndLine(manifest)}</p>}
       {results.isError && <LoadError what="The results" error={results.error} />}
       {results.isPending && <p className="muted loading" role="status">Loading…</p>}

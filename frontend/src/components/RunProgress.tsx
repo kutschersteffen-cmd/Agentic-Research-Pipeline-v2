@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { RunManifest } from "../types";
 import { pollAfter } from "../lib/poll";
-import { batchWaitText, canResumeRun, NO_MODEL_CALLS, progressUnit, runGone, spentNothing } from "../lib/runs";
+import { batchWaitText, canResumeRun, clock, NO_MODEL_CALLS, progressUnit, runGone, spentNothing } from "../lib/runs";
 import { StatusPill } from "./StatusPill";
+import { QuietRun } from "./QuietRun";
 import { Icon } from "./Icon";
 import { apiMessage } from "../lib/apiError";
 
@@ -134,6 +135,7 @@ export function RunProgress({
       <div className="run-progress-header">
         {!quiet && <strong>{manifest.run_id}</strong>}
         <StatusPill status={manifest.status} role="status" />
+        <QuietRun run={manifest} />
       </div>
       {manifest.batch_wait && <p className="help-text" role="status">{batchWaitText(manifest.batch_wait)}</p>}
       <div
@@ -181,7 +183,7 @@ export function RunProgress({
       )}
       {cancelling && <p className="help-text" role="status">Cancelling… the run stops after the item in progress.</p>}
       {actionError && <p className="error-text" role="alert">{actionError}</p>}
-      {loadError && <p className="error-text" role="alert">Could not refresh: {loadError}</p>}
+      {loadError && <p className="error-text" role="alert">Could not refresh: {loadError}. This is how the run stood at {clock(manifest.updated_at)}; ARP tries again by itself.</p>}
       {manifest.error && <p className="error-text" role="alert">{manifest.error}</p>}
     </div>
   );
