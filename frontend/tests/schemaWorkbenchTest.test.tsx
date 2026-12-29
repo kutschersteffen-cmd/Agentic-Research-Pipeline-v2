@@ -1,4 +1,5 @@
 // The test and the release of a schema in the Schema Workbench (spec schema-workbench-a, slice 4).
+import { holdOn } from "./hold";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -233,7 +234,7 @@ describe("Schema Workbench: test", () => {
     cleanup();
     answers = done();
     await open("/test", /5 of 6 found/);
-    for (const name of ["Run again", "Test other companies", "Change the field", "Release"]) expect(button(name)).toBeNull();
+    for (const name of ["Run again", "Test other companies", "Change the field", /release$/i]) expect(button(name)).toBeNull();
     expect(button("Rules in this test")).toBeTruthy();
   });
 
@@ -263,7 +264,7 @@ describe("Schema Workbench: release", () => {
       ["Fields", "2"], ["Rules", "1, 1 broken in the last test"], ["Last test", "5 of 6 answers found"], ["Not found in any report", "None"], ["Reference cases", "1 of 1 match"], ["Used by", "1 run"],
     ]);
     expect(screen.getByText("1 answer was not found in the test. You can still release.")).toBeTruthy();
-    click("Release");
+    await holdOn("Release");
     await screen.findByText("Released. You can now choose it in Argus View.");
     expect(sent).toEqual([{ url: "/api/extraction/schemas/sch_s/versions/1/release", body: { expected: shown } }]);
     expect(path()).toBe("/transition/workbench/sch_s");
@@ -275,9 +276,9 @@ describe("Schema Workbench: release", () => {
     released = { status: 409, detail: "Capex plan was changed since you opened it. Reload before releasing." };
     await open("/release", "No test for this version. You can still release.");
     expect(table("Before the release").slice(1)).toEqual([["Rules", "1"], ["Last test", "No test yet"], ["Not found in any report", "—"], ["Used by", "No run yet"]]);
-    click("Release");
+    await holdOn("Release");
     await screen.findByText(released.detail);
-    expect(button("Release")!.disabled).toBe(false);
+    expect(button(/^Hold to release$/)!.disabled).toBe(false);
   });
 
   it("says that the last test failed", async () => {
@@ -289,14 +290,14 @@ describe("Schema Workbench: release", () => {
     role = "approver";
     await open("/release", "No test for this version. You can still release.");
     vi.mocked(api.getSchema).mockImplementation(async () => ({ ...stored, version: 2, release_flag: false }));
-    click("Release");
+    await holdOn("Release");
     await screen.findByText("v1 is released. You can now choose it in Argus View.");
     expect(screen.getByText(/^v2 · draft/)).toBeTruthy();
   });
 
   it("has no button for an analyst", async () => { // AC-78
     await open("/release", "An approver releases schemas.");
-    expect(button("Release")).toBeNull();
+    expect(button(/release$/i)).toBeNull();
     click("Back to the draft");
     expect(path()).toBe("/transition/workbench/sch_s");
   });

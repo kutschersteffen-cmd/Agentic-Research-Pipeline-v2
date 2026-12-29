@@ -1,3 +1,4 @@
+import { HoldButton } from "../../../../../components/ui/HoldButton";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LoadError } from "../../../../../components/LoadError";
@@ -24,7 +25,7 @@ function Release({ id }: { id: string }) {
   if (error) return <LoadError what="The release" error={error} />;
   if (!data) return <span className="muted loading" role="status">Loading…</span>;
   if (data.missing.length > 0) return <div data-need><ul className="gbi-missing">{data.missing.map((m) => <li key={m}>{m}</li>)}</ul></div>;
-  return <><button type="button" disabled={release.isPending} onClick={() => release.mutate()}>Release</button>{release.isError && <span className="error-text gbo-under" role="alert">{errorDetail(release.error)}</span>}</>;
+  return <><HoldButton disabled={release.isPending} aria-busy={release.isPending} onHold={() => release.mutate()}>Release</HoldButton>{release.isError && <span className="error-text gbo-under" role="alert">{errorDetail(release.error)}</span>}</>;
 }
 
 /** Results → Saved results: each keeps its holdings, figures, exchange rates and rules, so it can be calculated again later. */

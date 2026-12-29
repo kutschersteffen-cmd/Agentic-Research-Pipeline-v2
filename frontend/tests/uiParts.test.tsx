@@ -6,6 +6,7 @@ import { Modal, Question } from "../src/components/ui/Modal";
 import { Select } from "../src/components/ui/Select";
 import { Toast, type Said } from "../src/components/ui/Toast";
 import { Tooltips } from "../src/components/ui/Tooltips";
+import { HOLD_MS, HoldButton } from "../src/components/ui/HoldButton";
 
 afterEach(cleanup);
 
@@ -181,5 +182,48 @@ describe("a name that stands only in a tooltip", () => {
     act(() => void vi.advanceTimersByTime(1000));
     expect(screen.queryByRole("tooltip")).toBeNull();
     vi.useRealTimers();
+  });
+});
+
+describe("hold to act", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  const show = (disabled = false) => {
+    const act_ = vi.fn();
+    render(<HoldButton onHold={act_} disabled={disabled}>Release</HoldButton>);
+    return { act_, button: screen.getByRole("button", { name: "Hold to release" }) };
+  };
+  it("acts once it was held long enough, not before", () => {
+    const { act_, button } = show();
+    fireEvent.pointerDown(button, { button: 0 });
+    act(() => void vi.advanceTimersByTime(HOLD_MS - 50));
+    fireEvent.pointerUp(button);
+    fireEvent.click(button, { detail: 1 });
+    act(() => void vi.advanceTimersByTime(HOLD_MS));
+    expect(act_).not.toHaveBeenCalled();
+    fireEvent.pointerDown(button, { button: 0 });
+    act(() => void vi.advanceTimersByTime(HOLD_MS));
+    expect(act_).toHaveBeenCalledOnce();
+  });
+  it("is held with the keyboard as well", () => {
+    const { act_, button } = show();
+    fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.keyDown(button, { key: "Enter", repeat: true });
+    act(() => void vi.advanceTimersByTime(HOLD_MS));
+    expect(act_).toHaveBeenCalledOnce();
+  });
+  it("asks a press that cannot be held for a second one", () => {
+    const { act_, button } = show();
+    fireEvent.click(button);
+    expect(act_).not.toHaveBeenCalled();
+    expect(button.textContent).toContain("Press again to confirm");
+    fireEvent.click(button);
+    expect(act_).toHaveBeenCalledOnce();
+  });
+  it("does nothing while it is disabled", () => {
+    const { act_, button } = show(true);
+    fireEvent.pointerDown(button, { button: 0 });
+    act(() => void vi.advanceTimersByTime(HOLD_MS * 2));
+    expect(act_).not.toHaveBeenCalled();
   });
 });
