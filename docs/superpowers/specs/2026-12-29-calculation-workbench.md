@@ -1,6 +1,6 @@
 # Calculation workbench
 
-Status: approved by Steffen on 2026-12-29 (decision card); five details of slice 1 added after its review (AC-11e to AC-11h). Steffen chose the direction on 2026-12-29 (three decision cards): formulas only, Argus projects first, write this spec.
+Status: approved by Steffen on 2026-12-29 (decision card); five details of slice 1 added after its review (AC-11e to AC-11h), chosen by the coordinator under Steffen's standing rule for decision cards. Steffen chose the direction on 2026-12-29 (three decision cards): formulas only, Argus projects first, write this spec.
 
 Builds on `2026-12-23-rule-formulas.md` ("the formula spec") and `2026-12-21-argus-projects.md`, both on `main`.
 
