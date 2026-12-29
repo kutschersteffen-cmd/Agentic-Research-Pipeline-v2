@@ -38360,7 +38360,7 @@
         "type": "null"
        }
       ],
-      "description": "The calculation that made a `calculated` value of its own; null for every value of a run."
+      "description": "The calculation that made a `calculated` value of its own; left out for every value of a run."
      },
      "needs_review": {
       "title": "Needs Review",

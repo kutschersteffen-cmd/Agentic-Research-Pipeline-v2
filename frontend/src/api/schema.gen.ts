@@ -29243,7 +29243,7 @@ export interface components {
         };
         /** ResultCell */
         ResultCell: {
-            /** @description The calculation that made a `calculated` value of its own; null for every value of a run. */
+            /** @description The calculation that made a `calculated` value of its own; left out for every value of a run. */
             calculation?: components["schemas"]["CalculationRef"] | null;
             /** Needs Review */
             needs_review: boolean;

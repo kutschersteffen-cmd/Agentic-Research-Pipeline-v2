@@ -102,9 +102,17 @@ def _is_dropped(state: ItemState | None) -> bool:
                 and state.effective.get("reason_code") != "not_disclosed")
 
 
-def _run_candidates(run_store: RunStore, m: RunManifest, flow_year: int | None, *, segments: bool = False) -> list[_Candidate]:
-    """The candidates of one run: per company, field and year the field with the latest `period_end`, then the first.
-    `segments`: instead every row for a segment, each with its own key."""
+def _run_candidates(run_store: RunStore, m: RunManifest, flow_year: int | None) -> list[_Candidate]:
+    """The candidates of one run: per company, field and year the field with the latest `period_end`, then the first."""
+    return _candidates(run_store, m, flow_year, segments=False)
+
+
+def _run_segments(run_store: RunStore, m: RunManifest, flow_year: int | None) -> list[_Candidate]:
+    """The rows of one run for a segment, each with its own key."""
+    return _candidates(run_store, m, flow_year, segments=True)
+
+
+def _candidates(run_store: RunStore, m: RunManifest, flow_year: int | None, *, segments: bool) -> list[_Candidate]:
     states = item_states(run_store, m.run_id)
     queued = {r["item_key"] for r in run_store.read_review_queue(m.run_id) if r.get("item_key")}
     schema = load_run_schema(run_store, m.run_id)
@@ -144,7 +152,7 @@ def _scan(run_store: RunStore, runs: list[RunManifest], flow_years: dict[str, in
         flow_year = flow_years.get(m.run_id) or flow_years.get(str(m.params.get("batch_id")))
         key = (stamps[m.run_id], flow_year, m.created_at)
         old = kept.get(m.run_id)
-        fresh[m.run_id] = old if old and old[0] == key else (key, _run_candidates(run_store, m, flow_year, segments=segments))
+        fresh[m.run_id] = old if old and old[0] == key else (key, (_run_segments if segments else _run_candidates)(run_store, m, flow_year))
     kept_scans[run_store] = fresh  # a run that is gone drops out here
     return [fresh[m.run_id][1] for m in runs]
 

@@ -8,7 +8,7 @@ import io
 import uuid
 from collections import defaultdict
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_serializer
 from sqlalchemy import select
 
 from arp.argus.flows import FlowStore, safe_key
@@ -58,7 +58,14 @@ class ResultCell(BaseModel):
     status: str
     needs_review: bool
     schema_version: int | None
-    calculation: CalculationRef | None = Field(default=None, description="The calculation that made a `calculated` value of its own; null for every value of a run.")
+    calculation: CalculationRef | None = Field(default=None, description="The calculation that made a `calculated` value of its own; left out for every value of a run.")
+
+    @model_serializer(mode="wrap")
+    def _omit_calculation(self, handler):
+        out = handler(self)  # a value of a run keeps the shape it had before calculations
+        if self.calculation is None:
+            out.pop("calculation", None)
+        return out
 
 
 class ResultRow(BaseModel):

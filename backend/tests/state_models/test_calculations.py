@@ -101,7 +101,7 @@ class CalculationMachine(RuleBasedStateMachine):
         row = next((r for r in body["rows"] if r["company_id"] == self.company), None)
         cell = row and row["values"].get(_fid(RESULT))
         if self.printed and cell is not None:
-            assert cell["calculation"] is None, "C1: a printed value of the result field was replaced by a calculated one"
+            assert not cell.get("calculation"), "C1: a printed value of the result field was replaced by a calculated one"
         if cell is not None and cell.get("calculation"):
             energy, total = (row["values"].get(_fid(n)) for n in PARTS)
             assert energy and total and energy["status"] == total["status"] == "approved", (
