@@ -69,7 +69,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0052_table_changes"
+    assert head_script.down_revision == "0053_observation_calls"
+    assert script.get_revision("0053_observation_calls").down_revision == "0052_table_changes"
     assert script.get_revision("0052_table_changes").down_revision == "0051_green_bond_sign_off"
     assert script.get_revision("0051_green_bond_sign_off").down_revision == "0050_green_bond_impact"
     assert script.get_revision("0050_green_bond_impact").down_revision == "0049_voice_fir_grid"
