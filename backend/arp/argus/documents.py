@@ -25,6 +25,7 @@ from arp.discovery.change_detector import ChangeDetector
 from arp.discovery.doc_check import _contains_name, check_document
 from arp.ingestion.local_files import stored_reading
 from arp.schemas.common import CompanyRef
+from arp.schemas.discovery import DiscoveredDocument
 from arp.storage.document_store import DocumentContentStore
 
 NOT_FOUND = "Company not found in document"
@@ -166,10 +167,13 @@ def flow_files(
     url_of = {Path(d.local_path).resolve(): d.source_url for d in registered if d.local_path}
     # the crawler's downloads are not registered with their URL; discovery's manifest has it
     detector = ChangeDetector(state_dir=discovery_state_dir, global_events_path=documents_dir / "_events.jsonl")
+    from_register: dict[Path, DiscoveredDocument] = {}  # files a filing register listed: found by the company's identifier
     for cid in companies:
         for url, d in detector.known_documents(cid).items():
             if d.local_path:
                 url_of.setdefault(Path(d.local_path).resolve(), url)
+                if d.filing_register:
+                    from_register[Path(d.local_path).resolve()] = d
     out: list[FlowFile] = []
     deadline = time.monotonic() + (PRE_READ_SECONDS if count_pages else 0)  # finished counts are still read from the cache
     for cid, company in companies.items():
@@ -185,7 +189,11 @@ def flow_files(
             doc_type, key = path.parent.name, f"{cid}/{path.parent.name}/{path.name}"
             # shortcut: hashes every file on every read of the flow; cache by size and mtime when folders hold many large files
             sha = _sha(path)
-            match, year = _inspect(path, sha, company, checks_dir)
+            listed = from_register.get(path.resolve())
+            if listed:  # its year is the year of its period end, else the one in its name
+                match, year = "identifier", listed.reporting_year or reporting_year(path.name, "")
+            else:
+                match, year = _inspect(path, sha, company, checks_dir)
             check, passes = check_text(match, year, company.name, expected)
             base = f"/api/documents/{cid}/{doc_type}/{path.name}"
             pages, scanned = (None, None)
@@ -195,8 +203,8 @@ def flow_files(
                     pages, scanned = pre_read(path, sha, checks_dir, deadline)
             out.append(FlowFile(
                 key=key, company_id=cid, company_name=company.name, doc_type=doc_type, filename=path.name, year=year,
-                source=_source(url_of.get(path.resolve())), check=check, passes=passes, state=flow.decisions.get(key),
-                raw_url=f"{base}/raw", page_url=f"{base}/pages/1" if path.suffix.lower() == ".pdf" else None, content_key=sha,
+                source="filings" if listed else _source(url_of.get(path.resolve())), check=check, passes=passes,
+                state=flow.decisions.get(key), raw_url=f"{base}/raw", page_url=f"{base}/pages/1" if path.suffix.lower() == ".pdf" else None, content_key=sha,
                 pages=pages, scanned_pages=scanned,
             ))
         for d in registered:  # filings stored without a file in the folder (SEC)

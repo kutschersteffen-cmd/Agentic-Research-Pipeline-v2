@@ -1,0 +1,115 @@
+"""The shared manners of the filing registers (spec national-filing-registers, decision 7), against a mock server."""
+
+import gzip
+
+import httpx
+import pytest
+
+from arp.config import Settings
+from arp.discovery.registers.client import RegisterSession
+
+URL = "https://register.example/list"
+
+
+class _Body(httpx.AsyncByteStream):
+    def __init__(self, content: bytes) -> None:
+        self._content = content
+
+    async def __aiter__(self):
+        yield self._content
+
+
+def reply(status: int, content: bytes = b"", headers: dict | None = None) -> httpx.Response:
+    """A response that streams, as a real transport's does (httpx reads one made with `content=` at once)."""
+    return httpx.Response(status, headers=headers, stream=_Body(content))
+
+
+@pytest.fixture
+def make(tmp_path, monkeypatch):
+    """`make(answer, ...)`: a session whose server gives each answer once, then the last again. An answer is a status or
+    `(status, content, headers)`. Returns the session, the addresses asked and the seconds slept."""
+
+    async def noop(request):
+        return None
+
+    monkeypatch.setattr("arp.discovery.registers.client.ssrf_guard_request_hook", noop)
+
+    def build(*answers):
+        asked, slept, queue = [], [], list(answers)
+
+        def handler(request):
+            asked.append(str(request.url))
+            spec = queue.pop(0) if len(queue) > 1 else queue[0]
+            if isinstance(spec, Exception):
+                raise spec
+            return reply(*spec) if isinstance(spec, tuple) else reply(spec)
+
+        async def sleep(seconds):
+            slept.append(seconds)
+
+        settings = Settings(documents_dir=tmp_path / "docs", cache_dir=tmp_path / "cache", discovery_state_dir=tmp_path / "state")
+        return RegisterSession(settings, transport=httpx.MockTransport(handler), sleep=sleep), asked, slept
+
+    return build
+
+
+async def test_a_pause_stands_before_every_request_but_the_first(make):
+    session, asked, slept = make(200)
+    for _ in range(3):
+        assert (await session.get("fr", URL))[0] == 200
+    assert slept == [1.0, 1.0] and len(asked) == 3
+    await session.aclose()
+
+
+async def test_the_pause_belongs_to_the_register_not_the_host(make):
+    session, _, slept = make(200)
+    await session.get("fr", URL)
+    await session.get("fr", "https://files.example/x.zip")
+    await session.get("br", URL)  # a register of its own: its first request
+    assert slept == [1.0]
+    await session.aclose()
+
+
+async def test_a_failing_answer_is_tried_again_after_5_10_and_20_seconds(make):
+    session, asked, slept = make(503, 429, 200)
+    assert (await session.get("fr", URL))[0] == 200 and slept == [5, 10]
+    session, asked, slept = make(503)
+    assert (await session.get("fr", URL))[0] == 503 and slept == [5, 10, 20] and len(asked) == 4
+    await session.aclose()
+
+
+async def test_a_403_closes_the_host_for_the_run(make):
+    session, asked, _ = make(403)
+    assert (await session.get("fr", URL))[0] == 403
+    assert (await session.get("fr", URL))[0] == 403 and len(asked) == 1
+    assert (await session.get("fr", "https://other.example/x"))[0] == 403 and len(asked) == 2  # another host is asked
+    assert session.last_status(URL) == 403
+    await session.aclose()
+
+
+async def test_a_connection_error_is_status_zero(make):
+    session, _, _ = make(httpx.ConnectError("down"))
+    assert await session.get("fr", URL) == (0, None)
+    assert session.last_status(URL) == 0
+    await session.aclose()
+
+
+async def test_an_encoded_answer_is_read(make):
+    session, _, _ = make((200, gzip.compress(b'{"a": 1}'), {"content-encoding": "gzip"}))
+    status, response = await session.get("fr", URL)
+    assert status == 200 and response.json() == {"a": 1}
+    await session.aclose()
+
+
+async def test_a_redirect_is_followed_and_its_end_is_the_status(make):
+    session, asked, _ = make((302, b"", {"location": "https://files.example/final"}), 404)
+    assert (await session.get("fr", URL))[0] == 404
+    assert session.last_status(URL) == 404 and asked == [URL, "https://files.example/final"]
+    await session.aclose()
+
+
+async def test_an_answer_over_the_size_cap_is_a_failed_request(make):
+    session, _, _ = make((200, b"x" * 100))
+    session.settings.max_download_bytes = 10
+    assert await session.get("fr", URL) == (0, None)
+    await session.aclose()

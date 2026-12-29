@@ -144,6 +144,34 @@ class StandInSec:
         _record(self._folder, {"kind": "sec_wait", "seconds": seconds})
 
 
+def register_call(folder: Path, register: str, url: str, key: bool) -> None:
+    _record(folder, {"kind": "register", "register": register, "url": url, "key": key})
+
+
+def register_wait(folder: Path, seconds: float) -> None:
+    """The pause before a request to a filing register is logged, not slept."""
+    _record(folder, {"kind": "register_wait", "seconds": seconds})
+
+
+def register_answer(folder: Path, url: str, request: httpx.Request) -> httpx.Response:
+    """The registers.json answer for `url` (without any key): `{"<url>": {"status": 200, "headers": {}, "body": <JSON or text>}}`,
+    with `"file": "<name>"` in place of `body` for the bytes of a file of the folder, or a list of such answers given out in order.
+    Status 0 is a transport error; a URL that is not in the file answers 404."""
+    entries = _read(folder / "registers.json")
+    entry = {"status": 404} if entries is _MISSING else entries.get(url, {"status": 404})
+    if isinstance(entry, list):
+        entry = _list_entry(folder / "registers.json", entry, url)
+    status = entry.get("status", 200)
+    if status == 0:
+        raise httpx.ConnectError("stand-in transport error", request=request)
+    if "file" in entry:
+        content = (folder / entry["file"]).read_bytes()
+    else:
+        body = entry.get("body", "")
+        content = (body if isinstance(body, str) else json.dumps(body)).encode("utf-8")
+    return httpx.Response(status, headers=entry.get("headers"), content=content, request=request)
+
+
 async def fetch_text(folder: Path, url: str) -> str | None:
     """The fetch.json `text` for `url`, or None for anything a real fetch would fail on."""
     _record(folder, {"kind": "fetch", "url": url})

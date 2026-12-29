@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import warnings
 from enum import StrEnum
 from typing import Literal
 
@@ -33,6 +34,9 @@ class DiscoveredDocument(BaseModel):
     company_match: Literal["identifier", "name", "none", "no_text"] | None = None
     page_count: int | None = None
     reporting_year: int | None = None
+    # The filing register that listed the file (arp/discovery/registers): found by the company's identifier, so it counts as
+    # the right company; `reporting_year` is the year of its period end.
+    filing_register: Literal["fr", "br", "jp", "kr"] | None = None
     # URL already in the manifest with the same sha256 (change_detector alias); no event is raised for it.
     alias_of: str | None = None
     # A reviewer's verdict on a flagged PDF (arp/discovery/review.py); kept while the URL serves the same bytes.
@@ -62,6 +66,20 @@ class DocumentEvent(BaseModel):
     created_at: str = Field(default_factory=now_iso)
 
 
+with warnings.catch_warnings():
+    # the field is named `register` in the API (spec national-filing-registers); pydantic warns that ABCMeta has a `register`
+    warnings.filterwarnings("ignore", message='Field name "register"')
+
+    class RegisterNote(BaseModel):
+        """What a national filing register gave for one company (spec national-filing-registers)."""
+
+        register: Literal["fr", "br", "jp", "kr"] = Field(..., description="fr, br, jp or kr.")
+        state: Literal["loaded", "listed", "none", "not_mapped", "needs_key", "key_refused", "limit", "unavailable"]
+        doc_type: str | None = Field(default=None, description="The report type; None when the note is about the register as a whole.")
+        message: str
+        link: str | None = Field(default=None, description="Where the register lists the report, when it could not be loaded.")
+
+
 class DiscoveryRunParams(BaseModel):
     universe_source: str = Field(description="Path or identifier of the company universe used for this run.")
     doc_types: list[DocType] = Field(default_factory=list, description="Empty = all supported types.")
@@ -85,6 +103,7 @@ class DiscoveryCompanyResult(BaseModel):
     crawl_error: str | None = Field(default=None, description="Why the homepage was unreachable, when homepage_unreachable is True.")
     homepage_check: SiteCheck | None = Field(default=None, description="Check of a derived homepage; None when supplied or none found.")
     documents_found: list[DiscoveredDocument] = Field(default_factory=list)
+    register_notes: list[RegisterNote] = Field(default_factory=list)
     new_events: list[DocumentEvent] = Field(default_factory=list)
     generated_at: str = Field(default_factory=now_iso)
 

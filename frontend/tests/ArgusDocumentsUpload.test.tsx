@@ -46,6 +46,21 @@ describe("the documents of the confirmed companies", () => {
     expect(screen.queryByRole("link", { name: /Research Desk/ })).toBeNull();
   });
 
+  it("shows what a filing register said below the company, with a link where it lists the report", () => {
+    const note = (company_id: string, state: string, message: string, link: string | null = null, doc_type = "10-K") => ({ company_id, register: "fr", state, doc_type, message, link });
+    mount({
+      register_notes: [
+        note("a", "loaded", "French register (AMF): annual report filed 2026-03-17."),
+        note("b", "listed", "French register (AMF) lists “Rapport 2025”, filed 2026-03-17, but the download failed (404). Open it there and add the file by hand.", "https://files.example/r.zip"),
+        note("c", "none", "Brazilian register (CVM): no sustainability report filed in the last 18 months.", null, "sustainability_report"),
+      ],
+    } as unknown as Partial<ArgusFlow>);
+    expect(group("Alpha AG").queryByText(/French register/)).toBeNull(); // a loaded report needs no note
+    expect(group("Beta plc").getByText(/lists “Rapport 2025”/)).toBeTruthy();
+    expect(group("Beta plc").getByRole("link", { name: "Open in the register" }).getAttribute("href")).toBe("https://files.example/r.zip");
+    expect(group("Gamma SA").queryByText(/sustainability report/)).toBeNull();
+  });
+
   it("uploads several files for one company with the chosen type", async () => {
     const { upload, act } = mount();
     const input = screen.getByLabelText("Beta plc", { exact: true }) as HTMLInputElement;
