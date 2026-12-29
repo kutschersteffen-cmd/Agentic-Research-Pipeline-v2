@@ -405,7 +405,7 @@ def test_release_asks_first(page, tmp_path):
     page.get_by_text("v1 · draft").first.wait_for()  # AC-96
     release.click()
     page.get_by_role("heading", name=f"Release {s}").wait_for()
-    release.click()
+    page.get_by_role("button", name="Hold to release", exact=True).click(delay=1100)  # it is held, so that nobody releases by accident
     page.get_by_text("Released. You can now choose it in Argus View.").wait_for()
     page.goto(f"{URL}/#/argus/{fid}/check")
     page.get_by_role("region", name="Check").get_by_text(f"{s} v1", exact=True).wait_for()  # AC-97: the released version runs on all 3 companies, so the one-company note is gone

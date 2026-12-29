@@ -1,4 +1,5 @@
 // Green Bonds with a dated list: the overview, the bonds, the changes, one bond, saved results and adding a list. All data is invented.
+import { holdOn } from "./hold";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -481,13 +482,13 @@ describe("the checks and what people sign", () => {
     open("results?view=saved");
     fireEvent.click(await screen.findByRole("button", { name: "What is missing?" }));
     expect(await screen.findByText("A person has confirmed 0 %")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Release" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Hold to r|R)elease$/ })).toBeNull();
   });
 
   it("releases a result with nothing missing", async () => {
     const w = open("results?view=saved", { missing: [] });
     fireEvent.click(await screen.findByRole("button", { name: "What is missing?" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Release" }));
+    await holdOn("Release");
     await waitFor(() => expect(w.calls).toContainEqual({ method: "POST", path: `${G}/calculations/k1/release` }));
   });
 

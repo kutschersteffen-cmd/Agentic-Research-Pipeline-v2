@@ -1,4 +1,5 @@
 // Proxy USA (spec argus-project-screens, slice 4): where a meeting stands, its items, the missing facts, reasons, release, Setup and Calibration.
+import { holdOn } from "./hold";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -132,7 +133,7 @@ describe("a meeting", () => {
   it("AC-62: release, then reopen with a reason", async () => {
     const decided = page([line(1, "Ratify the auditor", "for")], { open: 0, facts_missing: 0 });
     const w = open("results/m1", { [`GET ${P}/meetings/m1`]: decided });
-    fireEvent.click(await screen.findByRole("button", { name: "Release to Proxy Desk" }));
+    await holdOn("Release to Proxy Desk");
     await waitFor(() => expect(sent(w, "POST", `${P}/meetings/m1/release`)).toHaveLength(1));
     cleanup();
     const released = { ...decided, released_at: "2027-05-08T14:20:00Z", release: { version: 1, released_at: "2027-05-08T14:20:00Z", released_by: "u1" } };
@@ -151,7 +152,7 @@ describe("a meeting", () => {
     const w = open("results/m1", { [`GET ${P}/meetings/m1`]: page([outdated], { facts_missing: 0, not_evaluated: 1 }) });
     fireEvent.click(await screen.findByRole("button", { name: "Apply the guidelines" }));
     await waitFor(() => expect(sent(w, "POST", "/api/stewardship/voting/meetings/m1/evaluate")).toHaveLength(1));
-    expect(screen.queryByRole("button", { name: "Release to Proxy Desk" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /release to Proxy Desk/i })).toBeNull();
   });
 
   it("the guidelines still run when the filing cannot be read", async () => {

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // The Release pages of the Data Hub (spec data-hub, slice 6) on an API that keeps one state and moves it from step to step.
+import { holdOn } from "./hold";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -131,7 +132,7 @@ describe("New state", () => {
     await heading("Waits for release");
     expect(sent("/send")).toEqual([{ note: "All in", effective_on: null }]);
     expect(screen.getByText("“All in”")).toBeTruthy();
-    await press("Release");
+    await holdOn("Release");
     await heading("There is no new state");
     expect(href("State of 30 Nov 2026")).toBe("#/release/states/s2");
   });
@@ -165,7 +166,7 @@ describe("New state", () => {
     hub = { ...hub, new: state({ state_id: "s3", name: "New state" }), waiting: state({ status: "waiting" }) };
     open();
     await heading("Waits for release");
-    expect(screen.queryByRole("button", { name: "Release" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Hold to r|R)elease$/ })).toBeNull();
     expect(screen.getByText(/^New state already collects the next files/)).toBeTruthy();
     await press("Take it back");
     expect(await screen.findByRole("button", { name: "Send for release" })).toBeTruthy();
@@ -174,7 +175,7 @@ describe("New state", () => {
   it("says what a scheduled, a running and a failed release mean", async () => {
     const page = async (change: State, title: string) => { hub = { ...hub, new: null, waiting: state(change) }; open(); await heading(title); };
     await page({ status: "scheduled", effective_on: "2027-01-04" }, "Takes effect on 4 Jan 2027");
-    expect(screen.queryByRole("button", { name: "Release" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Hold to r|R)elease$/ })).toBeNull();
     cleanup();
     await page({ status: "applying" }, "The release is running");
     expect(screen.queryByRole("button", { name: "Take it back" })).toBeNull();
@@ -191,7 +192,7 @@ describe("New state", () => {
     open();
     await heading("Waits for release");
     const before = typed.GET.mock.calls.length;
-    await press("Release");
+    await holdOn("Release");
     expect((await screen.findByRole("alert")).textContent).toBe("The state has changed. Load the page again.");
     await waitFor(() => expect(typed.GET.mock.calls.length).toBeGreaterThan(before));
   });
