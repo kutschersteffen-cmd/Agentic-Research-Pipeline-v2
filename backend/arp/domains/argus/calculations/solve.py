@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from contextlib import suppress
 from dataclasses import replace
 from itertools import combinations
 
@@ -22,7 +21,7 @@ from arp.core.rule_formula import (
     plain_number,
     result_unit_differs,
 )
-from arp.domains.argus.calculations.model import Calculation, Cell, Input, Result, State, in_base
+from arp.domains.argus.calculations.model import Calculation, Cell, Input, Result, State, base_unit_of, in_base
 from arp.domains.argus.calculations.shares import as_text, shares_of
 from arp.normalise.parsing import to_number
 
@@ -36,8 +35,8 @@ def part_name(cell: Cell) -> str:
 class _Cells:
     """The values of one company as a formula asks for them, in base units."""
 
-    def __init__(self, cells: Iterable[Cell], names: Mapping[str, str]) -> None:
-        self.names = names
+    def __init__(self, cells: Iterable[Cell], fields: Iterable[FormulaField]) -> None:
+        self.fields = {f.id: f for f in fields}
         self.single: dict[tuple[str, int], Cell] = {}
         self.rows: dict[tuple[str, int], list[Cell]] = defaultdict(list)
         for cell in cells:
@@ -56,24 +55,26 @@ class _Cells:
         return [r for r in rows if r.run_id == run_id]
 
     def facts(self, read: Read) -> list[Fact]:
-        name = self.names[read.field_id]
+        f = self.fields[read.field_id]
         if not read.all_rows and (read.field_id, read.year) in self.rows:
-            raise Refused(f"Several values for {name}.")
-        return [self._fact(cell, name) for cell in self.of(read)]
+            raise Refused(f"Several values for {f.name}.")
+        return [self._fact(cell, f) for cell in self.of(read)]
 
-    def _fact(self, cell: Cell, name: str) -> Fact:
+    def _fact(self, cell: Cell, f: FormulaField) -> Fact:
         value = number_of(cell)
         if value is None:
             return Fact(None)
         if cell.hidden_scale:
-            raise Refused(f"{name}: the report states a scale that its unit lacks.")
+            raise Refused(f"{f.name}: the report states a scale that its unit lacks.")
+        if _lacks_unit(cell, f):
+            raise Refused(f"{f.name}: the value has no unit.")
         unit, factor = in_base(cell.unit)
         return Fact(value * factor, unit, part=part_name(cell))
 
     def inputs(self, reads: Iterable[Read], year: int) -> tuple[Input, ...]:
         found = []
         for read in reads:
-            one = Input(read.field_id, read.label(self.names[read.field_id], year), read.year)
+            one = Input(read.field_id, read.label(self.fields[read.field_id].name, year), read.year)
             rows = [replace(one, cell=c, part=part_name(c) if read.all_rows else None) for c in self.of(read)]
             found += rows or [one]
         return tuple(found)
@@ -84,6 +85,12 @@ def number_of(cell: Cell) -> float | None:
     if isinstance(cell.value, bool) or cell.value is None:
         return None
     return to_number(cell.value) if isinstance(cell.value, str) else float(cell.value)
+
+
+def _lacks_unit(cell: Cell, f: FormulaField) -> bool:
+    """The field is counted in something and the cell does not say in what: 5 may be MWh or GWh."""
+    wanted = base_unit_of(f)
+    return bool(wanted and wanted.parts) and in_base(cell.unit)[0] is None
 
 
 def _in_unit_of(f: FormulaField, value: float, unit: Unit | None) -> float:
@@ -97,21 +104,27 @@ def _in_unit_of(f: FormulaField, value: float, unit: Unit | None) -> float:
 def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: Mapping[str, str] | None = None) -> Result:
     """The result for the company the `cells` belong to; rows for segments stand in them newest run first, without rejected ones.
     `answers`: part name -> a choice of the group list, `Not assigned` or `Leave out`."""
-    held = _Cells(cells, {f.id: f.name for f in calculation.fields})
+    held = _Cells(cells, calculation.fields)
     way, made = _first_way(calculation, held, year)
-    printed = held.single.get((calculation.result.id, year))
-    result = Result("calculated", inputs=held.inputs(made.reads, year), printed=printed and printed.value)
-    if made.missing:
-        return replace(result, state="missing", reason=f"Missing: {', '.join(made.missing)}")
+    cell = held.single.get((calculation.result.id, year))
+    printed = _printed(calculation.result, cell)
+    result = Result(
+        "calculated",
+        unit=_unit_text(calculation.result, printed),
+        inputs=held.inputs(made.reads, year),
+        printed=printed.value if printed else cell and cell.value,
+    )
     if made.refused:
         return replace(result, state="refused", reason=made.refused)
+    if made.missing:
+        return replace(result, state="missing", reason=f"Missing: {', '.join(made.missing)}")
     share_note = None
     try:
         if made.parts:
             shares, share_note = shares_of(made.parts, calculation.group, answers or {})
             result = replace(result, value=as_text(shares), parts=shares)
         else:
-            result = _with_number(calculation.result, made, result, printed)
+            result = _with_number(calculation.result, made.number, made.worked, result, printed)
     except Refused as why:
         return replace(result, state="refused", reason=str(why))
     state, reason = _state(_scope_note(result.inputs, calculation.scope) or share_note, result.inputs)
@@ -119,40 +132,67 @@ def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: M
 
 
 def _first_way(calculation: Calculation, held: _Cells, year: int) -> tuple[int, Calculated]:
-    """The first way that lacks no input, with its number; else the way that lacks the fewest."""
-    lacking = []
+    """The first way that lacks no input, with its number; else the first that is refused, or the way that lacks the fewest."""
+    tried = []
     for n, tree in enumerate(calculation.ways, 1):
         made = calculate(tree, calculation.fields, held.facts, year)
-        if not made.missing:
+        if not made.missing and not made.refused:
             return n, made
-        lacking.append((n, made))
-    return min(lacking, key=lambda way: len(way[1].missing))
+        tried.append((n, made))
+        if not made.missing:
+            break  # refused and lacks nothing: no reason to look further
+    return min(tried, key=lambda way: 0 if way[1].refused else len(way[1].missing))
 
 
-def _with_number(f: FormulaField, made: Calculated, result: Result, printed: Cell | None) -> Result:
-    value = _in_unit_of(f, made.number.value, made.number.unit)
-    unit = f.unit or ("%" if f.percent else made.number.unit_text() or None)
-    result = replace(result, value=value, unit=unit, worked=f"{made.worked} = {plain_number(value)}")
-    if printed is None or printed.hidden_scale or (number := number_of(printed)) is None:
-        return result
-    printed_unit, factor = in_base(printed.unit)
-    with suppress(Refused):  # printed in a unit that does not fit: shown, but without a gap
-        in_unit = _in_unit_of(f, number * factor, printed_unit)
-        return replace(result, printed=in_unit, gap=round(value - in_unit, 2))
-    return result
+def _unit_text(f: FormulaField, number: Fact | None) -> str | None:
+    """The field's unit; a field without one keeps the unit of the number."""
+    return f.unit or ("%" if f.percent else (number and number.unit_text()) or None)
+
+
+def _printed(f: FormulaField, cell: Cell | None) -> Fact | None:
+    """The printed number as the field states it; None when it cannot be compared and is shown as it is."""
+    if f.kind != "number" or cell is None or cell.hidden_scale or _lacks_unit(cell, f) or (number := number_of(cell)) is None:
+        return None
+    unit, factor = in_base(cell.unit)
+    try:
+        return Fact(_in_unit_of(f, number * factor, unit), unit)
+    except Refused:
+        return None
+
+
+def _with_number(f: FormulaField, number: Fact, worked: str, result: Result, printed: Fact | None) -> Result:
+    value = _in_unit_of(f, number.value, number.unit)
+    unit = _unit_text(f, number)
+    if number.unit and in_base(f.unit, percent=f.percent)[1] != 1:  # the field counts in another scale, such as EUR million
+        worked += f" = {plain_number(number.value)} {number.unit_text()}"
+        end = f"{plain_number(value)} {unit}"
+    else:
+        end = plain_number(value)
+    gap = round(value - printed.value, 2) if printed and fit(number.unit, printed.unit) else None
+    return replace(result, value=value, unit=unit, worked=f"{worked} = {end}", gap=gap)
 
 
 def _scope_note(inputs: tuple[Input, ...], scope: str | None) -> str | None:
     """The first input of another scope than the calculation's, or without one the first two that differ."""
     stated = [(i.name, i.cell.basis) for i in inputs if i.cell and i.cell.basis and i.part is None and i.cell.value is not None]
     if scope:
-        return next((f"Check scope: {name} is {basis}, not {scope}." for name, basis in stated if basis.casefold() != scope.casefold()), None)
-    return next((f"Check scope: {a} is {a_basis}, {b} is {b_basis}." for (a, a_basis), (b, b_basis) in combinations(stated, 2)
-                 if a_basis.casefold() != b_basis.casefold()), None)
+        return next(
+            (f"Check scope: {name} is {basis}, not {scope}." for name, basis in stated if basis.casefold() != scope.casefold()),
+            None,
+        )
+    return next(
+        (
+            f"Check scope: {a} is {a_basis}, {b} is {b_basis}."
+            for (a, a_basis), (b, b_basis) in combinations(stated, 2)
+            if a_basis.casefold() != b_basis.casefold()
+        ),
+        None,
+    )
 
 
 def _state(note: str | None, inputs: tuple[Input, ...]) -> tuple[State, str | None]:
     if note:
         return "check", note
-    still_open = dict.fromkeys(i.name for i in inputs if i.cell and not i.cell.is_settled)
+    # An input without a cell gets here only as a part that `sum_found` left out: nobody has looked for it yet.
+    still_open = dict.fromkeys(i.name for i in inputs if i.cell is None or not i.cell.is_settled)
     return ("waiting", f"Waits for review of {', '.join(still_open)}") if still_open else ("calculated", None)

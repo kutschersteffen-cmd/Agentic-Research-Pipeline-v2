@@ -208,6 +208,21 @@ def test_a_printed_value_in_another_unit_is_compared():
     assert (got.printed, got.gap) == (2900, 100)
     other = _solve("[Total revenue]", [revenue, Cell("m", 2025, 2.9, "t")], millions)
     assert (other.printed, other.gap) == (2.9, None)
+    bare = _solve("[Total revenue]", [revenue, Cell("m", 2025, 2.9)], millions)
+    assert (bare.printed, bare.gap) == (2.9, None)
+
+
+@pytest.mark.parametrize("cells, state", [([], "missing"), ([Cell("rev", 2025, 3)], "refused")])
+def test_a_printed_value_keeps_its_scale_without_a_result(cells, state):
+    millions = FormulaField("m", "Any", "number", "EUR million")
+    got = _solve("[Total revenue]", [*cells, Cell("m", 2025, 2.9, "EUR billion")], millions)
+    assert (got.state, got.printed, got.unit, got.gap) == (state, 2900, "EUR million", None)
+
+
+def test_a_printed_value_of_a_field_without_a_unit():
+    free = FormulaField("n", "Any", "number")
+    assert (got := _solve("[Total revenue]", [Cell("n", 2025, 3, "GWh")], free)).printed == 3000 and got.unit == "MWh"
+    assert _solve("[Total revenue]", [Cell("rev", 2025, 1, "EUR"), Cell("n", 2025, 3, "GWh")], free).gap is None
 
 
 def test_a_hidden_scale_refuses_the_result():
@@ -215,13 +230,51 @@ def test_a_hidden_scale_refuses_the_result():
     assert (got.state, got.reason) == ("refused", "Total energy use: the report states a scale that its unit lacks.")
 
 
+def test_a_value_without_a_unit_refuses_the_result():  # AC-11e
+    assert _solve("[Renewable energy] * 1", [Cell("ren", 2025, 5)], FormulaField("x", "Any", "number", "MWh")).reason == \
+        "Renewable energy: the value has no unit."
+    got = _solve("[Renewable energy] + [Fossil energy]", [Cell("ren", 2025, 5), Cell("fos", 2025, 3, "GWh")], FormulaField("x", "Any", "number"))
+    assert (got.state, got.reason, got.value) == ("refused", "Renewable energy: the value has no unit.", None)
+    fields = [SHARE, *FIELDS[:-3]]
+    way = read_way("[Renewable share] * [Base year]", FormulaField("x", "Any", "number"), fields)
+    cells = [Cell("share", 2025, 50), Cell("base", 2025, 2020)]  # a percentage and a year need none
+    assert solve(Calculation(FormulaField("x", "Any", "number"), fields, [way]), cells, 2025).state == "calculated"
+
+
+def test_a_refused_input_comes_before_a_missing_one():  # AC-11f
+    hidden = Cell("ren", 2025, 5.2, "MWh", hidden_scale=True)
+    both = _solve([W1, "[Fossil energy] / [Nuclear energy]"], [hidden])
+    assert (both.state, both.reason) == ("refused", "Renewable energy: the report states a scale that its unit lacks.")
+    assert _solve(["[Fossil energy] / [Nuclear energy]", W1], [hidden]).reason == both.reason
+    assert _solve(["[Fossil energy] / [Fossil energy]", W1, "[Unverified grid power] / [Renewable energy]"], [hidden]).reason == both.reason
+    hidden_too = Cell("nuc", 2025, 1, "MWh", hidden_scale=True)
+    assert _solve([W1, "[Nuclear energy] / [Nuclear energy]"], [hidden, hidden_too]).reason == both.reason  # the first refusal
+    assert (last := _solve([W1, "[Fossil energy] / [Fossil energy] * 100"], [hidden, *_cells(fos=3)])).way == 2 and last.value == 100
+
+
+def test_a_step_that_nobody_reads_does_not_hold_the_result_back():
+    text = "Idle = [Fossil energy] + [Nuclear energy]\nHalf = [Renewable energy] / 2\n[Half] / [Total energy use] * 100"
+    got = _solve(text, [*BETA, Cell("fos", 2025, 1, "MWh", "needs_you", "net")])
+    assert (got.state, [i.name for i in got.inputs]) == ("calculated", ["Renewable energy", "Total energy use"])
+    assert got.worked == "Half = 1,260,860 ÷ 2\n630,430 ÷ 5,263,457 × 100 = 11.9775"
+
+
 def test_a_sum_leaves_out_what_is_missing():  # the values of AC-11d
     text = "sum_found([Renewable energy], [Fossil energy]) / [Total energy use] * 100"
     got = _solve([text, "1"], BETA)
     assert (got.way, got.worked) == (1, "1,260,860 ÷ 5,263,457 × 100 = 23.955")
+    assert (got.state, got.reason) == ("waiting", "Waits for review of Fossil energy")
     assert _solve(text, [*BETA, *_cells(fos=140)]).worked == "(1,260,860 + 140) ÷ 5,263,457 × 100 = 23.9576"
     open_gap = _solve(text, [*BETA, Cell("fos", 2025, None, None, "unreviewed")])  # nobody confirmed that it is not in the report
     assert (open_gap.state, open_gap.reason) == ("waiting", "Waits for review of Fossil energy")
+
+
+@pytest.mark.parametrize("other, state", [
+    ([Cell("fos", 2025, None, None, "unreviewed")], "waiting"), ([], "waiting"), ([Cell("fos", 2025, None, None, "not_disclosed")], "calculated"),
+])
+def test_a_sum_waits_until_what_it_leaves_out_is_confirmed(other, state):  # AC-11g
+    got = _solve("sum_found([Renewable energy], [Fossil energy])", [*_cells(ren=7), *other], FormulaField("x", "Any", "number", "MWh"))
+    assert (got.value, got.state, got.reason) == (7, state, "Waits for review of Fossil energy" if state == "waiting" else None)
 
 
 def test_a_result_waits_for_open_inputs_and_shows_its_value():
@@ -284,4 +337,12 @@ def test_the_worked_formula_keeps_signs_and_order_readable():
     cells = _cells(ren=-2, fos=5)
     assert _solve("abs([Renewable energy]) - -[Fossil energy] * 3", cells, any_number).worked == "abs(-2) - -5 × 3 = 17"
     assert _solve("[Fossil energy] - sum_found([Renewable energy], [Nuclear energy])", cells, any_number).worked == "5 - (-2) = 7"
-    assert _solve("[Fossil energy] - ([Renewable energy] - 1.23456)", cells, any_number).worked == "5 - ((-2) - 1.2346) = 8.2346"
+    assert _solve("[Fossil energy] - ([Renewable energy] - 1.23456)", cells, any_number).worked == "5 - ((-2) - 1.23456) = 8.2346"
+
+
+def test_the_worked_formula_shows_typed_numbers_and_the_change_of_scale():  # AC-11h
+    millions = FormulaField("m", "Any", "number", "EUR million")
+    assert _solve("[Total revenue] * 2", [Cell("rev", 2025, 3, "EUR million")], millions).worked == "3,000,000 × 2 = 6,000,000 EUR = 6 EUR million"
+    assert "× 0.00025" in _solve("[Total revenue] * 0.00025", [Cell("rev", 2025, 3, "EUR million")], millions).worked
+    assert _solve("[Renewable energy] * 0.00025", _cells(ren=4_000), FormulaField("x", "Any", "number")).worked == "4,000 × 0.00025 = 1"
+    assert _solve("[Base year] * 1000000", [Cell("base", 2025, 2)], FormulaField("x", "Any", "number")).worked == "2 × 1,000,000 = 2,000,000"
