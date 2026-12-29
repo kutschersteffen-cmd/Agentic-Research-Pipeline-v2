@@ -18,6 +18,7 @@ from arp.core.review_state import live_rows
 from arp.db import models as m
 from arp.db.companies import lookup, normalise_identifier
 from arp.db.company_merge import not_merged_away
+from arp.db.fact_steps import CallOut, CallsState, PublishedOut, model_steps, published_versions
 from arp.db.strata_dataset import shown_source
 
 SEC_SOURCE = "sec_company_facts"  # arp.domains.data_hub.sec_load writes it
@@ -153,8 +154,11 @@ class FactVersion(BaseModel):
     superseded_by: int | None
     observation: ObservationOut
     citations: list[CitationOut]
+    calls: list[CallOut]
+    calls_state: CallsState
     load: LoadOut | None
     decisions: list[DecisionOut]
+    published: list[PublishedOut]
 
 
 class FactTrail(BaseModel):
@@ -370,6 +374,7 @@ def trail(session: Session, fact_id: int) -> FactTrail:
             f.period_end.is_not_distinct_from(fact.period_end),
         ).order_by(f.valid_from, f.id)
     ).all()
+    steps, published = model_steps(session, versions), published_versions(session, versions)
     out = []
     for v in versions:
         obs = session.get(m.FieldObservation, v.observation_id)
@@ -400,13 +405,14 @@ def trail(session: Session, fact_id: int) -> FactTrail:
             DecisionOut(decision=d.decision, reviewer=d.reviewer, decided_at=d.decided_at, comment=d.comment)
             for d in logged if id(d.row) in live
         ]
+        calls_state, calls = steps[v.id]
         out.append(FactVersion(
             fact_id=v.id, status=v.status, value=v.value, valid_from=v.valid_from, valid_to=v.valid_to,
             superseded_by=v.superseded_by,
             observation=ObservationOut(
                 id=obs.id, source_kind=obs.source_kind, run_id=obs.run_id, value=obs.value, value_state=obs.value_state,
                 unit=obs.unit, confidence=obs.confidence, route=obs.route, created_at=obs.created_at),
-            citations=citations, load=load, decisions=decisions,
+            citations=citations, calls=calls, calls_state=calls_state, load=load, decisions=decisions, published=published[v.id],
         ))
     return FactTrail(fact_id=fact.id, company_id=fact.company_id, field_id=fact.field_id,
                      period_end=fact.period_end, basis=fact.basis, versions=out)

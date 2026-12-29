@@ -25548,6 +25548,13 @@ export interface components {
         };
         /** FactVersion */
         FactVersion: {
+            /** Calls */
+            calls: components["schemas"]["CallOut"][];
+            /**
+             * Calls State
+             * @enum {string}
+             */
+            calls_state: "linked" | "not_recorded" | "same_as_newer" | "none";
             /** Citations */
             citations: components["schemas"]["CitationOut"][];
             /** Decisions */
@@ -25556,6 +25563,8 @@ export interface components {
             fact_id: number;
             load: components["schemas"]["LoadOut"] | null;
             observation: components["schemas"]["ObservationOut"];
+            /** Published */
+            published: components["schemas"]["PublishedOut"][];
             status: components["schemas"]["FactStatus"];
             /** Superseded By */
             superseded_by: number | null;
@@ -25675,6 +25684,42 @@ export interface components {
             decision: components["schemas"]["DecisionKind"] | null;
             /** Reviewer */
             reviewer: string | null;
+        };
+        /** CallOut */
+        CallOut: {
+            /** Available */
+            available: boolean;
+            /** Call Id */
+            call_id: number;
+            /**
+             * Called At
+             * Format: date-time
+             */
+            called_at: string;
+            /** Model */
+            model: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Role */
+            role: string;
+        };
+        /** PublishedOut */
+        PublishedOut: {
+            /** Fact Id */
+            fact_id: string;
+            /** Release Id */
+            release_id: string;
+            /** Restored */
+            restored: boolean;
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            valid_from: string;
+            /** Version */
+            version: number;
+            /** Withdrawn At */
+            withdrawn_at: string | null;
         };
         /**
          * CitationRole

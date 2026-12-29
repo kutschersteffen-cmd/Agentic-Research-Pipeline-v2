@@ -10,7 +10,7 @@ import { createQueryClient } from "../src/lib/queryClient";
 import type { FactTrail } from "../src/types";
 
 const version = (fact_id: number, observationId: number, valid_to: string | null) => ({
-  fact_id, citations: [], decisions: [], load: null, status: "approved", superseded_by: null, valid_from: "2026-12-05T08:00:00Z", valid_to,
+  fact_id, citations: [], calls: [], calls_state: "none", decisions: [], published: [], load: null, status: "approved", superseded_by: null, valid_from: "2026-12-05T08:00:00Z", valid_to,
   value: 1, observation: { id: observationId, source_kind: "extraction", value: 1, unit: null, run_id: "R", confidence: null, route: null },
 });
 const trail = { basis: "", company_id: "c", fact_id: 3, field_id: "scope1_emissions", period_end: "2025-12-31",
