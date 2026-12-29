@@ -1,6 +1,6 @@
 # Theme Lab: several ways to find a company
 
-Status: Draft 2026-12-30
+Status: Approved 2026-12-30 (by the coordinator of the project under the owner's delegation "entscheidungskarten darfst du für mich beantworten", not by a tap; PR 1348 at 57ba984)
 Slug: `theme-lab-wide-search`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency, no additional model call to an LLM by default.
 Size: `L`, three slices, one PR each: 1 the ways that need no report plus the run's rule, 2 similar meaning and the two small models, 3 screens. Each PR says `Spec: theme-lab-wide-search`; the PRs of slices 1 and 2 add a line `Rows:` with their ids from
