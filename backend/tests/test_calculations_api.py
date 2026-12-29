@@ -361,3 +361,15 @@ def test_the_standard_report_shows_the_calculated_value(p):  # AC-29c
 def test_a_calculation_made_for_a_field_that_is_already_calculated_or_no_number_is_refused(p):
     assert p.client.post(CALC, json={"field_id": "esg__nothing"}).status_code == 422
     assert p.client.post(CALC, json={"field_id": _fid("Renewable share"), "addon_id": "a1"}).status_code == 422
+
+
+def test_the_step_makes_no_model_call_and_a_data_set_hands_over_no_calculated_value(p):  # AC-27, AC-29b
+    p.release("Renewable share", W1)
+    p.step()
+    with transaction() as s:
+        assert s.execute(text("SELECT count(*) FROM model_calls")).scalar_one() == 0
+    made = p.client.post(f"{ESG}/datasets", json={"year": 2025}).json()
+    calculated = [v for v in made["values"] if v["calculation"] is not None]
+    assert len(calculated) == 1 and made["data_hub"] == {"state_name": "New state"}
+    [load] = p.client.get("/api/data-hub/state").json()["new"]["loads"]
+    assert load["rows"] == len(made["values"]) - len(calculated)
