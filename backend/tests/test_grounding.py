@@ -1,4 +1,9 @@
-from arp.grounding import _find_match, ground_citations, is_grounded
+import difflib
+import random
+
+import pytest
+
+from arp.grounding import _find_match, _longest_match, ground_citations, is_grounded
 from arp.schemas.common import Citation, DocType, SourceDocument
 
 
@@ -414,3 +419,31 @@ def test_short_non_ascii_word_without_number_grounds():
 
 def test_short_non_ascii_quote_never_fuzzy():
     assert not is_grounded("Umsatzerlöse 42 Mix", "Umsatzerlöse 42 Mio.")
+
+
+@pytest.mark.parametrize("threshold", [0.4, 0.8, 0.92, 1.0])
+def test_longest_match_finds_what_sequence_matcher_finds(threshold):
+    rnd = random.Random(7)
+    found = 0
+    for _ in range(1500):
+        source = "".join(rnd.choices("ab ", k=80))  # few letters: many repeats and ties
+        start = rnd.randrange(60)
+        quote = list(source[start : start + rnd.randint(3, 18)])
+        quote[rnd.choice([0, -1, len(quote) // 2])] = rnd.choice("abx")
+        quote = "".join(quote)
+        block = difflib.SequenceMatcher(None, source, quote, autojunk=False).find_longest_match()
+        long_enough = block.size / len(quote) >= threshold
+        got = _longest_match(source, quote, threshold)
+        if long_enough:
+            assert got == block, (source, quote)
+            found += 1
+        else:
+            assert got is None or got.size / len(quote) < threshold, (source, quote)
+    assert found > 100
+
+
+def test_quote_with_a_wrong_last_word_grounds_on_the_first_place_it_stands():
+    sentence = "Total Scope 1 emissions fell compared with the previous year, mainly because two plants were closed for good"
+    source = f"Intro. {sentence}. Middle. {sentence}. End."
+    match = _find_match(sentence.removesuffix("good") + "ever", source, 0.92)
+    assert (match.method, match.char_start) == ("fuzzy", source.index("Total"))
