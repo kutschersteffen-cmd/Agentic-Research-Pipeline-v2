@@ -52,13 +52,14 @@ def test_only_unlikely_is_changed_by_the_signals():
     assert judged(answer="denied", nace=["92.00"], entailment=1.0) == ("denied", None)
 
 
-def test_the_fifteen_activities_cover_every_published_id_once_as_proof_or_cover():
+def test_the_fifteen_activities_use_every_published_id():
     assert len(BY_ID) == 15
     meaning = {(p, a.id): how for a in RULES.activities for p, how in a.published_ids.items()}
     assert {p for p, _ in meaning} == set(ACTIVITIES)
     assert {k: v for k, v in meaning.items() if v == "covers"} == {
         ("coal_power", "thermal_coal"): "covers", ("oil_gas_production", "oil"): "covers", ("oil_gas_production", "gas"): "covers"}
-    assert meaning["coal_power", "carbon_intensive_power"] == meaning["conventional_weapons", "other_defence"] == "proves"
+    assert {p for (p, _), v in meaning.items() if v == "proves"} == {"tobacco", "gambling", "palm_oil", "controversial_weapons", "conventional_weapons"}
+    assert {p for (p, _), v in meaning.items() if v == "proves_part"} == {"thermal_coal_mining", "coal_power", "nuclear_power", "unconventional_oil_gas"}
     assert all(a.definition and a.search_words and len(a.search_words) == len(set(a.search_words)) for a in RULES.activities)
 
 
@@ -119,8 +120,14 @@ def test_a_zero_amount_speaks_against_the_activity():  # AC-15
     assert _published("tobacco", (0,), (0,)) == [("tobacco", "against", 0, 0)]
 
 
-def test_a_zero_of_an_id_that_only_covers_an_activity_says_nothing_about_it():
-    assert _published("coal_power", (0,), (0,)) == [("carbon_intensive_power", "against", 0, 0), ("thermal_coal", "neutral", 0, 0)]
+def test_a_zero_of_an_id_that_is_not_as_wide_as_the_activity_says_nothing_about_it():
+    assert _published("oil_gas_production", (0,), (0,)) == [("gas", "neutral", 0, 0), ("oil", "neutral", 0, 0)]
+    assert _published("thermal_coal_mining", (0,), (0,)) == [("thermal_coal", "neutral", 0, 0)]  # it may still trade coal
+    assert _published("thermal_coal_mining", (100,), (100,)) == [("thermal_coal", "for", 10, 10)]
+
+
+def test_a_low_of_zero_without_a_high_denies_nothing():
+    assert _published("tobacco", (0,), None) == [("tobacco", "neutral", 0, 0)]
 
 
 def test_coal_power_proves_power_generation_and_leaves_thermal_coal_open():  # AC-69
@@ -140,7 +147,11 @@ def test_a_share_needs_the_same_unit_and_group_revenue():
     ("Acme 10-K (period 2025-12-31)", "", 2025), ("Acme 10-K (period 2026-01-03)", "", 2025), ("Acme 10-K (period 2026-01-31)", "", 2026),
     ("Acme ESEF annual report (2025-12-31)", "", 2025),
     ("Acme 10-K (2026-02-14)", "For the fiscal year ended December 31, 2025", 2025), ("Acme 10-K (2026-02-14)", "", None),
-    ("report.pdf", "Acme Annual Report 2024", 2024), ("report.pdf", "Acme", None)])
+    ("Acme 10-K (2026-02-14)", "Form 10-K for the fiscal year ended January 3, 2026", 2025),
+    ("report.pdf", "Acme Annual\nReport 2024", 2024), ("report.pdf", "Acme 2024 Annual Report", 2024), ("report.pdf", "Geschäftsbericht 2023/24", 2024),
+    ("Annual report 2024/2025", "", 2025), ("Climate strategy 2030", "", None), ("Report 2025, targets 2099", "", 2025),
+    ("Product page", "Since 2012 we sell lignite. © 2019", None), ("Page", "Our plan for 2030", None), ("Page", "Annual Report 2099", None),
+    ("Page", "Annual Report 2023, Annual Report 2024", None), ("report.pdf", "Acme", None)])
 def test_the_year_is_the_one_reported_on_never_the_filing_date(title, text, expected):
     assert document_year(title, text) == expected
 
@@ -160,6 +171,17 @@ def test_rejections_and_an_analysts_items_are_kept():
     new = [Item(activity="gas", effect="for", kind="passage", quote="q", doc_id="d"), Item(activity="oil", effect="for", kind="passage", quote="q", doc_id="d")]
     kept = merge.keep_items(new, old)
     assert [(i.activity, i.quote, i.rejected_by, i.added_by) for i in kept] == [("gas", "q", "u1", None), ("oil", "q", None, None), ("oil", None, None, "u1")]
+
+
+def test_rejecting_one_published_amount_leaves_the_other_of_the_same_sentence():
+    amount, source = Amount(value=50, unit="EUR"), Source(doc_id="ar", doc_year=2025)
+    revenue = [PublishedRevenue(p, amount, amount, "Coal mining and coal power brought 50 each.", source) for p in ("thermal_coal_mining", "coal_power")]
+
+    def thermal_coal() -> list[Item]:
+        return [i for i in items.published_items(revenue, RULES.activities, None, 2025) if i.activity == "thermal_coal"]
+
+    old = [i.model_copy(update={"rejected_by": "u1"}) if i.effect == "open" else i for i in thermal_coal()]
+    assert [(i.effect, i.rejected_by) for i in merge.keep_items(thermal_coal(), old)] == [("for", None), ("open", "u1")]
 
 
 def test_a_corrected_fit_follows_its_block_and_is_listed_when_the_text_changed():

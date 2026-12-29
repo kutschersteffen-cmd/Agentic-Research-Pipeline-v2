@@ -49,6 +49,7 @@ from arp.retrieval.sections import (
 )
 from arp.schemas.common import DocType, SourceDocument
 from arp.storage.document_store import DocumentContentStore
+from arp.storage.parsed_content_cache import ParsedContent
 from arp.storage.postgres_embeddings import PgVectorEmbeddingsStore
 
 logger = logging.getLogger(__name__)
@@ -300,9 +301,12 @@ def _registry_rows(dsn: str, companies: list[UUID] | None, *, stale: bool = Fals
     yield from rows
 
 
-def read_document(row: Document, store: DocumentContentStore) -> SourceDocument | None:
-    """The registered document with its text, as it is indexed; None when it cannot be read."""
-    return _load(row, store)
+def read_document(row: Document, store: DocumentContentStore, parser_version: str | None = None) -> SourceDocument | None:
+    """The registered document with its text as this parser read it, else its newest reading; None when there is none."""
+    if parser_version is None:
+        return _load(row, store)
+    parsed = store.lookup(row.content_key, parser_version)
+    return _source(row, parser_version, parsed) if parsed else None
 
 
 def _load(row: Document, store: DocumentContentStore) -> SourceDocument | None:
@@ -316,6 +320,10 @@ def _load(row: Document, store: DocumentContentStore) -> SourceDocument | None:
     version, parsed = cached
     if kept := earlier_reading(store, row.content_key, version):
         version, parsed = kept.parser_version, kept  # the reading the runs use (local_files.stored_reading)
+    return _source(row, version, parsed)
+
+
+def _source(row: Document, version: str, parsed: ParsedContent) -> SourceDocument:
     # An HTML filing has no pages: numbered text pages stand in, so a hit still says roughly where in the report it sits.
     page_breaks = parsed.page_breaks or (text_page_breaks(parsed.full_text) if is_html(row) else [])
     full_text = parsed.full_text.replace("\x00", " ")  # Postgres text cannot hold NUL; a space keeps every offset

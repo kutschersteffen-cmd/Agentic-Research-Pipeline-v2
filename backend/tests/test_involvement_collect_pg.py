@@ -18,6 +18,7 @@ from arp.api.main import app
 from arp.config import get_settings
 from arp.db import models as m
 from arp.db.companies import ensure_universe_company
+from arp.db.index_state import mark_current
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.observation_types import CitationIn
 from arp.db.observations import record
@@ -28,10 +29,11 @@ from arp.domains.argus.involvement.model import Evidence
 from arp.job_runtime.jobs import enqueue, run_now
 from arp.platform.llm.base import LLMUsage
 from arp.retrieval import sections as sec
-from arp.retrieval.index import index_registry
+from arp.retrieval.index import index_documents, index_registry
 from arp.retrieval.section_search import SearchSectionsRequest, count_sections, search_sections
 from arp.runtime import job_handlers
 from arp.runtime.container import wire
+from arp.schemas.common import SourceDocument
 from arp.storage.document_store import DocumentContentStore
 from tests.test_document_sections import WordTokenizer
 from tests.test_segment_revenue_api import _facts, _obs
@@ -226,6 +228,47 @@ def test_older_documents_fill_the_places_left_and_do_not_make_it_incomplete(worl
 
 def _sort_all(sort: str, quote: str):
     return lambda prompt: reading.SortDraft(passages=[reading.SortLine(number=1, sort=sort, quote=quote)])
+
+
+def test_a_sale_in_a_document_without_a_year_counts(world):
+    world.document("page", "# Trade\nSince 2012 we sell lignite.\n", "Product page", "other")
+    world.index()
+    world.llm.sorts = _sort_all("sells", "we sell lignite")
+    (item,) = [i for i in world.collect().items if i.activity == "thermal_coal"]
+    assert (item.effect, item.doc_year) == ("for", None)
+
+
+def test_reading_the_segments_leaves_the_report_in_the_search(world):
+    """An extraction run read the report again and stored that reading, newer and cut short, under the folder's key."""
+    world.document("ar", REPORT + "# Fun\nWe visited a casino.\n", "Annual report 2025")
+    world.index()
+    shorter = "# Segment information\nNothing of use.\n"
+    world.store.store("key_ar", key_kind="file_bytes", parser_version="pv2", source_suffix=".txt", byte_size=1, text=shorter, page_breaks=[])
+    run_reading = SourceDocument(doc_id="ar", company_id="acme", doc_type="annual_report", title="Annual report 2025", full_text=shorter,
+                                 content_key="key_ar", parser_version="pv2")
+    index_documents([run_reading], world.settings, embed=False)
+    with transaction(world.dsn) as s:
+        mark_current(s, "ar", "pv1")
+    evidence = world.collect()
+    assert [b.text for b in evidence.blocks[:2]] == [A_TEXT, B_TEXT]
+    found = _search(evidence, "gambling")
+    assert (found.documents, len(found.passages), found.search_complete) == (1, 1, True)
+
+
+def test_each_segment_is_looked_up_by_its_name(world):
+    """Many passages about segments in general do not push the description of one segment out."""
+    tables = "".join(f"# Table {i}\nReportable segments, segment information, segment reporting, revenue by segment, other revenue {i}.\n" for i in range(40))
+    description = "It manufactures products for customers in shipping."
+    world.document("ar", f"{tables}# Business\n{description}\n", "Annual report 2025")
+    prompts = []
+
+    def answer(prompt):
+        prompts.append(prompt)
+        return reading.SegmentsDraft()
+
+    world.llm.segments = answer
+    world.collect()
+    assert description in prompts[0]
 
 
 def test_own_use_is_neutral(world):  # AC-13

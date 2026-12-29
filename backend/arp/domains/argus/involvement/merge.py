@@ -6,7 +6,8 @@ from arp.domains.argus.involvement.model import Block, DroppedCorrection, Eviden
 
 
 def _key(item: Item) -> tuple:
-    return item.activity, item.doc_id, item.quote
+    """The same evidence in a later collection. One sentence can hold the revenue of two published ids: their notes tell them apart."""
+    return item.activity, item.doc_id, item.quote, item.kind == "published" and item.note
 
 
 def keep_items(new: list[Item], old: list[Item]) -> list[Item]:

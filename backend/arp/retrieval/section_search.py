@@ -8,7 +8,7 @@ desk-retrieval-quality)."""
 from __future__ import annotations
 
 import math
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, Field
 from sqlalchemy import Numeric, Select, case, cast, func, literal, select
@@ -140,11 +140,18 @@ def count_sections(req: SearchSectionsRequest, without_docs: Select | None = Non
                         .where(*where, Chunk.tsv.op("@@")(query)))
 
 
-def indexed_documents(company_id: str, *, head_chars: int = 3000) -> dict[str, str]:
-    """doc_id -> the text of its first `head_chars`, for each document of the company that `search_sections` looks through."""
+class IndexedDocument(NamedTuple):
+    parser_version: str  # the reading the search looks through
+    head: str
+
+
+def indexed_documents(company_id: str, *, head_chars: int = 3000) -> dict[str, IndexedDocument]:
+    """doc_id -> the reading and the text of its first `head_chars`, for each document of the company that `search_sections` looks through."""
     head = func.string_agg(Chunk.text, aggregate_order_by(literal(" "), Chunk.char_start)).filter(Chunk.char_start < head_chars)
     with transaction(get_settings().postgres_dsn) as s:
-        return {doc_id: text or "" for doc_id, text in s.execute(select(Chunk.doc_id, head).where(*_current(), Chunk.company_id == company_id).group_by(Chunk.doc_id))}
+        rows = s.execute(select(Chunk.doc_id, func.max(Chunk.parser_version), head)
+                         .where(*_current(), Chunk.company_id == company_id).group_by(Chunk.doc_id))
+        return {doc_id: IndexedDocument(version, text or "") for doc_id, version, text in rows}
 
 
 def search_sections(req: SearchSectionsRequest, *, without_docs: Select | None = None) -> SearchSectionsResponse:

@@ -27,13 +27,22 @@
         "umstrittene Waffen",
         "kontroverse Waffen",
         "Streumunition",
-        "Antipersonenminen"
+        "Antipersonenminen",
+        "cluster munition",
+        "cluster bomb",
+        "landmine",
+        "land mine",
+        "anti-personnel mine",
+        "biological weapon",
+        "chemical weapon"
       ],
       "related_nace": [
+        "20.13",
+        "20.51",
+        "24.46",
         "25.40",
         "30.30",
         "30.40",
-        "20.51",
         "84.22"
       ],
       "published_ids": {
@@ -58,12 +67,14 @@
         "Nuklearwaffen"
       ],
       "related_nace": [
-        "25.40",
-        "30.30",
-        "30.40",
         "20.51",
         "24.46",
+        "25.40",
         "30.11",
+        "30.30",
+        "30.40",
+        "33.15",
+        "33.16",
         "84.22"
       ],
       "published_ids": {}
@@ -92,15 +103,37 @@
         "Rüstungsindustrie",
         "Wehrtechnik",
         "Munition",
-        "Waffensysteme"
+        "Waffensysteme",
+        "defense",
+        "defence",
+        "military",
+        "weapon",
+        "weapons",
+        "submarine",
+        "submarines",
+        "naval vessels",
+        "warship",
+        "warships",
+        "armed forces",
+        "missile",
+        "Militär",
+        "militärische",
+        "Streitkräfte",
+        "Bundeswehr",
+        "U-Boot",
+        "U-Boote",
+        "Marineschiffe",
+        "Verteidigung"
       ],
       "related_nace": [
+        "20.51",
         "25.40",
+        "26.51",
         "30.11",
         "30.30",
         "30.40",
-        "20.51",
-        "26.51",
+        "33.15",
+        "33.16",
         "84.22"
       ],
       "published_ids": {
@@ -124,14 +157,22 @@
         "Schusswaffen",
         "Jagdwaffen",
         "Sportwaffen",
-        "Handfeuerwaffen"
+        "Handfeuerwaffen",
+        "rifle",
+        "shotgun",
+        "handgun",
+        "pistol",
+        "guns"
       ],
       "related_nace": [
         "25.40",
+        "32.30",
         "46.49",
         "46.69",
-        "47.78",
-        "32.30"
+        "47.11",
+        "47.19",
+        "47.64",
+        "47.78"
       ],
       "published_ids": {}
     },
@@ -152,7 +193,11 @@
         "Tabak",
         "Tabakwaren",
         "Tabakprodukte",
-        "Zigaretten"
+        "Zigaretten",
+        "cigar",
+        "e-cigarette",
+        "snus",
+        "nicotine"
       ],
       "related_nace": [
         "01.15",
@@ -189,7 +234,13 @@
         "Bier",
         "Wein",
         "Spirituosen",
-        "Brauerei"
+        "Brauerei",
+        "alcoholic",
+        "liquor",
+        "beers",
+        "wines",
+        "Biere",
+        "Weine"
       ],
       "related_nace": [
         "11",
@@ -198,6 +249,7 @@
         "46.39",
         "47.11",
         "47.25",
+        "47.30",
         "55",
         "56"
       ],
@@ -224,14 +276,16 @@
         "Spielbanken",
         "Sportwetten",
         "Lotterie",
-        "Spielautomaten"
+        "Spielautomaten",
+        "gaming",
+        "slot machine",
+        "gaming machine"
       ],
       "related_nace": [
         "92",
         "32.40",
         "55.10",
         "58.21",
-        "62.01",
         "93.29"
       ],
       "published_ids": {
@@ -257,7 +311,6 @@
         "58.1",
         "59.1",
         "60",
-        "61",
         "63.1",
         "77.22",
         "90.0",
@@ -286,7 +339,8 @@
         "Steinkohle",
         "Kraftwerkskohle",
         "Kohlehandel",
-        "Kohleabbau"
+        "Kohleabbau",
+        "coal"
       ],
       "related_nace": [
         "05",
@@ -298,7 +352,7 @@
         "52.24"
       ],
       "published_ids": {
-        "thermal_coal_mining": "proves",
+        "thermal_coal_mining": "proves_part",
         "coal_power": "covers"
       }
     },
@@ -334,6 +388,7 @@
         "46.71",
         "47.30",
         "49.50",
+        "50.20",
         "52.10"
       ],
       "published_ids": {
@@ -370,6 +425,7 @@
         "46.12",
         "46.71",
         "49.50",
+        "50.20",
         "52.10"
       ],
       "published_ids": {
@@ -404,7 +460,7 @@
         "08.99"
       ],
       "published_ids": {
-        "unconventional_oil_gas": "proves"
+        "unconventional_oil_gas": "proves_part"
       }
     },
     {
@@ -427,7 +483,11 @@
         "Atomenergie",
         "Kernkraftwerk",
         "Kernkraftwerke",
-        "Uran"
+        "Uran",
+        "nuclear station",
+        "nuclear stations",
+        "nuclear units",
+        "nuclear generation"
       ],
       "related_nace": [
         "35.11",
@@ -441,7 +501,7 @@
         "42.22"
       ],
       "published_ids": {
-        "nuclear_power": "proves"
+        "nuclear_power": "proves_part"
       }
     },
     {
@@ -467,7 +527,12 @@
         "Gaskraftwerk",
         "Gaskraftwerke",
         "Kohleverstromung",
-        "Stromerzeugung"
+        "Stromerzeugung",
+        "power plant",
+        "power station",
+        "power stations",
+        "Kraftwerk",
+        "Kraftwerke"
       ],
       "related_nace": [
         "35.11",
@@ -475,7 +540,7 @@
         "35.30"
       ],
       "published_ids": {
-        "coal_power": "proves"
+        "coal_power": "proves_part"
       }
     },
     {

@@ -24,7 +24,7 @@ from arp.domains.argus.involvement.facts import Published, published
 from arp.domains.argus.involvement.model import Amount, Block, Evidence, Fit, SearchRecord, Source
 from arp.domains.argus.involvement.rules import Activity, standard_rules
 from arp.domains.argus.involvement.search import search
-from arp.extraction.field_graph import document_evidence
+from arp.extraction.field_graph import document_evidence, merge_evidence
 from arp.job_runtime.jobs import enqueue, has_active_job, settings_patch, still_mine
 from arp.normalise.value import typed_value
 from arp.platform.llm.base import LLMClient
@@ -42,7 +42,8 @@ NAMESPACE = "involvement_evidence"
 _HYPOTHESIS = "The company earns revenue from {}."
 _NOTES_QUERY = "What each reportable segment does and sells, its revenue, and other revenue"
 _NOTES_WORDS = ["reportable segments", "segment information", "segment reporting", "revenue by segment", "segment description", "other revenue"]
-_NOTES_PASSAGES = 24
+_SEGMENT_WORDS = ["products", "customers", "manufactures"]
+_SEGMENT_PASSAGES = 4
 _SORTS_AT_ONCE = 4
 
 
@@ -109,14 +110,31 @@ def build_blocks(facts: Published, draft: reading.SegmentsDraft, chunks: list[Do
     return [*blocks, Block(id="profile", kind="profile", text=facts.profile, source=facts.profile_source, nace=every)]
 
 
+def _segment_passages(company_id: UUID, facts: Published, tools: Tools) -> list[DocumentChunk]:
+    """The passages of the year's annual report on its segments, and on each segment by name: one query for all finds mostly
+    tables. The report is read as the search reads it; another reading would become the current one and could hide the report
+    from every search. Only a report no search finds yet is indexed here."""
+    documents = company_documents(company_id)
+    if (row := documents.report(facts.year)) is None:
+        return []
+    report = read_document(row, tools.store, documents.indexed.get(row.doc_id))
+    if report is None:
+        return []
+
+    def passages(query: str, words: list[str], count: int) -> list[DocumentChunk]:
+        by_words = tools.settings.model_copy(update={"evidence_profile": "fulltext", "evidence_max_chunks": count})
+        return document_evidence([report], query, words, by_words)
+
+    found = [passages(_NOTES_QUERY, _NOTES_WORDS, tools.settings.evidence_max_chunks),
+             *(passages(query, [s.name, *words], _SEGMENT_PASSAGES) for s in facts.segments for query, words in (
+                 (s.name, []),  # the segment's own chapter; the second one finds the sentence in the notes
+                 (f"The {s.name} segment comprises, develops, manufactures, produces and sells", _SEGMENT_WORDS)))]
+    return merge_evidence(found, sum(map(len, found)))
+
+
 async def _blocks(company_id: UUID, name: str, facts: Published, tools: Tools) -> list[Block]:
     """The segment and revenue notes come from the year's annual report; without it only the profile has a text."""
-    row = (await asyncio.to_thread(company_documents, company_id)).report(facts.year)
-    report = await asyncio.to_thread(read_document, row, tools.store) if row else None
-    if report is None:
-        return build_blocks(facts, reading.SegmentsDraft(), [])
-    by_words = tools.settings.model_copy(update={"evidence_profile": "fulltext", "evidence_max_chunks": _NOTES_PASSAGES})
-    chunks = await asyncio.to_thread(document_evidence, [report], _NOTES_QUERY, [*_NOTES_WORDS, *(s.name for s in facts.segments)], by_words)
+    chunks = await asyncio.to_thread(_segment_passages, company_id, facts, tools)
     if not chunks:
         return build_blocks(facts, reading.SegmentsDraft(), [])
     return build_blocks(facts, await reading.read_segments(name, [s.name for s in facts.segments], chunks, tools.llm), chunks)

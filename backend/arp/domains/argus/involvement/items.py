@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from arp.domains.argus.involvement.model import Amount, Block, Effect, Fit, Item, SearchRecord, Source
-from arp.domains.argus.involvement.rules import Activity
+from arp.domains.argus.involvement.rules import Activity, Meaning
 
 _FIT_EFFECT: dict[str, Effect] = {"stated": "for", "denied": "against"}
 _PASSAGE_EFFECT: dict[str | None, Effect] = {"sells": "for", "denied": "against", "own_use": "neutral", "mention": "neutral", None: "open"}
@@ -60,11 +60,12 @@ def _share(amount: Amount | None, group: Amount | None) -> float | None:
     return amount.value / group.value * 100
 
 
-def _published_effect(high: float, meaning: str) -> Effect:
-    """An id that only covers the activity settles nothing: an amount stays open, and zero says nothing about the activity itself."""
-    if meaning == "proves":
-        return "for" if high else "against"
-    return "open" if high else "neutral"
+def _published_effect(revenue: PublishedRevenue, meaning: Meaning) -> Effect:
+    """Only a high value of 0 of an id as wide as the activity denies it."""
+    top = revenue.high or revenue.low
+    if top and top.value:
+        return "open" if meaning == "covers" else "for"
+    return "against" if revenue.high and meaning == "proves" else "neutral"
 
 
 def published_items(revenue: list[PublishedRevenue], activities: list[Activity], group: Amount | None, year: int) -> list[Item]:
@@ -75,6 +76,7 @@ def published_items(revenue: list[PublishedRevenue], activities: list[Activity],
             continue
         for a in activities:
             if meaning := a.published_ids.get(r.published_id):
-                out.append(_item(year, a.id, _published_effect(top.value, meaning), r.source, kind="published", quote=r.quote,
+                out.append(_item(year, a.id, _published_effect(r, meaning), r.source, kind="published", quote=r.quote,
+                                 note=f"Published revenue: {r.published_id}",
                                  share_low_pct=_share(r.low, group), share_high_pct=_share(top, group)))
     return out
