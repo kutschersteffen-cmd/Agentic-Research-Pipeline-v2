@@ -135,6 +135,7 @@ def _no_waiting_for_sec(monkeypatch):
         pass
 
     monkeypatch.setattr("arp.platform.sec_client.sleep", no_wait)
+    monkeypatch.setattr("arp.platform.sec_client._stand_in", None)  # wire() sets it when a test has a stand-ins folder
 
 
 @pytest.fixture(autouse=True)
