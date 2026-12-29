@@ -9,9 +9,8 @@ import typer
 
 from arp.cli._shared import _run_store
 from arp.config import get_settings
-from arp.schemas.transition_barrier import Pillar, Region
-from arp.transition_barrier import golden
-from arp.transition_barrier.dataset import (
+from arp.domains.transition.barrier import golden
+from arp.domains.transition.barrier.dataset import (
     current_scores,
     data_dir,
     filter_scores,
@@ -20,11 +19,12 @@ from arp.transition_barrier.dataset import (
     rating_distribution,
     sources_for_criterion,
 )
-from arp.transition_barrier.derivation import UnknownCell, create_derivation_run, execute_derivation_run
-from arp.transition_barrier.engine import _show
-from arp.transition_barrier.refresh.pipeline import RefreshDisabledError, run_refresh
-from arp.transition_barrier.refresh.router import coverage_summary, route_sources
-from arp.transition_barrier.staleness import build_staleness_report
+from arp.domains.transition.barrier.derivation import UnknownCell, create_derivation_run, execute_derivation_run
+from arp.domains.transition.barrier.engine import _show
+from arp.domains.transition.barrier.refresh.pipeline import RefreshDisabledError, run_refresh
+from arp.domains.transition.barrier.refresh.router import coverage_summary, route_sources
+from arp.domains.transition.barrier.staleness import build_staleness_report
+from arp.schemas.transition_barrier import Pillar, Region
 from arp.transition_data.render import render_rule_book_md
 from arp.transition_data.rule_book import RuleBookError, RuleBookNotFound, load_rule_book, sign_rule_book
 from arp.transition_data.validation import STALE_FINGERPRINT, count_open, read_and_validate

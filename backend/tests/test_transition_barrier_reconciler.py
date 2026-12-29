@@ -2,15 +2,15 @@ from __future__ import annotations
 
 import json
 
-from arp.schemas.transition_barrier import AccessPattern, BarrierScore, Rating, RefreshOutcome
-from arp.transition_barrier.dataset import load_source_registry
-from arp.transition_barrier.refresh.eli import parse_eli
-from arp.transition_barrier.refresh.reconciler import (
+from arp.domains.transition.barrier.dataset import load_source_registry
+from arp.domains.transition.barrier.refresh.eli import parse_eli
+from arp.domains.transition.barrier.refresh.reconciler import (
     FetchedVersion,
     is_auto_applicable,
     reconcile,
 )
-from arp.transition_barrier.refresh.router import automatable_sources, coverage_summary, route_sources
+from arp.domains.transition.barrier.refresh.router import automatable_sources, coverage_summary, route_sources
+from arp.schemas.transition_barrier import AccessPattern, BarrierScore, Rating, RefreshOutcome
 
 ELI = parse_eli("https://eur-lex.europa.eu/eli/reg/2023/956/oj/eng")
 

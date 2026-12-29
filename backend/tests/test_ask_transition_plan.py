@@ -7,10 +7,10 @@ from arp.ask import _row as ask_row
 from arp.ask import newest_transition_plan
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.review_queue import append_decision
-from arp.presets.transition_plan import SCHEMA_ID, build_transition_plan_schema
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.schemas.datapoints import ExtractedField, ExtractionRecord
 from arp.schemas.review import ReviewDecision
+from arp.transition_data.presets.plan import SCHEMA_ID, build_transition_plan_schema
 from tests.postgres_helpers import replace_results
 
 ALICE = Principal(user_id="u_alice", name="Alice", role="analyst")

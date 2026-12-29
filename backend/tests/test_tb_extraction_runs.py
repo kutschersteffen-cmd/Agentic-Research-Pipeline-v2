@@ -16,10 +16,11 @@ from arp.api.main import app
 from arp.config import Settings, get_settings
 from arp.core.errors import NotConfigured
 from arp.db.runs import RunStore
+from arp.domains.transition.barrier import clock, dataset, derivation
 from arp.extraction.extractor_agent import PeriodValue
 from arp.schemas.common import Citation, DocType
+from arp.schemas.transition_barrier import BARRIER_RUN_TYPE as RUN_TYPE
 from arp.storage.document_store import DocumentContentStore
-from arp.transition_barrier import RUN_TYPE, clock, dataset, derivation
 from arp.transition_data.rule_book import sign_rule_book
 from tests.postgres_helpers import pg_dsn
 from tests.transition_barrier_helpers import (

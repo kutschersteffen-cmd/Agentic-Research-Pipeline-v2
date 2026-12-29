@@ -9,10 +9,11 @@ from datetime import date
 
 from pypdf import PdfReader
 
-from arp.checks.numeric import candidates, parse_number
 from arp.config import get_settings
 from arp.core.pdf_text import page_text
 from arp.core.whole_numbers import spaced_thousands
+from arp.domains.argus.public import number_candidates as candidates
+from arp.domains.argus.public import parse_number
 from arp.grounding import ground_citations
 from arp.schemas.common import Citation, DocType, SourceDocument
 from arp.transition_data.rule_book import FactDef

@@ -21,7 +21,7 @@ class TransitionPlanIndicator(BaseModel):
     """One of the 64 assessment indicators from Colesanti Senni, Schimanski,
     Bingler, Ni & Leippold (2024), 'Using AI to assess corporate climate
     transition disclosures' -- static reference data, not a per-run record.
-    See arp/transition_plan/indicators.py for the loader.
+    See arp/transition_data/indicators.py for the loader.
     """
 
     number: int = Field(description="1-64, the paper's sequential indicator number.")

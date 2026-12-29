@@ -7,14 +7,14 @@ import pytest
 
 from arp.config import Settings
 from arp.db.runs import RunStore
+from arp.domains.transition.barrier.refresh import pipeline as refresh_pipeline
+from arp.domains.transition.barrier.refresh.pipeline import RefreshDisabledError, execute_refresh_run, run_refresh
+from arp.domains.transition.barrier.refresh.reconciler import FetchedVersion
 from arp.job_runtime.review_queue import latest_decisions
 from arp.schemas.transition_barrier import RefreshOutcome
-from arp.transition_barrier import dataset
-from arp.transition_barrier.refresh import pipeline as refresh_pipeline
-from arp.transition_barrier.refresh.pipeline import RefreshDisabledError, execute_refresh_run, run_refresh
-from arp.transition_barrier.refresh.reconciler import FetchedVersion
+from arp.transition_data import data_files
 
-SCORES_PATH = Path(dataset.__file__).parent / "data" / "assessment_scores.json"
+SCORES_PATH = Path(data_files.__file__).parent / "data" / "barrier" / "assessment_scores.json"
 
 
 def _settings(**overrides) -> Settings:
@@ -135,7 +135,7 @@ async def test_execute_refuses_when_disabled(run_store):
 
 
 async def test_refresh_reads_the_current_ratings_once(run_store, no_network, monkeypatch):
-    from arp.transition_barrier import ratings
+    from arp.domains.transition.barrier import ratings
 
     built = []
     real = ratings.Ratings.__init__

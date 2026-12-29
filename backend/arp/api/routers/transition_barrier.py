@@ -10,6 +10,30 @@ from arp.api.auth import Principal, current_user
 from arp.api.deps import blob_store_dep, get_run_store, settings_dep
 from arp.config import Settings
 from arp.db.runs import RunStore
+from arp.domains.transition.barrier import store
+from arp.domains.transition.barrier.dataset import (
+    build_matrix,
+    current_scores,
+    filter_scores,
+    load_criteria,
+    load_source_registry,
+    rating_distribution,
+    sectors,
+    sources_for_criterion,
+)
+from arp.domains.transition.barrier.derivation import (
+    UnknownCell,
+    cell_rules,
+    create_derivation_run,
+)
+from arp.domains.transition.barrier.facts import FactRefused, UploadMeta, check_fact
+from arp.domains.transition.barrier.ratings import BarrierCell, Ratings
+from arp.domains.transition.barrier.refresh.pipeline import (
+    RefreshDisabledError,
+    create_refresh_run,
+)
+from arp.domains.transition.barrier.refresh.router import coverage_summary
+from arp.domains.transition.barrier.staleness import build_staleness_report, staleness_days
 from arp.job_runtime.jobs import enqueue_other
 from arp.schemas.transition_barrier import (
     BarrierCriterion,
@@ -20,30 +44,6 @@ from arp.schemas.transition_barrier import (
     RegistrySource,
     StalenessReport,
 )
-from arp.transition_barrier import store
-from arp.transition_barrier.dataset import (
-    build_matrix,
-    current_scores,
-    filter_scores,
-    load_criteria,
-    load_source_registry,
-    rating_distribution,
-    sectors,
-    sources_for_criterion,
-)
-from arp.transition_barrier.derivation import (
-    UnknownCell,
-    cell_rules,
-    create_derivation_run,
-)
-from arp.transition_barrier.facts import FactRefused, UploadMeta, check_fact
-from arp.transition_barrier.ratings import BarrierCell, Ratings
-from arp.transition_barrier.refresh.pipeline import (
-    RefreshDisabledError,
-    create_refresh_run,
-)
-from arp.transition_barrier.refresh.router import coverage_summary
-from arp.transition_barrier.staleness import build_staleness_report, staleness_days
 
 router = APIRouter(prefix="/api/transition-barrier", tags=["transition-barrier"])
 

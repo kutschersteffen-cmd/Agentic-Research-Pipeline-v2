@@ -3,15 +3,15 @@ from pathlib import Path
 
 from arp.planning.applicability import plan_fields
 from arp.presets.registry import PRESETS
-from arp.presets.transition_capex import (
+from arp.schemas.common import CompanyRef
+from arp.schemas.datapoints import FieldDataType, ValueState
+from arp.transition_data.presets.capex import (
     BOOLEAN_FIELDS,
     FIELD_IDS,
     build_transition_capex_schema,
     bundled_prefixes,
 )
-from arp.presets.transition_plan import _KEYWORDS_CHANGED, REQUIRES_YES
-from arp.schemas.common import CompanyRef
-from arp.schemas.datapoints import FieldDataType, ValueState
+from arp.transition_data.presets.plan import _KEYWORDS_CHANGED, REQUIRES_YES
 
 SNAPSHOT = Path(__file__).parent / "fixtures" / "transition_alignment" / "presets_main.json"
 

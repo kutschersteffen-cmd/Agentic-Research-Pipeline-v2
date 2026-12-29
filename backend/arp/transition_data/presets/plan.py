@@ -17,11 +17,11 @@ import yaml
 
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.schemas.rules import Condition, RequiresRule, SeriesRule, ThresholdRule
-from arp.transition_plan.indicators import load_indicators
+from arp.transition_data.indicators import load_indicators
 
 SCHEMA_ID = "transition_plan_indicators"
-_KEYWORDS = Path(__file__).parent / "data" / "transition_plan_keywords.json"
-_ONTOLOGY = Path(__file__).parent / "data" / "transition_ontology.yaml"
+_KEYWORDS = Path(__file__).parents[1] / "data" / "transition_plan_keywords.json"
+_ONTOLOGY = Path(__file__).parents[1] / "data" / "transition_ontology.yaml"
 REQUIRES_YES = {  # child field -> parent field that must also be YES
     "tp_a_headline_2": "tp_a_headline_1", "tp_a_ambition_4": "tp_a_ambition_3",
     "tp_a_ambition_5": "tp_a_headline_1", "tp_a_coverage_6": "tp_a_headline_1",

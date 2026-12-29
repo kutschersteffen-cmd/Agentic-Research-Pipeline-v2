@@ -2,7 +2,9 @@ import json
 from pathlib import Path
 
 from arp.presets.registry import PRESETS
-from arp.presets.transition_plan_actions import (
+from arp.schemas.common import DocType
+from arp.schemas.datapoints import FieldDataType as T
+from arp.transition_data.presets.plan_actions import (
     ACTION_FIELDS,
     ASSUMPTION_FIELDS,
     FIELD_IDS,
@@ -13,10 +15,8 @@ from arp.presets.transition_plan_actions import (
     build_transition_plan_actions_schema,
     bundled_prefixes,
 )
-from arp.schemas.common import DocType
-from arp.schemas.datapoints import FieldDataType as T
 
-BUNDLED_RULE_BOOK = Path(__file__).parents[1] / "arp" / "transition_barrier" / "data" / "rule_book.json"
+BUNDLED_RULE_BOOK = Path(__file__).parents[1] / "arp" / "transition_data" / "data" / "barrier" / "rule_book.json"
 SNAPSHOT_S2 = Path(__file__).parent / "fixtures" / "transition_alignment" / "plan_actions_main.json"
 
 

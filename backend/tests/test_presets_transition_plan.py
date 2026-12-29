@@ -3,9 +3,9 @@ from pathlib import Path
 
 from arp.extraction.routing import route
 from arp.presets.registry import PRESETS
-from arp.presets.transition_plan import REQUIRES_YES, SCHEMA_ID, build_transition_plan_schema
 from arp.schemas.datapoints import FieldDataType, FieldQuality
-from arp.transition_plan.indicators import load_indicators
+from arp.transition_data.indicators import load_indicators
+from arp.transition_data.presets.plan import REQUIRES_YES, SCHEMA_ID, build_transition_plan_schema
 from tests.test_presets_transition_plan_rules import _check, _released, _row, _series
 
 
@@ -24,7 +24,7 @@ def test_one_high_risk_boolean_field_per_indicator():
 
 
 def test_every_indicator_has_3_to_8_keywords():
-    kw = json.loads((Path(__file__).parents[1] / "arp/presets/data/transition_plan_keywords.json").read_text())
+    kw = json.loads((Path(__file__).parents[1] / "arp/transition_data/data/transition_plan_keywords.json").read_text())
     assert set(kw) == {i.identifier for i in load_indicators()}
     assert all(3 <= len(v) <= 8 and len(set(v)) == len(v) for v in kw.values())
     assert all(f.seed_keywords == kw[f.name] for f in build_transition_plan_schema().fields[:64])

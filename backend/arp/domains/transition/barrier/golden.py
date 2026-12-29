@@ -10,11 +10,11 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from arp.config import Settings
+from arp.domains.transition.barrier import fetching
+from arp.domains.transition.barrier.dataset import data_dir, load_criteria
+from arp.domains.transition.barrier.extraction import extract
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
 from arp.platform.llm.base import LLMClient
-from arp.transition_barrier import fetching
-from arp.transition_barrier.dataset import data_dir, load_criteria
-from arp.transition_barrier.extraction import extract
 from arp.transition_data.rule_book import load_rule_book
 
 

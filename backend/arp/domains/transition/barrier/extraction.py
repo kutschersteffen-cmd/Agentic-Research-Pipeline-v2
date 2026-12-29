@@ -11,13 +11,13 @@ from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
-from arp.checks.numeric import candidates
 from arp.core.whole_numbers import spaced_thousands
-from arp.extraction.field_graph import extract_one_field
+from arp.domains.argus.public import extract_one_field
+from arp.domains.argus.public import number_candidates as candidates
+from arp.domains.transition.barrier import clock
+from arp.domains.transition.barrier.facts import FactRefused, _parse_value
 from arp.schemas.common import DocType, SourceDocument
 from arp.schemas.datapoints import ExtractedField, FieldDataType, FieldDefinition, ValueState
-from arp.transition_barrier import clock
-from arp.transition_barrier.facts import FactRefused, _parse_value
 from arp.transition_data.data_files import data_dir
 from arp.transition_data.render import _with_unit
 from arp.transition_data.rule_book import FactDef

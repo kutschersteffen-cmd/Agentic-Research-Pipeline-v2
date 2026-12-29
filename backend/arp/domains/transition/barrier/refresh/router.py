@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from arp.domains.transition.barrier.dataset import load_source_registry
+from arp.domains.transition.barrier.refresh.eli import EliRef, parse_eli
 from arp.schemas.transition_barrier import AccessPattern, Region, RegistrySource
-from arp.transition_barrier.dataset import load_source_registry
-from arp.transition_barrier.refresh.eli import EliRef, parse_eli
 
 # Only legal_regulatory_text is wired. The other five categories are listed
 # here explicitly so the router reports "not automated" for them rather than

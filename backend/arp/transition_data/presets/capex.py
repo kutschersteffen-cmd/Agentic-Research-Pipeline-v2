@@ -76,7 +76,7 @@ AMOUNT_FIELDS = tuple(f[0] for f in _FIELDS if f[2] == T.CURRENCY_AMOUNT)  # pre
 
 
 def bundled_prefixes() -> list[str]:
-    path = Path(__file__).parents[1] / "transition_alignment" / "data" / "benchmarks.json"
+    path = Path(__file__).parents[1] / "data" / "alignment" / "benchmarks.json"
     sectors = json.loads(path.read_text(encoding="utf8"))["sectors"]
     return sorted({p for s in sectors.values() for p in s["isic_prefixes"]})
 

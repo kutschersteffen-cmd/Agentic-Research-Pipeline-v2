@@ -21,7 +21,7 @@ from arp.transition_data.benchmarks import (
 )
 from tests.transition_alignment_helpers import FIXTURES, _reset, edit_bm, ta_dirs  # noqa: F401 - the fixture
 
-BUNDLED_SCHEMA = Path(benchmarks.__file__).parents[1] / "transition_barrier" / "data" / "criteria_schema.json"
+BUNDLED_SCHEMA = Path(benchmarks.__file__).parent / "data" / "barrier" / "criteria_schema.json"
 
 
 def errors(dirs) -> list[str]:

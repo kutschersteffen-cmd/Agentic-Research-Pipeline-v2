@@ -37486,6 +37486,150 @@ export interface components {
              */
             year: number[];
         };
+        /** ConditionResult */
+        ConditionResult: {
+            /**
+             * Clause
+             * @default
+             */
+            clause: string;
+            /** Fact */
+            fact: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "pass" | "fail" | "unknown" | "mixed";
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /** LevelResult */
+        LevelResult: {
+            /**
+             * Conditions
+             * @default []
+             */
+            conditions: components["schemas"]["ConditionResult"][];
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "pass" | "fail" | "unknown" | "mixed";
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /** Result */
+        Result: {
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /**
+             * Levels
+             * @default {}
+             */
+            levels: {
+                [key: string]: components["schemas"]["LevelResult"];
+            };
+            /**
+             * Missing Facts
+             * @default []
+             */
+            missing_facts: string[];
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /**
+             * Open Params
+             * @default []
+             */
+            open_params: string[];
+            /**
+             * Rating
+             * @enum {string}
+             */
+            rating: "H" | "M" | "L" | "not_rated" | "conflict";
+            /** Rule Book Version */
+            rule_book_version: number;
+            /** Run Id */
+            run_id: string;
+            /** Snapshot */
+            snapshot: {
+                [key: string]: unknown;
+            };
+            /**
+             * Values
+             * @default []
+             */
+            values: components["schemas"]["BarrierValue"][];
+        };
+        /**
+         * BarrierCell
+         * @description The current rating, the latest derivation (ratified or not) and everything that happened to the cell.
+         */
+        BarrierCell: {
+            /**
+             * Basis
+             * @default hand_rated
+             * @enum {string}
+             */
+            basis: "hand_rated" | "derived";
+            category: components["schemas"]["Pillar"];
+            /** Code */
+            code: string;
+            confidence: components["schemas"]["Confidence"];
+            /** Criterion */
+            criterion: string;
+            /**
+             * Evidence
+             * @description The prose justification for this rating, with the figures it rests on.
+             */
+            evidence: string;
+            /**
+             * Flags
+             * @description Reasons to doubt the rating, e.g. 'Not re-derived: missing ...'.
+             * @default []
+             */
+            flags: string[];
+            /** History */
+            history: components["schemas"]["BarrierHistoryEntry"][];
+            /**
+             * Last Verified
+             * @description ISO date this cell was last checked against its sources. Drives staleness, not confidence.
+             */
+            last_verified: string;
+            latest_result: components["schemas"]["Result"] | null;
+            /**
+             * Ratified By
+             * @description user_id of the person whose decision made the derived rating current; null when hand-rated.
+             */
+            ratified_by?: string | null;
+            rating: components["schemas"]["Rating"];
+            /** Refresh Enabled */
+            refresh_enabled: boolean;
+            region: components["schemas"]["Region"];
+            /** Sector */
+            sector: string;
+            /**
+             * Source
+             * @description Free-text source attribution as recorded by the analyst; not a registry key.
+             */
+            source: string;
+        };
         /** CompanyInputs */
         CompanyInputs: {
             /** Company */
@@ -45117,7 +45261,7 @@ export interface components {
          * BarrierCriterion
          * @description One of the 35 transition-barrier criteria: a sector x pillar pair with a
          *     measurable metric and an explicit H/M/L rubric. Static reference data, not a
-         *     per-run record. See arp/transition_barrier/dataset.py for the loader.
+         *     per-run record. See arp/domains/transition/barrier/dataset.py for the loader.
          */
         BarrierCriterion: {
             /**
@@ -45359,7 +45503,7 @@ export interface components {
          * @description One of the 64 assessment indicators from Colesanti Senni, Schimanski,
          *     Bingler, Ni & Leippold (2024), 'Using AI to assess corporate climate
          *     transition disclosures' -- static reference data, not a per-run record.
-         *     See arp/transition_plan/indicators.py for the loader.
+         *     See arp/transition_data/indicators.py for the loader.
          */
         TransitionPlanIndicator: {
             category: components["schemas"]["IndicatorCategory"];
@@ -46450,150 +46594,6 @@ export interface components {
             reason: "fetch failed" | "no text extracted";
             /** Source Id */
             source_id: string;
-        };
-        /** ConditionResult */
-        ConditionResult: {
-            /**
-             * Clause
-             * @default
-             */
-            clause: string;
-            /** Fact */
-            fact: string;
-            /**
-             * Outcome
-             * @enum {string}
-             */
-            outcome: "pass" | "fail" | "unknown" | "mixed";
-            /**
-             * Text
-             * @default
-             */
-            text: string;
-        };
-        /** LevelResult */
-        LevelResult: {
-            /**
-             * Conditions
-             * @default []
-             */
-            conditions: components["schemas"]["ConditionResult"][];
-            /**
-             * Detail
-             * @default
-             */
-            detail: string;
-            /**
-             * Outcome
-             * @enum {string}
-             */
-            outcome: "pass" | "fail" | "unknown" | "mixed";
-            /**
-             * Text
-             * @default
-             */
-            text: string;
-        };
-        /** Result */
-        Result: {
-            /**
-             * Confidence
-             * @enum {string}
-             */
-            confidence: "high" | "medium" | "low";
-            /**
-             * Levels
-             * @default {}
-             */
-            levels: {
-                [key: string]: components["schemas"]["LevelResult"];
-            };
-            /**
-             * Missing Facts
-             * @default []
-             */
-            missing_facts: string[];
-            /**
-             * Notes
-             * @default []
-             */
-            notes: string[];
-            /**
-             * Open Params
-             * @default []
-             */
-            open_params: string[];
-            /**
-             * Rating
-             * @enum {string}
-             */
-            rating: "H" | "M" | "L" | "not_rated" | "conflict";
-            /** Rule Book Version */
-            rule_book_version: number;
-            /** Run Id */
-            run_id: string;
-            /** Snapshot */
-            snapshot: {
-                [key: string]: unknown;
-            };
-            /**
-             * Values
-             * @default []
-             */
-            values: components["schemas"]["BarrierValue"][];
-        };
-        /**
-         * BarrierCell
-         * @description The current rating, the latest derivation (ratified or not) and everything that happened to the cell.
-         */
-        BarrierCell: {
-            /**
-             * Basis
-             * @default hand_rated
-             * @enum {string}
-             */
-            basis: "hand_rated" | "derived";
-            category: components["schemas"]["Pillar"];
-            /** Code */
-            code: string;
-            confidence: components["schemas"]["Confidence"];
-            /** Criterion */
-            criterion: string;
-            /**
-             * Evidence
-             * @description The prose justification for this rating, with the figures it rests on.
-             */
-            evidence: string;
-            /**
-             * Flags
-             * @description Reasons to doubt the rating, e.g. 'Not re-derived: missing ...'.
-             * @default []
-             */
-            flags: string[];
-            /** History */
-            history: components["schemas"]["BarrierHistoryEntry"][];
-            /**
-             * Last Verified
-             * @description ISO date this cell was last checked against its sources. Drives staleness, not confidence.
-             */
-            last_verified: string;
-            latest_result: components["schemas"]["Result"] | null;
-            /**
-             * Ratified By
-             * @description user_id of the person whose decision made the derived rating current; null when hand-rated.
-             */
-            ratified_by?: string | null;
-            rating: components["schemas"]["Rating"];
-            /** Refresh Enabled */
-            refresh_enabled: boolean;
-            region: components["schemas"]["Region"];
-            /** Sector */
-            sector: string;
-            /**
-             * Source
-             * @description Free-text source attribution as recorded by the analyst; not a registry key.
-             */
-            source: string;
         };
         /** BarrierHistoryEntry */
         BarrierHistoryEntry: {

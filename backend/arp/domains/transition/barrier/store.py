@@ -11,13 +11,13 @@ from sqlalchemy.dialects.postgresql import insert
 from arp.config import get_settings
 from arp.db.models import BarrierChoice, BarrierDocument, BarrierExtraction, BarrierFact, BarrierSourceDocument
 from arp.db.session import transaction
+from arp.domains.transition.barrier import clock
+from arp.domains.transition.barrier.engine import Value, _show, fact_confidence
+from arp.domains.transition.barrier.extraction import Answer, check, fingerprint, writes_plain_space
+from arp.domains.transition.barrier.facts import FactRefused
 from arp.platform.storage.document_blob_store import blob_store_for, upload_or_fail
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.transition_barrier import PrimarySource
-from arp.transition_barrier import clock
-from arp.transition_barrier.engine import Value, _show, fact_confidence
-from arp.transition_barrier.extraction import Answer, check, fingerprint, writes_plain_space
-from arp.transition_barrier.facts import FactRefused
 from arp.transition_data.data_files import data_dir
 from arp.transition_data.rule_book import CriterionRules, load_rule_book
 

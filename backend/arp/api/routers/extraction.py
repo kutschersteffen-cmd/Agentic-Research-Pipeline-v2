@@ -39,10 +39,6 @@ from arp.job_runtime.step_tally import step_counts
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.platform.hooks import get_preset_provider
 from arp.presets.registry import PRESETS, install_preset
-from arp.presets.transition_capex import SCHEMA_ID as TRANSITION_CAPEX_SCHEMA_ID
-from arp.presets.transition_delivery_kpis import SCHEMA_ID as TRANSITION_DELIVERY_KPIS_SCHEMA_ID
-from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
-from arp.presets.transition_plan_actions import SCHEMA_ID as TRANSITION_PLAN_ACTIONS_SCHEMA_ID
 from arp.review.context import run_field_names, run_object_fields, similar_decisions, visible_history
 from arp.review.decide import DecisionError, bulk_accept
 from arp.review.items import get_item
@@ -51,6 +47,10 @@ from arp.schemas.datapoints import DataPointSchema, FieldQuality, SchemaRef
 from arp.schemas.review import BulkAcceptRequest
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.taxonomy_store import TaxonomyStore
+from arp.transition_data.presets.capex import SCHEMA_ID as TRANSITION_CAPEX_SCHEMA_ID
+from arp.transition_data.presets.delivery_kpis import SCHEMA_ID as TRANSITION_DELIVERY_KPIS_SCHEMA_ID
+from arp.transition_data.presets.plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
+from arp.transition_data.presets.plan_actions import SCHEMA_ID as TRANSITION_PLAN_ACTIONS_SCHEMA_ID
 
 router = APIRouter(prefix="/api/extraction", tags=["extraction"])
 

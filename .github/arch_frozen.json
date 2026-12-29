@@ -53,10 +53,7 @@
     "storage",
     "text_clustering",
     "themes",
-    "transition_alignment",
-    "transition_barrier",
     "transition_data",
-    "transition_plan",
     "universe",
     "universe_narrow",
     "universe_workbench",
@@ -80,7 +77,7 @@
     "arp.orchestration.resume",
     "arp.preflight",
     "arp.run_review.agent",
-    "arp.transition_barrier.derivation",
-    "arp.transition_barrier.golden"
+    "arp.domains.transition.barrier.derivation",
+    "arp.domains.transition.barrier.golden"
   ]
 }

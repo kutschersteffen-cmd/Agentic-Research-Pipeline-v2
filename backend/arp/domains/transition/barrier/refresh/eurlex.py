@@ -5,10 +5,10 @@ import re
 
 import httpx
 
+from arp.domains.transition.barrier.refresh.eli import EliRef
+from arp.domains.transition.barrier.refresh.reconciler import FetchedVersion
+from arp.domains.transition.barrier.refresh.router import RoutedSource
 from arp.net_safety import UnsafeURLError, assert_safe_fetch_target, ssrf_guard_request_hook
-from arp.transition_barrier.refresh.eli import EliRef
-from arp.transition_barrier.refresh.reconciler import FetchedVersion
-from arp.transition_barrier.refresh.router import RoutedSource
 
 logger = logging.getLogger(__name__)
 

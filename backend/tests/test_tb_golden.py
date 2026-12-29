@@ -13,9 +13,10 @@ from typer.testing import CliRunner
 from arp.checks.numeric import candidates
 from arp.cli.transition_barrier import transition_barrier_app
 from arp.config import Settings, get_settings
+from arp.domains.transition.barrier import dataset, golden
 from arp.extraction.extractor_agent import PeriodValue
 from arp.schemas.common import Citation, DocType
-from arp.transition_barrier import dataset, golden
+from arp.transition_data import data_files
 from arp.transition_data.rule_book import load_rule_book
 from tests.transition_barrier_helpers import FIXTURES, QUOTES, FactStub, fixture_pdf
 
@@ -126,7 +127,7 @@ def _squash(text: str) -> str:
 
 def test_golden_set_shape():  # G for AC-123: the drafted labels hold before the owner's check
     cases = golden.load_cases(G / "cases.json")
-    book = load_rule_book(Path(golden.__file__).parent / "data")[0]
+    book = load_rule_book(Path(data_files.__file__).parent / "data" / "barrier")[0]
     rates = [1.0] + [r["rate"] for r in book.conversions]
     rows = [
         [cell.strip() for cell in line.strip().strip("|").split("|")]

@@ -15,10 +15,10 @@ from arp.extraction.field_graph import field_evidence, merge_evidence
 from arp.grounding import ground_citations
 from arp.normalise.value import typed_value
 from arp.platform.llm.base import LLMClient, LLMUsage
-from arp.presets.transition_plan_actions import ACTION_FIELDS, PHASEOUT_FIELDS, TARGET_FIELDS
 from arp.schemas.common import Citation, CompanyRef, DocumentChunk, ProvenanceInfo, SourceDocument
 from arp.schemas.datapoints import ExtractedField, FieldDefinition
 from arp.schemas.review import ReasonCode
+from arp.transition_data.presets.plan_actions import ACTION_FIELDS, PHASEOUT_FIELDS, TARGET_FIELDS
 
 ASSUMPTION_FIELD = {"carbon_price": "ta_assumed_carbon_price", "h2_cost": "ta_assumed_h2_cost"}
 

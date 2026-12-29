@@ -21,6 +21,8 @@ from arp.config import Settings, get_settings
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.postgres_models import ResearchSessionModel
 from arp.db.session import require_dsn
+from arp.domains.transition.barrier.dataset import load_criteria
+from arp.domains.transition.barrier.facts import pdf_pages
 from arp.domains.transition.overlays import (
     cell,
     indicator_id,
@@ -34,10 +36,8 @@ from arp.domains.transition.projects import get_project
 from arp.domains.transition.store import Invalid, NotFound, Unsupported, now, tx
 from arp.grounding import is_grounded
 from arp.schemas.transition_barrier import Region
-from arp.transition_barrier.dataset import load_criteria
-from arp.transition_barrier.facts import pdf_pages
 from arp.transition_data.benchmarks import load_benchmarks
-from arp.transition_plan.indicators import load_indicators
+from arp.transition_data.indicators import load_indicators
 
 Kind = Literal["barrier", "benchmark", "indicator"]
 AGENT_DRAFT = "agent_draft"
@@ -245,7 +245,7 @@ async def search(project_id: str, session_id: str, query: str, settings: Setting
 async def _fetch_url_text(url: str) -> str | None:
     if (folder := standins.active_dir()) is not None:
         return await standins.fetch_text(folder, url)
-    from arp.transition_barrier import fetching
+    from arp.domains.transition.barrier import fetching
 
     try:
         async with fetching.build_client() as client:

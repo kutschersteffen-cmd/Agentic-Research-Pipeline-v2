@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from arp.domains.transition.alignment.delivery import score_coverage
+from arp.domains.transition.alignment.flags import score_flags
 from arp.schemas.transition_alignment import ActionOut, B02Out, RedlineOut
-from arp.transition_alignment.delivery import score_coverage
-from arp.transition_alignment.flags import score_flags
 from tests.test_transition_alignment_delivery import (
     CN,
     EU,

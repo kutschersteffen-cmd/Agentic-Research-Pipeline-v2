@@ -1091,7 +1091,8 @@ export interface BarrierCriterionDetail {
 
 export type BarrierValue = Served<S["BarrierValue"]>;
 
-export type BarrierCell = Served<S["BarrierCell"]>;
+// which keys a history entry has depends on its kind, so they stay optional
+export type BarrierCell = Omit<Served<S["BarrierCell"]>, "history"> & { history: S["BarrierHistoryEntry"][] };
 
 export interface BarrierFactForm {
   fact: string;

@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from arp.presets.transition_plan_actions import OPERATES_FIELDS
+from arp.domains.transition.alignment.capex import Fact
 from arp.schemas.transition_alignment import (
     ActionOut,
     ActLeverOut,
@@ -18,8 +18,8 @@ from arp.schemas.transition_alignment import (
     ComparisonOut,
     PlanOut,
 )
-from arp.transition_alignment.capex import Fact
 from arp.transition_data.benchmarks import Source, citation
+from arp.transition_data.presets.plan_actions import OPERATES_FIELDS
 from arp.transition_data.render import fmt_number
 from arp.transition_data.units import convert
 

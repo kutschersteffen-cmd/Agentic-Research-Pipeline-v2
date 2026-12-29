@@ -12,7 +12,7 @@ from typer.testing import CliRunner
 
 from arp.cli.transition_barrier import transition_barrier_app
 from arp.config import get_settings
-from arp.transition_barrier import dataset
+from arp.domains.transition.barrier import dataset
 from tests import test_tb_derivation, test_tb_facts, test_tb_ratings
 from tests.test_tb_derivation import decide, env  # noqa: F401  (env is a fixture)
 from tests.test_tb_ratings import KEY, client, ratify_change  # noqa: F401  (client is a fixture)

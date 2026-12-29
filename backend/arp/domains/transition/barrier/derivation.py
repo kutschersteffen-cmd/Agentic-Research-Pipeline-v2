@@ -9,16 +9,16 @@ from datetime import date
 
 from arp.config import Settings
 from arp.db.runs import RunStore
+from arp.domains.transition.barrier import clock, fetching, store
+from arp.domains.transition.barrier.dataset import data_dir, load_criteria
+from arp.domains.transition.barrier.engine import Result, derive
+from arp.domains.transition.barrier.extraction import find, fingerprint
+from arp.domains.transition.barrier.ratings import Ratings, item_key
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.review_queue import queue_for_review
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
 from arp.platform.llm.base import LLMClient
-from arp.schemas.transition_barrier import PrimarySource, Region
-from arp.transition_barrier import RUN_TYPE, clock, fetching, store
-from arp.transition_barrier.dataset import data_dir, load_criteria
-from arp.transition_barrier.engine import Result, derive
-from arp.transition_barrier.extraction import find, fingerprint
-from arp.transition_barrier.ratings import Ratings, item_key
+from arp.schemas.transition_barrier import BARRIER_RUN_TYPE, PrimarySource, Region
 from arp.transition_data.rule_book import CriterionRules, load_rule_book
 
 NOT_FETCHED = "Sources not fetched: refresh is disabled"
@@ -42,7 +42,7 @@ def create_derivation_run(run_store: RunStore, cells: list[tuple[str, str]]) -> 
     for code, region in cells:
         cell_rules(code, region)
     params = {"cells": [{"code": c, "region": r} for c, r in cells]}
-    return JobManager(run_store).create_run(RUN_TYPE, params, company_count=len(cells)).run_id
+    return JobManager(run_store).create_run(BARRIER_RUN_TYPE, params, company_count=len(cells)).run_id
 
 
 def _payload(result: Result, current: str, key: str) -> dict:
