@@ -120,17 +120,24 @@ def newest(filings: list[Filing], doc_type: str, today: date) -> Filing | None:
     return max(recent, key=lambda f: (f.period, f.kind == ANNUAL_REPORT, f.version, f.filed), default=None)
 
 
+def _is_zip(body: bytes) -> bool:
+    return zipfile.is_zipfile(io.BytesIO(body))
+
+
 async def _fetch_lists(session: RegisterSession, today: date) -> Lists | int:
     """The lists of this year and last year, or the status of the one that failed. A year that answers 404 is empty."""
     bodies: dict[str, list[bytes]] = {"filings": [], "codes": []}
     for kind, template in (("filings", FILINGS_URL), ("codes", CODES_URL)):
         for year in (today.year, today.year - 1):
-            status, body = await session.get_kept(REGISTER, template.format(year=year), KEEP_DAYS)
+            status, body = await session.get_kept(REGISTER, template.format(year=year), KEEP_DAYS, _is_zip)
             if status not in (200, 404):
                 return status
             if body is not None:
                 bodies[kind].append(body)
-    return await asyncio.to_thread(read_lists, bodies["filings"], bodies["codes"])
+    try:
+        return await asyncio.to_thread(read_lists, bodies["filings"], bodies["codes"])
+    except (zipfile.BadZipFile, StopIteration, KeyError, UnicodeDecodeError, csv.Error):
+        return 0  # a file that is a ZIP but not the list: the register did not answer
 
 
 async def _load(session: RegisterSession, company: CompanyRef, filing: Filing, doc_type: str,
@@ -139,7 +146,10 @@ async def _load(session: RegisterSession, company: CompanyRef, filing: Filing, d
     candidate = CandidateDocumentLink(url=filing.link, doc_type=DocType(doc_type), link_text=file_title(filing.title, filing.protocol))
     stored = await session.download(company, candidate, REGISTER, known)
     if stored and Path(stored[0].local_path).read_bytes()[:5] == b"%PDF-":
-        update = {"filing_register": REGISTER, "company_match": "identifier",
+        # The year is the one the PDF's title gives, else the reference date's: a few companies type the filing day as the
+        # reference date (B3 "Relatório Anual 2025", dated 2026-03-30), so the title is the better source. The period end
+        # (decision 10) is always the reference date.
+        update = {"filing_register": REGISTER, "company_match": "identifier", "period_end": filing.period.isoformat(),
                   "reporting_year": stored[0].reporting_year or filing.period.year}
         return stored[0].model_copy(update=update), 200
     if stored:  # a page and not a report
@@ -151,6 +161,9 @@ async def _load(session: RegisterSession, company: CompanyRef, filing: Filing, d
 async def fetch(session: RegisterSession, company: CompanyRef, isin: str, doc_types: list[DocType] | None, today: date,
                 known: dict[str, DiscoveredDocument]) -> RegisterResult:
     """The company's newest annual report and sustainability report from the register, and a note for each type."""
+    wanted = [t for t in (_ANNUAL, _SUSTAINABILITY) if not doc_types or DocType(t) in doc_types]
+    if not wanted:
+        return RegisterResult()
     lists = await session.once(f"{REGISTER}:lists", lambda: _fetch_lists(session, today))
     if isinstance(lists, int):
         return RegisterResult(notes=[notes.unavailable(REGISTER, lists)])
@@ -158,9 +171,7 @@ async def fetch(session: RegisterSession, company: CompanyRef, isin: str, doc_ty
     if cnpj is None:
         return RegisterResult(notes=[notes.not_mapped(REGISTER, isin)])
     result = RegisterResult()
-    for doc_type in (_ANNUAL, _SUSTAINABILITY):
-        if doc_types and DocType(doc_type) not in doc_types:
-            continue
+    for doc_type in wanted:
         filing = newest(lists.filings.get(cnpj, []), doc_type, today)
         if filing is None:
             result.notes.append(notes.none(REGISTER, doc_type))
@@ -185,10 +196,18 @@ async def check(session: RegisterSession, today: date) -> list[tuple[bool, str]]
             break
     if status != 200 or response is None:
         return [(False, notes.unavailable(REGISTER, status).message)]
-    rows = await asyncio.to_thread(_csv_rows, response.content, "ipe_cia_aberta")
+    try:
+        rows = await asyncio.to_thread(_csv_rows, response.content, "ipe_cia_aberta")
+    except (zipfile.BadZipFile, StopIteration, KeyError, UnicodeDecodeError, csv.Error):
+        return [(False, notes.unavailable(REGISTER, 0).message)]
     first = next((r for r in rows if r.get("Tipo") == ANNUAL_STATEMENTS and r.get("Link_Download")), None)
     if first is None:
         return [(True, f"{label}: ok"), (False, f"{label}, reports: no annual statements in the list")]
-    report_status, _ = await session.get(REGISTER, first["Link_Download"])
-    reports = (True, f"{label}, reports: ok") if report_status == 200 else (False, f"{label}, reports: refused ({report_status})")
+    report_status, report = await session.get(REGISTER, first["Link_Download"])
+    if report_status == 200 and report is not None and report.content[:5] == b"%PDF-":
+        reports = (True, f"{label}, reports: ok")
+    elif report_status == 200:
+        reports = (False, f"{label}, reports: not a PDF")
+    else:
+        reports = (False, f"{label}, reports: " + ("no connection" if report_status == 0 else f"refused ({report_status})"))
     return [(True, f"{label}: ok"), reports]

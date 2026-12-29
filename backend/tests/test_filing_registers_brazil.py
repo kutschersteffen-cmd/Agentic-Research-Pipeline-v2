@@ -196,3 +196,59 @@ def test_a_page_does_not_delete_the_good_report_of_the_same_subject(client, reg,
     shutil.rmtree(session_cache, ignore_errors=True)  # the kept lists are from the first run
     view = search(client, pg, fid)
     assert [f["filename"] for f in view["files"]] == [first["filename"]]
+
+
+def test_a_year_that_ended_on_31_march_passes_step_2(client, reg, pg, tmp_path):  # AC-30
+    ended = (date.today() - date(YEAR, 3, 31)).days  # Data_Referencia 31 March of the year after the expected one
+    lists(reg, [ipe(CNPJ, ended, "Dados", STATEMENTS, "dfp.pdf", filed_ago=0)])
+    empty_year(reg, YEAR - 1)
+    pdf(reg, tmp_path, "dfp.pdf")
+    reg.save()
+    [file] = search(client, pg, company(client))["files"]
+    assert (file["check"], file["passes"]) == (f"✓ Petrobras, {YEAR}", True)
+
+
+def test_a_list_that_is_a_zip_without_the_list_is_unavailable(client, reg, pg):  # AC-9
+    lists(reg, [])
+    reg.folder.joinpath(f"ipe{YEAR}.zip").write_bytes(archive("other.csv", ["a;b"]))
+    empty_year(reg, YEAR - 1)
+    reg.save()
+    view = search(client, pg, company(client))
+    assert [n["message"] for n in notes(view, "PET")] == ["Brazilian register (CVM) did not answer (no connection)."]
+
+
+async def test_a_search_that_wants_neither_report_asks_nothing(tmp_path):  # AC-36
+    import httpx
+
+    from arp.config import Settings
+    from arp.discovery.registers import brazil
+    from arp.discovery.registers.client import RegisterSession
+    from arp.schemas.common import DocType
+
+    asked = []
+
+    def handler(request):
+        asked.append(str(request.url))
+        return httpx.Response(500)
+
+    session = RegisterSession(Settings(cache_dir=tmp_path), transport=httpx.MockTransport(handler))
+    result = await brazil.fetch(session, None, ISIN, [DocType.PROXY_DEF14A], date.today(), {})
+    assert asked == [] and result.notes == [] and result.documents == []
+    await session.aclose()
+
+
+def test_the_check_command_says_what_went_wrong(reg, monkeypatch):  # AC-40
+    monkeypatch.setenv("ARP_FILING_REGISTERS", "br")
+    get_settings.cache_clear()
+    lists(reg, [ipe(CNPJ, 60, "Dados", STATEMENTS, "dfp.pdf")])
+    reg.answers[LINK.format("dfp.pdf")] = {"status": 0}
+    reg.save()
+    assert CliRunner().invoke(cli_app, ["discover", "registers"]).output.splitlines()[-1] == "Brazilian register (CVM), reports: no connection"
+    reg.answers[LINK.format("dfp.pdf")] = {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html>erro</html>"}
+    reg.save()
+    assert CliRunner().invoke(cli_app, ["discover", "registers"]).output.splitlines()[-1] == "Brazilian register (CVM), reports: not a PDF"
+    reg.folder.joinpath(f"ipe{YEAR}.zip").write_bytes(b"<html>maintenance</html>")
+    reg.save()
+    result = CliRunner().invoke(cli_app, ["discover", "registers"])
+    assert (result.exit_code, result.output.strip()) == (1, "Brazilian register (CVM) did not answer (no connection).")
+    get_settings.cache_clear()

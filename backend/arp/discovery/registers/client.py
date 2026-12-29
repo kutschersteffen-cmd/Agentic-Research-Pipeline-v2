@@ -76,9 +76,10 @@ class RegisterSession:
             return 0, None
         return response.status_code, response
 
-    async def get_kept(self, register: str, url: str, keep_days: float) -> tuple[int, bytes | None]:
+    async def get_kept(self, register: str, url: str, keep_days: float, readable: Callable[[bytes], bool] = bool) -> tuple[int, bytes | None]:
         """`(status, body)` of a list file: the copy kept in the cache folder when it is younger than `keep_days`, else
-        asked and kept. Only a 200 is kept. Under stand-ins a kept copy counts only while registers.json is unchanged."""
+        asked and kept. Only a 200 that `readable` accepts is kept (a maintenance page is not), and an answer it does not accept
+        is status 0. Under stand-ins a kept copy counts only while registers.json is unchanged."""
         async with self._key_lock(url):
             stem = hashlib.sha256(url.encode()).hexdigest()
             folder = self.settings.cache_dir / "registers"
@@ -86,13 +87,15 @@ class RegisterSession:
             stamp = self._standin_stamp()
             try:
                 meta = json.loads(meta_path.read_text())
-                if meta["stamp"] == stamp and time.time() - meta["at"] < keep_days * 86400:
-                    return 200, body_path.read_bytes()
+                if meta["stamp"] == stamp and time.time() - meta["at"] < keep_days * 86400 and readable(kept := body_path.read_bytes()):
+                    return 200, kept
             except (OSError, ValueError, KeyError):
                 pass
             status, response = await self.get(register, url)
             if status != 200 or response is None:
                 return status, None
+            if not readable(response.content):
+                return 0, None
             folder.mkdir(parents=True, exist_ok=True)
             atomic_write_bytes(body_path, response.content)
             atomic_write_text(meta_path, json.dumps({"at": time.time(), "stamp": stamp}))
