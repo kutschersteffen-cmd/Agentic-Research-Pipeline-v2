@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, PrivateAttr
 
+from arp.schemas.transition_barrier import BarrierValue
+
 
 class BenchmarkOut(BaseModel):
     value: float
@@ -81,7 +83,7 @@ class BarrierOut(BaseModel):
     rating: str | None
     basis: str | None
     evidence: str
-    values: list[dict]  # the cell's counted values, as the barrier API serves them
+    values: list[BarrierValue]  # the cell's counted values, as the barrier API serves them
 
 
 class ActLeverOut(BaseModel):

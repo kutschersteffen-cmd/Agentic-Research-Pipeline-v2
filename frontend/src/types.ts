@@ -5,19 +5,9 @@ export type S = components["schemas"];
 // declared field (no route uses response_model_exclude_*), so this is what is actually served.
 export type Served<T> = T extends (infer U)[] ? Served<U>[] : T extends object ? { [K in keyof T]-?: Served<Exclude<T[K], undefined>> } : T;
 
-export type DocType =
-  | "10-K"
-  | "annual_report"
-  | "DEF-14A"
-  | "sustainability_report"
-  | "earnings_transcript"
-  | "investor_presentation"
-  | "product_page"
-  | "research_paper"
-  | "transition_plan"
-  | "other";
+export type DocType = Served<S["DocType"]>;
 
-export type JobStatus = "pending" | "running" | "completed" | "partially_completed" | "failed" | "cancelled";
+export type JobStatus = Served<S["JobStatus"]>;
 
 export type RunFailure = Served<S["RunFailure"]>;
 /** One SIMULATED value (`GET /api/companies/{ref}/simulated-esg`); never real ESG data. */
@@ -169,47 +159,14 @@ export type StandardCodeMatch = Served<S["StandardCodeMatch"]>;
 
 export type GicsMatch = Served<S["GicsMatch"]>;
 
-export interface Citation {
-  doc_id: string;
-  doc_type: DocType;
-  quote: string;
-  location?: string | null;
-  grounded: boolean;
-  page?: number | null;
-  sheet?: string | null;
-  company_id?: string | null;
-  source_filename?: string | null;
-  span_text?: string | null;
-  char_start?: number | null;
-  char_end?: number | null;
-  match_method?: "exact" | "normalised" | "fuzzy" | null;
-  match_score?: number | null;
-  passage_id?: string | null;
-  parser_version?: string | null;
-}
+export type Citation = Served<S["Citation"]>;
 
 // GET /api/themes/runs/{run_id}/risk (theme-risk-mode): one assessment per company of a risk theme run.
-type RiskLabel = "exposed_disclosed" | "exposed_undisclosed" | "not_exposed" | "not_assessed";
-
-interface RiskAssessment {
-  company_id: string;
-  name: string;
-  label: RiskLabel;
-  channels: string[];
-  disclosure: { term: string; quote: string; doc_id: string; page?: number | null; where: "risk_section" | "document" } | null;
-  mitigation: "stated" | "none_stated" | null;
-  mitigation_quotes?: string[];
-}
-
-export interface RiskResults {
-  topic: string;
-  counts: Record<RiskLabel, number>;
-  results: RiskAssessment[];
-}
+export type RiskResults = Served<S["RiskResults"]>;
 
 // --- Data-point extraction ---
 
-export type FieldDataType = "number" | "currency_amount" | "percentage" | "string" | "boolean" | "enum" | "date";
+export type FieldDataType = Served<S["FieldDataType"]>;
 
 export type RuleScalar = boolean | string | number;
 interface FieldRuleBase { rule_id: string; when?: RuleScalar | null }
@@ -509,7 +466,7 @@ export interface Walkthrough {
 // --- Transition Plan Assessment (Colesanti Senni et al. 2024: "Using AI to
 // assess corporate climate transition disclosures") ---
 
-export type IndicatorCategory = "target" | "governance" | "strategy" | "tracking";
+export type IndicatorCategory = Served<S["IndicatorCategory"]>;
 export type Verdict = "YES" | "NO" | "NA";
 
 // --- Review decisions (per-item audit trail; item_key granularity is
@@ -562,12 +519,7 @@ export interface EvidenceSpan {
 }
 
 /** Where a span sits on a PDF page, as fractions of the page size (top-left origin). */
-export interface PageBox {
-  l: number;
-  t: number;
-  r: number;
-  b: number;
-}
+export type PageBox = Served<S["Box"]>;
 
 export interface ItemSource {
   doc_id: string;
@@ -661,7 +613,7 @@ export type ActivityDuplicateCandidate = Served<S["ActivityDuplicateCandidate"]>
 
 // --- Emerging Themes Scanner ("Tool 0") ---
 
-export type MentionSourceType = "edgar_fts" | "gdelt" | "regulatory_rss";
+export type MentionSourceType = Served<S["MentionSourceType"]>;
 
 export interface MentionCitation {
   mention_id: string;
@@ -736,51 +688,17 @@ export interface EmergingThemeCandidate {
   created_at: string;
 }
 
-export interface EmergingThemesScheduleConfig {
-  enabled: boolean;
-  interval_hours: number;
-  universe_path?: string | null;
-  last_run_id?: string | null;
-  next_run_at?: string | null;
-}
+export type EmergingThemesScheduleConfig = Served<S["EmergingThemesScheduleConfig"]>;
 
 // GET /api/emerging-themes/radar (spec theme-radar-screen)
 export type RadarFlag = "accelerating" | "rising" | "new" | "steady" | "cooling";
 export type RadarStatus = "none" | "candidate" | "under_review" | "promoted" | "rejected" | "disconfirmed";
 
-export interface RadarTheme {
-  radar_id: string;
-  label: string;
-  flag: RadarFlag;
-  burst: number;
-  share: number;
-  baseline_share: number;
-  first_period: string;
-  last_period: string;
-  status: RadarStatus;
-  candidate: { run_id: string; theme_id: string } | null;
-  source_mix: Record<string, number>;
-  company_count: number;
-  labels: string[];
-  history: { period: string; mention_count: number; share: number; burst: number }[];
-}
+export type RadarTheme = Served<S["RadarTheme"]>;
 
-export interface RadarCompany {
-  company_id: string;
-  name: string;
-  radar_id: string;
-  theme: string;
-  action_strength: number;
-  strongest_action: CompanyExposure["strongest_action"];
-  strongest_claim: string | null;
-  source_count: number;
-}
+export type RadarCompany = Served<S["RadarCompany"]>;
 
-export interface RadarResponse {
-  periods: string[];
-  themes: RadarTheme[];
-  companies: RadarCompany[];
-}
+export type RadarResponse = Served<S["RadarResponse"]>;
 
 // --- Engagement (stewardship) ---
 
@@ -928,7 +846,7 @@ export interface QAAnswer {
   unit?: string;
 }
 
-export type AlertStatus = "open" | "acknowledged" | "escalated" | "resolved" | "false_positive";
+export type AlertStatus = Served<S["AlertStatus"]>;
 
 export type AlertRule = Served<S["AlertRule"]>;
 
@@ -993,12 +911,12 @@ export interface CachedDocumentDetail {
 
 // ---- Presentation & Reporting Tool -----------------------------------------
 
-export type AudienceLevel = "executive" | "technical" | "general";
-export type Tone = "formal" | "conversational" | "persuasive" | "neutral_analytical";
+export type AudienceLevel = Served<S["AudienceLevel"]>;
+export type Tone = Served<S["Tone"]>;
 
 export type AudienceProfile = Served<S["AudienceProfile"]>;
 
-export type OutputFormat = "pptx" | "pdf" | "house_deck";
+export type OutputFormat = Served<S["OutputFormat"]>;
 
 export type LayoutInstructions = Served<S["LayoutInstructions"]>;
 
@@ -1024,9 +942,7 @@ export interface TemplateStyleProfile {
   stored_path: string;
 }
 
-export type ChartType =
-  | "bar" | "column" | "stacked_column" | "line" | "area" | "pie" | "doughnut"
-  | "scatter" | "radar" | "waterfall" | "heatmap" | "table";
+export type ChartType = Served<S["ChartType"]>;
 
 export const CHART_TYPES: ChartType[] = [
   "bar", "column", "stacked_column", "line", "area", "pie", "doughnut", "scatter", "radar", "waterfall", "heatmap", "table",
@@ -1036,15 +952,11 @@ export type ChartSpec = Served<S["ChartSpec"]>;
 
 export type ContentItem = Served<S["ContentItem"]>;
 
-export type SectionLayoutHint = "standard" | "chart_focus" | "text_only" | "section_header";
+export type SectionLayoutHint = Served<S["SectionLayoutHint"]>;
 
 export type ReportSection = Served<S["ReportSection"]>;
 
-export interface ReportPlan {
-  title: string;
-  subtitle: string;
-  sections: ReportSection[];
-}
+export type ReportPlan = Served<S["ReportPlan"]>;
 
 export interface ReportRequest {
   title: string;
@@ -1096,7 +1008,6 @@ export interface Finding {
 type BarrierRegion = "European Union" | "United States" | "China";
 type BarrierPillar = "Technology" | "Regulation" | "Demand & Economics";
 export type BarrierRating = "H" | "M" | "L";
-type BarrierConfidence = "high" | "medium" | "low";
 type BarrierAccessPattern =
   | "periodic_pdf_report"
   | "government_agency_publication"
@@ -1105,15 +1016,7 @@ type BarrierAccessPattern =
   | "company_disclosure"
   | "structured_api_or_dashboard";
 
-export interface BarrierPrimarySource {
-  source_name: string;
-  publisher: string;
-  url: string | null;
-  access_pattern: BarrierAccessPattern;
-  refresh_cadence: string;
-  locator: string;
-  key: string | null;
-}
+export type BarrierPrimarySource = Served<S["PrimarySource"]>;
 
 export interface BarrierFact {
   id: string;
@@ -1186,70 +1089,9 @@ export interface BarrierCriterionDetail {
   sources: BarrierRegistrySource[];
 }
 
-type BarrierOutcome = "pass" | "fail" | "unknown" | "mixed";
+export type BarrierValue = Served<S["BarrierValue"]>;
 
-interface BarrierCondition {
-  text: string;
-  outcome: BarrierOutcome;
-  clause: string;
-}
-
-interface BarrierLevel {
-  outcome: BarrierOutcome;
-  detail: string;
-  conditions: BarrierCondition[];
-}
-
-export interface BarrierValue {
-  id: string;
-  fact: string;
-  value: string | number | boolean | null;
-  unit: string | null;
-  shown: string | null;
-  extracted: string | null;
-  document: string | null;
-  document_id: number | null;
-  page: number | null;
-  locator: string | null;
-  confidence: BarrierConfidence;
-  machine_checked: boolean;
-  counted: boolean;
-  reason: string | null;
-  entered_by: string | null;
-  quote: string | null;
-  url: string | null;
-}
-
-interface BarrierResult {
-  run_id: string;
-  rating: BarrierRating | "not_rated" | "conflict";
-  confidence: BarrierConfidence;
-  missing_facts: string[];
-  open_params: string[];
-  notes: string[];
-  rule_book_version: number;
-  levels: Partial<Record<"H" | "M", BarrierLevel>>;
-  values: BarrierValue[];
-}
-
-interface BarrierHistoryEntry {
-  at: string;
-  by: string | null;
-  kind: "rating" | "fact" | "choice" | "decision";
-  rating?: BarrierRating;
-  basis?: "hand_rated" | "derived";
-  fact?: string;
-  value?: string;
-  reason?: string;
-  decision?: string;
-}
-
-/** GET /cells/{code}/{region}: the current rating, the latest derivation (ratified or not), and the history. */
-export interface BarrierCell extends BarrierScore {
-  latest_result: BarrierResult | null;
-  history: BarrierHistoryEntry[];
-  refresh_enabled: boolean;
-}
+export type BarrierCell = Served<S["BarrierCell"]>;
 
 export interface BarrierFactForm {
   fact: string;
@@ -1268,12 +1110,7 @@ export interface BarrierFactForm {
 
 export type BarrierStalenessReport = Served<S["StalenessReport"]>;
 
-export interface BarrierRefreshCoverage {
-  total_sources: number;
-  automatable: number;
-  manual: number;
-  enabled_patterns: string[];
-}
+export type BarrierRefreshCoverage = Served<S["BarrierRefreshCoverage"]>;
 
 // --- Decision Mechanism (scoring, ranking, tiering) ---
 
@@ -1288,7 +1125,7 @@ export interface StyleFlag {
   context: string;
 }
 
-export type InteractionType = "informational" | "advocacy_pressure" | "other";
+export type InteractionType = Served<S["InteractionType"]>;
 
 export interface OutreachDraft {
   draft_id: string;
@@ -1348,22 +1185,7 @@ export interface StewardPolicyInfo {
 export type ExtractionProfile = "custom" | "transition_plan";
 
 /** Per-run step settings from the node editor; a key left out keeps the app's setting. */
-export interface StepSettings {
-  pre_identity_enabled?: boolean | null;
-  pre_content_search_enabled?: boolean | null;
-  pre_document_mgmt_enabled?: boolean | null;
-  pre_parse_index_enabled?: boolean | null;
-  hybrid_retrieval_enabled?: boolean | null;
-  xbrl_facts_enabled?: boolean | null;
-  llm_model?: string | null;
-  llm_verifier_model?: string | null;
-  grounding_fuzzy_threshold?: number | null;
-  confidence_review_threshold?: number | null;
-  evidence_max_chunks?: number | null;
-  rerank_enabled?: boolean | null;
-  extraction_group_size?: number | null;
-  vision_fallback_enabled?: boolean | null;
-}
+export type StepSettings = Served<S["StepSettings"]>;
 type StepSettingKey = keyof StepSettings;
 
 interface StepSettingInfo {
@@ -1410,11 +1232,7 @@ export interface HolderStatus {
   stale: boolean;
   age_days: number | null;
 }
-export interface RowError {
-  row: number | null;
-  column: string | null;
-  message: string;
-}
+export type RowError = Served<S["LoadError"]>;
 
 // Universe workbench (wire format mirrors backend arp/api/routers/universe_workbench.py)
 // One-company view (backend arp/db/company_view.py)
@@ -1424,23 +1242,7 @@ export type CompanySearchHit = Served<S["CompanySearchHit"]>;
 
 export type CompanySummary = Served<S["CompanySummary"]>;
 
-export interface CompanyFactRow {
-  fact_id: number;
-  field_id: string;
-  kind: "extracted" | "provider";
-  period_end: string | null;
-  basis: string;
-  value: unknown;
-  canonical_value: number | null;
-  canonical_unit: string | null;
-  status: CompanyFactStatus;
-  source_kind: "extraction" | "provider" | "xbrl" | "manual";
-  source_label: string;
-  licence: "internal_only" | "redistributable" | null;
-  conflicting_sources: boolean;
-  valid_from: string;
-  valid_to: string | null;
-}
+export type CompanyFactRow = Served<S["CompanyFactRow"]>;
 
 // `company_id`: For the raw-file route, in the document registry's original case.
 export type FactCitation = Served<S["CitationOut"]>;
@@ -1451,116 +1253,13 @@ export type FactTrail = Served<S["FactTrail"]>;
 
 export type TransitionShare = Served<S["ShareOut"]>;
 
-type TransitionCapex = Served<S["CapexOut"]>;
+export type CompanyTransition = Served<S["TransitionOut"]>;
 
-export interface CompanyTransition {
-  in_scope: boolean;
-  reason: string | null;
-  sector: string | null;
-  benchmarks_version: number;
-  rule_book_version: number;
-  capex: TransitionCapex | null;
-  regions: string[];
-  actions: TransitionAction[];
-  b02a: TransitionB02 | null;
-  assumptions: TransitionAssumption[];
-  targets: TransitionTarget[];
-  target_progress: { score: number; text: string } | null;
-  coverage: TransitionCoverage | null;
-  phaseouts: TransitionPhaseout[];
-  flags: TransitionFlag[];
-  flags_header: string | null;
-  delivery_kpis: TransitionKpi[];
-  delivery_kpis_note: string | null;
-}
+export type TransitionKpi = Served<S["KpiOut"]>;
 
-export interface TransitionKpi {
-  id: string;
-  label: string;
-  field_id: string;
-  cite: string;
-  value: number | null;
-  year: number | null;
-  fact_ids: number[];
-  range_text: string;
-  position_pct: number | null;
-  action_keys: string[];
-}
+export type TransitionFlag = Served<S["FlagOut"]>;
 
-export interface TransitionFlag {
-  id: string;
-  title: string;
-  state: "raised" | "clear" | "not checked";
-  text: string;
-  cite: string;
-  fact_ids: number[];
-}
-
-interface TransitionTarget {
-  key: string;
-  scope: string | null;
-  pct: number | null;
-  year: number | null;
-  base_year: number | null;
-  base_emissions_shown: string | null;
-  kind: "past" | "running" | null;
-  ratio: string | null;
-  score: number | null;
-  reason: string | null;
-  citation: string | null;
-  fact_ids: number[];
-}
-
-interface TransitionCoverage {
-  target_key: string | null;
-  percent: number | null;
-  text: string | null;
-  actions: { key: string; saving_shown: string | null; summed: boolean; reason: string | null }[];
-  reason: string | null;
-}
-
-interface TransitionPhaseout {
-  key: string;
-  activity: string | null;
-  share: number | null;
-  year: number | null;
-  method: string | null;
-  share_points: number | null;
-  date_points: number | null;
-  score: number | null;
-  reason: string | null;
-  timeline_text: string;
-  note: string | null;
-  citation: string | null;
-  fact_ids: number[];
-}
-
-type TransitionB02 = Served<S["B02Out"]>;
-
-export interface TransitionBarrier {
-  code: string;
-  region: string;
-  rating: string | null;
-  basis: string | null;
-  evidence: string;
-  values: BarrierValue[];
-}
-
-export interface TransitionAction {
-  key: string;
-  action_id: string | null;
-  act_lever: { wording: string; citation: string } | null;
-  text: string;
-  status: string | null;
-  year: number | null;
-  region: string | null;
-  citation: string | null;
-  timeframe: string | null;
-  b02: Record<string, TransitionB02>;
-  barriers: TransitionBarrier[];
-  note: string | null;
-  fact_ids: number[];
-}
+export type TransitionAction = Served<S["ActionOut"]>;
 
 export type TransitionComparison = Served<S["ComparisonOut"]>;
 

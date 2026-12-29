@@ -126,7 +126,7 @@ describe("the links between a project's pages", () => {
   it("stay quiet before the first run, except Overview and Setup", async () => {
     mount(world({ projects: [{ ...SUMMARIES[1], runs: 0, open_review: 0 }] }), "setup");
     await screen.findByRole("navigation", { name: "ESG pages" });
-    await waitFor(() => expect(quiet()).toEqual(["Workbench", "Runs", "Review", "Results", "Calibration"]));
+    await waitFor(() => expect(quiet()).toEqual(["Workbench", "Runs", "Review", "Calculations", "Results", "Calibration"]));
   });
   it("are all equal once a run exists", async () => {
     mount(world(), "setup");
