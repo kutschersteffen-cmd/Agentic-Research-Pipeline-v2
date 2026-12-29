@@ -3,7 +3,6 @@ import { WORKSPACES, type WorkspaceId } from "../../lib/processes";
 import { useMe } from "../../lib/reviewer";
 import { stateProps, type WorkspaceState } from "../../lib/runningNow";
 import { RAIL_OBJECTS, WORKSPACE_ICON, areaOf, workspaceHref, type AreaId, type ObjectArea } from "../../lib/workbench";
-import type { RunManifest } from "../../types";
 import { LineIcon } from "../LineIcon";
 import { ReviewerField } from "../ReviewerField";
 import { SignedInAs } from "../SignedInAs";
@@ -23,9 +22,6 @@ export type RailProps = {
   inbox: InboxCount;
   /** What waits and runs in a workspace, for the dot on its icon. */
   stateOf?: (id: WorkspaceId) => WorkspaceState;
-  /** The runs that go now and the ones that ended while the app was open. */
-  running?: RunManifest[];
-  ended?: RunManifest[];
   panelShown: boolean;
   onPanel: () => void;
   leftShown?: boolean;

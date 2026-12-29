@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-// What the app says by itself: the work in the background, a run that ended, new tasks that wait, Copy and Toast's link.
+// What the app says by itself: the work in the background, a run that ended, new tasks that wait, and Copy.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { CopyButton } from "../src/components/CopyButton";
-import { Toast } from "../src/components/ui/Toast";
-import { RunningNow } from "../src/components/workbench/RunningNow";
+import { RunIsland } from "../src/components/workbench/RunIsland";
 import { useArrivals } from "../src/lib/useArrivals";
 import { runEndText, useRunWatch } from "../src/lib/useRunWatch";
 import type { RunManifest } from "../src/types";
@@ -21,32 +20,32 @@ describe("a run that ends", () => {
   it("is said once, with its count and the way to it", () => {
     const { result, rerender } = watch();
     rerender({ runs: [run("a")] });
-    expect(result.current.said).toBeNull();
+    expect(result.current.news).toBeNull();
     rerender({ runs: [run("a", { status: "completed", completed_count: 40 })] });
-    expect(result.current.said).toMatchObject({ text: "Heat pumps is finished: 40 of 40 companies.", link: { href: "#/theme/a" }, lasting: false });
+    expect(result.current.news).toEqual({ text: "Heat pumps is finished: 40 of 40 companies.", href: "#/theme/a", failed: false });
     expect(result.current.ended.map((r) => r.run_id)).toEqual(["a"]);
-    act(() => result.current.onGone());
+    act(() => result.current.onSeen());
     rerender({ runs: [run("a", { status: "completed", completed_count: 40 })] });
-    expect(result.current.said).toBeNull();
+    expect(result.current.news).toBeNull();
   });
-  it("stays when it failed", () => {
+  it("is marked when it failed", () => {
     const { result, rerender } = watch();
     rerender({ runs: [run("a")] });
     rerender({ runs: [run("a", { status: "failed" })] });
-    expect(result.current.said).toMatchObject({ text: "Heat pumps failed after 25 of 40 companies.", lasting: true });
+    expect(result.current.news).toMatchObject({ text: "Heat pumps failed after 25 of 40 companies.", failed: true });
   });
   it("is not said for runs that were over before, that a person stopped, or whose page is open", () => {
     const over = watch();
     over.rerender({ runs: [run("a", { status: "completed" })] });
-    expect(over.result.current.said).toBeNull();
+    expect(over.result.current.news).toBeNull();
     const stopped = watch();
     stopped.rerender({ runs: [run("a")] });
     stopped.rerender({ runs: [run("a", { status: "cancelled" })] });
-    expect(stopped.result.current.said).toBeNull();
+    expect(stopped.result.current.news).toBeNull();
     const open = watch("#/theme/a");
     open.rerender({ runs: [run("a")] });
     open.rerender({ runs: [run("a", { status: "completed" })] });
-    expect(open.result.current.said).toBeNull();
+    expect(open.result.current.news).toBeNull();
   });
   it("is not said on the page of its report or RFP, and leads there from elsewhere", () => {
     const cases = [
@@ -58,7 +57,7 @@ describe("a run that ends", () => {
         const { result, rerender } = watch(hash);
         rerender({ runs: [r] });
         rerender({ runs: [{ ...r, status: "completed" }] });
-        expect(result.current.said?.link?.href).toBe(link);
+        expect(result.current.news?.href).toBe(link);
       }
     }
   });
@@ -67,38 +66,55 @@ describe("a run that ends", () => {
     rerender({ runs: [run("a", { run_type: "refine" })] });
     expect(result.current.running).toHaveLength(1);
     rerender({ runs: [run("a", { run_type: "refine", status: "completed" })] });
-    expect(result.current).toMatchObject({ said: null, running: [], ended: [] });
+    expect(result.current).toMatchObject({ news: null, running: [], ended: [] });
   });
   it("keeps a failure in view when another run finishes", () => {
     const { result, rerender } = watch();
     rerender({ runs: [run("a"), run("b")] });
     rerender({ runs: [run("a", { status: "failed" }), run("b")] });
     rerender({ runs: [run("a", { status: "failed" }), run("b", { status: "completed" })] });
-    expect(result.current.said!.text).toContain("failed");
-    act(() => result.current.onGone());
-    expect(result.current.said!.text).toContain("is finished");
-    act(() => result.current.onGone());
-    expect(result.current.said).toBeNull();
+    expect(result.current.news!.text).toContain("failed");
+    act(() => result.current.onSeen());
+    expect(result.current.news!.text).toContain("is finished");
+    act(() => result.current.onSeen());
+    expect(result.current.news).toBeNull();
   });
   it("gives no count for a run without companies", () => {
     expect(runEndText(run("a", { status: "completed", company_count: 0 }))).toBe("Heat pumps is finished");
   });
 });
 
-describe("Running now", () => {
-  it("is not there while nothing runs", () => {
-    const { container } = render(<RunningNow running={[]} ended={[]} />);
-    expect(container.innerHTML).toBe("");
+describe("the island", () => {
+  const island = (o: Partial<Parameters<typeof RunIsland>[0]> = {}) => render(<RunIsland running={[]} ended={[]} news={null} onSeen={() => undefined} high={false} {...o} />);
+  it("shows nothing while nothing runs", () => {
+    island();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(document.querySelector(".run-island-body")).toBeNull();
   });
-  it("lists each run with its workspace and count, and closes on Escape", () => {
-    render(<RunningNow running={[run("a")]} ended={[run("b", { status: "failed" })]} />);
-    const button = screen.getByRole("button", { name: "1 running, background work" });
+  it("names the one run with its count, opens into the list with the workspace, and closes on Escape", () => {
+    island({ running: [run("a")], ended: [run("b", { status: "failed" })] });
+    const button = screen.getByRole("button", { name: "Heat pumps, background work" });
+    expect(button.textContent).toContain("25 of 40 companies");
     fireEvent.click(button);
-    expect([...document.querySelectorAll(".wb-runs-pop a")].map((a) => a.getAttribute("href"))).toEqual(["#/theme/a", "#/theme/b"]);
+    expect([...document.querySelectorAll(".run-island-list a")].map((a) => a.getAttribute("href"))).toEqual(["#/theme/a", "#/theme/b"]);
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("63");
     expect(screen.getByText("Theme Lab")).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("button", { name: "Heat pumps, background work" }).getAttribute("aria-expanded")).toBe("false");
+  });
+  it("says that a run is over and goes after a while; a failed one stays until it is dismissed", () => {
+    vi.useFakeTimers();
+    const seen = vi.fn();
+    const { rerender } = island({ news: { text: "Done.", href: "#/theme/a", failed: false }, onSeen: seen });
+    expect(screen.getByRole("status").textContent).toContain("Done.");
+    vi.advanceTimersByTime(7000);
+    expect(seen).toHaveBeenCalledOnce();
+    rerender(<RunIsland running={[]} ended={[]} news={{ text: "Failed.", href: "#/theme/a", failed: true }} onSeen={seen} high={false} />);
+    vi.advanceTimersByTime(60_000);
+    expect(seen).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(seen).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
   });
 });
 
@@ -137,11 +153,4 @@ describe("Copy", () => {
     await waitFor(() => expect(screen.getByRole("button").textContent).toBe("Copied"));
     await waitFor(() => expect(screen.getByRole("button").textContent).toBe("Copy brief"), { timeout: 2500 });
   });
-});
-
-it("a message with a link closes once the link is used", () => {
-  const gone = vi.fn();
-  render(<Toast said={{ text: "Done.", link: { href: "#/x", label: "Open" } }} onGone={gone} />);
-  fireEvent.click(screen.getByRole("link", { name: "Open" }));
-  expect(gone).toHaveBeenCalledOnce();
 });

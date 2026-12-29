@@ -57,16 +57,6 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 /* The list of More (on a phone: of Menu) and the account, beside the rail. The top keeps the whole list in a low window. */
 .wb-menu-pop, .wb-account-pop { position: fixed; top: clamp(8px, 100dvh - 420px, 200px); left: calc(var(--nav-w) + 4px); z-index: 80; box-sizing: border-box; max-height: calc(100dvh - 16px); overflow-y: auto; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-menu); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
 .wb-menu-pop { width: 208px; padding: 8px; }
-.wb-rail-runs .wb-icon.loading { color: var(--arp-run); }
-.wb-rail-runs .wb-icon.loading::before { margin: 0; }
-.wb-runs-pop { width: 296px; padding: 12px 8px; }
-.wb-runs-pop :is(h2, p) { margin: 0; padding: 0 8px; color: var(--arp-ink3); font: 400 13px/18px var(--font-sans); }
-.wb-runs-pop h2 { padding-bottom: 4px; font-weight: 500; }
-.wb-runs-pop ul { margin: 0 0 8px; padding: 0; list-style: none; }
-.wb-runs-pop * + h2 { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--arp-line); }
-.wb-runs-pop ul:last-child { margin: 0; }
-.wb-rail .wb-runs-pop a { display: grid; gap: 2px; height: auto; padding: 6px 8px; font-size: 13px; line-height: 18px; white-space: normal; }
-.wb-runs-pop b { overflow: hidden; color: var(--arp-ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .wb-account-pop { top: clamp(8px, 100dvh - 420px, 312px); display: grid; gap: 10px; width: 280px; padding: 12px; color: var(--arp-ink2); font-size: 12px; }
 .wb-account-pop .reviewer-field { display: grid; gap: 6px; color: var(--arp-ink2); }
 
@@ -253,9 +243,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
   .wb-rail { position: fixed; top: auto; right: 0; bottom: 0; left: 0; flex-direction: row; align-items: center; width: auto; height: 56px; padding: 0 6px; overflow: hidden; border-top: 1px solid var(--arp-line); border-right: 0; }
   .wb-bar-areas { display: flex; flex: 1 1 0; gap: 2px; min-width: 0; }
   .wb-bar-areas .wb-label { display: none; }
-  .wb-menu, .wb-rail-runs { flex: none; }
-  .wb-rail .wb-rail-runs > .wb-spot { width: 44px; height: 44px; }
-  .wb-rail-runs .wb-spot .wb-label { display: none; }
+  .wb-menu { flex: none; }
   .wb-menu > button[data-here="true"] { background: var(--arp-sel); color: var(--arp-ink); }
   .wb-rail a, .wb-rail button { justify-content: center; width: 44px; height: 44px; padding: 0; }
   .wb-rail .wb-unknown { position: absolute; top: 2px; right: 2px; }
@@ -264,7 +252,6 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
   .wb-rail-end { display: flex; flex: none; gap: 2px; padding: 0 0 0 6px; box-shadow: -1px 0 0 var(--arp-line); }
   .wb-account-pop, .wb-menu-pop { top: auto; right: 8px; bottom: 64px; left: 8px; width: auto; max-height: calc(100dvh - 128px); }
   .wb-rail .wb-menu-pop :is(a, button) { justify-content: flex-start; width: 100%; padding: 0 12px; font-size: 15px; }
-  .wb-rail .wb-runs-pop a { justify-content: stretch; height: auto; min-height: 44px; padding: 8px 12px; }
   .app-shell-linear { align-content: start; } /* the empty rail row takes no share of the free height */
   .wb-list { position: static; width: auto; height: auto; min-height: calc(100vh - 56px); padding-bottom: 72px; border-right: 0; }
   .wb-list-body { padding-bottom: 72px; } /* the last row stays clear of the bar */

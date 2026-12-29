@@ -3,7 +3,6 @@ import { useTheme } from "../../lib/theme";
 import { useAway } from "../../lib/useAway";
 import { RAIL_OBJECTS, RAIL_WORKSPACES, areaOf, type AreaId, type ObjectArea } from "../../lib/workbench";
 import { LineIcon } from "../LineIcon";
-import { RunningNow } from "./RunningNow";
 import { AccountPopover, ObjectLink, WorkspaceLink, type RailProps } from "./railParts";
 
 /** The areas the bar shows itself; its Menu button holds the others. */
@@ -11,7 +10,7 @@ const ON_BAR: ObjectArea[] = ["home", "inbox", "agent"];
 const onBar = (area: AreaId | null) => ON_BAR.some((id) => id === area);
 
 /** The main navigation on a phone: a bar at the bottom. */
-export function PhoneBar({ hash, inbox, stateOf, running = [], ended = [], panelShown, onPanel, leftShown, onToggleLeft }: RailProps) {
+export function PhoneBar({ hash, inbox, stateOf, panelShown, onPanel, leftShown, onToggleLeft }: RailProps) {
   const area = areaOf(hash);
   const [, toggleTheme] = useTheme();
   const [account, setAccount] = useState(false);
@@ -24,7 +23,6 @@ export function PhoneBar({ hash, inbox, stateOf, running = [], ended = [], panel
   return (
     <nav className="wb-rail" aria-label="Main">
       <div className="wb-bar-areas">{ON_BAR.map((id) => <ObjectLink key={id} id={id} hash={hash} inbox={inbox} />)}</div>
-      <RunningNow running={running} ended={ended} />
       <div className="wb-menu" ref={menuBox}>
         <button type="button" aria-label="Menu" aria-expanded={menu} data-here={area !== null && !onBar(area)} onClick={() => setMenu(!menu)}>
           <LineIcon name="Menu" size={16} />

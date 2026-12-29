@@ -36,7 +36,7 @@ import type { RunManifest, SchemaRef } from "./types";
 import { useRunBeat } from "./lib/runList";
 import { useRuns } from "./lib/hubData";
 import { useRunWatch } from "./lib/useRunWatch";
-import { Toast } from "./components/ui/Toast";
+import { RunIsland } from "./components/workbench/RunIsland";
 import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
@@ -403,8 +403,6 @@ function App() {
           hash={`#${location.pathname}`}
           inbox={inboxCount}
           stateOf={stateOf}
-          running={watch.running}
-          ended={watch.ended}
           panelShown={panel.shown}
           onPanel={() => { setAskInPanel(true); if (panel.shown) panel.hide(); else panel.show(); }}
           leftShown={phone ? listOnPhone : listShown}
@@ -412,7 +410,7 @@ function App() {
           phone={phone}
         />
       </div>
-      <Toast className="toasts-runs" said={watch.said} onGone={watch.onGone} />
+      <RunIsland running={watch.running} ended={watch.ended} news={watch.news} onSeen={watch.onSeen} high={/^\/agent(\/|$)/.test(location.pathname)} covered={panel.shown && !panel.docked} />
       <KeyShortcuts pageKeys={pageKeys} />
       {paletteOpen && (
         <CommandPalette
