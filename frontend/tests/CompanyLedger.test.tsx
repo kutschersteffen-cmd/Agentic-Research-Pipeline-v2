@@ -221,11 +221,12 @@ describe("company ledger", () => {
     const panel = await screen.findByRole("complementary");
     expect(await within(panel).findByText(/SEC XBRL filings/)).toBeTruthy();
     fireEvent.click(within(panel).getByRole("button", { name: "Linde 10-K, p. 4" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Close" }));
     fireEvent.click(within(panel).getByRole("button", { name: "Close source" }));
     expect(screen.queryByRole("complementary")).toBeNull();
   });
 
-  it("a citation opens the stored URL, the stored file in the viewer, or says there is none", async () => {
+  it("a citation opens its original page by web address or by file, or says there is none", async () => {
     const cite = TRAIL.versions[0].citations[0];
     const original = { ...cite };
     await renderLedger();
@@ -237,7 +238,8 @@ describe("company ledger", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Linde 10-K, p. 4" }));
     };
     await openTrail();
-    expect(window.open).toHaveBeenCalledWith("https://sec.example/lin", "_blank", "noopener");
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Linde 10-K" })).getByRole("button", { name: "Close" }));
+    expect(calls.some((c) => c.includes("/api/originals/web/"))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Close source" }));
     Object.assign(cite, { source_url: null });
     await openTrail();

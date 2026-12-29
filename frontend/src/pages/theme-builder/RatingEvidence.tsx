@@ -1,4 +1,4 @@
-import { FileLink } from "../../components/FileLink";
+import { OriginalLink } from "../../components/OriginalPage";
 import { API_BASE } from "../../api/client";
 import type { CompanyRating } from "./themeApi";
 
@@ -10,7 +10,7 @@ export function RatingEvidence({ rating, reason }: { rating: CompanyRating; reas
     <>
       {!rating.not_read && <h3>What the filing says</h3>}
       {source ? <blockquote>“{source.quote}”</blockquote> : !rating.not_read && <p>The run kept no quote for this rating.</p>}
-      {source && <p>{source.url ? <FileLink url={source.url.startsWith("/") ? `${API_BASE}${source.url}` : source.url} name={source.title} open>{where}</FileLink> : where}</p>}
+      {source && <p>{source.url ? <OriginalLink title={source.title} src={source.url.startsWith("/") ? `${API_BASE}${source.url}` : source.url} quote={source.quote} page={source.page}>{where}</OriginalLink> : where}</p>}
       {rating.rationale && <><h3>{reason}</h3><p>{rating.rationale}</p></>}
     </>
   );

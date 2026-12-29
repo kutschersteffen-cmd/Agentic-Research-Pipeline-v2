@@ -52,7 +52,7 @@ export function NamedAsRisk({ words, level = "h3" }: { words: string[]; level?: 
         : !data.companies.length ? <p className="muted">None of the {data.collected} annual reports names it in the section on risks. That does not mean that there is no risk.</p>
         : <>
           <p>{data.companies.length} of {data.collected} annual reports {data.companies.length === 1 ? "names" : "name"} it in the section on risks.</p>
-          <div className="cr-window cr-low" tabIndex={0} role="region" aria-label="Companies that name it as a risk"><ul className="cr-quotes">{data.companies.map((c) => <li key={c.company_id}><a href={companyHref(c.company_id)}>{c.name}</a> <span className="muted">{c.sector}</span><small className="rs-under">“{c.quote}” <Report url={c.url} /></small></li>)}</ul></div>
+          <div className="cr-window cr-low" tabIndex={0} role="region" aria-label="Companies that name it as a risk"><ul className="cr-quotes">{data.companies.map((c) => <li key={c.company_id}><a href={companyHref(c.company_id)}>{c.name}</a> <span className="muted">{c.sector}</span><small className="rs-under">“{c.quote}” <Report url={c.url} quote={c.quote} /></small></li>)}</ul></div>
           <p className="muted">Found by the words {words.join(", ")}. A word can also mean something else; the sentence shows it.</p>
         </>}
     </>

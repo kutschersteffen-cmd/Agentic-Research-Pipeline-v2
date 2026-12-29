@@ -1,8 +1,8 @@
+import { OriginalWindow, type Original } from "../components/OriginalPage";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { DataHubHead } from "../components/DataHubHead";
 import { PanelShownContext } from "../lib/contextPanel";
-import { InspectorModal } from "../components/InspectorModal";
 import type { CompanyFactRow, CompanySummary, CompanyTransition, FactCitation, FactTrail } from "../types";
 import { FactsTable } from "./company/FactsTable";
 import { useFactTrailSource } from "./company/useFactTrailSource";
@@ -30,7 +30,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [trail, setTrail] = useState<FactTrail | null>(null);
   const [trailError, setTrailError] = useState("");
-  const [viewer, setViewer] = useState<{ title: string; src: string } | null>(null);
+  const [viewer, setViewer] = useState<Original | null>(null);
   const [transition, setTransition] = useState<CompanyTransition | null>(null);
   const [transitionError, setTransitionError] = useState("");
   const opener = useRef<HTMLElement | null>(null);
@@ -92,10 +92,10 @@ function CompanyView({ companyRef }: { companyRef: string }) {
     if (c.source_filename) {
       setViewer({
         title: `${c.title}${c.page != null ? ` — p. ${c.page}` : ""}`,
-        src: `${api.documentRawUrl(c.company_id, c.doc_type, c.source_filename)}${c.page != null ? `#page=${c.page}` : ""}`,
+        src: api.documentRawUrl(c.company_id, c.doc_type, c.source_filename), quote: c.quote, page: c.page,
       });
     } else if (c.source_url && /^https?:\/\//i.test(c.source_url)) {
-      window.open(c.source_url, "_blank", "noopener");
+      setViewer({ title: c.title, src: c.source_url, quote: c.quote, page: c.page });
     } else {
       setTrailError(`“${c.title}” has no stored file to open.`);
     }
@@ -245,7 +245,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
           />
         )}
       </section>
-      {viewer && <InspectorModal title={viewer.title} src={viewer.src} onClose={() => setViewer(null)} />}
+      {viewer && <OriginalWindow {...viewer} onClose={() => setViewer(null)} />}
     </div>
   );
 }

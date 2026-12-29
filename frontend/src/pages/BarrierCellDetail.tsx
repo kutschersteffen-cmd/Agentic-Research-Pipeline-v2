@@ -1,9 +1,9 @@
+import { OriginalLink } from "../components/OriginalPage";
 import { Fold } from "../components/workbench/Fold";
 import { ScreenHead } from "../components/ScreenHead";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client";
 import { BarrierFactForm } from "../components/BarrierFactForm";
-import { FileLink } from "../components/FileLink";
 import { useRunOutcome } from "../lib/poll";
 import { RATING_CLASS, RATING_LABEL, REFRESH_OFF_NOTE, errorDetail, historyLine, outcomeClass, ratifiedLine, sourceHref, sourceText, valueText } from "../lib/barrier";
 import type { BarrierCell, BarrierCriterion, BarrierRating, BarrierValue } from "../types";
@@ -18,11 +18,9 @@ function Figure({ v, label }: { v: BarrierValue; label: string }) {
       <td className="mono">{valueText(v)}</td>
       <td>
         {v.document_id != null ? (
-          <FileLink url={api.barrierDocumentUrl(v.document_id, v.page)} name={`document-${v.document_id}.pdf`} open>
-            {v.document}
-          </FileLink>
+          <OriginalLink title={v.document ?? "Source"} src={api.barrierDocumentUrl(v.document_id, v.page)} quote={v.quote} page={v.page}>{v.document}</OriginalLink>
         ) : href ? (
-          <a href={href} target="_blank" rel="noopener noreferrer">{v.document}</a>
+          <OriginalLink title={v.document ?? "Source"} src={href} quote={v.quote} page={v.page}>{v.document}</OriginalLink>
         ) : (
           v.document ?? <span className="muted">computed</span>
         )}

@@ -99,8 +99,8 @@ describe("source page", () => {
     expect(screen.getByRole("region", { name: "Page viewer" })).toBeTruthy();
   });
 
-  it("AC-27: a document that is not a PDF shows the page text only, without the toggle", async () => {
-    vi.spyOn(api, "getItemPassages").mockResolvedValue({ ...found, source_filename: "ar.htm" } as never);
+  it("AC-27: a document without pages (Word, Excel) shows the text only, without the toggle", async () => {
+    vi.spyOn(api, "getItemPassages").mockResolvedValue({ ...found, source_filename: "ar.docx" } as never);
     await setup();
     expect(await screen.findByText(/Page 102: capex here/)).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Page viewer" })).toBeNull();

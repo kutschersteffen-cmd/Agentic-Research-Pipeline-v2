@@ -1,3 +1,4 @@
+import { OriginalLink } from "../../../../components/OriginalPage";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { checkReason, checkResult, checks, factName, ruleId, ruleName } from "../../../stewardiq/proxybeacon/reviews";
@@ -17,7 +18,7 @@ function Passage({ fact, page }: { fact: MeetingFact; page: MeetingPage }) {
     <div className="pxu-passage">
       <p className="muted">{[factName(fact.fact_key), fact.director_name, filing?.form, fact.page != null && `p. ${fact.page}`].filter(Boolean).join(", ")}: {valueText(fact)}</p>
       {fact.quote && <blockquote>{fact.quote}</blockquote>}
-      {filing?.source_url && <a href={filing.source_url} target="_blank" rel="noreferrer">Open the filing</a>}
+      {filing?.source_url && <OriginalLink title={filing.title ?? "Filing"} src={filing.source_url} quote={fact.quote} page={fact.page}>Open the filing</OriginalLink>}
     </div>
   );
 }

@@ -8832,6 +8832,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/originals/{kind}/{ref}/html": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Html
+         * @description An HTML original with an anchor per page (`page-<n>`) and the quote marked (`quote`); nothing in it runs or loads.
+         */
+        get: operations["get_html_api_originals__kind___ref__html_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/originals/{kind}/{ref}/pages/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Page
+         * @description One page of a PDF original as a PNG. A stored page never changes, so the browser may keep it for a day.
+         */
+        get: operations["get_page_api_originals__kind___ref__pages__page__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/originals/{kind}/{ref}/pages/{page}/boxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Boxes
+         * @description Where `q` sits on the page, as fractions of the page size.
+         */
+        get: operations["get_boxes_api_originals__kind___ref__pages__page__boxes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/originals/{kind}/{ref}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Place
+         * @description What the original is and which page to open: the one the quote `q` stands on, else the cited `page`.
+         */
+        get: operations["get_place_api_originals__kind___ref__place_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/outputs": {
         parameters: {
             query?: never;
@@ -37014,6 +37094,26 @@ export interface components {
             /** Url */
             url: string;
         };
+        /**
+         * OriginalPlace
+         * @description Which page of the original to open. `other` is a file without pages to show, such as a Word or an Excel file.
+         */
+        OriginalPlace: {
+            /**
+             * Found
+             * @default false
+             */
+            found: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pdf" | "html" | "other";
+            /** Page */
+            page?: number | null;
+            /** Pages */
+            pages?: number | null;
+        };
         /** RunCompanyProgress */
         RunCompanyProgress: {
             /** Company Id */
@@ -62053,6 +62153,145 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_html_api_originals__kind___ref__html_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                kind: "file" | "web" | "barrier" | "bond" | "research";
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_page_api_originals__kind___ref__pages__page__get: {
+        parameters: {
+            query?: {
+                size?: "full" | "thumb";
+            };
+            header?: never;
+            path: {
+                page: number;
+                kind: "file" | "web" | "barrier" | "bond" | "research";
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_boxes_api_originals__kind___ref__pages__page__boxes_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                page: number;
+                kind: "file" | "web" | "barrier" | "bond" | "research";
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_place_api_originals__kind___ref__place_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                page?: number | null;
+            };
+            header?: never;
+            path: {
+                kind: "file" | "web" | "barrier" | "bond" | "research";
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OriginalPlace"];
+                };
             };
             /** @description Validation Error */
             422: {

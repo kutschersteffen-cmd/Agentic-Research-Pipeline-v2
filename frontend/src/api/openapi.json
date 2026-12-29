@@ -61859,6 +61859,52 @@
     "title": "SecFiling",
     "type": "object"
    },
+   "OriginalPlace": {
+    "description": "Which page of the original to open. `other` is a file without pages to show, such as a Word or an Excel file.",
+    "properties": {
+     "found": {
+      "default": false,
+      "title": "Found",
+      "type": "boolean"
+     },
+     "kind": {
+      "enum": [
+       "pdf",
+       "html",
+       "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "OriginalPlace",
+    "type": "object"
+   },
    "RunCompanyProgress": {
     "properties": {
      "company_id": {
@@ -109342,6 +109388,331 @@
     "summary": "Get Observation Package",
     "tags": [
      "audit package"
+    ]
+   }
+  },
+  "/api/originals/{kind}/{ref}/html": {
+   "get": {
+    "description": "An HTML original with an anchor per page (`page-<n>`) and the quote marked (`quote`); nothing in it runs or loads.",
+    "operationId": "get_html_api_originals__kind___ref__html_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "kind",
+      "required": true,
+      "schema": {
+       "enum": [
+        "file",
+        "web",
+        "barrier",
+        "bond",
+        "research"
+       ],
+       "title": "Kind",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 4000,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Html",
+    "tags": [
+     "documents"
+    ]
+   }
+  },
+  "/api/originals/{kind}/{ref}/pages/{page}": {
+   "get": {
+    "description": "One page of a PDF original as a PNG. A stored page never changes, so the browser may keep it for a day.",
+    "operationId": "get_page_api_originals__kind___ref__pages__page__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "page",
+      "required": true,
+      "schema": {
+       "title": "Page",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "kind",
+      "required": true,
+      "schema": {
+       "enum": [
+        "file",
+        "web",
+        "barrier",
+        "bond",
+        "research"
+       ],
+       "title": "Kind",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "size",
+      "required": false,
+      "schema": {
+       "default": "full",
+       "enum": [
+        "full",
+        "thumb"
+       ],
+       "title": "Size",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Page",
+    "tags": [
+     "documents"
+    ]
+   }
+  },
+  "/api/originals/{kind}/{ref}/pages/{page}/boxes": {
+   "get": {
+    "description": "Where `q` sits on the page, as fractions of the page size.",
+    "operationId": "get_boxes_api_originals__kind___ref__pages__page__boxes_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "page",
+      "required": true,
+      "schema": {
+       "title": "Page",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "kind",
+      "required": true,
+      "schema": {
+       "enum": [
+        "file",
+        "web",
+        "barrier",
+        "bond",
+        "research"
+       ],
+       "title": "Kind",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": true,
+      "schema": {
+       "maxLength": 4000,
+       "minLength": 1,
+       "title": "Q",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Boxes Api Originals  Kind   Ref  Pages  Page  Boxes Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Boxes",
+    "tags": [
+     "documents"
+    ]
+   }
+  },
+  "/api/originals/{kind}/{ref}/place": {
+   "get": {
+    "description": "What the original is and which page to open: the one the quote `q` stands on, else the cited `page`.",
+    "operationId": "get_place_api_originals__kind___ref__place_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "kind",
+      "required": true,
+      "schema": {
+       "enum": [
+        "file",
+        "web",
+        "barrier",
+        "bond",
+        "research"
+       ],
+       "title": "Kind",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 4000,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Page"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OriginalPlace"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Place",
+    "tags": [
+     "documents"
     ]
    }
   },
