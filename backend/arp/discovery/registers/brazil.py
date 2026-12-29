@@ -9,11 +9,13 @@ import csv
 import io
 import re
 import zipfile
+import zlib
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
 import arp.discovery.registers.notes as notes
+from arp.db.doc_identity import reporting_year
 from arp.discovery.crawler import CandidateDocumentLink
 from arp.discovery.registers.client import RegisterSession
 from arp.discovery.registers.names import file_title
@@ -122,8 +124,13 @@ def newest(filings: list[Filing], doc_type: str, today: date) -> Filing | None:
     return max(recent, key=lambda f: (f.period, f.kind == ANNUAL_REPORT, f.version, f.filed), default=None)
 
 
-def _is_zip(body: bytes) -> bool:
-    return zipfile.is_zipfile(io.BytesIO(body))
+def _is_list(body: bytes) -> bool:
+    """Whether the file is a ZIP that reads to its end: only such a file is kept (a damaged one would fail for 7 days)."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(body)) as z:
+            return z.testzip() is None
+    except (zipfile.BadZipFile, zlib.error, RuntimeError, OSError):
+        return False
 
 
 async def _fetch_lists(session: RegisterSession, today: date) -> Lists | int:
@@ -131,7 +138,7 @@ async def _fetch_lists(session: RegisterSession, today: date) -> Lists | int:
     bodies: dict[str, list[bytes]] = {"filings": [], "codes": []}
     for kind, template in (("filings", FILINGS_URL), ("codes", CODES_URL)):
         for year in (today.year, today.year - 1):
-            status, body = await session.get_kept(REGISTER, template.format(year=year), KEEP_DAYS, _is_zip)
+            status, body = await session.get_kept(REGISTER, template.format(year=year), KEEP_DAYS, _is_list)
             if status not in (200, 404):
                 return status
             if body is not None:
@@ -145,7 +152,7 @@ async def _fetch_lists(session: RegisterSession, today: date) -> Lists | int:
 async def _load(session: RegisterSession, company: CompanyRef, filing: Filing, doc_type: str,
                 known: dict[str, DiscoveredDocument]) -> tuple[DiscoveredDocument | None, int | str]:
     """The report as a stored document, or why not: the status the server gave, 0 for no connection, or a text."""
-    candidate = CandidateDocumentLink(url=filing.link, doc_type=DocType(doc_type), link_text=file_title(filing.title, filing.protocol))
+    candidate = CandidateDocumentLink(url=filing.link, doc_type=DocType(doc_type), link_text=file_title(filing.title, filing.protocol, None if reporting_year(filing.title, "") else filing.period.year))
     stored = await session.download(company, candidate, REGISTER, known)
     if stored and Path(stored[0].local_path).read_bytes()[:5] == b"%PDF-":
         # The year is the one the PDF's title gives, else the reference date's: a few companies type the filing day as the

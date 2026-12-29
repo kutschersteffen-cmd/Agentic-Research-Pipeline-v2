@@ -519,3 +519,17 @@ async def test_a_current_esef_filing_still_asks_the_register_for_the_sustainabil
                                          doc_types=[DocType(t) for t in doc_types] if doc_types else None, esef=Esef(),
                                          registers=session, web=False)
     assert seen == asked
+
+
+def test_a_title_with_two_years_is_stored_under_the_year_of_the_period_end(client, reg, pg, monkeypatch):  # AC-27
+    from arp.db.doc_identity import reporting_year
+    from arp.discovery.registers import france
+
+    monkeypatch.setattr(france, "package_period_end", lambda path: "2026-03-31")
+    reg.lists(ISIN, row(40, "Document d'enregistrement universel 2025-2026", "air.zip"))
+    reg.file("air.zip", PACKAGE)
+    reg.save()
+    [file] = search(client, pg, flow(client, AIR, year=2025))["files"]
+    assert reporting_year(file["filename"], "") == 2026 and "2025" not in file["filename"]
+    assert (file["check"], file["passes"]) == ("✓ Air Liquide, 2026", True)
+    assert reporting_year("Document-d-enregistrement-universel-2025-2026-air", "") is None  # what it was before

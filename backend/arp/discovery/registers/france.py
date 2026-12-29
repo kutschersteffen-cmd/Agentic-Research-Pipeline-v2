@@ -118,7 +118,12 @@ async def _load(session: RegisterSession, company: CompanyRef, filing: Filing, k
         path.unlink(missing_ok=True)
         return None, "no report in the file"
     year = int(end[:4]) if end else doc.reporting_year or reporting_year(filing.title, "")
-    return doc.model_copy(update={"filing_register": REGISTER, "company_match": "identifier", "reporting_year": year, "period_end": end}), 200
+    update = {"filing_register": REGISTER, "company_match": "identifier", "reporting_year": year, "period_end": end}
+    if end and reporting_year(path.name, "") != year:  # "2025-2026" in the title: later steps read the year from the name
+        renamed = path.with_name(file_title(filing.title, Path(urlparse(filing.url).path).stem, year) + path.suffix)
+        path.replace(renamed)
+        update["local_path"] = str(renamed)
+    return doc.model_copy(update=update), 200
 
 
 async def fetch(session: RegisterSession, company: CompanyRef, isin: str, doc_types: list[DocType] | None, today: date,
