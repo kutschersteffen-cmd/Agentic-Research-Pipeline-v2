@@ -185,7 +185,7 @@ The checks have this order: changed input, scope, unanswered key, sum of the par
 - Case panel: an input shows object and answers in small text (`Alpha SE, group`), and an assumption as `Counted as gross: the report does not say.` In the company table the state then reads `Calculated, counted as gross`; the state itself and `reason` do not change. `Which object` lists the options of `objects`; the choice belongs to the case and needs a reason and an approval like every other.
 - The agent's capabilities take and show the new keys.
 
-Extraction, rules, Review, Results and the storage of rows do not change. The matching follows the check rules of the ESG preset (same object type and slug, equal answers), which another spec adds.
+Extraction, rules, Review, Results and the storage of rows do not change. One object is the same thing here and in the check rules of the ESG preset (spec `esg-general-facts`): same type and slug. The two differ on purpose in an answer the report does not state: a check rule only looks for contradictions, so it compares such a row with every answer and has no defaults; a calculation gives a value, so it has to settle on one reading and shows it (`assumed`, or the state `check`).
 
 ## The agent
 
