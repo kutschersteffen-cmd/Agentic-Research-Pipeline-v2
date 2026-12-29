@@ -81,6 +81,21 @@ def test_ac62c_export_keeps_the_observations_in_the_database_and_out_of_the_fold
         assert (legacy / "f1.jsonl").exists()
 
 
+@pytest.mark.parametrize(("sql", "said"), [
+    ("insert into people (sec_number, name) values ('0000000011', 'Muster Erika')", "1 rows"),
+    ("insert into blocked_people (sec_number) values ('0000000011')", "1 rows"),
+    ("insert into app_documents (namespace, doc_key, payload) values ('sandbox_reads', 'r1', '{\"result\": {\"people\": [{\"sec_number\": \"0000000011\"}]}}')", "public.app_documents holds"),
+    ("insert into agent_explorations (id, question, code, status, tool_calls, created_at) values (gen_random_uuid(), 'q', 'c', 'done', "
+     "'[{\"name\": \"query_company_graph\"}]', now())", "public.agent_explorations holds"),
+])
+def test_a_database_that_names_people_is_not_packed(tmp_path, capsys, sql, said):  # company-graph AC-13
+    with _database(None) as dsn:
+        upgrade_head(dsn)
+        demo_pack._psql(dsn, sql)
+        assert demo_pack.export(_settings(dsn, tmp_path), tmp_path / "pack.tar.gz") == 1
+    assert f"FAIL people: {said}" in capsys.readouterr().out and not (tmp_path / "pack.tar.gz").exists()
+
+
 def _old_pack(source_dsn: str, path: Path, run_files: dict[str, str] | None = None) -> None:
     """A package as made before the observations moved: a dump at the earlier revision, `simulated_observations` set.
     `run_files` (path under the run folder -> text) go into the package's runs_dir folder."""
@@ -105,7 +120,7 @@ def test_ac62d_an_old_package_is_upgraded_then_gets_the_simulated_observations(t
         settings = _settings(target, tmp_path)
         assert demo_pack.import_pack(settings, tmp_path / "old.tar.gz") == 0
         assert "ok theme exposures: ['synced 0 runs, 0 exposures; skipped 0 runs']" in capsys.readouterr().out
-        assert demo_pack._psql(target, "select version_num from alembic_version") == "0053_observation_calls"
+        assert demo_pack._psql(target, "select version_num from alembic_version") == "0055_calculations"
         written = _count(target)
         assert written > 0
         assert demo_pack._write_simulated(settings) == 0  # a re-import adds no duplicate rows

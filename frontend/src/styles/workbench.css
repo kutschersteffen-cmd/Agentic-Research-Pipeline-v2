@@ -41,6 +41,9 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .wb-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-rail hr { width: 100%; height: 0; margin: 6px 0; border: 0; border-top: 1px solid var(--arp-line); }
 .wb-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--arp-amber); color: var(--arp-ground); font: 600 11px/18px var(--font-mono); text-align: center; }
+/* Nobody knows whether something waits: the place of the count, without the signal. */
+.wb-unknown { flex: none; box-sizing: border-box; min-width: 18px; border: 1px solid var(--arp-cardEdge); border-radius: 999px; background: var(--arp-card); color: var(--arp-ink2); font: 600 11px/16px var(--font-mono); text-align: center; }
+.wb-spot .wb-unknown { position: absolute; top: 2px; right: 10px; }
 /* The list of More (on a phone: of Menu) and the account, beside the rail. The top keeps the whole list in a low window. */
 .wb-menu-pop, .wb-account-pop { position: fixed; top: clamp(8px, 100dvh - 420px, 200px); left: calc(var(--nav-w) + 4px); z-index: 80; box-sizing: border-box; max-height: calc(100dvh - 16px); overflow-y: auto; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-menu); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
 .wb-menu-pop { width: 208px; padding: 8px; }
@@ -63,6 +66,10 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .wb-list-row { display: flex; align-items: center; gap: 2px; }
 .wb-list-row > a { flex: 1 1 auto; min-width: 0; }
 .wb-tree-toggle { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--arp-ink3); font-size: 12px; cursor: pointer; }
+/* The arrow of a line that opens points down when it is open. */
+[aria-expanded] > .lucide-chevron-right, [aria-expanded] > span > .lucide-chevron-right { flex: none; margin: 0; transition: rotate var(--dur) var(--ease); }
+[aria-expanded="true"] > .lucide-chevron-right, [aria-expanded="true"] > span > .lucide-chevron-right { rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { [aria-expanded] .lucide-chevron-right { transition: none; } }
 .wb-tree-toggle:hover { background: var(--arp-hover); color: var(--arp-ink); }
 .wb-list li a { display: flex; align-items: center; min-height: 30px; padding: 4px 8px; border-radius: var(--r-sm); color: var(--arp-ink2); text-decoration: none; }
 .wb-list li a:hover { background: var(--arp-hover); color: var(--arp-ink); }
@@ -86,7 +93,8 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 /* Key figures of an object page, and the Filter button of a list head. */
 .key-figures { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 0; padding: 12px 0; border-block: 1px solid var(--arp-line); }
 .key-figures div { display: grid; gap: 2px; }
-.key-figures dt { color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.key-figures dt { color: var(--arp-ink3); font: 13px var(--font-sans); }
+.key-figures dt::first-letter { text-transform: uppercase; }
 .key-figures dd { margin: 0; color: var(--arp-ink); font: 20px var(--font-mono); }
 .key-figures a { color: var(--arp-ink2); font-size: 12px; }
 /* On an object page: two lines per figure, its Source beside the label. */
@@ -166,7 +174,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .wb-page > h2 { margin: 16px 0 4px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
 .wb-section h2 { margin: 0 0 4px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
 .wb-title { display: flex; align-items: baseline; gap: 12px; }
-.wb-title a { margin-left: auto; color: var(--arp-teal); font-size: 12px; }
+.wb-title a { margin-left: auto; color: var(--arp-teal); font-size: 13px; }
 .wb-section h3 { margin: 12px 0 4px; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .wb-lines { margin: 0; padding: 0; list-style: none; }
 .wb-lines li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); }
@@ -228,6 +236,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
   .wb-menu { flex: none; }
   .wb-menu > button[data-here="true"] { background: var(--arp-sel); color: var(--arp-ink); }
   .wb-rail a, .wb-rail button { justify-content: center; width: 44px; height: 44px; padding: 0; }
+  .wb-rail .wb-unknown { position: absolute; top: 2px; right: 2px; }
   .wb-rail .wb-count { position: absolute; top: 2px; right: 2px; min-width: 16px; padding: 0 3px; font-size: 10px; line-height: 16px; }
   /* The foot (Account, Workspace pane) is a column of the bar beside the scrolling objects and workspaces, never on top of them (F2-02). */
   .wb-rail-end { display: flex; flex: none; gap: 2px; padding: 0 0 0 6px; box-shadow: -1px 0 0 var(--arp-line); }
@@ -287,7 +296,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .object-results tbody tr { cursor: pointer; }
 #main .ag-pd-main .object-results tbody tr[aria-current="true"] > :is(th, td) { background: var(--arp-sel); }
 .object-results .run-cell { display: inline; }
-#main .ag-pd-main .object-results thead th { min-width: 88px; white-space: normal; vertical-align: bottom; }
+#main .ag-pd-main .object-results thead th { min-width: 88px; padding-block: 10px; white-space: normal; vertical-align: bottom; }
 #main .ag-pd-main .object-results thead th:first-child { min-width: 180px; }
 .run-object .run-value-facts > div { align-items: baseline; }
 .run-object .run-value-facts dt .link-button { height: auto; min-height: 0; margin: 0; padding: 0; text-align: left; }
@@ -381,7 +390,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 
 /* Left pane: SEC filings */
 .wb-filings { margin-top: 10px; }
-.wb-filings h3 { margin: 0 0 4px 16px; font-size: 12px; font-weight: 600; color: var(--arp-ink2); letter-spacing: .04em; text-transform: uppercase; }
+.wb-filings h3 { margin: 0 0 4px 16px; color: var(--arp-ink3); font: 500 13px var(--font-sans); }
 .wb-filings ul.wb-list-views { max-height: 280px; }
 .wb-filings a { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .wb-filings a > span:nth-child(2), .wb-filings a > span:first-child:last-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

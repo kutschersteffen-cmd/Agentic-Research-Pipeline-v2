@@ -72,6 +72,7 @@ class Read:
     years_back: int = 0
     all_rows: bool = False
     question: str | None = None
+    year: int | None = None  # a calculation names the year itself
     dated: bool = field(default=False, compare=False)  # the formula reads an earlier year too, so a row without a period will not do
 
     @property
@@ -80,7 +81,10 @@ class Read:
             return f"?{self.question}"
         return f"{self.field_id}@all" if self.all_rows else f"{self.field_id}@-{self.years_back}" if self.years_back else self.field_id
 
-    def label(self, name: str) -> str:
+    def label(self, name: str, year: int | None = None) -> str:
+        """`year`: that of the result of a calculation."""
+        if self.year is not None:
+            return name if self.year == year else f"{name} {self.year}"
         if self.question:
             return f"“{self.question}”"
         if self.all_rows:

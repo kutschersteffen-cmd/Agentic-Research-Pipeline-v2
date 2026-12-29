@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Literal
 
@@ -25,6 +26,7 @@ from arp.schemas.datapoints import ExtractedField, FieldDefinition
 from arp.schemas.segment_fields import ACT_HIGH, ACT_LOW, ACTIVITIES, CALCULATED, EXTERNAL, GROUP, INTERNAL, NACE_SHARE, OTHER
 from arp.storage.xbrl_store import XbrlStore
 
+_ROUNDING = 0.001  # share of group revenue the printed segment figures may miss it by
 REPORTS = (DocType.ANNUAL_REPORT, DocType.ANNUAL_REPORT_10K)
 Activity = Literal[ACTIVITIES]  # type: ignore[valid-type]
 
@@ -70,7 +72,8 @@ You read the segment note of a company's annual report and list its reportable s
 Rules:
 - One entry per reportable segment, in the order the note states them. name: the segment name exactly as printed.
 - external: the segment's revenue with third parties; internal: its revenue with other segments, if the note states it.
-- other: the consolidation, elimination and 'other' amount that links the segments to group revenue, with its sign.
+- other: the consolidation, elimination and 'other' amount that links the segments to group revenue, with its sign. Leave it
+  out when the external revenues already add up to group revenue: it then only removes the revenue between segments.
 - group: the group's revenue. For every value give the number as printed, its unit (the ISO currency code and the scale
   word, e.g. "EUR million"; never convert), the page and a `quote` that is an EXACT, VERBATIM substring of the evidence.
 - Leave a value out when the report does not state it. NEVER estimate, infer or compute a value."""
@@ -88,8 +91,10 @@ Rules:
 
 
 def segment_basis(name: str) -> str:
-    """`segment:<name>`: `/`, `:` and `|` in the name become a space (they separate parts of an item key)."""
-    return "segment:" + " ".join(re.sub(r"[/:|]", " ", name).split())
+    """`segment:<name>`: `/`, `:` and `|` in the name become a space (they separate parts of an item key), and so do the
+    control characters some PDFs hold; soft hyphens and other invisible signs go. The model leaves them all out when it repeats a name."""
+    visible = "".join(c for c in name if unicodedata.category(c) != "Cf")
+    return "segment:" + " ".join(re.sub(r"[/:|\x00-\x1f\x7f-\x9f]", " ", visible).split())
 
 
 @dataclass
@@ -170,6 +175,16 @@ async def classify(
     return await llm.complete_structured(system=_CLASSIFY, prompt=prompt, output_model=ClassifyDraft)
 
 
+def _only_internal(other: ExtractedField, external: list[ExtractedField], group: ExtractedField) -> bool:
+    """Whether the external revenues add up to the group's without `other`: it then removes the revenue between segments, which
+    they never held."""
+    rows = [other, *external, group]
+    if not external or not group.canonical_value or any(r.canonical_value is None for r in rows) or len({r.canonical_unit for r in rows}) > 1:
+        return False
+    gap = abs(sum(float(r.canonical_value) for r in external) - float(group.canonical_value))
+    return gap <= _ROUNDING * abs(float(group.canonical_value)) and gap < abs(float(other.canonical_value))
+
+
 def amount_rows(
     draft: AmountsDraft, defs: dict[str, FieldDefinition], document: SourceDocument, passages: dict, fuzzy: float,
     period_end: str | None, provenance: dict[str, ProvenanceInfo],
@@ -186,11 +201,13 @@ def amount_rows(
         out.append(row(EXTERNAL, s.external, basis))
         if s.internal is not None and s.internal.value is not None:
             out.append(row(INTERNAL, s.internal, basis))
+    external = [r for r in out if r.field_id == defs[EXTERNAL].field_id]
+    group = row(GROUP, draft.group, "") if draft.group is not None and draft.group.value is not None else None
     if draft.other is not None and draft.other.value is not None:
-        out.append(row(OTHER, draft.other, ""))
-    if draft.group is not None and draft.group.value is not None:
-        out.append(row(GROUP, draft.group, ""))
-    return out
+        other = row(OTHER, draft.other, "")
+        if group is None or not _only_internal(other, external, group):
+            out.append(other)
+    return [*out, group] if group else out
 
 
 def classification_rows(

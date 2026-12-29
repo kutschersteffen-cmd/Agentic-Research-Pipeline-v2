@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ScreenHead } from "../../../components/ScreenHead";
-import { ListWindow, Note, Section, useRights } from "../../../pages/theme-builder/parts";
+import { Failure, ListWindow, Note, Section, useRights } from "../../../pages/theme-builder/parts";
 import { decideLosses, useRiskAction, useWork, type Category, type Work } from "./api";
 import { Flow } from "./Flow";
 import { LINES, inSector, lineName, number, percent, SORTED_BY_WORDING, topSectors, type Risks } from "./model";
@@ -48,17 +48,18 @@ function Candidate({ risks, work }: { risks: Risks; work: Work }) {
   const choice = work.decisions.losses;
   if (choice !== "open") {
     return risks.at.has("losses") && choice === "added" ? null
-      : <Note action={canEdit && <button type="button" className="secondary" disabled={decide.isPending} onClick={() => decide.mutate("open")}>Undo</button>}><strong>{choice === "added" ? "Category added" : "Left out"}</strong> {LOSSES_TEXT[choice]}</Note>;
+      : <Note action={canEdit && <button type="button" className="secondary" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate("open")}>Undo</button>}><strong>{choice === "added" ? "Category added" : "Left out"}</strong> {LOSSES_TEXT[choice]}<Failure of={decide.error} /></Note>;
   }
   if (!risks.losses) return null;
   return (
     <Note tone="warn" action={canEdit && (
       <div className="tb-actions">
-        <button type="button" disabled={decide.isPending} onClick={() => decide.mutate("left_out")}>Leave it out</button>
-        <button type="button" className="secondary" disabled={decide.isPending} onClick={() => decide.mutate("added")}>Add it</button>
+        <button type="button" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate("left_out")}>Leave it out</button>
+        <button type="button" className="secondary" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate("added")}>Add it</button>
       </div>
     )}>
       <strong>One candidate for a new category</strong><br />{risks.losses_companies} companies warn that their results may swing or that losses may go on. That is a result and not a cause, so ARP suggests leaving it out.
+      <Failure of={decide.error} />
     </Note>
   );
 }

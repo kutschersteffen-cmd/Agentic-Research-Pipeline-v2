@@ -19,6 +19,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from arp.core.auth import is_author
 from arp.db.models import BackboneCode
 from arp.db.postgres_models import DriverLinkModel, DriverModel, ThemeGraphNodeModel
 from arp.db.session import transaction
@@ -386,7 +387,7 @@ def review_driver_link(body: DriverLinkReviewIn, reviewer: str, approves_own: bo
         row = session.get(DriverLinkModel, body.link_id, with_for_update=True)
         if row is None:
             raise NotFound("unknown link")
-        own = row.proposed_by == reviewer
+        own = is_author(reviewer, [row.proposed_by])
         if own and not approves_own:
             raise Conflict("a proposer cannot review their own link")
         _check_transition(row.status, body.decision)

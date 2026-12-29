@@ -41,6 +41,7 @@ from arp.api.inbox.model import (
 )
 from arp.api.review_endpoints import submit_review
 from arp.checks.numeric import NUMERIC_TYPES, parse_number
+from arp.core.auth import is_author
 from arp.job_runtime.review_queue import FINAL_STATES, live_decisions, public_decision
 from arp.review import decide as review
 from arp.review.context import build_context, run_field_names
@@ -128,11 +129,11 @@ def _href(group: str, run_id: str) -> str:
 def _place(ctx: Context, item: ReviewItem) -> Place:
     me, mine = ctx.principal, ctx.principal.user_id
     if not me.approves_own:
-        if item.kind.value == "barrier_cell" and mine in item.payload.get("entered_by", []):
+        if item.kind.value == "barrier_cell" and is_author(mine, item.payload.get("entered_by", [])):
             return Place(waiting=True, note=WROTE)
-        if item.state == "first_done" and item.reviewers[-1] == mine:
+        if item.state == "first_done" and is_author(mine, item.reviewers[-1:]):
             return Place(waiting=True, note=DECIDED_FIRST)
-        if item.state == "disagreed" and mine in item.reviewers[-2:]:
+        if item.state == "disagreed" and is_author(mine, item.reviewers[-2:]):
             return Place(waiting=True, note=DISAGREE)
     rating_change = item.kind.value == "barrier_cell" and item.state == "first_done" and item.payload.get("kind") == "changed"
     needs_approver = item.escalated or item.state == "disagreed" or item.kind.value == "quarantined_document" or rating_change

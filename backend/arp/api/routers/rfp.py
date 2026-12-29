@@ -14,6 +14,7 @@ from sqlalchemy import select
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import blob_store_dep, get_llm_client, get_run_store, settings_dep
 from arp.api.run_scheduling import schedule_job
+from arp.core.auth import needs_second_person
 from arp.core.zip_guard import check_zip
 from arp.db import models as m
 from arp.db.session import transaction
@@ -358,7 +359,7 @@ def approve(project_id: int, qid: int, body: RfpApproveIn, user: Principal = Dep
         missing = [f for f in q.flags if f not in body.confirmed_flags]
         if missing:
             raise HTTPException(409, f"Confirm every flag before approving: {', '.join(missing)}.")
-        if q.last_editor == user.user_id and not user.approves_own:
+        if needs_second_person(user.user_id, [q.last_editor], user.approves_own):
             raise HTTPException(403, "You edited this answer last; another approver must approve it.")
         store.approve_question(s, project_id, q, user.user_id)
         return store.project_out(s, _project(s, project_id))

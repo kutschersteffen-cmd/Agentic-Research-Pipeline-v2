@@ -25,6 +25,7 @@ from arp.api.routers import (
     agent_board,
     agent_export,
     argus,
+    argus_calculations,
     argus_profiles,
     argus_project_meetings,
     argus_project_workbench,
@@ -74,6 +75,7 @@ from arp.api.routers import (
     holdings,
     identity,
     inbox,
+    involvement,
     mcp,
     outputs,
     plans,
@@ -214,6 +216,8 @@ app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=COMPRESS_LEV
 app.include_router(themes.router, dependencies=[Depends(authorize)])
 app.include_router(companies.router, dependencies=[Depends(authorize)])
 app.include_router(company_gaps.router, dependencies=[Depends(authorize)])
+app.include_router(involvement.router, dependencies=[Depends(authorize)])
+app.include_router(involvement.rules_router, dependencies=[Depends(authorize)])
 app.include_router(company_ledger.router, dependencies=[Depends(authorize)])
 app.include_router(sec_data.router, dependencies=[Depends(authorize)])
 app.include_router(extraction.router, dependencies=[Depends(authorize)])
@@ -249,6 +253,7 @@ app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
 app.include_router(argus_project_meetings.router, dependencies=[Depends(authorize)])
 app.include_router(argus_project_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus_projects.router, dependencies=[Depends(authorize)])
+app.include_router(argus_calculations.router, dependencies=[Depends(authorize)])
 app.include_router(green_bonds.router, dependencies=[Depends(authorize)])
 app.include_router(argus_saved.router, dependencies=[Depends(authorize)])
 app.include_router(benchmarks.router, dependencies=[Depends(authorize)])

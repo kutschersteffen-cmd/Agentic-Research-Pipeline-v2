@@ -1897,6 +1897,8 @@ class Job(Base):
               postgresql_where=sql_text("status IN ('queued', 'running') AND run_id IS NOT NULL")),
         Index("uq_jobs_active_plan", sql_text("(params->>'plan_id')"), unique=True,
               postgresql_where=sql_text("kind = 'plan_run' AND status IN ('queued', 'running')")),
+        Index("uq_jobs_queued_calculations", sql_text("(params->>'project_id')"), unique=True,
+              postgresql_where=sql_text("kind = 'project_calculations' AND status = 'queued'")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)

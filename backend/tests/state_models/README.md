@@ -44,6 +44,8 @@ break: it is not a proof.
 | `test_data_states.py` | a data state of the Data Hub: files loaded, replaced and undone, points accepted, a security matched, sent, released (works, fails, worker lost), going back | DS1..DS7 |
 | `test_green_bond_results.py` | saved Green Bonds results: a figure corrected and confirmed, a report assigned and confirmed, results saved and released by two people | G1..G6 |
 | `test_research_folders.py` | a research folder and its watch: steps saved, approved and outdated, old versions, the agent started, stopped and late, figures from a person, reports read and decided on | RF1..RF5 |
+| `test_involvement.py` | the controversial activities of a company: collections that run, fail or are asked for twice, items added and rejected, fits corrected and corrections dropped, rules saved, verdicts confirmed | V1..V5 |
+| `test_calculations.py` | a project's stored calculations: inputs and a printed value stored and decided, versions released, the step run, queued twice or run by two workers at once | C1..C4 |
 
 ## Run
 
@@ -51,7 +53,7 @@ break: it is not a proof.
 The profile in `conftest.py` is fixed, so a run repeats the same sequences.
 `python scripts/state_model_mutants.py` plants one bug at a time in a copy of `backend/` and checks that the rules
 catch it: a rule that catches none is not testing anything. `--only B2` plants only that rule's bugs (what a builder
-runs after adding a rule); the full run is nightly in `mutation.yml`.
+runs after adding a rule); the full run is nightly in `mutation.yml`, in 4 parallel parts (`--part 2/4`).
 `--stale` names each model whose `COVERS` files changed since its `SYNC` commit: read the change, add a rule for
 any new transition, then set `SYNC` to that commit. The nightly run warns about stale models.
 

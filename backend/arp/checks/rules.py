@@ -17,6 +17,7 @@ from arp.schemas.datapoints import (
     Severity,
     ValueState,
 )
+from arp.schemas.object_types import BASIS_PREFIX
 from arp.schemas.rules import (
     ComputedRule,
     FieldRule,
@@ -259,13 +260,26 @@ def _fact(r: ExtractedField, f: FormulaField) -> Fact:
     return Fact(_num(r), unit, page)
 
 
+def _object_and_answers(basis: str | None) -> tuple[list[str], dict[str, str]]:
+    """`object:<type_id>:<slug>[:<key>=<answer>...]` as ([type_id, slug], {key: answer})."""
+    parts = (basis or "").removeprefix(BASIS_PREFIX).split(":")
+    return parts[:2], dict(p.split("=", 1) for p in parts[2:] if "=" in p)
+
+
+def same_object(a: ExtractedField, b: ExtractedField) -> bool:
+    """Rows of one object: equal type and slug, and no answer to a distinction that both give differs. One that only a row gives does not tell them apart."""
+    (object_a, answers_a), (object_b, answers_b) = _object_and_answers(a.basis), _object_and_answers(b.basis)
+    return object_a == object_b and all(answers_b.get(k, v) == v for k, v in answers_a.items())
+
+
 def facts_for(row: ExtractedField, ctx: CheckContext) -> Facts:
     """The rows a formula checked on `row` reads: of the row's period, or of the year it names. Never a value of another year.
-    A row without a period stands in for one of the row's period, but not where years are compared: it can be of any year."""
+    A row without a period stands in for one of the row's period, but not where years are compared: it can be of any year.
+    A row of an object is checked against rows of the same object (`same_object`)."""
     fields = {f.id: f for f in ctx.formula_fields}
 
     def rows_of(read: Read) -> list[ExtractedField]:
-        rows = [r for r in ctx.record_fields if r.field_id == read.field_id and _found(r)]
+        rows = [r for r in ctx.record_fields if r.field_id == read.field_id and _found(r) and (not row.object_type or same_object(r, row))]
         same_period = [r for r in rows if r.period_end == row.period_end]
         if read.all_rows:
             return same_period

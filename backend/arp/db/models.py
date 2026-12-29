@@ -236,6 +236,70 @@ class CompanyRelation(Base):
     published_at: Mapped[date] = mapped_column(Date)
 
 
+GROUP_SOURCES = ("gleif", "sec_filing")
+PERSON_ROLES = ("director", "officer")
+
+
+class GroupEntity(Base):
+    """A legal entity a source lists under a registry company (spec company-graph). It is no registry company itself, so a
+    group's 300 subsidiaries stay out of the company list. The rows with the newest `last_on` of a source are its current list."""
+
+    __tablename__ = "group_entities"
+    __table_args__ = (
+        CheckConstraint(_in("source", GROUP_SOURCES), name="ck_group_entities_source"),
+        UniqueConstraint("company_id", "source", "name", "country", name="uq_group_entities_entity"),
+    )
+
+    id: Mapped[int] = _id()
+    company_id: Mapped[uuid.UUID] = _company_fk()
+    name: Mapped[str] = mapped_column(Text)
+    country: Mapped[str] = mapped_column(Text, server_default="")  # as the source writes it: a country code or a US state
+    lei: Mapped[str | None] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(Text)
+    source_doc: Mapped[str] = mapped_column(Text)
+    first_on: Mapped[date] = mapped_column(Date)
+    last_on: Mapped[date] = mapped_column(Date)
+
+
+class Person(Base):
+    """A director or officer who reports to the SEC. Only name and SEC number: no address, age, pay or share deals."""
+
+    __tablename__ = "people"
+
+    sec_number: Mapped[str] = mapped_column(String(10), primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+
+
+class PersonRole(Base):
+    """What a person's own SEC filings say they are at a company, from the first to the last filing that says so."""
+
+    __tablename__ = "person_roles"
+    __table_args__ = (
+        CheckConstraint(_in("role", PERSON_ROLES), name="ck_person_roles_role"),
+        UniqueConstraint("sec_number", "company_id", "role", "title", name="uq_person_roles_role"),
+        Index("ix_person_roles_company", "company_id"),
+    )
+
+    id: Mapped[int] = _id()
+    sec_number: Mapped[str] = mapped_column(String(10), ForeignKey("people.sec_number", ondelete="CASCADE"))
+    company_id: Mapped[uuid.UUID] = _company_fk()
+    role: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text, server_default="")
+    first_on: Mapped[date] = mapped_column(Date)
+    last_on: Mapped[date] = mapped_column(Date)
+    left_on: Mapped[date | None] = mapped_column(Date)  # the filing that says the person no longer reports for the company
+    source_doc: Mapped[str] = mapped_column(Text)
+
+
+class BlockedPerson(Base):
+    """An SEC number that was deleted on request; no later load brings the person back."""
+
+    __tablename__ = "blocked_people"
+
+    sec_number: Mapped[str] = mapped_column(String(10), primary_key=True)
+    blocked_at: Mapped[datetime] = _ts()
+
+
 BACKBONE_SCHEMES = ("NACE2.1", "CPA2.1", "HS2022", "CN2026", "EXIOBASE3")
 BACKBONE_LINK_KINDS = ("corresponds", "refines")
 
@@ -1027,6 +1091,7 @@ Index("ix_company_facts_decision_id", CompanyFact.decision_id)
 
 
 import arp.db.agent_models  # noqa: E402,F401  (registers the explorations and agent board tables on Base)
+import arp.db.calculation_models  # noqa: E402,F401  (registers the calculation workbench tables on Base)
 import arp.db.green_bond_models  # noqa: E402,F401  (registers the Green Bonds tables on Base)
 import arp.db.plan_models  # noqa: E402,F401  (registers the research plan tables on Base)
 import arp.db.trace_models  # noqa: E402,F401  (registers the run trace and scheduled run tables on Base)

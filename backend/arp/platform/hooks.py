@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Awaitable, Callable, Iterable
 from datetime import date
 from typing import Any, NamedTuple
@@ -150,3 +151,25 @@ def register_rfp_case_studies(access: RfpCaseStudies) -> None:
 def get_rfp_case_studies() -> RfpCaseStudies | None:
     """The registered access, or None before `wire()` (no case studies are offered then)."""
     return _rfp_case_studies
+
+
+CalculationTrigger = Callable[[Any, str, Any], None]
+
+_calculation_trigger: CalculationTrigger | None = None
+
+
+def register_calculation_trigger(fn: CalculationTrigger) -> None:
+    """Register `fn(run_store, run_id, settings)`: starts the calculation step of the project a run belongs to."""
+    global _calculation_trigger
+    _calculation_trigger = fn
+
+
+def request_calculations(run_store: Any, run_id: str, settings: Any = None) -> None:
+    """Asks for the calculation step after a run ended or a value of it was decided. Never raises: the run and the decision stand
+    whatever the step does."""
+    if _calculation_trigger is None:
+        return
+    try:
+        _calculation_trigger(run_store, run_id, settings)
+    except Exception:  # noqa: BLE001 - see the docstring
+        logging.getLogger(__name__).warning("Calculations of run %s were not started", run_id, exc_info=True)

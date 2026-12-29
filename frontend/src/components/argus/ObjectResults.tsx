@@ -7,8 +7,8 @@ import { StepTabs } from "../StepTabs";
 /** Up to this many companies the switch shows them all side by side; more are a list to pick from. */
 const SWITCH_UP_TO = 6;
 const hasValue = (f: ExtractedField) => f.value !== null && f.value !== undefined;
-/** A kind of object in the plural, as its tab reads: Pay component → Pay components, Safeguard → Safeguards. */
-const plural = (type: string) => (/(s|x|ch|sh)$/i.test(type) ? `${type}es` : /[^aeiou]y$/i.test(type) ? `${type.slice(0, -1)}ies` : `${type}s`);
+/** A kind of object in the plural, as its tab reads: Pay component → Pay components, Loss → Losses. A name that is one already stays: Emissions. */
+export const plural = (type: string) => (/[^suiy]s$/i.test(type) ? type : /(s|x|ch|sh)$/i.test(type) ? `${type}es` : /[^aeiou]y$/i.test(type) ? `${type.slice(0, -1)}ies` : `${type}s`);
 
 interface Props {
   records: ExtractionRecord[];

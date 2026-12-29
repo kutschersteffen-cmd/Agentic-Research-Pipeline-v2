@@ -11,6 +11,7 @@ from arp.domains import DOMAINS
 from arp.platform import sec_client
 from arp.platform.agent.catalog import register as register_capabilities
 from arp.platform.hooks import (
+    register_calculation_trigger,
     register_exposure_sync,
     register_extraction_runner,
     register_portfolio_emissions_provider,
@@ -68,6 +69,7 @@ def wire() -> None:
     register_preset_provider(transition.published_presets)
     register_theme_tracker(rd_lab.track_after_scan)
     register_exposure_sync(rd_lab.sync_after_finish)
+    register_calculation_trigger(argus.queue_calculations)
     register_query_terms_provider(rd_lab.tracked_query_groups)
     register_portfolio_emissions_provider(data_hub.portfolio_summary.portfolio_emissions)
     register_semantic_adapters(
@@ -76,7 +78,7 @@ def wire() -> None:
         OperationsSource=data_hub.DataHubOperationsSource(), TransitionSource=transition.RunTransitionSource(),
         StewardshipSource=stewardiq.PostgresStewardshipSource(),
         ThemeSource=rd_lab.RdLabThemeSource(), RelationSource=rd_lab.RdLabRelationSource(),
-        ActionStore=data_hub.PostgresActionStore(),
+        ActionStore=data_hub.PostgresActionStore(), CompanyGraphSource=data_hub.PostgresCompanyGraphSource(),
     )
     data_hub.register_default_action_executors()
     register_action_executor(ActionKind.PROPOSE_ENGAGEMENT_CHANGE, stewardiq.record_engagement_change)

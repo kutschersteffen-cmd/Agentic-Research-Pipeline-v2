@@ -1,5 +1,5 @@
 import "../../../styles/voting.css";
-import { useMemo, useRef } from "react";
+import { useDeferredValue, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { votingApi, votingKeys } from "./api";
@@ -44,7 +44,9 @@ export function VotingAnalytics() {
 function Loaded({ page, onOpenPage }: { page: Page; onOpenPage: OpenPage }) {
   const cube = useQuery({ queryKey: votingKeys.cube, queryFn: votingApi.cube, staleTime: 5 * 60_000 });
   const guidelines = useQuery({ queryKey: votingKeys.guidelines, queryFn: votingApi.guidelines, staleTime: Infinity });
-  const votes = useMemo(() => cube.data && votesOf(cube.data), [cube.data]);
+  // Deferred: the widgets are drawn in slices, so the app answers clicks while the votes are counted for the first time.
+  const loaded = useDeferredValue(cube.data);
+  const votes = useMemo(() => loaded && votesOf(loaded), [loaded]);
   const names = useMemo(() => votes && guidelines.data && namesOf(votes, guidelines.data), [votes, guidelines.data]);
   const [style, setStyle] = useChartStyle();
   if (cube.isError || guidelines.isError) {

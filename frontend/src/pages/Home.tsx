@@ -10,6 +10,7 @@ import { WORKSPACES } from "../lib/processes";
 import { runHref, runName, runProgress, runsToday, workspaceOf, workspaceState } from "../lib/runningNow";
 import { RAIL_WORKSPACES, WORKSPACE_ICON, workspaceHref } from "../lib/workbench";
 import { clock } from "../lib/runs";
+import { QuietRun } from "../components/QuietRun";
 import type { RunManifest } from "../types";
 import "../styles/inbox.css";
 import { taskIcon } from "../lib/icons";
@@ -52,7 +53,7 @@ function RunRow({ run }: { run: RunManifest }) {
     <tr data-href={href} onClick={go(href)}>
       <td>{going ? <a href={href}>{runName(run)}</a> : <b>{runName(run)}</b>}</td>
       <td>{workspaceOf(run)?.name ?? "Agent ARP"}</td>
-      <td>{going ? <span className="home-progress"><i aria-hidden="true"><i style={{ width: `${percent}%` }} /></i>{text}</span> : <span className="ibx-status" data-tone="good">Finished {clock(run.updated_at)}</span>}</td>
+      <td>{going ? <span className="home-progress"><i aria-hidden="true"><i style={{ width: `${percent}%` }} /></i><span>{text}<QuietRun run={run} /></span></span> : <span className="ibx-status" data-tone="good">Finished {clock(run.updated_at)}</span>}</td>
       <td>{!going && <a href={href}>Open result</a>}</td>
     </tr>
   );

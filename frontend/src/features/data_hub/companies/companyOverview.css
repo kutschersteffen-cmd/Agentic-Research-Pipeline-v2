@@ -12,6 +12,7 @@
 .ov-facts dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .wb-page :is(.ov-facts, .key-figures, .ov-financials) .link-button { min-height: 0; padding: 0; color: inherit; font: inherit; text-align: left; }
 .wb-page :is(.ov-facts, .key-figures, .ov-financials) .link-button:hover { text-decoration: underline; }
+.wb-page .ov-page p .link-button.link-button { color: var(--accent); } /* a step to take, in a line of grey text */
 .ov-counts div { grid-template-columns: minmax(0, 1fr) auto; }
 .ov-bars { columns: 2 230px; column-gap: 28px; }
 .ov-bars > section { break-inside: avoid; padding-bottom: 12px; }

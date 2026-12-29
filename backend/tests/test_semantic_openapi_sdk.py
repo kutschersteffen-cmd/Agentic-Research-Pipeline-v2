@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from arp.api.routers import semantic
 from arp.platform.semantic import openapi_sdk
 
-THIRTEEN = ["/api/semantic/query/aggregate-holdings", "/api/semantic/query/companies", "/api/semantic/query/describe-ontology", "/api/semantic/query/driver-impact",
+THIRTEEN = ["/api/semantic/query/aggregate-holdings", "/api/semantic/query/companies", "/api/semantic/query/company-graph", "/api/semantic/query/describe-ontology", "/api/semantic/query/driver-impact",
         "/api/semantic/query/facts", "/api/semantic/query/ontology-context", "/api/semantic/query/operations", "/api/semantic/query/resolve-entities",
         "/api/semantic/query/search-metrics", "/api/semantic/query/search-sections", "/api/semantic/query/stewardship",
         "/api/semantic/query/stewardship-brief", "/api/semantic/query/stewardship-policy", "/api/semantic/query/theme-graph", "/api/semantic/query/themes",
@@ -27,7 +27,7 @@ PAIRS = {"aggregate_holdings": "AggregateHoldings", "describe_ontology": "Descri
          "query_themes": "QueryThemes",
          "query_voice_ledger": "QueryVoiceLedger", "query_votes": "QueryVotes",
          "resolve_entities": "ResolveEntities", "search_metrics": "SearchMetrics", "search_sections": "SearchSections",
-         "traverse_relations": "TraverseRelations", "valuation_figures": "ValuationFigures", "value_company": "ValueCompany"}
+         "traverse_relations": "TraverseRelations", "valuation_figures": "ValuationFigures", "value_company": "ValueCompany", "query_company_graph": "CompanyGraph"}
 
 
 class XIn(BaseModel):

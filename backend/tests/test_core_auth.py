@@ -21,3 +21,13 @@ def test_core_auth_primitives_and_api_reexports():
 
     with pytest.raises(ValidationError):
         core_auth.Principal(user_id="u2", name="Bob", role="analyst", roles=["unknown_grant"])
+
+
+@pytest.mark.parametrize(("user", "authors", "same"), [
+    ("anna", ["anna"], True), (" Anna ", ["bert", "ANNA"], True), ("anna", ["bert"], False), ("anna", [None, ""], False),
+    ("", [""], False), (None, [None], False),  # nobody is not the author of what nobody signed
+])
+def test_the_author_is_recognised_whatever_the_spelling(user, authors, same):
+    assert core_auth.is_author(user, authors) is same
+    assert core_auth.needs_second_person(user, authors) is same
+    assert core_auth.needs_second_person(user, authors, approves_own=True) is False

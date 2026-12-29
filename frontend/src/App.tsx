@@ -233,7 +233,7 @@ function App() {
     void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
     void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
     void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary }, { cancelRefetch: false }); // a page that just mounted is already reading it (a moved address makes two route changes): one read, not a cancelled one and a second
     void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems, refetchType: "none" }); // stale only: the 2 MB list is read when a screen that lists it mounts, not on every route change
   }, [route, queryClient]);
 
@@ -253,7 +253,7 @@ function App() {
   // The rail's Inbox count: the tasks for you, refreshed on every navigation, after every decision and every 30 s.
   const inbox = useInboxCount();
   const stateOf = useWorkspaceStates();
-  const inboxCount = inbox.failed ? 0 : inbox.count; // a count nobody received is unknown, never zero: the badge goes
+  const inboxCount = inbox.failed ? "?" : inbox.count || null; // a count nobody received is unknown, never zero: the badge goes and a neutral mark stands there
   const openValues = useOpenValues(active === "argus");
   const recentRunsData = useQuery({ ...runListQuery, select: newestRuns }).data;
   const recentRuns = useMemo(() => recentRunsData ?? [], [recentRunsData]);
@@ -397,7 +397,7 @@ function App() {
       <div className="wb-rail-wrap">
         <Rail
           hash={`#${location.pathname}`}
-          inbox={inboxCount || null}
+          inbox={inboxCount}
           stateOf={stateOf}
           panelShown={panel.shown}
           onPanel={() => { setAskInPanel(true); if (panel.shown) panel.hide(); else panel.show(); }}

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from arp.core.auth import ROLE_RANK
+from arp.core.auth import ROLE_RANK, needs_second_person, person_key
 
 MSG_BLANK = "Approval needs a signed-in person"
 MSG_MODEL = "Rule R1: the reserved actor 'model' cannot approve"
@@ -22,7 +22,7 @@ class ApprovalRefused(Exception):
 
 
 def normalize_actor_id(raw: str | None) -> str:
-    actor = (raw or "").strip().lower()
+    actor = person_key(raw)
     if not actor:
         raise ApprovalRefused(MSG_BLANK)
     if actor == _RESERVED:
@@ -35,6 +35,6 @@ def check_approval(*, authors: Iterable[str], approver_id: str, approver_role: s
     approver = normalize_actor_id(approver_id)
     if ROLE_RANK.get(approver_role, -1) < ROLE_RANK["approver"]:
         raise ApprovalRefused(MSG_ROLE.format(action=action))
-    if not approves_own and approver in {(a or "").strip().lower() for a in authors}:
+    if needs_second_person(approver, authors, approves_own):
         raise ApprovalRefused(MSG_SAME.format(action=action))
     return approver
