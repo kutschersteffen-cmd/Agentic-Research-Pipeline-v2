@@ -137,3 +137,29 @@ describe("Tooltips", () => {
     expect([button.title, button.hasAttribute("aria-describedby")]).toEqual(["Takes the newest figures", false]);
   });
 });
+
+describe("a name that stands only in a tooltip", () => {
+  it("shows with what waits, soon after the mouse comes and at once for the keyboard", () => {
+    vi.useFakeTimers();
+    render(<><a href="#/x" data-tip="StewardIQ" title="3 waiting for you" aria-label="StewardIQ">icon</a><Tooltips /></>);
+    const link = screen.getByRole("link");
+    fireEvent.pointerOver(link, { pointerType: "mouse" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    act(() => void vi.advanceTimersByTime(150));
+    expect(screen.getByRole("tooltip").textContent).toBe("StewardIQ, 3 waiting for you");
+    fireEvent.pointerDown(link);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(link.getAttribute("title")).toBe("3 waiting for you");
+    vi.useRealTimers();
+  });
+  it("leaves no empty title behind", () => {
+    vi.useFakeTimers();
+    render(<><a href="#/x" data-tip="Data Hub" aria-label="Data Hub">icon</a><Tooltips /></>);
+    fireEvent.pointerOver(screen.getByRole("link"), { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(150));
+    expect(screen.getByRole("tooltip").textContent).toBe("Data Hub");
+    fireEvent.pointerDown(screen.getByRole("link"));
+    expect(screen.getByRole("link").hasAttribute("title")).toBe(false);
+    vi.useRealTimers();
+  });
+});
