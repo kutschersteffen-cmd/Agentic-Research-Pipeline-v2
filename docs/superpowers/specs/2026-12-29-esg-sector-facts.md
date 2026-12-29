@@ -41,7 +41,7 @@ Defaults, open to change before approval:
 
 - `backend/arp/presets/data/facts_esg_sector.json`, copied unchanged from the project file
   `esg-schema/facts_esg_sector.json`, sha256
-  `1c7030c96a8f9db388e655b0e742c4163d7f3c098ae039ab7bdf9ef0434ddc68`.
+  `6674e9b102c87f029f07c9318b60f2110241bfedafa072474c2c2a1e82a65c47`.
   A problem in the content goes to the thread that wrote this spec, which delivers a new file and changes the hash here.
 - `build_esg_sector_facts_schema()` in `presets/fact_vocabulary.py`, entered in `PRESETS` directly after
   `sch_facts_esg_general`.
@@ -74,7 +74,7 @@ Defaults, open to change before approval:
 | Object type | Name | Fields | Rules | ISIC prefixes |
 |---|---|---|---|---|
 | `sector_intensity` | Emission intensity of the sector | 3 | 1 | 29 |
-| `production` | Production volume | 3 | 1 | 39 |
+| `product_output` | Production volume | 3 | 1 | 39 |
 | `commodity` | Raw material linked to nature | 9 | 3 | 12 |
 | `land_use` | Land the company uses | 3 | 2 | 25 |
 | `land_conversion` | Nature converted to another use | 3 | 1 | 21 |
@@ -137,12 +137,12 @@ Defaults, open to change before approval:
 | AC-1 | the app with this change | `GET /api/extraction/presets/sch_facts_esg_sector` | 200; 56 `object_types`, 237 `fields`, 90 rules over all fields, all of kind `formula`, with 90 different rule ids | holdout |
 | AC-2 | the app with this change | `arp extract presets list` runs | prints all earlier presets in their order, and `sch_facts_esg_sector` directly after `sch_facts_esg_general` | holdout |
 | AC-3 | the app with this change | an analyst calls `POST /api/extraction/presets/sch_facts_esg_sector/install`, then an approver calls `POST /api/extraction/schemas/sch_facts_esg_sector/versions/{version}/release` | 200 and 200; the released version has `release_flag` true | holdout |
-| AC-4 | a company with ISIC code 2394 | the applicability rules of the preset's fields are applied | exactly the 36 fields of `sector_intensity`, `production`, `land_use`, `land_conversion`, `recycled_material`, `ccus`, `fossil_capex`, `fossil_exit`, `kiln_fuel` and `low_carbon_product` apply | unit |
+| AC-4 | a company with ISIC code 2394 | the applicability rules of the preset's fields are applied | exactly the 36 fields of `sector_intensity`, `product_output`, `land_use`, `land_conversion`, `recycled_material`, `ccus`, `fossil_capex`, `fossil_exit`, `kiln_fuel` and `low_carbon_product` apply | unit |
 | AC-5 | a company with ISIC code 6201 | as AC-4 | no field applies | unit |
-| AC-6 | the presets `sch_facts_esg_general` and `sch_facts_esg_sector` | their ids are compared | no field id, object type id or rule id is in both | unit |
+| AC-6 | the sector preset and every other preset | their ids are compared | no field id, object type id or rule id is shared | unit |
 | AC-7 | the preset | each rule is tried on its own examples | every example comes out as it states; each rule has at least one `kept` and one `broken` | unit |
 | AC-8 | the data file in the repo | its sha256 is computed | it equals the hash in this spec | unit |
-| AC-9 | all presets that existed before | they are built | their JSON without `created_at` equals that built from the PR's base commit | unit |
+| AC-9 | all other presets, except `rv_amount` of the general one | they are built | their JSON without `created_at` equals that built from the PR's base commit | unit |
 
 | AC-10 | the field `bd_lfl_pct` of the preset (range -100 to 1000) with the value -10 | the checks run | `plausibility.percentage` is `pass` | unit |
 | AC-11 | the same field with the value -150 | the checks run | `plausibility.percentage` is `fail` | unit |

@@ -3,14 +3,12 @@ automatic runs (spec argus-project-screens, decisions 2 and 7)."""
 
 from __future__ import annotations
 
-import asyncio
 import logging
 
 from arp.argus.scheduled_start import start_saved_request
 from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.domains.argus.public import list_projects, refresh_or_run
-from arp.storage.factories import get_run_store
 
 logger = logging.getLogger(__name__)
 
@@ -30,12 +28,3 @@ def project_pass(settings: Settings, run_store: RunStore) -> list[str]:
         if run_id:
             started.append(run_id)
     return started
-
-
-async def project_runs(settings: Settings, interval_seconds: float = 3600) -> None:
-    while True:
-        try:
-            await asyncio.to_thread(project_pass, settings, get_run_store())
-        except Exception:  # noqa: BLE001 - a failed turn (database away) must not end the worker
-            logger.exception("project runs turn failed")
-        await asyncio.sleep(interval_seconds)

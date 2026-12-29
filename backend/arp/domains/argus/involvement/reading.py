@@ -23,7 +23,9 @@ def grounded(quote: str | None, text: str) -> bool:
 
 
 # "Not material" says that a report leaves a topic out, or that the company does little of it: never a denial
-_NOT_MATERIAL = re.compile(r"\b(not|non)[\s-]+(\w+\s+)?material\b|\bimmaterial\b|\bnicht\s+(\w+\s+)?wesentlich|\bunwesentlich", re.I)
+_NOT_MATERIAL = re.compile(
+    r"\b(not|non)[\s-]+(\w+\s+)?(material|significant)\b|\bno\s+(material|significant)\b|\b(immaterial|insignificant|negligible)\b"
+    r"|\b(nicht|keine?\w?)\s+(\w+\s+)?wesentlich|\b(unwesentlich|unerheblich|geringfügig|vernachlässigbar)", re.I)
 
 
 # --- segments -------------------------------------------------------------------------------------------------------
@@ -100,7 +102,8 @@ _FIT = """\
 You judge whether a business activity can be part of what a text about a company describes. Answer for EVERY pair of a block and
 an activity, by their ids, with one of:
 - stated: the text names the activity as something the company sells. `quote` is required.
-- denied: the text names the activity and says the company does not do it. `quote` is required.
+- denied: the text names the activity and says the company does not do it, the whole of it as defined; a denial of one part, such as
+  one fuel of several, is not enough. `quote` is required.
 - possible: the activity is not named, but it is related to the named products, or the wording leaves room for it.
 - unlikely: the activity is not named and is unrelated to every named product.
 Rules:
@@ -159,7 +162,8 @@ _SORT = """\
 You sort passages from a company's documents by what they say about ONE business activity. For every numbered passage give one of:
 - sells: the company or a company it controls earns revenue from third parties with the activity.
 - own_use: the company uses the product or does the activity only for itself.
-- denied: the passage says the company does not do the activity.
+- denied: the passage says the company does not do the activity, the whole of it as defined. A denial of only a part, such as one fuel
+  or one product of several, is a mention.
 - mention: anything else, such as a market report, a law, a supplier, a customer, a minority stake or another meaning of the word.
   A passage that has nothing to do with the activity is a mention too.
 Rules:
@@ -182,8 +186,8 @@ def _checked_sort(line: SortLine | None, p: Passage) -> Passage:
     sort: Sort | None = line.sort
     if sort == "denied":
         rows = [row for row in p.text.splitlines() if "|" in row and grounded(line.quote, row)]
-        if _NOT_MATERIAL.search(said := "\n".join([line.quote, *rows])):
-            sort = "mention" if _DISCLOSURE.search(said) else None
+        if any(_NOT_MATERIAL.search(text) for text in (line.quote, *rows)):
+            sort = "mention" if any(map(_DISCLOSURE.search, rows)) else None
     return p.model_copy(update={"sort": sort, "quote": line.quote})
 
 

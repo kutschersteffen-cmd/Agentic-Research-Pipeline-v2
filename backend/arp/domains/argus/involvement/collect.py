@@ -10,6 +10,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from html import unescape
 from uuid import UUID
 
 from sqlalchemy import text
@@ -125,8 +126,8 @@ def build_blocks(facts: Published, draft: reading.SegmentsDraft, report: SourceD
 
 def _name(heading: str) -> str:
     """The letters and digits of a heading or a segment name, without its number: a line break in a PDF table leaves spaces and
-    control characters in a name."""
-    return re.sub(r"^[\W\d_]+|[\W_]+", "", heading).lower()
+    control characters in a name, and older readings hold "&amp;"."""
+    return re.sub(r"^[\W\d_]+|[\W_]+", "", unescape(heading)).lower()
 
 
 def _headed_sections(report: SourceDocument, segments: list[str]) -> list[DocumentChunk]:
