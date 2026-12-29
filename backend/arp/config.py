@@ -447,8 +447,8 @@ class Settings(BaseSettings):
     )
     review_quality_dir: Path = Field(
         default=REPO_ROOT / "data" / "review_quality",
-        description="Reviewer quality loop: known.jsonl (which items are known answers) and extraction_cases.json "
-        "(gold cases grown from second-confirmed corrections). Never shown to reviewers.",
+        description="Files of the reviewer quality loop from before it moved to Postgres; read only by "
+        "`arp db init-postgres`.",
     )
     review_analytics_dir: Path = Field(
         default=REPO_ROOT / "data" / "review_analytics",

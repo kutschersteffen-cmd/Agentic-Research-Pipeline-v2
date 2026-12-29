@@ -570,7 +570,7 @@
   },
   "GET /api/review/quality": {
     "flat": true,
-    "max_sql": 31
+    "max_sql": 32
   },
   "GET /api/rfp/case-studies": {
     "flat": true,

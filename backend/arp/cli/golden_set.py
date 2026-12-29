@@ -29,7 +29,7 @@ from arp.job_runtime.review_queue import live_decisions
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
 from arp.presets.registry import PRESETS
 from arp.review.items import list_open_items
-from arp.review.quality import seed_known_answers
+from arp.review.quality import confirmed_corrections, seed_known_answers
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.golden_set import FactCase, FactReport, TaggedReport
@@ -205,6 +205,7 @@ def golden_set_run(
         True, help="Exit with a non-zero status if any case fails -- for wiring into CI before a prompt/model change ships."
     ),
     long: bool = typer.Option(False, "--long", help="Run the long-document cases (real filing excerpts with distractors)."),
+    corrections: bool = typer.Option(False, "--corrections", help="Run the corrections that a second reviewer confirmed in this database."),
     gate: str = typer.Option(
         None, "--gate", help="on|off: run with the evidence gate forced on or off, and print the extractor input tokens.",
     ),
@@ -218,7 +219,7 @@ def golden_set_run(
     settings = get_settings()
     llm = build_llm_client(settings)
     verifier_llm = build_verifier_llm_client(settings)
-    cases = load_golden_set_cases(cases_file, long=long)
+    cases = confirmed_corrections(settings) if corrections else load_golden_set_cases(cases_file, long=long)
     typer.echo(f"Running {len(cases)} golden-set case(s) against {settings.llm_model} / verifier {settings.llm_verifier_model}...")
     if gate not in (None, "on", "off"):
         raise typer.BadParameter("--gate takes on or off")
@@ -341,7 +342,7 @@ def golden_set_seed_known_answers(
     seed: int = typer.Option(None, "--seed", help="Random seed, for a repeatable choice of cases."),
 ) -> None:
     """Seeds known-answer items into the review queue as one trial extraction run: half carry
-    the gold value, half a wrong copy. Which items they are is kept in review_quality_dir only;
+    the gold value, half a wrong copy. Which items they are is kept apart, in Postgres;
     reviewers see ordinary items. Accuracy shows per reviewer in GET /api/review/quality."""
     settings = get_settings()
     run_store = _run_store()

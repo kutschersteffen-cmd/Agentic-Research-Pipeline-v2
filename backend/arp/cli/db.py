@@ -69,12 +69,16 @@ def db_init_postgres() -> None:
     from arp.stewardship.files_import import import_stewardship_files
 
     policies = import_stewardship_files(settings.postgres_dsn, settings.stewardship_streams_dir)  # policy versions, drafts, house setting
+    from arp.review.quality import import_files
+
+    answers, cases = import_files(settings)
     exposures = sync_all_exposures(_run_store(), quiet=True)  # fills what runs made before the table existed
     typer.echo(f"Postgres schema ready at {make_url(settings.postgres_dsn).render_as_string(hide_password=True)}.")
     typer.echo(f"  Run files: {counts.summary()}")
     typer.echo(f"  Stewardship files: {policies.summary()}")
     for line in policies.skipped:
         typer.echo(f"    {line}")
+    typer.echo(f"  Review quality files: {answers} known answers, {cases} gold cases")
     typer.echo(f"  Theme exposures: {exposures}")
     typer.echo(f"  Alembic revision: {current_revision(settings.postgres_dsn)}")
 

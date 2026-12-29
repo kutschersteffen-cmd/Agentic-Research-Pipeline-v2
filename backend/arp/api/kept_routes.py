@@ -192,6 +192,7 @@ _FROM_THE_DATABASE = """
 /api/transition-barrier/matrix
 /api/transition-barrier/scores
 /api/transition-plan/runs/{run_id}/results
+/api/review/quality
 /api/transition-plan/runs/{run_id}/review-decisions
 /api/transition-plan/runs/{run_id}/review-queue
 /api/transition-projects/{project_id}/analysis
@@ -208,7 +209,6 @@ KEPT_ROUTES: dict[str, tuple[str, ...]] = dict.fromkeys(_FROM_THE_DATABASE.split
     "/api/data-hub/library": ("reports_dir", "runs_dir/_universes"),
     "/api/desk/companies": ("documents_dir",),
     "/api/outputs": ("reports_dir", "runs_dir/_universes"),
-    "/api/review/quality": ("review_quality_dir",),
 }
 
 # Questions that only read, asked with a body: the answer is kept for the same body.

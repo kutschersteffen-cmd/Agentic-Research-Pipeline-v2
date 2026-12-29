@@ -23,7 +23,15 @@ from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.review_queue import append_decision
 from arp.publish.candidates import run_candidates
 from arp.retrieval.content_store_factory import content_store_for
-from arp.review.quality import _perturb, record_confirmed_correction, reviewer_stats, seed_known_answers
+from arp.review.quality import (
+    _known_answers,
+    _perturb,
+    confirmed_corrections,
+    import_files,
+    record_confirmed_correction,
+    reviewer_stats,
+    seed_known_answers,
+)
 from arp.schemas.common import Citation, CompanyRef, DocType, RunManifest, SourceDocument
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.review import ReviewDecision
@@ -59,6 +67,10 @@ def qenv(tmp_path, pg, monkeypatch):
     yield rs, store, settings
     for dep in (get_run_store, get_document_content_store, settings_dep, current_user):
         app.dependency_overrides.pop(dep, None)
+
+
+def _known_answers_of(settings):
+    return [answer for _, answer in _known_answers(settings).list_items()]
 
 
 def _client(who):
@@ -219,7 +231,7 @@ def test_reviewer_stats_agreement_and_overturn(qenv):
 def test_known_answer_accuracy(qenv):
     rs, _, settings = qenv
     run_id = seed_known_answers(rs, settings, count=2, seed=7)
-    known = [json.loads(line) for line in (settings.review_quality_dir / "known.jsonl").read_text().splitlines()]
+    known = _known_answers_of(settings)
     assert {k["run_id"] for k in known} == {run_id} and sorted(k["perturbed"] for k in known) == [False, True]
     plain = next(k for k in known if not k["perturbed"])
     bent = next(k for k in known if k["perturbed"])
@@ -235,12 +247,23 @@ def test_second_approved_correction_appends_gold_case(env):  # noqa: F811 - the 
     settings = env[2]
     bundled = _BUNDLED_CASES_PATH.read_bytes()
     assert decide(ALICE, CORRECT).json()["state"] == "first_done"
-    gold = settings.review_quality_dir / "extraction_cases.json"
-    assert not gold.exists()
+    assert confirmed_corrections(settings) == []
     assert decide(BOB, CORRECT).json()["state"] == "second_done"  # the second reviewer confirms the correction
-    [case] = load_cases(gold)
+    [case] = confirmed_corrections(settings)
     assert case.expected_value == 1100 and case.field.field_id == "f1" and "1,100" in case.document_text
     assert _BUNDLED_CASES_PATH.read_bytes() == bundled
+
+
+def test_the_files_of_an_older_version_are_copied_once(qenv):
+    _, _, settings = qenv
+    case = next(c for c in load_cases() if c.expected_value is not None)
+    answer = {"item_key": "K", "run_id": "r1", "case_id": case.case_id, "expected_value": 5, "perturbed": False}
+    settings.review_quality_dir.mkdir()
+    (settings.review_quality_dir / "known.jsonl").write_text(json.dumps(answer) + "\n")
+    (settings.review_quality_dir / "extraction_cases.json").write_text(json.dumps([case.model_dump(mode="json")]))
+    assert import_files(settings) == (1, 1)
+    assert _known_answers_of(settings) == [answer] and confirmed_corrections(settings) == [case]
+    assert import_files(settings) == (0, 0)
 
 
 def test_quality_endpoint_requires_approver(qenv):
@@ -269,7 +292,7 @@ def test_cli_seed_known_answers_default_count(qenv, monkeypatch):
     monkeypatch.setattr("arp.cli.golden_set._run_store", lambda: rs)
     result = CliRunner().invoke(golden_set_app, ["seed-known-answers", "--seed", "1"])
     assert result.exit_code == 0, result.output
-    assert len((settings.review_quality_dir / "known.jsonl").read_text().splitlines()) == 1  # no open items: at least 1
+    assert len(_known_answers_of(settings)) == 1  # no open items: at least 1
 
 
 def test_blind_second_review_gold_case_uses_server_side_citation(env, monkeypatch):  # noqa: F811
@@ -287,7 +310,7 @@ def test_blind_second_review_gold_case_uses_server_side_citation(env, monkeypatc
     assert decide(BOB, CORRECT).json()["state"] == "second_done"
     assert seen["bundle"]["blind"] is True and seen["bundle"]["decisions"] == []
     assert seen["citation"]["span_text"] == "Scope 1  1,234  1,100"
-    [case] = load_cases(settings.review_quality_dir / "extraction_cases.json")
+    [case] = confirmed_corrections(settings)
     assert "1,100" in case.document_text
 
 
@@ -302,21 +325,20 @@ def _bundle(page_text, run_id="ext1", item_key="K"):
 
 def test_gold_case_text_from_citation_and_never_without_the_number(qenv):
     _, _, settings = qenv
-    gold = settings.review_quality_dir / "extraction_cases.json"
     record_confirmed_correction(_bundle("Scope 1 1,234 on page 3"), {"value": 1100}, settings)
-    assert not gold.exists()  # the number is nowhere in the text: no case that would always fail
+    assert confirmed_corrections(settings) == []  # the number is nowhere in the text: no case that would always fail
     cit = {"doc_id": "d1", "doc_type": "sustainability_report", "span_text": "Scope 1 restated 1,100"}
     record_confirmed_correction(_bundle("Scope 1 1,234 on page 3"), {"value": 1100}, settings, citation=cit)
-    [case] = load_cases(gold)
+    [case] = confirmed_corrections(settings)
     assert "1,100" in case.document_text and case.expected_value == 1100
 
 
 def test_known_answer_item_never_grows_the_gold_set(qenv):
     rs, _, settings = qenv
     run_id = seed_known_answers(rs, settings, count=2, seed=2)
-    key = json.loads((settings.review_quality_dir / "known.jsonl").read_text().splitlines()[0])["item_key"]
+    key = _known_answers_of(settings)[0]["item_key"]
     record_confirmed_correction(_bundle("Scope 1 1,100", run_id, key), {"value": 1100}, settings)
-    assert not (settings.review_quality_dir / "extraction_cases.json").exists()
+    assert confirmed_corrections(settings) == []
     assert _perturb(0) == 1 and _perturb(0.0) == 1 and _perturb(2.5) == 25 and _perturb(True) is False
 
 
