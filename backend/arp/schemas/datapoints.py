@@ -370,6 +370,7 @@ class DataPointSchema(BaseModel):
     @model_validator(mode="after")
     def _object_types_valid(self) -> DataPointSchema:
         type_ids = [t.type_id for t in self.object_types]
+        type_of = {f.field_id: f.object_type for f in self.fields}
         for f in self.fields:
             if problem := distinguish_problem(f.distinguish):
                 raise ValueError(f"{f.field_id}: {problem}")
@@ -379,6 +380,9 @@ class DataPointSchema(BaseModel):
                 raise ValueError(f"{f.field_id}: names unknown object type {f.object_type}")
             if unfit := self._not_for_objects(f):
                 raise ValueError(f"{f.field_id}: a field of an object type has no {unfit}")
+            for r in f.rules:
+                if problem := self._formula_not_for_objects(r, f.object_type, type_of):
+                    raise ValueError(f"{f.field_id}: rule {r.rule_id}: {problem}")
         used = {f.object_type for f in self.fields}
         for type_id in type_ids:
             if type_ids.count(type_id) > 1:
@@ -388,11 +392,23 @@ class DataPointSchema(BaseModel):
         return self
 
     @staticmethod
+    def _formula_not_for_objects(rule: FormulaRule, type_id: str, type_of: dict[str, str | None]) -> str | None:
+        """Why a formula on a field of an object type is refused: it reads one object, and only fields of its type."""
+        for read in rule.reads():
+            if read.question:
+                return "a question to the report does not work in an object type"
+            if read.all_rows:
+                return "total(…) does not work in an object type"
+            if type_of.get(read.field_id) != type_id:
+                return f"reads {read.field_id}, which is not a field of the object type {type_id}"
+        return None
+
+    @staticmethod
     def _not_for_objects(f: FieldDefinition) -> str | None:
         """The first thing the field sets that expects one value per company and period."""
         c = f.check_config
         return next((name for name, value in (
-            ("rules", f.rules), ("xbrl_tags", f.xbrl_tags), ("derived_rule", f.derived_rule), ("computed_from", f.computed_from),
+            ("rules except formulas", any(not isinstance(r, FormulaRule) for r in f.rules)), ("xbrl_tags", f.xbrl_tags), ("derived_rule", f.derived_rule), ("computed_from", f.computed_from),
             ("planned_field_id", f.planned_field_id), ("part_of", c.part_of), ("sum_of", c.sum_of), ("le_of", c.le_of),
             ("ratio_of", c.ratio_of)) if value), None)
 
