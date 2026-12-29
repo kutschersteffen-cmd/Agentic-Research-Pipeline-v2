@@ -40,14 +40,14 @@ export const RatingHeads = ({ reading = false }: { reading?: boolean }) => (
 /** The verdict, the exposure and the confidence of a company, the first and the last in colour. */
 export function RatingCells({ of, reading = false }: { of: CompanyRating; reading?: boolean }) {
   const reason = notRead(of);
-  if (reason) return <><td>–</td><td>{reason}</td>{reading && <><td className="tb-nowrap">–</td><td className="tb-nowrap">–</td></>}<td className="tb-w-confidence">–</td></>;
+  if (reason) return <><td>–</td><td>{reason}</td>{reading && <><td className="tb-nowrap tb-w-share">–</td><td className="tb-nowrap tb-w-risks">–</td></>}<td className="tb-w-confidence">–</td></>;
   return (
     <>
       <td><VerdictBadge verdict={of.verdict ?? (of.rating === "None" ? "exclude" : "include")} /></td>
       <td>{of.rating === "High" ? <strong>{EXPOSURE.High}</strong> : EXPOSURE[of.rating]}</td>
       {reading && <>
-        <td className="tb-nowrap" data-label="Share of revenue">{shareText(of)}</td>
-        <td className="tb-nowrap" data-label="Risks / Opp.">{of.risks == null ? "–" : `${of.risks} / ${of.opportunities}`}</td>
+        <td className="tb-nowrap tb-w-share" data-label="Share of revenue">{shareText(of)}</td>
+        <td className="tb-nowrap tb-w-risks" data-label="Risks / Opp.">{of.risks == null ? "–" : `${of.risks} / ${of.opportunities}`}</td>
       </>}
       <td className="tb-w-confidence"><ConfidenceBadge value={of.confidence} /></td>
     </>

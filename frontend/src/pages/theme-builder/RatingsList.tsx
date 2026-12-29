@@ -16,7 +16,7 @@ export function RatingsList({ rows, of, head, selected, canCorrect, onSource, on
         <tbody>
           {found.map((r) => (
             <tr key={r.company_id} aria-selected={selected === r}>
-              <td><strong>{r.name}</strong></td>
+              <td className="tb-company"><strong>{r.name}</strong></td>
               <RatingCells of={r} reading />
               <td><ReviewTag of={r} /></td>
               <td data-do>

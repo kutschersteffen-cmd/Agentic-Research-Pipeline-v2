@@ -68,7 +68,7 @@
 .tb-drop:has(input:focus-visible) { outline: var(--focus-ring); outline-offset: 0; }
 
 /* Tables: a long one scrolls inside, its head stays. */
-.tb-table-wrap { max-width: 100%; overflow-x: auto; }
+.tb-table-wrap { max-width: 100%; overflow-x: auto; container-type: inline-size; }
 .tb-table-wrap[data-long="true"] { height: clamp(360px, 100dvh - 440px, 640px); overflow-y: auto; }
 .tb-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .tb-page .tb-list-head > input { box-sizing: border-box; width: 260px; max-width: 100%; height: 32px; min-height: 0; margin: 0 0 0 auto; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: 400 var(--text-control)/1.4 var(--font-sans); }
@@ -153,9 +153,13 @@
 .tb-w-verdict { width: 92px; }
 .tb-w-exposure { width: 150px; }
 .tb-w-share { width: 130px; }
-.tb-w-risks { width: 80px; }
-@media (max-width: 1100px) { .tb-table .tb-w-confidence { display: none; } } /* with the two columns of the reading there is no room for it beside the buttons */
+.tb-w-risks { width: 96px; }
+/* With the two columns of the reading there is no room for Confidence beside the buttons when the list is narrow, as it is beside an open panel. */
+@container (max-width: 1060px) { .tb-table .tb-w-confidence { display: none; } }
+/* Narrower still, the reading columns give way too: the open panel shows them for its company. */
+@container (max-width: 900px) { .tb-table :is(.tb-w-share, .tb-w-risks) { display: none; } }
 .tb-w-confidence { width: 104px; }
+.tb-table .tb-company { overflow-wrap: anywhere; }
 .tb-w-review { width: 150px; }
 .tb-table .proposed-tag { margin: 0; vertical-align: middle; }
 .tb-table-wrap > .muted { margin: 12px 0 0; }
