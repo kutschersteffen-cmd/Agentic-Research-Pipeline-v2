@@ -91,6 +91,7 @@ class ArgusFlow(BaseModel):
     reporting_year: int | None = None  # None reads as the previous calendar year
     source: Literal["upload", "import", "filings", "filings_web"] | None = None
     discovery_run_id: str | None = None
+    earlier_discovery_runs: list[str] = []  # the runs before it, oldest first: a search of one company leaves the others' notes there
     decisions: dict[str, Literal["kept", "removed"]] = {}
     skipped_uploads: list[SkippedUpload] = []
     # step 3

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { calcHref } from "../../../lib/argusCalculations";
 import { projectHref } from "../../../lib/argusProjects";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../../../lib/contextPanel";
 import type { Project, ProjectMatrix } from "../../../types";
@@ -35,6 +36,7 @@ function ValueDetail({ project, matrix, picked }: { project: Project; matrix: Pr
         <dt>Schema version</dt><dd className="mono">{cell?.schema_version ?? "–"}</dd>
       </dl>
       {cell?.status === "needs_you" && <p><a href={projectHref(project.project_id, "review")}>Decide it in Review</a></p>}
+      {cell?.calculation && <p><a href={calcHref(project.project_id, cell.calculation.calculation_id, companyId, year)}>Open the calculation</a></p>}
       {cell && <><h3 className="aprj-sub">Source</h3><CellSource key={`${cell.run_id}/${cell.item_key}`} cell={cell} /></>}
     </div>
   );

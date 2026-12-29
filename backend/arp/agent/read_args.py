@@ -69,15 +69,26 @@ def _metric_field_ids(values: list[str], metrics: list[MetricDef]) -> list[str]:
     return list(dict.fromkeys(i for v in values for i in ([m.field_id for m in metrics_named(v, metrics)] or [v])))
 
 
+def _id_key(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
 def _metric_id(value: str, metrics: list[MetricDef]) -> str:
     if any(m.field_id == value for m in metrics):
         return value
+    spelled = [m for m in metrics if _id_key(m.field_id) == _id_key(value)]  # `pg capacity` for `pg_capacity`: an id is not a name
+    if len(spelled) == 1:
+        return spelled[0].field_id
     found = metrics_named(value, metrics)
     if len(found) == 1:
         return found[0].field_id
     builtin = [m for m in found if m.source_kind == "builtin"]
     if len(found) > 1 and len(builtin) == 1:
         return builtin[0].field_id
+    # A whole-company question does not read the values of objects, nor the green bond report (`gb_…`): that is about financed projects.
+    plain = [m for m in found if not m.object_type and not m.field_id.startswith("gb_")]
+    if len(found) > 1 and len(plain) == 1:
+        return plain[0].field_id
     if found:
         raise ReadArgError(f'Several metrics are called "{value}": {", ".join(shown_ids(m.field_id) for m in found)}')
     return value

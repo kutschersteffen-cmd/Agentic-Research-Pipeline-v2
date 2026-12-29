@@ -3433,6 +3433,14 @@
       "title": "Doc Types",
       "type": "array"
      },
+     "earlier_discovery_runs": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Earlier Discovery Runs",
+      "type": "array"
+     },
      "field_rules": {
       "additionalProperties": {
        "additionalProperties": true,
@@ -3549,6 +3557,14 @@
        }
       ],
       "title": "Project Review"
+     },
+     "register_notes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/FlowRegisterNote"
+      },
+      "title": "Register Notes",
+      "type": "array"
      },
      "repeat": {
       "additionalProperties": {
@@ -4126,6 +4142,75 @@
      }
     },
     "title": "FlowPatch",
+    "type": "object"
+   },
+   "FlowRegisterNote": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "doc_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The report type; None when the note is about the register as a whole.",
+      "title": "Doc Type"
+     },
+     "link": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Where the register lists the report, when it could not be loaded.",
+      "title": "Link"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "register": {
+      "description": "fr, br, jp or kr.",
+      "enum": [
+       "fr",
+       "br",
+       "jp",
+       "kr"
+      ],
+      "title": "Register",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "loaded",
+       "listed",
+       "none",
+       "not_mapped",
+       "needs_key",
+       "key_refused",
+       "limit",
+       "unavailable"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "register",
+     "state",
+     "message",
+     "company_id"
+    ],
+    "title": "FlowRegisterNote",
     "type": "object"
    },
    "FlowRules": {
@@ -24172,6 +24257,7 @@
      },
      "rating": {
       "enum": [
+       "Unclear",
        "High",
        "Medium",
        "Low",
@@ -24270,6 +24356,12 @@
       "minItems": 1,
       "title": "Company Ids",
       "type": "array"
+     },
+     "company_reading": {
+      "default": true,
+      "description": "Also read revenue share, risks and opportunities: two more model calls for each company.",
+      "title": "Company Reading",
+      "type": "boolean"
      }
     },
     "required": [
@@ -24638,6 +24730,12 @@
        }
       ],
       "title": "Companies"
+     },
+     "company_reading": {
+      "default": false,
+      "description": "Also read each company's newest annual report for the share of revenue that belongs to the theme, risks, opportunities and how they are managed (two more model calls per company). Not with a deep-check or field-request budget.",
+      "title": "Company Reading",
+      "type": "boolean"
      },
      "deep_check_budget": {
       "anyOf": [
@@ -25588,6 +25686,14 @@
        "$ref": "#/components/schemas/DocType"
       },
       "title": "Doc Types",
+      "type": "array"
+     },
+     "earlier_discovery_runs": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Earlier Discovery Runs",
       "type": "array"
      },
      "field_rules": {
@@ -31851,6 +31957,38 @@
      "released_at"
     ],
     "title": "Version",
+    "type": "object"
+   },
+   "WayDraftRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "text": {
+      "description": "What to calculate, in plain words; at most 1,000 characters.",
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "WayDraftRequest",
+    "type": "object"
+   },
+   "WayDrafted": {
+    "properties": {
+     "ways": {
+      "description": "One proposed way. It is only a proposal: nothing is stored.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Ways",
+      "type": "array"
+     }
+    },
+    "required": [
+     "ways"
+    ],
+    "title": "WayDrafted",
     "type": "object"
    },
    "WayError": {
@@ -39223,6 +39361,82 @@
      "kind"
     ],
     "title": "Source",
+    "type": "object"
+   },
+   "AddedSchemaField": {
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "schema_ref": {
+      "$ref": "#/components/schemas/SchemaRef"
+     }
+    },
+    "required": [
+     "field_id",
+     "schema_ref"
+    ],
+    "title": "AddedSchemaField",
+    "type": "object"
+   },
+   "NewSchemaField": {
+    "additionalProperties": false,
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "None: the project's main schema.",
+      "title": "Addon Id"
+     },
+     "data_type": {
+      "enum": [
+       "number",
+       "amount",
+       "percentage",
+       "text"
+      ],
+      "title": "Data Type",
+      "type": "string"
+     },
+     "description": {
+      "description": "What the field means, for the model that reads the reports.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "name",
+     "data_type",
+     "description"
+    ],
+    "title": "NewSchemaField",
     "type": "object"
    },
    "ProjectFieldReadiness": {
@@ -49890,6 +50104,10 @@
    },
    "RunView": {
     "properties": {
+     "company_reading": {
+      "title": "Company Reading",
+      "type": "boolean"
+     },
      "earlier": {
       "items": {
        "$ref": "#/components/schemas/RunRow"
@@ -49941,7 +50159,8 @@
      "error",
      "rows",
      "earlier",
-     "has_results"
+     "has_results",
+     "company_reading"
     ],
     "title": "RunView",
     "type": "object"
@@ -50129,12 +50348,17 @@
      "unclear": {
       "title": "Unclear",
       "type": "integer"
+     },
+     "unclear_levels": {
+      "title": "Unclear Levels",
+      "type": "integer"
      }
     },
     "required": [
      "state",
      "rated",
-     "unclear"
+     "unclear",
+     "unclear_levels"
     ],
     "title": "RatingsSummary",
     "type": "object"
@@ -50381,12 +50605,24 @@
       ],
       "title": "Not Read"
      },
+     "opportunities": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opportunities"
+     },
      "rated_at": {
       "title": "Rated At",
       "type": "string"
      },
      "rating": {
       "enum": [
+       "Unclear",
        "High",
        "Medium",
        "Low",
@@ -50399,9 +50635,42 @@
       "title": "Rationale",
       "type": "string"
      },
+     "risks": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Risks"
+     },
      "run_id": {
       "title": "Run Id",
       "type": "string"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
      },
      "source": {
       "anyOf": [
@@ -50448,6 +50717,7 @@
     "properties": {
      "before": {
       "enum": [
+       "Unclear",
        "High",
        "Medium",
        "Low",
@@ -50516,6 +50786,264 @@
      "title"
     ],
     "title": "RatingSource",
+    "type": "object"
+   },
+   "CompanyReading": {
+    "properties": {
+     "businesses": {
+      "items": {
+       "$ref": "#/components/schemas/ReadingBusiness"
+      },
+      "title": "Businesses",
+      "type": "array"
+     },
+     "calculation": {
+      "title": "Calculation",
+      "type": "string"
+     },
+     "document": {
+      "$ref": "#/components/schemas/ReadingDocument"
+     },
+     "fossil_power_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fossil Power Pct"
+     },
+     "fossil_power_source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReadingSource"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "opportunities": {
+      "items": {
+       "$ref": "#/components/schemas/ReadingItem"
+      },
+      "title": "Opportunities",
+      "type": "array"
+     },
+     "opportunities_left_out": {
+      "title": "Opportunities Left Out",
+      "type": "integer"
+     },
+     "risks": {
+      "items": {
+       "$ref": "#/components/schemas/ReadingItem"
+      },
+      "title": "Risks",
+      "type": "array"
+     },
+     "risks_left_out": {
+      "title": "Risks Left Out",
+      "type": "integer"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
+     },
+     "share_note": {
+      "title": "Share Note",
+      "type": "string"
+     }
+    },
+    "required": [
+     "businesses",
+     "share_low",
+     "share_high",
+     "calculation",
+     "share_note",
+     "fossil_power_pct",
+     "fossil_power_source",
+     "risks",
+     "opportunities",
+     "risks_left_out",
+     "opportunities_left_out",
+     "document"
+    ],
+    "title": "CompanyReading",
+    "type": "object"
+   },
+   "ReadingBusiness": {
+    "properties": {
+     "matches": {
+      "enum": [
+       "fully",
+       "partly",
+       "no"
+      ],
+      "title": "Matches",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "revenue": {
+      "title": "Revenue",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReadingSource"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "name",
+     "revenue",
+     "matches"
+    ],
+    "title": "ReadingBusiness",
+    "type": "object"
+   },
+   "ReadingDocument": {
+    "properties": {
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "title": "ReadingDocument",
+    "type": "object"
+   },
+   "ReadingItem": {
+    "properties": {
+     "management": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management"
+     },
+     "management_source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReadingSource"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "management_state": {
+      "enum": [
+       "stated",
+       "not_mentioned",
+       "not_proven"
+      ],
+      "title": "Management State",
+      "type": "string"
+     },
+     "source": {
+      "$ref": "#/components/schemas/ReadingSource"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "text",
+     "source",
+     "management_state"
+    ],
+    "title": "ReadingItem",
+    "type": "object"
+   },
+   "ReadingSource": {
+    "properties": {
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "required": [
+     "quote",
+     "title"
+    ],
+    "title": "ReadingSource",
     "type": "object"
    },
    "BuildState": {
@@ -65263,6 +65791,17 @@
        }
       ],
       "title": "Numerator Field Id"
+     },
+     "object_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Object Type"
      },
      "provider_codes": {
       "default": [],
@@ -80581,8 +81120,7 @@
      },
      "values": {
       "items": {
-       "additionalProperties": true,
-       "type": "object"
+       "$ref": "#/components/schemas/BarrierValue"
       },
       "title": "Values",
       "type": "array"
@@ -81937,6 +82475,37 @@
      "primary_sources"
     ],
     "title": "BarrierCriterion",
+    "type": "object"
+   },
+   "BarrierRefreshCoverage": {
+    "properties": {
+     "automatable": {
+      "title": "Automatable",
+      "type": "integer"
+     },
+     "enabled_patterns": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Enabled Patterns",
+      "type": "array"
+     },
+     "manual": {
+      "title": "Manual",
+      "type": "integer"
+     },
+     "total_sources": {
+      "title": "Total Sources",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total_sources",
+     "automatable",
+     "manual",
+     "enabled_patterns"
+    ],
+    "title": "BarrierRefreshCoverage",
     "type": "object"
    },
    "BarrierScore": {
@@ -85842,6 +86411,511 @@
      "reason"
     ],
     "title": "UnreadSource",
+    "type": "object"
+   },
+   "ConditionResult": {
+    "properties": {
+     "clause": {
+      "default": "",
+      "title": "Clause",
+      "type": "string"
+     },
+     "fact": {
+      "title": "Fact",
+      "type": "string"
+     },
+     "outcome": {
+      "enum": [
+       "pass",
+       "fail",
+       "unknown",
+       "mixed"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     },
+     "text": {
+      "default": "",
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fact",
+     "outcome"
+    ],
+    "title": "ConditionResult",
+    "type": "object"
+   },
+   "LevelResult": {
+    "properties": {
+     "conditions": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ConditionResult"
+      },
+      "title": "Conditions",
+      "type": "array"
+     },
+     "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+     },
+     "outcome": {
+      "enum": [
+       "pass",
+       "fail",
+       "unknown",
+       "mixed"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     },
+     "text": {
+      "default": "",
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "outcome"
+    ],
+    "title": "LevelResult",
+    "type": "object"
+   },
+   "Result": {
+    "properties": {
+     "confidence": {
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ],
+      "title": "Confidence",
+      "type": "string"
+     },
+     "levels": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LevelResult"
+      },
+      "default": {},
+      "title": "Levels",
+      "type": "object"
+     },
+     "missing_facts": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing Facts",
+      "type": "array"
+     },
+     "notes": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "open_params": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Open Params",
+      "type": "array"
+     },
+     "rating": {
+      "enum": [
+       "H",
+       "M",
+       "L",
+       "not_rated",
+       "conflict"
+      ],
+      "title": "Rating",
+      "type": "string"
+     },
+     "rule_book_version": {
+      "title": "Rule Book Version",
+      "type": "integer"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "snapshot": {
+      "additionalProperties": true,
+      "title": "Snapshot",
+      "type": "object"
+     },
+     "values": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/BarrierValue"
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "run_id",
+     "rating",
+     "confidence",
+     "rule_book_version",
+     "snapshot"
+    ],
+    "title": "Result",
+    "type": "object"
+   },
+   "BarrierCell": {
+    "description": "The current rating, the latest derivation (ratified or not) and everything that happened to the cell.",
+    "properties": {
+     "basis": {
+      "default": "hand_rated",
+      "enum": [
+       "hand_rated",
+       "derived"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "category": {
+      "$ref": "#/components/schemas/Pillar"
+     },
+     "code": {
+      "pattern": "^[A-Z]{3}-[TRDE]\\d+$",
+      "title": "Code",
+      "type": "string"
+     },
+     "confidence": {
+      "$ref": "#/components/schemas/Confidence"
+     },
+     "criterion": {
+      "title": "Criterion",
+      "type": "string"
+     },
+     "evidence": {
+      "description": "The prose justification for this rating, with the figures it rests on.",
+      "title": "Evidence",
+      "type": "string"
+     },
+     "flags": {
+      "default": [],
+      "description": "Reasons to doubt the rating, e.g. 'Not re-derived: missing ...'.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/BarrierHistoryEntry"
+      },
+      "title": "History",
+      "type": "array"
+     },
+     "last_verified": {
+      "description": "ISO date this cell was last checked against its sources. Drives staleness, not confidence.",
+      "title": "Last Verified",
+      "type": "string"
+     },
+     "latest_result": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Result"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "ratified_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "user_id of the person whose decision made the derived rating current; null when hand-rated.",
+      "title": "Ratified By"
+     },
+     "rating": {
+      "$ref": "#/components/schemas/Rating"
+     },
+     "refresh_enabled": {
+      "title": "Refresh Enabled",
+      "type": "boolean"
+     },
+     "region": {
+      "$ref": "#/components/schemas/Region"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "source": {
+      "description": "Free-text source attribution as recorded by the analyst; not a registry key.",
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "sector",
+     "category",
+     "criterion",
+     "region",
+     "rating",
+     "confidence",
+     "evidence",
+     "source",
+     "last_verified",
+     "latest_result",
+     "history",
+     "refresh_enabled"
+    ],
+    "title": "BarrierCell",
+    "type": "object"
+   },
+   "BarrierHistoryEntry": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "basis": {
+      "enum": [
+       "hand_rated",
+       "derived"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "By"
+     },
+     "decision": {
+      "title": "Decision",
+      "type": "string"
+     },
+     "fact": {
+      "title": "Fact",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "rating",
+       "fact",
+       "choice",
+       "decision"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "rating": {
+      "title": "Rating",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "at",
+     "by",
+     "kind"
+    ],
+    "title": "BarrierHistoryEntry",
+    "type": "object"
+   },
+   "BarrierValue": {
+    "description": "One value a rating rests on, as the cell and the company's transition section serve it.",
+    "properties": {
+     "confidence": {
+      "$ref": "#/components/schemas/Confidence"
+     },
+     "counted": {
+      "title": "Counted",
+      "type": "boolean"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "entered_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entered By"
+     },
+     "extracted": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Extracted"
+     },
+     "fact": {
+      "title": "Fact",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "locator": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Locator"
+     },
+     "machine_checked": {
+      "title": "Machine Checked",
+      "type": "boolean"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "shown": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Shown"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "title": "BarrierValue",
     "type": "object"
    },
    "HTTPValidationError": {
@@ -91835,6 +92909,68 @@
     ]
    }
   },
+  "/api/argus/projects/{project_id}/calculations/{calculation_id}/formula-draft": {
+   "post": {
+    "description": "A way a model wrote for a sentence. Only a proposal: nothing is stored.",
+    "operationId": "formula_draft_api_argus_projects__project_id__calculations__calculation_id__formula_draft_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WayDraftRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WayDrafted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Formula Draft",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/projects/{project_id}/calculations/{calculation_id}/release": {
    "post": {
     "operationId": "release_calculation_api_argus_projects__project_id__calculations__calculation_id__release_post",
@@ -93425,6 +94561,59 @@
      }
     },
     "summary": "Compare Schema",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/schema/fields": {
+   "post": {
+    "description": "A field in the next released version of the project's own schema (or an add-on's).",
+    "operationId": "add_schema_field_api_argus_projects__project_id__schema_fields_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewSchemaField"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AddedSchemaField"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Schema Field",
     "tags": [
      "argus"
     ]
@@ -130366,6 +131555,75 @@
     ]
    }
   },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/ratings/{company_id}/reading": {
+   "get": {
+    "description": "What the run read in the company's report: share of revenue, risks, opportunities and how they are managed. Null without a reading.\nIt reads the run named in the rating, so a submitted list keeps its reading.",
+    "operationId": "company_reading_api_theme_builder_themes__taxonomy_id___version__ratings__company_id__reading_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/CompanyReading"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Company Reading Api Theme Builder Themes  Taxonomy Id   Version  Ratings  Company Id  Reading Get"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Company Reading",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
   "/api/theme-builder/themes/{taxonomy_id}/{version}/run": {
    "get": {
     "description": "The newest run of the version, company by company; null before the first one.",
@@ -131771,9 +133029,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
-         "title": "Response Get Cell Api Transition Barrier Cells  Code   Region  Get",
-         "type": "object"
+         "$ref": "#/components/schemas/BarrierCell"
         }
        }
       },
@@ -132112,9 +133368,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
-         "title": "Response Get Refresh Coverage Api Transition Barrier Refresh Coverage Get",
-         "type": "object"
+         "$ref": "#/components/schemas/BarrierRefreshCoverage"
         }
        }
       },

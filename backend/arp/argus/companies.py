@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from arp.argus.flows import ArgusFlow, safe_key
+from arp.config import KNOWN_FILING_REGISTERS
 from arp.db.companies import lookup, normalise_identifier, resolve, universe_id
 from arp.db.models import Company, CompanyIdentifier, IdScheme
 from arp.schemas.common import CompanyRef
@@ -185,11 +186,17 @@ def add_companies(flow: ArgusFlow, companies: list[CompanyRef]) -> None:
 
 
 def with_register_ids(session: Session, company: CompanyRef) -> CompanyRef:
-    """The company with the LEI and CIK the register holds for it filled in where the list gave none (discovery needs them)."""
+    """The company with the LEI, CIK, ISIN and ticker the register holds for it filled in where the list gave none (discovery
+    needs them). With several ISINs, one of a country whose filing register is known comes first, the latest entry first."""
     if not company.entity_id:
         return company
-    have = dict(session.execute(select(CompanyIdentifier.scheme, CompanyIdentifier.value).where(
+    rows = session.execute(select(CompanyIdentifier.scheme, CompanyIdentifier.value).where(
         CompanyIdentifier.company_id == company.entity_id, CompanyIdentifier.valid_to.is_(None),
-        CompanyIdentifier.scheme.in_((str(IdScheme.LEI), str(IdScheme.CIK)))).order_by(CompanyIdentifier.id.desc())).all())
+        CompanyIdentifier.scheme.in_((str(IdScheme.LEI), str(IdScheme.CIK), str(IdScheme.ISIN), str(IdScheme.TICKER)))
+    ).order_by(CompanyIdentifier.id.desc())).all()
+    have = dict(rows)
+    isins = [v for scheme, v in rows if scheme == str(IdScheme.ISIN)]
+    isin = next((i for i in isins if i[:2].lower() in KNOWN_FILING_REGISTERS), isins[0] if isins else None)
     return company.model_copy(update={"lei": company.lei or have.get(str(IdScheme.LEI)),
-                                      "cik": company.cik or have.get(str(IdScheme.CIK))})
+                                      "cik": company.cik or have.get(str(IdScheme.CIK)),
+                                      "isin": company.isin or isin, "ticker": company.ticker or have.get(str(IdScheme.TICKER))})

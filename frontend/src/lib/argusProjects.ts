@@ -159,7 +159,7 @@ export const themesQuery = (id: string) => queryOptions({ queryKey: projectKeys.
 export const projectHref = (id: string, tab = "") => `#/argus/projects/${id}${tab ? `/${tab}` : ""}`;
 
 /** The tabs of a project's head, in order. */
-export const PROJECT_TABS: [tab: string, label: string][] = [["", "Overview"], ["setup", "Setup"], ["workbench", "Workbench"], ["runs", "Runs"], ["review", "Review"], ["results", "Results"], ["calibration", "Calibration"]];
+export const PROJECT_TABS: [tab: string, label: string][] = [["", "Overview"], ["setup", "Setup"], ["workbench", "Workbench"], ["runs", "Runs"], ["review", "Review"], ["calculations", "Calculations"], ["results", "Results"], ["calibration", "Calibration"]];
 /** The tabs of a phone; the others need the width of a desk. */
 export const PHONE_TABS = ["", "runs", "review", "results"];
 

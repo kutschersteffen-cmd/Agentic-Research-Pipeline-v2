@@ -50,20 +50,20 @@ def add_addon(project_id: str, label: str, source_ref: SchemaRef, by: str, *, re
         if _next_number(stored) != number:
             raise Conflict("Another add-on was added at the same time. Try again.")
         for old in replaces:
-            stored = _replace(stored, old, removed=True)
+            stored = replace(stored, old, removed=True)
         return [*stored, entry]
 
     return store.update_project(project_id, by, addons=add, require=lambda current: _check_new(current, label, replaces))
 
 
-def _live(project: Project, addon_id: str) -> Addon:
+def live(project: Project, addon_id: str) -> Addon:
     addon = project.addon(addon_id)
     if addon is None:
         raise NotFound(f"Add-on {addon_id} not found.")
     return addon
 
 
-def _replace(stored: list[dict], addon_id: str, **changes) -> list[dict]:
+def replace(stored: list[dict], addon_id: str, **changes) -> list[dict]:
     return [{**a, **changes} if a["addon_id"] == addon_id and not a.get("removed") else a for a in stored]
 
 
@@ -71,23 +71,23 @@ def save_addon_rules(project_id: str, addon_id: str, by: str, body: rules.RulesB
     """The rules save for an add-on's schema: its next version, released, audits carried over. Nothing changed: the
     project is returned as it is."""
     project = store.get_project(project_id)
-    base = _live(project, addon_id).schema_ref
+    base = live(project, addon_id).schema_ref
     ref = rules.release_rules(base, body, by)
     if ref is None:
         return project
 
     def still_based_on_base(current: Project) -> None:
-        if _live(current, addon_id).schema_ref != base:
+        if live(current, addon_id).schema_ref != base:
             raise Conflict("The add-on's schema changed. Reload and save again.")
 
     return store.update_project(
-        project_id, by, addons=lambda stored: _replace(stored, addon_id, schema_ref=ref.model_dump(mode="json")),
+        project_id, by, addons=lambda stored: replace(stored, addon_id, schema_ref=ref.model_dump(mode="json")),
         require=still_based_on_base)
 
 
 def remove_addon(project_id: str, addon_id: str, by: str) -> Project:
     """Marks the entry removed. The registry keeps the schema and its runs."""
-    _live(store.get_project(project_id), addon_id)
+    live(store.get_project(project_id), addon_id)
     return store.update_project(
-        project_id, by, addons=lambda stored: _replace(stored, addon_id, removed=True),
-        require=lambda current: _live(current, addon_id))
+        project_id, by, addons=lambda stored: replace(stored, addon_id, removed=True),
+        require=lambda current: live(current, addon_id))
