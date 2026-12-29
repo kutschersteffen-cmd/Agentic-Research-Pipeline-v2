@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import copy
 
+import pytest
 from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_state_machine_as_test
@@ -129,3 +130,57 @@ class CaseStudyMachine(RuleBasedStateMachine):
 
 def test_case_study():
     run_state_machine_as_test(CaseStudyMachine, settings=settings.get_profile("state-models"))
+
+
+# The machine above finds these only by luck: a release is refused as soon as the releasing person wrote anything, and with
+# four people writing at random most sequences end that way. Each case below is one sequence the machine may never reach.
+FIGURE_OTHER = {**FIGURE, "basis": "Market-based"}
+WRITES = {  # part -> (what the first person writes, what a second person writes over it)
+    "reason": ({"reason": TEXTS["reason"][0]}, None, {"reason": TEXTS["reason"][1]}, None),
+    "figure": ({}, FIGURE, {}, FIGURE_OTHER),
+}
+
+
+def write(doc, user, texts, figure):
+    return document.edit(doc, user, version=doc["version"], texts=texts, figure=figure, figure_sent=figure is not None)
+
+
+def release_by(doc, user, anonymous=False):
+    inp = record(OUTCOMES[0])
+    version = build(inp, doc, anonymous)
+    sha = sha256_of(build(inp, document.new_doc(), anonymous).content)
+    return document.release(
+        doc, version, sha, anonymous=anonymous, sha256=version.sha256, user_id=user, role="approver" if user in APPROVERS else "analyst",
+        at="2026-12-22T10:00:00+00:00", identity_checked=True,
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize("part", sorted(WRITES))
+@pytest.mark.parametrize("second", [None, *ANALYSTS, *APPROVERS])
+@pytest.mark.parametrize("first", ANALYSTS + APPROVERS)
+def test_c2_only_a_person_who_wrote_nothing_releases(part, first, second):
+    """C2: an approver releases unless they wrote the text or the figure, or wrote over what someone else wrote."""
+    texts, figure, texts_over, figure_over = WRITES[part]
+    doc = write(document.new_doc(), first, texts, figure)
+    if second:
+        doc = write(doc, second, texts_over, figure_over)
+    for approver in APPROVERS:
+        try:
+            release_by(doc, approver)
+            released = True
+        except ApprovalRefused:
+            released = False
+        wrote = approver in {first, second}
+        assert released == (not wrote), f"C2: {approver} {'released' if released else 'was refused'} a {part} written by {first} and then {second}"
+
+
+def test_c1_a_withdrawal_leaves_the_other_version_as_it_was():
+    """C1: withdrawing the named version keeps the anonymous one and the other way round."""
+    doc = write(document.new_doc(), "a1", {"reason": TEXTS["reason"][0]}, None)
+    doc = release_by(release_by(doc, "p1", anonymous=False), "p2", anonymous=True)
+    named, anonymous = copy.deepcopy(doc["released"]["named"]), copy.deepcopy(doc["released"]["anonymous"])
+    assert named and anonymous, "C1: both versions are released"
+    only_anonymous = document.withdraw(doc, anonymous=False)
+    assert only_anonymous["released"] == {"named": None, "anonymous": anonymous}, f"C1: withdrawing the named version left {only_anonymous['released']}"
+    only_named = document.withdraw(doc, anonymous=True)
+    assert only_named["released"] == {"named": named, "anonymous": None}, f"C1: withdrawing the anonymous version left {only_named['released']}"

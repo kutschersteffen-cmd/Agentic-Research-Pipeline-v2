@@ -52,7 +52,7 @@ break: it is not a proof.
 The profile in `conftest.py` is fixed, so a run repeats the same sequences.
 `python scripts/state_model_mutants.py` plants one bug at a time in a copy of `backend/` and checks that the rules
 catch it: a rule that catches none is not testing anything. `--only B2` plants only that rule's bugs (what a builder
-runs after adding a rule); the full run is nightly in `mutation.yml`.
+runs after adding a rule); the full run is nightly in `mutation.yml`, in 4 parallel parts (`--part 2/4`).
 `--stale` names each model whose `COVERS` files changed since its `SYNC` commit: read the change, add a rule for
 any new transition, then set `SYNC` to that commit. The nightly run warns about stale models.
 
