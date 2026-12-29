@@ -541,6 +541,7 @@ One role, one component. The right column is what a review sends back.
 | Pick one of a list | `Select` | A new native `<select>` |
 | Pick by typing | `Combobox`; in the chat box `@` and a name | A list of hundreds to scroll |
 | Rows the filters leave out | `HiddenRows` under the list; above it where the list keeps its height | An empty or short list without a word |
+| Change a value in a row | `Select quiet`, with `Undo` in the short message | A form for one value |
 | Release; approve several at once in the Inbox | `HoldButton`, says "Hold to" | A click without a way back |
 | Compare with before | Old beside new, as in the Inbox | Two pages to compare by eye |
 | Content that loads | `RowsLoading`, after 0.15s, in about the height of the rows | "Loading" as text in place of a list |

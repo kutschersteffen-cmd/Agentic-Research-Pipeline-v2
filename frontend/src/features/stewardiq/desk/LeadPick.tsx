@@ -20,11 +20,12 @@ export function LeadPick({ row, leads, quiet, onChanged, onRefusedLater }: { row
   const pick = (to: string) => {
     if (!to || to === lead) return;
     setSent(to);
-    const send = () => actions.handOver(row.engagement_id, { lead: to, note: null }).catch((err: unknown) => {
+    // Told from here, not from the mutation: a row that leaves a filtered list with its new lead takes the mutation's callbacks with it.
+    const send = () => actions.handOver(row.engagement_id, { lead: to, note: null }).then((page) => { onChanged?.(lead, to); return page; }, (err: unknown) => {
       if (!shown.current) onRefusedLater?.(detailOf(err));
       throw err;
     });
-    save.mutate(send, { onSuccess: () => onChanged?.(lead, to), onSettled: () => setSent(null) });
+    save.mutate(send, { onSettled: () => setSent(null) });
   };
   const options = [...(lead ? [] : [{ value: NOBODY, label: "—", disabled: true }]), ...[...new Set([...leads, ...(lead ? [lead] : [])])].sort().map((name) => ({ value: name, label: name }))];
   return (
