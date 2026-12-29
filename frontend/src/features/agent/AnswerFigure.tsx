@@ -1,4 +1,6 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { Icon } from "../../components/Icon";
+import { useFlip } from "../../lib/useFlip";
 import { figureNumber, figureValue, hasChart, longDate, missingText, type Figure } from "./answer";
 
 export function FigureTable({ figure: f }: { figure: Figure }) {
@@ -27,13 +29,24 @@ export function CompaniesTable({ rows, notes = [] }: { rows: Record<string, unkn
   );
 }
 
+/** From this many rows on, a figure can be put in another order and rows can be left out. */
+const CHANGEABLE = 3;
+
 /** An answer's figure: bars by default, the same rows as a table one click away. Both have the same height, so switching moves nothing. */
 export function AnswerFigure({ figure: f, actions }: { figure: Figure; actions?: ReactNode }) {
   const chartable = hasChart(f);
   const [asTable, setAsTable] = useState(!chartable);
   const title = useId();
   const missing = missingText(f.missing, f.only);
-  const max = Math.max(...f.rows.map((r) => r.value));
+  const [order, setOrder] = useState<"given" | "down" | "up">("given");
+  const [out, setOut] = useState<string[]>([]);
+  const kept = f.rows.map((r, i) => ({ ...r, id: `${i} ${r.name}` })).filter((r) => !out.includes(r.id));
+  const rows = order === "given" ? kept : [...kept].sort((a, b) => (order === "down" ? b.value - a.value : a.value - b.value));
+  const max = Math.max(...rows.map((r) => r.value), 0);
+  const list = useRef<HTMLUListElement>(null);
+  useFlip(list, `${order} ${out.join()}`);
+  const changes = f.rows.length >= CHANGEABLE;
+  const orderButton = (to: "down" | "up", text: string) => <button type="button" className="ag-chip" aria-pressed={order === to} onClick={() => setOrder(order === to ? "given" : to)}>{text}</button>;
   return (
     <section className="ag-fig" aria-labelledby={title} style={{ "--ag-rows": Math.min(f.rows.length, 10) } as React.CSSProperties}>
       <div className="ag-fig-head">
@@ -48,19 +61,28 @@ export function AnswerFigure({ figure: f, actions }: { figure: Figure; actions?:
       </div>
       <div className="ag-fig-body" tabIndex={0} role="group" aria-labelledby={title}>
         {asTable ? (
-          <FigureTable figure={f} />
+          <FigureTable figure={{ ...f, rows }} />
         ) : (
-          <ul className="ag-bars">
-            {f.rows.map((r, i) => (
-              <li key={i}>
+          <ul className="ag-bars" ref={list}>
+            {rows.map((r) => (
+              <li key={r.id} data-flip={r.id}>
                 <span title={r.name}>{r.name}</span>
-                <i style={{ width: `${(r.value / max) * 100}%` }} aria-hidden="true" />
+                <i style={{ width: `${max ? (r.value / max) * 100 : 0}%` }} aria-hidden="true" />
                 <span className="ag-num">{figureValue(r.value, f.unit)}</span>
+                {changes && rows.length > 1 && <button type="button" className="ag-leave" aria-label={`Leave out ${r.name}`} title={`Leave out ${r.name}`} onClick={() => setOut([...out, r.id])}><Icon name="Reject" /></button>}
               </li>
             ))}
           </ul>
         )}
       </div>
+      {changes && (
+        <div className="ag-chips" role="group" aria-label="Change the figure">
+          {orderButton("down", "Largest first")}{orderButton("up", "Smallest first")}
+          {f.rows.map((r, i) => ({ name: r.name, id: `${i} ${r.name}` })).filter((r) => out.includes(r.id)).map((r) => (
+            <button key={r.id} type="button" className="ag-chip" data-out aria-label={`Take ${r.name} back in`} onClick={() => setOut(out.filter((id) => id !== r.id))}>{r.name}<Icon name="Undo" /></button>
+          ))}
+        </div>
+      )}
       {missing && <p className="ag-fig-note">{missing}</p>}
     </section>
   );

@@ -68,7 +68,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-fig-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .ag-fig-head h3 { flex: 1 1 200px; margin: 0; font-size: 15px; font-weight: 600; }
 .ag-fig-body { height: calc(var(--ag-rows) * 30px + 41px); overflow-y: auto; }
-.ag-bars { display: grid; grid-template-columns: fit-content(200px) minmax(0, 1fr) auto; gap: 0 12px; margin: 0; padding: 20px 8px 21px 0; font-size: 14px; list-style: none; }
+.ag-bars { display: grid; grid-template-columns: fit-content(200px) minmax(0, 1fr) auto auto; gap: 0 12px; margin: 0; padding: 20px 8px 21px 0; font-size: 14px; list-style: none; }
 .ag-turn .ag-bars li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; max-width: none; height: 30px; }
 .ag-bars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ag-bars i { display: block; min-width: 2px; height: 16px; background: var(--ag-bar); }
@@ -272,7 +272,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
   .ag-drop input:not([type="file"]) { width: 100%; }
   .ag-drop .secondary.ag-btn, .ag-drop .secondary.ag-btn + .ag-btn { flex: 1 1 0; }
   .ag-fig-head h3 { flex-basis: 100%; }
-  .ag-bars { grid-template-columns: fit-content(120px) minmax(0, 1fr) auto; gap: 0 8px; font-size: 13px; }
+  .ag-bars { grid-template-columns: fit-content(120px) minmax(0, 1fr) auto auto; gap: 0 8px; font-size: 13px; }
   .ag-dec > p { flex-basis: 100%; }
   .ag-dec > .ag-btn { flex: 1 1 0; }
   .rfp-decision > p { flex-basis: 100%; }
@@ -381,3 +381,33 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .plan-by-hand[data-empty]:not([open]) > summary { display: none; } /* the empty page has its own button that opens it */
 .ba-card .run-progress { min-width: 0; font-size: 14px; }
 .ba-card .run-progress-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; font-size: 13px; }
+
+/* Changing a figure: a row left out, another order */
+:root:root:root .ag-leave { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--arp-ink3); }
+:root:root:root .ag-leave:hover { background: var(--arp-hover); color: var(--arp-ink); }
+.ag-leave .icon { margin: 0; }
+@media (hover: hover) { .ag-bars li:not(:hover, :focus-within) .ag-leave { opacity: 0; } }
+.ag-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+:root:root:root .ag-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-pill); background: none; color: var(--arp-ink2); font: 400 13px/18px var(--font-sans); }
+:root:root:root .ag-chip:hover { background: var(--arp-hover); color: var(--arp-ink); }
+:root:root:root .ag-chip[aria-pressed="true"] { border-color: var(--arp-btn); background: var(--arp-sel); color: var(--arp-ink); }
+.ag-chip[data-out] { color: var(--arp-ink3); }
+.ag-chip .icon { margin: 0; }
+@media (pointer: coarse) { :root:root:root .ag-chip { height: 44px; } :root:root:root .ag-leave { width: 44px; } }
+
+/* What ARP did, in one line above the answer */
+.ag-stepline { margin: 0 0 8px; }
+.ag-stepline > button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; color: var(--arp-ink2); font-size: 14px; text-decoration: none; font-variant-numeric: tabular-nums; }
+.ag-stepline > button .icon { margin: 0; transition: rotate var(--dur) var(--ease); }
+.ag-stepline > button[aria-expanded="true"] .icon { rotate: 90deg; }
+.ag-stepline .ag-steps { margin: 4px 0 8px 7px; padding-left: 14px; border-left: 1px solid var(--arp-line); }
+@media (max-width: 759px) { .ag-stepline > button { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .ag-stepline > button .icon { transition: none; } }
+/* A change that nobody approved yet is there, but pale */
+.ag-change-table[data-pending] td:last-child { color: var(--arp-ink3); }
+.ag-change-table td:last-child { transition: color var(--dur-slow) var(--ease-out); }
+/* The companies behind an @ */
+.ag-mention { position: absolute; right: 0; bottom: calc(100% + 6px); left: 0; z-index: 5; max-width: 360px; margin: 0; padding: 4px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-menu); background: var(--arp-rail); box-shadow: var(--shadow-md); list-style: none; }
+.ag-mention > li { box-sizing: border-box; min-height: 34px; padding: 6px 8px; border-radius: 6px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-mention > li[aria-selected="true"] { background: var(--arp-hover); }
+@media (max-width: 759px) { .ag-mention > li { min-height: 44px; padding-top: 11px; } }

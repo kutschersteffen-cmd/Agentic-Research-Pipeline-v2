@@ -539,7 +539,7 @@ One role, one component. The right column is what a review sends back.
 | --- | --- | --- |
 | Switch a view or one of a few values | `Switch`, `.seg`, `StepTabs` | Buttons that look like tabs |
 | Pick one of a list | `Select` | A new native `<select>` |
-| Pick by typing | `Combobox` | A list of hundreds to scroll |
+| Pick by typing | `Combobox`; in the chat box `@` and a name | A list of hundreds to scroll |
 | Rows the filters leave out | `HiddenRows` under the list; above it where the list keeps its height | An empty or short list without a word |
 | Release; approve several at once in the Inbox | `HoldButton`, says "Hold to" | A click without a way back |
 | Compare with before | Old beside new, as in the Inbox | Two pages to compare by eye |
@@ -548,6 +548,8 @@ One role, one component. The right column is what a review sends back.
 | Work in the background | `RunIsland`; in a list `Ring` with its count | A message for every step |
 | Copy | `CopyButton`: the icon turns into a tick | A short message |
 | Say that it worked | `Toast`, only where the page does not show it, or with `Undo` | A message for every press |
+| What an agent did | One line above the answer ("3 steps, 12 s") that opens | All steps in the text |
+| A change nobody approved | The new value, pale, until it is approved | The same look as a value in force |
 
 ## Do's and Don'ts
 

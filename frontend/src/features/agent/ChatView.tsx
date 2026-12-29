@@ -1,4 +1,4 @@
-import { Fragment, Suspense, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useCallback, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
@@ -12,10 +12,12 @@ import { useFocusAfter } from "../../lib/useFocusAfter";
 import type { AskChatState } from "../../lib/useAskChat";
 import type { AgentTurn, Exploration } from "../../types";
 import { AnswerFigure, CompaniesTable } from "./AnswerFigure";
-import { cleanQuestion, dataRows, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, leftOut, longDate, readsOf, singleValue, sourcesOf, states, unsaidFormulas, withName } from "./answer";
+import { cleanQuestion, dataRows, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, leftOut, longDate, readsOf, singleValue, sourcesOf, states, stepsOf, unsaidFormulas, withName } from "./answer";
 import { DisclosureNote, ExportMenu } from "./ExportMenu";
 import { Icon } from "../../components/Icon";
-import { AnswerVotes } from "../stewardiq";
+import { AnswerVotes, LiveCompanies } from "../stewardiq";
+import { StepsLine } from "./StepsLine";
+import { LiveNames, type ShowNames } from "../../lib/liveNames";
 
 /** Where an answer can go next: a presentation or a research plan about the same question. */
 export type NextStep = { mode: "Present" | "Plan"; question: string; explorationId?: string };
@@ -251,7 +253,7 @@ function ProposedChange({ turn, canAsk, onTurn }: { turn: AgentTurn } & TurnActi
   return (
     <>
       <p><b>{p.title}</b><br />{p.subject}</p>
-      <table className="ag-table ag-change-table">
+      <table className="ag-table ag-change-table" data-pending={p.state === null || p.state === "PENDING_APPROVAL" || undefined}>
         <thead><tr><th scope="col">Field</th>{replaces && <th scope="col">Now</th>}<th scope="col">New</th></tr></thead>
         <tbody>{p.changes.map((c) => <tr key={c.label}><td>{c.label}</td>{replaces && <td className="ag-change-text">{c.before ? longDate(c.before) : "None"}</td>}<td className="ag-change-text">{longDate(c.after)}</td></tr>)}</tbody>
       </table>
@@ -323,11 +325,15 @@ function Answer({ turn: t, ...actions }: { turn: AgentTurn } & TurnActions) {
  * and the answer grows below it. */
 export function ChatView({ chat, onAudit, ...actions }: { chat: AskChatState; /** Opens what ARP did for an answer, step by step. */ onAudit?: (turn: string) => void } & Actions) {
   const { turns, asking, error, streamStatus, streamReads, streamText } = chat;
+  const [names, setNames] = useState<ShowNames | null>(null); // until the engagements are there, an answer stands as it was written
+  const onNames = useCallback((show: ShowNames | null) => setNames(() => show), []);
   return (
-    <>
+    <LiveNames value={names}>
+      {turns.length > 0 && <Suspense fallback={null}><LiveCompanies onShow={onNames} /></Suspense>}
       {turns.map((t) => (
         <article key={t.turn_id} className="ag-turn">
           <Question text={t.question} />
+          {t.status === "done" && t.route === "read" && <StepsLine steps={stepsOf(t)} />}
           <Answer turn={t} {...actions} onTurn={chat.putTurn} />
           {onAudit && t.status !== "running" && <p className="ag-audit-open"><button type="button" id={`audit-${t.turn_id}`} className="link-button" onClick={() => onAudit(t.turn_id)}>Audit trail</button></p>}
         </article>
@@ -349,7 +355,7 @@ export function ChatView({ chat, onAudit, ...actions }: { chat: AskChatState; /*
           )}
         </article>
       )}
-    </>
+    </LiveNames>
   );
 }
 
