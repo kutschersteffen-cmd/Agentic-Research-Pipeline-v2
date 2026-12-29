@@ -11,7 +11,7 @@ from arp.argus.flows import FlowStore
 from arp.config import Settings, get_settings
 from arp.core.rule_formula import FormulaError, Tree
 from arp.db.runs import RunStore
-from arp.domains.argus.calculations import compute, overlay, step, store
+from arp.domains.argus.calculations import compute, draft, overlay, step, store
 from arp.domains.argus.calculations.fields import ProjectSchemas, can_be_calculated, project_schemas
 from arp.domains.argus.calculations.model import Calculation, Cell, Result
 from arp.domains.argus.calculations.solve import solve
@@ -32,12 +32,14 @@ from arp.domains.argus.calculations.views import (
     TryRequest,
     TryResult,
     Version,
+    WayDrafted,
     WayError,
 )
 from arp.domains.argus.projects import results as project_results
 from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.store import Invalid
 from arp.job_runtime.jobs import has_active_job
+from arp.platform.llm.base import LLMClient
 from arp.schemas.datapoints import FieldDefinition
 
 logger = logging.getLogger(__name__)
@@ -148,6 +150,16 @@ def release(project: Project, calculation_id: str, req: Release, by: str, settin
     row = store.release(project.project_id, calculation_id, req.rev, by, check)
     _requeue(project.project_id, settings)
     return _calculation_view(project, row, schemas, None, None)
+
+
+async def formula_draft(project: Project, calculation_id: str, text: str, llm: LLMClient) -> WayDrafted:
+    """A way a model wrote for a sentence; the person sees it before it joins the draft."""
+    row = store.get_row(project.project_id, calculation_id)
+    schemas = project_schemas(project)
+    result = compute.result_field(schemas, row.field_id)
+    if result is None:
+        raise Invalid(f"{row.name} is no longer in the schema.")
+    return WayDrafted(ways=[await draft.draft_way(text, result[0], schemas.for_parsing(row.addon_id), llm)])
 
 
 def remove(project: Project, calculation_id: str, settings: Settings) -> None:

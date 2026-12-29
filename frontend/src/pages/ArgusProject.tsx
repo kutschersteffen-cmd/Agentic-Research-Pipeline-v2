@@ -10,6 +10,7 @@ import { ProjectOverview } from "../features/argus/projects/ProjectOverview";
 import { partsOf } from "../features/argus/projects/projectParts";
 import { ProjectRuns } from "../features/argus/projects/ProjectRuns";
 import { ProjectSetup } from "../features/argus/projects/ProjectSetup";
+import { Calculations } from "../features/argus/calculations/Calculations";
 import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { errorDetail } from "../lib/barrier";
 import { PHONE_TABS, PROJECT_IDS, PROJECT_TABS, projectApi, projectHref, projectKeys, projectQuery, projectsQuery } from "../lib/argusProjects";
@@ -42,7 +43,7 @@ function ProjectHead({ project, tab, open, phone, started }: { project: Project;
   );
 }
 
-function ProjectPage({ project, tab, page, search }: { project: Project; tab: string; page: string | undefined; search: string }) {
+function ProjectPage({ project, tab, page, company, search }: { project: Project; tab: string; page: string | undefined; company: string | undefined; search: string }) {
   const summary = useQuery(projectsQuery).data?.find((p) => p.project_id === project.project_id);
   const parts = partsOf(project.project_id);
   const { Results, Review, Calibration } = parts;
@@ -52,6 +53,7 @@ function ProjectPage({ project, tab, page, search }: { project: Project; tab: st
     case "workbench": return <ArgusProjectWorkbench project={project} search={search} />;
     case "runs": return <ProjectRuns project={project} search={search} />;
     case "review": return Review ? <Review project={project} page={page} search={search} /> : <ArgusReview runId={null} itemKey={null} project={project} />;
+    case "calculations": return <Calculations project={project} calculationId={page} companyId={company} search={search} />;
     case "results":
       if (page === "handover") return <Handover project={project} />;
       return Results ? <Results project={project} page={page} search={search} /> : <ArgusProjectResults project={project} search={search} />;
@@ -88,9 +90,9 @@ function NewProject() {
   );
 }
 
-/** `#/argus/projects[/<id>[/setup|workbench|runs|review|results|calibration]]`: all projects, or one of them. */
+/** `#/argus/projects[/<id>[/setup|workbench|runs|review|calculations|results|calibration]]`: all projects, or one of them. */
 export function ArgusProject({ params, search }: { params: string[]; search: string }) {
-  const [id, tab = "", page] = params;
+  const [id, tab = "", page, company] = params;
   const isNew = id === "new";
   const moved = MOVED[tab];
   useEffect(() => {
@@ -120,7 +122,7 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
       {signedIn && !canEdit && <p className="muted aprj-viewer">You can view this project.</p>}
       {phone && !PHONE_TABS.includes(tab)
         ? <p className="scr-empty">{PROJECT_TABS.find(([t]) => t === tab)?.[1] ?? "This page"} needs a computer screen. <a href={projectHref(p.project_id)}>Back to the overview</a></p>
-        : <ProjectPage key={p.project_id} project={p} tab={tab} page={page} search={search} />}
+        : <ProjectPage key={p.project_id} project={p} tab={tab} page={page} company={company} search={search} />}
     </section>
   );
 }

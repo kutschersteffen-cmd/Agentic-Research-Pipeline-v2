@@ -167,6 +167,16 @@ class TryRequest(BaseModel):
     case: None = Field(default=None, description="A case for one company comes with slice 4.")
 
 
+class WayDraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(description="What to calculate, in plain words; at most 1,000 characters.")
+
+
+class WayDrafted(BaseModel):
+    ways: list[str] = Field(description="One proposed way. It is only a proposal: nothing is stored.")
+
+
 class WayError(BaseModel):
     message: str
     start: int

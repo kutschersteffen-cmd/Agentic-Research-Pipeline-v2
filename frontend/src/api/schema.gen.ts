@@ -1882,6 +1882,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/calculations/{calculation_id}/formula-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Formula Draft
+         * @description A way a model wrote for a sentence. Only a proposal: nothing is stored.
+         */
+        post: operations["formula_draft_api_argus_projects__project_id__calculations__calculation_id__formula_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/calculations/{calculation_id}/release": {
         parameters: {
             query?: never;
@@ -2398,6 +2418,26 @@ export interface paths {
         get: operations["compare_schema_api_argus_projects__project_id__schema_compare_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/schema/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Schema Field
+         * @description A field in the next released version of the project's own schema (or an add-on's).
+         */
+        post: operations["add_schema_field_api_argus_projects__project_id__schema_fields_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -26562,6 +26602,22 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** WayDraftRequest */
+        WayDraftRequest: {
+            /**
+             * Text
+             * @description What to calculate, in plain words; at most 1,000 characters.
+             */
+            text: string;
+        };
+        /** WayDrafted */
+        WayDrafted: {
+            /**
+             * Ways
+             * @description One proposed way. It is only a proposal: nothing is stored.
+             */
+            ways: string[];
+        };
         /** WayError */
         WayError: {
             /** End */
@@ -29121,6 +29177,34 @@ export interface components {
              * @description `theme` only: when Theme Lab sent it.
              */
             sent_at?: string | null;
+        };
+        /** AddedSchemaField */
+        AddedSchemaField: {
+            /** Field Id */
+            field_id: string;
+            schema_ref: components["schemas"]["SchemaRef"];
+        };
+        /** NewSchemaField */
+        NewSchemaField: {
+            /**
+             * Addon Id
+             * @description None: the project's main schema.
+             */
+            addon_id?: string | null;
+            /**
+             * Data Type
+             * @enum {string}
+             */
+            data_type: "number" | "amount" | "percentage" | "text";
+            /**
+             * Description
+             * @description What the field means, for the model that reads the reports.
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit?: string | null;
         };
         /** ProjectFieldReadiness */
         ProjectFieldReadiness: {
@@ -49535,6 +49619,42 @@ export interface operations {
             };
         };
     };
+    formula_draft_api_argus_projects__project_id__calculations__calculation_id__formula_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WayDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WayDrafted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     release_calculation_api_argus_projects__project_id__calculations__calculation_id__release_post: {
         parameters: {
             query?: never;
@@ -50515,6 +50635,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchemaComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_schema_field_api_argus_projects__project_id__schema_fields_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSchemaField"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddedSchemaField"];
                 };
             };
             /** @description Validation Error */

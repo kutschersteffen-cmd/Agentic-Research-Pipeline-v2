@@ -1,0 +1,97 @@
+import { queryOptions } from "@tanstack/react-query";
+import { typedApi, unwrap } from "../api/typedClient";
+import type { S } from "../types";
+
+// The calculations of an Argus project (spec calculation-workbench, slice 3): formulas that fill a field from the values the extraction read.
+
+export type CalculationLine = S["CalculationLine"];
+export type CalculationBody = S["Body"];
+export type CalcResult = S["ResultView"];
+export type CalcInput = S["InputView"];
+export type NewSchemaField = S["NewSchemaField"];
+
+const at = (id: string) => ({ project_id: id });
+const one = (id: string, calculationId: string) => ({ project_id: id, calculation_id: calculationId });
+
+export const calcApi = {
+  list: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/calculations", { params: { path: at(id) } }).then(unwrap),
+  get: (id: string, calculationId: string) =>
+    typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}", { params: { path: one(id, calculationId) } }).then(unwrap),
+  create: (id: string, fieldId: string, addonId: string | null) =>
+    typedApi.POST("/api/argus/projects/{project_id}/calculations", { params: { path: at(id) }, body: { field_id: fieldId, addon_id: addonId } }).then(unwrap),
+  run: (id: string) => typedApi.POST("/api/argus/projects/{project_id}/calculations/run", { params: { path: at(id) } }).then(unwrap),
+  saveDraft: (id: string, calculationId: string, rev: number, body: CalculationBody | null) =>
+    typedApi.PUT("/api/argus/projects/{project_id}/calculations/{calculation_id}/draft", { params: { path: one(id, calculationId) }, body: { rev, body } }).then(unwrap),
+  release: (id: string, calculationId: string, rev: number) =>
+    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/release", { params: { path: one(id, calculationId) }, body: { rev } }).then(unwrap),
+  tryOut: (id: string, calculationId: string, body: CalculationBody, year: number) =>
+    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/try", { params: { path: one(id, calculationId) }, body: { body, year } }).then(unwrap),
+  draftFormula: (id: string, calculationId: string, text: string) =>
+    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/formula-draft", { params: { path: one(id, calculationId) }, body: { text } }).then(unwrap),
+  results: (id: string, calculationId: string, year: number | null) =>
+    typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/results", { params: { path: one(id, calculationId), query: year ? { year } : {} } }).then(unwrap),
+  addField: (id: string, body: NewSchemaField) => typedApi.POST("/api/argus/projects/{project_id}/schema/fields", { params: { path: at(id) }, body }).then(unwrap),
+};
+
+export const calcKeys = {
+  all: (id: string) => ["argus", "projects", id, "calculations"] as const,
+  one: (id: string, calculationId: string) => ["argus", "projects", id, "calculations", calculationId] as const,
+  tries: (id: string, calculationId: string) => ["argus", "projects", id, "calculations", calculationId, "try"] as const,
+};
+
+export const calcListQuery = (id: string, running = false) =>
+  queryOptions({ queryKey: [...calcKeys.all(id), "list"], queryFn: () => calcApi.list(id), staleTime: 0, refetchInterval: running ? 2000 : false });
+export const calcQuery = (id: string, calculationId: string) => queryOptions({ queryKey: calcKeys.one(id, calculationId), queryFn: () => calcApi.get(id, calculationId), staleTime: 0 });
+
+/** `#/argus/projects/<id>/calculations[/<calculation id>[/<company id>]][?year=<y>]` */
+export const calcHref = (projectId: string, calculationId?: string, companyId?: string, year?: number | null) =>
+  `#/argus/projects/${projectId}/calculations${calculationId ? `/${encodeURIComponent(calculationId)}` : ""}${calculationId && companyId ? `/${encodeURIComponent(companyId)}` : ""}${year ? `?year=${year}` : ""}`;
+
+/** The year in the address, if there is one. */
+export const yearOf = (search: string): number | null => {
+  const y = Number(new URLSearchParams(search).get("year"));
+  return Number.isInteger(y) && y > 0 ? y : null;
+};
+
+// --- what a person reads --------------------------------------------------------------------------------------------
+
+const grouped = (v: number, digits: number) => v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+/** One decimal; an amount of 1,000 or more none. `%` stands after a space like any unit. */
+export function numberText(v: number, unit?: string | null): string {
+  return `${grouped(v, Math.abs(v) >= 1000 ? 0 : 1)}${unit ? ` ${unit}` : ""}`;
+}
+
+/** The calculated value of a row: a number with its unit, a text, or the first shares of a list. */
+export function valueText(r: Pick<CalcResult, "value" | "unit" | "parts">): string {
+  if (r.parts?.length) return r.parts.slice(0, 2).map((p) => `${p.name} ${numberText(p.share, "%")}`).join(", ") + (r.parts.length > 2 ? ` +${r.parts.length - 2}` : "");
+  if (typeof r.value === "number") return numberText(r.value, r.unit);
+  return r.value ?? "";
+}
+
+/** The printed value with its own unit where it could not be converted to the field's unit. */
+export function printedText(r: Pick<CalcResult, "printed" | "printed_unit" | "unit">): string {
+  const p = r.printed;
+  if (p === null || p === undefined) return "";
+  if (typeof p === "number") return numberText(p, r.printed_unit ?? r.unit);
+  return typeof p === "boolean" ? (p ? "yes" : "no") : p;
+}
+
+/** Calculated minus printed, two decimals. */
+export const gapText = (gap: number | null | undefined): string => (typeof gap === "number" ? grouped(gap, 2) : "");
+
+type Marker = "calculated" | "waiting" | "none" | "refused";
+export const MARKER: Record<CalcResult["state"], Marker> = { calculated: "calculated", check: "waiting", waiting: "waiting", missing: "none", refused: "refused" };
+
+/** The words of a row's state: what the server says, and for a value the way that gave it when there are several. */
+export function stateText(r: Pick<CalcResult, "state" | "reason" | "way">, ways: number): string {
+  if (r.state === "calculated") return ways > 1 && r.way ? `Calculated, way ${r.way}` : "Calculated";
+  return r.reason ?? r.state;
+}
+
+/** A way's text for a name the formulas do not know: `No field “Hydro power” in this schema.` */
+export const unknownName = (message: string): string | null => /^No field “(.+)” in this schema\.$/.exec(message)?.[1] ?? null;
+
+export const MAX_WAYS = 5;
+export const sameBody = (a: CalculationBody | null | undefined, b: CalculationBody | null | undefined) =>
+  JSON.stringify([a?.ways ?? [], a?.scope ?? null, a?.group ?? null]) === JSON.stringify([b?.ways ?? [], b?.scope ?? null, b?.group ?? null]);
