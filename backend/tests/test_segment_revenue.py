@@ -132,6 +132,27 @@ async def test_ac48_a_group_figure_that_does_not_add_up_fails_the_sum_on_every_r
     assert all([c.outcome for c in r.checks if c.check_id == "segments.sum"] == ["fail"] for r in four)
 
 
+@pytest.mark.parametrize(("group", "quote", "other"), [
+    (110, "Group revenue was EUR 110 million", []),  # 60 + 50: the -10 only removes sales between the segments
+    (109.95, "Group revenue was EUR 109.95 million", []),  # rounded figures
+    (100, "Group revenue was EUR 100 million", [-10]),
+])
+async def test_an_elimination_is_left_out_when_the_external_revenues_are_the_group_revenue(tmp_path, fake_llm, monkeypatch, group, quote, other):
+    monkeypatch.setattr(DOC, "full_text", TEXT + f"{quote}.\n")
+    rows, _ = await _rows(tmp_path, fake_llm, {"AmountsDraft": [amounts(group, quote)], "ClassifyDraft": [GRID_ONLY]})
+    assert [r.value for r in of(rows, "seg_revenue_other")] == other
+    assert [c.outcome for r in of(rows, "seg_revenue_group") for c in r.checks if c.check_id == "segments.sum"] == ["pass"]
+
+
+async def test_a_control_character_in_a_name_does_not_part_a_segment_from_its_classes(tmp_path, fake_llm):
+    draft = amounts()
+    draft.segments[0].name.value = "Grid- \x07North"
+    share = classes(ShareDraft(segment="Grid- North", nace="35.13", share_pct=100, estimated=True))
+    rows, _ = await _rows(tmp_path, fake_llm, {"AmountsDraft": [draft], "ClassifyDraft": [share]})
+    assert [r.basis for r in of(rows, "seg_revenue_external")][0] == "segment:Grid- North"
+    assert [r.basis for r in of(rows, "seg_nace_share_pct")] == ["segment:Grid- North nace:35.13"]
+
+
 async def test_ac49_nace_shares_must_add_up_per_segment(tmp_path, fake_llm):  # AC-49
     shares = classes(ShareDraft(segment="Grid", nace="35.13", share_pct=100), ShareDraft(segment="Generation", nace="35.11", share_pct=70),
                      ShareDraft(segment="Generation", nace="35.21", share_pct=20))
