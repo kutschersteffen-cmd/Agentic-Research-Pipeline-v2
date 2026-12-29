@@ -1,6 +1,6 @@
 # Theme Lab: how a company is linked to the theme, and which links count
 
-Status: Draft 2026-12-29
+Status: Approved 2026-12-29 (by the coordinator of the project under the owner's delegation "entscheidungskarten darfst du für mich beantworten", not by a tap; PR 1347 at f9c50af, findings of the third critique worked in after that)
 Slug: `theme-lab-link-types`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency. One more model call per company that is read.
 Size: `M`, two slices, one PR each: 1 backend, 2 screens. Each PR says `Spec: theme-lab-link-types`; the slice 1 PR adds a line `Rows:`
@@ -110,7 +110,8 @@ The number of model calls gets companies to read × 1 with `link_types` on. With
 
 **Results.** The table gets the column Link after Verdict: the names, or "–". It is there if one company of the list has `links` other than null. 
 
-*Room.* From 861 px on, the columns Company, Verdict, Exposure and Review and the buttons of a row are always in view without scrolling sideways, with the panel open or closed. If there is too little room, the other columns go in this order: Link, Risks / Opp., Share of revenue, Confidence. The panel shows what they hold. This also solves
+*Room.* From 1024 px on, with the panel closed or open at its default width, the columns Company, Verdict, Exposure and Review and the buttons of a row are in view without scrolling the list sideways. From 861 to 1023 px that holds with the panel closed. With a wider panel the list may scroll sideways, and the buttons stay in view as today.
+If there is too little room, the other columns go in this order: Link, Risks / Opp., Share of revenue, Confidence. The panel shows what they hold. If that is not enough, "Correct" and "Source" show only their icons, with their names for screen readers and as a tooltip. This also solves
 what the review of slice 2 of `theme-company-reading` found: at 1024 px, and at 1280 and 1366 px beside the panel, Review could only be reached by scrolling.
 
  The panel of a company gets the section "How it is linked" after "Why ARP rated it so": per link its name, the quote and the file with its page, as the source is shown today. "Read, but no
@@ -125,7 +126,7 @@ The slice updates `.claude/skills/verify/features/README.md`.
 ## Slices
 
 - Slice 1: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-18, AC-19, AC-20, AC-21, AC-22, AC-23, AC-24, AC-25, AC-26, AC-27, AC-28, AC-29, AC-30, AC-31, AC-32, AC-33, AC-34, AC-35, AC-36
-- Slice 2: AC-37, AC-38, AC-39, AC-40, AC-41, AC-42, AC-43, AC-44, AC-45, AC-46, AC-47, AC-48, AC-49, AC-50, AC-51, AC-52
+- Slice 2: AC-37, AC-38, AC-39, AC-40, AC-41, AC-42, AC-43, AC-44, AC-45, AC-46, AC-47, AC-48, AC-49, AC-50, AC-51, AC-52, AC-53, AC-54
 
 ## Acceptance
 
@@ -185,7 +186,9 @@ empty list). All quotes are found and all matches have the `evidence_status` `se
 | AC-48 | The four | the panel of D is opened | "Read, but no link to the theme was proven." | holdout |
 | AC-49 | Journey: the four; Companies was opened from Themes & Radar | "Makes it" and "Supplies parts" are clicked, "Apply filters" clicked, Results opened, B rated "Minor" with "Choose" and a reason, the page reloaded | B stands on "Minor" with "Supplies parts", and the stage Theme check names "Linked in a way you did not choose: 1" | holdout |
 | AC-50 | Journey: stand-ins; an approved theme whose companies have no rating; `CompanyLinksDraft.json` names `makes` with a quote from the report | "Start run" is clicked on Companies, the run finishes, Results is opened and reloaded | the column Link reads "Makes it" | holdout |
-| AC-51 | The four | Results is open at 390 px, and at 1024, 1280, 1366 and 1440 px with the panel open and closed | at 390 px the link stands in the company's block; at the others Review and "Correct" are in view and neither list nor page scrolls sideways | evaluator |
+| AC-51 | The four; A also has a company reading with the shares 52.7 to 79.3, C is corrected, a fifth company is flagged and undecided | Results is open at 1024, 1280, 1366 and 1440 px, each with the panel closed and open at its default width | Review and the button to correct are in view in every row; neither list nor page scrolls sideways | evaluator |
+| AC-53 | As AC-51 | the window is narrowed from 1440 to 1024 px with the panel open | the columns that go are taken in the order Link, Risks / Opp., Share of revenue, Confidence | evaluator |
+| AC-54 | As AC-51 | Results is open at 390 px | the link stands in the company's block; the page does not scroll sideways | evaluator |
 
 Must not change: the ratings with the default (AC-1), runs from before (AC-16), what a person decided (AC-8, AC-12), a submitted list (AC-18, AC-33), and the three matching calls (AC-23).
 
