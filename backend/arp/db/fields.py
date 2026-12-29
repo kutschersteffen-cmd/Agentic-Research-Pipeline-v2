@@ -80,19 +80,6 @@ def register_provider_field(
     return field_id
 
 
-def alias_provider_code(session: Session, source_id: int, new_code: str, field_id: str) -> None:
-    have = session.scalar(
-        select(m.ProviderMetricCode).where(
-            m.ProviderMetricCode.source_id == source_id, m.ProviderMetricCode.provider_code == new_code
-        )
-    )
-    if have and have.field_id != field_id:
-        raise ValueError(f"{new_code!r} already maps to {have.field_id!r}")
-    if not have:
-        session.add(m.ProviderMetricCode(source_id=source_id, provider_code=new_code, field_id=field_id))
-        session.flush()
-
-
 def retire_field(session: Session, field_id: str) -> None:
     field = session.get(m.Field, field_id)
     if field is None:
@@ -436,19 +423,3 @@ class SchemaRegistry:
             )
             row.quality = q.model_dump(mode="json")
             return q
-
-
-def released_fields(dsn: str | None = None) -> dict[str, dict]:
-    """field_id -> its newest released definition (name, description, data type, unit, allowed values), retired
-    fields left out."""
-    with transaction(dsn) as s:
-        rows = s.scalars(
-            select(m.FieldDefinition).join(m.Field, m.Field.field_id == m.FieldDefinition.field_id)
-            .where(m.FieldDefinition.released_at.is_not(None), m.Field.retired_at.is_(None))
-            .order_by(m.FieldDefinition.version)
-        ).all()
-        return {
-            r.field_id: {"field_id": r.field_id, "name": r.name, "description": (r.definition or {}).get("description", ""),
-                         "data_type": r.data_type, "unit": r.unit, "allowed_values": (r.definition or {}).get("allowed_values")}
-            for r in rows
-        }

@@ -3,12 +3,4 @@
 
 /* The decision panel: one review item decided in place. */
 .decision { display: grid; gap: 10px; padding: 18px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-card); color: var(--arp-ink); }
-.decision-title { margin: 0; font-weight: 500; }
-.decision-value { margin: 0; font: 24px var(--font-mono); }
-.decision-reason { margin: 0; color: var(--arp-ink2); }
-.decision-quote { margin: 0; color: var(--arp-ink2); font-style: italic; }
-.decision-quote cite { display: block; margin-top: 4px; color: var(--arp-ink3); font: 12px var(--font-mono); font-style: normal; }
-.decision-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.decision-actions a { margin-left: auto; color: var(--arp-ink2); }
 .decision-error { margin: 0; color: var(--arp-red); }
-.decision-note { min-height: 1em; margin: 0; color: var(--arp-ink2); font-size: 13px; }

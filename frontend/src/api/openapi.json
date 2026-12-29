@@ -11531,6 +11531,657 @@
     "title": "RefineTurnStarted",
     "type": "object"
    },
+   "CheckBrief": {
+    "description": "What the second reader gets: everything the calculation rests on, and nothing it says.",
+    "properties": {
+     "assumptions": {
+      "additionalProperties": true,
+      "title": "Assumptions",
+      "type": "object"
+     },
+     "findings": {
+      "additionalProperties": true,
+      "title": "Findings",
+      "type": "object"
+     },
+     "question": {
+      "additionalProperties": true,
+      "title": "Question",
+      "type": "object"
+     },
+     "sources": {
+      "additionalProperties": true,
+      "title": "Sources",
+      "type": "object"
+     }
+    },
+    "required": [
+     "question",
+     "sources",
+     "findings",
+     "assumptions"
+    ],
+    "title": "CheckBrief",
+    "type": "object"
+   },
+   "FilingYear": {
+    "description": "The 10-K the agent would take a company's figures from.",
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "missing": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     }
+    },
+    "required": [
+     "company",
+     "period_end",
+     "missing"
+    ],
+    "title": "FilingYear",
+    "type": "object"
+   },
+   "FolderIn": {
+    "additionalProperties": false,
+    "properties": {
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "title": "FolderIn",
+    "type": "object"
+   },
+   "FolderLine": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "folder_id": {
+      "title": "Folder Id",
+      "type": "string"
+     },
+     "next_state": {
+      "anyOf": [
+       {
+        "enum": [
+         "empty",
+         "outdated",
+         "problem",
+         "to_approve",
+         "done"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next State"
+     },
+     "next_step": {
+      "anyOf": [
+       {
+        "enum": [
+         "question",
+         "sources",
+         "findings",
+         "assumptions",
+         "calculation",
+         "check",
+         "report"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Step"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Run"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "watch_phase": {
+      "anyOf": [
+       {
+        "enum": [
+         "running",
+         "outdated",
+         "ended",
+         "failed",
+         "unread",
+         "decide",
+         "holds"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Watch Phase"
+     }
+    },
+    "required": [
+     "folder_id",
+     "title",
+     "created_by",
+     "created_at",
+     "question",
+     "companies",
+     "next_step",
+     "next_state",
+     "run",
+     "watch_phase"
+    ],
+    "title": "FolderLine",
+    "type": "object"
+   },
+   "FolderView": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "folder_id": {
+      "title": "Folder Id",
+      "type": "string"
+     },
+     "next_state": {
+      "anyOf": [
+       {
+        "enum": [
+         "empty",
+         "outdated",
+         "problem",
+         "to_approve",
+         "done"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next State"
+     },
+     "next_step": {
+      "anyOf": [
+       {
+        "enum": [
+         "question",
+         "sources",
+         "findings",
+         "assumptions",
+         "calculation",
+         "check",
+         "report"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Step"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Run"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/StepView"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "watch": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WatchView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "watch_phase": {
+      "anyOf": [
+       {
+        "enum": [
+         "running",
+         "outdated",
+         "ended",
+         "failed",
+         "unread",
+         "decide",
+         "holds"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Watch Phase"
+     }
+    },
+    "required": [
+     "folder_id",
+     "title",
+     "created_by",
+     "created_at",
+     "question",
+     "companies",
+     "next_step",
+     "next_state",
+     "run",
+     "watch_phase",
+     "steps",
+     "watch"
+    ],
+    "title": "FolderView",
+    "type": "object"
+   },
+   "LimitsIn": {
+    "additionalProperties": false,
+    "properties": {
+     "limits": {
+      "additionalProperties": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array"
+      },
+      "description": "Per assumption the lowest and the highest value it may take.",
+      "title": "Limits",
+      "type": "object"
+     }
+    },
+    "required": [
+     "limits"
+    ],
+    "title": "LimitsIn",
+    "type": "object"
+   },
+   "OverruleIn": {
+    "additionalProperties": false,
+    "properties": {
+     "problem": {
+      "description": "The objection as the check shows it.",
+      "minLength": 1,
+      "title": "Problem",
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     },
+     "version": {
+      "description": "0 for a step that is still empty.",
+      "minimum": 0.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "problem",
+     "reason"
+    ],
+    "title": "OverruleIn",
+    "type": "object"
+   },
+   "StepIn": {
+    "additionalProperties": false,
+    "properties": {
+     "content": {
+      "additionalProperties": true,
+      "title": "Content",
+      "type": "object"
+     },
+     "version": {
+      "description": "0 for a step that is still empty.",
+      "minimum": 0.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "content"
+    ],
+    "title": "StepIn",
+    "type": "object"
+   },
+   "StepView": {
+    "properties": {
+     "needs_approval": {
+      "title": "Needs Approval",
+      "type": "boolean"
+     },
+     "record": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StepRecord"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "state": {
+      "enum": [
+       "empty",
+       "outdated",
+       "problem",
+       "to_approve",
+       "done"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "step": {
+      "enum": [
+       "question",
+       "sources",
+       "findings",
+       "assumptions",
+       "calculation",
+       "check",
+       "report"
+      ],
+      "title": "Step",
+      "type": "string"
+     }
+    },
+    "required": [
+     "step",
+     "state",
+     "needs_approval",
+     "record"
+    ],
+    "title": "StepView",
+    "type": "object"
+   },
+   "WatchCell": {
+    "properties": {
+     "reading": {
+      "$ref": "#/components/schemas/arp__domains__rd_lab__research_folder__watch__Reading"
+     },
+     "state": {
+      "enum": [
+       "holds",
+       "early",
+       "against",
+       "silent"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state",
+     "reading"
+    ],
+    "title": "WatchCell",
+    "type": "object"
+   },
+   "WatchColumn": {
+    "description": "A report that was read, with a cell per assumption it says something about.",
+    "properties": {
+     "accession": {
+      "title": "Accession",
+      "type": "string"
+     },
+     "cells": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/WatchCell"
+      },
+      "title": "Cells",
+      "type": "object"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "filed_at": {
+      "title": "Filed At",
+      "type": "string"
+     },
+     "form": {
+      "title": "Form",
+      "type": "string"
+     },
+     "left_out": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Left Out",
+      "type": "array"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession",
+     "company",
+     "form",
+     "period_end",
+     "filed_at",
+     "url",
+     "cells",
+     "left_out"
+    ],
+    "title": "WatchColumn",
+    "type": "object"
+   },
+   "WatchDecisionIn": {
+    "additionalProperties": false,
+    "properties": {
+     "choice": {
+      "enum": [
+       "change",
+       "keep",
+       "end"
+      ],
+      "title": "Choice",
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     },
+     "reports": {
+      "description": "The newest report of each company as shown; 409 when a newer one was read since.",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Reports",
+      "type": "array"
+     }
+    },
+    "required": [
+     "choice",
+     "reason",
+     "reports"
+    ],
+    "title": "WatchDecisionIn",
+    "type": "object"
+   },
+   "WatchView": {
+    "properties": {
+     "decisions": {
+      "items": {
+       "$ref": "#/components/schemas/Decision"
+      },
+      "title": "Decisions",
+      "type": "array"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/WatchItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "not_watched": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Not Watched",
+      "type": "array"
+     },
+     "reports": {
+      "items": {
+       "$ref": "#/components/schemas/WatchColumn"
+      },
+      "title": "Reports",
+      "type": "array"
+     },
+     "run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WatchRun"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "unread": {
+      "items": {
+       "$ref": "#/components/schemas/WatchReport"
+      },
+      "title": "Unread",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items",
+     "reports",
+     "unread",
+     "not_watched",
+     "decisions",
+     "run"
+    ],
+    "title": "WatchView",
+    "type": "object"
+   },
+   "arp__api__routers__research_folders__VersionIn": {
+    "additionalProperties": false,
+    "description": "`version` names what the caller was shown; when the step changed since, the answer is 409.",
+    "properties": {
+     "version": {
+      "description": "0 for a step that is still empty.",
+      "minimum": 0.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "VersionIn",
+    "type": "object"
+   },
    "ExampleResult": {
     "properties": {
      "detail": {
@@ -44592,6 +45243,502 @@
     "title": "RedactedExportResult",
     "type": "object"
    },
+   "GivenFigures": {
+    "additionalProperties": false,
+    "description": "A company's figures from the person who asks, for a company that files no 10-K.",
+    "properties": {
+     "company": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Company",
+      "type": "string"
+     },
+     "figures": {
+      "$ref": "#/components/schemas/CompanyFigures"
+     },
+     "source": {
+      "description": "Where the figures stand, e.g. annual report 2025, page 112.",
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company",
+     "figures",
+     "source"
+    ],
+    "title": "GivenFigures",
+    "type": "object"
+   },
+   "Approval": {
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     }
+    },
+    "required": [
+     "by",
+     "at"
+    ],
+    "title": "Approval",
+    "type": "object"
+   },
+   "Overruled": {
+    "description": "An objection of the check that a person found wrong or unimportant.",
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "objection": {
+      "title": "Objection",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "objection",
+     "reason",
+     "by",
+     "at"
+    ],
+    "title": "Overruled",
+    "type": "object"
+   },
+   "Run": {
+    "description": "The agent's last run. It stops at an approval, at a problem or at the end; `message` says why.",
+    "properties": {
+     "message": {
+      "default": "",
+      "title": "Message",
+      "type": "string"
+     },
+     "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+     },
+     "started_by": {
+      "title": "Started By",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "running",
+       "stopped",
+       "failed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "enum": [
+         "question",
+         "sources",
+         "findings",
+         "assumptions",
+         "calculation",
+         "check",
+         "report"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
+     }
+    },
+    "required": [
+     "state",
+     "started_by",
+     "started_at"
+    ],
+    "title": "Run",
+    "type": "object"
+   },
+   "StepRecord": {
+    "properties": {
+     "approval": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Approval"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "based_on": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "question",
+        "sources",
+        "findings",
+        "assumptions",
+        "calculation",
+        "check",
+        "report"
+       ]
+      },
+      "title": "Based On",
+      "type": "object"
+     },
+     "content": {
+      "additionalProperties": true,
+      "title": "Content",
+      "type": "object"
+     },
+     "overruled": {
+      "description": "Only on the check; a later check keeps them.",
+      "items": {
+       "$ref": "#/components/schemas/Overruled"
+      },
+      "title": "Overruled",
+      "type": "array"
+     },
+     "problems": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Problems",
+      "type": "array"
+     },
+     "saved_at": {
+      "format": "date-time",
+      "title": "Saved At",
+      "type": "string"
+     },
+     "saved_by": {
+      "title": "Saved By",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "content",
+     "saved_by",
+     "saved_at",
+     "based_on"
+    ],
+    "title": "StepRecord",
+    "type": "object"
+   },
+   "Amount": {
+    "description": "A number as the report writes it, in the figures' unit or in percent, with the row or sentence it stands in.",
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "role": {
+      "enum": [
+       "now",
+       "before",
+       "debt",
+       "cash",
+       "rate"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "row": {
+      "title": "Row",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "role",
+     "label",
+     "value",
+     "row"
+    ],
+    "title": "Amount",
+    "type": "object"
+   },
+   "Decision": {
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "choice": {
+      "enum": [
+       "change",
+       "keep",
+       "end"
+      ],
+      "title": "Choice",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "reports": {
+      "description": "The newest report of each company the person saw.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Reports",
+      "type": "array"
+     }
+    },
+    "required": [
+     "choice",
+     "reason",
+     "by",
+     "at",
+     "reports"
+    ],
+    "title": "Decision",
+    "type": "object"
+   },
+   "WatchItem": {
+    "description": "One assumption of step 4. A judged one has no limits: the model says whether the report speaks for or against it.",
+    "properties": {
+     "assumed": {
+      "title": "Assumed",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "expected": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expected"
+     },
+     "high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "growth",
+       "tax_rate",
+       "net_debt",
+       "judged"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "company",
+     "name",
+     "assumed",
+     "kind"
+    ],
+    "title": "WatchItem",
+    "type": "object"
+   },
+   "WatchReport": {
+    "properties": {
+     "accession": {
+      "title": "Accession",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "filed_at": {
+      "title": "Filed At",
+      "type": "string"
+     },
+     "form": {
+      "title": "Form",
+      "type": "string"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "accession",
+     "company",
+     "form",
+     "period_end",
+     "filed_at",
+     "url"
+    ],
+    "title": "WatchReport",
+    "type": "object"
+   },
+   "WatchRun": {
+    "properties": {
+     "message": {
+      "default": "",
+      "title": "Message",
+      "type": "string"
+     },
+     "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+     },
+     "started_by": {
+      "title": "Started By",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "running",
+       "stopped",
+       "failed"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state",
+     "started_by",
+     "started_at"
+    ],
+    "title": "WatchRun",
+    "type": "object"
+   },
+   "arp__domains__rd_lab__research_folder__watch__Reading": {
+    "properties": {
+     "announced": {
+      "default": false,
+      "description": "The report announces something that will move the assumption.",
+      "title": "Announced",
+      "type": "boolean"
+     },
+     "numbers": {
+      "items": {
+       "$ref": "#/components/schemas/Amount"
+      },
+      "title": "Numbers",
+      "type": "array"
+     },
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
+     "summary": {
+      "title": "Summary",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the limits are held against, in percent. Code calculates it.",
+      "title": "Value"
+     },
+     "verdict": {
+      "enum": [
+       "holds",
+       "against",
+       "silent"
+      ],
+      "title": "Verdict",
+      "type": "string"
+     },
+     "why": {
+      "default": "",
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "verdict",
+     "summary"
+    ],
+    "title": "Reading",
+    "type": "object"
+   },
    "CompanyRow": {
     "properties": {
      "action": {
@@ -47893,7 +49040,7 @@
     "title": "ReadIn",
     "type": "object"
    },
-   "VersionIn": {
+   "arp__domains__stewardiq__desk__campaign_actions__VersionIn": {
     "properties": {
      "version": {
       "title": "Version",
@@ -58496,56 +59643,6 @@
     "title": "StepSettings",
     "type": "object"
    },
-   "Reading": {
-    "properties": {
-     "page": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Page"
-     },
-     "unit": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Unit"
-     },
-     "value": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "number"
-       },
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Value"
-     }
-    },
-    "required": [
-     "value",
-     "unit",
-     "page"
-    ],
-    "title": "Reading",
-    "type": "object"
-   },
    "RuleOutcome": {
     "properties": {
      "answers": {
@@ -58576,7 +59673,7 @@
      "first": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Reading"
+        "$ref": "#/components/schemas/arp__extraction__trial_answers__Reading"
        },
        {
         "type": "null"
@@ -58623,7 +59720,7 @@
      "second": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Reading"
+        "$ref": "#/components/schemas/arp__extraction__trial_answers__Reading"
        },
        {
         "type": "null"
@@ -58981,6 +60078,56 @@
      "outcomes"
     ],
     "title": "TrialRule",
+    "type": "object"
+   },
+   "arp__extraction__trial_answers__Reading": {
+    "properties": {
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value",
+     "unit",
+     "page"
+    ],
+    "title": "Reading",
     "type": "object"
    },
    "SecFiling": {
@@ -97799,7 +98946,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/VersionIn"
+        "$ref": "#/components/schemas/arp__domains__stewardiq__desk__campaign_actions__VersionIn"
        }
       }
      },
@@ -98207,7 +99354,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/VersionIn"
+        "$ref": "#/components/schemas/arp__domains__stewardiq__desk__campaign_actions__VersionIn"
        }
       }
      },
@@ -110063,6 +111210,722 @@
     "summary": "Approve Storyline",
     "tags": [
      "reporting"
+    ]
+   }
+  },
+  "/api/research-folders": {
+   "get": {
+    "operationId": "list_folders_api_research_folders_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FolderLine"
+         },
+         "title": "Response List Folders Api Research Folders Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Folders",
+    "tags": [
+     "research-folders"
+    ]
+   },
+   "post": {
+    "operationId": "create_folder_api_research_folders_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FolderIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Folder",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/filing-year": {
+   "get": {
+    "description": "Whether the agent will find the company's figures at the SEC; 422 says why not, so that a person can enter them first.",
+    "operationId": "filing_year_api_research_folders_filing_year_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "company",
+      "required": true,
+      "schema": {
+       "title": "Company",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FilingYear"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Filing Year",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}": {
+   "get": {
+    "operationId": "get_folder_api_research_folders__folder_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Folder",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/calculate": {
+   "post": {
+    "description": "Values every company of the approved assumptions with `value_company`.",
+    "operationId": "calculate_api_research_folders__folder_id__calculate_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__api__routers__research_folders__VersionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Calculate",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/check-brief": {
+   "get": {
+    "operationId": "check_brief_api_research_folders__folder_id__check_brief_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CheckBrief"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Check Brief",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/check/overrule": {
+   "post": {
+    "description": "An objection of the check that a person finds wrong. It stays in the folder with the reason, and the report names it.",
+    "operationId": "overrule_objection_api_research_folders__folder_id__check_overrule_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OverruleIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Overrule Objection",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/export": {
+   "get": {
+    "operationId": "export_folder_api_research_folders__folder_id__export_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Folder",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/figures": {
+   "put": {
+    "description": "A company's figures from a person. The sources stay approved; the assumptions are written again.",
+    "operationId": "give_figures_api_research_folders__folder_id__figures_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GivenFigures"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Give Figures",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/run": {
+   "post": {
+    "description": "The agent writes the next steps in the background until a person has to approve one.",
+    "operationId": "run_agent_api_research_folders__folder_id__run_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Run Agent",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/steps/{step}": {
+   "put": {
+    "operationId": "save_step_api_research_folders__folder_id__steps__step__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "step",
+      "required": true,
+      "schema": {
+       "enum": [
+        "question",
+        "sources",
+        "findings",
+        "assumptions",
+        "calculation",
+        "check",
+        "report"
+       ],
+       "title": "Step",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StepIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Step",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/steps/{step}/approve": {
+   "post": {
+    "operationId": "approve_step_api_research_folders__folder_id__steps__step__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "step",
+      "required": true,
+      "schema": {
+       "enum": [
+        "question",
+        "sources",
+        "findings",
+        "assumptions",
+        "calculation",
+        "check",
+        "report"
+       ],
+       "title": "Step",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__api__routers__research_folders__VersionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Step",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/watch": {
+   "post": {
+    "description": "Holds the finished folder against the reports its companies filed since, in the background. The first call starts the watch.",
+    "operationId": "read_reports_api_research_folders__folder_id__watch_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Reports",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/watch/decision": {
+   "post": {
+    "description": "Change the assumptions, keep the thesis or end the watch. The decision stays in the folder.",
+    "operationId": "decide_on_thesis_api_research_folders__folder_id__watch_decision_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WatchDecisionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Decide On Thesis",
+    "tags": [
+     "research-folders"
+    ]
+   }
+  },
+  "/api/research-folders/{folder_id}/watch/limits": {
+   "put": {
+    "operationId": "set_watch_limits_api_research_folders__folder_id__watch_limits_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LimitsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FolderView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Watch Limits",
+    "tags": [
+     "research-folders"
     ]
    }
   },

@@ -43,18 +43,6 @@ def db_vds_autoload_status() -> None:
     typer.echo(json.dumps(state, indent=2) if state else "The daily VDS load has not run yet (it needs ARP_VDS_AUTO_LOAD=true).")
 
 
-@db_app.command("repair-edited-facts")
-def db_repair_edited_facts(apply: bool = typer.Option(False, "--apply", help="Write the changes; without it nothing is written.")) -> None:
-    """Gives corrected values that were stored as text, without a canonical value, the number and canonical value a correction gets now."""
-    from arp.db.observations import repair_edited_facts
-    from arp.db.session import transaction
-
-    with transaction(require_dsn(get_settings())) as session:
-        n, left = repair_edited_facts(session, apply=apply)
-    typer.echo(f"{'repaired' if apply else 'would repair'} {n} facts, {left} left as they are (no canonical value to make, or another period)"
-               + ("" if apply else " (dry run: nothing written)"))
-
-
 @db_app.command("init-postgres")
 def db_init_postgres() -> None:
     """Brings the database to the Alembic head (`arp db upgrade`), copies the run files of runs made before
@@ -144,26 +132,6 @@ def companies_merge(keep: str, drop: str) -> None:
         typer.echo(f"merge failed: {str(exc.orig).splitlines()[0]}", err=True)
         raise typer.Exit(1) from exc
     typer.echo(f"Merged {drop} into {keep}.")
-
-
-@companies_app.command("repair-merged")
-def companies_repair_merged(apply: bool = typer.Option(False, "--apply", help="Write the changes; without it nothing is written.")) -> None:
-    """Moves rows that still name a merged-away company (chunks, text ids, runs filed after the merge) onto its survivor."""
-    from arp.db.company_merge import repair
-    from arp.db.session import transaction
-
-    with transaction(require_dsn(get_settings())) as session:
-        counts, self_merged = repair(session, apply=apply)
-    for key, n in sorted(counts.items()):
-        typer.echo(f"{key} {n}")
-    for company_id in self_merged:
-        typer.echo(f"self-merged: {company_id}")
-    if not counts:
-        typer.echo("nothing to repair")
-    elif apply:
-        typer.echo(f"repaired {sum(counts.values())} rows")
-    else:
-        typer.echo("dry run: nothing written")
 
 
 @companies_app.command("link")
@@ -483,17 +451,6 @@ def sync_all_exposures(store, *, quiet: bool = False) -> str:
         else:
             synced, total = synced + 1, total + written
     return f"synced {synced} runs, {total} exposures; skipped {skipped} runs"
-
-
-@db_app.command("audit-h2-report")
-def db_audit_h2_report(out: Path = typer.Option(..., "--out", help="Folder for the two CSV files")) -> None:
-    """Lists stored values the unit bugs of audit bundle H2 may have hit and how ratified ratings change now that
-    they read the converted value. Read-only: it writes two CSV files into --out and nothing into the database."""
-    from arp.domains.transition.audit_h2_report import write_report
-
-    suspects, changed = write_report(out)
-    typer.echo(f"{suspects} stored values to review: {out / 'suspect_values.csv'}")
-    typer.echo(f"{changed} rating results that change: {out / 'rating_diff.csv'}")
 
 
 @db_app.command("upgrade")

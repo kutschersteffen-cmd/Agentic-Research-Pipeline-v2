@@ -8,12 +8,12 @@ import pytest
 from typer.testing import CliRunner
 
 from arp.cli import app
-from arp.research.indirect_exposure.migrate import icio_sectors
 from arp.schemas.common import CompanyRef
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.universe_narrow import narrow_universe
+from tests.icio_sectors import icio_sectors
 
 
 @pytest.fixture(autouse=True)

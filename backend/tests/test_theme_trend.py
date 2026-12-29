@@ -10,8 +10,6 @@ from typer.testing import CliRunner
 from arp.cli import theme as theme_cli
 from arp.config import get_settings
 from arp.db.runs import RunStore
-from arp.research.stock_inference.run import dump
-from arp.research.stock_inference.schemas import InferRun, Mapping, Selection
 from arp.schemas.taxonomy import DerivationMethod, Taxonomy
 from arp.schemas.thematic import ThemeDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
@@ -81,10 +79,8 @@ def fx(pg, tmp_path, monkeypatch):
                    derivation_method=DerivationMethod.EMPIRICAL)
     TaxonomyStore(pg)._write_new_version(tax)
     tiers = [("a1", "core"), ("a2", "core"), ("a3", "core"), ("a4", "core"), ("a5", "adopter"), ("z1", "unknown")]
-    run = InferRun(run_id="r1", stage="drafted", name="f", extractor_model="m", verifier_model="v", taxonomy_id="tax_t",
-                   selection=Selection(method="sample", cutoff_reason="all"),
-                   mapping=[Mapping(company_id=c, reason="r", quote="q", tier=t) for c, t in tiers])
-    RunStore(pg, tmp_path / "runs").save_snapshot("r1", "infer", dump(run))
+    mapping = [{"company_id": c, "activity_id": None, "reason": "r", "quote": "q", "tier": t} for c, t in tiers]
+    RunStore(pg, tmp_path / "runs").save_snapshot("r1", "infer", {"run_id": "r1", "taxonomy_id": "tax_t", "mapping": mapping})
 
     class Fx:
         prices = _write_prices(tmp_path / "prices.csv")
@@ -192,7 +188,7 @@ def test_unknown_taxonomy_and_no_mapping(fx, tmp_path, pg):
     TaxonomyStore(pg)._write_new_version(hand)
     res = fx.run("--quarter", "2026Q2", tax="tax_hand")
     assert res.exit_code == 1 and res.stderr.strip() == (
-        "Taxonomy tax_hand has no stock mapping; trend needs a taxonomy made by 'arp taxonomy infer pick'.")
+        "Taxonomy tax_hand has no stock mapping; trend works only for taxonomies that were inferred from a stock list.")
 
 
 def test_failed_calls_leave_the_file_byte_identical(fx, tmp_path):

@@ -34,9 +34,8 @@ means a function wants to come out. Split by job, not by length.
 Handle the odd cases at the top and return, so the main path reads straight down. Past three levels of
 `if`/`for`/`try`, extract the inner part.
 
-- **Bad:** `map_rules` in `arp/research/stock_inference/index_rules.py`: a loop holding an `if`, an
-  `if/elif/elif` and a second `if/elif` chain inside that, so matching, dispatching and mutating happen
-  in one block.
+- **Bad:** a loop holding an `if`, an `if/elif/elif` and a second `if/elif` chain inside that, so matching,
+  dispatching and mutating happen in one block.
 - **Good:** `verdict` in `arp/domains/transition/audit.py`: one `if ...: return` per case, in the order the
   spec states them, and the happy path is the last line.
 
@@ -47,7 +46,7 @@ function, so adding a kind touches one place.
 
 - **Bad:** `export_run_csv` in `arp/api/routers/runs.py`: one route that builds the CSV for every run type
   with an `if/elif` chain, each branch with its own header list and row loop.
-- **Good:** `_RANK` and `BARRIER_TYPES` in `arp/domains/transition/audit.py`: the mapping is data, the code
+- **Good:** `_RANK` in `arp/domains/transition/audit.py`: the mapping is data, the code
   reads it.
 
 ## 4. Name what it is, not which number it is

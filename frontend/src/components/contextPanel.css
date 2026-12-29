@@ -42,8 +42,6 @@
 /* The call the agent is on: a wash and a blue time, no cursor. */
 .ctx-trace .ctx-trace-live { background: var(--arp-run-wash); }
 .ctx-trace .ctx-trace-live > .mono:first-child { color: var(--arp-run); }
-.ctx-reasons { margin: 0; padding: 8px 16px; list-style: none; font-size: 13px; }
-.ctx-reasons li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink); }
 
 /* A source in the Source tab (a document page, a fact trail, a report preview), padded like the other tabs, with `Close source` at its end.
    The tab scrolls, so the document's own panel sizing goes. */
@@ -56,7 +54,6 @@
 
 /* A named tab's content (spec research-workbench, decision 9). */
 .ctx-pane { box-sizing: border-box; display: grid; gap: 12px; padding: 16px; }
-.ctx-body .pb-source { padding: 16px; }
 
 /* The button in a table row's first cell: it opens the row in the panel, so the row can be reached from the keyboard. */
 table button.row-pick { display: inline; height: auto; min-height: 0; padding: 0; text-align: left; background: transparent; color: inherit; border: 0; font: inherit; }

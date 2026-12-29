@@ -89,7 +89,6 @@ export type FlowRow = Served<S["FlowRow"]>;
 export type FlowFile = Served<S["FlowFile"]>;
 export type FlowAssist = Served<S["AssistOut"]>;
 export type ItemPassages = Served<S["ItemPassagesOut"]>;
-export type RunWalkthrough = Served<S["RunWalkthroughOut"]>;
 export type RepeatRow = Served<S["RepeatRow"]>;
 export type RunReviewSuggestions = Served<S["RunReviewSuggestions"]>;
 export type ReviewSuggestion = RunReviewSuggestions["suggestions"][number];
@@ -142,18 +141,6 @@ export type AskResponse = Served<S["AskResponse"]>;
 // The run types the Review Queue endpoints exist for -- a subset of every
 // run_type, since most run types have no review queue.
 export type ReviewableRunKind = "theme" | "extraction" | "identity" | "transition_plan" | "transition_barrier_derivation" | "discovery";
-
-export interface CompanyRef {
-  company_id: string;
-  name: string;
-  ticker?: string | null;
-  website?: string | null;
-  cik?: string | null;
-  lei?: string | null;
-  isin?: string | null;
-  country?: string | null;
-  sector?: string | null;
-}
 
 export interface RunManifest {
   run_id: string;
@@ -525,8 +512,6 @@ export interface Walkthrough {
 export type IndicatorCategory = "target" | "governance" | "strategy" | "tracking";
 export type Verdict = "YES" | "NO" | "NA";
 
-export type TransitionPlanIndicatorDef = Served<S["TransitionPlanIndicator"]>;
-
 // --- Review decisions (per-item audit trail; item_key granularity is
 // caller-defined, e.g. "{company_id}:{activity_id}" or "{company_id}:{field_id}") ---
 
@@ -561,9 +546,6 @@ export interface ReviewItem {
   high_risk: boolean;
   decision: ReviewDecision | null;
 }
-
-/** Extraction `review-decisions`: every decided key's review state. */
-export type ReviewStates = Record<string, { state: ItemState; escalated: boolean }>;
 
 export interface EvidenceSpan {
   doc_id: string;
@@ -946,10 +928,7 @@ export interface QAAnswer {
   unit?: string;
 }
 
-export type AlertRuleType = "field_threshold" | "concentration_threshold" | "portfolio_aggregate_threshold";
-export type AlertComparator = "gt" | "gte" | "lt" | "lte";
 export type AlertStatus = "open" | "acknowledged" | "escalated" | "resolved" | "false_positive";
-export type BreachType = "holdings_caused" | "data_caused" | "mixed" | "unknown";
 
 export type AlertRule = Served<S["AlertRule"]>;
 
@@ -990,15 +969,6 @@ export interface DataIssue {
 }
 // --- Data library ---
 
-// From /api/runs/known-companies -- every company_id seen across a run
-// type's history, with its most recently seen name/ticker. Not a full
-// CompanyRef: only what the result rows themselves carried.
-export interface CompanyDirectoryEntry {
-  company_id: string;
-  name?: string | null;
-  ticker?: string | null;
-}
-
 export interface CompanyDocumentRow {
   doc_type: string;
   filename: string;
@@ -1006,22 +976,6 @@ export interface CompanyDocumentRow {
 }
 
 // Browsing cached parsed document text across all runs ---
-
-export interface CachedDocumentRow {
-  id: number;
-  content_key: string;
-  key_kind: string;
-  parser_version: string;
-  source_suffix: string;
-  char_len: number;
-  byte_size: number;
-  text_sha256: string;
-  created_at: string;
-  company_id?: string | null;
-  doc_type?: string | null;
-  title?: string | null;
-  filename?: string | null;
-}
 
 // Deliberately not `extends CachedDocumentRow` -- the detail endpoint
 // doesn't re-send the list-row metadata (id/parser_version/char_len/etc.),
@@ -1323,8 +1277,6 @@ export interface BarrierRefreshCoverage {
 
 // --- Decision Mechanism (scoring, ranking, tiering) ---
 
-export type RunScoringKind = "extraction" | "transition_plan" | "financials" | "tnfd";
-
 export interface StyleFlag {
   phrase: string;
   match: string;
@@ -1443,29 +1395,6 @@ export interface PipelineShape {
   defaults: Required<{ [K in StepSettingKey]: NonNullable<StepSettings[K]> }>;
   /** Run modes (cheap / normal / max): each fills these step settings. */
   modes: Record<string, StepSettings>;
-}
-
-export interface RunSteps {
-  /** Items through each step, for the run or the company asked for. */
-  counts: Record<string, number>;
-  /** Seconds those items spent in each step, summed. */
-  seconds: Record<string, number>;
-  /** What each step before extraction found: one company's findings, or numbers summed across the run. */
-  details: Record<string, Record<string, string | number | boolean | string[] | null>>;
-  /** Still counting: the run is executing in this server process. */
-  live: boolean;
-  settings: StepSettings | null;
-  /** Set when this run is a restart of another from one of its steps. */
-  restarted_from: { run_id: string; step: string; company_count: number } | null;
-}
-
-export interface RunCompany {
-  company_id: string;
-  name: string;
-  /** review: a step before extraction stopped it, and its error report waits in the review queue. */
-  status: "done" | "failed" | "review" | "waiting";
-  /** The central id the company was matched to; absent for a run started before it was saved. */
-  entity_id?: string | null;
 }
 
 export interface HolderStatus {
@@ -1637,21 +1566,3 @@ export type TransitionComparison = Served<S["ComparisonOut"]>;
 
 export type TransitionAssumption = Served<S["AssumptionOut"]>;
 export type TransitionScenario = Served<S["ScenarioOut"]>;
-
-export type OntologyActionReceipt = {
-  action_id: string;
-  action_kind: string;
-  status: "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "EXECUTED" | "FAILED";
-  target_entity_kind: string;
-  target_entity_id: string;
-  company_id: string | null;
-  rationale: string;
-  payload: Record<string, unknown>;
-  evidence_ids?: string[];
-  skill_id?: string | null;
-  proposed_by: string;
-  proposed_at: string;
-  decided_by?: string | null;
-  decided_at?: string | null;
-  decision_note?: string | null;
-};

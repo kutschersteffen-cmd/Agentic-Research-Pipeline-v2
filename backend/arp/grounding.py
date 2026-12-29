@@ -12,7 +12,6 @@ from pathlib import Path
 from arp.core.whole_numbers import widen_to_whole_numbers
 from arp.schemas.common import Citation, DocumentChunk, SourceDocument, TableRef
 
-_WS_RE = re.compile(r"\s+")
 _SHEET_RE = re.compile(r"^## Sheet: (.+)$", re.MULTILINE)
 
 # Enough to hold every document one company's assessment grounds against at

@@ -15,7 +15,7 @@ from arp.core.nace import (
     sector_name,
 )
 
-_ICIO = _SECTORS.parent.parent / "migrate" / "exiobase_ixi_to_icio2025.csv"
+_ICIO = Path(__file__).parent / "exiobase_ixi_to_icio2025.csv"
 
 
 def _table() -> list[dict[str, str]]:

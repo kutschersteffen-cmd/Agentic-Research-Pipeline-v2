@@ -243,6 +243,8 @@ class PublishedFactModel(Base):
     release_id: Mapped[str] = mapped_column(ForeignKey("releases.release_id"))
     restored_from: Mapped[str | None] = mapped_column(String, nullable=True)
     company_id: Mapped[uuid.UUID | None] = _company_ref("published_facts")
+    # the stored value this version was published from; null for one from before 0053, or when no stored value fits
+    observation_id: Mapped[int | None] = mapped_column(ForeignKey("field_observations.id"), nullable=True, index=True)
 
 
 class FactEventModel(Base):
@@ -527,14 +529,6 @@ class StwEventModel(Base):
     event_type: Mapped[str] = mapped_column(Text)
     detail: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     at: Mapped[datetime | None] = _ts()
-
-
-# Watch list (spec stewardship-commitment-loop). Kept out of STEWARDSHIP_TABLES, whose size a test pins.
-WATCH_TABLES = ("stw_watch_topics", "stw_evidence_suggestions")
-
-
-# House policy versions (spec run-inputs-in-postgres, slice 2). Kept out of STEWARDSHIP_TABLES, whose size a test pins.
-POLICY_TABLES = ("stw_policy_versions", "stw_policy_activations")
 
 
 class StwPolicyVersionModel(Base):

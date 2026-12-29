@@ -21,12 +21,6 @@
   white-space: normal;
 }
 
-.aprj-version {
-  margin-left: 12px;
-  color: var(--arp-ink3);
-  font-size: 12px;
-}
-
 .aprj .rules-list {
   gap: 0;
   margin: 0;

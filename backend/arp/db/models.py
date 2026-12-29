@@ -595,6 +595,21 @@ class ValueCitation(Base):
     role: Mapped[CitationRole] = mapped_column(_enum(CitationRole, "citation_role"), default=CitationRole.PRIMARY)
 
 
+class ObservationCall(Base):
+    """A model call of the reading a value comes from. It copies what the call was, because the call itself is deleted
+    after `trace_retention_days`; so `call_id` has no foreign key."""
+
+    __tablename__ = "observation_calls"
+    __table_args__ = (Index("ix_observation_calls_call_id", "call_id"),)
+
+    observation_id: Mapped[int] = mapped_column(ForeignKey("field_observations.id"), primary_key=True)
+    call_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    role: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(Text)
+    prompt_version: Mapped[str] = mapped_column(Text)
+    called_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 # --- 2.6 review --------------------------------------------------------------------
 
 

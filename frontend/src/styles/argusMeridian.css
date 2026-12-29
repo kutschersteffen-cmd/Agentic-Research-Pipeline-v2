@@ -188,16 +188,6 @@
   text-align: center;
 }
 
-/* Glasbox dotted hairline canvas & toolbar */
-.ag-pd-main .gb-flow {
-  padding: 18px 16px;
-  border: 1px solid var(--arp-line);
-  border-radius: var(--r-lg);
-  background-color: var(--arp-ground);
-  background-image: radial-gradient(color-mix(in srgb, var(--arp-ink3) 26%, transparent) 1px, transparent 1px);
-  background-size: 18px 18px;
-}
-
 .ag-pd-main .gb-toolbar a:not(.button-link) {
   color: var(--arp-ink);
   text-decoration: none;
@@ -233,17 +223,6 @@
   color: var(--arp-paper-ink);
   padding: 0 3px;
   border-radius: var(--r-xs);
-}
-
-.ag-paper-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font: 500 13px/1.2 var(--font-mono);
-  color: color-mix(in srgb, var(--arp-paper-ink) 78%, var(--arp-paper));
-  margin-bottom: 6px;
-  padding-bottom: 5px;
-  border-bottom: 1px solid color-mix(in srgb, var(--arp-paper-ink) 14%, transparent);
 }
 
 /* The settings of an extraction */

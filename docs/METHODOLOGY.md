@@ -377,15 +377,9 @@ setting of the retired 50-industry path (`ARP_ICIO_*`, `ARP_EXIOBASE_*`,
 `ARP_IO_SOURCE`) still in the environment. Stored runs keep the numbers and
 `icio_edition` they were computed with.
 
-**Old data is migrated once.** Themes, taxonomies and link rules saved
-before the switch carry ICIO codes (`core_isic_codes`, `icio_code` link
-parts). Loading such a theme fails with a message naming the fix.
-`arp io migrate-exiobase` rewrites every taxonomy version and link rule in
-place; `--file` converts one theme file. An ICIO code becomes the EXIOBASE
-sectors `exiobase_ixi_to_icio2025.csv` maps to it. A digit-only code (an
-old hand-supplied ISIC Rev.4 code) goes through the NACE table. Five ICIO
-codes match no sector and become an empty list. Any other unknown code
-stops the command before it writes anything.
+**The old format is refused.** Themes and taxonomies saved before the switch
+carry ICIO codes (`core_isic_codes`). Loading one fails with a message that
+says to give the activity's EXIOBASE sectors as `core_sectors` instead.
 
 **Two classification steps sit around the math**, both designed to be cheap
 because they're one-time, not per-company: `core_sectors.py` maps a theme's
@@ -434,15 +428,10 @@ value, unit, period, as_pct_of_total`) — a vendor's revenue-by-product-line
 feed, or a company's own internal segment database, in whatever export
 format is available. Nothing about this catalogue is fetched or fabricated;
 same "bring your own data" posture as every other external dataset in this
-system. Before it can be used, `mapping.py::suggest_catalogue_mapping`
-proposes which catalogue labels correspond to which taxonomy activity — one
-structured call per (activity, metric) against the catalogue's closed label
-list, with a required rationale and hallucinated-label filtering, the same
-discipline as `standards_mapping/gics.py::classify_gics`. This mapping is a
-**reviewable draft, never auto-applied** — `resolver.py::
-resolve_from_catalogue` only ever computes against the confirmed mapping
-the caller passes in, and is pure arithmetic (a row either matches a
-confirmed label or it doesn't).
+system. A person says in a mapping file which catalogue labels correspond to
+which taxonomy activity — `resolver.py::resolve_from_catalogue` only ever
+computes against the confirmed mapping the caller passes in, and is pure
+arithmetic (a row either matches a confirmed label or it doesn't).
 
 **Path 2 — extraction from disclosures.** When the catalogue has no data
 for a company x activity x metric, `resolver.py::resolve_from_extraction`
@@ -750,9 +739,7 @@ query phrasings per type: "{theme} official taxonomy classification",
 fund", ...) and returns a `SourceCandidate` list -- name, URL, snippet --
 for the user to read and choose from. **Nothing is fetched or used
 automatically here**; discovery only proposes, selection is a separate,
-explicit step (`--authority-url` / `authority_urls`, or downloading a
-selected fund's holdings export and passing it to
-`arp taxonomy infer start --stocks <file>`).
+explicit step (`--authority-url` / `authority_urls`).
 
 Authority candidates are then scored and explained
 (`taxonomy_sources/discovery.py::rank_authority_sources`): one structured

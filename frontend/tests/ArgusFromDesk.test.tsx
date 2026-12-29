@@ -19,7 +19,6 @@ const flow = (desk: unknown) => ({
 function step3(f: ArgusFlow) {
   vi.spyOn(api, "listSchemas").mockResolvedValue([]);
   vi.spyOn(api, "getMe").mockResolvedValue({ user_id: "a", name: "a", role: "analyst" } as never);
-  vi.spyOn(api, "getTransitionPlanIndicators").mockResolvedValue([] as never);
   vi.spyOn(api, "listArgusProfiles").mockResolvedValue([]);
   vi.spyOn(api, "getExtractionPipeline").mockResolvedValue({ modes: {} } as never);
   renderWithQuery(<ArgusSchema flow={f} busy={false} act={vi.fn()} />);

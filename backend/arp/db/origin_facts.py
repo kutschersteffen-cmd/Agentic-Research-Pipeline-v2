@@ -130,10 +130,6 @@ def segment_facts(company_ids: Sequence[UUID], *, session: Session | None = None
         return _segment_facts(s, company_ids)
 
 
-def _class_of(basis: str) -> str | None:
-    return basis.partition(" nace:")[2] or None
-
-
 def _codes(facts: list[OriginFact], min_pct: float) -> list[str]:
     """ISIC codes of the NACE classes with at least `min_pct` of the group revenue of the latest year in `facts` (one company)."""
     external = [f for f in facts if f.origin_id == EXTERNAL and f.canonical_value is not None]

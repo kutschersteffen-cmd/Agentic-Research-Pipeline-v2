@@ -363,7 +363,7 @@ def test_init_postgres_seeds_the_capex_schema(pg):
 
     from arp.cli import app
     from arp.config import get_settings
-    from arp.db.fields import SchemaRegistry, released_fields
+    from arp.db.fields import SchemaRegistry
     from tests.postgres_helpers import fresh_database
 
     with fresh_database(pg) as fresh:
@@ -379,9 +379,7 @@ def test_init_postgres_seeds_the_capex_schema(pg):
         schema = SchemaRegistry(fresh).get("sch_transition_capex_v1")
         assert schema.release_flag is True
         assert [f.field_id for f in schema.fields] == ["tp_aligned_capex_eur", "tp_total_capex_eur"]
-        released = released_fields(fresh)
-        for fid in ("tp_aligned_capex_eur", "tp_total_capex_eur"):
-            assert released[fid]["data_type"] == "currency_amount" and released[fid]["unit"] == "EUR"
+        assert {(f.data_type, f.unit) for f in schema.fields} == {("currency_amount", "EUR")}
 
 
 def _company_is_restricted_column(conn) -> dict:

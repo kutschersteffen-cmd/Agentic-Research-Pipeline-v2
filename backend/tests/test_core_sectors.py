@@ -5,8 +5,8 @@ from arp.research.indirect_exposure.core_sectors import (
     classify_theme_core_sectors,
 )
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
-from arp.research.indirect_exposure.migrate import icio_sectors
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
+from tests.icio_sectors import icio_sectors
 
 
 def _model():

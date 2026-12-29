@@ -531,14 +531,6 @@ class RunStore:
             if apply_facts:
                 observations_db.apply_review(s, run_id, row.get("item_key"))
 
-    @staticmethod
-    def _apply_review(
-        s: Session, run_id: str, item_key: str | None, *, decisions_upto: int | None = None, cosigns_upto: int | None = None,
-        at: datetime | None = None,
-    ) -> None:
-        # ponytail: delete with db/importer.py (ADR-0001)
-        return observations_db.apply_review(s, run_id, item_key, decisions_upto=decisions_upto, cosigns_upto=cosigns_upto, at=at)
-
     # --- run log, snapshots, traces (spec postgres-job-engine, slice 4) -------------
 
     def append_log(self, run_id: str, stream: str, row: dict) -> None:
@@ -581,14 +573,6 @@ class RunStore:
         """The stored body (an object, or a list for `routing` and `field_requests`), None when the run has none."""
         with self._tx(run_id) as s:
             return s.scalar(select(RunInput.body).where(RunInput.run_id == run_id, RunInput.name == name))
-
-    def inputs_named(self, name: str, *, status: str | None = None) -> dict[str, dict | list]:
-        """Run id -> the body of its input `name`, for every run that stored one (`status`: only bodies whose `status` is this)."""
-        query = select(RunInput.run_id, RunInput.body).where(RunInput.name == name).order_by(RunInput.run_id)
-        if status is not None:
-            query = query.where(RunInput.body["status"].astext == status)
-        with transaction(self.dsn) as s:
-            return dict(s.execute(query).all())
 
     def list_runs_with_input(self, name: str) -> list[tuple[RunManifest, dict | list | None]]:
         """`list_runs()`, each run with its input `name` (None when it stored none), in one statement."""

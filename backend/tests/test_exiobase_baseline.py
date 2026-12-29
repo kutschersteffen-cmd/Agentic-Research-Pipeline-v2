@@ -8,7 +8,7 @@ import pytest
 from arp.config import Settings
 from arp.research.indirect_exposure.exposure import compute_indirect_exposure
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
-from arp.research.indirect_exposure.migrate import icio_sectors
+from tests.icio_sectors import icio_sectors
 
 BASELINE = json.loads((Path(__file__).parent / "fixtures" / "icio_baseline.json").read_text())
 

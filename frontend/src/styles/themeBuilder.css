@@ -7,7 +7,7 @@
 .tb-intro { color: var(--arp-ink2); }
 .tb-intro strong { color: var(--arp-ink); font-weight: 600; }
 .tb-warn { color: var(--arp-amber); }
-.tb-failure { color: var(--arp-red); }
+.tb-failure, .tb-pane > .tb-failure { color: var(--arp-red); }
 
 /* The theme below the bar: its name, its status, and the buttons of the step. */
 .tb-theme { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 32px; }
@@ -83,7 +83,7 @@
 .tb-table .tb-actions > span { margin-right: auto; }
 .tb-table :is(.tb-w-action, .tb-w-actions) { padding-right: 0; }
 .tb-table td:last-child:has(> :is(button, a.button-link)) { padding-right: 0; text-align: right; }
-.tb-w-status, .tb-w-rating { width: 170px; }
+.tb-w-status { width: 170px; }
 .tb-w-next { width: 300px; }
 .tb-w-filing { width: 260px; }
 .tb-w-number { width: 100px; }

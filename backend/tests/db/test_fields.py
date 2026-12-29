@@ -10,7 +10,6 @@ from arp.db.fields import (
     FieldIdCollision,
     FieldVersionError,
     SchemaRegistry,
-    alias_provider_code,
     ensure_extracted_field,
     normalise_metric_code,
     register_provider_field,
@@ -50,15 +49,6 @@ def test_code_collision_raises(pg):
         _reg(s, "Scope-1", sid)
         with pytest.raises(FieldIdCollision):
             _reg(s, "scope_1", sid)
-
-
-def test_renamed_code_keeps_field(pg):
-    with transaction(pg) as s:
-        sid = _source(s)
-        fid = _reg(s, "Scope-1", sid)
-        alias_provider_code(s, sid, "S1", fid)
-        assert _reg(s, "S1", sid) == fid
-        assert s.scalar(select(func.count()).select_from(m.Field)) == 1
 
 
 def test_retired_field_id_not_reissued(pg):

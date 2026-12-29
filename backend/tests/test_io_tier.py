@@ -3,6 +3,7 @@
 import asyncio
 import csv
 import re
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -15,8 +16,8 @@ from arp.research.indirect_exposure.company_mapper import resolve_company_sector
 from arp.research.indirect_exposure.exposure import compute_indirect_exposure
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
 from arp.research.indirect_exposure.io_import import REFERENCE_DIR, country_regions
-from arp.research.indirect_exposure.migrate import icio_sectors
 from arp.schemas.common import CompanyRef
+from tests.icio_sectors import icio_sectors
 from tests.io_tier_fixture import write_fixture_v
 
 runner = CliRunner()
@@ -60,7 +61,7 @@ def _round(v):
 
 
 def test_reference_files():
-    rows = list(csv.DictReader((REFERENCE_DIR.parent / "migrate" / "exiobase_ixi_to_icio2025.csv").open()))
+    rows = list(csv.DictReader((Path(__file__).parent / "exiobase_ixi_to_icio2025.csv").open()))
     assert len(rows) == 163
     assert [rows[k - 1]["icio_code"] for k in (87, 88, 89, 100, 108, 133, 55, 163)] == ["C26", "C27", "C26", "D", "D", "J62_63", "C17_18", "O"]
     assert len(list(csv.DictReader((REFERENCE_DIR / "ghg_gwp100.csv").open()))) == 23

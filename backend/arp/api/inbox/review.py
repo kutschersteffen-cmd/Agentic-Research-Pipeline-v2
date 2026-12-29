@@ -52,7 +52,6 @@ BELONGS, NOT_BELONGS = "Belongs", "Does not belong"
 VERDICT = {"include": BELONGS, "exclude": NOT_BELONGS, "uncertain": "Not clear"}
 SHARE = {"pure_play": "Almost all", "significant": "Large", "minor": "Small", "none": "Not known"}
 TIER = {"Almost all": "High", "Large": "Medium", "Small": "Low"}  # the share of business -> the tier an edit stores
-SHARE_OF_TIER = {tier: share for share, tier in TIER.items()}
 DECISION_LABEL = {"approve": "Approved", "correct": "Changed", "edit": "Changed", "reject": "Rejected", "escalate": "Passed on"}
 
 APPROVE = Button(verb="approve", label="Approve")

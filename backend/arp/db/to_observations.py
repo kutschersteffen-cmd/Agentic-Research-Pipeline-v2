@@ -138,6 +138,7 @@ def _extraction(company_id: UUID, run_id: str, result: dict, trial: bool, errors
             run_id=run_id, conflicting_sources=f.conflicting_sources, trial=trial,
             held=all_held or f.route == "hold",
             citations=_cited(f.citations) + [_citation(c, CitationRole.ALTERNATIVE) for a in f.alternatives for c in a.citations],
+            call_ids=f.provenance.call_ids if f.provenance else [],
         ))
     return out
 

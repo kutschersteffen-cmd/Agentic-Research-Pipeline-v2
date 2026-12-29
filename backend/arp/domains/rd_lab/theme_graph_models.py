@@ -194,11 +194,6 @@ class GraphEntry(_Item):
     body: dict
 
 
-class QueueItem(BaseModel):
-    item_type: Literal["node", "edge", "entry"]
-    item: GraphNode | GraphEdge | GraphEntry
-
-
 class Graph(BaseModel):
     taxonomy_id: str
     version: int

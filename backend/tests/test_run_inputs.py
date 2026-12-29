@@ -230,13 +230,6 @@ def test_the_downgrade_drops_the_inputs_and_the_screening_rows(pg):
         assert current_revision(dsn) == head
 
 
-def test_inputs_named_reads_every_run_in_one_query(run_store):
-    for run_id in ("r1", "r2"):
-        run_store.put_input(run_id, "argus_review", {"run_id": run_id})
-    run_store.put_input("r3", "theme", {})
-    assert run_store.inputs_named("argus_review") == {"r1": {"run_id": "r1"}, "r2": {"run_id": "r2"}}
-
-
 # --- review of PR 734: old runs, old themes, a theme run without its theme ---
 
 def test_init_postgres_copies_the_old_run_files(tmp_path, monkeypatch, pg):
@@ -256,19 +249,6 @@ def test_init_postgres_copies_the_old_run_files(tmp_path, monkeypatch, pg):
     assert "2 run inputs" in res.output
     assert load_run_schema(store, run_id).schema_id == "s_inputs"
     assert store.get_input(run_id, "only_documents") == {"c1": ["k1"]}
-
-
-def test_migrate_exiobase_converts_a_runs_theme(run_store):
-    from arp.research.indirect_exposure import migrate
-
-    run_id = JobManager(run_store).create_run("theme", {}, 1).run_id
-    run_store.put_input(run_id, "theme", {"name": "T", "description": "", "activities": [
-        {"name": "n", "in_scope_description": "i", "out_of_scope_description": "o", "core_isic_codes": ["C20"]}]})
-    plan = migrate.plan_all([], run_store=run_store)
-    assert [line for line, _ in plan] == [f"run {run_id} theme"]
-    for _, write in plan:
-        write()
-    assert "core_isic_codes" not in run_store.get_input(run_id, "theme")["activities"][0]
 
 
 def test_a_theme_run_without_its_theme_says_so(tmp_path, run_store):

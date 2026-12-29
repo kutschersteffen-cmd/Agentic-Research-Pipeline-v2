@@ -13,13 +13,13 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
+from pydantic import BaseModel
 
 from arp.core.atomic_io import atomic_write_text, read_text_utf8
 from arp.core.safe_path import safe_id
 from arp.ingestion.xbrl import CAPEX_TAGS, RND_TAGS, _annual_row
+from arp.research import comovement as cm
 from arp.research.price_data import PriceDataSource, PricePanel
-from arp.research.stock_inference import comove as cm
-from arp.research.stock_inference.schemas import InferRun
 
 WINDOW_WEEKS = 52
 MIN_STOCKS = 3
@@ -29,6 +29,19 @@ _TIERS = {"core", "enabler", "adopter"}
 _QUARTER = re.compile(r"^(\d{4})Q([1-4])$")
 _HEADER = ("quarter\texcess_return\tmarket\tmean_resid_corr\tcorr_change\tcapex_share\tcapex_change\tcapex\t"
            "rnd_share\trnd_change\trnd")
+
+
+class StockMapping(BaseModel):
+    company_id: str
+    tier: str
+
+
+class InferRun(BaseModel):
+    """What the trend reads from the stored run of a taxonomy that was inferred from a stock list (`arp taxonomy infer`,
+    removed in 2026-12; no new runs)."""
+
+    run_id: str
+    mapping: list[StockMapping] = []
 
 
 class TrendRefused(Exception):
@@ -306,7 +319,7 @@ def snapshot(taxonomy_id: str, symbols_path: str | Path, quarter: str | None, st
     run = find_run(run_store, taxonomy_id)
     if run is None:
         raise TrendRefused(f"Taxonomy {taxonomy_id} has no stock mapping; "
-                           "trend needs a taxonomy made by 'arp taxonomy infer pick'.")
+                           "trend works only for taxonomies that were inferred from a stock list.")
     members = members_of(run)
     load_trend(trend_path(portfolios_dir, taxonomy_id))  # an unreadable file refuses before any price is fetched
     try:

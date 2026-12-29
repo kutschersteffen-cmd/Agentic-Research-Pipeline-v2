@@ -4,7 +4,7 @@ from arp.config import Settings
 from arp.research.indirect_exposure.exposure import compute_indirect_exposure
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
 from arp.research.indirect_exposure.leontief import LeontiefModel
-from arp.research.indirect_exposure.migrate import icio_sectors
+from tests.icio_sectors import icio_sectors
 
 # Sector names standing in for the ICIO codes / ISIC divisions these tests used
 COPPER_ORES = "Mining of copper ores and concentrates"  # B07, ISIC 07

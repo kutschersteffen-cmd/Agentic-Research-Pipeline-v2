@@ -20,6 +20,7 @@ from arp.extraction.page_evidence import image_option
 from arp.extraction.page_layout import read_layout
 from arp.extraction.read_again import AGAIN_SECONDS, Said
 from arp.extraction.unread_figures import MONEY, figures_with_units
+from arp.job_runtime import run_trace
 from arp.normalise.units import lookup_unit
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocumentChunk
@@ -131,13 +132,14 @@ async def _ask(
     t = question.object_type
     asked = "\n".join(f'{i}. Page {f.page} prints {f.figure}{f" beside {f.label!r}" if f.label else ""}: a value of '
                       f'{" or ".join(s.field_id for s in f.features)}, or of none?' for i, f in enumerate(figures, 1))
+    fields = list({s.field_id: s for f in figures for s in f.features}.values())
     prompt = "\n\n".join([
         f"Company: {question.company_name}", f"Object type: {t.name}\n{t.description}",
-        "Features:\n" + "\n".join(feature(s) for s in {s.field_id: s for f in figures for s in f.features}.values()),
+        "Features:\n" + "\n".join(feature(s) for s in fields),
         f"Questions:\n{asked}",
         f"Evidence:\n{format_evidence(shown, header=('page', 'doc_type', 'section', 'unit_note'))}"])
     try:
-        async with asyncio.timeout(AGAIN_SECONDS):
+        async with asyncio.timeout(AGAIN_SECONDS), run_trace.field_scope([s.field_id for s in fields], sent=shown):
             return await llm.complete_structured(system=_SYSTEM, prompt=prompt, output_model=answer, **image_option(shown))
     except Exception:  # noqa: BLE001 -- the figures stay without an answer and are listed as such
         logger.warning("asking about unread figures on page %s failed", figures[0].page, exc_info=True)

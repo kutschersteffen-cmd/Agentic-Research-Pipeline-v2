@@ -51,6 +51,10 @@ def _call(c: dict) -> str:
             f" · error {_e(c['error'])}")
 
 
+def _call_of(call_id: int, calls: dict[int, dict]) -> str:
+    return _call(calls[call_id]) if call_id in calls else f"Call {call_id}: prompt and answer were deleted after the retention period"
+
+
 def _value(o: dict) -> str:
     facts = [f"fact {f['id']}: {_e(f['status'])}, valid from {_e(f['valid_from'])}, valid to {_e(f['valid_to'])}"
              for f in o["facts"]]
@@ -89,7 +93,7 @@ def _observation(o: dict, calls: dict[int, dict], titles: dict[str, str]) -> str
     period = o["period_end"] or "no period"
     return (f"<section><h2>{_e(o['field_id'])} · {_e(o['company']['name'])} · {_e(period)}</h2>"
             f"<h3>Value</h3>{_value(o)}<h3>Evidence</h3>{_evidence(o, titles)}"
-            f"<h3>Model calls</h3>{_items([_call(calls[i]) for i in o['model_call_ids']], 'No model calls.')}"
+            f"<h3>Model calls</h3>{_items([_call_of(i, calls) for i in o['model_call_ids']], 'No model calls.')}"
             f"<h3>Checks</h3>{_checks(o)}<h3>Human review</h3>{_review(o)}</section>")
 
 

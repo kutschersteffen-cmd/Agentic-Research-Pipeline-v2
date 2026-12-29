@@ -37,8 +37,3 @@ def house_build() -> HouseBuild:
 def house_universe() -> dict:
     """`house_build().universe`."""
     return house_build().universe
-
-
-def house_isins() -> dict[str, str]:
-    """ISIN -> house issuer id for the portfolio universe; empty for the sample, whose issuers have no ISINs."""
-    return house_build().held

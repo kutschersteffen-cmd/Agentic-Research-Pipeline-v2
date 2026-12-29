@@ -21,8 +21,6 @@ _YEAR = r"(?:19|20)\d\d"
 _ASIDE = re.compile(r"\([^)]*\b\d{1,2}\)")  # "(Stage 1)", "(2)"
 _AMOUNT = re.compile(rf"(?<![\w.,/-])(?!{_YEAR}(?![\d.,]))(?!\d+[-/])(?:\d{{1,3}}(?:[ \u00a0\u202f]\d{{3}})+(?!\d)|\d[\d.,'’]*)")  # no year, no date, no code
 _YEAR_BEFORE = re.compile(rf"\b({_YEAR})\s*[:=]\s*(?:[€$£¥]|[A-Z]{{3}})?\s*$")  # "2024 : 1,234", "2024: EUR 1,234"
-# A question of the page rules -> the kind of case where a footnote or heading answers it against the reading.
-_ASKED = {"share": "whole_project", "span": "several_years", "timing": "expected_or_measured"}
 
 
 @dataclass(frozen=True)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from arp.normalise.parsing import is_blank, to_bool, to_number
+from arp.normalise.parsing import is_blank, to_number
 
 
 def test_german_decimals_parse_without_cleaning():
@@ -13,12 +13,6 @@ def test_german_decimals_parse_without_cleaning():
 def test_thousands_separated_dot_locale():
     assert to_number("1,234.5") == pytest.approx(1234.5)
     assert to_number("91.4") == pytest.approx(91.4)
-
-
-def test_bilingual_booleans():
-    assert to_bool("Ja") == 1 and to_bool("wahr") == 1 and to_bool("Yes") == 1
-    assert to_bool("Nein") == 0 and to_bool("No") == 0
-    assert to_bool("maybe") is None
 
 
 def test_blank_conventions_are_missing_not_zero():

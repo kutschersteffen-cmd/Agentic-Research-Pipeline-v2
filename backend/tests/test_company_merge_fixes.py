@@ -343,65 +343,6 @@ def test_isic5_enrich_uses_the_table(db, tmp_path):  # AC-20, AC-21, AC-21b
     assert codes == {"2012", "0810"}
 
 
-def _legacy_merged_database(db):
-    """B was merged into A by the old code: chunks and a text id stay on B, a run company was filed on B afterwards."""
-    a, b = _two(db)
-    _text_id_fixture(db, a, b)
-    with transaction(db) as s:
-        merge(s, a, b)
-    _sql(db, "UPDATE document_chunks SET company_id = :b WHERE chunk_id IN ('c0', 'c1', 'c2')", b=str(b))
-    _sql(db, "INSERT INTO portfolio_events (stream, company_id, payload) VALUES ('news', :b, '{}')", b=str(b))
-    _run(db, "r2")
-    with transaction(db) as s:
-        s.add_all(m.RunCompany(run_id="r2", company_id=c, ordinal=i, ref={}) for i, c in enumerate((a, b)))
-    return a, b
-
-
-def _counts(db):
-    tables = _scalar(db, "SELECT string_agg(table_name, ',') FROM information_schema.tables WHERE table_schema = 'public' "
-                         "AND table_type = 'BASE TABLE'").split(",")
-    return {t: _scalar(db, f'SELECT count(*) FROM "{t}"') for t in tables}
-
-
-def test_repair_merged_dry_run_then_apply(db):  # AC-22, AC-22b, AC-22c, AC-23, AC-23b
-    a, b = _legacy_merged_database(db)
-    before = _counts(db)
-    out = _cli("repair-merged")
-    assert out.exit_code == 0
-    assert out.stdout.splitlines() == ["document_chunks.company_id 3", "portfolio_events.company_id 1",
-                                       "run_companies.company_id 1", "dry run: nothing written"]
-    assert _counts(db) == before
-    out = _cli("repair-merged", "--apply")
-    assert out.exit_code == 0 and out.stdout.splitlines()[-1] == "repaired 5 rows"
-    assert _scalar(db, "SELECT count(*) FROM run_companies WHERE company_id = :b", b=b) == 0
-    assert _scalar(db, "SELECT count(*) FROM document_chunks WHERE company_id = :b", b=str(b)) == 0
-    assert _cli("repair-merged").stdout == "nothing to repair\n"
-
-
-def test_repair_follows_a_chain_to_the_final_survivor(db):  # AC-22d
-    y, x = _two(db)
-    with transaction(db) as s:
-        z = _company(s, "zz-merge-z", "DE000Z000004")
-        # the old code let Z be merged into X after X had been merged into Y
-        s.add_all([m.CompanyIdentifier(company_id=y, scheme=str(m.IdScheme.MERGED_INTO), value=str(x).upper()),
-                   m.CompanyIdentifier(company_id=x, scheme=str(m.IdScheme.MERGED_INTO), value=str(z).upper())])
-    _sql(db, "INSERT INTO portfolio_events (stream, company_id, payload) VALUES ('news', :z, '{}')", z=str(z))
-    assert _cli("repair-merged", "--apply").exit_code == 0
-    assert _scalar(db, "SELECT count(*) FROM portfolio_events WHERE company_id = :y", y=str(y)) == 1
-    assert _cli("repair-merged").stdout == "nothing to repair\n"
-
-
-def test_repair_lists_a_company_merged_into_itself(db):  # AC-24
-    a, _ = _two(db)
-    with transaction(db) as s:
-        _fact(s, a, 1, m.Route.AUTO_ACCEPT)
-        s.add(m.CompanyIdentifier(company_id=a, scheme=str(m.IdScheme.MERGED_INTO), value=str(a).upper()))
-        s.execute(text("UPDATE company_facts SET valid_to = now()"))
-    out = _cli("repair-merged")
-    assert out.stdout.splitlines()[0] == f"self-merged: {a}"
-    assert _scalar(db, "SELECT count(*) FROM company_facts WHERE valid_to IS NULL") == 0
-
-
 def test_a_clean_merge_keeps_what_it_always_kept(db):  # AC-25, AC-26
     a, b = _two(db)
     with transaction(db) as s:

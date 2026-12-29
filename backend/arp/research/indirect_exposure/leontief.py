@@ -23,12 +23,6 @@ class LeontiefModel:
     final_demand: np.ndarray | None = None  # (n, 4), arp.research.indirect_exposure.io_import.FD_GROUPS
     sectors: np.ndarray | None = None  # EXIOBASE sector name per node (no " (31)" suffix); for the NACE route
 
-    def index_of(self, code: str) -> int | None:
-        try:
-            return self.codes.index(code)
-        except ValueError:
-            return None
-
     def industry_reference_list(self) -> list[str]:
         """The sector names the LLM may pick from -- the reference list for
         industry-anchored taxonomy drafting (see

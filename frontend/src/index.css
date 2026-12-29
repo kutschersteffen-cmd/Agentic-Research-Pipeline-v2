@@ -459,7 +459,7 @@ select:not([multiple], #none#none) { appearance: none; padding-right: 32px; back
 /* Previously only inputs had a focus style, so every button, nav tab and
    clickable row was invisible to keyboard users. :where() keeps this at
    zero specificity so any component rule still wins on the other states. */
-:where(button, a, input, textarea, select, summary, [tabindex], .clickable-row, .issue-row, .preview-thumb):focus-visible {
+:where(button, a, input, textarea, select, summary, [tabindex], .clickable-row, .preview-thumb):focus-visible {
   outline: var(--focus-ring);
   outline-offset: 0;
   border-radius: var(--r-sm);
@@ -467,7 +467,7 @@ select:not([multiple], #none#none) { appearance: none; padding-right: 32px; back
 /* The ring alone is faint: a control with an edge shows that edge in the full accent as well (3:1). */
 :is(button, input, textarea, select, a.button-link, a.wg-button, a.btn-ghost):not(.seg > *, .tabs > *, #none#none):focus-visible { border-color: var(--accent); }
 
-:where(button, a.button-link, .nav-tab, .clickable-row, .issue-row, .preview-thumb) {
+:where(button, a.button-link, .nav-tab, .clickable-row, .preview-thumb) {
   transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
@@ -475,8 +475,7 @@ select:not([multiple], #none#none) { appearance: none; padding-right: 32px; back
    misaligns it against its siblings inside any flex row. Clear it there
    rather than dropping the default and reflowing every form. */
 :where(.toolbar, .inline-fields, .section-heading, .modal-header, .run-progress-header,
-       .chip-row, .seg, .decision-context, .decision-dimension-head, .decision-gate,
-       .decision-dims, .split-review, .source-panel-header) button {
+       .chip-row, .seg, .split-review, .source-panel-header) button {
   margin-top: 0;
 }
 textarea { field-sizing: content; min-height: 3lh; max-height: 20lh; resize: vertical; line-height: 1.45; }
@@ -617,13 +616,6 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
   .argus-start td:is([data-label="Companies"], [data-label="Step"]) { color: var(--muted); font-size: var(--text-sm); }
 }
 .muted { color: var(--muted); font-size: var(--text-sm); }
-
-.activity-editor {
-  border: 1px solid var(--panel-border);
-  border-radius: var(--r-lg);
-  padding: var(--s-3) var(--s-3);
-  margin-bottom: var(--s-3);
-}
 
 /* A row of fields: controls centre on one line and wrap as a group; a
    checkbox label or a button never squeezes into a word-per-line column. */
@@ -787,8 +779,6 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 .proposed > .proposed-tag { display: table; }
 /* Phone: the cell shows only ~130px beside the pinned Name, so the tag sits above the counts, not beside them. */
 .review-json { white-space: pre-wrap; word-break: break-word; background: var(--well); padding: var(--s-2); border-radius: var(--r-sm); font-size: var(--text-xs); max-height: 260px; overflow: auto; }
-
-.field-detail { border-top: 1px solid var(--panel-border); padding: var(--s-2) 0; }
 
 .review-controls { margin-top: var(--s-1_5); padding: var(--s-2); background: var(--well); border-radius: var(--r-sm); }
 .review-controls textarea { width: 100%; margin-top: var(--s-1_5); }
@@ -986,7 +976,6 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
   font-size: var(--text-xs);
   color: var(--muted);
 }
-.proposal-card:has(.proposal-collapse) .proposal-header { padding-right: var(--s-12); }
 /* A routine proposal as one row: number, resolution, the policy's vote, the decision. */
 /* On a phone there is no hover to read a clipped resolution: show it whole. */
 /* On a phone the bar's two actions share one row instead of two full-width ones. */
@@ -995,21 +984,12 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
    were filled pills that read as the page's primary action. Separate
    buttons rather than a joined group so five or six tabs can wrap. */
 
-
 .chart-svg { width: 100%; height: auto; overflow: visible; font-family: inherit; }
 .chart-axis-label { fill: var(--muted); font-size: var(--text-xs); }
 .chart-value-label { fill: var(--text); font-size: var(--text-xs); }
 .chart-axis-line { stroke: var(--panel-border); stroke-width: 1; }
 
 /* --- Decision Studio ---------------------------------------------------- */
-
-.decision-context { border-bottom: 1px solid var(--panel-border); padding-bottom: var(--s-2); flex-wrap: wrap; }
-
-.decision-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: var(--s-3);
-}
 
 .decision-kpis {
   display: grid;
@@ -1019,27 +999,6 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 }
 .decision-kpis .card { margin-bottom: 0; }
 .decision-kpis h2 { margin: var(--s-0_5) 0; font-size: var(--text-md); font-weight: 600; }
-.decision-kpi-value { font-size: var(--text-xl); margin: var(--s-1) 0 0; font-variant-numeric: tabular-nums; }
-
-/* A guess this layer is not confident in is surfaced, never quietly
-   applied -- a wrong direction inverts a ranking and looks entirely
-   normal on screen. */
-.decision-check-banner {
-  border: 1px solid var(--await-edge);
-  border-radius: var(--r-lg);
-  background: var(--await);
-  padding: var(--s-2) var(--s-3);
-  margin: var(--s-2) 0;
-  font-size: var(--text-sm);
-}
-
-.decision-dimension { border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: var(--s-2) var(--s-3); margin-bottom: var(--s-3); }
-.decision-dimension-head { display: flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; margin-bottom: var(--s-1_5); }
-.decision-dimension-head input[type="text"], .decision-dimension-head > input { font-weight: 600; }
-
-.decision-gate { margin-bottom: var(--s-2); flex-wrap: wrap; }
-.decision-tree-steps { margin: 0; padding-left: 20px; font-size: var(--text-base); line-height: 1.7; }
-.decision-dims { display: flex; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-2); }
 
 /* Recessive: the cut-point rule marks where a band starts, it is not the
    data. */
@@ -1049,8 +1008,6 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
    one. ponytail: positional -- Function is the 5th built-in item in
    @gorules/jdm-editor 1.52.0 (pinned); recheck when upgrading. */
 .selected-row { background: var(--accent-tint); }
-.decision-tier-names input { width: 100%; min-width: 0; }
-.decision-tier-names td:first-child { width: 3rem; }
 
 /* Stewardship Process page: flowchart of the eight stages. */
 /* Connection dots (RAGFlow-style), ink ring on panel; shown only where an edge attaches (FlowHandle adds .linked). */
@@ -1058,30 +1015,10 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 /* Metric numbers are ink: green/amber here read as health, when they only
    said which data source a number came from. Red stays for a miss. */
 
-/* Where a number came from, in ink only: filled = live, half = synthetic
-   sample, ring = portfolio holdings, dashed = not built yet. */
-.source-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; box-sizing: border-box; border: 1.5px solid var(--text); }
-.source-live { background: var(--text); }
-.source-sample { background: linear-gradient(90deg, var(--text) 50%, transparent 50%); }
-.source-portfolio { background: transparent; }
-.source-not_built { background: transparent; border: 1.5px dashed var(--muted); }
-.source-legend .chip { display: inline-flex; align-items: center; gap: 5px; }
-.data-sources { margin: var(--s-2) 0 var(--s-3); }
-.data-sources > summary { cursor: pointer; font-family: var(--font-mono); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-
-.metric-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--s-3); margin: var(--s-3) 0; }
 .chip.chip-warn { border-color: var(--warn); color: var(--warn); }
 .field-label.checkbox-label { display: flex; flex-direction: row; align-items: center; gap: var(--s-2); }
 .field-label.checkbox-label > input { display: inline-block; margin: 0; }
 
-.decision-card { border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: var(--s-3) var(--s-3); margin: var(--s-3) 0; }
-.decision-card.decided { background: var(--well); }
-.decision-card-head { display: flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; }
-.decision-changes { margin: var(--s-1_5) 0; padding-left: 18px; font-size: var(--text-sm); }
-.decision-quote { font-size: var(--text-sm); font-style: italic; margin: var(--s-1_5) 0; }
-.decision-flag { font-size: var(--text-sm); color: var(--mid); margin: var(--s-1) 0; }
-.decision-made { font-size: var(--text-sm); color: var(--high); margin: var(--s-1_5) 0 0; }
-.file-button { cursor: pointer; align-self: center; }
 .decision-controls { align-items: center; margin-top: var(--s-2); }
 .decision-controls select { width: auto; flex: none; }
 .decision-controls input { flex: 1; min-width: 160px; }
@@ -1089,9 +1026,6 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 /* The embedded rule editor (JDM) speaks the app's palette: ink node icons,
    no library attribution. */
 /* The palette fills a phone screen; rules are edited on a desktop. */
-
-/* Steward Workflow: stage studios */
-.workflow-tabs { flex-wrap: wrap; }
 /* The program picker sits at the end of the stage row, its label beside it. */
 /* Extraction step tabs: wrap, and scroll inside the bar if one tab is still too wide. */
 .tab-mark { margin-left: var(--s-1_5); font-size: var(--text-xs); }
@@ -1104,18 +1038,6 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
   font-size: var(--text-xs);
   font-weight: 600;
 }
-.review-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: var(--s-2, var(--s-2));
-  margin: var(--s-3) 0;
-}
-.review-tiles button { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-0_5); }
-.review-tiles button[aria-pressed="true"] { border-color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--text); }
-.review-tile-count { font-size: var(--text-lg, 1.25rem); font-weight: 600; }
-.origin-tag { font-size: var(--text-xs); color: var(--muted); }
-.origin-tag-edited { color: var(--text); font-weight: 600; }
-.origin-tag details { font-weight: 400; }
 .capability { color: var(--muted); }
 .capability.ready { color: var(--high); border-color: var(--high); }
 .row-actions { display: flex; gap: var(--s-2); align-items: center; justify-content: flex-end; white-space: nowrap; }
@@ -1134,7 +1056,6 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 /* Extraction overview: profile picker and the per-job switch (wraps on a phone). */
 .status-review { --edge: var(--await-edge); background: var(--await); }
 /* Muted grey drops under 4.5:1 on the Night wash (3.9:1); ink stays readable on both washes. */
-.status-review :is(.pipeline-card-footer, .stage-job-word, .pipeline-card-about, .pipeline-card-row) { color: var(--text); }
 .status-stale { --edge: var(--neutral); border-style: dashed; color: var(--muted); }
 
 /* Decision Studio: picking runs to join into one table. */
@@ -1206,18 +1127,10 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 .theme-switch button { flex: 1; padding: var(--s-1) 0; font-size: var(--text-xs); font-weight: 500; background: transparent; color: var(--muted); border-radius: var(--r-sm); }
 .theme-switch button:hover:not(.on) { background: var(--panel); color: var(--text); }
 .theme-switch button.on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
-
-/* Decision Studio guide: pick what you arrived with, then follow its steps.
-   The step to do now carries the signal (a person must act); done steps are
-   ink, later ones a hollow ring -- the process card's dot language. */
-.ds-scenario:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.ds-scenario:has(input:focus-visible) { outline: var(--focus-ring); outline-offset: 0; }
 /* Done and later steps keep their titles; the explanation shows when a step is the current one. */
 
 .card h3 { margin: var(--s-6) 0 var(--s-2); font-size: var(--text-md); }
 #ds-table { scroll-margin-top: calc(var(--topbar-h) + var(--s-4)); }
-.ds-make-option > :is(button, input) { margin-top: auto; max-width: 100%; }
-.flow-runs.compact .data-table :is(th, td):nth-child(n+6):nth-child(-n+7) { display: none; }
 
 /* Shared table helpers (used by ArgusFlow/ArgusExtract/ArgusResults, DecisionResultsTable, and numeric data tables). */
 .data-table .num { text-align: right; }
@@ -1281,8 +1194,6 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 
 /* Argus start page (pages/ArgusStart.tsx): five step tiles, runs beside what waits on you. */
 /* One strip: neighbours share a 1px edge, the strip has the outer corners. */
-/* A coloured or focused edge draws over its neighbour's shared edge. */
-.argus-tile:is(.argus-tile-failed, :hover, [aria-pressed="true"]) { z-index: 1; }
 /* a run is named after its schema: a long name wraps instead of pushing Open out of view */
 
 /* Ask ARP answers: turns in an ask thread on the Agent screen. */
@@ -1356,12 +1267,6 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 /* The candidate detail cell does not wrap (td:first-child) and runs wider than the screen; the brief wraps within it. */
 .context-brief { max-width: min(72ch, 100vw - 5rem); white-space: normal; }
 .context-brief li[aria-current] { background: var(--accent-tint); }
-/* Themes list: four segments per theme (done, waiting on someone, not yet), and the Ask banner above the list. */
-.step-bar { display: inline-flex; gap: 3px; vertical-align: middle; }
-.step-current { margin-left: var(--s-2); }
-.step-seg { width: 22px; height: 8px; border-radius: 2px; background: var(--panel-border); }
-.step-seg[data-state="done"] { background: var(--accent); }
-.step-seg[data-state="active"] { background: var(--run); }
 
 /* Data Library → Parsed documents → Passages (passage-view spec) */
 .passage-summary { margin: var(--s-2) 0; font-size: var(--text-sm); }
@@ -1370,7 +1275,6 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 .passage-row:hover:not(:disabled) { background: var(--hover-fill); }
 .passage-text { white-space: pre-wrap; max-height: 16rem; overflow-y: auto; margin: var(--s-1_5) 0; padding: var(--s-2) var(--s-3); background: var(--well); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .passage-row .chip { background: none; } /* a hint, not a status: outline only */
-.plan-script { overflow-x: auto; max-width: 100%; }
 
 /* Agent ARP: features/agent/agentPage.css. Below: what the stages of its documents (Refine, presentations), the board and the plan record share. */
 .agent-side-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); }
@@ -1554,10 +1458,6 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
   .landing-foot { flex-wrap: wrap; }
 }
 
-/* The phase label of the Research Desk's chat (components/argus/OrbChat.tsx) keeps the Orb label's look. */
-.orb-label { position: absolute; right: 0; bottom: var(--s-4); display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); pointer-events: none; }
-.orb-label i { width: 8px; height: 8px; background: var(--arp-ink3); }
-
 /* Dossier Shelve / Un-shelve: focus lands on these after the control that was used unmounts; they are not controls. */
 .page select[aria-disabled="true"] { cursor: progress; }
 
@@ -1572,40 +1472,13 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 /* the figures get a line of their own under the bar; in the mono face the abstained share overflows the card */
 /* financed emissions: engaged fill, selected-not-engaged the neutral well (an empty outline read as "no data" when
    nothing was engaged), not selected hatched, so it never matches the theme grid's empty "Selected" swatch */ /* t CO₂e must not read T CO₂E */
-/* six key figures: one row on a wide screen, two rows of three below it; five keep the auto-fit grid */
-@media (min-width: 1600px) { .cockpit-figures:has(> :nth-child(6)) { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-@media (min-width: 901px) and (max-width: 1599px) { .cockpit-figures:has(> :nth-child(6)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-/* phone: the meeting tables fit their card, so the due ballots and the Step pills are on screen without a sideways
-   scroll; long text wraps instead. The theme grid keeps its sideways scroll (spec: below 900 px). */
-@media (max-width: 600px) {
-  .cockpit-table :is(th, td) { padding-right: var(--s-2); }
-  /* engagement meetings stack: date, company and step on one line, the objective under them */ /* GLAXOSMITHKLINE must not run under the Step pill */
-}
 
 /* Stewardship Workbench (pages/steward/workbench.tsx): one table of every company in a scope. The header row and the
    tick and Name columns stay put while the table scrolls inside its frame. */
-/* 24px targets (WCAG 2.5.8) for the small ✕ buttons; the glyph stays small. */
-:is(.wb-sort-chip, .wb-proposed) .link-button { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; padding: 0; margin: 0; line-height: 1; } /* the 24px target must not make a proposed row taller than the others */
-.wb-table :is(th, td).wb-tick { position: sticky; left: 0; z-index: 1; box-sizing: border-box; width: 2.5rem; min-width: 2.5rem; max-width: 2.5rem; padding-inline: 0; text-align: center; background: var(--panel); }
-.wb-table :is(th, td).wb-name { position: sticky; left: 2.5rem; z-index: 1; background: var(--panel); box-shadow: inset -1px 0 0 var(--panel-border); max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
-.wb-table thead :is(.wb-tick, .wb-name) { z-index: 3; }
-.wb-table .selected-row :is(.wb-tick, .wb-name) { background: var(--accent-tint); }
-@media (max-width: 760px) {
-  .wb-table :is(th, td).wb-name { max-width: 9rem; }
-}
 
 /* Workbench side panel (pages/steward/WorkbenchPanel.tsx): non-modal, so the table stays usable beside it. From
    1280px it takes over half the window; below that, the whole screen. Built like the Ask panel. */
 /* The open row takes the well fill (a ticked row keeps its accent tint). */
-/* Phone: the five Why columns fit without a sideways scroll, so Points stays in view. */
-@media (max-width: 760px) {
-  .data-table.wb-why :is(th, td) { padding-inline: var(--s-1); white-space: normal; } /* Counts as: two words, two lines */
-}
-/* Phone: every panel table fits the panel's width (no sideways scroll), and the tab strip wraps so all seven tabs show. */
-@media (max-width: 760px) {
-  .wb-panel-body .data-table :is(th, td) { padding-inline: var(--s-1); white-space: normal; overflow-wrap: break-word; }
-  .wb-panel-body .data-table :is(.num, .wb-nowrap) { white-space: nowrap; }
-}
 /* Phone: Votes and Holdings have too many columns for 365px, so each row stacks as label · value lines. */
 /* Workbench filter builder (pages/steward/workbenchFilters.tsx): Add filter ▾, one chip per filter, each chip opening
    the control its indicator's type needs. Monochrome: a filter never asks a person to act. */
@@ -1616,12 +1489,7 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 .status-accepted { color: var(--ink); }
 .status-accepted::before { background: var(--high); }
 
-.refine-picker h2, .refine-title { font-size: var(--text-lg); margin: 0 0 var(--s-2); overflow-wrap: anywhere; }
-.refine-picker > p { max-width: 62ch; }
-.refine-picker-group h3 { font-size: var(--text-sm); margin: var(--s-4) 0 var(--s-2); color: var(--muted); }
-.refine-picker-group ul { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-1_5); }
-.refine-picker-group a.agent-link-card { color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
-.refine-picker-group a.agent-link-card:hover { border-color: var(--accent); }
+.refine-title { font-size: var(--text-lg); margin: 0 0 var(--s-2); overflow-wrap: anywhere; }
 .refine-who { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); margin-right: var(--s-1); }
 .refine-reply p { margin: 0 0 var(--s-1); overflow-wrap: anywhere; }
 .refine-reply p:last-child { margin-bottom: 0; }
@@ -1688,7 +1556,6 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .ti-card h2 { display: flex; gap: var(--s-2); align-items: baseline; flex-wrap: wrap; }
 .ti-card h2.ti-cov-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ti-wrap { overflow-wrap: anywhere; }
-.ti-guideline summary { cursor: pointer; color: var(--muted); }
 .ti-figure { margin: 0; font-size: 2rem; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .ti-figure-sm { font-size: var(--text-xl); }
 .ti-compare, .ti-cov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s-3); }
@@ -1698,7 +1565,6 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .ti-gap { font-size: var(--text-xs); color: var(--high); }
 .ti-gap.muted { color: var(--muted); }
 .ti-gap-neg { color: var(--low); }
-.ti-prov { font-size: var(--text-xs); color: var(--muted); font-family: var(--font-mono); }
 .ti-breach { color: var(--low); font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; }
 .ti-pass { color: var(--high); font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; }
 
@@ -1717,8 +1583,6 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 /* ✎ Proposed reuses .proposed-tag, the one amber treatment for unratified values; these only place it. */
 .ti-proposed-mark.proposed-tag { margin: 0 0 0 var(--s-1_5); white-space: nowrap; }
 .ti-status.proposed-tag { margin: 0; }
-.ti-cell-link { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--s-1); text-decoration: none; }
-.ti-feas .ti-group th { padding-top: var(--s-3); font-size: var(--text-xs); font-weight: 500; color: var(--muted); background: transparent; }
 .ti-verdict { font-size: var(--text-xs); font-family: var(--font-mono); white-space: nowrap; }
 .ti-verdict-credible { color: var(--high); }
 .ti-verdict-tech_barrier_dependent { color: var(--muted); }
@@ -1766,38 +1630,6 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 
 /* Selection Workbench (StewardIQ slice 6) */
 
-/* --- Transition Intel workbench, slice 6: Scorecard, Assessments & Rankings, Extraction Schemas --- */
-button.ti-ver { display: inline-flex; align-items: center; gap: var(--s-1); padding: var(--s-1) var(--s-2); background: transparent; color: var(--text); border: 1px solid var(--panel-border); border-radius: var(--r-sm); font-family: var(--font-mono); cursor: pointer; }
-button.ti-ver.on { border-color: var(--text); background: var(--accent-tint); }
-button.ti-ver .ti-status.proposed-tag { margin: 0; }
-.ti-rule { display: flex; flex-direction: column; gap: var(--s-1); min-width: 16rem; }
-.ti-gates { display: flex; flex-direction: column; gap: var(--s-2); border: 1px solid var(--panel-border); padding: var(--s-3); margin: 0; }
-.ti-gates legend { color: var(--muted); font-size: var(--text-sm); padding: 0 var(--s-1); }
-.ti-scale { margin-top: var(--s-2); }
-.ti-trace .ti-trace-group th { background: var(--well); font-weight: 600; text-align: left; }
-.ti-final { display: flex; flex-wrap: wrap; gap: var(--s-6); align-items: flex-end; margin: var(--s-3) 0; padding: var(--s-3); border: 1px solid var(--field-border); }
-.ti-final > div { display: flex; flex-direction: column; gap: var(--s-1); }
-.ti-final .ti-tags { flex-direction: row; gap: var(--s-1_5); }
-.ti-dist { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; max-width: 420px; }
-.ti-dist li { display: grid; grid-template-columns: 3rem 1fr 2rem; gap: var(--s-2); align-items: center; }
-.ti-dist-bar { height: 8px; background: var(--text); min-width: 2px; }
-.ti-rank .ti-company { text-align: left; padding: 0; }
-.ti-letter-main { font-weight: 600; }
-.ti-handoff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s-4); }
-.ti-handoff-grid > div { display: flex; flex-direction: column; gap: var(--s-2); align-items: flex-start; }
-.ti-cohort { display: flex; flex-direction: column; gap: var(--s-1); max-height: 11rem; overflow-y: auto; border: 1px solid var(--panel-border); padding: var(--s-2); margin: 0; width: 100%; }
-.ti-override { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; margin-top: var(--s-2); }
-/* StewardIQ worklist: a grade that came from a ratified Transition Intel assessment (D14). */
-.ti-final .stat-label { color: var(--muted); font-size: var(--text-xs); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
-.ti-sc-inds { margin-top: var(--s-2); }
-.ti-sc-inds > summary { cursor: pointer; color: var(--muted); font-size: var(--text-sm); padding: var(--s-1) 0; }
-.ti-remove { margin-left: auto; }
-.ti-add-group { margin-bottom: var(--s-2); }
-.ti-gates { align-self: start; }
-.ti-trace-details { border-bottom: 1px solid var(--panel-border); }
-.ti-trace-details > summary { display: flex; justify-content: space-between; gap: var(--s-3); padding: var(--s-1_5) 0; cursor: pointer; font-size: var(--text-sm); }
-.ti-trace-details .ti-trace { margin-bottom: var(--s-2); }
-
 /* Argus overview (spec argus-target-state, slice 1): two process cards and the needs-you list. */
 .argus-kicker { font-size: var(--text-xs); letter-spacing: 0.06em; color: var(--muted); }
 .argus-source-grid { display: grid; grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr); gap: var(--s-6); align-items: start; margin-top: var(--s-4); }
@@ -1811,7 +1643,6 @@ button.ti-ver .ti-status.proposed-tag { margin: 0; }
 .argus-source-toggle { flex: none; white-space: nowrap; margin: 0; }
 .argus-source-page { white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--s-3) 0 0; padding: var(--s-4); max-height: 75vh; overflow: auto; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-sm); font-family: inherit; line-height: 1.5; }
 .argus-source-page mark.source-mark-current { outline: 2px solid var(--accent); }
-.argus-run-filters :is(select, input) { margin: 0; height: 2.25rem; box-sizing: border-box; }
 
 /* Light theme, the rules that cannot be a token. */
 /* The Ask ARP dot: a light ring, not a dark ball. */

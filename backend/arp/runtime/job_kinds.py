@@ -12,6 +12,8 @@ from arp.db.runs import RunStore
 from arp.domains.argus.green_bonds import report_search
 from arp.domains.data_hub import public as data_hub
 from arp.domains.data_hub.public import library_intake
+from arp.domains.rd_lab.research_folder import run as research_run
+from arp.domains.rd_lab.research_folder import watch_run
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import JobKind, register_kind, restore_settings
 from arp.orchestration.resume import execute_stored_run, resume_run
@@ -35,6 +37,7 @@ BARRIER_DERIVATION_TIMEOUT_S = 60 * 60  # fetching and extracting a cell's sourc
 REVIEW_TIMEOUT_S = 15 * 60  # the run review
 SCHEMA_DRAFT_TIMEOUT_S = 30 * 60
 THEME_GRAPH_TIMEOUT_S = 15 * 60
+RESEARCH_FOLDER_TIMEOUT_S = 60 * 60  # at most a few steps, each with a handful of model calls
 PROFILE_TEST_TIMEOUT_S = 2 * 60 * 60
 VOTE_BACKTEST_TIMEOUT_S = 60 * 60
 VOTE_COMPARISON_TIMEOUT_S = 60 * 60
@@ -155,6 +158,10 @@ def register_job_kinds() -> None:
                           on_fail=job_handlers.schema_draft_gave_up, sweep=job_handlers.sweep_schema_drafts))
     register_kind(JobKind("theme_graph_proposals", job_handlers.theme_graph_proposals, timeout_s=THEME_GRAPH_TIMEOUT_S,
                           on_fail=job_handlers.theme_graph_proposals_gave_up, sweep=job_handlers.sweep_theme_graph_proposals))
+    register_kind(JobKind(research_run.JOB, job_handlers.research_folder, timeout_s=RESEARCH_FOLDER_TIMEOUT_S,
+                          on_fail=job_handlers.research_folder_gave_up, sweep=research_run.sweep))
+    register_kind(JobKind(watch_run.JOB, job_handlers.research_watch, timeout_s=RESEARCH_FOLDER_TIMEOUT_S,
+                          on_fail=job_handlers.research_watch_gave_up, sweep=watch_run.sweep))
     register_kind(JobKind("profile_test", job_handlers.profile_test, timeout_s=PROFILE_TEST_TIMEOUT_S,
                           on_fail=job_handlers.profile_test_gave_up, sweep=job_handlers.sweep_profile_tests))
     register_kind(JobKind("project_calibration", job_handlers.project_calibration, timeout_s=PROJECT_CALIBRATION_TIMEOUT_S,

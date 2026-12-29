@@ -25,13 +25,13 @@
 .scr-page .card a:hover, .scr-page .data-table a:hover, .scr-page .toolbar a:hover { text-decoration: underline; }
 
 /* Pills */
-.scr-page :is(.nav-tab, [role="tab"], .ti-ver) { display: inline-flex; align-items: center; min-height: 30px; height: 30px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--arp-ink2); font-family: var(--font-display); font-size: 14px; font-weight: 400; text-decoration: none; }
-.scr-page :is(.nav-tab, [role="tab"], .ti-ver):hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
-.scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"], .ti-ver[aria-pressed="true"]),
-.scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"], .ti-ver[aria-pressed="true"]):hover:not(:disabled) { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; box-shadow: none; }
+.scr-page :is(.nav-tab, [role="tab"]) { display: inline-flex; align-items: center; min-height: 30px; height: 30px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--arp-ink2); font-family: var(--font-display); font-size: 14px; font-weight: 400; text-decoration: none; }
+.scr-page :is(.nav-tab, [role="tab"]):hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
+.scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"]),
+.scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"]):hover:not(:disabled) { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; box-shadow: none; }
 
 /* Buttons */
-.scr-page :is(button, a.button-link):where(:not(.nav-tab, .link-button, .ti-ver, [role="tab"])) { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-family: var(--font-display); font-size: var(--text-control); font-weight: 500; text-decoration: none; }
+.scr-page :is(button, a.button-link):where(:not(.nav-tab, .link-button, [role="tab"])) { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-family: var(--font-display); font-size: var(--text-control); font-weight: 500; text-decoration: none; }
 .scr-page :is(button.secondary, button.danger-outline) { background: transparent; border-color: var(--arp-ghostEdge); color: var(--arp-ink); }
 .scr-page button.danger-outline { color: var(--arp-red); }
 .scr-page :is(button.secondary, button.danger-outline):hover:not(:disabled) { background: var(--arp-hover); border-color: var(--arp-ghostEdge); }
@@ -43,7 +43,7 @@
 .scr-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select) { height: 32px; padding-top: 0; padding-bottom: 0; }
 .scr-page :is(input, select, textarea):focus { border-color: var(--arp-navy); box-shadow: none; }
 
-@media (max-width: 1024px) { .scr-page :is(.nav-tab, [role="tab"], .ti-ver) { min-height: 30px; } }
+@media (max-width: 1024px) { .scr-page :is(.nav-tab, [role="tab"]) { min-height: 30px; } }
 
 @media (max-width: 640px) {
   .scr-aside { padding-top: 0; flex-wrap: wrap; }
@@ -63,8 +63,6 @@
 .scr-page [data-box="card"] + .card { margin-top: 24px; padding-top: 0; border-top: 0; } /* the card already ends the part above */
 [data-box]:where([data-box="decision"], [data-box="agent"], [data-box="chat"]) { border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-card); padding: 14px 16px; }
 .ds-page .proposed { border: 0; background: none; }
-.ds-page :is(.ti-cap-row, .ti-gates, .ti-final) { border: 0; padding-left: 0; padding-right: 0; }
-.ds-page .ti-cohort { border-width: 1px 0; border-color: var(--arp-line); padding-inline: 0; }
 
 /* Screens with no box frames (spec legacy-screens-linear): a section is its title, its content and hairlines between rows.
    `.scr-flat` goes next to `.scr-page` and leaves `.scr-page .card` (Design Studio) as it is. */
@@ -80,5 +78,5 @@
 /* A keyword chip's remove button stays a small glyph inside the chip. */
 .scr-page.scr-flat .chip button { height: auto; min-height: 0; padding: 0 4px; background: transparent; color: var(--arp-ink2); border: 0; font-weight: 400; }
 /* StewardIQ screens: the frames they drew around their own sections (Drafting, report review items). */
-.scr-page.scr-flat :is(.review-item, .position-card) { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+.scr-page.scr-flat .review-item { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
 .scr-page.scr-flat .review-item { padding: var(--s-2) 0; border-bottom: 1px solid var(--arp-line); }

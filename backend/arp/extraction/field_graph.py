@@ -25,7 +25,7 @@ from arp.job_runtime import run_trace, trace
 from arp.job_runtime.step_tally import run_graph
 from arp.normalise.value import typed_value
 from arp.planning.doc_routing import route_documents
-from arp.platform.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import LLMClient, LLMUsage, joined_call_ids
 from arp.retrieval.evidence import (
     EvidencePackage,
     EvidenceRequest,
@@ -347,6 +347,7 @@ async def _aggregate(state: FieldState) -> dict:
         adjudicator_model=state["adjudicator_usage"].model if state["adjudicator_usage"] else None,
         schema_version=state["schema_version"],
         field_version=state["field"].version,
+        call_ids=joined_call_ids(extractor_usage, *state["usages"]),  # a group call is only in the first
     )
     extracted = [f.model_copy(update={"provenance": provenance}) for f in extracted]
     if state["evidence_unranked"]:
@@ -407,8 +408,11 @@ async def _apply_vision_checks(
     on_reading = None if seen is None else lambda r: seen.update(reading=r)
     checked: list[ExtractedField] = []
     for f in extracted:
+        before = len(usages)
         f, usages = await _vision_check_one(state, f, passages, usages, on_reading)
-        checked.append(f)
+        page_checks = joined_call_ids(*usages[before:])  # they looked at this value alone
+        checked.append(f.model_copy(update={"provenance": f.provenance.model_copy(
+            update={"call_ids": sorted([*f.provenance.call_ids, *page_checks])})}))
     return checked, usages
 
 

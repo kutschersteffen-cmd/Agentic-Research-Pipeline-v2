@@ -149,7 +149,7 @@ def test_zip_has_the_three_entries_and_matching_sums(client, seeded):
 def test_package_names_the_value_its_evidence_and_its_decision(client, seeded):
     pkg = _package(client, seeded)
     assert (pkg["package_version"], pkg["scope"], pkg["generated_by"]["role"]) == (
-        1, {"kind": "observation", "observation_id": seeded.o1}, "analyst")
+        2, {"kind": "observation", "observation_id": seeded.o1}, "analyst")
     assert pkg["generated_at"].endswith("Z")
     (o,) = pkg["observations"]
     assert (o["id"], o["field_id"], o["value"], o["unit"], o["run_id"], o["company"]["name"]) == (
@@ -189,6 +189,62 @@ def test_model_calls_follow_company_and_field(client, seeded):
     assert first["chunks"] == [{"chunk_id": "ch_1", "rank": 1, "sent": True}]
     assert pkg["observations"][0]["model_diversity"] == {
         "extractor_models": ["model-x"], "verifier_models": ["model-y"], "check": CHECK}
+
+
+def _link(observation_id: int, calls: list[int]) -> None:
+    with transaction() as s:
+        for c in s.scalars(select(ModelCall).where(ModelCall.call_id.in_(calls))):
+            s.add(m.ObservationCall(observation_id=observation_id, call_id=c.call_id, role=c.role, model=c.model,
+                                    prompt_version=c.prompt_version, called_at=c.created_at))
+
+
+def test_linked_calls_replace_the_matching_ones(client, seeded):  # evidence-chain-pilot AC-19
+    c1, c2, _, _ = seeded.calls
+    assert _package(client, seeded)["observations"][0]["calls_linked_by"] == "match"
+    _link(seeded.o1, [c1, c2])
+    pkg = _package(client, seeded)
+    (o,) = pkg["observations"]
+    assert (o["model_call_ids"], o["calls_linked_by"]) == ([c1, c2], "id")
+    assert [c["call_id"] for c in pkg["model_calls"]] == [c1, c2]
+
+
+def test_a_linked_call_of_an_earlier_run_does_not_match_the_other_values_of_the_run(client, seeded):
+    with transaction() as s:
+        s.add(m.Run(run_id="run_0", run_type="extraction", status=m.RunStatus.COMPLETED))
+        s.flush()
+        earlier = _call("run_0", 8, "extractor", "model-old", "scope1_emissions", ["scope1_emissions"], seeded.company)
+        s.add(earlier)
+        s.flush()
+        [other] = record(s, [ObservationIn(
+            company_id=seeded.company, field_id="scope1_emissions", field_version=1, source_kind=m.SourceKind.EXTRACTION, value=900,
+            period_end=date(2023, 12, 31), value_state=m.ValueState.FOUND, route=m.Route.AUTO_ACCEPT, run_id="run_a")])
+        linked = earlier.call_id
+    _link(other, [linked])
+    run = json.loads(_open(client.get("/api/runs/run_a/audit-package.zip"))["package.json"])
+    assert {o["id"]: (o["model_call_ids"], o["calls_linked_by"]) for o in run["observations"]} == {
+        seeded.o1: (seeded.calls[:3], "match"), other: ([linked], "id")}
+
+
+def test_linked_calls_of_an_earlier_run_are_in_the_package_and_a_deleted_one_is_named(client, seeded):  # AC-19
+    with transaction() as s:
+        s.add(m.Run(run_id="run_0", run_type="extraction", status=m.RunStatus.COMPLETED))
+        s.flush()
+        earlier = [_call("run_0", n, role, model, "scope1_emissions", ["scope1_emissions"], seeded.company)
+                   for n, role, model in ((8, "extractor", "model-old"), (9, "verifier", "model-gone"))]
+        s.add_all(earlier)
+        s.flush()
+        kept, gone = [c.call_id for c in earlier]
+    _link(seeded.o1, [kept, gone])
+    with transaction() as s:
+        s.execute(delete(ModelCall).where(ModelCall.call_id == gone))
+    files = _observation_zip(client, seeded)
+    pkg = json.loads(files["package.json"])
+    (o,) = pkg["observations"]
+    assert o["model_call_ids"] == [kept, gone] and [c["call_id"] for c in pkg["model_calls"]] == [kept]
+    assert (o["model_diversity"]["extractor_models"], o["model_diversity"]["verifier_models"]) == (["model-old"], ["model-gone"])
+    assert f"Call {gone}: prompt and answer were deleted after the retention period" in files["index.html"].decode()
+    run = json.loads(_open(client.get("/api/runs/run_a/audit-package.zip"))["package.json"])
+    assert [c["call_id"] for c in run["model_calls"]] == [*seeded.calls, kept]
 
 
 def test_a_call_without_company_id_is_matched_through_the_run_company_list(client, seeded):

@@ -2,8 +2,8 @@ from arp.research.indirect_exposure.criticality import (
     apply_criticality_overlay,
     critical_isic_codes,
 )
-from arp.research.indirect_exposure.migrate import icio_sectors
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
+from tests.icio_sectors import icio_sectors
 
 
 def test_critical_isic_codes_returns_nonempty_set():

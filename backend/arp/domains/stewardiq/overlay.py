@@ -19,7 +19,6 @@ from arp.stewardship.worklist import fund_holdings
 
 HOUSE = "house"
 HOUSE_LABEL = "House"
-EXCEPTION_TYPES = ("exclusion_list", "programme_override", "threshold_override", "reporting_overlay")
 VOTING_OVERRIDE = "voting_override"
 VOTE_DIRECTIONS = ("for", "against", "abstain")
 _CID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")

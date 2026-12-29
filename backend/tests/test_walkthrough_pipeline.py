@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 import os
 import re
@@ -25,8 +24,6 @@ from arp.extraction.verifier_agent import VerifierOutput
 from arp.golden_set.runner import run_golden_set
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.revenue_exposure.resolver import extract_schema_fields
-from arp.research.stock_inference.profile import profile_stock
-from arp.research.stock_inference.schemas import InferStock
 from arp.retention import cleanup
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import (
@@ -232,15 +229,7 @@ async def test_research_callers_write_no_trace(tmp_path, fake_llm):  # AC-24
     await extract_schema_fields(COMPANY, SCHEMA, [SCHEMA.fields[0].field_id], documents=[DOC], registry=registry,
                                 llm=llm, settings=settings)
     assert llm.calls  # the extraction really ran
-    theme = SourceDocument(company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT, title="ESG",
-                           full_text="Acme Corp products and services: green capex projects, wind farms and solar parks.")
-    llm2 = fake_llm({"ExtractionDraft": [_draft("Builds wind farms and solar parks.", "wind farms and solar parks", theme)],
-                     "VerifierOutput": [AGREE]})
-    profile, _ = await profile_stock(InferStock(company_id=COMPANY.company_id, name=COMPANY.name), documents=[theme],
-                        registry=DocumentSourceRegistry([_FixedDocSource([theme])]), llm=llm2, verifier_llm=llm2,
-                        settings=settings, field_limit=asyncio.Semaphore(1))
     assert _trace_rows() == []
-    assert profile.description and profile.error is None  # the extraction really ran (profile_stock swallows errors)
 
 
 async def test_golden_set_writes_no_trace(tmp_path, fake_llm, monkeypatch):  # AC-23
@@ -274,8 +263,9 @@ async def test_model_call_counts_unchanged(tmp_path, fake_llm):  # AC-28, AC-29,
 
 
 def _normalised(body: dict, run_id: str) -> str:
-    """Two runs differ only in run id and timestamps."""
-    return re.sub(r'"\d{4}-\d\d-\d\dT[^"]*"', '"TS"', json.dumps(body, sort_keys=True).replace(run_id, "RUN"))
+    """Two runs differ only in run id, timestamps and the ids of their stored model calls."""
+    text = re.sub(r'"\d{4}-\d\d-\d\dT[^"]*"', '"TS"', json.dumps(body, sort_keys=True).replace(run_id, "RUN"))
+    return re.sub(r'"call_ids": \[[\d, ]*\]', '"call_ids": "IDS"', text)
 
 
 async def test_results_unchanged_by_traces(tmp_path, fake_llm, monkeypatch):  # AC-25 stand-in

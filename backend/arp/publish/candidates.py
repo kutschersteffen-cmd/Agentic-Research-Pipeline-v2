@@ -129,6 +129,7 @@ def run_candidates(run_store, run_id: str) -> tuple[list[FactCandidate], list[Sk
     stale: set[str] = set()
 
     def emit(row, f, key, state, citation, period_end, **extra):
+        found = rows_by_key[key][1]  # as the run found it: `f` may hold a correction
         if f.get("value") is None:
             return skips.append(Skip(key, "no_value"))
         if not period_end:
@@ -137,7 +138,8 @@ def run_candidates(run_store, run_id: str) -> tuple[list[FactCandidate], list[Sk
             issuer_key=row["issuer_key"], issuer_scheme=row["issuer_scheme"], field_id=f["field_id"],
             period_end=period_end, basis=f.get("basis") or "", value=f["value"], unit=f.get("unit"),
             canonical_value=f.get("canonical_value"), canonical_unit=f.get("canonical_unit"), state=state,
-            citation=citation, source_run_id=run_id, observed_at=manifest.created_at, item_key=key, **extra,
+            citation=citation, source_run_id=run_id, observed_at=manifest.created_at, item_key=key,
+            observed_as=(found.get("period_end"), found.get("basis") or ""), **extra,
         ))
 
     for row in run_store.read_results(run_id):

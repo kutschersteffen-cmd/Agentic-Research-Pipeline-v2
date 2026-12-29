@@ -1,5 +1,4 @@
-"""Moving a merged-away company's rows onto the survivor: `merge` calls `move_rows` once, `arp db companies
-repair-merged` calls it again for databases that were merged by the older, incomplete code."""
+"""Moving a merged-away company's rows onto the survivor: `merge` calls `move_rows`."""
 
 from __future__ import annotations
 
@@ -163,25 +162,3 @@ def move_rows(session: Session, keep: UUID, drop: UUID) -> Counter:
         counts[f"{table}.{column}"] = n
     counts.update(_move_text_ids(session, keep, drop))
     return +counts  # drops the zero counts
-
-
-def repair(session: Session, *, apply: bool) -> tuple[Counter, list[UUID]]:
-    """`move_rows` for every `MERGED_INTO` alias: the row counts, and the companies whose alias names themselves.
-    Nothing is written unless `apply` (the changes are rolled back)."""
-    counts: Counter = Counter()
-    self_merged: list[UUID] = []
-    aliases = session.execute(select(CompanyIdentifier.company_id, CompanyIdentifier.value).where(
-        CompanyIdentifier.scheme == str(IdScheme.MERGED_INTO), CompanyIdentifier.valid_to.is_(None))).all()
-    savepoint = session.begin_nested()
-    for keep, value in aliases:
-        try:
-            drop = UUID(value)
-        except ValueError:
-            continue
-        if drop == keep:
-            self_merged.append(keep)
-        else:
-            keep = merged_into(session, drop) or keep  # an earlier pass may have moved this alias on to a later survivor
-            counts.update(move_rows(session, keep, drop))
-    savepoint.commit() if apply else savepoint.rollback()
-    return counts, self_merged

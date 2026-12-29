@@ -43,6 +43,7 @@ break: it is not a proof.
 | `test_data_changes.py` | company merges, their undo in any order and edits by hand in between | J1..J3 |
 | `test_data_states.py` | a data state of the Data Hub: files loaded, replaced and undone, points accepted, a security matched, sent, released (works, fails, worker lost), going back | DS1..DS7 |
 | `test_green_bond_results.py` | saved Green Bonds results: a figure corrected and confirmed, a report assigned and confirmed, results saved and released by two people | G1..G6 |
+| `test_research_folders.py` | a research folder and its watch: steps saved, approved and outdated, old versions, the agent started, stopped and late, figures from a person, reports read and decided on | RF1..RF5 |
 
 ## Run
 
